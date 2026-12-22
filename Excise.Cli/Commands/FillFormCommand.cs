@@ -73,7 +73,7 @@ internal static class FillFormCommand
                     removeInstances));
                 Console.WriteLine($"Set {result.UpdatedFieldCount} field value(s){(flatten ? " (flattened)" : "")}");
                 Console.WriteLine($"Output: {result.OutputPath}");
-                foreach (var note in result.XfaNotes)
+                foreach (var note in result.Notes)
                     Console.Error.WriteLine($"Warning: {note}");
                 return 0;
             }

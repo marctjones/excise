@@ -1585,6 +1585,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         this.RaisePropertyChanged(nameof(HasOutline));
         RefreshAttachments(); // no document loaded -> empties the list
         ClearRepairNotice(); // #2276
+        ClearFormScriptsNotice(); // #2369
         HiddenText.RefreshHiddenTextHighlights(); // no document loaded -> cancels + empties
         OperationStatus = string.Empty; // e.g. a stale "Indexing for search… 3/10"
 

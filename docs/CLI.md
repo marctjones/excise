@@ -91,7 +91,9 @@ excise optimize scan.pdf scan-small.pdf --preset standard
 # Audit a "redacted" PDF for hidden text leftovers (text inside images is not checked)
 excise audit purportedly-redacted.pdf --json
 
-# Fill an AcroForm and flatten so the result is no longer interactive
+# Fill an AcroForm and flatten so the result is no longer interactive. Totals and formats that
+# use Acrobat's standard functions follow; other scripts never run, and a warning names the
+# totals they would have calculated
 excise fill-form blank-w9.pdf w9-filled.pdf --field Name=Acme --field EIN=12-3456789 --flatten
 # A checkbox or radio value is Off or one of the field's own states (often Yes);
 # any other value is refused with the allowed list

@@ -221,6 +221,25 @@ public class FillFormCommandTests : IDisposable
         capturedErr.ToString().Should().Contain("--field");
     }
 
+    /// <summary>#2369: the form's totals follow the values set, and a total only a script would calculate is named.</summary>
+    [Fact]
+    public void RunFillForm_CalculatesTotals_AndNamesTheOnesItCannot()
+    {
+        var input = TempPath(".pdf");
+        var output = TempPath(".pdf");
+        File.WriteAllBytes(input, Excise.TestSupport.FormScriptFixtures.Build(
+            [.. Excise.TestSupport.FormScriptFixtures.ExpenseReport, new("Custom", Calculate: "event.value = 1;")]));
+
+        var result = FormMutationHandler.Fill(new FillFormRequest(
+            input, output, ["Qty1=3", "Price1=$1,234.50"], Flatten: false, IgnorePermissions: false),
+            TestContext.Current.CancellationToken);
+
+        using var doc = PdfDocument.Open(File.ReadAllBytes(output));
+        doc.GetAcroForm()!.FindField("Total")!.Value.Should().Be("3703.5");
+        doc.GetAcroForm()!.FindField("Total")!.DisplayText.Should().Be("$3,703.50");
+        result.Notes.Should().ContainSingle().Which.Should().Contain("Custom").And.NotContain("Total");
+    }
+
     /// <summary>
     /// #2013: fill-form on a STATIC XFA form writes the value into the datasets
     /// packet as well as /V (ISO 32000-2 Annex K.2), through the same
@@ -247,7 +266,7 @@ public class FillFormCommandTests : IDisposable
             TestContext.Current.CancellationToken);
 
         result.UpdatedFieldCount.Should().Be(3);
-        result.XfaNotes.Should().ContainSingle(n => n.Contains(Excise.TestSupport.XfaStaticFillFixtures.StrayPath));
+        result.Notes.Should().ContainSingle(n => n.Contains(Excise.TestSupport.XfaStaticFillFixtures.StrayPath));
 
         var saved = File.ReadAllBytes(output);
         Excise.TestSupport.SavedPdfLeakScanner.FindTerm(saved, Excise.TestSupport.XfaStaticFillFixtures.OriginalName)

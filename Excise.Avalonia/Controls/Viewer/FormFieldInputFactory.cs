@@ -145,6 +145,25 @@ internal static partial class FormFieldInputFactory
             typing.Commit();
     }
 
+    /// <summary>Puts the field's present value into a text box that is not being edited (#2369).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextBox, Action> ShowsStoredValue = new();
+
+    /// <summary>
+    /// Show the new value of every field in <paramref name="changed"/> that has an input here: a total the form
+    /// calculated from the field just filled (#2369). Each input updates in place, so the focus stays.
+    /// </summary>
+    internal static void ShowChangedValues(IEnumerable<Control> inputs, IReadOnlyList<PdfFieldLinkedChange> changed)
+    {
+        foreach (var input in inputs)
+        {
+            if (input is not TextBox box || box.Tag is not PdfField field || box.IsKeyboardFocusWithin
+                || !changed.Any(c => ReferenceEquals(c.Field.RawDictionary, field.RawDictionary)))
+                continue;
+            if (ShowsStoredValue.TryGetValue(box, out var show))
+                show();
+        }
+    }
+
     /// <returns>Whether an input of the field was found and given the focus.</returns>
     internal static bool RestoreFocus(IEnumerable<Control> inputs, FocusedInput? focused)
     {
@@ -195,10 +214,13 @@ internal static partial class FormFieldInputFactory
         rect is { Height: > 0 } r ? layerHeight / r.Height : 1.0;
 
     /// <summary>
-    /// The text a text field's input shows without the focus: for a field of a dynamic XFA form, the
-    /// text its page draws (#2033); for any other field, its value.
+    /// The text a text field's input shows without the focus: its value through the field's format
+    /// (#2369), or, for a field of a dynamic XFA form, the text its page draws (#2033).
     /// </summary>
-    internal static string Shown(PdfField field) => field.XfaDisplayText ?? field.Value ?? string.Empty;
+    internal static string Shown(PdfField field) => field.DisplayText ?? string.Empty;
+
+    /// <summary>The text a text field's input shows while it is edited: its stored value.</summary>
+    private static string Edited(PdfField field) => field.EditText ?? string.Empty;
 
     /// <param name="rect">The rectangle the input was sized from (<see cref="InputRect"/>).</param>
     private static TextBox CreateTextFieldInput(PdfField field, PdfRectangle? rect, double w, double h, IFormFieldEditSink sink)
@@ -263,44 +285,50 @@ internal static partial class FormFieldInputFactory
             }
             else if (e.Key == Key.Escape)
             {
-                box.Text = field.Value ?? string.Empty;
+                box.Text = Edited(field);
                 committedText = box.Text ?? string.Empty;
                 e.Handled = true;
             }
         };
-        // #2033: a field of a dynamic XFA form shows what its page draws (the value through the form's
-        // format picture, "$1,234.50") until it has the focus, then its stored value ("1234.5"), which a
-        // fill takes back. Text restored into the box before the focus arrives (a rebuild after a Tab,
-        // RestoreFocus) is the user's and stays.
+        // A field with a format (#2369), or one of a dynamic XFA form (#2033), shows its value formatted
+        // ("$1,234.50") until it has the focus, then its stored value ("1234.5"), which a fill takes back.
+        // Text restored into the box before the focus arrives (a rebuild after a Tab, RestoreFocus) is the
+        // user's and stays.
         box.GotFocus += (_, _) =>
         {
-            if (field.XfaDisplayText is not { } shown || shown == (field.Value ?? string.Empty)
-                || !string.Equals(box.Text ?? string.Empty, shown, StringComparison.Ordinal))
+            var shown = Shown(field);
+            if (shown == Edited(field) || !string.Equals(box.Text ?? string.Empty, shown, StringComparison.Ordinal))
                 return;
-            box.Text = field.Value ?? string.Empty;
+            box.Text = Edited(field);
             committedText = box.Text;
         };
         box.LostFocus += (_, _) =>
         {
             CommitTextBox();
-            if (field.XfaDisplayText is { } shown && !box.IsKeyboardFocusWithin)
-            {
-                box.Text = shown;
-                committedText = shown;
-            }
+            if (!box.IsKeyboardFocusWithin)
+                ShowStored();
         };
+        ShowsStoredValue.AddOrUpdate(box, ShowStored);
         UncommittedText.AddOrUpdate(box, new Typing(
             () => string.Equals(box.Text ?? string.Empty, committedText, StringComparison.Ordinal) ? null : box.Text,
             CommitTextBox));
         return box;
 
-        // A refused value must not stay on screen as if it had been stored.
+        void ShowStored()
+        {
+            box.Text = Shown(field);
+            committedText = box.Text ?? string.Empty;
+        }
+
+        // A refused value must not stay on screen as if it had been stored; an accepted one shows as it was
+        // stored ("$1,234.50" as "1234.50"). A fill of a dynamic XFA form replaced this field: its text stays.
         void CommitTextBox()
         {
             if (string.Equals(box.Text ?? string.Empty, committedText, StringComparison.Ordinal))
                 return;
-            if (!CommitFieldEdit(field, box.Text, sink))
-                box.Text = field.Value ?? string.Empty;
+            var isXfa = field.XfaEditInfo != null;
+            if (!CommitFieldEdit(field, box.Text, sink) || !isXfa)
+                box.Text = Edited(field);
             committedText = box.Text ?? string.Empty;
         }
     }
@@ -474,12 +502,28 @@ internal static partial class FormFieldInputFactory
         ToolTip.SetShowOnDisabled(input, true);
 
         var (tint, border) = FieldOverlayBrushes(input);
-        PinPageColours(input, PageTextColour(field), tint, border, pageDrawsValue: xfa != null);
+        PinPageColours(input, PageTextColour(field), tint, border, pageDrawsValue: xfa != null,
+            showsRed: xfa == null && field.Scripts.Format != null ? shown => shown == Shown(field) && field.IsDisplayedRed : null);
         var focused = false;
         var hovered = false;
-        void Apply() => SetFormFieldChrome(input, focused, hovered, tint, border);
+        var covers = false;
+        void Apply() => SetFormFieldChrome(input, focused, hovered, covers, tint, border);
 
         Apply();
+        if (xfa == null && input is TextBox { Text: { Length: > 0 } drawn } text)
+        {
+            // #2369: the page still draws the text the field had when it was opened. A box holding any other
+            // (a total calculated again) covers it, or the two amounts are drawn over each other.
+            text.PropertyChanged += (_, e) =>
+            {
+                if (e.Property != TextBox.TextProperty || covers == !string.Equals(text.Text, drawn, StringComparison.Ordinal))
+                    return;
+                covers = !covers;
+                text.Resources["TextControlBackgroundDisabled"] = new SolidColorBrush(covers ? Colors.White : Colors.Transparent);
+                text.Resources["TextControlBackgroundPointerOver"] = new SolidColorBrush(covers ? OnWhite(tint) : tint);
+                Apply();
+            };
+        }
         input.GotFocus += (_, _) => { focused = true; Apply(); };
         input.LostFocus += (_, _) => { focused = false; Apply(); };
         input.PointerEntered += (_, _) => { hovered = true; Apply(); };
@@ -519,7 +563,8 @@ internal static partial class FormFieldInputFactory
     /// (#2280). An AcroForm field's page is not drawn again until it is saved, so its box keeps its text.
     /// </para>
     /// </summary>
-    private static void PinPageColours(Control input, Color text, Color tint, Color border, bool pageDrawsValue)
+    /// <param name="showsRed">Whether a text box showing this text shows it red: a negative amount whose format says so (#2369).</param>
+    private static void PinPageColours(Control input, Color text, Color tint, Color border, bool pageDrawsValue, Func<string, bool>? showsRed)
     {
         var textBrush = new SolidColorBrush(text);
         var dimText = new SolidColorBrush(WithAlpha(text, 0x99));
@@ -534,7 +579,7 @@ internal static partial class FormFieldInputFactory
         switch (input)
         {
             case TextBox box:
-                var restingText = pageDrawsValue ? none : textBrush;
+                var restingText = pageDrawsValue ? none : new SolidColorBrush(text);
                 box.Foreground = restingText;
                 box.CaretBrush = textBrush;
                 if (pageDrawsValue)
@@ -542,6 +587,19 @@ internal static partial class FormFieldInputFactory
                     // The box's own Foreground outranks the theme's focused colour, so editing sets it.
                     box.GotFocus += (_, _) => box.Foreground = textBrush;
                     box.LostFocus += (_, _) => box.Foreground = box.IsKeyboardFocusWithin ? textBrush : none;
+                }
+                if (showsRed != null)
+                {
+                    void Recolour()
+                    {
+                        restingText.Color = showsRed(box.Text ?? string.Empty) ? Colors.Red : text;
+                        dimText.Color = WithAlpha(restingText.Color, 0x99);
+                    }
+                    Recolour();
+                    box.PropertyChanged += (_, e) =>
+                    {
+                        if (e.Property == TextBox.TextProperty) Recolour();
+                    };
                 }
                 r["TextControlForeground"] = restingText;
                 r["TextControlForegroundPointerOver"] = restingText;
@@ -654,10 +712,18 @@ internal static partial class FormFieldInputFactory
 
     private static Color WithAlpha(Color c, byte alpha) => Color.FromArgb(alpha, c.R, c.G, c.B);
 
-    private static void SetFormFieldChrome(Control input, bool focused, bool hovered, Color tint, Color border)
+    /// <summary>The opaque colour <paramref name="c"/> has on white paper.</summary>
+    private static Color OnWhite(Color c)
+    {
+        byte Mix(byte channel) => (byte)(255 - (255 - channel) * c.A / 255);
+        return Color.FromRgb(Mix(c.R), Mix(c.G), Mix(c.B));
+    }
+
+    private static void SetFormFieldChrome(Control input, bool focused, bool hovered, bool covers, Color tint, Color border)
     {
         var loud = focused || hovered;
-        var tintBrush = new SolidColorBrush(loud ? tint : WithAlpha(tint, Math.Min(tint.A, RestingTintAlpha)));
+        var shownTint = loud ? tint : WithAlpha(tint, Math.Min(tint.A, RestingTintAlpha));
+        var tintBrush = new SolidColorBrush(covers ? OnWhite(shownTint) : shownTint);
         var borderBrush = new SolidColorBrush(focused
             ? FocusBorderColour
             : hovered ? border : WithAlpha(border, Math.Min(border.A, RestingBorderAlpha)));
@@ -699,9 +765,10 @@ internal static partial class FormFieldInputFactory
         }
         if (!sink.AdmitEdit()) return false;
         var oldValue = field.Value;
+        var xfa = field.XfaEditInfo != null;
         try
         {
-            field.SetValue(newValue);
+            field.Fill(newValue);
         }
         catch (InvalidOperationException ex)
         {
@@ -719,7 +786,8 @@ internal static partial class FormFieldInputFactory
             return false;
         }
 
-        sink.EditStored(field, newValue, oldValue);
+        // The format may have stored another text than was typed (#2369); an XFA fill replaced the field.
+        sink.EditStored(field, xfa ? newValue : field.Value, oldValue);
         return true;
     }
 }

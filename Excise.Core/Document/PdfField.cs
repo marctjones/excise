@@ -436,6 +436,12 @@ public sealed class PdfField
     /// <summary>Set the value of a calculated field, which its form usually marks read-only (#2369).</summary>
     internal void SetCalculatedValue(string value) => StoreValue(value);
 
+    /// <summary>
+    /// Undo and redo: put back a value the field held, calculated (and so usually read-only) or not. Nothing is
+    /// calculated again.
+    /// </summary>
+    internal void RestoreValue(string? value) => StoreValue(value);
+
     private void StoreValue(string? value)
     {
         if (FieldType == PdfFieldType.Signature)

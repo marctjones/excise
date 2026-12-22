@@ -78,6 +78,43 @@ internal sealed class FormFieldScripts
     }
 
     /// <summary>
+    /// The fields of <paramref name="document"/> whose scripts excise does not carry out: those that would
+    /// calculate their value, and the number of others (custom formats and checks).
+    /// </summary>
+    internal static (IReadOnlyList<PdfField> Calculated, int Others) FindNotRun(PdfDocument document)
+    {
+        var calculated = new List<PdfField>();
+        var others = 0;
+        foreach (var field in document.GetAcroForm()?.Fields ?? [])
+        {
+            var notRun = field.Scripts.NotRun;
+            if (notRun.Contains('C'))
+                calculated.Add(field);
+            else if (notRun.Length > 0)
+                others++;
+        }
+        return (calculated, others);
+    }
+
+    /// <summary>
+    /// What a person filling the form must know about <see cref="FindNotRun"/>; null when there is nothing.
+    /// </summary>
+    internal static string? DescribeNotRun(IReadOnlyList<PdfField> calculated, int others)
+    {
+        const int Named = 3;
+        if (calculated.Count > 0)
+        {
+            var names = calculated.Take(Named)
+                .Select(f => UnicodeTextSafety.EscapeForDisplay(string.IsNullOrWhiteSpace(f.Tooltip) ? f.FullName : f.Tooltip.Trim()));
+            var more = calculated.Count > Named ? $" and {calculated.Count - Named} more" : "";
+            return $"These fields won't update by themselves: {string.Join(", ", names)}{more}. Check them before you rely on the form.";
+        }
+        return others > 0
+            ? "Some fields format or check what you type with custom scripts. Your text is kept exactly as you type it."
+            : null;
+    }
+
+    /// <summary>
     /// The value to store for what a person typed.
     /// </summary>
     /// <exception cref="ArgumentException">The text does not fit the field's format or range; the message says what does.</exception>

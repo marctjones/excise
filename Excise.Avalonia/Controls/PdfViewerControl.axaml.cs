@@ -901,12 +901,17 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     // #1842: the facade is the sink every form-field input reports to, in both views.
     bool IFormFieldEditSink.AdmitEdit() => FormFieldEditGate?.Invoke() != false;
 
-    void IFormFieldEditSink.EditStored(Excise.Core.Document.PdfField field, string? newValue, string? oldValue) =>
+    void IFormFieldEditSink.EditStored(Excise.Core.Document.PdfField field, string? newValue, string? oldValue)
+    {
+        // #2369: the totals the form calculated from this value show in their inputs at once.
+        if (field.LinkedChanges is { Count: > 0 } changed)
+            FormFieldInputFactory.ShowChangedValues(this.GetVisualDescendants().OfType<Control>(), changed);
         // The field's own page: in continuous view (#1807) several pages are
         // editable at once, so CurrentPage is only the scroll anchor. Read at
         // commit time, not when the input was built.
         FormFieldEdited?.Invoke(this,
             new FormFieldEditedEventArgs(field, newValue, field.PageNumber ?? CurrentPage, oldValue));
+    }
 
     void IFormFieldEditSink.EditRejected(string fieldName, string message) =>
         FormFieldEditRejected?.Invoke(this, new FormFieldEditRejectedEventArgs(fieldName, message));

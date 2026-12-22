@@ -202,7 +202,7 @@ internal sealed class FormFieldActions : ViewModelBase
     /// <summary>
     /// Called by MainWindow when PdfViewerControl raises FormFieldEdited.
     /// <see cref="FormFieldEditGate"/> admitted the edit and the viewer has
-    /// already mutated the field value via PdfField.SetValue,
+    /// already mutated the field value via PdfField.Fill,
     /// so what remains is to mark the document dirty so the Save command
     /// activates and to record the edit for Undo (#1660). The form-fill overlay
     /// reflects the new value already; the underlying bitmap is left as-is (the
@@ -223,15 +223,23 @@ internal sealed class FormFieldActions : ViewModelBase
         if (!xfa)
             ApplyFormFieldValue(field, newValue);
         // #2285: boxes a static XFA form binds to one value changed with this one; Undo puts them back.
+        // #2369: so did the totals the form calculates from it; Redo sets those again, without the check boxes.
         var linked = xfa ? Array.Empty<PdfFieldLinkedChange>() : field.LinkedChanges;
+        var totals = linked.Where(c => c.Field.FieldType != PdfFieldType.Button)
+            .Select(c => (c.Field, c.Field.Value)).ToList();
         _fileState.FormFieldEditsCount++;
         NotifyFormDirtyStateChanged();
         var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName);
         _history.Push(
             $"Edit field '{shownName}'",
-            undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1, linked),
-            redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1));
+            undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1,
+                linked.Select(c => (c.Field, c.OldValue)).ToList()),
+            redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1, totals));
         _logger.LogInformation("Form field '{Field}' set to '{Value}'", shownName, newValue);
+
+        if (!xfa && field.CalculationProblems.Count > 0)
+            _toastService.ShowWarning("A calculated field was not updated",
+                string.Join(Environment.NewLine, field.CalculationProblems));
 
         if (xfa)
         {
@@ -580,28 +588,27 @@ internal sealed class FormFieldActions : ViewModelBase
     /// so replay cannot re-enter the history.
     /// </summary>
     private async Task ApplyFormFieldValueAsync(PdfField field, string? value, int dirtyDelta,
-        IReadOnlyList<PdfFieldLinkedChange>? linked = null)
+        IReadOnlyList<(PdfField Field, string? Value)> linked)
     {
         var xfa = ApplyFormFieldValue(field, value);
         // #2285: Undo of a check box edit also puts back the boxes it switched off. Each goes
         // through SetValue, so the form's shared XFA value follows the last one restored.
-        foreach (var change in linked ?? Array.Empty<PdfFieldLinkedChange>())
-            ApplyFormFieldValue(change.Field, change.OldValue);
+        foreach (var (other, otherValue) in linked)
+            ApplyFormFieldValue(other, otherValue, calculated: other.IsReadOnly);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
         if (xfa)
-        {
             RefreshXfaRowSections();
+        // #2286: the page draws a check box's state; #2369: and the totals the form had when it was opened.
+        if (xfa || field.FieldType == PdfFieldType.Button || linked.Count > 0)
             await _host.RefreshAfterContentChangeAsync();
-        }
-        else if (field.FieldType == PdfFieldType.Button)
-            await _host.RefreshAfterContentChangeAsync(); // #2286: the page draws the box's state
         else
             await _host.RefreshKeepingReadingPositionAsync();
     }
 
     /// <returns>Whether the field is one of a dynamic XFA form, whose fill lays the form out again.</returns>
-    private bool ApplyFormFieldValue(PdfField field, string? value)
+    /// <param name="calculated">A total the form calculated (#2369): it is set although the user may not type in it.</param>
+    private bool ApplyFormFieldValue(PdfField field, string? value, bool calculated = false)
     {
         var xfa = false;
         try
@@ -615,7 +622,11 @@ internal sealed class FormFieldActions : ViewModelBase
                 xfa = true;
                 target = document.GetAcroForm()?.FindField(field.FullName) ?? field;
             }
-            if (!string.Equals(target.Value, value, StringComparison.Ordinal))
+            if (string.Equals(target.Value, value, StringComparison.Ordinal))
+                return xfa;
+            if (calculated && !xfa)
+                target.RestoreValue(value);
+            else
                 target.SetValue(value);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)

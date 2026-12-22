@@ -686,8 +686,10 @@ namespace Excise.Core.Document
     public sealed class PdfField
     {
         public System.Collections.Generic.IReadOnlyList<string> ButtonExportValues { get; }
+        public System.Collections.Generic.IReadOnlyList<string> CalculationProblems { get; }
         public double? DefaultAppearanceFontSize { get; }
         public string? DefaultValue { get; }
+        public string? DisplayText { get; }
         public Excise.Core.Document.PdfFieldType FieldType { get; }
         public int Flags { get; }
         public string FullName { get; }
@@ -706,6 +708,7 @@ namespace Excise.Core.Document
         public string? Tooltip { get; }
         public string? Value { get; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfFieldWidget> Widgets { get; }
+        public void Fill(string? typed) { }
         public void SetValue(string? value) { }
         public override string ToString() { }
     }

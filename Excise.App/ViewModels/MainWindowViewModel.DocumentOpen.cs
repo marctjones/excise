@@ -119,6 +119,7 @@ internal partial class MainWindowViewModel
         OutlineNodes.Clear();
         this.RaisePropertyChanged(nameof(HasOutline));
         ClearRepairNotice(); // #2276
+        ClearFormScriptsNotice(); // #2369
 
         PdfCoreDocument = null;
 
@@ -259,6 +260,9 @@ internal partial class MainWindowViewModel
         // #2276: the parser repaired a damaged file; what is on screen is its reconstruction.
         ShowRepairNoticeOnOpen();
 
+        // #2369: totals and formats only a script would work out.
+        ShowFormScriptsNoticeOnOpen();
+
         await RestoreDocumentStateAsync(filePath);
         await redactCountTask;
 
@@ -317,6 +321,7 @@ internal partial class MainWindowViewModel
         ClearAttachmentsNotice();
         ClearXfaNotice();
         ClearRepairNotice();
+        ClearFormScriptsNotice();
         OperationStatus = string.Empty;
 
         this.RaisePropertyChanged(nameof(DocumentName));

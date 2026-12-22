@@ -2580,6 +2580,16 @@
                     </Expander>
                 </Border>
 
+                <!-- #2369: the form computes or formats fields with scripts excise
+                     does not run, for as long as it is open. -->
+                <ui:FAInfoBar x:Name="FormScriptsInfoBar"
+                              IsOpen="{Binding IsFormScriptsNoticeOpen, Mode=TwoWay}"
+                              IsClosable="True"
+                              Severity="{Binding FormScriptsNoticeSeverity, Converter={x:Static conv:NoticeSeverityToInfoBarConverter.Instance}}"
+                              Title="{Binding FormScriptsNoticeTitle}"
+                              Message="{Binding FormScriptsNoticeMessage}"
+                              Margin="0"/>
+
                 <!-- #1619: persistent attachments notice. Was a 5 s
                      auto-dismissing toast, and because the notices used to take
                      a layout row, that dismissal re-laid out the window and

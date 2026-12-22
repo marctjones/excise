@@ -49,6 +49,7 @@ internal static class FormMutationHandler
         Excise.Core.Xfa.XfaDynamicFill.AddInstances(document, addInstances);
 
         var updated = 0;
+        var formNotes = new List<string>();
         foreach (var raw in request.Fields)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -70,8 +71,16 @@ internal static class FormMutationHandler
                 ?? (Excise.Core.Xfa.XfaDynamicFill.ResolveSomPath(document, name) is { } somName ? form.FindField(somName) : null)
                 ?? throw new KeyNotFoundException($"Field '{name}' not found in document.");
             field.Fill(value);
+            // Only the last fill's totals are what the saved form holds (#2369).
+            formNotes.Clear();
+            formNotes.AddRange(field.CalculationProblems);
             updated++;
         }
+
+        // #2369: totals and formats only a script would work out; excise runs none.
+        var (calculated, otherScripts) = Excise.Core.Forms.FormFieldScripts.FindNotRun(document);
+        if (Excise.Core.Forms.FormFieldScripts.DescribeNotRun(calculated, otherScripts) is { } notRun)
+            formNotes.Add($"This form uses scripts excise doesn't run. {notRun}");
 
         if (request.Flatten)
         {
@@ -85,14 +94,15 @@ internal static class FormMutationHandler
         // #2013: fields whose static-XFA datasets value could not be updated.
         // #2024 (decision 12): what the filled save removed of the form's certification.
         // #2029: what filling a dynamic XFA form reported (form packet reset, layout omissions).
-        var xfaNotes = (document.XfaStaticDataSync?.Notes ?? (IEnumerable<string>)Array.Empty<string>())
+        var notes = (document.XfaStaticDataSync?.Notes ?? (IEnumerable<string>)Array.Empty<string>())
             .Concat(layoutNotes)
             .Concat(document.XfaFillSession?.Notes.Select(n => n.StartsWith("XFA", StringComparison.Ordinal) ? n : $"XFA layout: {n}")
                 ?? Enumerable.Empty<string>())
+            .Concat(formNotes)
             .Distinct()
             .Concat(Excise.Core.Signatures.CertificationStripper.Describe(document.CertificationRemovals))
             .ToArray();
-        return new FillFormResult(input.FullName, outputPath, updated, request.Flatten, xfaNotes);
+        return new FillFormResult(input.FullName, outputPath, updated, request.Flatten, notes);
     }
 
     internal static AddFieldResult AddField(
@@ -259,7 +269,7 @@ internal sealed record FillFormResult(
     string OutputPath,
     int UpdatedFieldCount,
     bool Flattened,
-    IReadOnlyList<string> XfaNotes);
+    IReadOnlyList<string> Notes);
 
 internal readonly record struct AddFieldRequest(
     string InputPath,
