@@ -58,6 +58,9 @@ semantic versioning.
 
 ### Fixed
 
+- **Hindi words in LibreOffice and Typst files are found, copied and redacted whole** (#2607). These files give the word's real spelling as `/ActualText` beside glyphs that spell it differently, and Excise read only the glyphs. Search, copy and redaction now use both.
+- **A damaged file no longer keeps a redacted word without a warning** (#2572, #2573, #2574, #2575). Excise reads past more kinds of damage and removes what it finds there. What it cannot remove, or cannot read, is named in the redaction report, and the result is not called clean.
+- **Redaction clears more fonts of the characters it removed** (#2167). An embedded font can still hold the shapes of letters that only the redacted text used. Excise now also clears fonts with a `/CIDToGIDMap` stream, Type3 fonts, and TrueType fonts with `meta`, `STAT` or bitmap tables, which it used to leave alone and report. CFF fonts with subroutines are still reported.
 - **Enter in the search box goes to the next match** (#2600), and Shift+Enter to the previous one. Enter used to search again and return to the first match.
 - **Highlight uses text you already selected** (#2601), and so do Underline, Strikethrough and Squiggly. Choosing one used to only turn the tool on, and the text had to be selected again. With nothing selected the tool still turns on.
 - **Adding a row to an XFA form shows the new row** (#2553). The page scrolls to it, where before the row could be added out of view, and the Form rows panel no longer covers it: the panel folds up when the window has no room for both. Clicking a row's name in the Form rows panel goes to that row.

@@ -33,7 +33,12 @@ namespace Excise.Core.Redaction;
 /// glyphs the document never drew (a fully embedded font, a /ToUnicode for
 /// every code) does not single out the removed characters, and emptying their
 /// entries would: such a carrier is left as it is.</para>
-/// <para><b>Report, never skip.</b> A font this cannot edit safely (Type3, a CID font with a /CIDToGIDMap stream,
+/// <para><b>/CIDToGIDMap (#2167).</b> A CIDFontType2 whose map is a stream
+/// finds each glyph through it, and loses the removed CIDs' entries (they
+/// become 0, .notdef) unless the map lists mostly CIDs never drawn.</para>
+/// <para><b>Type3 (#2167).</b> A removed glyph's /CharProcs entry goes, with its
+/// /Differences name and width; the procedure is then in no object the save writes.</para>
+/// <para><b>Report, never skip.</b> A font this cannot edit safely (a Type3 glyph that draws an XObject or another font's text,
 /// a CFF with subroutines, an unknown sfnt table, a font some unreadable stream
 /// may draw with...) is returned as a refused carrier and left entirely
 /// unedited.</para>
@@ -60,6 +65,9 @@ internal static class FontGlyphScrubber
         public PdfDictionary? CidFont;
         public PdfStream? Program;
         public bool ProgramIsBareCff;
+        public PdfStream? CidToGidMap;
+        public PdfDictionary? CharProcs;                  // a Type3 font's glyph procedures by name
+        public Func<int, string?>? ProcName;              // code → its /CharProcs name
         public Type1GlyphEditor.Glyphs? Type1;            // a Type1 font's /FontFile or /Type1C program: glyphs by /CharStrings index
         public int? Length1, Length2;
         public PdfStream? ToUnicode;
@@ -193,15 +201,37 @@ internal static class FontGlyphScrubber
             if (!ReferenceEquals(edited, data)) toUnicodeEdits[toUnicode] = edited;
         }
 
+        // #2167: a /CIDToGIDMap stream lists the CIDs the font draws.
+        var cidToGidEdits = new Dictionary<PdfStream, byte[]>(ReferenceEqualityComparer.Instance);
+        foreach (var map in plans.Where(p => p.CidToGidMap != null && !refused.ContainsKey(p)).Select(p => p.CidToGidMap!).Distinct(ReferenceEqualityComparer.Instance).Cast<PdfStream>())
+        {
+            var users = infos.Values.Where(i => ReferenceEquals(i.CidToGidMap, map)).ToList();
+            var why = SharedCarrierRefusal(users, fieldOnly.Any(f => ReferenceEquals(f.CidToGidMap, map)), "/CIDToGIDMap");
+            if (why != null) { RefuseUsers(users, plans, refused, why); continue; }
+            var edited = EditCidToGidMap(map.DecodedData, users);
+            if (edited != null) cidToGidEdits[map] = edited;
+        }
+
+        // #2167: a Type3 font's glyph procedures, by name.
+        var charProcEdits = new Dictionary<PdfDictionary, HashSet<string>>(ReferenceEqualityComparer.Instance);
+        foreach (var procs in plans.Where(p => p.CharProcs != null && !refused.ContainsKey(p)).Select(p => p.CharProcs!).Distinct(ReferenceEqualityComparer.Instance).Cast<PdfDictionary>())
+        {
+            var users = infos.Values.Where(i => ReferenceEquals(i.CharProcs, procs)).ToList();
+            var why = SharedCarrierRefusal(users, fieldOnly.Any(f => ReferenceEquals(f.CharProcs, procs)), "/CharProcs");
+            var names = why == null ? RemovedCharProcs(document, procs, users, out why) : null;
+            if (why != null) { RefuseUsers(users, plans, refused, why); continue; }
+            if (names!.Count > 0) charProcEdits[procs] = names;
+        }
+
         foreach (var plan in plans.Where(p => !refused.ContainsKey(p)))
         {
             var edit = plan.IsCid ? EditW(document, plan) : EditWidths(document, plan);
             if (edit != null) widthEdits[plan] = edit.Value;
         }
 
-        // #2167: a Type1 font's /Differences names the removed glyphs too.
+        // #2167: a Type1 or Type3 font's /Differences names the removed glyphs too.
         var differencesEdits = new Dictionary<PdfDictionary, PdfArray>(ReferenceEqualityComparer.Instance);
-        foreach (var encoding in plans.Where(p => p.Type1 != null && !refused.ContainsKey(p))
+        foreach (var encoding in plans.Where(p => (p.Type1 != null || p.CharProcs != null) && !refused.ContainsKey(p))
                      .Select(p => document.Resolve(p.Font.GetOptional("Encoding") ?? PdfNull.Instance) as PdfDictionary)
                      .Where(e => e != null).Distinct(ReferenceEqualityComparer.Instance).Cast<PdfDictionary>())
         {
@@ -227,6 +257,8 @@ internal static class FontGlyphScrubber
             {
                 var blocked = refused.Keys.FirstOrDefault(r =>
                     (r.Program != null && ReferenceEquals(r.Program, plan.Program)) ||
+                    (r.CidToGidMap != null && ReferenceEquals(r.CidToGidMap, plan.CidToGidMap)) ||
+                    (r.CharProcs != null && ReferenceEquals(r.CharProcs, plan.CharProcs)) ||
                     (r.ToUnicode != null && ReferenceEquals(r.ToUnicode, plan.ToUnicode)));
                 if (blocked == null) continue;
                 refused[plan] = $"it shares a font carrier with {blocked.Label}, which could not be edited";
@@ -261,6 +293,17 @@ internal static class FontGlyphScrubber
                         cidSet.DecodedData = bits;
                         Register(document, cidSet);
                     }
+            }
+            if (plan.CidToGidMap != null && cidToGidEdits.Remove(plan.CidToGidMap, out var gidMap))
+            {
+                plan.CidToGidMap.DecodedData = gidMap;
+                Register(document, plan.CidToGidMap);
+            }
+            if (plan.CharProcs != null && charProcEdits.Remove(plan.CharProcs, out var procNames))
+            {
+                foreach (var name in procNames) plan.CharProcs.Remove(name);
+                if (plan.CharProcs.IsIndirect) Register(document, plan.CharProcs);
+                else document.ReplaceIndirectObject((int)plan.Key, plan.Font);
             }
             if (document.Resolve(plan.Font.GetOptional("Encoding") ?? PdfNull.Instance) is PdfDictionary encoding
                 && differencesEdits.Remove(encoding, out var differences)
@@ -335,6 +378,60 @@ internal static class FontGlyphScrubber
             if (!edited.AsSpan().SequenceEqual(bits)) edits.Add((cidSet, edited));
         }
         return edits;
+    }
+
+    /// <summary>Why a carrier <paramref name="users"/> share cannot be edited, or null.</summary>
+    private static string? SharedCarrierRefusal(List<FontInfo> users, bool usedByFieldFont, string carrier) =>
+        usedByFieldFont ? $"a form field's font shares its {carrier}"
+        : users.Select(u => u.Refusal ?? (u.Uncertain ? "a stream that may draw with it could not be read" : null)).FirstOrDefault(r => r != null);
+
+    /// <summary>
+    /// #2167: the /CIDToGIDMap (two bytes per CID, §9.7.4.2) with the CIDs nothing
+    /// draws any more set to 0; null when nothing changes or the map lists mostly
+    /// CIDs the document never drew.
+    /// </summary>
+    private static byte[]? EditCidToGidMap(byte[] map, List<FontInfo> users)
+    {
+        var drop = users.SelectMany(u => u.RemovedCids).ToHashSet();
+        drop.ExceptWith(users.SelectMany(u => u.CidsKept));
+        drop.RemoveWhere(c => c < 0 || 2 * c + 1 >= map.Length || (map[2 * c] | map[2 * c + 1]) == 0);
+        if (drop.Count == 0) return null;
+        var mapped = Enumerable.Range(0, map.Length / 2).Where(c => (map[2 * c] | map[2 * c + 1]) != 0);
+        if (!SfntGlyphEditor.TracksUsage(mapped, users.SelectMany(u => u.CidsBefore).ToHashSet())) return null;
+        var edited = (byte[])map.Clone();
+        foreach (var cid in drop) edited[2 * cid] = edited[2 * cid + 1] = 0;
+        return edited;
+    }
+
+    /// <summary>A Type3 procedure that draws an XObject or shows text: what it draws lives outside it.</summary>
+    private static readonly System.Text.RegularExpressions.Regex DrawsElsewhere =
+        new(@"/[^\s/]+\s+(Do|[-+0-9.]+\s+Tf)\b", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// #2167: the names in a Type3 font's <paramref name="procs"/> that no code
+    /// still drawn selects. Empty when the font lists mostly glyphs never drawn.
+    /// </summary>
+    private static HashSet<string> RemovedCharProcs(PdfDocument document, PdfDictionary procs, List<FontInfo> users, out string? refusal)
+    {
+        refusal = null;
+        HashSet<string> Names(Func<FontInfo, IEnumerable<int>> codes) =>
+            users.SelectMany(u => codes(u).Select(u.ProcName!)).OfType<string>().Where(procs.ContainsKey).ToHashSet(StringComparer.Ordinal);
+
+        var drop = Names(u => u.RemovedCodes);
+        drop.ExceptWith(Names(u => u.CodesKept));
+        if (drop.Count == 0) return drop;
+        var drawn = Names(u => u.CodesBefore);
+        if (procs.Count - drawn.Count > drawn.Count) return new HashSet<string>();
+        foreach (var name in drop)
+        {
+            if (document.Resolve(procs.GetOptional(name)!) is not PdfStream proc) continue;
+            if (!Decoded(proc, out var data))
+                refusal = "one of its Type3 glyph procedures could not be decoded";
+            else if (DrawsElsewhere.IsMatch(System.Text.Encoding.Latin1.GetString(data)))
+                refusal = "one of its Type3 glyph procedures draws an XObject or text in another font";
+            if (refusal != null) break;
+        }
+        return drop;
     }
 
     private static PdfStream? CidSetOf(PdfDocument document, FontInfo font) =>
@@ -414,7 +511,11 @@ internal static class FontGlyphScrubber
             // A direct font is tracked by instance: a re-parse of its owner between
             // the two snapshots would read as "draws nothing now", and an edit to it
             // cannot be re-registered.
-            info.Refusal = "it is a direct object inside a resource dictionary";
+            // One with no program, map, widths or names of its own holds nothing to remove.
+            if (subtype is not ("Type1" or "TrueType") || font.ContainsKey("ToUnicode") || font.ContainsKey("Widths")
+                || font.ContainsKey("FontDescriptor")
+                || document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) is PdfDictionary)
+                info.Refusal = "it is a direct object inside a resource dictionary";
             return info;
         }
 
@@ -432,10 +533,15 @@ internal static class FontGlyphScrubber
                     if (descriptor == null) { info.Refusal = "it has no font descriptor"; return info; }
                     if (cidSubtype == "CIDFontType2")
                     {
-                        if (document.Resolve(cidFont.GetOptional("CIDToGIDMap") ?? PdfNull.Instance) is PdfStream)
+                        ushort[]? gidMap = null;
+                        if (document.Resolve(cidFont.GetOptional("CIDToGIDMap") ?? PdfNull.Instance) is PdfStream mapStream)
                         {
-                            info.Refusal = "its /CIDToGIDMap is a stream";
-                            return info;
+                            info.CidToGidMap = mapStream;
+                            if (!CidToGidMapPolicy.TryReadApplicableStreamMap(cidFont, document.Resolve, out gidMap) || gidMap == null)
+                            {
+                                info.Refusal = "its /CIDToGIDMap stream could not be read";
+                                return info;
+                            }
                         }
                         if (cidFont.GetNameOrNull("CIDToGIDMap") is { } map && map != "Identity")
                         {
@@ -448,7 +554,12 @@ internal static class FontGlyphScrubber
                             info.Refusal = "its CIDFontType2 program is not a /FontFile2";
                             return info;
                         }
-                        if (info.Program != null && DrawsThroughUnicodeCmap(document, font))
+                        if (gidMap != null)
+                        {
+                            // A CID past the end of the map draws its own glyph index, as the renderer has it (#515).
+                            info.GidsOf = (_, cid) => new[] { cid >= 0 && cid < gidMap.Length ? gidMap[cid] : cid };
+                        }
+                        else if (info.Program != null && DrawsThroughUnicodeCmap(document, font))
                         {
                             // #2261: with /ToUnicode /Identity-H|V and identity code→CID
                             // and CID→GID, excise's renderer draws each CID through the
@@ -604,8 +715,18 @@ internal static class FontGlyphScrubber
                     return info;
                 }
             case "Type3":
-                info.Refusal = "a Type3 font's glyph procedures are not edited by the redaction";
-                return info;
+                {
+                    // The walker and renderer select a procedure by the code's /Encoding name.
+                    var names = SimpleFontEncoding.Build(document.Resolve, font);
+                    if (names == null || document.Resolve(font.GetOptional("CharProcs") ?? PdfNull.Instance) is not PdfDictionary procs)
+                    {
+                        info.Refusal = "its Type3 glyph procedures or encoding could not be read";
+                        return info;
+                    }
+                    info.CharProcs = procs;
+                    info.ProcName = names.GlyphName;
+                    return info;
+                }
             default:
                 info.Refusal = $"its font type /{subtype} is not edited by the redaction";
                 return info;
