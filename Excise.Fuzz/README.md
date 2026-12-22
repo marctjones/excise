@@ -54,11 +54,14 @@ and the image is skipped.
 
 `redact` cannot see a word excise's own extraction never read; the confidence check covers that in
 the product, and a document it refuses or warns about is not a finding. Set `EXCISE_FUZZ_KEEP=<file>`
-with `repro` to keep the redacted file and see what still reads the word. Leaks that are not bugs:
-bytes of other objects swallowed by a damaged stream, a lost page's text that a damaged
-reference makes part of something else, a font whose raw codes happen to spell the word,
-a word only Poppler recovers from a damaged `/ToUnicode` stream, and a word split by unprintable
-codes, which leave a gap on the page and which Poppler alone skips.
+with `repro` to keep the redacted file and see what still reads the word. These
+leaks are known and left alone; most come with no warning to the user:
+
+- bytes of other objects swallowed by a damaged stream;
+- the text of a page no reader draws, because a damaged key or reference disconnected it;
+- a font whose raw codes happen to spell the word;
+- a word only Poppler recovers from a damaged `/ToUnicode` stream;
+- a word split by unprintable codes, which leave a gap on the page and which Poppler alone skips.
 
 Each target's time and memory limits are constants in `FuzzTargets.cs` (#2122).
 
