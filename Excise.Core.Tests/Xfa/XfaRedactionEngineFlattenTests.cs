@@ -63,8 +63,9 @@ public class XfaRedactionEngineFlattenTests
         SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), Secret).Should().BeEmpty(
             "the engine flattened the generated fields before removing the box's glyphs; the hidden widget's /V went with them");
         (document.GetAcroForm()?.Fields ?? Array.Empty<PdfField>()).Should().BeEmpty();
-        document.RedactionLedger.XfaRemovals.Should().HaveCount(2).And.Satisfy(
+        document.RedactionLedger.XfaRemovals.Should().HaveCount(3).And.Satisfy(
             r => r.StartsWith(FlattenRow, StringComparison.Ordinal),
+            r => r.StartsWith("hash of the XFA form data", StringComparison.Ordinal),
             r => r.StartsWith("/XFA", StringComparison.Ordinal));
         document.RedactionLedger.XfaRemovals[0].Should().StartWith(FlattenRow, "the flatten runs before decision 5");
     }

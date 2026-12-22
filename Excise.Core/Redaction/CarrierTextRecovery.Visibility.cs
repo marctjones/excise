@@ -218,6 +218,17 @@ public static partial class CarrierTextRecovery
         return (flags & (AnnotationFlagHidden | AnnotationFlagNoView)) == 0;
     }
 
+    /// <summary>The text <paramref name="widget"/>'s normal appearance paints; null when it is hidden or has none (#2277).</summary>
+    internal static string? TextDrawnByWidget(PdfDocument document, int page, PdfDictionary widget) =>
+        IsViewable(document, widget)
+            ? NormalAppearanceText(document, document.GetPage(page), widget, AcroFormResources(document), CancellationToken.None)
+            : null;
+
+    private static PdfDictionary? AcroFormResources(PdfDocument document) =>
+        document.Resolve(document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary form
+            ? document.Resolve(form.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary
+            : null;
+
     /// <summary>The text of the appearance a viewer paints: /N, or /N's /AS state.</summary>
     private static string? NormalAppearanceText(PdfDocument doc, PdfPage page, PdfDictionary annot, PdfDictionary? dr, CancellationToken ct)
     {

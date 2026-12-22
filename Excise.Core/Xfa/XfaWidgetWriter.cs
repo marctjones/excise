@@ -278,6 +278,15 @@ internal static class XfaWidgetWriter
     private static int Flags(PdfDocument document, PdfDictionary widget)
         => document.Resolve(widget.GetOptional("F") ?? PdfNull.Instance) is PdfObject f && f.TryGetNumber(out var n) ? (int)n : 0;
 
+    /// <summary>Remove the <see cref="DatasetsHashKey"/> from every page's record; false when no page had one (#2277).</summary>
+    public static bool RemoveDatasetsHash(PdfDocument document)
+    {
+        var removed = false;
+        foreach (var page in document.Pages)
+            removed |= Record(document, page)?.Remove(DatasetsHashKey) == true;
+        return removed;
+    }
+
     /// <summary>The page's <c>/PieceInfo /Excise /Private</c> dictionary, or null.</summary>
     public static PdfDictionary? Record(PdfDocument document, PdfPage page)
     {

@@ -27,6 +27,13 @@ internal sealed class PdfDocumentRedactionLedger
     internal void RecordRemovedAttachments(IEnumerable<AttachmentRedactionResult> removed)
         => _removedAttachments.AddRange(removed);
 
+    /// <summary>
+    /// #2277: the fields of a removed XFA form that drew another text than they stored. Read before the
+    /// generated fields are flattened, and kept for every later term: by then nothing else ties the two.
+    /// Held in memory only.
+    /// </summary>
+    internal List<RestatedFieldValue> RestatedXfaValues { get; } = [];
+
     internal void RecordXfaRemoval(string description) => _xfaRemovals.Add(description);
 
     /// <summary>
