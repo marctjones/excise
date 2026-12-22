@@ -71,7 +71,7 @@ public class DocumentContextMenuTests : IDisposable
 
         viewer.ContextMenu.Should().NotBeNull();
         viewer.ContextMenu!.IsOpen.Should().BeTrue("a real right-click on the page must open the menu");
-        Item(viewer, "Rotate _Right").IsVisible.Should().BeTrue();
+        Item(viewer, "Rotate Page _Right").IsVisible.Should().BeTrue();
         Item(viewer, "Re_move ").IsVisible.Should().BeTrue();
         Item(viewer, "_Highlight").IsVisible.Should().BeFalse(
             "selection actions are meaningless with nothing selected");
@@ -86,7 +86,7 @@ public class DocumentContextMenuTests : IDisposable
         var (vm, window, viewer) = await OpenAsync();
         await RightClickAsync(window, viewer);
 
-        Item(viewer, "Rotate _Right").Command!.Execute(null);
+        Item(viewer, "Rotate Page _Right").Command!.Execute(null);
         await Task.Delay(300);
 
         vm.UndoMenuHeader.Should().Be("_Undo Rotate page right",
@@ -186,7 +186,7 @@ public class DocumentContextMenuTests : IDisposable
         await Task.Delay(150);
 
         viewer.ContextMenuPageNumber.Should().Be(3, "the menu was opened on the third page");
-        Item(viewer, "Rotate _Right").Command!.Execute(null);
+        Item(viewer, "Rotate Page _Right").Command!.Execute(null);
         await Task.Delay(400);
 
         var saved = System.IO.Path.Combine(_dir, "four-small-out.pdf");
@@ -259,7 +259,7 @@ public class DocumentContextMenuTests : IDisposable
         }
 
         // Actions with no /P check anywhere in the app stay enabled: no permission is invented for them.
-        Item(viewer, "Rotate _Right").IsEnabled.Should().BeTrue();
+        Item(viewer, "Rotate Page _Right").IsEnabled.Should().BeTrue();
         window.Close();
     }
 

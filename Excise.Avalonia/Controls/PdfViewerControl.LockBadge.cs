@@ -112,7 +112,7 @@ public partial class PdfViewerControl
         var doc = Document;
         if (doc == null || pageNumber < 1 || pageNumber > doc.PageCount)
             return;
-        var box = annotation.DisplayBox(doc.GetPage(pageNumber).Rotation, ZoomLevel);
+        var box = annotation.DisplayBox(ShownPage(doc, pageNumber).Rotation, ZoomLevel);
         if (GetViewerPositionForPageRect(pageNumber, box) is not { } rect)
         {
             HideLockBadge();

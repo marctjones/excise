@@ -249,7 +249,7 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
         if (slot.PageNumber != pageNumber) return null;
 
         var dips = PdfCoordinateMapper.ToContinuousDips(
-            doc.GetPage(pageNumber), PdfPageRect.FromContentPoints(pageNumber, rect), PointsToDip * zoom);
+            _state.ShownPage(doc, pageNumber), PdfPageRect.FromContentPoints(pageNumber, rect), PointsToDip * zoom);
         var xOffset = Math.Max(0, (items.Bounds.Width - slot.RowWidthDip) / 2) + slot.RowOffsetDip;
         var itemsPoint = new Point(dips.X + xOffset, dips.Y + slot.TopDip);
         var inViewer = items.TranslatePoint(itemsPoint, _viewer);

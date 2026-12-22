@@ -234,7 +234,7 @@ internal sealed partial class ContinuousPageView
             if (endpoints.Count == 1)
             {
                 singlePageNumber = p;
-                var page = Document.GetPage(p);
+                var page = _state.ShownPage(Document, p);
                 singlePageRects = selection.VisualRange
                     .Select(l => ContinuousGlyphToPageLocalRect(page, l.GlyphRectangle))
                     .ToList();
@@ -246,8 +246,8 @@ internal sealed partial class ContinuousPageView
         Rect? bbox = singlePageRects.Count > 0 ? UnionRects(singlePageRects) : null;
         // Same space and scale ContinuousGlyphToPageLocalRect produced the rects in.
         var pageArea = bbox is { Width: > 0, Height: > 0 } b
-            ? new PdfPageRect(singlePageNumber, b.X, b.Y, b.Width, b.Height,
-                PdfCoordinateSpace.ContinuousDips, PointsToDip * ZoomLevel)
+            ? _state.ToDocumentPage(new PdfPageRect(singlePageNumber, b.X, b.Y, b.Width, b.Height,
+                PdfCoordinateSpace.ContinuousDips, PointsToDip * ZoomLevel))
             : (PdfPageRect?)null;
         TextSelected?.Invoke(this, new TextSelectedEventArgs(text, pageArea, lineRectangles));
     }
@@ -274,7 +274,7 @@ internal sealed partial class ContinuousPageView
 
         var slot = _continuousSlots[pageNumber - 1];
         PdfPage page;
-        try { page = Document!.GetPage(pageNumber); }
+        try { page = _state.ShownPage(Document!, pageNumber); }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return; }
 
         for (int i = 0; i < letters.Count; i++)
@@ -291,10 +291,13 @@ internal sealed partial class ContinuousPageView
     private Rect ContinuousGlyphToPageLocalRect(PdfPage page, PdfRectangle glyph) =>
         PageRectToSlot(page, PdfPageRect.FromContentPoints(page.PageNumber, glyph));
 
-    /// <summary>A page rectangle in any space as page-local continuous-view DIPs (the slot's panel).</summary>
+    /// <summary>
+    /// A rectangle of the document's page, in any space, as page-local continuous-view DIPs (the slot's
+    /// panel). <paramref name="page"/> is the page as shown.
+    /// </summary>
     internal Rect PageRectToSlot(PdfPage page, PdfPageRect rect)
     {
-        var dips = PdfCoordinateMapper.ToContinuousDips(page, rect, PointsToDip * ZoomLevel);
+        var dips = PdfCoordinateMapper.ToContinuousDips(page, _state.FromDocumentPage(rect), PointsToDip * ZoomLevel);
         return new Rect(dips.X, dips.Y, dips.Width, dips.Height);
     }
 

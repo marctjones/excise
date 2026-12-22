@@ -65,7 +65,7 @@ internal sealed partial class ContinuousPageView
             areas = provider(slot.PageNumber);
             if (areas.Count == 0)
                 return;
-            page = doc.GetPage(slot.PageNumber);
+            page = _state.ShownPage(doc, slot.PageNumber);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -102,7 +102,7 @@ internal sealed partial class ContinuousPageView
 
         var slot = _continuousSlots[area.PageNumber - 1];
         Rect r;
-        try { r = PageRectToSlot(doc.GetPage(area.PageNumber), area); }
+        try { r = PageRectToSlot(_state.ShownPage(doc, area.PageNumber), area); }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { ScrollToPageContinuous(area.PageNumber); return; }
 
         var viewport = scroller.Viewport;

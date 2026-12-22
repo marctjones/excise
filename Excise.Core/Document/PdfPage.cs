@@ -173,9 +173,12 @@ public partial class PdfPage
     /// </remarks>
     public int Rotation
     {
-        get => ((GetInheritedInt("Rotate", 0) % 360) + 360) % 360;
+        get => (((GetInheritedInt("Rotate", 0) + _viewTurn) % 360) + 360) % 360;
         set
         {
+            if (_viewTurn != 0)
+                throw new InvalidOperationException("A page turned for viewing only cannot be rotated in the file.");
+
             // Normalize to 0, 90, 180, or 270
             value = ((value % 360) + 360) % 360;
             if (value != 0 && value != 90 && value != 180 && value != 270)
@@ -184,6 +187,23 @@ public partial class PdfPage
             // Zero must override an inherited /Rotate, not expose it (#1981).
             _pageDict.SetInt("Rotate", value);
         }
+    }
+
+    private int _viewTurn;
+
+    /// <summary>
+    /// This page as a viewer shows it turned a further <paramref name="degrees"/> clockwise (#2324):
+    /// the same dictionary, read through a larger <see cref="Rotation"/>, so drawing it and mapping
+    /// points on it agree, and nothing is written. For showing only: anything that edits, prints or
+    /// saves takes the document's own page.
+    /// </summary>
+    internal PdfPage TurnedForView(int degrees)
+    {
+        if (degrees % 90 != 0)
+            throw new ArgumentException("A page turns by quarter turns.", nameof(degrees));
+        return degrees % 360 == 0
+            ? this
+            : new PdfPage(_document, _pageDict, PageNumber, Reference) { _viewTurn = degrees % 360 };
     }
 
     /// <summary>

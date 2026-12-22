@@ -34,6 +34,8 @@ internal enum WindowShortcut
     ToggleFullScreen,
     ApplyRedaction,
     RotatePageLeft,
+    RotateViewLeft,
+    RotateViewRight,
     ToggleRedactionMode,
     RotatePageRight,
     ZoomActualSize,
@@ -105,6 +107,9 @@ internal static class WindowShortcutResolver
         new(Key.Escape, 0, 0, WindowShortcut.CloseSearch, Guard.SearchVisible),
         new(Key.Enter, 0, Unmodified, WindowShortcut.ApplyRedaction, Guard.ApplyRedaction),
         new(Key.Return, 0, Unmodified, WindowShortcut.ApplyRedaction, Guard.ApplyRedaction),
+        // #2324: with Shift only the view turns, not the page in the file.
+        new(Key.L, Control | Shift, 0, WindowShortcut.RotateViewLeft),
+        new(Key.R, Control | Shift, 0, WindowShortcut.RotateViewRight),
         new(Key.L, Control, 0, WindowShortcut.RotatePageLeft),
         new(Key.R, Control, 0, WindowShortcut.RotatePageRight),
         // #2458: Acrobat Reader's and SumatraPDF's zoom keys. macOS maps its own in Resolve.

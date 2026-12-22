@@ -12,6 +12,7 @@ What excise does, by area. For the short version see the [README](../README.md).
 - The reader's own bookmarks (#2379): Ctrl+D marks the current page; the Bookmarks pane lists, names, deletes and goes to them. Kept by file path in the app's data (`bookmarks.json`), never written into the PDF
 - Keyboard areas (#2465): F6 and Shift+F6 move between toolbar, sidebar, page, results and find bar; each toolbar row is one Tab stop
 - Full screen (#2316): F11 (⌃⌘F on macOS) hides everything but the page; arrows turn pages, Esc leaves
+- Rotate View (#2324): View > Rotate View (Not Saved), Ctrl+Shift+L / Ctrl+Shift+R, shows every page turned and changes nothing in the file; editing modes show the page as saved. Rotate Page is the one that is saved
 - Dark pages (#2316): View > Dark Pages inverts the page on screen only, pictures included; off in Redaction Mode. Drawn over the finished page, so no page is rendered again
 - **Typewriter text** — place editable text boxes on flat PDFs, then save them as normal page content instead of annotations
 - **Blank pages, cropping and pictures** — insert a blank page beside any page, crop pages by dragging a box (this hides the margins, it does not remove them), and turn JPEG, PNG, TIFF, BMP, GIF and WebP pictures into pages or a new PDF, by menu or by dropping them between the thumbnails; a JPEG is stored without recompression and without its camera or location data

@@ -210,10 +210,8 @@ public partial class PdfViewerControl
 
         try
         {
-            var page = doc.GetPage(pageNumber);
-            var rect = contentRect is { } r
-                ? PdfPageRect.FromContentPoints(pageNumber, r)
-                : PdfPageRect.VisualPoints(pageNumber, 0, 0, page.VisualWidth, page.VisualHeight);
+            var page = ShownPage(doc, pageNumber);
+            var rect = PdfPageRect.FromContentPoints(pageNumber, contentRect ?? page.EffectiveCropBox);
 
             Visual? surface;
             Rect local;

@@ -64,6 +64,14 @@ public class WindowShortcutResolverTests
                     // #2465: F6 and Shift+F6 move between the window's areas, new since the frozen oracle.
                     if (key == Key.F6 && (mods & ~KeyModifiers.Shift) == 0)
                         expected = mods == KeyModifiers.None ? WindowShortcut.NextArea : WindowShortcut.PreviousArea;
+                    // #2324: with Shift too, L and R turn only the view.
+                    if ((mods & (KeyModifiers.Control | KeyModifiers.Shift)) == (KeyModifiers.Control | KeyModifiers.Shift))
+                    {
+                        if (key == Key.L)
+                            expected = WindowShortcut.RotateViewLeft;
+                        if (key == Key.R)
+                            expected = WindowShortcut.RotateViewRight;
+                    }
                     // #2524: Ctrl+Alt+O (⌥⌘O, AltGr+O) no longer opens a file.
                     if (key == Key.O && expected == WindowShortcut.OpenFile && (mods & KeyModifiers.Alt) != 0)
                         expected = WindowShortcut.None;

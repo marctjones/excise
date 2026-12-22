@@ -397,6 +397,15 @@
                           IsChecked="{Binding IsDarkPages, Mode=OneWay}"
                           Command="{Binding ToggleDarkPagesCommand}"
                           access:CommandAccessibility.CommandId="view.toggleDarkPages"/>
+                <!-- #2324: turns what is shown; the Document menu's Rotate Page changes the file. -->
+                <MenuItem Header="_Rotate View (Not Saved)" IsEnabled="{Binding IsDocumentLoaded}">
+                    <MenuItem Header="_Left 90°" Command="{Binding RotateViewLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+L"
+                              access:CommandAccessibility.CommandId="view.rotateLeft"/>
+                    <MenuItem Header="_Right 90°" Command="{Binding RotateViewRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+R"
+                              access:CommandAccessibility.CommandId="view.rotateRight"/>
+                    <MenuItem Header="_As in the Document" Command="{Binding ResetViewRotationCommand}" IsEnabled="{Binding IsViewRotated}"
+                              access:CommandAccessibility.CommandId="view.resetRotation"/>
+                </MenuItem>
                 <Separator/>
                 <!-- #2452: one sidebar. Sidebar shows or hides it; the pane items choose what
                      it shows (choosing the pane already shown hides it). Outline, Bookmarks,
@@ -660,11 +669,11 @@
                 <MenuItem Header="{Binding PageCommandTarget, StringFormat='Move {0} _To...'}" Command="{Binding MovePagesToCommand}"
                           IsEnabled="{Binding CanMovePagesTo}"
                           access:CommandAccessibility.CommandId="document.movePagesTo"/>
-                <MenuItem Header="Rotate _Left 90°" Command="{Binding RotatePageLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+L"
+                <MenuItem Header="Rotate Page _Left 90°" Command="{Binding RotatePageLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+L"
                           access:CommandAccessibility.CommandId="document.rotateLeft"/>
-                <MenuItem Header="Rotate _Right 90°" Command="{Binding RotatePageRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+R"
+                <MenuItem Header="Rotate Page _Right 90°" Command="{Binding RotatePageRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+R"
                           access:CommandAccessibility.CommandId="document.rotateRight"/>
-                <MenuItem Header="Rotate _180°" Command="{Binding RotatePage180Command}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="Rotate Page _180°" Command="{Binding RotatePage180Command}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.rotate180"/>
                 <MenuItem Header="Cro_p Pages" Command="{Binding ToggleCropModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox" IsChecked="{Binding IsCropMode, Mode=OneWay}"
@@ -1046,7 +1055,7 @@
                             Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="document.rotateLeft"
-                            ToolTip.Tip="Rotate Left (Ctrl+L)"
+                            ToolTip.Tip="Rotate Page Left (Ctrl+L)"
                             AutomationProperties.Name="Rotate Page Left"
                             AutomationProperties.HelpText="Rotate the current page 90 degrees counter-clockwise">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRotateLeft}"/>
@@ -1056,7 +1065,7 @@
                             Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="document.rotateRight"
-                            ToolTip.Tip="Rotate Right (Ctrl+R)"
+                            ToolTip.Tip="Rotate Page Right (Ctrl+R)"
                             AutomationProperties.Name="Rotate Page Right"
                             AutomationProperties.HelpText="Rotate the current page 90 degrees clockwise">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRotateRight}"/>
@@ -2021,13 +2030,13 @@
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).MovePagesToCommand}"
                                                       IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CanMovePagesTo}"
                                                       access:CommandAccessibility.CommandId="document.movePagesTo"/>
-                                            <MenuItem Header="Rotate _Left 90°"
+                                            <MenuItem Header="Rotate Page _Left 90°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePageLeftCommand}"
                                                       access:CommandAccessibility.CommandId="document.rotateLeft"/>
-                                            <MenuItem Header="Rotate _Right 90°"
+                                            <MenuItem Header="Rotate Page _Right 90°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePageRightCommand}"
                                                       access:CommandAccessibility.CommandId="document.rotateRight"/>
-                                            <MenuItem Header="Rotate _180°"
+                                            <MenuItem Header="Rotate Page _180°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePage180Command}"
                                                       access:CommandAccessibility.CommandId="document.rotate180"/>
                                             <MenuItem Header="Cro_p Pages"
@@ -2520,6 +2529,7 @@
                                                CurrentPage="{Binding CurrentPage}"
                                                ViewMode="{Binding ViewMode, Mode=TwoWay}"
                                                PageSpread="{Binding PageSpread}"
+                                               ViewRotation="{Binding ShownViewRotation, Mode=OneWay}"
                                                ReadingOrderStrategy="{Binding ReadingOrderStrategy, Mode=TwoWay}"
                                                WhitespaceMode="{Binding WhitespaceMode, Mode=TwoWay}"
                                                RenderVersion="{Binding RenderVersion}"
@@ -2656,9 +2666,9 @@
                                           ToolTip.Tip="{Binding AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.rotateLeft"
-                                          Header="Rotate _Left 90°" Command="{Binding RotatePageLeftCommand}"/>
+                                          Header="Rotate Page _Left 90°" Command="{Binding RotatePageLeftCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.rotateRight"
-                                          Header="Rotate _Right 90°" Command="{Binding RotatePageRightCommand}"/>
+                                          Header="Rotate Page _Right 90°" Command="{Binding RotatePageRightCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.extractPages"
                                           Header="{Binding PageCommandTarget, StringFormat='_Extract {0}...'}" Command="{Binding ExtractPagesCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.exportCurrentPage"

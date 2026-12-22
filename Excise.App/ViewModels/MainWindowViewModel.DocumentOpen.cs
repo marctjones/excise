@@ -133,6 +133,7 @@ internal partial class MainWindowViewModel
 
         PdfCoreDocument = null;
 
+        ViewRotation = 0; // #2324
         IsRedactionMode = false;
         IsTypewriterMode = false;
         _hasWarnedAboutSignedDocumentThisSession = false;
