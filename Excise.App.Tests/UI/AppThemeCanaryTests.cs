@@ -1,5 +1,11 @@
 using System;
 using System.IO;
+using System.Linq;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Styling;
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.TestSupport;
@@ -35,6 +41,28 @@ public class AppThemeCanaryTests
         construct.Should().NotThrow(
             "App.axaml instantiates FluentAvaloniaTheme at startup; if this throws, " +
             "the shipped app cannot launch at all");
+    }
+
+    /// <summary>
+    /// #2445: FluentAvaloniaTheme has no ContextMenu theme, so every right-click menu opened with
+    /// zero size in the shipped app while the headless menu tests passed on the test host's plain
+    /// FluentTheme. The menus must get a template from the app's own theme or styles.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public void AppStyles_GiveContextMenusATemplate()
+    {
+        var theme = new FluentAvalonia.Styling.FluentAvaloniaTheme();
+        var appStyles = new StyleInclude(new Uri("avares://Excise.App/"))
+        { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") };
+
+        var found = appStyles.TryGetResource(typeof(ContextMenu), ThemeVariant.Light, out var value)
+            || theme.TryGetResource(typeof(ContextMenu), ThemeVariant.Light, out value);
+
+        found.Should().BeTrue("a ContextMenu without a control theme has no template and opens with zero size");
+        var setters = value.Should().BeOfType<ControlTheme>().Which.Setters.OfType<Setter>().ToList();
+        setters.Should().Contain(s => s.Property == TemplatedControl.TemplateProperty);
+        setters.Should().Contain(s => s.Property == InputElement.FocusableProperty && Equals(s.Value, true),
+            "the open menu must take the keyboard, or Escape does not close it");
     }
 
     [Fact]
