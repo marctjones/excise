@@ -143,6 +143,7 @@ internal sealed class PrintActions : ViewModelBase
             return;
         }
 
+        _host.FinishTypingOnPage(); // #2561: print what is on the screen
         _host.SyncPendingRedactionPages();
         DocumentPrintWorkflowResult result;
         using var cancellation = new CancellationTokenSource();

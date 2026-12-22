@@ -89,7 +89,8 @@ internal sealed partial class ContinuousPageView
     /// Scroll so <paramref name="area"/> is on screen, about a third of the way down, unless it
     /// already is. Find Next within one page used to leave the view where it was (#2523).
     /// </summary>
-    internal void RevealAreaContinuous(PdfPageRect area)
+    /// <param name="coveredTop">The covered part of the view's top: not on screen, and scrolled clear of.</param>
+    internal void RevealAreaContinuous(PdfPageRect area, double coveredTop = 0)
     {
         var scroller = ContinuousScrollViewer;
         if (Document is not { } doc || scroller == null || _continuousSlots == null ||
@@ -114,10 +115,10 @@ internal sealed partial class ContinuousPageView
             scroller.Offset = new Vector(Math.Max(0, left - (viewport.Width / 3)), offset.Y);
 
         var top = slot.TopDip + r.Y;
-        if (settled && top >= offset.Y && top + r.Height <= offset.Y + viewport.Height)
+        if (settled && top >= offset.Y + coveredTop && top + r.Height <= offset.Y + viewport.Height)
             return;
 
-        var targetTop = Math.Max(0, top - (viewport.Height / 3));
+        var targetTop = Math.Max(0, top - Math.Max(viewport.Height / 3, coveredTop));
         var fraction = slot.DisplayHeight > 0 ? (targetTop - slot.TopDip) / slot.DisplayHeight : 0;
         ScrollToPageContinuous(area.PageNumber, fraction);
     }

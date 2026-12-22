@@ -44,6 +44,8 @@ internal partial class MainWindowViewModel : IPrintHost
 
     RedactionOptions IPrintHost.PrintRedactionOptions => RedactionPreferences.ToOptions();
 
+    void IPrintHost.FinishTypingOnPage() => FinishTypingOnPage();
+
     void IPrintHost.SyncPendingRedactionPages() => SyncPendingRedactionPages();
 
     private void RaiseCanPrintWithDocumentState(object? sender, PropertyChangedEventArgs e)

@@ -282,7 +282,7 @@ namespace Excise.Avalonia.Controls
         public void PreviousPage() { }
         public void RefreshAfterStructureChange() { }
         public void RefreshContinuousLayout() { }
-        public void RevealPageArea(Excise.Core.Document.PdfPageRect area) { }
+        public void RevealPageArea(Excise.Core.Document.PdfPageRect area, double coveredTop = 0) { }
         public bool SelectAllText(int pageNumber = 0) { }
         public void SetCurrentPageSearchHighlights(System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect> areas, Excise.Core.Document.PdfPageRect? current) { }
         public void SetSearchHighlights(System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect>>? pageHighlights, Excise.Core.Document.PdfPageRect? current) { }

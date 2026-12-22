@@ -44,7 +44,7 @@ semantic versioning.
 
 ### Fixed
 
-- **Adding a row to an XFA form shows the new row** (#2553). The page scrolls to it, where before the row could be added out of view. Clicking a row's name in the Form rows panel goes to that row.
+- **Adding a row to an XFA form shows the new row** (#2553). The page scrolls to it, where before the row could be added out of view, and the Form rows panel no longer covers it: the panel folds up when the window has no room for both. Clicking a row's name in the Form rows panel goes to that row.
 - **A page's thumbnail is no longer drawn twice** (#2552) after going to a page further down the document.
 - **Tooltips no longer stay on screen** (#2555). One hides when you press a key or switch windows, and after ten seconds.
 - **On a Mac in full screen, the system title bar no longer covers the toolbar** (#2554). The toolbar moves down while the menu bar is showing, and stays put while the pointer is on it.
@@ -52,7 +52,7 @@ semantic versioning.
 - **Signatures inside a group of form fields are checked** (#2590). They were left out of the signature list.
 - **Cancelling the Open window no longer loses track of unsaved edits** (#2551). After Discard and then Cancel, Excise treated the edits as saved and closed without asking.
 - **A redaction mark takes its words from the open document** (#2562), not from the file on disk, so it sees form answers and other edits not yet saved.
-- **Typed text that is not yet saved is included in new files** (#2565, #2566), such as extracted pages, protected copies and image exports.
+- **Typed text that is not yet saved is included in new files** (#2565, #2566), such as extracted pages, protected copies and image exports. Printing includes text you are still typing (#2561).
 - **Damaged JPEG images can no longer hold Excise up** (#2579, #2582). An image with more than 100 scans is refused and reported, a long decode stops when the page or document is closed, and the memory estimate for progressive images counts what the decoder really uses.
 - **No more wrong pictures from two rare kinds of JPEG** (#2580). Progressive JPEGs with restart markers, and unusual chroma subsampling, decoded to a garbled picture for some colour spaces. They are now drawn correctly, and Reduce File Size can shrink them. It leaves any damaged JPEG as it is.
 - **Very bright or dark spots in damaged JPEGs no longer flip** (#2585). A sample past white could come out black in CMYK, Separation, DeviceN and Indexed images.
