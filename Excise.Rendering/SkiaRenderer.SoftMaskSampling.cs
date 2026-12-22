@@ -55,9 +55,8 @@ internal partial class RenderContext
         var stride = (sourceWidth + 7) / 8;
         var total = (long)sourceWidth * sourceHeight;
         int zero = decodeTable[0], one = decodeTable[1];
-        var firstColumns = new int[targetWidth + 1];
-        for (var x = 0; x < firstColumns.Length; x++)
-            firstColumns[x] = (int)((long)x * sourceWidth / targetWidth);
+        var firstColumns = CreateFirstColumns(sourceWidth, targetWidth);
+        var rowSums = new long[targetWidth];
         var painted = false;
         for (var y = 0; y < targetHeight; y++)
         {
@@ -81,28 +80,10 @@ internal partial class RenderContext
                 continue;
             }
 
-            // Target x covers source columns first..last: a share of each end one, and
-            // targetWidth units of every column between them.
-            long left = 0;
-            for (var x = 0; x < target.Length; x++, left += sourceWidth)
+            FoldColumns(columnSums, firstColumns, targetWidth, rowSums);
+            for (var x = 0; x < target.Length; x++)
             {
-                var first = firstColumns[x];
-                var last = firstColumns[x + 1];
-                var between = 0L;
-                for (var column = first + 1; column < last; column++)
-                    between += columnSums[column];
-                var ones = between * targetWidth;
-                if (first == last)
-                {
-                    ones = (long)columnSums[first] * sourceWidth;
-                }
-                else
-                {
-                    ones += columnSums[first] * (((first + 1L) * targetWidth) - left);
-                    if (last < sourceWidth)
-                        ones += columnSums[last] * (left + sourceWidth - ((long)last * targetWidth));
-                }
-
+                var ones = rowSums[x];
                 target[x] = ones == 0
                     ? (byte)zero
                     : (byte)(((zero * (total - ones)) + (one * ones) + (total / 2)) / total);
@@ -110,6 +91,75 @@ internal partial class RenderContext
         }
 
         return alpha;
+    }
+
+    /// <summary>
+    /// <see cref="AverageOneBitSoftMask"/> for 8-bit samples. <paramref name="data"/> holds
+    /// every sample.
+    /// </summary>
+    internal static byte[] AverageEightBitSoftMask(
+        ReadOnlySpan<byte> data, int sourceWidth, int sourceHeight, int targetWidth, int targetHeight,
+        byte[] decodeTable, CancellationToken cancellationToken)
+    {
+        var alpha = new byte[targetWidth * targetHeight];
+        var columnSums = new int[sourceWidth];
+        var total = (long)sourceWidth * sourceHeight;
+        var firstColumns = CreateFirstColumns(sourceWidth, targetWidth);
+        var rowSums = new long[targetWidth];
+        for (var y = 0; y < targetHeight; y++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Array.Clear(columnSums);
+            long top = (long)y * sourceHeight, bottom = top + sourceHeight;
+            for (var row = top / targetHeight; row * targetHeight < bottom; row++)
+            {
+                var weight = (int)(Math.Min(bottom, (row + 1) * targetHeight) - Math.Max(top, row * targetHeight));
+                RawSampleImageDecoder.AddWeightedBytes(data.Slice((int)row * sourceWidth, sourceWidth), columnSums, weight);
+            }
+
+            FoldColumns(columnSums, firstColumns, targetWidth, rowSums);
+            for (var x = 0; x < targetWidth; x++)
+                alpha[(y * targetWidth) + x] = decodeTable[(int)((rowSums[x] + (total / 2)) / total)];
+        }
+
+        return alpha;
+    }
+
+    // The source column each target column starts in, and one past the last.
+    private static int[] CreateFirstColumns(int sourceWidth, int targetWidth)
+    {
+        var first = new int[targetWidth + 1];
+        for (var x = 0; x < first.Length; x++)
+            first[x] = (int)((long)x * sourceWidth / targetWidth);
+        return first;
+    }
+
+    /// <summary>
+    /// Sums <paramref name="columnSums"/> over each target column's footprint: a share of
+    /// each end column, and targetWidth units of every column between them.
+    /// </summary>
+    private static void FoldColumns(int[] columnSums, int[] firstColumns, int targetWidth, long[] rowSums)
+    {
+        var sourceWidth = columnSums.Length;
+        long left = 0;
+        for (var x = 0; x < rowSums.Length; x++, left += sourceWidth)
+        {
+            var first = firstColumns[x];
+            var last = firstColumns[x + 1];
+            if (first == last)
+            {
+                rowSums[x] = (long)columnSums[first] * sourceWidth;
+                continue;
+            }
+
+            var between = 0L;
+            for (var column = first + 1; column < last; column++)
+                between += columnSums[column];
+            var sum = (between * targetWidth) + (columnSums[first] * (((first + 1L) * targetWidth) - left));
+            if (last < sourceWidth)
+                sum += columnSums[last] * (left + sourceWidth - ((long)last * targetWidth));
+            rowSums[x] = sum;
+        }
     }
 
     /// <summary>Adds <paramref name="weight"/> to each column whose bit is set; false when none is.</summary>

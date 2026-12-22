@@ -81,4 +81,23 @@ public class SoftMaskAlphaSamplingTests
             Assert.InRange(alpha[i], expected - 0.5, expected + 0.5);
         }
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReducedEightBitMaskAveragesTheSamplesItCovers(bool reverseDecode)
+    {
+        // #2594: 5 columns to 2, so the middle column is shared equally by both targets.
+        byte[] data =
+        [
+            0, 0, 200, 0, 100,
+            0, 50, 200, 0, 100,
+        ];
+        var decodeTable = Enumerable.Range(0, 256).Select(i => (byte)(reverseDecode ? 255 - i : i)).ToArray();
+
+        var alpha = RenderContext.AverageEightBitSoftMask(data, 5, 2, 2, 1, decodeTable, CancellationToken.None);
+
+        // Left: (0 + 0 + 100 + 0 + 50 + 100) / 5 = 50. Right: (100 + 0 + 100) * 2 / 5 = 80.
+        Assert.Equal(reverseDecode ? new byte[] { 205, 175 } : new byte[] { 50, 80 }, alpha);
+    }
 }

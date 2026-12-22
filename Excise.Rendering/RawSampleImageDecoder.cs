@@ -600,7 +600,7 @@ internal static partial class RawSampleImageDecoder
     /// <summary>
     /// <paramref name="sums"/>[i] += <paramref name="bytes"/>[i] * <paramref name="weight"/> (#2350).
     /// </summary>
-    private static void AddWeightedBytes(ReadOnlySpan<byte> bytes, int[] sums, int weight)
+    internal static void AddWeightedBytes(ReadOnlySpan<byte> bytes, int[] sums, int weight)
     {
         var length = sums.Length;
         var i = 0;
