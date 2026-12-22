@@ -28,8 +28,8 @@ public class MacNativeMenuTitlesAndGesturesTests
         "File/Save|S+Meta",
         "File/Save As...|S+Shift, Meta",
         "File/Save Flattened Form Copy...|",
-        // #2473: generated from the one menu definition, so Sign Document is no longer missing on macOS.
-        "File/Sign Document...|",
+        // #2473: generated from the one menu definition, so signing is no longer missing on macOS.
+        "File/Sign with Certificate...|",
         "File/Export|",
         "File/Export/Current Page as Image...|",
         "File/Export/All Pages as Images...|",
@@ -103,6 +103,9 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Annotate/Line|",
         "Annotate/Arrow|",
         "Annotate/Image Stamp...|",
+        "Annotate/Place My Signature|",
+        "Annotate/Place My Initials|",
+        "Annotate/Signatures...|",
         "Annotate/Stamp|",
         "Annotate/Stamp/Approved|",
         "Annotate/Stamp/Draft|",

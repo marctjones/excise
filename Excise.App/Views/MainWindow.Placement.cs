@@ -26,6 +26,7 @@ internal partial class MainWindow
     {
         documentArea.AddHandler(PointerMovedEvent, OnPlacementMoved, RoutingStrategies.Tunnel);
         documentArea.AddHandler(PointerReleasedEvent, OnPlacementReleased, RoutingStrategies.Tunnel);
+        documentArea.AddHandler(PointerReleasedEvent, OnSignatureFieldReleased, RoutingStrategies.Tunnel);
         documentArea.PointerCaptureLost += (_, _) => (DataContext as MainWindowViewModel)?.Placement?.EndDrag();
     }
 

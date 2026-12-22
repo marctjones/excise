@@ -33,7 +33,8 @@ internal partial class MainWindowViewModel
     /// password is requested through the same prompt an encrypted document
     /// uses, and is never logged or retained.
     /// </summary>
-    public async Task SignDocumentAsync()
+    /// <param name="fieldName">The empty signature field to sign; null for the document's usual one.</param>
+    public async Task SignDocumentAsync(string? fieldName = null)
     {
         var document = _documentService.GetCurrentDocument();
         if (document == null)
@@ -84,14 +85,15 @@ internal partial class MainWindowViewModel
         if (outFile is not { Length: > 0 } outputPath)
             return;
 
-        await SignDocumentAsAsync(certPath, password, outputPath);
+        await SignDocumentAsAsync(certPath, password, outputPath, fieldName);
     }
 
     /// <summary>
     /// The headless half, so the workflow is reachable and testable without a
     /// file picker. Reports through the toast surface and never throws.
     /// </summary>
-    public async Task SignDocumentAsAsync(string certificatePath, string? password, string outputPath)
+    public async Task SignDocumentAsAsync(
+        string certificatePath, string? password, string outputPath, string? fieldName = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(certificatePath);
         ArgumentException.ThrowIfNullOrEmpty(outputPath);
@@ -107,6 +109,7 @@ internal partial class MainWindowViewModel
                         .LogInformation("{Message}", msg));
                 service.SignFile(inputPath, outputPath, certificate, new SignatureApplicationOptions
                 {
+                    FieldName = fieldName ?? SignatureApplicationOptions.DefaultFieldName,
                     Reason = "Approved in excise",
                     SigningTime = DateTimeOffset.Now,
                 });

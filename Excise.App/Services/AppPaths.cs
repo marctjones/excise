@@ -101,6 +101,17 @@ internal static class AppPaths
     public static string BookmarksPath => Path.Combine(DataDir, "bookmarks.json");
 
     /// <summary>
+    /// The folder of the user's saved signature pictures (#2587). On Windows it is under the LOCAL
+    /// profile: <see cref="DataDir"/> roams there, which would copy signatures to other computers.
+    /// <c>SignatureStore</c> creates it, closed to other accounts.
+    /// </summary>
+    public static string SignaturesDir => Path.Combine(
+        _overrideRoot == null && RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName)
+            : DataDir,
+        "signatures");
+
+    /// <summary>
     /// Gets the path for zoom level persistence.
     /// </summary>
     public static string ZoomSettingsPath => Path.Combine(ConfigDir, "zoom.txt");

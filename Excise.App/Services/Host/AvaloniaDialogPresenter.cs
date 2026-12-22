@@ -39,6 +39,8 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
             SplitDocumentDialogViewModel => new SplitDocumentDialog(),
             CombineDocumentsDialogViewModel => new CombineDocumentsDialog(),
             DocumentPropertiesDialogViewModel => new DocumentPropertiesDialog(),
+            NewSignatureDialogViewModel => new NewSignatureDialog(),
+            SignaturesDialogViewModel => new SignaturesDialog(),
             PreferencesViewModel => new PreferencesWindow(),
             _ => throw new ArgumentException(
                 $"No dialog view for {dialogViewModel.GetType().Name}", nameof(dialogViewModel)),

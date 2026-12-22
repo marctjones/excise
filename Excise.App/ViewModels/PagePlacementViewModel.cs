@@ -27,6 +27,9 @@ internal sealed record PlacementRequest(
     /// </summary>
     public bool Repeats { get; init; }
 
+    /// <summary>The item cannot be dragged to another page: it is on this one already.</summary>
+    public bool StaysOnPage { get; init; }
+
     /// <summary>Told the item's size, in points, when it is written, so the next one starts at it.</summary>
     public Action<double, double>? SizeUsed { get; init; }
 }
@@ -146,7 +149,7 @@ internal sealed class PagePlacementViewModel : ReactiveObject
         if (IsPlaced && !IsDragging)
             return;
         // A resize stays on the page it began on; a move may go to the next page.
-        if (_resizing != null && pageNumber != PageNumber)
+        if ((_resizing != null || Request.StaysOnPage) && pageNumber != PageNumber)
             return;
         if (_pageAt(pageNumber) is not { } page)
             return;

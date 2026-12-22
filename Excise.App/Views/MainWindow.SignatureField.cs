@@ -1,0 +1,63 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
+using Excise.App.ViewModels;
+using Excise.Avalonia.Controls;
+using Excise.Core.Document;
+using ReactiveUI;
+using System.Linq;
+
+namespace Excise.App.Views;
+
+/// <summary>
+/// A click on a form's empty signature box (#2587) offers the two ways to sign it. With a tool on,
+/// the click is the tool's.
+/// </summary>
+internal partial class MainWindow
+{
+    private (Point At, int PageNumber, PdfField Field)? _pressedSignatureField;
+
+    private void NoteSignatureFieldPress(MainWindowViewModel viewModel, PointerPressedEventArgs e)
+    {
+        _pressedSignatureField = null;
+        if (_pdfViewerControl is not { InteractionMode: InteractionMode.None or InteractionMode.TextSelection } viewer
+            || !e.GetCurrentPoint(viewer).Properties.IsLeftButtonPressed
+            || e.Source is not Visual source || !source.GetSelfAndVisualAncestors().Contains(viewer))
+            return;
+        var at = e.GetPosition(viewer);
+        if (viewer.TryGetPagePoint(at, out var page, out var x, out var y)
+            && viewModel.UnsignedSignatureFieldAt(page, x, y) is { } field)
+            _pressedSignatureField = (at, page, field);
+    }
+
+    private void OnSignatureFieldReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_pressedSignatureField is not { } pressed)
+            return;
+        _pressedSignatureField = null;
+        // A drag scrolls the page or selects text.
+        if (_pdfViewerControl is not { } viewer || DataContext is not MainWindowViewModel viewModel
+            || Point.Distance(e.GetPosition(viewer), pressed.At) > 4)
+            return;
+        SignatureFieldMenu(viewModel, pressed.PageNumber, pressed.Field).ShowAt(viewer, showAtPointer: true);
+    }
+
+    internal static MenuFlyout SignatureFieldMenu(MainWindowViewModel viewModel, int pageNumber, PdfField field) => new()
+    {
+        Items =
+        {
+            new MenuItem
+            {
+                Header = "Place My _Signature",
+                IsEnabled = viewModel.CanAnnotateContent,
+                Command = ReactiveCommand.CreateFromTask(() => viewModel.PlaceSignatureInFieldAsync(pageNumber, field)),
+            },
+            new MenuItem
+            {
+                Header = "Sign with _Certificate...",
+                Command = ReactiveCommand.CreateFromTask(() => viewModel.SignDocumentAsync(field.FullName)),
+            },
+        },
+    };
+}

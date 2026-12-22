@@ -1617,6 +1617,7 @@ internal partial class MainWindow : Window
             OnPlacementPressed(viewModel, e);
             return;
         }
+        NoteSignatureFieldPress(viewModel, e);
 
         // #2455: the text box being typed ends the same way, on a press outside it.
         if (viewModel.FreeTextEditor != null && !PressedInside("FreeTextEditorHost", e))

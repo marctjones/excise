@@ -320,6 +320,25 @@
       "version": "2.7.0"
     },
     {
+      "copyright": "Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)",
+      "description": "Handwriting font for a signature you type.",
+      "id": "Caveat font",
+      "licenseName": "SIL Open Font License 1.1",
+      "spdx": "OFL-1.1",
+      "texts": [
+        {
+          "file": "Caveat-font-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Caveat-font-Provenance.txt",
+          "title": "Provenance"
+        }
+      ],
+      "url": "https://github.com/googlefonts/caveat",
+      "version": "2.000, commit fc2a58c4d2ec"
+    },
+    {
       "copyright": "Copyright © 1999-2000 JJ2000 Partners.Copyright © 2007-2012 Jason S. Clary. Copyright © 2013-2018 Anders Gustafsson, Cureos AB. Copyright © Sjofn LLC 2024-2026. All rights reserved.",
       "description": ".NETStandard JPEG-2000 codec library core support",
       "id": "CoreJ2K",

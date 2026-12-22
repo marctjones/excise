@@ -231,7 +231,7 @@
                           access:CommandAccessibility.CommandId="app.saveAs"/>
                 <MenuItem Header="Save Flattened _Form Copy..." Command="{Binding SaveFlattenedFormCopyCommand}" IsEnabled="{Binding HasFormFields}"
                           access:CommandAccessibility.CommandId="form.saveFlattenedCopy"/>
-                <MenuItem Header="Sign _Document..." Command="{Binding SignDocumentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="Sign with _Certificate..." Command="{Binding SignDocumentCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="app.signDocument"/>
                 <!-- #2321: File > Export, where Preview and the other readers keep it, not among the page edits. -->
                 <MenuItem Header="_Export" IsEnabled="{Binding IsDocumentLoaded}">
@@ -556,6 +556,18 @@
                           ToggleType="CheckBox"
                           IsChecked="{Binding ArmedAnnotationTool, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Shape.ImageStamp}"
                           access:CommandAccessibility.CommandId="annotation.toggleImageStampMode"/>
+                <Separator/>
+                <!-- #2587: pictures of a signature; the certificate kind is File > Sign with Certificate. -->
+                <MenuItem Header="Place My Si_gnature" Command="{Binding PlaceSignatureCommand}"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="annotation.placeSignature">
+                    <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconSignature}"/></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Plac_e My Initials" Command="{Binding PlaceInitialsCommand}"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="annotation.placeInitials"/>
+                <MenuItem Header="Signature_s..." Command="{Binding ManageSignaturesCommand}"
+                          access:CommandAccessibility.CommandId="annotation.manageSignatures"/>
                 <Separator/>
                 <MenuItem Header="Stam_p"
                           IsEnabled="{Binding IsDocumentLoaded}"
@@ -1432,6 +1444,16 @@
                         </Flyout>
                     </Button.Flyout>
                 </toolbar:ToolbarToggleButton>
+                <Button x:Name="AnnotationToolbarSignatureButton"
+                        toolbar:PriorityToolbarPanel.Priority="62"
+                        Command="{Binding PlaceSignatureCommand}"
+                        Classes="toolbar-button"
+                        IsEnabled="{Binding IsDocumentLoaded}"
+                        access:CommandAccessibility.CommandId="annotation.placeSignature"
+                        ToolTip.Tip="Place my signature"
+                        AutomationProperties.Name="Place My Signature">
+                    <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSignature}"/>
+                </Button>
                 <toolbar:ToolbarToggleButton x:Name="AnnotationToolbarImageStampButton"
                         toolbar:PriorityToolbarPanel.Priority="60"
                         Command="{Binding ToggleImageStampModeCommand}"
@@ -2535,6 +2557,12 @@
                                           IsEnabled="{Binding CanAnnotateContent}"
                                           ToolTip.Tip="{Binding AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
+                                <MenuItem access:CommandAccessibility.CommandId="annotation.moveSignature"
+                                          Header="_Move or Resize" Command="{Binding MoveContextSignatureCommand}"
+                                          IsVisible="{Binding ContextMenuAnnotationIsSignature}"
+                                          IsEnabled="{Binding CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.unlock"
                                           Header="_Unlock Annotation" Command="{Binding ToggleContextAnnotationLockCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsLocked}"
@@ -2600,6 +2628,11 @@
                                 <Separator IsVisible="{Binding HasTextSelection}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.selectAll"
                                           Header="Select _All Text" Command="{Binding SelectAllTextCommand}"/>
+                                <MenuItem access:CommandAccessibility.CommandId="annotation.placeSignature"
+                                          Header="_Place My Signature" Command="{Binding PlaceSignatureCommand}"
+                                          IsEnabled="{Binding CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.rotateLeft"
                                           Header="Rotate _Left 90°" Command="{Binding RotatePageLeftCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.rotateRight"
