@@ -194,6 +194,7 @@ namespace Excise.Avalonia.Controls
         public System.Windows.Input.ICommand? FormFieldEditRejectedCommand { get; set; }
         public System.Windows.Input.ICommand? FormFieldEditedCommand { get; set; }
         public System.Windows.Input.ICommand? FormFieldRectDrawnCommand { get; set; }
+        public System.Func<Excise.Core.Document.PdfField, string?>? FormFieldRefusal { get; set; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>? FormFields { get; set; }
         public bool HasError { get; }
         public System.Collections.Generic.IEnumerable<Excise.Avalonia.Controls.HiddenTextHighlight>? HiddenTextHighlights { get; set; }
