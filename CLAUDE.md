@@ -15,6 +15,7 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 |---|---|
 | `Excise.Core` | Parsing, writing, text, fonts, encryption, forms and the redaction engine. Pure managed code |
 | `Excise.Rendering` | Draws pages with SkiaSharp |
+| `Excise.LibJpeg` | Our copy of LibJpeg.NET, for bug and security fixes only. Read its `README.md` before changing it |
 | `Excise.Redaction` | The redact-a-file workflow shared by the app and the CLI |
 | `Excise.Avalonia` | The PDF viewer control |
 | `Excise.App` | The desktop app |

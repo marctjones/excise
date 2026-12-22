@@ -1,0 +1,2 @@
+# Upstream's code keeps upstream's style; Excise's rules do not apply to it.
+root = true

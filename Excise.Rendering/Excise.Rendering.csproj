@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.LibJpeg\Excise.LibJpeg.csproj" />
   </ItemGroup>
 
   <!-- #2191: Liberation 2.1.5 (SIL OFL 1.1), unmodified, for the 12 Latin standard
@@ -36,7 +37,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="BitMiracle.LibJpeg.NET" />
     <PackageReference Include="SkiaSharp" />
     <!-- #1363: OpenType shaping (Arabic joining, RTL runs) for synthesised
          FreeText appearances. MIT. It pulls HarfBuzzSharp 8.3.1.5 (MIT), a

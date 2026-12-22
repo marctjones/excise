@@ -39,7 +39,6 @@
     <PackageVersion Include="Avalonia.Themes.Fluent2" Version="12.2.2" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.14.0" />
-    <PackageVersion Include="BitMiracle.LibJpeg.NET" Version="1.5.324" />
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <PackageVersion Include="CoreJ2K" Version="2.4.2.112" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.13.0" />
