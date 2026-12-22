@@ -30,7 +30,7 @@ internal sealed class SigningCertificate : IDisposable
     /// <exception cref="System.Security.Cryptography.CryptographicException">Not such a file, or the wrong password.</exception>
     internal static SigningCertificate FromFile(string path, string? password)
     {
-        var all = X509CertificateLoader.LoadPkcs12CollectionFromFile(path, password, X509KeyStorageFlags.Exportable);
+        var all = X509CertificateLoader.LoadPkcs12CollectionFromFile(path, password);
         var own = all.FirstOrDefault(c => c.HasPrivateKey) ?? all.FirstOrDefault()
             ?? throw new InvalidOperationException("The file holds no certificate.");
         return new SigningCertificate(own, all.Where(c => !ReferenceEquals(c, own)).ToList());

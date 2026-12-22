@@ -465,6 +465,67 @@ public class SignatureApplicationServiceTests : IDisposable
         results[0].CoversWholeDocument.Should().BeTrue();
     }
 
+    // ── keys that stay where they are (#2591) ───────────────────────────────
+
+    [Theory]
+    [InlineData("RSA")]
+    [InlineData("P-256")]
+    [InlineData("P-384")]
+    public void AKeyThatMayNotBeCopied_Signs(string kind)
+    {
+        var pfx = SelfSignedPkcs12(kind);
+        using var certificate = X509CertificateLoader.LoadPkcs12(pfx, "test-password");
+
+        var results = CreateVerifier().VerifySignatures(SignSamplePdf(certificate));
+
+        results.Should().ContainSingle().Which.IsValid.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("RSA")]
+    [InlineData("P-256")]
+    public async Task AKeyThatMayNotBeCopied_IsAcceptedByPdfsig(string kind)
+    {
+        var pdfsig = FindPdfsig();
+        Assert.SkipWhen(pdfsig is null, "poppler's pdfsig is not installed");
+        using var certificate = X509CertificateLoader.LoadPkcs12(SelfSignedPkcs12(kind), "test-password");
+
+        var report = await RunPdfsigAsync(pdfsig!, SignSamplePdf(certificate));
+
+        report.Should().Contain("Signature is Valid.");
+    }
+
+    [Fact]
+    public void ALongChain_GetsTheRoomItNeeds()
+    {
+        using var certificate = TestSigningCertificates.CreateSelfSigned("Signer");
+        var chain = Enumerable.Range(1, 12).Select(i => TestSigningCertificates.CreateSelfSigned($"Issuer {i}")).ToList();
+        chain.Sum(c => c.RawData.Length).Should().BeGreaterThan(8192, "the default room must be too small");
+
+        var results = CreateVerifier().VerifySignatures(SignSamplePdf(
+            certificate, new SignatureApplicationOptions { AdditionalCertificates = chain }));
+
+        results.Should().ContainSingle().Which.IsValid.Should().BeTrue();
+        chain.ForEach(c => c.Dispose());
+    }
+
+    private static byte[] SelfSignedPkcs12(string kind)
+    {
+        using System.Security.Cryptography.AsymmetricAlgorithm key = kind switch
+        {
+            "RSA" => System.Security.Cryptography.RSA.Create(2048),
+            "P-256" => System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256),
+            _ => System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP384),
+        };
+        var name = new X500DistinguishedName($"CN={kind} signer");
+        var sha256 = System.Security.Cryptography.HashAlgorithmName.SHA256;
+        var request = key is System.Security.Cryptography.RSA rsa
+            ? new CertificateRequest(name, rsa, sha256, System.Security.Cryptography.RSASignaturePadding.Pkcs1)
+            : new CertificateRequest(name, (System.Security.Cryptography.ECDsa)key, sha256);
+        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
+        return certificate.Export(X509ContentType.Pkcs12, "test-password");
+    }
+
     // ── external oracle: poppler pdfsig ─────────────────────────────────────
 
     /// <summary>
@@ -483,22 +544,7 @@ public class SignatureApplicationServiceTests : IDisposable
         using var certificate = TestSigningCertificates.CreateSelfSigned("External Oracle Signer");
         var signedPath = SignSamplePdf(certificate);
 
-        var startInfo = new System.Diagnostics.ProcessStartInfo
-        {
-            FileName = pdfsig,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
-        };
-        startInfo.ArgumentList.Add(signedPath);
-        using var process = System.Diagnostics.Process.Start(startInfo)!;
-        // #925: drain both redirected pipes concurrently, or a chatty stderr
-        // wedges the child and this read never returns.
-        var stdoutTask = process.StandardOutput.ReadToEndAsync();
-        var stderrTask = process.StandardError.ReadToEndAsync();
-        process.WaitForExit(30_000).Should().BeTrue("pdfsig must terminate");
-        var output = await stdoutTask;
-        _ = await stderrTask;
+        var output = await RunPdfsigAsync(pdfsig!, signedPath);
 
         output.Should().Contain("Signature is Valid.",
             "an independent reader must accept the CMS signature and digest");
@@ -607,6 +653,26 @@ public class SignatureApplicationServiceTests : IDisposable
         }
 
         return null;
+    }
+
+    private static async Task<string> RunPdfsigAsync(string pdfsig, string signedPath)
+    {
+        var startInfo = new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = pdfsig,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+        startInfo.ArgumentList.Add(signedPath);
+        using var process = System.Diagnostics.Process.Start(startInfo)!;
+        // #925: drain both redirected pipes concurrently, or a chatty stderr
+        // wedges the child and this read never returns.
+        var stdoutTask = process.StandardOutput.ReadToEndAsync();
+        var stderrTask = process.StandardError.ReadToEndAsync();
+        process.WaitForExit(30_000).Should().BeTrue("pdfsig must terminate");
+        _ = await stderrTask;
+        return await stdoutTask;
     }
 
     private static string? FindPdfsig() => FindTool("pdfsig");

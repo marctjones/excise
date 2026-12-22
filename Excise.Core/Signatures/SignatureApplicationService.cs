@@ -1,8 +1,4 @@
 using Org.BouncyCastle.Cms;
-using Org.BouncyCastle.Crypto;
-using Org.BouncyCastle.Crypto.Operators;
-using Org.BouncyCastle.Crypto.Parameters;
-using Org.BouncyCastle.Security;
 using Excise.Core.Document;
 using Excise.Core.IO;
 using Excise.Core.Primitives;
@@ -61,8 +57,7 @@ public sealed class SignatureApplicationOptions
     /// Bytes reserved for the DER-encoded CMS signature in <c>/Contents</c>.
     /// The hole is written before the signature exists (two-pass ByteRange),
     /// so it must be large enough for the final CMS structure including all
-    /// embedded certificates. Default 8192 bytes is ample for an RSA-2048
-    /// self-signed identity.
+    /// embedded certificates. More is reserved when the certificates are too large for it.
     /// </summary>
     public int SignatureCapacityBytes { get; init; } = 8192;
 
@@ -206,6 +201,14 @@ public class SignatureApplicationService
         AtomicFileReplace.Write(outputPath, file => AddSignature(update, file, certificate, options));
     }
 
+    /// <summary>
+    /// The room kept for the signature: what was asked for, or more when the certificates need it. Besides
+    /// them the signature holds the signer's issuer name again, the signed attributes and the signature value.
+    /// </summary>
+    private static int Capacity(X509Certificate2 certificate, SignatureApplicationOptions options) => Math.Max(
+        options.SignatureCapacityBytes,
+        4096 + 2 * certificate.RawData.Length + (options.AdditionalCertificates?.Sum(c => c.RawData.Length + 16) ?? 0));
+
     private static FileStream OpenShared(string path) =>
         new(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
 
@@ -241,21 +244,20 @@ public class SignatureApplicationService
     private void WriteFirstSignature(
         PdfDocument document, Stream file, X509Certificate2 certificate, SignatureApplicationOptions options)
     {
-        // Convert the identity up front so a certificate without a usable
-        // private key fails before the document is mutated.
-        var identity = ConvertIdentity(certificate);
+        // Opened first, so a certificate without a usable private key fails before the document is mutated.
+        using var key = new SigningKey(certificate);
         PlaceSignature(document, certificate, options, changed: static _ => { });
         document.Save(file);
-        FillInSignature(file, searchFrom: 0, identity, options);
+        FillInSignature(file, searchFrom: 0, certificate, key, options);
     }
 
     private void AddSignature(
         PdfIncrementalUpdate update, Stream file, X509Certificate2 certificate, SignatureApplicationOptions options)
     {
-        var identity = ConvertIdentity(certificate);
+        using var key = new SigningKey(certificate);
         PlaceSignature(update.Document, certificate, options, update.Include);
         var kept = update.WriteTo(file);
-        FillInSignature(file, kept, identity, options);
+        FillInSignature(file, kept, certificate, key, options);
     }
 
     /// <summary>
@@ -269,7 +271,7 @@ public class SignatureApplicationService
         var signerName = ResolveSignerName(options, certificate);
 
         var field = FindOrCreateSignatureField(document, options, changed);
-        field["V"] = document.AddIndirectObject(BuildSignatureDictionary(options, signerName, signingTime));
+        field["V"] = document.AddIndirectObject(BuildSignatureDictionary(options, Capacity(certificate, options), signerName, signingTime));
         changed(field);
         SetSigFlags(document, changed);
 
@@ -297,13 +299,13 @@ public class SignatureApplicationService
 
     /// <summary>Locate the hole, fix the ByteRange in place, digest, sign, backfill.</summary>
     private void FillInSignature(
-        Stream file, long searchFrom, SigningIdentity identity, SignatureApplicationOptions options)
+        Stream file, long searchFrom, X509Certificate2 certificate, SigningKey key, SignatureApplicationOptions options)
     {
-        var (holeStart, holeEnd) = LocateHole(file, searchFrom, options.SignatureCapacityBytes);
+        var (holeStart, holeEnd) = LocateHole(file, searchFrom, Capacity(certificate, options));
         PatchByteRange(file, holeStart, holeEnd);
 
         var signed = new SignedByteRanges(file, CancellationToken.None, (0, holeStart), (holeEnd, file.Length - holeEnd));
-        var cmsSignature = CreateDetachedCmsSignature(signed, identity, options.AdditionalCertificates);
+        var cmsSignature = CreateDetachedCmsSignature(signed, certificate, key, options.AdditionalCertificates);
         BackfillContents(file, holeStart, holeEnd, cmsSignature);
         file.Position = file.Length;
 
@@ -418,6 +420,7 @@ public class SignatureApplicationService
 
     private static PdfDictionary BuildSignatureDictionary(
         SignatureApplicationOptions options,
+        int capacityBytes,
         string? signerName,
         DateTimeOffset signingTime)
     {
@@ -434,7 +437,7 @@ public class SignatureApplicationService
         byteRange.Add((PdfObject)new PdfInteger(ByteRangePlaceholderValue));
         byteRange.Add((PdfObject)new PdfInteger(ByteRangePlaceholderValue));
         signature["ByteRange"] = byteRange;
-        signature["Contents"] = new PdfString(new byte[options.SignatureCapacityBytes], isHex: true);
+        signature["Contents"] = new PdfString(new byte[capacityBytes], isHex: true);
 
         if (!string.IsNullOrEmpty(signerName))
         {
@@ -602,11 +605,14 @@ public class SignatureApplicationService
 
     private static byte[] CreateDetachedCmsSignature(
         SignedByteRanges signedContent,
-        SigningIdentity identity,
+        X509Certificate2 certificate,
+        SigningKey key,
         IReadOnlyList<X509Certificate2>? additionalCertificates)
     {
+        var parser = new Org.BouncyCastle.X509.X509CertificateParser();
+        var signer = parser.ReadCertificate(certificate.RawData);
         var signerInfoGenerator = new SignerInfoGeneratorBuilder()
-            .Build(new Asn1SignatureFactory(identity.Algorithm, identity.PrivateKey), identity.Certificate);
+            .Build(key, signer);
 
         var generator = new CmsSignedDataGenerator
         {
@@ -621,11 +627,10 @@ public class SignatureApplicationService
             UseDefiniteLength = true
         };
         generator.AddSignerInfoGenerator(signerInfoGenerator);
-        generator.AddCertificate(identity.Certificate);
+        generator.AddCertificate(signer);
 
         if (additionalCertificates != null)
         {
-            var parser = new Org.BouncyCastle.X509.X509CertificateParser();
             foreach (var extra in additionalCertificates)
             {
                 generator.AddCertificate(parser.ReadCertificate(extra.RawData));
@@ -634,56 +639,5 @@ public class SignatureApplicationService
 
         var cms = generator.Generate(signedContent, encapsulate: false);
         return cms.GetEncoded(Org.BouncyCastle.Asn1.Asn1Encodable.Der);
-    }
-
-    private sealed record SigningIdentity(
-        AsymmetricKeyParameter PrivateKey, Org.BouncyCastle.X509.X509Certificate Certificate, string Algorithm);
-
-    private static SigningIdentity ConvertIdentity(X509Certificate2 certificate)
-    {
-        var bouncyCertificate = new Org.BouncyCastle.X509.X509CertificateParser()
-            .ReadCertificate(certificate.RawData);
-
-        AsymmetricAlgorithm? algorithm = certificate.GetRSAPrivateKey();
-        algorithm ??= certificate.GetECDsaPrivateKey();
-        if (algorithm == null)
-        {
-            throw new ArgumentException(
-                "Signing certificate has no accessible RSA or ECDSA private key. Load the PKCS#12 " +
-                "with an exportable key (SigningCertificateFactory.LoadFromPkcs12 does this).",
-                nameof(certificate));
-        }
-
-        using (algorithm)
-        {
-            var privateKey = ExportPrivateKey(algorithm);
-            var signatureAlgorithm = privateKey switch
-            {
-                RsaPrivateCrtKeyParameters or RsaKeyParameters => "SHA256WITHRSA",
-                ECPrivateKeyParameters => "SHA256WITHECDSA",
-                _ => throw new ArgumentException(
-                    $"Unsupported private key type: {privateKey.GetType().Name}", nameof(certificate))
-            };
-            return new SigningIdentity(privateKey, bouncyCertificate, signatureAlgorithm);
-        }
-    }
-
-    private static AsymmetricKeyParameter ExportPrivateKey(AsymmetricAlgorithm algorithm)
-    {
-        try
-        {
-            return PrivateKeyFactory.CreateKey(algorithm.ExportPkcs8PrivateKey());
-        }
-        catch (CryptographicException)
-        {
-            // Some key stores refuse plaintext export but allow encrypted
-            // export — round-trip through an encrypted PKCS#8 blob with a
-            // transient in-process password.
-            const string transientPassword = "excise-transient-export";
-            var encrypted = algorithm.ExportEncryptedPkcs8PrivateKey(
-                transientPassword,
-                new PbeParameters(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, 100_000));
-            return PrivateKeyFactory.DecryptKey(transientPassword.ToCharArray(), encrypted);
-        }
     }
 }
