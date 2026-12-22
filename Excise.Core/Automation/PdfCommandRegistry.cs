@@ -233,7 +233,7 @@ public static class PdfCommandRegistry
         Redaction(PdfCommandIds.AuditHiddenText, "Audit Hidden Text", "Find hidden or covered text that can indicate failed visual-only redaction.", cliCommand: "audit", isSecuritySensitive: true),
 
         Tool(PdfCommandIds.RevealHiddenText, "Reveal Hidden Text", "Show text that is present in the PDF but visually covered.", isSecuritySensitive: true),
-        Tool(PdfCommandIds.VerifySignatures, "Verify Digital Signatures", "Verify digital signatures in the current document.", isSecuritySensitive: true,
+        Tool(PdfCommandIds.VerifySignatures, "Check Certificate Signatures", "Check the certificate signatures in the current document.", isSecuritySensitive: true,
             disabledReason: "There are no digital signatures to verify."),
     ];
 

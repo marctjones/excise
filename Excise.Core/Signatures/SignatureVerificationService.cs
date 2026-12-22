@@ -6,6 +6,7 @@ using System.IO;
 using Org.BouncyCastle.Cms;
 using Org.BouncyCastle.X509;
 using System.Linq;
+using System.Threading;
 
 namespace Excise.Core.Signatures;
 
@@ -41,6 +42,22 @@ public class SignatureVerificationResult
     public bool IsValid { get; internal set; }
     public string SignedBy { get; internal set; } = string.Empty;
     public DateTime SigningTime { get; internal set; }
+
+    /// <summary>The name to call the signer by, safe to show; null when neither the certificate nor the signature gives one.</summary>
+    internal string? SignerName { get; set; }
+
+    /// <summary>When the signature says it was made, by the signer's own clock; null when it does not say.</summary>
+    internal DateTimeOffset? ClaimedTime { get; set; }
+
+    /// <summary>The <c>/Reason</c> the signer gave, as stored.</summary>
+    internal string? Reason { get; set; }
+
+    /// <summary>Where the signed part of the file ends: that many bytes are the version that was signed.</summary>
+    internal long SignedLength { get; set; }
+
+    /// <summary>A document timestamp (ISO 32000-2 §12.8.5): a service's word for the date, not a person's signature.</summary>
+    internal bool IsTimestamp { get; set; }
+
     public string StatusMessage { get; internal set; } = string.Empty;
     public bool CoversWholeDocument { get; internal set; }
     public bool ByteRangeStructureChecked { get; internal set; }
@@ -116,7 +133,13 @@ public class SignatureVerificationService
         _trustEvaluator = trustEvaluator ?? new SignatureTrustEvaluator();
     }
 
-    public IReadOnlyList<SignatureVerificationResult> VerifySignatures(string pdfPath)
+    public IReadOnlyList<SignatureVerificationResult> VerifySignatures(string pdfPath) =>
+        VerifySignatures(pdfPath, userPassword: null, CancellationToken.None);
+
+    /// <summary>The file is read as a stream, a part at a time, so a large one costs no memory (#2558).</summary>
+    /// <exception cref="OperationCanceledException">Cancelled; there is no partial result.</exception>
+    internal IReadOnlyList<SignatureVerificationResult> VerifySignatures(
+        string pdfPath, string? userPassword, CancellationToken cancellationToken)
     {
         var results = new List<SignatureVerificationResult>();
         _diagnostics?.Invoke($"Verifying signatures for {Path.GetFileName(pdfPath)}");
@@ -124,15 +147,22 @@ public class SignatureVerificationService
         try
         {
             // We use Excise.Core to open the document and find signature dictionaries
-            using var document = PdfDocument.Open(pdfPath);
+            using var document = PdfDocument.Open(pdfPath, new PdfOpenOptions { UserPassword = userPassword });
+            // The file can be saved over or renamed while it is read.
+            using var file = new FileStream(pdfPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
             // #2590: the whole field tree, with /FT inherited, so this checks every field
             // SignedFieldDetector.HasSignedField counts.
             foreach (var (field, fullName, _) in SignedFieldDetector.Fields(document))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (SignedFieldDetector.IsSignatureField(document, field))
-                    CheckSignatureField(document, field, fullName, pdfPath, results);
+                    CheckSignatureField(document, field, fullName, file, results, cancellationToken);
             }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -148,8 +178,8 @@ public class SignatureVerificationService
     }
 
     private void CheckSignatureField(
-        PdfDocument document, PdfDictionary fieldDict, string fullName, string pdfPath,
-        List<SignatureVerificationResult> results)
+        PdfDocument document, PdfDictionary fieldDict, string fullName, Stream file,
+        List<SignatureVerificationResult> results, CancellationToken cancellationToken)
     {
         var name = fullName.Length == 0 ? "Unknown" : fullName;
         _diagnostics?.Invoke($"Found signature field: {name}");
@@ -169,7 +199,15 @@ public class SignatureVerificationService
             return;
         }
 
-        var result = new SignatureVerificationResult { SignatureName = name };
+        var subFilter = valueDict.GetNameOrNull("SubFilter");
+        var result = new SignatureVerificationResult
+        {
+            SignatureName = name,
+            SignerName = Excise.Core.Signatures.SignerName.Of(document, valueDict),
+            Reason = Text(document, valueDict, "Reason"),
+            ClaimedTime = PdfDate.Parse(Text(document, valueDict, "M")),
+            IsTimestamp = subFilter == "ETSI.RFC3161",
+        };
 
         try
         {
@@ -200,8 +238,7 @@ public class SignatureVerificationService
                 return;
             }
 
-            var fileBytes = File.ReadAllBytes(pdfPath);
-            var byteRangeValidation = SignatureByteRangeValidator.Validate(byteRangeArray, fileBytes);
+            var byteRangeValidation = SignatureByteRangeValidator.Validate(byteRangeArray, file);
             result.ByteRangeStructureChecked = true;
             result.ByteRangeStructureValid = byteRangeValidation.IsValid;
             result.ByteRangeStructureMessage = byteRangeValidation.IsValid
@@ -217,6 +254,8 @@ public class SignatureVerificationService
             }
 
             result.CoversWholeDocument = byteRangeValidation.CoversWholeDocument;
+            var range = byteRangeValidation.ByteRange;
+            result.SignedLength = range[2] + range[3];
 
             // 3. Size the CMS object exactly. ISO 32000-2 12.8.3.3.1 makes /Contents a
             // fixed-width placeholder that "shall be padded with zeros at the end of the
@@ -245,8 +284,13 @@ public class SignatureVerificationService
             // 4. Verify the detached CMS signature over the exact document
             // bytes specified by /ByteRange. This checks both the signer
             // signature and the message digest for those byte ranges.
-            VerifySignatureBytes(contentsRead.CmsBytes, byteRangeValidation.SignedContent, result);
+            var signedContent = new SignedByteRanges(file, cancellationToken, (range[0], range[1]), (range[2], range[3]));
+            VerifySignatureBytes(contentsRead.CmsBytes, signedContent, subFilter, result);
 
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -258,11 +302,55 @@ public class SignatureVerificationService
         results.Add(result);
     }
 
-    private void VerifySignatureBytes(byte[] signatureBytes, byte[] signedContent, SignatureVerificationResult result)
+    private static string? Text(PdfDocument document, PdfDictionary signature, string key) =>
+        document.Resolve(signature.GetOptional(key) ?? PdfNull.Instance) is PdfString { Value: { Length: > 0 } text } ? text : null;
+
+    /// <summary>
+    /// Whether the file's own digest is the one inside the CMS object, for the two kinds of signature that
+    /// sign a digest they carry instead of the file's bytes (ISO 32000-2 §12.8.3.3, §12.8.5). True for the others.
+    /// </summary>
+    private static bool CarriedDigestMatches(CmsSignedData cms, SignedByteRanges signedContent, string? subFilter)
+    {
+        string algorithm;
+        byte[] carried;
+        switch (subFilter)
+        {
+            case "adbe.pkcs7.sha1":
+                using (var content = new MemoryStream())
+                {
+                    (cms.SignedContent ?? throw new InvalidOperationException("the signature holds no digest")).Write(content);
+                    (algorithm, carried) = ("SHA-1", content.ToArray());
+                }
+                break;
+            case "ETSI.RFC3161":
+                var imprint = new Org.BouncyCastle.Tsp.TimeStampToken(cms).TimeStampInfo;
+                (algorithm, carried) = (imprint.MessageImprintAlgOid, imprint.GetMessageImprintDigest());
+                break;
+            default:
+                return true;
+        }
+
+        var digest = Org.BouncyCastle.Security.DigestUtilities.GetDigest(algorithm);
+        using (var sink = new Org.BouncyCastle.Crypto.IO.DigestSink(digest))
+            signedContent.Write(sink);
+        return Org.BouncyCastle.Security.DigestUtilities.DoFinal(digest).AsSpan().SequenceEqual(carried);
+    }
+
+    private void VerifySignatureBytes(
+        byte[] signatureBytes, SignedByteRanges signedContent, string? subFilter, SignatureVerificationResult result)
     {
         try
         {
-            var cms = new CmsSignedData(new CmsProcessableByteArray(signedContent), signatureBytes);
+            var carriesDigest = subFilter is "adbe.pkcs7.sha1" or "ETSI.RFC3161";
+            var cms = carriesDigest ? new CmsSignedData(signatureBytes) : new CmsSignedData(signedContent, signatureBytes);
+            if (!CarriedDigestMatches(cms, signedContent, subFilter))
+            {
+                result.IsValid = false;
+                result.ByteRangeIntegrityChecked = true;
+                result.ByteRangeIntegrityValid = false;
+                result.StatusMessage = "Signature verification failed or ByteRange digest mismatch";
+                return;
+            }
             // BouncyCastle.Cryptography 2.x dropped the legacy
             // `GetCertificates("Collection")` overload and the
             // IStore.GetMatches(selector) API. The new shape is
@@ -298,7 +386,7 @@ public class SignatureVerificationService
                             "Signing certificate was not valid at the claimed signing time: " + ex.Message;
                         return;
                     }
-                    catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+                    catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
                     {
                         result.IsValid = false;
                         result.ByteRangeIntegrityChecked = true;
@@ -342,7 +430,7 @@ public class SignatureVerificationService
                 result.StatusMessage = "No matching signing certificate found in CMS signature";
             }
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
         {
             // Keep the underlying reason in the message. It used to be dropped, so a
             // caller saw only "BouncyCastle verification failed" — which is what made
@@ -386,6 +474,7 @@ public class SignatureVerificationService
                 result.SigningTime = Org.BouncyCastle.Asn1.Cms.Time
                     .GetInstance(attribute.AttrValues[0])
                     .ToDateTime();
+                result.ClaimedTime = new DateTimeOffset(DateTime.SpecifyKind(result.SigningTime, DateTimeKind.Utc));
             }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))

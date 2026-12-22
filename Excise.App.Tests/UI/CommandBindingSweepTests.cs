@@ -178,7 +178,7 @@ public class CommandBindingSweepTests
             "Sticky Note",
             "Redaction Mode",
             "Apply Redactions...",
-            "Verify Digital Signatures...",
+            "Check Certificate Signatures...",
             "Security...",
             "Reduce File Size..."
         });

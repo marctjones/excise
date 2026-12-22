@@ -1,0 +1,64 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.CertificateSignaturesDialog"
+        x:DataType="vm:CertificateSignaturesDialogViewModel"
+        Title="Certificate Signatures"
+        Width="580" Height="480" MinWidth="480" MinHeight="320"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
+
+    <Grid RowDefinitions="*,Auto">
+      <Grid Classes="dialog-body" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+        <ctl:NoticeBar x:Name="CertificateSignaturesSummary" IsOpen="True" IsClosable="False"
+                       Severity="{Binding Severity}" Title="{Binding Title}" Message="{Binding Message}"/>
+
+        <ScrollViewer Grid.Row="1">
+          <ItemsControl x:Name="CertificateSignaturesList" ItemsSource="{Binding Items}"
+                        AutomationProperties.Name="Certificate signatures">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="8"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CertificateSignatureItem">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="field-label" Text="{Binding Signer}" TextWrapping="Wrap"/>
+                    <TextBlock Classes="help" Text="{Binding Result}" IsVisible="{Binding IsPlain}"/>
+                    <TextBlock Classes="warning" Text="{Binding Result}" IsVisible="{Binding IsWarning}"/>
+                    <TextBlock Classes="error" Text="{Binding Result}" IsVisible="{Binding IsError}"/>
+                    <TextBlock Classes="help" Text="{Binding Date}"
+                               IsVisible="{Binding Date, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                    <TextBlock Classes="help" Text="{Binding Reason}"
+                               IsVisible="{Binding Reason, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Button Content="Go to Signature" Command="{Binding ShowCommand}" IsVisible="{Binding CanShow}"
+                              AutomationProperties.Name="{Binding Signer, StringFormat='Go to the signature of {0}'}"/>
+                      <Button Content="Open Signed Version" Command="{Binding OpenVersionCommand}" IsVisible="{Binding CanOpenVersion}"
+                              ToolTip.Tip="The file as it was when this signature was made."
+                              AutomationProperties.Name="{Binding Signer, StringFormat='Open the version signed by {0}'}"/>
+                    </StackPanel>
+                    <Expander Header="Technical details" HorizontalAlignment="Stretch">
+                      <SelectableTextBlock Text="{Binding TechnicalDetails}" TextWrapping="Wrap"/>
+                    </Expander>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <TextBlock Grid.Row="2" Classes="help"
+                   Text="Excise works offline, so it cannot tell whether a certificate was cancelled after it was issued. Dates come from the signer's computer."/>
+      </Grid>
+
+    <Border Grid.Row="1" Classes="dialog-footer">
+      <ctl:DialogButtonPanel>
+          <Button ctl:DialogButtonPanel.Role="Primary" x:Name="CertificateSignaturesCloseButton" Content="Close"
+                  Classes="dialog-button accent"
+                  IsDefault="True" IsCancel="True" Command="{Binding CloseCommand}"/>
+      </ctl:DialogButtonPanel>
+    </Border>
+    </Grid>
+</Window>
