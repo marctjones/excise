@@ -10,6 +10,7 @@ What excise does, by area. For the short version see the [README](../README.md).
 - Zoom modes: fit width, fit page, actual size, free zoom
 - One sidebar with Thumbnails, Outline, Bookmarks, Comments and Attachments panes (#2452); a pane is offered only when the document has something to show in it, and a document whose /PageMode asks for its outline or attachments opens on that pane
 - The reader's own bookmarks (#2379): Ctrl+D marks the current page; the Bookmarks pane lists, names, deletes and goes to them. Kept by file path in the app's data (`bookmarks.json`), never written into the PDF
+- Full screen (#2316): F11 (⌃⌘F on macOS) hides everything but the page; arrows turn pages, Esc leaves
 - **Typewriter text** — place editable text boxes on flat PDFs, then save them as normal page content instead of annotations
 - **Blank pages, cropping and pictures** — insert a blank page beside any page, crop pages by dragging a box (this hides the margins, it does not remove them), and turn JPEG, PNG, TIFF, BMP, GIF and WebP pictures into pages or a new PDF, by menu or by dropping them between the thumbnails; a JPEG is stored without recompression and without its camera or location data
 - **Pictures open like PDFs** — including every page of a TIFF scan or fax; the picture is never changed, and Save as PDF writes a new file

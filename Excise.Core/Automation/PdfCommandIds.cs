@@ -176,6 +176,8 @@ internal static class PdfCommandIds
     public const string ToggleTwoPages = "view.toggleTwoPages";
     /// <summary>#2313 — in the two-page view, show the first page alone, as a book's cover.</summary>
     public const string ToggleCoverPage = "view.toggleCoverPage";
+    /// <summary>#2316 — show only the page, filling the screen.</summary>
+    public const string ToggleFullScreen = "view.toggleFullScreen";
     /// <summary>#2452 — show or hide the one left sidebar.</summary>
     public const string ToggleSidebar = "view.toggleSidebar";
     public const string ToggleOutline = "view.toggleOutline";

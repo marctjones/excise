@@ -5,7 +5,7 @@ namespace Excise.App.Services.Input;
 // Matching only: commands, focus changes and event consumption stay in the view. See #1962.
 internal readonly record struct WindowShortcutContext(
     bool SearchVisible, bool RedactionMode, bool CanCopyText, bool TextBoxFocused, bool ComboBoxFocused,
-    bool AnnotationToolArmed = false);
+    bool AnnotationToolArmed = false, bool FullScreen = false);
 
 internal enum WindowShortcut
 {
@@ -31,6 +31,7 @@ internal enum WindowShortcut
     FindPrevious,
     CloseSearch,
     DisarmAnnotationTool,
+    ToggleFullScreen,
     ApplyRedaction,
     RotatePageLeft,
     ToggleRedactionMode,
@@ -77,6 +78,7 @@ internal static class WindowShortcutResolver
         new(Key.OemComma, Control, 0, WindowShortcut.ShowPreferences),
         // #2456: F1 is Help; Ctrl+/ lists the shortcuts, and Ctrl+? (GNOME's key) does too.
         new(Key.F1, 0, 0, WindowShortcut.ShowDocumentation),
+        new(Key.F11, 0, Unmodified, WindowShortcut.ToggleFullScreen),
         new(Key.OemQuestion, Control, KeyModifiers.Alt, WindowShortcut.ShowShortcuts),
         new(Key.Q, Control, Shift | KeyModifiers.Alt, WindowShortcut.Quit),
         new(Key.F, Control, 0, WindowShortcut.ToggleSearch),
@@ -112,6 +114,9 @@ internal static class WindowShortcutResolver
         new(Key.Space, Shift, Control | KeyModifiers.Alt | KeyModifiers.Meta, WindowShortcut.PreviousPage, Guard.NotTextInput),
         new(Key.Space, 0, Unmodified, WindowShortcut.NextPage, Guard.NotTextInput),
         new(Key.Up, 0, Control, WindowShortcut.PreviousPage, Guard.NotTextInput),
+        // #2316: with only the page on screen the arrows turn it, as in every presentation.
+        new(Key.Right, 0, Unmodified, WindowShortcut.NextPage, Guard.FullScreen),
+        new(Key.Left, 0, Unmodified, WindowShortcut.PreviousPage, Guard.FullScreen),
         new(Key.Home, 0, 0, WindowShortcut.FirstPage, Guard.NotTextInput),
         new(Key.End, 0, 0, WindowShortcut.LastPage, Guard.NotTextInput),
         new(Key.Z, Control, Shift, WindowShortcut.Undo, Guard.NotTextInput),
@@ -129,6 +134,9 @@ internal static class WindowShortcutResolver
             {
                 // Cmd is primary. Ctrl remains a document-focus compatibility alias;
                 // inside editors its native cursor/editing commands must pass through (#1977).
+                // #2316: macOS's own full-screen key, before ⌘F claims it.
+                if (key == Key.F && (modifiers & (Control | Shift | KeyModifiers.Alt)) == Control)
+                    return WindowShortcut.ToggleFullScreen;
                 modifiers = (modifiers & ~KeyModifiers.Meta) | Control;
                 if (key == Key.G && (modifiers & KeyModifiers.Alt) != 0)
                     return WindowShortcut.FocusPageBox;
@@ -159,6 +167,10 @@ internal static class WindowShortcutResolver
         if (key == Key.Escape && modifiers == 0 && !context.SearchVisible && context.AnnotationToolArmed &&
             !context.TextBoxFocused && !context.ComboBoxFocused)
             return WindowShortcut.DisarmAnnotationTool;
+        // #2316: with nothing else for it to close, Escape leaves full screen.
+        if (key == Key.Escape && modifiers == 0 && !context.SearchVisible && context.FullScreen &&
+            !context.TextBoxFocused && !context.ComboBoxFocused)
+            return WindowShortcut.ToggleFullScreen;
         foreach (var binding in Bindings)
         {
             if (binding.Key == key && (modifiers & binding.Required) == binding.Required &&
@@ -173,11 +185,12 @@ internal static class WindowShortcutResolver
         Guard.SearchVisible => context.SearchVisible,
         Guard.ApplyRedaction => context.RedactionMode && !context.TextBoxFocused && !context.ComboBoxFocused,
         Guard.NotTextInput => !context.TextBoxFocused && !context.ComboBoxFocused,
+        Guard.FullScreen => context.FullScreen && !context.TextBoxFocused && !context.ComboBoxFocused,
         Guard.CopyText => context.CanCopyText && !context.TextBoxFocused && !context.ComboBoxFocused,
         _ => true
     };
 
-    private enum Guard { Always, SearchVisible, ApplyRedaction, NotTextInput, CopyText }
+    private enum Guard { Always, SearchVisible, ApplyRedaction, NotTextInput, FullScreen, CopyText }
     private readonly record struct Binding(Key Key, KeyModifiers Required, KeyModifiers Forbidden,
         WindowShortcut Action, Guard Condition = Guard.Always);
 }

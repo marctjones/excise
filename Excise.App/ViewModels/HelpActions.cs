@@ -57,6 +57,7 @@ internal sealed class HelpActions
                 R("Fit Width", C(Excise.Core.Automation.PdfCommandIds.ZoomFitWidth)),
                 R("Fit Page", C(Excise.Core.Automation.PdfCommandIds.ZoomFitPage)),
                 R("Continuous Scroll", C(Excise.Core.Automation.PdfCommandIds.ToggleContinuousView)),
+                R("Full Screen", C(Excise.Core.Automation.PdfCommandIds.ToggleFullScreen)),
                 R("Outline sidebar", C(Excise.Core.Automation.PdfCommandIds.ToggleOutline)),
                 R("Thumbnails sidebar", C(Excise.Core.Automation.PdfCommandIds.ToggleThumbnails))),
             G("Navigation", null,

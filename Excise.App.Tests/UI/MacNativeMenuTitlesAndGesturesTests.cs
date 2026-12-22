@@ -72,6 +72,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "View/Continuous Scroll|C+Shift, Meta",
         "View/Two Pages|",
         "View/Show Cover Page Alone|",
+        "View/Full Screen|F+Control, Meta",
         "View/Sidebar|",
         "View/Thumbnails|T+Shift, Meta",
         "View/Outline|O+Shift, Meta",

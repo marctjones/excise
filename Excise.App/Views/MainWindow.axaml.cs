@@ -205,6 +205,8 @@ internal partial class MainWindow : Window
         // treats Tab as a focus move.
         AddHandler(KeyDownEvent, OnTabSwitchKeyDown, RoutingStrategies.Tunnel);
 
+        PropertyChanged += (_, e) => LeaveFullScreenWithTheWindow(e); // #2316
+
         // Subscribe to search highlights changes
         this.DataContextChanged += OnDataContextChanged;
         // #1551: a closed window lets go of its session, so the session's
@@ -450,6 +452,11 @@ internal partial class MainWindow : Window
             Subscribe(viewModel);
             OnPerformanceSettingsApplied(viewModel, viewModel.PerformanceSettings);
         }
+
+        // #2316: full screen is the window's, so the session it shows next takes it over.
+        viewModel.IsFullScreen = _isFullScreen;
+        viewModel.PropertyChanged += OnFullScreenChanged;
+        _viewModelUnsubscribers.Add(() => viewModel.PropertyChanged -= OnFullScreenChanged);
 
         // #1650: the page a "current page" command acts on, which is the page
         // filling the viewport rather than the one owning its top edge.
@@ -1326,6 +1333,41 @@ internal partial class MainWindow : Window
         }
     }
 
+    private bool _isFullScreen;
+    private WindowState _stateBeforeFullScreen;
+
+    /// <summary>
+    /// The window follows View ▸ Full Screen (#2316). Leaving puts back the state it had, which on
+    /// macOS can be full screen too: the green button keeps the toolbar, this command hides it.
+    /// </summary>
+    private void OnFullScreenChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainWindowViewModel.IsFullScreen)
+            || sender is not MainWindowViewModel viewModel || viewModel.IsFullScreen == _isFullScreen)
+            return;
+        _isFullScreen = viewModel.IsFullScreen;
+        if (_isFullScreen)
+        {
+            _stateBeforeFullScreen = WindowState;
+            WindowState = WindowState.FullScreen;
+            // The control that had the focus may be hidden now, and the keys go to the focused one.
+            _pdfViewerControl?.Focus();
+        }
+        else if (WindowState == WindowState.FullScreen)
+        {
+            WindowState = _stateBeforeFullScreen;
+        }
+    }
+
+    /// <summary>The system took the window out of full screen (a gesture, the green button): bring the toolbar back.</summary>
+    private void LeaveFullScreenWithTheWindow(AvaloniaPropertyChangedEventArgs e)
+    {
+        if (_isFullScreen && e.Property == WindowStateProperty
+            && e.GetOldValue<WindowState>() == WindowState.FullScreen
+            && DataContext is MainWindowViewModel viewModel)
+            viewModel.IsFullScreen = false;
+    }
+
     private void MainWindow_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || DataContext is not MainWindowViewModel viewModel)
@@ -1334,7 +1376,7 @@ internal partial class MainWindow : Window
         var focused = FocusManager.GetFocusedElement();
         var action = Excise.App.Services.Input.WindowShortcutResolver.Resolve(e.Key, e.KeyModifiers,
             new(viewModel.IsSearchVisible, viewModel.IsRedactionMode, viewModel.CanCopyText,
-                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode),
+                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode, viewModel.IsFullScreen),
             OperatingSystem.IsMacOS());
         if (action == Excise.App.Services.Input.WindowShortcut.None)
             return;

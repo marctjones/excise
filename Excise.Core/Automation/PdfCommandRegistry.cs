@@ -153,6 +153,7 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.ToggleContinuousView, "Continuous Scroll View", "Toggle continuous scrolling.", "Ctrl+Shift+C"),
         View(PdfCommandIds.ToggleTwoPages, "Two Pages", "Show two pages side by side; turns on continuous scrolling.", null),
         View(PdfCommandIds.ToggleCoverPage, "Show Cover Page Alone", "In the two-page view, show the first page by itself, as a book's cover.", null),
+        View(PdfCommandIds.ToggleFullScreen, "Full Screen", "Show only the page, filling the screen. Esc leaves it.", "F11"),
         View(PdfCommandIds.ToggleSidebar, "Sidebar", "Show or hide the sidebar.", null),
         View(PdfCommandIds.ToggleThumbnails, "Thumbnails", "Show page thumbnails in the sidebar, or hide the sidebar.", "Ctrl+Shift+T"),
         View(PdfCommandIds.ToggleOutline, "Outline", "Show the document's outline in the sidebar, or hide the sidebar.", "Ctrl+Shift+O"),

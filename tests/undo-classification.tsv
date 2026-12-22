@@ -127,6 +127,7 @@ view.zoomFitPage	NotMutating	-
 view.toggleContinuous	NotMutating	-
 view.toggleTwoPages	NotMutating	-
 view.toggleCoverPage	NotMutating	-
+view.toggleFullScreen	NotMutating	-
 view.toggleSidebar	NotMutating	-
 view.toggleOutline	NotMutating	-
 view.toggleThumbnails	NotMutating	-

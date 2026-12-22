@@ -904,6 +904,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             this.RaisePropertyChanged(nameof(CanRemovePages));
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(PdfCoreDocument) or nameof(HasXfaRowSections))
             this.RaisePropertyChanged(nameof(HasFormFields));
+        // #2316: with no page to show, the window needs its menu and start screen back.
+        if (e.PropertyName is nameof(IsDocumentLoaded) && !IsDocumentLoaded)
+            IsFullScreen = false;
         // #2451: the status line was last computed mid-open, before the document counted as
         // loaded, and kept the file-state word "Original" for the whole session.
         if (e.PropertyName is nameof(IsDocumentLoaded))

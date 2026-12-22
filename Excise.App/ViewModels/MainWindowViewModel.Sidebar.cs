@@ -48,7 +48,7 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>The sidebar host is on screen: the user wants it and there is a document to show.</summary>
-    public bool IsSidebarVisible => _isSidebarOpen && IsDocumentLoaded;
+    public bool IsSidebarVisible => _isSidebarOpen && IsDocumentLoaded && !IsFullScreen;
 
     /// <summary>The pane the sidebar shows: the chosen one when the document can fill it, else Thumbnails.</summary>
     public SidebarPane ActiveSidebarPane =>

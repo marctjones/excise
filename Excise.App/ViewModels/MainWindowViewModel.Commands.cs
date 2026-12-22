@@ -402,6 +402,7 @@ internal partial class MainWindowViewModel
 
     private void InitializeViewAndNavigationCommands()
     {
+        ToggleFullScreenCommand = ReactiveCommand.Create(ToggleFullScreen);
         ToggleSidebarCommand = ReactiveCommand.Create(ToggleSidebar);
         SelectSidebarPaneCommand = ReactiveCommand.Create<SidebarPane>(SelectSidebarPane);
         ToggleOutlineCommand = ReactiveCommand.Create(ToggleOutlineSidebar);
@@ -578,6 +579,9 @@ internal partial class MainWindowViewModel
                 break;
             case WindowShortcut.DisarmAnnotationTool:
                 DisarmAnnotationTool();
+                break;
+            case WindowShortcut.ToggleFullScreen:
+                ToggleFullScreenCommand.Execute().Subscribe();
                 break;
             case WindowShortcut.ApplyRedaction:
                 ApplyRedactionCommand?.Execute().Subscribe();

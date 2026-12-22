@@ -184,6 +184,7 @@
              says only what macOS names or places differently. -->
         <Menu x:Name="MainMenuBar"
               Grid.Row="0"
+              IsVisible="{Binding !IsFullScreen}"
               Background="{DynamicResource SecondaryBackgroundBrush}">
             <!-- FILE MENU -->
             <MenuItem Header="_File">
@@ -352,6 +353,13 @@
                           IsChecked="{Binding ShowCoverPageAlone, Mode=OneWay}"
                           Command="{Binding ToggleCoverPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="view.toggleCoverPage"/>
+                <MenuItem x:Name="ViewFullScreenMenuItem"
+                          Header="F_ull Screen"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsFullScreen, Mode=OneWay}"
+                          Command="{Binding ToggleFullScreenCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          InputGesture="F11"
+                          access:CommandAccessibility.CommandId="view.toggleFullScreen"/>
                 <Separator/>
                 <!-- #2452: one sidebar. Sidebar shows or hides it; the pane items choose what
                      it shows (choosing the pane already shown hides it). Outline, Bookmarks,
@@ -760,7 +768,7 @@
 
              Direct children of the panel must not bind IsVisible: the panel
              owns it. A contextual item binds PriorityToolbarPanel.IsAvailable. -->
-        <StackPanel Grid.Row="1">
+        <StackPanel Grid.Row="1" IsVisible="{Binding !IsFullScreen}">
         <Border x:Name="ToolbarBorder"
                 Background="{DynamicResource SecondaryBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
@@ -1728,7 +1736,7 @@
              every time one opens or closes. #1619 was exactly that: an
              attachments toast auto-dismissing after 5 s re-laid out the window
              and jumped the page three seconds after the document had settled. -->
-        <StackPanel Grid.Row="3">
+        <StackPanel Grid.Row="3" IsVisible="{Binding !IsFullScreen}">
             <!-- #1554: in-app document tabs. Its DataContext is the window's
                  DocumentTabsViewModel, set in code-behind; it shows only when
                  the window holds more than one document. -->
@@ -2551,6 +2559,11 @@
                              /P permission gating and its reason strings are shared. -->
                         <controls:PdfViewerControl.ContextMenu>
                             <ContextMenu>
+                                <!-- #2316: with the menu bar hidden, the pointer's way out. -->
+                                <MenuItem access:CommandAccessibility.CommandId="view.toggleFullScreen"
+                                          Header="Leave F_ull Screen" Command="{Binding ToggleFullScreenCommand}"
+                                          IsVisible="{Binding IsFullScreen}"/>
+                                <Separator IsVisible="{Binding IsFullScreen}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.editNote"
                                           Header="Edit Sticky _Note" Command="{Binding EditContextStickyNoteCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsStickyNote}"
@@ -3051,6 +3064,7 @@
 
         <!-- Status Bar -->
         <Border Grid.Row="5"
+                IsVisible="{Binding !IsFullScreen}"
                 Background="{DynamicResource SecondaryBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0"

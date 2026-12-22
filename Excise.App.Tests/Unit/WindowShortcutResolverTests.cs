@@ -55,6 +55,9 @@ public class WindowShortcutResolverTests
                     // #2379: Ctrl+D bookmarks the page, new since the frozen oracle.
                     if (key == Key.D && (mods & KeyModifiers.Control) != 0 && (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
                         expected = WindowShortcut.BookmarkPage;
+                    // #2316: F11 is Full Screen, new since the frozen oracle.
+                    if (key == Key.F11 && mods == KeyModifiers.None)
+                        expected = WindowShortcut.ToggleFullScreen;
                     // #2524: Ctrl+Alt+O (⌥⌘O, AltGr+O) no longer opens a file.
                     if (key == Key.O && expected == WindowShortcut.OpenFile && (mods & KeyModifiers.Alt) != 0)
                         expected = WindowShortcut.None;
@@ -90,6 +93,31 @@ public class WindowShortcutResolverTests
         Assert.Equal(WindowShortcut.None, Escape(false, false, false, false));
         Assert.Equal(WindowShortcut.None, WindowShortcutResolver.Resolve(Key.Escape, KeyModifiers.Shift,
             new WindowShortcutContext(false, false, false, false, false, true)));
+    }
+
+    [Fact]
+    public void FullScreen_HasThePlatformsKey_AndEscapeAndTheArrowsWorkInIt()
+    {
+        // #2316: ⌃⌘F must not fall to ⌘F, Find. Escape has its other jobs first.
+        WindowShortcut Press(Key key, KeyModifiers modifiers = KeyModifiers.None, bool full = true,
+            bool search = false, bool textBox = false, bool armed = false, bool mac = false) =>
+            WindowShortcutResolver.Resolve(key, modifiers,
+                new WindowShortcutContext(search, false, false, textBox, false, armed, full), mac);
+
+        Assert.Equal(WindowShortcut.ToggleFullScreen, Press(Key.F, KeyModifiers.Control | KeyModifiers.Meta, full: false, mac: true));
+        Assert.Equal(WindowShortcut.ToggleSearch, Press(Key.F, KeyModifiers.Meta, mac: true));
+
+        Assert.Equal(WindowShortcut.ToggleFullScreen, Press(Key.Escape));
+        Assert.Equal(WindowShortcut.None, Press(Key.Escape, full: false));
+        Assert.Equal(WindowShortcut.CloseSearch, Press(Key.Escape, search: true));
+        Assert.Equal(WindowShortcut.DisarmAnnotationTool, Press(Key.Escape, armed: true));
+        Assert.Equal(WindowShortcut.None, Press(Key.Escape, textBox: true));
+
+        Assert.Equal(WindowShortcut.NextPage, Press(Key.Right));
+        Assert.Equal(WindowShortcut.PreviousPage, Press(Key.Left));
+        Assert.Equal(WindowShortcut.None, Press(Key.Right, full: false));
+        Assert.Equal(WindowShortcut.None, Press(Key.Left, textBox: true));
+        Assert.Equal(WindowShortcut.GoBack, Press(Key.Left, KeyModifiers.Alt));
     }
 
     [Fact]
