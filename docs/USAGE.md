@@ -91,7 +91,7 @@ undo or redo in their tooltip and accessible name.
 Two more toolbars are off until you turn them on from **View → Toolbars**: **Annotation**
 (every annotation tool) and **Forms** (Form Authoring and Auto-detect Fields). Excise
 remembers which ones you showed. Every tool is also in the **Annotate** menu: common tools
-first, the stamps in **Stamp** (rarer ones in **More Stamps**), and Squiggly, Polygon and
+first, the stamps, check marks and today's date in **Stamp** (rarer ones in **More Stamps**), and Squiggly, Polygon and
 PolyLine in **More Tools**.
 
 The toolbar never scrolls or wraps. As the window narrows it drops labels, then shrinks the

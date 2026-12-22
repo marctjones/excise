@@ -226,6 +226,14 @@ internal static class SignaturePictures
     public static IImage ToPreview(DecodedStampImage image) =>
         new global::Avalonia.Media.Imaging.Bitmap(new MemoryStream(ToPng(image)));
 
+    /// <summary>A small page of its own as a picture, on a transparent background.</summary>
+    public static IImage ToPreview(PdfPage page)
+    {
+        using var bitmap = new Excise.Rendering.SkiaRenderer().RenderPage(
+            page, new Excise.Rendering.RenderOptions { BackgroundColor = SKColors.Transparent });
+        return ToPreview(FromBitmap(bitmap));
+    }
+
     private static DecodedStampImage Draw(int width, int height, Action<SKCanvas> draw)
     {
         using var bitmap = new SKBitmap(new SKImageInfo(

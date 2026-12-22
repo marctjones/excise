@@ -1877,6 +1877,18 @@ public static class PdfAnnotationAuthoring
         return AttachAnnotation(document, pageNumber, annot);
     }
 
+    /// <summary>A Stamp drawn by the caller's own form XObject (#2588).</summary>
+    internal static PdfAnnotation AddStampAnnotation(
+        this PdfDocument document, int pageNumber, PdfRectangle rect, PdfStream appearance, string contents)
+    {
+        ValidateRect(rect);
+        var annot = NewAnnotationDict("Stamp", rect);
+        annot.SetString("Contents", contents);
+        annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
+        annot["AP"] = new PdfDictionary { ["N"] = document.AddIndirectObject(appearance) };
+        return AttachAnnotation(document, pageNumber, annot);
+    }
+
     /// <summary>
     /// Build the <c>/AP /N</c> Form XObject for a custom image Stamp: an
     /// uncompressed DeviceRGB Image XObject, drawn full-bleed into the

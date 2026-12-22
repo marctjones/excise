@@ -385,6 +385,13 @@ public class OptionalToolbarTests
             vm.IsShapeAnnotationMode.Should().BeTrue("a real click on a stamp choice must arm shape-annotation mode");
             vm.ShapeAnnotationKind.Should().Be(ShapeAnnotationKind.Stamp);
             vm.StagedStampName.Should().Be("Confidential");
+            stampButton.Flyout.IsOpen.Should().BeFalse("the list closes, so the next click reaches the page");
+
+            // #2588: the marks in the same list are placed by a click.
+            await ClickAsync(stampButton, window);
+            await ClickAsync(content.GetLogicalDescendants().OfType<Button>().Single(b => b.Content as string == "Check"), window);
+            stampButton.Flyout.IsOpen.Should().BeFalse();
+            vm.Placement.Should().NotBeNull("the check mark follows the pointer");
         }
         finally
         {

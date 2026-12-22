@@ -89,6 +89,7 @@ public static class PdfCommandRegistry
         Annotate(PdfCommandIds.ToggleFreeTextMode, "Draw Text Box", "Toggle text-box drawing; dragging on the page, then a text prompt, becomes a FreeText annotation."),
         Annotate(PdfCommandIds.ToggleStampMode, "Draw Stamp", "Toggle stamp drawing; dragging on the page places the selected preset stamp."),
         Annotate(PdfCommandIds.ToggleImageStampMode, "Draw Image Stamp", "Toggle image-stamp drawing; dragging on the page, then an image-file prompt, places the chosen image."),
+        Annotate(PdfCommandIds.PlaceQuickMark, "Place Quick Mark", "Place a check mark, a cross, a dot or today's date with a click. The tool stays on for more until Escape."),
         Annotate(PdfCommandIds.PlaceSignature, "Place My Signature", "Place your saved signature picture with a click. The first time, draw, type or import it. It is not a certificate signature."),
         Annotate(PdfCommandIds.PlaceInitials, "Place My Initials", "Place the picture of your initials with a click. The first time, draw, type or import it."),
         New(PdfCommandIds.ManageSignatures, "Signatures", "Place, rename, delete or add saved signature pictures, and choose the usual one.", "Annotation"),

@@ -20,8 +20,15 @@ internal partial class MainWindowViewModel : ISignatureHost
     /// <summary>Right-click ▸ Move or Resize, on a placed signature.</summary>
     public ReactiveCommand<Unit, Unit> MoveContextSignatureCommand { get; private set; } = null!;
 
+    /// <summary>Annotate ▸ Stamp ▸ Check, Cross, Dot, Today's Date (#2588).</summary>
+    internal QuickMarkActions QuickMarks { get; }
+
+    /// <summary>Place marks of the kind named by the parameter (<see cref="PdfQuickMark"/>) until Escape.</summary>
+    public ReactiveCommand<string, Unit> PlaceQuickMarkCommand { get; private set; } = null!;
+
     private void InitializeSignatureCommands()
     {
+        PlaceQuickMarkCommand = ReactiveCommand.CreateFromTask<string>(mark => QuickMarks.PlaceAsync(System.Enum.Parse<PdfQuickMark>(mark)));
         PlaceSignatureCommand = ReactiveCommand.CreateFromTask(() => Signatures.PlaceAsync(initials: false));
         PlaceInitialsCommand = ReactiveCommand.CreateFromTask(() => Signatures.PlaceAsync(initials: true));
         ManageSignaturesCommand = ReactiveCommand.CreateFromTask(Signatures.ManageAsync);
