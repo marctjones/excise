@@ -169,15 +169,17 @@ public partial class PdfViewerControl
         if (ReferenceEquals(letters, _a11yLinesSource) && ReferenceEquals(_structElements, _a11yLinesStructure))
             return _a11yLines;
 
-        IReadOnlyList<Letter> ordered = letters;
+        // #2607: a span's own /ActualText, under the structure tree's below.
+        var read = ActualTextReading.Read(letters);
+        IReadOnlyList<Letter> ordered = read;
         Func<Letter, TextReplacement?>? replacementOf = null;
         var replacements = ActualTextByMcid(CurrentPage);
         if (replacements.Count > 0)
         {
             replacementOf = l => l.MarkedContentId is { } mcid && replacements.TryGetValue(mcid, out var r) ? r.Text : null;
             // Replacements that cover the whole page say its order too (#631).
-            if (letters.All(l => replacementOf(l) != null || string.IsNullOrWhiteSpace(l.Value)))
-                ordered = letters.Where(l => replacementOf(l) != null)
+            if (read.All(l => replacementOf(l) != null || string.IsNullOrWhiteSpace(l.Value)))
+                ordered = read.Where(l => replacementOf(l) != null)
                     .OrderBy(l => replacements[l.MarkedContentId!.Value].Order).ToList();
         }
 
@@ -463,7 +465,7 @@ public partial class PdfViewerControl
             double cx = (g.Left + g.Right) / 2, cy = (g.Bottom + g.Top) / 2;
             return cx >= left && cx <= right && cy >= bottom && cy <= top;
         }).ToList();
-        return inside.Count == 0 ? null : TextSelectionEngine.JoinText(inside);
+        return inside.Count == 0 ? null : TextSelectionEngine.JoinText(ActualTextReading.Read(inside));
     }
 
     /// <summary>
@@ -527,7 +529,7 @@ public partial class PdfViewerControl
             return null;
 
         entry.Reverse();
-        string text = Clean(TextSelectionEngine.JoinText(entry)) ?? string.Empty;
+        string text = Clean(TextSelectionEngine.JoinText(ActualTextReading.Read(entry))) ?? string.Empty;
         int end = text.Length;
         while (end > 0 && (char.IsWhiteSpace(text[end - 1]) || IsLeaderChar(text[end - 1])))
             end--;

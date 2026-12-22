@@ -70,6 +70,12 @@ public partial class TextExtractor
     private readonly Stack<int?> _mcidStack = new();
     private int? _currentMcid;
 
+    // #2607: the outermost /ActualText span in force at each nesting level, in
+    // lock-step with _mcidStack. The outer one replaces the inner one too
+    // (§14.9.4). A letter keeps what its glyph says and points at the span.
+    private readonly Stack<ActualTextSpan?> _actualTextStack = new();
+    private ActualTextSpan? _currentActualText;
+
     // §14.6: "each sequence shall be entirely contained within a single content
     // stream". The stack depth at which the stream being walked began: its EMC
     // cannot close a span its invoker opened, and the spans it leaves open close
@@ -372,6 +378,8 @@ public partial class TextExtractor
         var savedUnscoped = _unscopedHiddenDepth;
         var savedUnscopedCount = _unscopedHiddenStack.Count;
         var savedMcid = _currentMcid;
+        var savedActualText = _currentActualText;
+        _actualTextStack.Push(_currentActualText = null);
         _hiddenOptionalContentDepth = 0;
         _unscopedHiddenDepth = 0;
         _appearanceFontName = fontName;
@@ -390,6 +398,8 @@ public partial class TextExtractor
             _hiddenOptionalContentDepth = savedHidden;
             _unscopedHiddenDepth = savedUnscoped;
             _currentMcid = savedMcid;
+            _actualTextStack.Pop();
+            _currentActualText = savedActualText;
         }
 
         result.AddRange(_letters.Skip(start));
@@ -680,7 +690,7 @@ public partial class TextExtractor
     {
         var letters = ExtractLetters(cancellationToken);
         var sb = new StringBuilder(letters.Count + 16); // most letters are 1 char (#600)
-        foreach (var letter in letters)
+        foreach (var letter in ActualTextReading.Read(letters))
         {
             sb.Append(letter.Value);
         }
@@ -695,7 +705,7 @@ public partial class TextExtractor
     public IReadOnlyList<Word> ExtractWords(CancellationToken cancellationToken = default)
     {
         var letters = ExtractLetters(cancellationToken);
-        return BuildWords(letters);
+        return BuildWords(ActualTextReading.Read(letters));
     }
 
     internal static IReadOnlyList<Word> BuildWords(IReadOnlyList<Letter> letters)
@@ -878,7 +888,7 @@ public partial class TextExtractor
         // content: it carries the "AcroForm:" font name redaction routes by, no
         // page operand offset, and no page structure MCID.
         var appearanceFont = _appearanceFontName;
-        _letters.Add(new Letter(
+        var letter = new Letter(
             // #1485: letters are retained for the document's lifetime, and a
             // per-page /ToUnicode map gives each page its own copy of every
             // one-char value. Share them; the value is unchanged.
@@ -920,7 +930,13 @@ public partial class TextExtractor
             // (Th cancels between the glyph advance and the TJ compensation).
             DisplacementThousandths = glyph.DisplacementThousandths
                 + (glyph.FontSize > 1e-6 ? glyph.Spacing * 1000.0 / glyph.FontSize : 0)
-        });
+        };
+        if (_currentActualText is { } span)
+        {
+            letter.ActualText = span;
+            span.LetterCount++;
+        }
+        _letters.Add(letter);
     }
 
     /// <summary>
@@ -938,12 +954,15 @@ public partial class TextExtractor
                 break;
 
             case "BDC":
+                var properties = SpanProperties(operands, walker);
                 PushMarkedContentSpan(
-                    IsHiddenOptionalContentSpan(operands, walker), ResolveSpanMcid(operands, walker));
+                    IsHiddenOptionalContentSpan(operands, walker),
+                    properties == null ? null : ReadMcid(properties),
+                    properties == null ? null : ReadActualText(properties));
                 break;
 
             case "BMC":
-                PushMarkedContentSpan(hidden: false, spanMcid: null); // tag-only span carries no /MCID
+                PushMarkedContentSpan(hidden: false, spanMcid: null, actualText: null); // tag-only span carries no properties
                 break;
 
             case "scn":
@@ -978,7 +997,7 @@ public partial class TextExtractor
         }
     }
 
-    private void PushMarkedContentSpan(bool hidden, int? spanMcid)
+    private void PushMarkedContentSpan(bool hidden, int? spanMcid, string? actualText)
     {
         _optionalContentHiddenStack.Push(hidden);
         _unscopedHiddenStack.Push(hidden);
@@ -988,6 +1007,8 @@ public partial class TextExtractor
             _unscopedHiddenDepth++;
         }
         PushMcid(spanMcid);
+        _currentActualText ??= actualText == null ? null : new ActualTextSpan(actualText, _appearanceWidget);
+        _actualTextStack.Push(_currentActualText);
     }
 
     private void PopMarkedContentSpan()
@@ -995,6 +1016,8 @@ public partial class TextExtractor
         if (_optionalContentHiddenStack.Pop())
             _hiddenOptionalContentDepth--;
         PopMcid();
+        _actualTextStack.Pop();
+        _currentActualText = _actualTextStack.Count > 0 ? _actualTextStack.Peek() : null;
     }
 
     /// <summary>A Type3 font about to show glyphs: each glyph procedure is a nested carrier.</summary>
@@ -1057,6 +1080,8 @@ public partial class TextExtractor
             var savedUnscoped = _unscopedHiddenDepth;
             var savedUnscopedCount = _unscopedHiddenStack.Count;
             var savedMcid = _currentMcid;
+            var savedActualText = _currentActualText;
+            _actualTextStack.Push(_currentActualText = null);
             _hiddenOptionalContentDepth = 0;
             _unscopedHiddenDepth = 0;
             string? unread = null;
@@ -1077,6 +1102,8 @@ public partial class TextExtractor
                 _hiddenOptionalContentDepth = savedHidden;
                 _unscopedHiddenDepth = savedUnscoped;
                 _currentMcid = savedMcid;
+                _actualTextStack.Pop();
+                _currentActualText = savedActualText;
             }
 
             var drawn = _letters.GetRange(start, _letters.Count - start);
@@ -1194,19 +1221,19 @@ public partial class TextExtractor
     }
 
     /// <summary>
-    /// A BDC span's /MCID, from an inline properties dictionary
+    /// A BDC span's property list: an inline dictionary
     /// (<c>/Span &lt;&lt;/MCID 3&gt;&gt; BDC</c>) or from a named /Properties
     /// entry (<c>/Span /P1 BDC</c>, §14.6.2). Read from the PARSED dictionary
     /// operand — until #996 extraction skipped dictionaries entirely and had to
     /// scan the raw bytes of the skipped span for "/MCID" instead.
     /// </summary>
-    private int? ResolveSpanMcid(List<PdfObject> operands, ContentStreamWalker walker)
+    private PdfDictionary? SpanProperties(List<PdfObject> operands, ContentStreamWalker walker)
     {
         if (operands.Count < 2)
             return null;
 
         if (operands[1] is PdfDictionary inlineProperties)
-            return ReadMcid(inlineProperties);
+            return inlineProperties;
 
         if (operands[1] is not PdfName propertyName)
             return null;
@@ -1222,7 +1249,7 @@ public partial class TextExtractor
             if (propObj == null)
                 continue;
             if (_page.Document.Resolve(propObj) is PdfDictionary propDict)
-                return ReadMcid(propDict);
+                return propDict;
         }
 
         return null;
@@ -1232,6 +1259,11 @@ public partial class TextExtractor
         dict.GetOptional("MCID") is { } mcidObj &&
         _page.Document.Resolve(mcidObj) is PdfInteger mcid
             ? (int)mcid.Value
+            : null;
+
+    private string? ReadActualText(PdfDictionary dict) =>
+        dict.GetOptional("ActualText") is { } text && _page.Document.Resolve(text) is PdfString s
+            ? s.Value
             : null;
 
     /// <summary>

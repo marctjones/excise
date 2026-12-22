@@ -99,6 +99,8 @@ public partial class PdfPage
     /// tripped by X-axis drift. <see cref="Letters"/> itself is NOT filtered —
     /// redaction reads letters directly and must keep full reach into off-page
     /// content, so only this derived, display/search-facing view is narrowed.
+    /// <para>#2607: a marked-content <c>/ActualText</c> replaces what its glyphs say
+    /// (ISO 32000-2 §14.9.4), here and in <see cref="GetWords"/>.</para>
     /// </remarks>
     public string Text
     {
@@ -197,7 +199,7 @@ public partial class PdfPage
         }
 
         var letters = Letters;
-        var words = Excise.Core.Text.TextExtractor.BuildWords(letters);
+        var words = Excise.Core.Text.TextExtractor.BuildWords(Excise.Core.Text.ActualTextReading.Read(letters));
         lock (_document.TextCacheGate)
         {
             // Words hold letters, so they are cached only alongside the exact
@@ -240,7 +242,7 @@ public partial class PdfPage
         }
         var words = _cachedWords is { } cachedWords && ReferenceEquals(letters, _cachedLetters)
             ? cachedWords
-            : Excise.Core.Text.TextExtractor.BuildWords(letters);
+            : Excise.Core.Text.TextExtractor.BuildWords(Excise.Core.Text.ActualTextReading.Read(letters));
 
         var text = _cachedText;
         if (text == null)
@@ -284,7 +286,7 @@ public partial class PdfPage
         }
 
         var builders = new Dictionary<int, System.Text.StringBuilder>();
-        foreach (var letter in letters)
+        foreach (var letter in Excise.Core.Text.ActualTextReading.Read(letters))
         {
             if (letter.MarkedContentId is not int mcid)
                 continue;
@@ -313,7 +315,17 @@ public partial class PdfPage
     /// </summary>
     internal bool HasCachedLetters => Volatile.Read(ref _cachedLetters) != null;
 
-    private string BuildPageText(IReadOnlyList<Excise.Core.Graphics.Letter> letters)
+    /// <summary>
+    /// <see cref="Text"/> as the glyphs alone say it, with no <c>/ActualText</c> read (#2607):
+    /// what a check that a redacted term is gone must also search, because an
+    /// <c>/ActualText</c> can say something else over glyphs that spell the term.
+    /// </summary>
+    internal string PaintedText => JoinPageText(Letters);
+
+    private string BuildPageText(IReadOnlyList<Excise.Core.Graphics.Letter> letters) =>
+        JoinPageText(Excise.Core.Text.ActualTextReading.Read(letters));
+
+    private string JoinPageText(IReadOnlyList<Excise.Core.Graphics.Letter> letters)
     {
         var cropBox = CropBox.Normalize();
         var visible = new List<Excise.Core.Graphics.Letter>(letters.Count);

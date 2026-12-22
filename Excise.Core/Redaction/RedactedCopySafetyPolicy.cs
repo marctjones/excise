@@ -572,9 +572,14 @@ public static class RedactedCopySafetyPolicy
     {
         var parts = new List<string>();
         for (var pageNumber = 1; pageNumber <= document.PageCount; pageNumber++)
-            parts.Add(document.GetPage(pageNumber).Text);
+        {
+            // #2607: the page as /ActualText reads it, and as its glyphs do.
+            var page = document.GetPage(pageNumber);
+            parts.Add(page.Text);
+            if (page.PaintedText is var painted && painted != page.Text) parts.Add(painted);
+        }
         // #1854: a span's /ActualText is page text to every other extractor,
-        // whatever glyphs it encloses; the page text above is the glyphs.
+        // also where it encloses no glyphs, so no page text above holds it.
         parts.AddRange(Excise.Core.Redaction.Recovery.MarkedContentTextRecovery.Scan(document).Select(hit => hit.Text));
         return string.Join(" ", parts);
     }

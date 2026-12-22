@@ -1016,6 +1016,21 @@ public static class PdfDocumentRedactionExtensions
         List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped,
         Excise.Core.Text.SeparatorMatching separators = default)
     {
+        FindWrappedCandidatesIn(letters, searchText, caseSensitive, wholeWord, pageNumber, hyphenated, wordWrapped, separators);
+        // #2607: and those only the page's /ActualText reading spells.
+        if (ActualTextReading.Of(letters) is not { } reading) return;
+        var readHyphenated = new List<HyphenatedTermCandidate>();
+        var readWrapped = new List<WordWrapTermCandidate>();
+        FindWrappedCandidatesIn(reading.Letters, searchText, caseSensitive, wholeWord, pageNumber, readHyphenated, readWrapped, separators);
+        hyphenated.AddRange(readHyphenated.Where(c => !hyphenated.Contains(c)).ToList());
+        wordWrapped.AddRange(readWrapped.Where(c => !wordWrapped.Contains(c)).ToList());
+    }
+
+    private static void FindWrappedCandidatesIn(
+        IReadOnlyList<Letter> letters, string searchText, bool caseSensitive, bool wholeWord, int pageNumber,
+        List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped,
+        Excise.Core.Text.SeparatorMatching separators)
+    {
         var lines = new PageLines(letters);
         var text = BuildSearchText(lines, lines.StreamOrder, joinEveryLineChange: true);
         foreach (var (_, from, to) in Locate(letters, text, searchText, caseSensitive, wholeWord, accept: _ => true, separators, formsCrossLines: true))
@@ -1130,8 +1145,48 @@ public static class PdfDocumentRedactionExtensions
         if (string.IsNullOrEmpty(searchText) || letters.Count == 0)
             return new List<(List<Letter>, List<List<Letter>>)>();
         var lines = new PageLines(letters);
-        return MatchesOn(lines, letters, searchText, caseSensitive, wholeWord, separators)
-            .Select(m => (m, LinesOf(m, lines))).ToList();
+        var matches = MatchesOn(lines, letters, searchText, caseSensitive, wholeWord, separators)
+            .Select(m => (Letters: m, Lines: LinesOf(m, lines))).ToList();
+        if (ActualTextReading.Of(letters) is { } reading)
+            AddActualTextMatches(matches, reading, searchText, caseSensitive, wholeWord, separators);
+        return matches;
+    }
+
+    /// <summary>
+    /// #2607: the matches only the page's <c>/ActualText</c> reading spells, as the glyphs that
+    /// stand for them. The glyphs' own reading is searched first and all of it is kept, so an
+    /// <c>/ActualText</c> can add a match and never hide one (#1191).
+    /// </summary>
+    /// <remarks>
+    /// A match on text whose glyphs are not known (<see cref="ActualTextReading.Located"/>: one
+    /// <c>/ActualText</c> of several words over glyphs that read otherwise) is not taken. Removing
+    /// a guess would take glyphs nobody asked to remove; the term still leaves the
+    /// <c>/ActualText</c> itself with the marked-content carrier (#1854).
+    /// </remarks>
+    private static void AddActualTextMatches(
+        List<(List<Letter> Letters, List<List<Letter>> Lines)> matches, ActualTextReading reading,
+        string searchText, bool caseSensitive, bool wholeWord, Excise.Core.Text.SeparatorMatching separators)
+    {
+        var lines = new PageLines(reading.Letters);
+        var found = MatchesOn(lines, reading.Letters, searchText, caseSensitive, wholeWord, separators);
+        if (found.Count == 0) return;
+
+        var indexOf = new Dictionary<Letter, int>(ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < reading.Letters.Count; i++) indexOf[reading.Letters[i]] = i;
+        List<Letter> Glyphs(List<Letter> read) => read.SelectMany(l => reading.Sources(indexOf[l])).ToList();
+
+        var taken = new HashSet<Letter>(matches.SelectMany(m => m.Letters), ReferenceEqualityComparer.Instance);
+        foreach (var match in found)
+        {
+            if (match.Exists(l => !reading.Located(indexOf[l]))) continue;
+            var glyphs = Glyphs(match);
+            if (glyphs.TrueForAll(taken.Contains)) continue;
+            // The same occurrence, read short by the glyphs alone, is one match.
+            var whole = new HashSet<Letter>(glyphs, ReferenceEqualityComparer.Instance);
+            matches.RemoveAll(m => m.Letters.TrueForAll(whole.Contains));
+            matches.Add((glyphs, LinesOf(match, lines).Select(Glyphs).ToList()));
+            taken.UnionWith(glyphs);
+        }
     }
 
     private static List<List<Letter>> MatchesOn(

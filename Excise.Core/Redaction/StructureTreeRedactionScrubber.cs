@@ -227,7 +227,9 @@ internal static class StructureTreeRedactionScrubber
     {
         var removed = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var word in page.GetWords())
+        // #2607: both readings. The words are what /ActualText says; the glyphs
+        // may say something else, and a carrier may restate either.
+        foreach (var word in page.GetWords().Concat(TextExtractor.BuildWords(page.Letters)))
         {
             if (!word.BoundingBox.IntersectsWith(area)) continue;
             if (string.IsNullOrWhiteSpace(word.Text) || word.Text.Length < MinMatchLength) continue;
