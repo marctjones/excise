@@ -65,6 +65,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             () => HasSelection ? MoveSelectedPagesAsync(-1) : MoveCurrentPageEarlierAsync());
         MovePagesLaterCommand = ReactiveCommand.CreateFromTask(
             () => HasSelection ? MoveSelectedPagesAsync(1) : MoveCurrentPageLaterAsync());
+        MovePagesToCommand = ReactiveCommand.CreateFromTask(MovePagesToAsync);
         RotatePageLeftCommand = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(270, "Rotate page left"));
         RotatePageRightCommand = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(90, "Rotate page right"));
         RotatePage180Command = ReactiveCommand.CreateFromTask(() => RotateTargetPagesAsync(180, "Rotate page 180°"));
@@ -79,6 +80,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> SplitDocumentCommand { get; }
     public ReactiveCommand<Unit, Unit> MovePagesEarlierCommand { get; }
     public ReactiveCommand<Unit, Unit> MovePagesLaterCommand { get; }
+    public ReactiveCommand<Unit, Unit> MovePagesToCommand { get; }
     public ReactiveCommand<Unit, Unit> RotatePageLeftCommand { get; }
     public ReactiveCommand<Unit, Unit> RotatePageRightCommand { get; }
     public ReactiveCommand<Unit, Unit> RotatePage180Command { get; }
@@ -564,22 +566,43 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         await MovePagesAsync([(fromIndex, toIndex)], "Reorder page");
     }
 
+    /// <summary>Move Pages To… (#2597): ask where the selected pages, or the current page, go.</summary>
+    private async Task MovePagesToAsync()
+    {
+        if (!_documentService.IsDocumentLoaded || !_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Moving pages"))
+            return;
+
+        IReadOnlyList<int> pages = HasSelection ? _host.GetSelectedPageIndices() : [_host.CommandTargetPageIndex];
+        var dialog = new MovePagesDialogViewModel(pages, _host.TotalPages);
+        if (await _host.ShowDialogAsync(dialog) && dialog is { Confirmed: true, InsertAt: { } gap })
+            await MovePagesToAsync(pages, gap);
+    }
+
     /// <summary>
     /// Move pages together, in document order, to the gap before page <paramref name="insertAt"/>
     /// (the page count means the end), as one undo step (#2462). Selected pages stay selected.
     /// </summary>
     public async Task MovePagesToAsync(IReadOnlyList<int> pageIndices, int insertAt)
     {
-        var pages = pageIndices.Where(i => i >= 0 && i < _host.TotalPages).Distinct().Order().ToArray();
-        insertAt = Math.Clamp(insertAt, 0, _host.TotalPages);
+        var moves = MovesTo(pageIndices, insertAt, _host.TotalPages);
+        if (moves.Count > 0)
+            await MovePagesAsync(moves, pageIndices.Count == 1 ? "Reorder page" : "Reorder pages");
+    }
+
+    /// <summary>
+    /// The single page moves that bring the pages together at the gap before page
+    /// <paramref name="insertAt"/>; none when they are already there.
+    /// </summary>
+    internal static IReadOnlyList<(int From, int To)> MovesTo(IReadOnlyList<int> pageIndices, int insertAt, int totalPages)
+    {
+        var pages = pageIndices.Where(i => i >= 0 && i < totalPages).Distinct().Order().ToArray();
+        insertAt = Math.Clamp(insertAt, 0, totalPages);
 
         // The pages before the gap go up to it from the nearest back, those after it down to it from
         // the nearest on, so no move shifts a page that still has to move.
         var before = pages.Where(i => i < insertAt).Reverse().Select((from, n) => (From: from, To: insertAt - 1 - n));
         var after = pages.Where(i => i >= insertAt).Select((from, n) => (From: from, To: insertAt + n));
-        var moves = before.Concat(after).Where(m => m.From != m.To).ToArray();
-        if (moves.Length > 0)
-            await MovePagesAsync(moves, pages.Length == 1 ? "Reorder page" : "Reorder pages");
+        return before.Concat(after).Where(m => m.From != m.To).ToArray();
     }
 
     /// <summary>Single page moves, made one after the other as one undo step.</summary>

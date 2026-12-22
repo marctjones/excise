@@ -26,7 +26,7 @@ public class PageOrganizationPermissionTests : IDisposable
             "RemovePagesCommand",
             "InsertPagesCommand:Before", "InsertPagesCommand:After", "InsertPagesCommand:End",
             "AddPagesFromFileAsync", "InsertPagesFromFileAsync",
-            "MovePagesEarlierCommand", "MovePagesLaterCommand",
+            "MovePagesEarlierCommand", "MovePagesLaterCommand", "MovePagesToCommand",
             "MovePageAsync", "MoveCurrentPageAsync", "MoveSelectedPagesAsync",
             "RotatePageLeftCommand", "RotatePageRightCommand", "RotatePage180Command",
         ];
@@ -139,6 +139,13 @@ public class PageOrganizationPermissionTests : IDisposable
             case "InsertPagesFromFileAsync": await vm.InsertPagesFromFileAsync(insertSource, 1); break;
             case "MovePagesEarlierCommand": await vm.MovePagesEarlierCommand.Execute(); break;
             case "MovePagesLaterCommand": await vm.MovePagesLaterCommand.Execute(); break;
+            case "MovePagesToCommand":
+                vm.AnswerDialog<MovePagesDialogViewModel>(async dialog =>
+                {
+                    dialog.MoveToStart = true;
+                    await dialog.ConfirmCommand.Execute();
+                });
+                await vm.MovePagesToCommand.Execute(); break;
             case "MovePageAsync": await vm.MovePageAsync(0, 3); break;
             case "MoveCurrentPageAsync": await vm.MoveCurrentPageAsync(3); break;
             case "MoveSelectedPagesAsync": await vm.MoveSelectedPagesAsync(-1); break;
@@ -165,6 +172,7 @@ public class PageOrganizationPermissionTests : IDisposable
             "InsertPagesCommand:After" => [Page(1), Page(2), inserted, Page(3), Page(4)],
             "MovePagesEarlierCommand" or "MoveSelectedPagesAsync" => [Page(2), Page(3), Page(1), Page(4)],
             "MovePagesLaterCommand" => [Page(1), Page(4), Page(2), Page(3)],
+            "MovePagesToCommand" => [Page(2), Page(3), Page(1), Page(4)],
             "MovePageAsync" => [Page(2), Page(3), Page(4), Page(1)],
             "MoveCurrentPageAsync" => [Page(1), Page(3), Page(4), Page(2)],
             "RotatePageLeftCommand" => [Page(1), Page(2, 270), Page(3, 270), Page(4)],

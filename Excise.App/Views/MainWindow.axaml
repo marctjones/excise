@@ -636,6 +636,9 @@
                 <MenuItem Header="{Binding PageCommandTarget, StringFormat='Move {0} _Later'}" Command="{Binding MovePagesLaterCommand}"
                           IsEnabled="{Binding CanMovePagesLater}"
                           access:CommandAccessibility.CommandId="document.movePagesLater"/>
+                <MenuItem Header="{Binding PageCommandTarget, StringFormat='Move {0} _To...'}" Command="{Binding MovePagesToCommand}"
+                          IsEnabled="{Binding CanMovePagesTo}"
+                          access:CommandAccessibility.CommandId="document.movePagesTo"/>
                 <MenuItem Header="Rotate _Left 90°" Command="{Binding RotatePageLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+L"
                           access:CommandAccessibility.CommandId="document.rotateLeft"/>
                 <MenuItem Header="Rotate _Right 90°" Command="{Binding RotatePageRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+R"
@@ -1970,6 +1973,10 @@
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).MovePagesLaterCommand}"
                                                       IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CanMovePagesLater}"
                                                       access:CommandAccessibility.CommandId="document.movePagesLater"/>
+                                            <MenuItem Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat='Move {0} _To...'}"
+                                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).MovePagesToCommand}"
+                                                      IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CanMovePagesTo}"
+                                                      access:CommandAccessibility.CommandId="document.movePagesTo"/>
                                             <MenuItem Header="Rotate _Left 90°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePageLeftCommand}"
                                                       access:CommandAccessibility.CommandId="document.rotateLeft"/>

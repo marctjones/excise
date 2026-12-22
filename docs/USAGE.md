@@ -107,7 +107,7 @@ none are selected; the menu item says which ("Remove Page 3", "Remove 4 Pages").
 - **Select pages** in Thumbnails: click a thumbnail to go to it, `Ctrl+click` (`⌘`-click on
   macOS) to add or remove one, `Shift+click` to select a run. Right-clicking an unselected
   thumbnail selects just that page. Click a thumbnail or press `Escape` to clear the selection.
-- **Extract Pages…**, **Move Pages Earlier / Later**, **Rotate Left / Right / 180°** and
+- **Extract Pages…**, **Move Pages Earlier / Later**, **Move Pages To…**, **Rotate Left / Right / 180°** and
   **Remove Pages** (`Delete` in Thumbnails) each work on that selection.
 - **Insert Pages…** asks for PDFs or pictures, then which pages to bring in from a single PDF
   (all of them, or a list such as `1-3, 7`, inserted in the order typed) and where they go:
@@ -116,6 +116,8 @@ none are selected; the menu item says which ("Remove Page 3", "Remove 4 Pages").
 - **Drag thumbnails out** of the strip to copy those pages as a PDF: to a folder, another app, or the
   Thumbnails of another Excise window. Drag them within the strip to move
   them to the line; hold near the top or bottom edge to scroll, and press `Escape` to cancel.
+- **Move Pages To…** moves pages further than is easy to drag: to the start, the end, or before or
+  after the page whose number you type.
 - **Insert Blank Page** adds an empty page before or after the current one, in its size.
 - **Crop Pages**: drag a box around the part to keep, then choose which pages to crop.
   Cropping only hides the margins. They stay in the file, and anyone can bring them back; use

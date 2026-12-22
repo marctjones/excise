@@ -173,6 +173,10 @@ public class VisualPolishAuditTests
                 DataContext = new InsertPagesDialogViewModel(["exhibits.pdf"], sourcePageCount: 12, currentPageNumber: 3)
                 { PageRangeText = "2-4, 9" },
             }, "26-insert-pages.png", "Insert Pages: which source pages, and where they go.");
+            await CaptureDialog(captures, output, new MovePagesDialog
+            {
+                DataContext = new MovePagesDialogViewModel([1, 2, 4], totalPages: 12) { PageNumberText = "9" },
+            }, "34-move-pages.png", "Move Pages: the start, the end, or beside a page typed by number.");
             await CaptureDialog(captures, output, new CropPagesDialog
             {
                 DataContext = new CropPagesDialogViewModel(pageNumber: 3, [1, 2, 3], totalPages: 12),

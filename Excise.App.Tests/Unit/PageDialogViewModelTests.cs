@@ -107,6 +107,83 @@ public class PageDialogViewModelTests
         closed.Should().Be(2);
     }
 
+    // ── Move Pages To (#2597) ────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(0, "", 0)]     // the start
+    [InlineData(1, "7", 6)]    // before page 7
+    [InlineData(2, "7", 7)]    // after page 7
+    [InlineData(2, " 10 ", 10)]
+    [InlineData(3, "", 10)]    // the end
+    public void MovePages_PositionAndPageGiveTheGap(int position, string page, int expected)
+    {
+        var dialog = new MovePagesDialogViewModel([2, 3], totalPages: 10)
+        {
+            PageNumberText = page,
+            Position = (MovePagesPosition)position,
+        };
+
+        dialog.InsertAt.Should().Be(expected);
+        dialog.CanMove.Should().BeTrue();
+        dialog.HasProblem.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("11")]
+    [InlineData("-3")]
+    [InlineData("two")]
+    public void MovePages_AnythingButAPageOfTheDocument_CannotBeConfirmed(string text)
+    {
+        var dialog = new MovePagesDialogViewModel([2], totalPages: 10) { PageNumberText = text };
+
+        dialog.Problem.Should().Be("Enter a page from 1 to 10.");
+        dialog.ConfirmCommand.CanExecute.FirstAsync().Wait().Should().BeFalse();
+    }
+
+    [Fact]
+    public void MovePages_NothingTyped_IsNotAnErrorYet()
+    {
+        var dialog = new MovePagesDialogViewModel([2], totalPages: 10);
+
+        dialog.CanMove.Should().BeFalse();
+        dialog.HasProblem.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("3", "The pages are already there.")] // after a page that moves
+    [InlineData("2", "The pages are already there.")] // after the page before them
+    [InlineData("5", null)]
+    public void MovePages_WhereTheyAlreadyAre_CannotBeConfirmed(string page, string? problem)
+    {
+        var dialog = new MovePagesDialogViewModel([2, 3], totalPages: 10) { PageNumberText = page };
+
+        dialog.Problem.Should().Be(problem);
+        dialog.CanMove.Should().Be(problem == null);
+    }
+
+    [Fact]
+    public void MovePages_ScatteredPages_CanBeGatheredBesideOneOfThem()
+    {
+        var dialog = new MovePagesDialogViewModel([2, 5], totalPages: 10) { PageNumberText = "3" };
+
+        dialog.CanMove.Should().BeTrue("page 6 joins page 3");
+    }
+
+    [Fact]
+    public void MovePages_TypingANumberWhileTheEndIsChosen_ChoosesAfterPage()
+    {
+        var dialog = new MovePagesDialogViewModel([2], totalPages: 10) { MoveToEnd = true };
+
+        dialog.PageNumberText = "7";
+        dialog.MoveAfterPage.Should().BeTrue();
+
+        dialog.MoveBeforePage = true;
+        dialog.PageNumberText = "8";
+        dialog.MoveBeforePage.Should().BeTrue("Before was chosen on purpose");
+        dialog.InsertAt.Should().Be(7);
+    }
+
     // ── Combine Documents ────────────────────────────────────────────────────
 
     private static readonly string Folder = Path.Combine(Path.GetTempPath(), "combine");

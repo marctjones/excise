@@ -172,6 +172,7 @@ public class CommandBindingSweepTests
             "Extract Page...",
             "Move Page Earlier",
             "Move Page Later",
+            "Move Page To...",
             "Remove Page",
             "Highlight",
             "Sticky Note",
