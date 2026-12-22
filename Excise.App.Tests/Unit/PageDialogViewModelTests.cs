@@ -144,7 +144,7 @@ public class PageDialogViewModelTests
         dialog.Paths.Should().Equal(P("b.pdf"));
         dialog.CanCombine.Should().BeFalse("one file is a copy, not a combination");
         (await dialog.ConfirmCommand.CanExecute.FirstAsync()).Should().BeFalse();
-        dialog.Summary.Should().Be("Add at least one more PDF.");
+        dialog.Summary.Should().Be("Add at least one more file.");
 
         await dialog.AddFilesCommand.Execute();
         dialog.Paths.Should().Equal(P("b.pdf"), P("c.pdf"));
