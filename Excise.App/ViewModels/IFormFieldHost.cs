@@ -18,6 +18,9 @@ internal interface IFormFieldHost
     /// <summary>The 0-based page shown.</summary>
     int CurrentPageIndex { get; }
 
+    /// <summary>Go to a 0-based page, as a jump Go Back returns from.</summary>
+    void JumpToPage(int pageIndex);
+
     /// <summary>Path of the open document; empty when there is none.</summary>
     string CurrentFilePath { get; }
 

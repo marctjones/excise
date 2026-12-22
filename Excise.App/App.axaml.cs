@@ -26,6 +26,7 @@ internal partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        Controls.ToolTipDismissal.Install(); // #2555
 
         // #834: set the macOS application menu here, during Initialize — BEFORE
         // Avalonia constructs its MenuTarget.Application exporter, whose one-shot

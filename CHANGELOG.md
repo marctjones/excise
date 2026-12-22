@@ -44,6 +44,10 @@ semantic versioning.
 
 ### Fixed
 
+- **Adding a row to an XFA form shows the new row** (#2553). The page scrolls to it, where before the row could be added out of view. Clicking a row's name in the Form rows panel goes to that row.
+- **A page's thumbnail is no longer drawn twice** (#2552) after going to a page further down the document.
+- **Tooltips no longer stay on screen** (#2555). One hides when you press a key or switch windows, and after ten seconds.
+- **On a Mac in full screen, the system title bar no longer covers the toolbar** (#2554). The toolbar moves down while the menu bar is showing, and stays put while the pointer is on it.
 - **Checking a signature no longer uses the network** (#2556). When a signing certificate's issuer was missing, the system could fetch it from an address written in the PDF. Such a signature is now reported as not trusted.
 - **Signatures inside a group of form fields are checked** (#2590). They were left out of the signature list.
 - **Cancelling the Open window no longer loses track of unsaved edits** (#2551). After Discard and then Cancel, Excise treated the edits as saved and closed without asking.

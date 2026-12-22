@@ -345,9 +345,36 @@ internal sealed class FormFieldActions : ViewModelBase
     /// <summary>Empty the panel (the document is closing or another is opening).</summary>
     internal void ClearXfaRowSections() => XfaRowSections = [];
 
-    /// <summary>Add a row after the last one of <paramref name="section"/> (#2032).</summary>
-    internal Task AddXfaRowAsync(Excise.App.Models.XfaRowSection section)
-        => ChangeXfaRowsAsync($"Add a row to '{section.Title}'", document => XfaRowService.AddRow(document, section.Expression));
+    /// <summary>
+    /// Asks the view to scroll to a form row (#2553). The page has already been changed to the row's.
+    /// </summary>
+    public event EventHandler<PdfPageRect>? XfaRowRevealRequested;
+
+    /// <summary>
+    /// Add a row after the last one of <paramref name="section"/> (#2032) and go to it: it is often on
+    /// another page or further down this one, and the reader then saw no change (#2553).
+    /// </summary>
+    internal async Task AddXfaRowAsync(Excise.App.Models.XfaRowSection section)
+    {
+        if (!await ChangeXfaRowsAsync($"Add a row to '{section.Title}'", document => XfaRowService.AddRow(document, section.Expression)))
+            return;
+        // A section with no rows yet is named without an index, and one with rows by its first row.
+        var name = WithoutIndex(section.Expression);
+        if (XfaRowSections.FirstOrDefault(s => WithoutIndex(s.Expression) == name)?.Rows is [.., var added])
+            ShowXfaRow(added);
+
+        static string WithoutIndex(string expression)
+            => expression.EndsWith(']') ? expression[..expression.LastIndexOf('[')] : expression;
+    }
+
+    /// <summary>Go to the page <paramref name="row"/> is on and scroll to it (#2553).</summary>
+    internal void ShowXfaRow(Excise.App.Models.XfaRow row)
+    {
+        if (row.Area is not { } area || area.PageNumber > (_host.PdfCoreDocument?.PageCount ?? 0))
+            return;
+        _host.JumpToPage(area.PageNumber - 1);
+        XfaRowRevealRequested?.Invoke(this, area);
+    }
 
     /// <summary>Remove <paramref name="row"/> and its values (#2032).</summary>
     internal Task RemoveXfaRowAsync(Excise.App.Models.XfaRow row)
@@ -357,14 +384,14 @@ internal sealed class FormFieldActions : ViewModelBase
     /// One row change, as a field fill of the form is made: the /P fill gate, the engine's change and
     /// one layout, the edit counted for Save and recorded for Undo, then the view rebuilt. A refusal
     /// changes nothing and says why. Undo and redo put the form data back exactly as it was before and
-    /// after the change.
+    /// after the change. Returns whether the rows changed.
     /// </summary>
-    private async Task ChangeXfaRowsAsync(string description, Func<PdfDocument, XfaRowService.Change> change)
+    private async Task<bool> ChangeXfaRowsAsync(string description, Func<PdfDocument, XfaRowService.Change> change)
     {
         if (_host.PdfCoreDocument is not { } document)
-            return;
+            return false;
         if (!_host.EnsureDocumentPermission(DocumentAction.FillForms, "Changing form rows"))
-            return;
+            return false;
 
         XfaRowService.Change done;
         try
@@ -375,7 +402,7 @@ internal sealed class FormFieldActions : ViewModelBase
         {
             _logger.LogWarning(ex, "XFA row change refused");
             _toastService.ShowError("The form rows were NOT changed", ex.Message);
-            return;
+            return false;
         }
 
         _fileState.FormFieldEditsCount++;
@@ -386,6 +413,7 @@ internal sealed class FormFieldActions : ViewModelBase
             redo: () => RestoreXfaRowsAsync(document, done.After, dirtyDelta: +1));
         _logger.LogInformation("{Change}", description);
         await AfterXfaRowsChangedAsync();
+        return true;
     }
 
     private async Task RestoreXfaRowsAsync(PdfDocument document, Excise.Core.Xfa.XfaDataSnapshot snapshot, int dirtyDelta)
