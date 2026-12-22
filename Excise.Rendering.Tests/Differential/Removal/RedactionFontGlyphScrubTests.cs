@@ -69,14 +69,14 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     public void AFontTheEditCannotHandle_IsReportedAndLeftUnedited()
     {
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
-        var before = WithCidToGidMapStream(ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term }));
+        var before = WithUnknownCidToGidMap(ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term }));
         byte[] after;
         using (var doc = PdfDocument.Open(before))
         {
             var report = doc.RedactText(Term, RedactionOptions.Default with { DrawBox = false });
             report.VerifiedRemovals.Should().BeGreaterThan(0);
             report.Carriers.Should().ContainSingle(c => c.Carrier.StartsWith("font ", StringComparison.Ordinal))
-                .Which.RefusedReason.Should().Contain("/CIDToGIDMap is a stream");
+                .Which.RefusedReason.Should().Contain("/CIDToGIDMap is /Custom");
             report.IsCleanSuccess.Should().BeFalse("a font that still holds the removed characters is not a clean result");
             report.ToString().Should().Contain("NOT scrubbed");
             after = doc.SaveToBytes();
@@ -87,6 +87,29 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
         afterFonts.Should().BeEquivalentTo(beforeFonts, "a refused font is not half-edited: program and /ToUnicode stay byte for byte");
         Measure(Save(after), Term).Should().OnlyContain(c => c.ToUnicodeCodes.Count > 0,
             "anti-vacuity: the reported font really still maps the term");
+    }
+
+    /// <summary>#2167: a /CIDToGIDMap that lists the drawn CIDs loses the removed ones and keeps the rest.</summary>
+    [Fact]
+    public void ACidToGidMapStream_LosesTheRemovedCharactersOnly()
+    {
+        Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        const string kept = "Invoice approved by the finance office.";
+        var before = WithCidToGidMapStream(ExciseDoc(new[] { kept, "Signed: " + Term }, new[] { kept }));
+        var mapBefore = CidToGidMap(before);
+        mapBefore.Should().NotBeEmpty("anti-vacuity: the map lists the drawn CIDs");
+
+        var after = Redact(before, Term);
+
+        var mapAfter = CidToGidMap(after);
+        mapAfter.Count.Should().Be(mapBefore.Count - Term.Distinct().Count(), "only the removed characters' entries go");
+        mapAfter.Should().BeSubsetOf(mapBefore, "a kept CID keeps its glyph");
+        var beforePath = Save(before);
+        var afterPath = Save(after);
+        Measure(afterPath, Term).Should().OnlyContain(c => c.ToUnicodeCodes.Count == 0 && c.NonEmptyOutlineGids.Count == 0);
+        SamePixels(MutoolReferenceRenderer.RenderPage(beforePath, 2, 110), MutoolReferenceRenderer.RenderPage(afterPath, 2, 110))
+            .Should().Be(0, "page 2 is untouched and must render exactly as before");
     }
 
     [Fact]
@@ -168,18 +191,18 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     public void AreaRedaction_AFontTheEditCannotHandle_IsReportedToTheSafetyReportAndLeftUnedited()
     {
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
-        var before = WithCidToGidMapStream(ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term }));
+        var before = WithUnknownCidToGidMap(ExciseDoc(new[] { "Invoice approved by the finance office.", "Signed: " + Term }));
         byte[] after;
         using (var doc = PdfDocument.Open(before))
         {
             var report = doc.GetPage(1).RedactAreaWithReport(TermBox(doc, 1, Term), RedactionOptions.Default with { DrawBox = false });
             report.Carriers.Should().ContainSingle(c => c.Carrier.StartsWith("font ", StringComparison.Ordinal))
-                .Which.RefusedReason.Should().Contain("/CIDToGIDMap is a stream");
+                .Which.RefusedReason.Should().Contain("/CIDToGIDMap is /Custom");
             report.IsCleanSuccess.Should().BeFalse("a font that still holds the removed characters is not a clean result");
             var safety = RedactedCopySafetyPolicy.Evaluate(doc, RedactedCopySafetyRequest.ForAreas(
                 Array.Empty<RedactedCopySafetyArea>(), RedactionOptions.Default));
             safety.Warnings.Should().ContainSingle(w => w.StartsWith("Carrier font ", StringComparison.Ordinal))
-                .Which.Should().Contain("/CIDToGIDMap is a stream");
+                .Which.Should().Contain("/CIDToGIDMap is /Custom");
             after = doc.SaveToBytes();
         }
 
@@ -305,22 +328,47 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
         return doc.SaveToBytes();
     }
 
-    /// <summary>The descendant CIDFont's /CIDToGIDMap replaced by an equivalent identity stream.</summary>
-    private static byte[] WithCidToGidMapStream(byte[] bytes)
+    /// <summary>A /CIDToGIDMap name the specification does not define: the edit refuses the font.</summary>
+    private static byte[] WithUnknownCidToGidMap(byte[] bytes) =>
+        WithCidFont(bytes, (_, cidFont) => cidFont.SetName("CIDToGIDMap", "Custom"));
+
+    /// <summary>The descendant CIDFont's /CIDToGIDMap replaced by a stream that maps the CIDs the document draws to themselves.</summary>
+    private static byte[] WithCidToGidMapStream(byte[] bytes) => WithCidFont(bytes, (doc, cidFont) =>
     {
-        using var doc = PdfDocument.Open(bytes);
-        var fonts = (PdfDictionary)doc.Resolve(doc.GetPage(1).Resources!.GetOptional("Font")!);
-        var type0 = (PdfDictionary)doc.Resolve(fonts.Values.First());
-        var cidFont = (PdfDictionary)doc.Resolve(((PdfArray)doc.Resolve(type0.GetOptional("DescendantFonts")!))[0]);
-        var map = new byte[2 * 65536];
-        for (var cid = 0; cid < 65536; cid++)
+        var drawn = Enumerable.Range(1, doc.PageCount).SelectMany(p => doc.GetPage(p).Letters)
+            .Select(l => l.CharacterCode).ToHashSet();
+        var map = new byte[2 * (drawn.Max() + 1)];
+        foreach (var cid in drawn)
         {
             map[2 * cid] = (byte)(cid >> 8);
             map[2 * cid + 1] = (byte)cid;
         }
         cidFont.Set("CIDToGIDMap", doc.AddIndirectObject(new PdfStream(map)));
+    });
+
+    private static byte[] WithCidFont(byte[] bytes, Action<PdfDocument, PdfDictionary> change)
+    {
+        using var doc = PdfDocument.Open(bytes);
+        var cidFont = CidFontOf(doc);
+        change(doc, cidFont);
         doc.ReplaceIndirectObject(cidFont.ObjectNumber!.Value, cidFont);
         return doc.SaveToBytes();
+    }
+
+    private static PdfDictionary CidFontOf(PdfDocument doc)
+    {
+        var fonts = (PdfDictionary)doc.Resolve(doc.GetPage(1).Resources!.GetOptional("Font")!);
+        var type0 = (PdfDictionary)doc.Resolve(fonts.Values.First());
+        return (PdfDictionary)doc.Resolve(((PdfArray)doc.Resolve(type0.GetOptional("DescendantFonts")!))[0]);
+    }
+
+    /// <summary>The non-zero entries of the font's /CIDToGIDMap stream.</summary>
+    private static Dictionary<int, int> CidToGidMap(byte[] bytes)
+    {
+        using var doc = PdfDocument.Open(bytes);
+        var data = ((PdfStream)doc.Resolve(CidFontOf(doc).GetOptional("CIDToGIDMap")!)).DecodedData;
+        return Enumerable.Range(0, data.Length / 2).Select(c => (Cid: c, Gid: (data[2 * c] << 8) | data[2 * c + 1]))
+            .Where(e => e.Gid != 0).ToDictionary(e => e.Cid, e => e.Gid);
     }
 
     /// <summary>Every font program and /ToUnicode stream, decoded, keyed by BaseFont and role.</summary>

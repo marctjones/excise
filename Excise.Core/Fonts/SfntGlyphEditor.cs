@@ -17,12 +17,12 @@ namespace Excise.Core.Fonts;
 /// one); the <c>cmap</c> entries that select it; its <c>post</c> 2.0 name; its
 /// <c>hmtx</c>/<c>vmtx</c> metrics and <c>VORG</c> record; and the Apple
 /// <c>Zapf</c> glyph-info table (it records each glyph's Unicode value) is
-/// dropped whole. A side table is edited only when it tracks what the document
+/// dropped whole, as are embedded bitmaps. A side table is edited only when it tracks what the document
 /// drew (most of its entries are drawn glyphs): in a table that describes every
 /// glyph, the removed glyph is one among many, and emptying its entry would be
 /// the one hole that names it.</para>
 /// <para>Refused: a table this editor does not know (it may describe glyphs),
-/// colour or bitmap glyph tables, variable fonts, a font collection, a
+/// colour glyph tables, variable fonts, a font collection, a
 /// <c>loca</c> that is not monotonic, a cmap subtable format other than 0, 4,
 /// 6, 12 and 14 (or a 14 that names an emptied glyph).</para>
 /// </remarks>
@@ -33,7 +33,15 @@ internal static class SfntGlyphEditor
     {
         "head", "hhea", "maxp", "OS/2", "name", "cvt ", "fpgm", "prep", "gasp", "hdmx", "LTSH",
         "VDMX", "kern", "GSUB", "GPOS", "GDEF", "BASE", "JSTF", "MATH", "vhea", "DSIG", "PCLT",
+        "meta", "STAT", // #2167: language tags; the family's style axes
     };
+
+    /// <summary>
+    /// Embedded bitmaps of the glyphs, dropped whole (#2167): a PDF reader draws
+    /// a TrueType program's outlines, and §9.9 does not list these tables among
+    /// those it uses.
+    /// </summary>
+    private static readonly string[] Bitmaps = { "EBDT", "EBLC", "EBSC" };
 
     /// <summary>The edited program and the gids actually emptied.</summary>
     internal sealed record Result(byte[] Data, IReadOnlySet<int> Blanked);
@@ -74,7 +82,7 @@ internal static class SfntGlyphEditor
         var tables = ReadTables(font);
         foreach (var tag in tables.Keys)
         {
-            if (Verbatim.Contains(tag) || tag is "cmap" or "post" or "hmtx" or "vmtx" or "VORG" or "Zapf") continue;
+            if (Verbatim.Contains(tag) || tag is "cmap" or "post" or "hmtx" or "vmtx" or "VORG" or "Zapf" || Bitmaps.Contains(tag)) continue;
             if (!isCff && tag is "glyf" or "loca") continue;
             if (isCff && tag == "CFF ") continue;
             refusal = $"its font program has a '{tag.TrimEnd()}' table the editor does not know";
@@ -132,6 +140,7 @@ internal static class SfntGlyphEditor
         if (output.TryGetValue("VORG", out var vorg))
             output["VORG"] = EditVorg(vorg, blanked);
         output.Remove("Zapf");
+        foreach (var tag in Bitmaps) output.Remove(tag);
 
         var rebuilt = BuildSfnt(version, output);
 
