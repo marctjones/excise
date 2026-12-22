@@ -611,6 +611,12 @@ public static class PdfDocumentRedactionExtensions
                 "appearance of a redacted form field's widget", termScrubState.DroppedUndecidedAppearances,
                 "it could not be shown free of the term, or the field formats the value it shows"));
 
+        // #2369: a value stored in another form than the page showed it in.
+        if (termScrubState.DroppedFormattedValues > 0)
+            profileRemovals.Add(new RedactedFeatureRemoval(
+                "stored value of a redacted form field", termScrubState.DroppedFormattedValues,
+                "the field formats its value, so the stored text restates what the page showed"));
+
         // #1920: the removed characters' glyphs, widths and /ToUnicode entries,
         // from every font that no longer draws them anywhere in the document.
         if (fontUsageBefore != null)

@@ -72,6 +72,10 @@ internal static class InteractiveRedactionScrubber
         /// <see cref="Undecided"/> stream) was dropped, one per widget. <c>RedactText</c> reports
         /// them as a removal.</summary>
         public int DroppedUndecidedAppearances { get; set; }
+
+        /// <summary>#2369: fields whose stored value was dropped because the field formats it: the page
+        /// showed the term, and the value restates it in another form. <c>RedactText</c> reports them.</summary>
+        public int DroppedFormattedValues { get; set; }
     }
 
     /// <summary>
@@ -162,7 +166,7 @@ internal static class InteractiveRedactionScrubber
             (p, field, widgets) => drawn.Contains(field.RawDictionary)
                                    || field.WidgetDictionaries.Any(drawn.Contains)
                                    || byRect(p, field, widgets),
-            pruneCandidates, term, caseSensitive, wholeWord, state, separators);
+            pruneCandidates, term, caseSensitive, wholeWord, state, separators, drawn);
         foreach (var area in matchAreas)
             changed |= RemoveIntersectingAnnotations(page, area.Normalize(), pruneCandidates, removedAnnots);
 
@@ -334,7 +338,8 @@ internal static class InteractiveRedactionScrubber
         bool caseSensitive = false,
         bool wholeWord = false,
         TermScrubState? state = null,
-        SeparatorMatching separators = default)
+        SeparatorMatching separators = default,
+        HashSet<PdfDictionary>? drewTerm = null)
     {
         state ??= new TermScrubState();
         IReadOnlyList<PdfField> fields;
@@ -425,9 +430,30 @@ internal static class InteractiveRedactionScrubber
                         page.Document, field.RawDictionary, "RV", term, caseSensitive, pruneCandidates, wholeWord, separators);
                     changed |= valueCut;
                     // A producer may hang /AA on each widget rather than the field.
-                    valueMayBeRestated = valueCut
-                        && (HasFormatAction(page.Document, field.RawDictionary)
-                            || field.WidgetDictionaries.Any(w => HasFormatAction(page.Document, w)));
+                    var formats = HasFormatAction(page.Document, field.RawDictionary)
+                                  || field.WidgetDictionaries.Any(w => HasFormatAction(page.Document, w));
+                    valueMayBeRestated = valueCut && formats;
+
+                    // #2369: the other way round. The page showed "(202) 555-0143" and the term was cut
+                    // from there; /V holds 2025550143, which no search for the term finds. What a format
+                    // did cannot be undone character by character, so the value goes. A file redacted before
+                    // has lost its format scripts, so a number shown from a stored number counts too.
+                    if (!valueCut && drewTerm != null
+                        && (formats ? term.Any(char.IsLetterOrDigit) : term.Any(char.IsDigit) && field.Value?.Any(char.IsDigit) == true)
+                        && (drewTerm.Contains(field.RawDictionary) || field.WidgetDictionaries.Any(drewTerm.Contains)))
+                    {
+                        var dropped = false;
+                        foreach (var key in new[] { "V", "DV", "RV" })
+                        {
+                            CaptureObjectGraph(page.Document, field.RawDictionary.GetOptional(key), pruneCandidates);
+                            dropped |= field.RawDictionary.Remove(key);
+                        }
+                        if (dropped)
+                        {
+                            state.DroppedFormattedValues++;
+                            changed = true;
+                        }
+                    }
                 }
                 // #1098/#1760: rewrite the appearance to remove the term's
                 // GLYPHS so the field (button caption included) still renders
@@ -602,9 +628,19 @@ internal static class InteractiveRedactionScrubber
     /// than <c>/V</c>'s text.
     /// </summary>
     private static bool HasFormatAction(PdfDocument document, PdfDictionary field)
-        => document.RedactionLedger.HadFormatAction(field)
-           || (document.Resolve(field.GetOptional("AA") ?? PdfNull.Instance) is PdfDictionary actions
-               && (actions.GetOptional("F") != null || actions.GetOptional("K") != null));
+    {
+        // The action may be inherited from a parent field.
+        var visited = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        for (var at = field; at != null && visited.Add(at);
+             at = document.Resolve(at.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary)
+        {
+            if (document.RedactionLedger.HadFormatAction(at)
+                || (document.Resolve(at.GetOptional("AA") ?? PdfNull.Instance) is PdfDictionary actions
+                    && (actions.GetOptional("F") != null || actions.GetOptional("K") != null)))
+                return true;
+        }
+        return false;
+    }
 
     /// <summary>The AcroForm default resources (/DR) — the fonts a producer may
     /// share across fields rather than duplicate in each appearance stream.</summary>
