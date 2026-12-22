@@ -107,7 +107,7 @@ partial class Program
         };
         var extraOraclesOption = new Option<string>("--extra-oracles")
         {
-            Description = "Optional escalation oracles: none, ghostscript, pdfbox, pdfium, or all (comma-separated).",
+            Description = "Optional escalation oracles: none, ghostscript, pdfbox, pdfium, apple (macOS), or all (comma-separated; all leaves out apple).",
             DefaultValueFactory = _ => "ghostscript",
         };
         var oracleCacheDirOption = new Option<DirectoryInfo?>("--oracle-cache-dir")

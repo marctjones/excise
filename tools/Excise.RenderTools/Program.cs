@@ -44,6 +44,7 @@ partial class Program
             CreateProfileWorkflowsCommand(),
             CreateAnnotationBenchCommand(),
             CreatePdfiumRenderCommand(),
+            CreateAppleRenderCommand(),
             CreateDamagedRecoveryCommand(),
             CreateXfaLayoutCommand(),
         };
@@ -102,13 +103,55 @@ partial class Program
             }
 
             using var bitmap = result.Bitmap;
-            using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
-            using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-            using var stream = File.Create(output.FullName);
-            data.SaveTo(stream);
+            WritePng(bitmap, output);
         });
 
         return command;
+    }
+
+    /// <summary>
+    /// The out-of-process host for Apple's renderer (#2333), so a crash on a
+    /// damaged file costs one render. AppleReferenceRenderer spawns this verb.
+    /// </summary>
+    static Command CreateAppleRenderCommand()
+    {
+        var pdfOption = new Option<FileInfo>("--pdf") { Description = "PDF to render", Required = true };
+        var pageOption = new Option<int>("--page") { Description = "1-based page number", DefaultValueFactory = _ => 1 };
+        var dpiOption = new Option<int>("--dpi") { Description = "Render resolution", DefaultValueFactory = _ => 150 };
+        var passwordOption = new Option<string?>("--password") { Description = "User password" };
+        var outputOption = new Option<FileInfo>("--output", "-o") { Description = "PNG to write", Required = true };
+
+        var command = new Command("apple-render", "Render one page with Apple's PDFKit, out of process (macOS)")
+        {
+            pdfOption, pageOption, dpiOption, passwordOption, outputOption,
+        };
+
+        command.SetAction(parseResult =>
+        {
+            try
+            {
+                using var bitmap = Excise.ReferenceTools.AppleReferenceRenderer.RenderInProcess(
+                    parseResult.GetValue(pdfOption)!.FullName,
+                    parseResult.GetValue(pageOption),
+                    parseResult.GetValue(dpiOption),
+                    parseResult.GetValue(passwordOption));
+                WritePng(bitmap, parseResult.GetValue(outputOption)!);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"apple-render: {ex.Message}");
+                Environment.ExitCode = 3;
+            }
+        });
+        return command;
+    }
+
+    private static void WritePng(SkiaSharp.SKBitmap bitmap, FileInfo output)
+    {
+        using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        using var stream = File.Create(output.FullName);
+        data.SaveTo(stream);
     }
 
     /// <summary>

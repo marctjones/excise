@@ -126,6 +126,7 @@ partial class Program
         yield return e.mutoolStatus;
         yield return e.cairoStatus;
         yield return e.ghostscriptStatus;
+        yield return e.appleStatus;
         yield return e.pdfboxStatus;
         yield return e.pdfiumStatus;
     }

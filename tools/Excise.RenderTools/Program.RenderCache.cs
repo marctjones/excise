@@ -89,6 +89,12 @@ partial class Program
                 entry.pdfboxCachedStatus = outcome.CachedStatus;
                 entry.pdfboxCachedError = TruncNullable(outcome.CachedErrorMessage, 200);
                 break;
+            case "apple":
+                entry.appleCacheHit = outcome.CacheHit;
+                entry.appleCachedRenderMs = outcome.CachedRenderMs;
+                entry.appleCachedStatus = outcome.CachedStatus;
+                entry.appleCachedError = TruncNullable(outcome.CachedErrorMessage, 200);
+                break;
             case "pdfium":
                 entry.pdfiumCacheHit = outcome.CacheHit;
                 entry.pdfiumCachedRenderMs = outcome.CachedRenderMs;

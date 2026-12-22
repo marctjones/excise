@@ -78,7 +78,10 @@ internal static class PdfiumNativeReferenceRenderer
     private static bool InProcess =>
         Environment.GetEnvironmentVariable("EXCISE_PDFIUM_INPROC") == "1";
 
-    private static readonly Lazy<string?> HostPath = new(ResolveHostPath);
+    private static readonly Lazy<string?> LazyHostPath = new(ResolveHostPath);
+
+    /// <summary>The RenderTools assembly that hosts the in-library renderers.</summary>
+    internal static string? HostPath => LazyHostPath.Value;
 
     /// <summary>
     /// The library must be present AND, out of process, the host must be
@@ -86,7 +89,7 @@ internal static class PdfiumNativeReferenceRenderer
     /// silently reading as "pdfium unavailable" — an oracle that vanishes
     /// quietly is how a suite loses coverage without anyone noticing.
     /// </summary>
-    public static bool IsAvailable => LibraryPath.Value != null && (InProcess || HostPath.Value != null);
+    public static bool IsAvailable => LibraryPath.Value != null && (InProcess || HostPath != null);
 
     /// <summary>
     /// The static flags TryRenderPage invokes with (#1385) -- see
@@ -100,7 +103,7 @@ internal static class PdfiumNativeReferenceRenderer
     public static string? UnavailableReason =>
         LibraryPath.Value == null
             ? "PDFium library not found; run scripts/download-pdfium.sh or set EXCISE_PDFIUM_LIB"
-            : (InProcess || HostPath.Value != null)
+            : (InProcess || HostPath != null)
                 ? null
                 : "PDFium present but the out-of-process host is not built; build tools/Excise.RenderTools "
                   + "or set EXCISE_RENDERTOOLS_DLL";
@@ -237,7 +240,7 @@ internal static class PdfiumNativeReferenceRenderer
         string pdfPath, int pageNumber, int dpi, string? userPassword,
         bool renderAnnotations, Stopwatch sw)
     {
-        var host = HostPath.Value;
+        var host = HostPath;
         if (host == null)
         {
             return new ReferenceRenderResult(null, "HOST_MISSING", UnavailableReason, sw.ElapsedMilliseconds);
