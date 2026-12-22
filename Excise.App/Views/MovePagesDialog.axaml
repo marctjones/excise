@@ -1,0 +1,61 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.MovePagesDialog"
+        x:DataType="vm:MovePagesDialogViewModel"
+        Title="Move Pages"
+        Width="360" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
+        CanResize="False">
+
+    <!-- #2597: where the pages go. One page number serves both Before and After. -->
+    <Grid RowDefinitions="*,Auto">
+      <StackPanel Classes="dialog-body" Spacing="4">
+        <TextBlock x:Name="MovePagesHeading" Text="{Binding Heading}" Classes="field-label"/>
+        <RadioButton x:Name="MovePagesStartRadio" GroupName="MovePagesWhere"
+                     Content="The start"
+                     IsChecked="{Binding MoveToStart}"
+                     AutomationProperties.Name="The start"/>
+        <Grid ColumnDefinitions="Auto,64,Auto" ColumnSpacing="8">
+          <StackPanel Spacing="4">
+            <RadioButton x:Name="MovePagesBeforeRadio" GroupName="MovePagesWhere"
+                         Content="Before page"
+                         IsChecked="{Binding MoveBeforePage}"
+                         AutomationProperties.Name="Before page"/>
+            <RadioButton x:Name="MovePagesAfterRadio" GroupName="MovePagesWhere"
+                         Content="After page"
+                         IsChecked="{Binding MoveAfterPage}"
+                         AutomationProperties.Name="After page"/>
+          </StackPanel>
+          <TextBox Grid.Column="1" x:Name="MovePagesNumberBox"
+                   VerticalAlignment="Center"
+                   Text="{Binding PageNumberText}"
+                   AutomationProperties.Name="Page number"/>
+          <TextBlock Grid.Column="2" Text="{Binding PageCountLabel}" VerticalAlignment="Center"/>
+        </Grid>
+        <RadioButton x:Name="MovePagesEndRadio" GroupName="MovePagesWhere"
+                     Content="The end"
+                     IsChecked="{Binding MoveToEnd}"
+                     AutomationProperties.Name="The end"/>
+        <TextBlock x:Name="MovePagesProblem"
+                   Classes="error"
+                   IsVisible="{Binding HasProblem}"
+                   Text="{Binding Problem}"/>
+      </StackPanel>
+
+      <Border Grid.Row="1" Classes="dialog-footer">
+          <ctl:DialogButtonPanel>
+              <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="MovePagesCancelButton" Content="Cancel"
+                      Classes="dialog-button"
+                      IsCancel="True" Command="{Binding CancelCommand}"
+                      AutomationProperties.Name="Cancel Move Pages"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" x:Name="MovePagesConfirmButton" Content="Move"
+                      Classes="dialog-button accent"
+                      IsDefault="True" Command="{Binding ConfirmCommand}"
+                      AutomationProperties.Name="Move the pages"/>
+          </ctl:DialogButtonPanel>
+      </Border>
+    </Grid>
+</Window>

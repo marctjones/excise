@@ -113,6 +113,7 @@ public static class PdfCommandRegistry
         Document(PdfCommandIds.ExtractPages, "Extract Pages", "Save the selected pages, or the current page, as a new PDF."),
         Document(PdfCommandIds.MovePagesEarlier, "Move Pages Earlier", "Move the selected pages, or the current page, one position earlier."),
         Document(PdfCommandIds.MovePagesLater, "Move Pages Later", "Move the selected pages, or the current page, one position later."),
+        Document(PdfCommandIds.MovePagesTo, "Move Pages To", "Move the selected pages, or the current page, to the start, the end, or before or after a page you name."),
         Document(PdfCommandIds.RemovePages, "Remove Pages", "Remove the selected pages, or the current page, from the document.", isDestructive: true),
         Document(PdfCommandIds.RotateLeft, "Rotate Page Left", "Rotate the selected pages, or the current page, 90 degrees counter-clockwise.", "Ctrl+L"),
         Document(PdfCommandIds.RotateRight, "Rotate Page Right", "Rotate the selected pages, or the current page, 90 degrees clockwise.", "Ctrl+R"),

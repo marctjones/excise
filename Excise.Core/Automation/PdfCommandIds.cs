@@ -145,6 +145,7 @@ internal static class PdfCommandIds
     public const string ExtractPages = "document.extractPages";
     public const string MovePagesEarlier = "document.movePagesEarlier";
     public const string MovePagesLater = "document.movePagesLater";
+    public const string MovePagesTo = "document.movePagesTo";
     public const string RemovePages = "document.removePages";
     public const string RotateLeft = "document.rotateLeft";
     public const string RotateRight = "document.rotateRight";

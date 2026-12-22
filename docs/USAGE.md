@@ -107,8 +107,9 @@ none are selected; the menu item says which ("Remove Page 3", "Remove 4 Pages").
 - **Select pages** in Thumbnails: click a thumbnail to go to it, `Ctrl+click` (`⌘`-click on
   macOS) to add or remove one, `Shift+click` to select a run. Right-clicking an unselected
   thumbnail selects just that page. Click a thumbnail or press `Escape` to clear the selection.
-- **Extract Pages…**, **Move Pages Earlier / Later**, **Rotate Left / Right / 180°** and
-  **Remove Pages** (`Delete` in Thumbnails) each work on that selection.
+- **Extract Pages…**, **Move Pages Earlier / Later**, **Move Pages To…**, **Rotate Left / Right / 180°** and
+  **Remove Pages** (`Delete` in Thumbnails) each work on that selection. After Extract Pages, **Open**
+  on the message opens the new file.
 - **Insert Pages…** asks for PDFs or pictures, then which pages to bring in from a single PDF
   (all of them, or a list such as `1-3, 7`, inserted in the order typed) and where they go:
   before or after the current page, or at the end. Each picture becomes one page.
@@ -116,6 +117,9 @@ none are selected; the menu item says which ("Remove Page 3", "Remove 4 Pages").
 - **Drag thumbnails out** of the strip to copy those pages as a PDF: to a folder, another app, or the
   Thumbnails of another Excise window. Drag them within the strip to move
   them to the line; hold near the top or bottom edge to scroll, and press `Escape` to cancel.
+- **Move Pages To…** moves pages further than is easy to drag: to the start, the end, or before or
+  after the page whose number you type.
+- After pages are moved or added, a message says where they went, with an **Undo** button.
 - **Insert Blank Page** adds an empty page before or after the current one, in its size.
 - **Crop Pages**: drag a box around the part to keep, then choose which pages to crop.
   Cropping only hides the margins. They stay in the file, and anyone can bring them back; use
@@ -144,7 +148,7 @@ Choose **Document → Combine Files into PDF…** and select PDFs, pictures (JPE
 GIF, WebP) or both. One picture is enough to make a PDF. A list shows them in
 the order they will be combined: select one and use **Move Up** / **Move Down** (`Alt+↑` /
 `Alt+↓`), **Remove** it, **Add Files…**, or add the open document by name (its saved file;
-unsaved changes are not included). **Combine…** then asks for the output file.
+unsaved changes are not included). **Combine…** then asks for the output file, and **Open** on the message opens it.
 If a source needs a user password, enter it in the password dialog naming that file.
 Cancelling the prompt or entering an incorrect password leaves the existing output and
 your open document's edits intact. Encrypted sources must have compatible protection
@@ -153,6 +157,7 @@ settings; the combined PDF keeps the first source's user password.
 ## Passwords and permissions
 
 **Document → Security…** writes a protected copy; the open document is not changed.
+When the dialog closes, **Open** on the message opens the copy.
 
 - **Passwords.** The *password to open the copy* (the PDF user password) is needed to open it;
   the *password to change permissions* (the owner password) unlocks its permissions. A document

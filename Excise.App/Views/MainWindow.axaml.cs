@@ -57,6 +57,7 @@ internal partial class MainWindow : Window
     // dispatcher under --blame-hang-timeout and made GUI tests (e.g.
     // CtrlS_SavesFile) flaky. See the KeyboardShortcutTests quarantine.
     private DispatcherTimer? _toastTimer;
+    private Excise.App.Services.ToastService.ToastEventArgs? _shownToast;
 
     /// <summary>
     /// The viewer and the #1478 cache-trim policy from this window's settings.
@@ -570,6 +571,8 @@ internal partial class MainWindow : Window
         var toasts = viewModel.ToastService;
         toasts.ToastRequested += OnToastRequested;
         _viewModelUnsubscribers.Add(() => toasts.ToastRequested -= OnToastRequested);
+        toasts.ToastDismissed += OnToastDismissed;
+        _viewModelUnsubscribers.Add(() => toasts.ToastDismissed -= OnToastDismissed);
 
         // #2384: the viewer's renders report to the reclaimer that waits for them.
         _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
@@ -1782,7 +1785,7 @@ internal partial class MainWindow : Window
 
     /// <summary>
     /// Handle toast notifications from the ViewModel.
-    /// Shows a notice for 5 seconds, then auto-dismisses.
+    /// Shows a notice for 5 seconds, or 8 when it has a button to press, then auto-dismisses.
     /// </summary>
     private void OnToastRequested(object? sender, Excise.App.Services.ToastService.ToastEventArgs e)
     {
@@ -1801,9 +1804,11 @@ internal partial class MainWindow : Window
             };
             notice.Title = e.Message;
             notice.Message = e.Details;
+            notice.ActionLabel = e.Action?.Label;
             notice.IsOpen = true;
+            _shownToast = e;
 
-            // Auto-dismiss after 5 seconds using a single reusable UI-thread
+            // Auto-dismiss using a single reusable UI-thread
             // timer. Restarting an existing timer (rather than spawning a new
             // System.Timers.Timer per toast) means at most one pending dismiss
             // exists, it runs on the dispatcher, and it cannot leak a callback
@@ -1811,6 +1816,7 @@ internal partial class MainWindow : Window
             // tests flaky.
             _toastTimer ??= CreateToastTimer(notice);
             _toastTimer.Stop();
+            _toastTimer.Interval = TimeSpan.FromSeconds(e.Action == null ? 5 : 8);
             _toastTimer.Start();
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -1821,26 +1827,42 @@ internal partial class MainWindow : Window
 #pragma warning restore CA1031
     }
 
-    /// <summary>Close the toast now (it belonged to the session shown before).</summary>
+    /// <summary>What a toast says or offers is out of date: close it, unless another has replaced it.</summary>
+    private void OnToastDismissed(object? sender, Excise.App.Services.ToastService.ToastEventArgs e)
+    {
+        if (ReferenceEquals(e, _shownToast))
+            CloseToast();
+    }
+
+    /// <summary>The toast's button (#2598): the toast goes first, so its button works once.</summary>
+    private void OnToastActionRequested(object? sender, EventArgs e)
+    {
+        var action = _shownToast?.Action;
+        CloseToast();
+        _ = action?.RunAsync();
+    }
+
+    /// <summary>Close the toast now.</summary>
     private void CloseToast()
     {
         _toastTimer?.Stop();
+        _shownToast = null;
         if (this.FindControl<Excise.App.Controls.NoticeBar>("ToastInfoBar") is { } notice)
             notice.IsOpen = false;
     }
 
     /// <summary>
-    /// Build the reusable toast auto-dismiss timer. Ticks once (Stop() in the
-    /// handler), on the UI thread, so it is inherently bound to the dispatcher's
-    /// lifetime — no cross-thread marshaling, nothing left to drain at teardown.
+    /// Build the reusable toast auto-dismiss timer. It runs on the UI thread, so it is inherently
+    /// bound to the dispatcher's lifetime — no cross-thread marshaling, nothing left to drain at
+    /// teardown. A toast with a button waits while the pointer or the keyboard focus is on it.
     /// </summary>
-    private static DispatcherTimer CreateToastTimer(Excise.App.Controls.NoticeBar notice)
+    private DispatcherTimer CreateToastTimer(Excise.App.Controls.NoticeBar notice)
     {
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        timer.Tick += (s, args) =>
+        var timer = new DispatcherTimer();
+        timer.Tick += (_, _) =>
         {
-            timer.Stop();
-            notice.IsOpen = false;
+            if (_shownToast?.Action == null || !(notice.IsPointerOver || notice.IsKeyboardFocusWithin))
+                CloseToast();
         };
         return timer;
     }

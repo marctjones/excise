@@ -12,4 +12,10 @@ internal interface IDocumentSecurityHost
 
     /// <summary>Show the dialog modally over the main window; returns at once when there is none.</summary>
     Task ShowSecurityDialogAsync(SecurityDialogViewModel dialog);
+
+    /// <summary>
+    /// Open a file a command just wrote (#2603), where Preferences says documents open, asking first
+    /// when that would replace unsaved changes.
+    /// </summary>
+    Task OpenSavedFileAsync(string path);
 }

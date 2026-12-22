@@ -84,4 +84,10 @@ internal interface IPageOrganizationHost
     IReadOnlyList<int> GetSelectedPageIndices();
 
     void RestoreSelectedPages(IEnumerable<int> pageIndices);
+
+    /// <summary>
+    /// Open a file a command just wrote (#2603), where Preferences says documents open, asking first
+    /// when that would replace unsaved changes.
+    /// </summary>
+    Task OpenSavedFileAsync(string path);
 }
