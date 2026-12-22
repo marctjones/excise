@@ -45,14 +45,14 @@ public sealed class DocumentImageExportWorkflowServiceTests : IDisposable
         var workflow = CreateWorkflow(_ => CreateBitmap());
 
         var result = await workflow.ExportPagesAsync(
-            new DocumentImageExportRequest(_document, _tempDir, "png", 72));
+            new DocumentImageExportRequest(_document, _tempDir, "report", "png", 72));
 
         result.RequestedPageCount.Should().Be(3);
         result.SkippedPageCount.Should().Be(0);
         result.WrittenPaths.Select(Path.GetFileName).Should().Equal(
-            "page_001.png",
-            "page_002.png",
-            "page_003.png");
+            "report_page001.png",
+            "report_page002.png",
+            "report_page003.png");
         result.WrittenPaths.Should().OnlyContain(path => File.Exists(path));
     }
 
@@ -62,11 +62,23 @@ public sealed class DocumentImageExportWorkflowServiceTests : IDisposable
         var workflow = CreateWorkflow(pageIndex => pageIndex == 1 ? null : CreateBitmap());
 
         var result = await workflow.ExportPagesAsync(
-            new DocumentImageExportRequest(_document, _tempDir, "png", 72));
+            new DocumentImageExportRequest(_document, _tempDir, "report", "png", 72));
 
         result.WrittenPaths.Should().HaveCount(2);
         result.SkippedPageCount.Should().Be(1);
-        File.Exists(Path.Combine(_tempDir, "page_002.png")).Should().BeFalse();
+        File.Exists(Path.Combine(_tempDir, "report_page002.png")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ExportPagesAsync_FailingPartWay_SaysHowManyWereWritten()
+    {
+        var workflow = CreateWorkflow(pageIndex => pageIndex == 2 ? throw new IOException("disk full") : CreateBitmap());
+
+        var act = () => workflow.ExportPagesAsync(
+            new DocumentImageExportRequest(_document, _tempDir, "report", "png", 72));
+
+        (await act.Should().ThrowAsync<IOException>())
+            .WithMessage("2 of 3 pages were exported before this: disk full");
     }
 
     [Fact]

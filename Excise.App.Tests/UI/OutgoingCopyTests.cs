@@ -45,7 +45,14 @@ public sealed class OutgoingCopyTests : IDisposable
             return Task.CompletedTask;
         }
 
-        public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(true);
+        public bool Confirm { get; set; } = true;
+        public List<string> Confirmations { get; } = new();
+
+        public Task<bool> ShowConfirmAsync(string title, string message)
+        {
+            Confirmations.Add(message);
+            return Task.FromResult(Confirm);
+        }
 
         public Task<MarkedAreasDecision> AskAboutMarkedAreasAsync(string title, string message)
         {
@@ -278,7 +285,33 @@ public sealed class OutgoingCopyTests : IDisposable
         await vm.PageImageExport.ExportPagesToImagesAsync(_dir);
 
         _dialogs.Questions.Should().ContainSingle();
-        Directory.GetFiles(_dir, "page_*.png").Should().BeEmpty();
+        Directory.GetFiles(_dir, "source_page*.png").Should().BeEmpty();
+    }
+
+    /// <summary>#2602: the images are named after the document, and existing ones are not replaced unasked.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ImageExport_OfAllPages_AsksBeforeReplacingFiles()
+    {
+        var vm = await OpenAsync();
+        File.WriteAllText(Target("page_001.png"), "another document's");
+
+        await vm.PageImageExport.ExportPagesToImagesAsync(_dir);
+
+        _dialogs.Confirmations.Should().BeEmpty();
+        Directory.GetFiles(_dir, "source_page*.png").Should().HaveCount(3);
+        File.ReadAllText(Target("page_001.png")).Should().Be("another document's");
+
+        File.WriteAllText(Target("source_page002.png"), "mine");
+        _dialogs.Confirm = false;
+        await vm.PageImageExport.ExportPagesToImagesAsync(_dir);
+
+        _dialogs.Confirmations.Should().ContainSingle().Which.Should().Contain("source_page001.png").And.Contain("2 more");
+        File.ReadAllText(Target("source_page002.png")).Should().Be("mine");
+
+        _dialogs.Confirm = true;
+        await vm.PageImageExport.ExportPagesToImagesAsync(_dir);
+
+        File.ReadAllBytes(Target("source_page002.png")).Should().StartWith(new byte[] { 0x89, (byte)'P' });
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]

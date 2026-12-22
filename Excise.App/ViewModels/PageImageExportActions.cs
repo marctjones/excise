@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
@@ -20,6 +22,8 @@ internal sealed class PageImageExportActions
     private readonly IFilePicker _filePicker;
     private readonly DocumentPermissionGate _permissions;
     private readonly OutgoingCopyActions _outgoing;
+    private readonly IUserDialogService _dialogService;
+    private readonly ToastService _toastService;
     private readonly IPageImageExportHost _host;
 
     public PageImageExportActions(
@@ -29,6 +33,8 @@ internal sealed class PageImageExportActions
         IFilePicker filePicker,
         DocumentPermissionGate permissions,
         OutgoingCopyActions outgoing,
+        IUserDialogService dialogService,
+        ToastService toastService,
         IPageImageExportHost host)
     {
         _logger = logger;
@@ -37,6 +43,8 @@ internal sealed class PageImageExportActions
         _filePicker = filePicker;
         _permissions = permissions;
         _outgoing = outgoing;
+        _dialogService = dialogService;
+        _toastService = toastService;
         _host = host;
     }
 
@@ -114,14 +122,22 @@ internal sealed class PageImageExportActions
             using var copy = await _outgoing.PrepareAsync(marked, [pageIndex]);
             if (copy == null)
                 return;
-            await _imageExportWorkflow.ExportPageAsync(
+            var result = await _imageExportWorkflow.ExportPageAsync(
                 new PageImageExportRequest(copy.Document, pageIndex, outputPath, dpi));
+            if (!result.WasWritten)
+            {
+                _toastService.ShowError("Failed to export the page", $"Page {pageIndex + 1} could not be drawn.");
+                return;
+            }
+
+            _toastService.ShowSuccess($"Exported page {pageIndex + 1} to {Path.GetFileName(outputPath)}");
             await _outgoing.ReportAsync(copy, outputPath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error exporting current page");
+            _toastService.ShowError("Failed to export the page", ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -180,6 +196,12 @@ internal sealed class PageImageExportActions
     {
         try
         {
+            var baseName = Path.GetFileNameWithoutExtension(_host.CurrentFilePath);
+            if (string.IsNullOrEmpty(baseName))
+                baseName = "document";
+            if (!await ConfirmReplacingAsync(outputFolder, baseName, format))
+                return;
+
             using var copy = await _outgoing.PrepareAsync(marked);
             if (copy == null)
                 return;
@@ -187,19 +209,46 @@ internal sealed class PageImageExportActions
                 new DocumentImageExportRequest(
                     copy.Document,
                     outputFolder,
+                    baseName,
                     format,
                     dpi));
             _logger.LogInformation(
                 "Exported {WrittenCount}/{RequestedCount} pages successfully",
                 result.WrittenPaths.Count,
                 result.RequestedPageCount);
+            var folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(outputFolder));
+            if (result.SkippedPageCount == 0)
+                _toastService.ShowSuccess($"Exported {Pages(result.WrittenPaths.Count)} to {folderName}");
+            else
+                _toastService.ShowError(
+                    $"Exported {result.WrittenPaths.Count} of {Pages(result.RequestedPageCount)} to {folderName}",
+                    $"{Pages(result.SkippedPageCount)} could not be drawn.");
             await _outgoing.ReportAsync(copy, outputFolder);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error exporting pages");
+            _toastService.ShowError("Failed to export the pages", ex.Message);
         }
 #pragma warning restore CA1031
     }
+
+    /// <summary>#2602: the folder picker, unlike a save picker, does not ask about files already there.</summary>
+    private async Task<bool> ConfirmReplacingAsync(string folder, string baseName, string format)
+    {
+        var existing = DocumentImageExportWorkflowService
+            .PagePaths(folder, baseName, format, _documentService.PageCount)
+            .Where(File.Exists)
+            .ToArray();
+        if (existing.Length == 0)
+            return true;
+
+        var first = Path.GetFileName(existing[0]);
+        return await _dialogService.ShowConfirmAsync("Replace Files", existing.Length == 1
+            ? $"\"{first}\" is already in this folder.\n\nExporting replaces it."
+            : $"\"{first}\" and {existing.Length - 1} more of the images to export are already in this folder.\n\nExporting replaces them.");
+    }
+
+    private static string Pages(int count) => count == 1 ? "1 page" : $"{count} pages";
 }
