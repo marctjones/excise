@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -37,7 +38,11 @@ public class AppThemeCanaryTests
     {
         new Fluent2Theme().TryGetResource(typeof(ContextMenu), ThemeVariant.Light, out var value)
             .Should().BeTrue("a ContextMenu without a control theme has no template and opens with zero size");
-        value.Should().BeOfType<ControlTheme>().Which.Setters.OfType<Setter>()
+        // The Fluent 2 theme for the type only points at the one that holds the template.
+        var themes = new List<ControlTheme>();
+        for (var theme = value as ControlTheme; theme != null; theme = theme.BasedOn)
+            themes.Add(theme);
+        themes.SelectMany(t => t.Setters).OfType<Setter>()
             .Should().Contain(s => s.Property == TemplatedControl.TemplateProperty);
     }
 
