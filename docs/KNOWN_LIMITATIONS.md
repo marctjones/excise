@@ -81,9 +81,7 @@ release notes:
   access — and timestamp/LTV (long-term validation) material is not evaluated
   (#466).
 - **Rendering fidelity** — contracted pages retain their raw differential
-  observations; `bug1308536.pdf` remains `NEEDS_REVIEW` for deferred malformed
-  embedded-font recovery disagreement (#1937), not a confirmed defect or an
-  acceptance of current output. Remaining non-exact rows are issue-linked
+  observations. Remaining non-exact rows are issue-linked
   accepted-reference matches, malformed-input/refusal classifications, or named
   accepted limitations rather than unclassified `DIFF` blockers (#491).
   Niche color/shading residuals and deeper font-model work remain tracked for
