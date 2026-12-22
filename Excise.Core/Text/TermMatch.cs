@@ -204,6 +204,11 @@ internal static class TermMatch
         if (separators.IgnoreAccents && start > 0 && MatchingKey.IsStrippedAccent(text[start])) return -1;
         // Nor, when separators are left out, on a separator: the span starts at the letter.
         if (separators.IgnoreSeparators && IsSeparator(text[start])) return -1;
+        // Nearly every position ends here: a plain letter before plain text folds to itself.
+        if (char.IsAsciiLetterOrDigit(text[start])
+            && (start + 1 == text.Length || char.IsAscii(text[start + 1]))
+            && (caseSensitive ? text[start] : char.ToLowerInvariant(text[start])) != needle[0])
+            return -1;
         var flexible = IsFlexible(needle, separators);
 
         // A window of 4× the needle is the safe upper bound on the raw text that
