@@ -43,6 +43,9 @@ semantic versioning.
 
 ### Fixed
 
+- **Adding a row to an XFA form shows the new row** (#2553). The page scrolls to it, where before the row could be added out of view. Clicking a row's name in the Form rows panel goes to that row.
+- **A page's thumbnail is no longer drawn twice** (#2552) after going to a page further down the document.
+- **Tooltips no longer stay on screen** (#2555). One hides when you press a key or switch windows, and after ten seconds.
 - **Redaction reaches text it missed in damaged or merged files.** A redacted word could stay in a form field that the document's form list does not name, which merging or extracting pages leaves behind; in the choices or button caption of a field that no page shows; in a bookmark or structure element that only a damaged link reaches; in the preview copy macOS Preview stores with an annotation; in hidden document metadata that a damaged file files under the wrong name; and in an object whose number the file's own table gets wrong. All were saved without a warning. Found by fuzzing (#2120).
 - **Damaged files no longer crash or hang Excise in the ways fuzzing found** (#2117, #2118, #2119, #2297). A pattern, soft mask or object stream that contains itself ended the program. Damaged JBIG2 and JPEG 2000 images, fonts, character maps and sampled functions could decode without end or ask for gigabytes of memory. One bad number, colour profile or form packet could cost the page or stop a redaction.
 - **Older encrypted files that declare a key longer than 128 bits open** (#2119), instead of failing with an internal error.
