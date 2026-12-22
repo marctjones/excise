@@ -1,0 +1,52 @@
+# Government forms, publications and openly licensed papers (#2198 step 2). Fetched by scripts/download-gov-and-books.sh.
+# The PDFs are never committed. sha256 is of the copy scanned on 2026-12-22; agencies replace current forms in place.
+name	family	licence	sha256	url
+irs-f1040	irs-form	public domain (US government)	b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef	https://www.irs.gov/pub/irs-pdf/f1040.pdf
+irs-fw9	irs-form	public domain (US government)	2d420cbb4123dcf1fb82595b2359cfbb5d81f00b9df9d359fcc7af361d093f53	https://www.irs.gov/pub/irs-pdf/fw9.pdf
+irs-fw4	irs-form	public domain (US government)	46313fcddfb5c3f0d842c79f9a511e1aa61f5c561f02f7f29ed8e55aa43c269f	https://www.irs.gov/pub/irs-pdf/fw4.pdf
+irs-f941	irs-form	public domain (US government)	38a3d8cf7a455101d52543c8c48e66202bc25c189ead878627e35c797c88e2ad	https://www.irs.gov/pub/irs-pdf/f941.pdf
+irs-f1065	irs-form	public domain (US government)	8cdecda303779fcb1fba87596b8d91bef3d875661f114e8d3ce41babecac59e6	https://www.irs.gov/pub/irs-pdf/f1065.pdf
+irs-i1040gi	irs-instructions	public domain (US government)	482e9c487c608f1bbeaceef35bc3c0933e8b35443cfff447e4279d590468364a	https://www.irs.gov/pub/irs-pdf/i1040gi.pdf
+irs-p501	irs-instructions	public domain (US government)	288b62a4917f3bc3df0bade7a22c23a8ae648ba9eb5086df5b8b50e881148ff6	https://www.irs.gov/pub/irs-pdf/p501.pdf
+irs-f1040-1995	irs-prior	public domain (US government)	d654d1576feaa77bedcc334d703bd167c301201365f5eeb93c01e98809584205	https://www.irs.gov/pub/irs-prior/f1040--1995.pdf
+irs-f1040-2005	irs-prior	public domain (US government)	948b67e7854f6e70930b8891122525cdff88982d0e41ca72f6e2c00be3bb2103	https://www.irs.gov/pub/irs-prior/f1040--2005.pdf
+irs-i1040-2000	irs-prior	public domain (US government)	e35ef6641b0079f4b6c0c75c3d0063cb7fecd4ef2a9dca474ef5c64cd8210186	https://www.irs.gov/pub/irs-prior/i1040--2000.pdf
+court-ao440	court-form	public domain (US government)	2df4ff1d30d123b8a3591d158816940712e0da0189b47ca0abf780579895fbae	https://www.uscourts.gov/sites/default/files/ao440.pdf
+court-ao088	court-form	public domain (US government)	ac00b579d43b2c0bf905384d2a6770886852ce0f8fccda0d23d04ba4828fd69e	https://www.uscourts.gov/sites/default/files/ao088.pdf
+court-b101	court-form	public domain (US government)	9ee198841bb491ef3a7cb7fb71d8ea5c549b0ff93e77d08cfe21ac60206d6d0b	https://www.uscourts.gov/sites/default/files/form_b101.pdf
+ca-fl100	state-form	California Judicial Council form	fa30a2916677af5aecbd555aeceb06ef410eb1221da1b5f928348a5e7b17b6b6	https://courts.ca.gov/sites/default/files/courts/default/2024-11/fl100.pdf
+ca-mc030	state-form	California Judicial Council form	ed3f3ff115c7b6c5cfc6aa63939615f5dc1d7e44c31e4b7b5e7316a45ea2ff9a	https://courts.ca.gov/sites/default/files/courts/default/2024-11/mc030.pdf
+ca-sc100	state-form	California Judicial Council form	ef3421b14ebf64dbf884566ff659b39776035ec5b6e6500be0af91e3cc15533c	https://courts.ca.gov/sites/default/files/courts/default/2024-11/sc100.pdf
+ny-it201	state-form	New York State form	8fed21e873dc39be1941f34787092912da6b356aaed0f0621aa62ff114d2ad2c	https://www.tax.ny.gov/pdf/current_forms/it/it201_fill_in.pdf
+uscis-i9	federal-form	public domain (US government)	780f348c34df694bb0b4dbbfaf9f22b99b9757b80d16a37ba89aadf069597281	https://www.uscis.gov/sites/default/files/document/forms/i-9.pdf
+uscis-g28	federal-form	public domain (US government)	50c1864c8b8a858f4e3f3dfd3a204d55b25400c0b63209bb1fe8856e7ba35efd	https://www.uscis.gov/sites/default/files/document/forms/g-28.pdf
+opm-sf2809	federal-form	public domain (US government)	10ba6030b6f853c6e205e70b1d3bfee6a6d242e804e5c2fe930bc421a19ccbd6	https://www.opm.gov/forms/pdf_fill/sf2809.pdf
+scotus-22-451	court-opinion	public domain (US government)	12f5ea075004886774c25e7831ea1608fd0f831f0113e83bb0e85811c0a4bb6e	https://www.supremecourt.gov/opinions/23pdf/22-451_7m58.pdf
+scotus-23-939	court-opinion	public domain (US government)	4cbb9bd0c0f023cd0273826e9481f16edd2ca942e5b378123d2478b66ef31746	https://www.supremecourt.gov/opinions/23pdf/23-939_e2pg.pdf
+scotus-21-476	court-opinion	public domain (US government)	eb177a0fbe75459e489530e9bc75b5aad8e1e45ffb515a3b06ff0573fb3a9676	https://www.supremecourt.gov/opinions/22pdf/21-476_c185.pdf
+gpo-plaw117-58	govinfo	public domain (US government)	9f5806990c5b1a7561132fb159782891ecfb1b64bfd130b07701de7efe2aa853	https://www.govinfo.gov/content/pkg/PLAW-117publ58/pdf/PLAW-117publ58.pdf
+gpo-fr-2024-01-02	govinfo	public domain (US government)	46b38e22fc0d71abc52428178620548fe7152e3ac1d099864a12965e7f39401b	https://www.govinfo.gov/content/pkg/FR-2024-01-02/pdf/FR-2024-01-02.pdf
+gpo-usc17	govinfo	public domain (US government)	4ab940a3897b455f19b1537a69bbf72615f66dc9742d22644c242367920c7eb8	https://www.govinfo.gov/content/pkg/USCODE-2022-title17/pdf/USCODE-2022-title17.pdf
+gpo-constitution	govinfo	public domain (US government)	7f29c4a79e310cc7bcee5f3fd07fb1367e463bd4530fa5d854ebdd4fd4402e57	https://www.govinfo.gov/content/pkg/CDOC-110hdoc50/pdf/CDOC-110hdoc50.pdf
+gpo-hr3684	govinfo	public domain (US government)	60477c5964b398ec6b5569e245848650124682f75349d363eb96ff2fda8aa728	https://www.govinfo.gov/content/pkg/BILLS-117hr3684enr/pdf/BILLS-117hr3684enr.pdf
+gpo-budget-2024	govinfo	public domain (US government)	cfb0751f9ef9f60e356f4808f3231c03af802ae63a4fc0f391bdc174bd3fe28a	https://www.govinfo.gov/content/pkg/BUDGET-2024-BUD/pdf/BUDGET-2024-BUD.pdf
+gao-23-106203	gao	public domain (US government)	8741f3774b0899f0f6fcac3998569f9d84b5bc169085407b8bd16ec2a3539251	https://www.gao.gov/assets/gao-23-106203.pdf
+gao-highrisk-2023	gao	public domain (US government)	a4b0fe5a1c3da5b9b7c3ab111e0d6adff08401ab9cc9f782366bcd264e8dc3c2	https://www.gao.gov/assets/gao-23-106203-highlights.pdf
+gao-21-519sp	gao	public domain (US government)	fdbf041c7d1a188aff4520848b72b09dbe08ea813931ec16c72cfae104f208fc	https://www.gao.gov/assets/gao-21-519sp.pdf
+nasa-19710015566	nasa	public domain (US government)	8b7192503c5b74dc1bc9686b6bd84560f6bbbf14fa851449ddd8ddaad6137d5d	https://ntrs.nasa.gov/api/citations/19710015566/downloads/19710015566.pdf
+nasa-se-handbook	nasa	public domain (US government)	8eeb4887a4dc57a23049da7dd2ed556833cf98e214b240468d987873164ff688	https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf
+nist-sp800-63-3	nist	public domain (US government)	915bb812cb705918461e642e84141c6ca2adc2ca0106e1d88f3884c61f07110a	https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63-3.pdf
+nist-fips197	nist	public domain (US government)	62c86eb567f13edb8f71826e985da870b04ef6381634f303cdb16e84d47becd1	https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf
+nist-cswp29	nist	public domain (US government)	3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c	https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf
+plos-ioannidis	cc-by	CC BY 4.0	ffc1005680cb620eec4c913437dfabbf311b535cfe16cbaeb2faec1f92afc362	https://journals.plos.org/plosmedicine/article/file?id=10.1371/journal.pmed.0020124&type=printable
+plos-tenrules	cc-by	CC BY 4.0	35648a3880bdd8bf30e8212a3847b7bd35f504ee5ccbd1ad3856d206acd181db	https://journals.plos.org/ploscompbiol/article/file?id=10.1371/journal.pcbi.1003285&type=printable
+ia-cu31924073030417	ia-scan	public domain (pre-1920 scan)	b69586aba937a63ea089d3e699173cd5579c6da92284fdcdc6ffdd088449b59b	https://archive.org/download/cu31924073030417/cu31924073030417.pdf
+ia-southernslaveryc00stro	ia-scan	public domain (pre-1920 scan)	6f788473e6024e6d77a659e32601df1d4713732050f5db5ea2f7f5ea9ea6a1b5	https://archive.org/download/southernslaveryc00stro/southernslaveryc00stro.pdf
+ia-additionalentrie00unit	ia-scan	public domain (pre-1920 scan)	807cf2105588fa6dea5c86fa595c1d17903299c1ad50dd1a2ec2a309d8721025	https://archive.org/download/additionalentrie00unit/additionalentrie00unit.pdf
+ia-germanaustrianve00unit	ia-scan	public domain (pre-1920 scan)	caa3840f5cba87ab942a12cc704c6ce324414904793c172d9b6a097d477994fa	https://archive.org/download/germanaustrianve00unit/germanaustrianve00unit.pdf
+plos-clinical-pmed0030101	cc-by	CC BY 4.0	c9af9f05754e1beb63dc3a64c4a732a38be51d27c757dcdbbc9911c3811d28a8	https://journals.plos.org/plosmedicine/article/file?id=10.1371/journal.pmed.0030101&type=printable
+elife-00013	cc-by	CC BY 4.0	e30da20db1e6110506ef7cf40f0edac86adb5a617d7379133e6510342c3085dc	https://cdn.elifesciences.org/articles/00013/elife-00013-v1.pdf
+ssa-ss4	irs-form	public domain (US government)	99ab6c63f717b1b99fa12e40f83b3658516526f2dfaf260304be0484afc4da84	https://www.irs.gov/pub/irs-pdf/fss4.pdf
+court-pro-se-1	court-form	public domain (US government)	9fe218570d311b0deab9413e39efda41210e60f2a5221eb360d43912ce05a118	https://www.uscourts.gov/sites/default/files/complaint_for_a_civil_case.pdf
+govinfo-cfr-title1	govinfo	public domain (US government)	a65626bcb08e8b3cfb0e6b74382ee1ce80548bc218add003cc27e0a52165430a	https://www.govinfo.gov/content/pkg/CFR-2023-title1-vol1/pdf/CFR-2023-title1-vol1.pdf
+govinfo-serialset-1900	govinfo-scan	public domain (US government)	d4faf8ded7cc87089d1c2ee619471a5d3a19232adeefebf9a54786e02f15d358	https://www.govinfo.gov/content/pkg/STATUTE-70/pdf/STATUTE-70-Pg374.pdf
