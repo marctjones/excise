@@ -35,7 +35,15 @@ internal partial class MainWindow : Window
     private bool _isNativeWindowOpened;
     private bool _nativeMenuAttachScheduled;
     private int _nativeMenuAttachAttempts;
-    private int? _draggedThumbnailPageIndex;
+    private ThumbnailPress? _thumbnailPress;
+
+    /// <summary>
+    /// A press on a thumbnail that may become a click or a drag of <paramref name="Pages"/>.
+    /// <paramref name="ClickIsPending"/>: the click's selection rule waits for the release, so that
+    /// pressing one of several selected pages can drag them all (#2462).
+    /// </summary>
+    private sealed record ThumbnailPress(
+        PointerPressedEventArgs Args, int PageIndex, IReadOnlyList<int> Pages, bool ClickIsPending);
     private const int MaxNativeMenuAttachAttempts = 40;
     private static readonly TimeSpan NativeMenuAttachRetryDelay = TimeSpan.FromMilliseconds(50);
 
@@ -126,6 +134,7 @@ internal partial class MainWindow : Window
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
 
         InitializeComponent();
+        _thumbnailDrag = new ThumbnailDrag(this);
 
         // Thumbnail clicks and drag-to-reorder are driven from the thumbnails list with
         // handledEventsToo:true, so they see every press and release whatever the item
@@ -142,6 +151,8 @@ internal partial class MainWindow : Window
                 RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
             thumbStrip.AddHandler(PointerReleasedEvent, OnThumbnailPointerReleased,
                 RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+            thumbStrip.AddHandler(PointerMovedEvent, OnThumbnailPointerMoved,
+                RoutingStrategies.Tunnel, handledEventsToo: true);
             thumbStrip.AddHandler(KeyDownEvent, OnThumbnailKeyDown, RoutingStrategies.Tunnel);
         }
 
@@ -370,12 +381,17 @@ internal partial class MainWindow : Window
         e.DragEffects = e.DataTransfer.Contains(DataFormat.File)
             ? DragDropEffects.Copy
             : DragDropEffects.None;
-        if (e.DragEffects == DragDropEffects.Copy)
-            _thumbnailDrop?.DragOver(e);
+        // Pages dragged out of Excise go between thumbnails; there is no file to open (#2462).
+        if (e.DragEffects == DragDropEffects.Copy && _thumbnailDrop?.DragOver(e) == null && ThumbnailDrag.IsActive)
+            e.DragEffects = DragDropEffects.None;
         e.Handled = true;
     }
 
     private ThumbnailDropTarget? _thumbnailDrop;
+    private readonly ThumbnailDrag _thumbnailDrag;
+
+    /// <summary>The pages being dragged out of this window's thumbnails.</summary>
+    internal ThumbnailDrag PagesDrag => _thumbnailDrag;
 
     /// <summary>
     /// Adapter only: turn the drag payload into storage items and hand them to
@@ -388,6 +404,13 @@ internal partial class MainWindow : Window
 
         if (DataContext is not MainWindowViewModel viewModel)
             return;
+
+        // Back in the strip they came from: the pages move, they are not copied (#2462).
+        if (insertAt is { } moveTo && _thumbnailDrag.PagesFrom(viewModel) is { } own)
+        {
+            _ = viewModel.PageOrganization.MovePagesToAsync(own, moveTo);
+            return;
+        }
 
         var files = e.DataTransfer.TryGetFiles();
         if (files == null)
@@ -1086,7 +1109,7 @@ internal partial class MainWindow : Window
     {
         if (e.Route != RoutingStrategies.Tunnel)
             return;
-        _draggedThumbnailPageIndex = null;
+        _thumbnailPress = null;
         if (DataContext is not MainWindowViewModel viewModel || ThumbnailUnderPointer(e) is not { } pressed)
             return;
 
@@ -1103,22 +1126,25 @@ internal partial class MainWindow : Window
 
         var toggle = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
         var extend = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-        if (!viewModel.SelectThumbnail(pressed.PageIndex, toggle, extend))
+        var dragged = viewModel.PageSelection.DraggedWith(pressed.PageIndex);
+        var clickIsPending = !toggle && !extend && dragged.Count > 1;
+        if (!clickIsPending && !viewModel.SelectThumbnail(pressed.PageIndex, toggle, extend))
         {
             e.Handled = true;
             return;
         }
 
-        // A plain press: the release goes to this page, or drops it on another (#827).
-        _draggedThumbnailPageIndex = pressed.PageIndex;
+        // A plain press: the release goes to this page, or drops it on another (#827), and
+        // leaving the strip drags it out of the window (#2462).
+        _thumbnailPress = new ThumbnailPress(e, pressed.PageIndex, dragged, clickIsPending);
     }
 
     private void OnThumbnailPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (e.Route != RoutingStrategies.Tunnel || _draggedThumbnailPageIndex is not int fromIndex)
+        if (e.Route != RoutingStrategies.Tunnel || _thumbnailPress is not { } press)
             return;
 
-        _draggedThumbnailPageIndex = null;
+        _thumbnailPress = null;
 
         if (DataContext is not MainWindowViewModel vm)
             return;
@@ -1131,10 +1157,33 @@ internal partial class MainWindow : Window
 
         e.Handled = true;
         var toIndex = dropThumbnail.PageIndex;
-        if (fromIndex == toIndex)
-            vm.GoToPageCommand.Execute(toIndex).Subscribe();
-        else
-            _ = vm.MovePageAsync(fromIndex, toIndex);
+        if (press.PageIndex == toIndex)
+        {
+            if (!press.ClickIsPending || vm.SelectThumbnail(toIndex, toggle: false, extend: false))
+                vm.GoToPageCommand.Execute(toIndex).Subscribe();
+        }
+        else if (!press.Pages.Contains(toIndex))
+        {
+            // The pages take the place of the one they are dropped on.
+            _ = vm.PageOrganization.MovePagesToAsync(press.Pages, toIndex > press.PageIndex ? toIndex + 1 : toIndex);
+        }
+    }
+
+    /// <summary>
+    /// Pages held with the button and taken out of the strip become a drag the system carries, as a
+    /// PDF for whatever they are dropped on (#2462). Inside the strip nothing is written.
+    /// </summary>
+    private void OnThumbnailPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_thumbnailPress is not { } press || sender is not Control strip
+            || DataContext is not MainWindowViewModel viewModel)
+            return;
+        if (!e.GetCurrentPoint(strip).Properties.IsLeftButtonPressed
+            || new Rect(strip.Bounds.Size).Contains(e.GetPosition(strip)))
+            return;
+
+        _thumbnailPress = null;
+        _ = _thumbnailDrag.StartAsync(viewModel, press.Args, press.Pages);
     }
 
     /// <summary>

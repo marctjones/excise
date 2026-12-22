@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 
@@ -36,6 +37,12 @@ internal partial class MainWindowViewModel
     /// </remarks>
     public async Task<bool> OpenDroppedFilesAsync(IReadOnlyList<string> pdfPaths, int droppedItemCount)
     {
+        if (pdfPaths.Any(Services.DraggedPages.IsOne))
+        {
+            OperationStatus = "Drop pages on the thumbnails to add them.";
+            return false;
+        }
+
         // #1463: in a workspace a drop may open every PDF it carries, each in
         // its own window or tab; replacing still takes only the first.
         if (SessionHost is { } host)

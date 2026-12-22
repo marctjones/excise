@@ -354,11 +354,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         if (!_documentService.IsDocumentLoaded)
             return;
 
-        var suggestedName = string.IsNullOrWhiteSpace(_host.DocumentName)
-            ? $"page-{_host.DisplayPageNumber}.pdf"
-            : $"{Path.GetFileNameWithoutExtension(_host.DocumentName)}_page{_host.DisplayPageNumber}.pdf";
-
-        var path = await _host.PickSavePdfPathAsync("Extract Page", suggestedName);
+        var path = await _host.PickSavePdfPathAsync("Extract Page", SuggestExtractedName([_host.DisplayPageNumber - 1]));
         if (!string.IsNullOrWhiteSpace(path))
             await ExtractPagesToFileAsync(path, new[] { _host.CommandTargetPageIndex }); // #1650
     }
@@ -388,13 +384,53 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         if (!_documentService.IsDocumentLoaded || selected.Count == 0)
             return;
 
-        var suggestedName = string.IsNullOrWhiteSpace(_host.DocumentName)
-            ? "selected-pages.pdf"
-            : $"{Path.GetFileNameWithoutExtension(_host.DocumentName)}_selected_pages.pdf";
-
-        var path = await _host.PickSavePdfPathAsync("Extract Pages", suggestedName);
+        var path = await _host.PickSavePdfPathAsync("Extract Pages", SuggestExtractedName(selected, severalAlways: true));
         if (!string.IsNullOrWhiteSpace(path))
             await ExtractPagesToFileAsync(path, selected);
+    }
+
+    private string SuggestExtractedName(IReadOnlyList<int> pageIndices, bool severalAlways = false)
+    {
+        var document = Path.GetFileNameWithoutExtension(_host.DocumentName);
+        var onePage = pageIndices.Count == 1 && !severalAlways;
+        if (string.IsNullOrWhiteSpace(document))
+            return onePage ? $"page-{pageIndices[0] + 1}.pdf" : "selected-pages.pdf";
+        return onePage ? $"{document}_page{pageIndices[0] + 1}.pdf" : $"{document}_selected_pages.pdf";
+    }
+
+    /// <summary>
+    /// The pages as a PDF to drag out of the window (#2462), as Extract Pages would save them; null,
+    /// with the user told why, when they cannot be extracted.
+    /// </summary>
+    public DraggedPages? CreateDraggedPages(IReadOnlyList<int> pageIndices)
+    {
+        if (!_documentService.IsDocumentLoaded || pageIndices.Count == 0
+            || !_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Extracting pages"))
+            return null;
+
+        DraggedPages? pages = null;
+        try
+        {
+            pages = new DraggedPages(SuggestExtractedName(pageIndices));
+            _documentService.ExtractPagesToPdf(pages.Path, pageIndices, _host.IgnoreDocumentPermissions);
+            return pages;
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            pages?.Dispose();
+            _logger.LogError(ex, "Error extracting pages to drag");
+            _toastService.ShowError("Failed to extract pages", ex.Message);
+            return null;
+        }
+#pragma warning restore CA1031
+    }
+
+    /// <summary>The system could not carry the pages (#2462).</summary>
+    public void ReportDragFailed(Exception ex)
+    {
+        _logger.LogError(ex, "Error dragging pages");
+        _toastService.ShowError("Failed to drag the pages", ex.Message);
     }
 
     private async Task RemoveSelectedPagesAsync()
@@ -464,9 +500,33 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
     public async Task MovePageAsync(int fromIndex, int toIndex)
     {
-        if (!_documentService.IsDocumentLoaded)
-            return;
         if (fromIndex < 0 || fromIndex >= _host.TotalPages || toIndex < 0 || toIndex >= _host.TotalPages || fromIndex == toIndex)
+            return;
+        await MovePagesAsync([(fromIndex, toIndex)], "Reorder page");
+    }
+
+    /// <summary>
+    /// Move pages together, in document order, to the gap before page <paramref name="insertAt"/>
+    /// (the page count means the end), as one undo step (#2462). Selected pages stay selected.
+    /// </summary>
+    public async Task MovePagesToAsync(IReadOnlyList<int> pageIndices, int insertAt)
+    {
+        var pages = pageIndices.Where(i => i >= 0 && i < _host.TotalPages).Distinct().Order().ToArray();
+        insertAt = Math.Clamp(insertAt, 0, _host.TotalPages);
+
+        // The pages before the gap go up to it from the nearest back, those after it down to it from
+        // the nearest on, so no move shifts a page that still has to move.
+        var before = pages.Where(i => i < insertAt).Reverse().Select((from, n) => (From: from, To: insertAt - 1 - n));
+        var after = pages.Where(i => i >= insertAt).Select((from, n) => (From: from, To: insertAt + n));
+        var moves = before.Concat(after).Where(m => m.From != m.To).ToArray();
+        if (moves.Length > 0)
+            await MovePagesAsync(moves, pages.Length == 1 ? "Reorder page" : "Reorder pages");
+    }
+
+    /// <summary>Single page moves, made one after the other as one undo step.</summary>
+    private async Task MovePagesAsync(IReadOnlyList<(int From, int To)> moves, string historyLabel)
+    {
+        if (!_documentService.IsDocumentLoaded)
             return;
         if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Moving pages"))
             return;
@@ -474,26 +534,17 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         try
         {
             _host.RequestPreserveReadingPosition(); // #846
-            var newCurrentPageIndex = RemapCurrentPageAfterSingleMove(_host.CurrentPageIndex, fromIndex, toIndex);
-            var result = await _pageOrganizationWorkflow.MovePageAsync(fromIndex, toIndex, _host.IgnoreDocumentPermissions);
-            if (!result.DidChange)
-                return;
-
-            using (_host.KeepNavigationHistory(page => RemapCurrentPageAfterSingleMove(page, fromIndex, toIndex)))
-            {
-                _host.CurrentPageIndex = newCurrentPageIndex;
-                _host.MarkPageOrganizationChanged();
-                await _host.RefreshAfterDocumentMutationAsync();
-            }
-            _history.Push("Reorder page",
-                () => MovePageInternalAsync(toIndex, fromIndex, Undo),
-                () => MovePageInternalAsync(fromIndex, toIndex, Redo));
+            await ApplyMovesAsync(moves, _host.IgnoreDocumentPermissions, direction: 1);
+            var back = moves.Reverse().Select(m => (m.To, m.From)).ToArray();
+            _history.Push(historyLabel,
+                () => ApplyMovesAsync(back, ignorePermissions: true, Undo),
+                () => ApplyMovesAsync(moves, ignorePermissions: true, Redo));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error moving page");
-            _toastService.ShowError("Failed to move page", ex.Message);
+            _logger.LogError(ex, "Error moving pages");
+            _toastService.ShowError(moves.Count == 1 ? "Failed to move page" : "Failed to move pages", ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -620,16 +671,22 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         await _host.RefreshAfterDocumentMutationAsync();
     }
 
-    private async Task MovePageInternalAsync(int fromIndex, int toIndex, int direction)
+    private async Task ApplyMovesAsync(IReadOnlyList<(int From, int To)> moves, bool ignorePermissions, int direction)
     {
-        var newCurrent = RemapCurrentPageAfterSingleMove(_host.CurrentPageIndex, fromIndex, toIndex);
-        _documentService.MovePage(fromIndex, toIndex, ignorePermissions: true);
-        using (_host.KeepNavigationHistory(page => RemapCurrentPageAfterSingleMove(page, fromIndex, toIndex)))
+        int Remap(int page) => moves.Aggregate(page, (at, m) => RemapCurrentPageAfterSingleMove(at, m.From, m.To));
+
+        var newCurrent = Remap(_host.CurrentPageIndex);
+        var selected = _host.GetSelectedPageIndices();
+        foreach (var (from, to) in moves)
+            _documentService.MovePage(from, to, ignorePermissions);
+        using (_host.KeepNavigationHistory(Remap))
         {
             _host.CurrentPageIndex = newCurrent;
             _host.MarkPageOrganizationChanged(direction: direction);
             await _host.RefreshAfterDocumentMutationAsync();
         }
+        if (selected.Count > 0)
+            _host.RestoreSelectedPages(selected.Select(Remap));
     }
 
     private async Task MoveSelectedPagesInternalAsync(IReadOnlyList<int> indices, int delta, int direction)

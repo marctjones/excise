@@ -71,6 +71,27 @@ public sealed class CombinePasswordTests : IDisposable
         QpdfReferenceTool.RequiresPassword(output, "first-password").Should().Be(QpdfPasswordStatus.PasswordCorrect);
     }
 
+    /// <summary>Pages from an encrypted file, such as ones dragged from its window (#2462), ask for its password too.</summary>
+    [FixedAvaloniaTheory]
+    [InlineData("first-password", 1)]
+    [InlineData(null, 0)]
+    public async Task InsertingPages_AsksForThePassword_AndCancelInsertsNothing(string? answer, int inserted)
+    {
+        var source = Source("LOCKED_SOURCE", "first-password");
+        var dialog = new PasswordDialog(answer);
+        var pages = LoadEditedDocument().PageCount;
+        var notifications = new List<ToastService.ToastEventArgs>();
+        var vm = CreateViewModel(dialog, [], Path.Combine(_directory, "unused.pdf"), notifications);
+
+        await vm.InsertDroppedFilesAsync([source], 0);
+
+        dialog.Messages.Should().ContainSingle().Which.Should().Contain(Path.GetFileName(source));
+        var document = _service.GetCurrentDocument()!;
+        document.PageCount.Should().Be(pages + inserted);
+        document.GetPage(1).Text.Contains("LOCKED_SOURCE", StringComparison.Ordinal).Should().Be(inserted == 1);
+        notifications.Should().BeEmpty();
+    }
+
     [FixedAvaloniaFact]
     public async Task CombineDocumentsCommand_CancelledPassword_PreservesExistingOutputAndUnsavedEdits()
         => await AssertFailedCommandPreservesDestination(null, ToastService.ToastSeverity.Informational, "Combine cancelled");
