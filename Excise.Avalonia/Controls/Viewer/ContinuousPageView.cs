@@ -205,17 +205,23 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     }
 
     /// <summary>The slot under the pointer, at <c>PointsToDip × zoom</c>.</summary>
-    public bool TryMapPointToPage(PointerEventArgs e, out int pageNumber, out PdfPageRect point)
+    public bool TryMapPointToPage(PointerEventArgs e, out int pageNumber, out PdfPageRect point) =>
+        TryMapItemsPointToPage(ContinuousItems is { } items ? e.GetPosition(items) : null, out pageNumber, out point);
+
+    public bool TryMapPointToPage(Point viewerPoint, out int pageNumber, out PdfPageRect point) =>
+        TryMapItemsPointToPage(
+            ContinuousItems is { } items ? _viewer.TranslatePoint(viewerPoint, items) : null, out pageNumber, out point);
+
+    private bool TryMapItemsPointToPage(Point? itemsPosition, out int pageNumber, out PdfPageRect point)
     {
         pageNumber = 0;
         point = default;
         var items = ContinuousItems;
         var slots = _continuousSlots;
-        if (Document is not { } doc || items == null || slots == null) return false;
+        if (Document is not { } doc || items == null || slots == null || itemsPosition is not { } itemsPoint) return false;
         var zoom = ZoomLevel;
         if (zoom <= 0) return false;
 
-        var itemsPoint = e.GetPosition(items);
         if (!TryMapContinuousPointToPage(slots, items.Bounds.Width, itemsPoint, out pageNumber, out var pagePointDip))
             return false;
         if (pageNumber < 1 || pageNumber > doc.PageCount) return false;

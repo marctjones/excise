@@ -2670,6 +2670,21 @@
                             </ContentControl.ContentTemplate>
                         </ContentControl>
                     </Border>
+
+                    <!-- #2586: the click-to-place frame, laid over the page by MainWindow.Placement.cs. -->
+                    <Border x:Name="PlacementHost"
+                            IsVisible="{Binding Placement, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            ZIndex="30">
+                        <ContentControl Content="{Binding Placement}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate>
+                                    <views:PagePlacementView/>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
+                    </Border>
                 </Grid>
             </Border>
 

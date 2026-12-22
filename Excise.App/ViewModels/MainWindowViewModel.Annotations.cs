@@ -87,6 +87,12 @@ internal partial class MainWindowViewModel : IAnnotationHost
     /// <summary>#2494: Escape puts down the armed annotation tool, as in other editors, and the Crop tool.</summary>
     internal void DisarmAnnotationTool()
     {
+        // #2586: the click-to-place frame is on top of whatever tool is armed.
+        if (Placement != null)
+        {
+            Placing.Escape();
+            return;
+        }
         SetTool(ActiveTool.Crop, on: false);
         if (IsMarkupAnnotationMode)
             IsMarkupAnnotationMode = false;
@@ -246,6 +252,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
     internal async Task CommitOpenOnPageEditorsAsync()
     {
         await Annotations.CommitOpenFreeTextEditorAsync();
+        Placing.Finish();
         await StickyNotes.CommitOpenStickyNotePopupAsync();
     }
 
@@ -265,6 +272,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
     {
         CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
         Annotations.FlushOpenFreeTextEditor();
+        Placing.Finish();
         StickyNotes.FlushOpenStickyNotePopupBeforeSave();
     }
 

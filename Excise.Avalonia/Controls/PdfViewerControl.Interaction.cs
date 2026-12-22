@@ -644,6 +644,25 @@ public partial class PdfViewerControl
     }
 
     /// <summary>
+    /// The page under a point of this control, and where on it in PDF content points: the inverse of
+    /// <see cref="GetViewerPositionForPageRect"/>, for a host that places something on the page itself
+    /// (#2586). In single-page view a point beside the page maps to the page shown, beyond its edges.
+    /// False when there is no page there.
+    /// </summary>
+    public bool TryGetPagePoint(Point point, out int pageNumber, out double pdfX, out double pdfY)
+    {
+        pdfX = 0;
+        pdfY = 0;
+        pageNumber = 0;
+        if (Document is not { } document || !ActiveHitSurface.TryMapPointToPage(point, out pageNumber, out var pagePoint))
+            return false;
+        var content = PdfCoordinateMapper.ToContentPoints(document.GetPage(pageNumber), pagePoint);
+        pdfX = content.X;
+        pdfY = content.Y;
+        return true;
+    }
+
+    /// <summary>
     /// Click/drag threshold in viewer DIPs (#1794) — a press-and-release on a
     /// resting note within this distance is a click (enter edit in place);
     /// past it, a drag (move the note). Matches the "4-6 DIPs" a plain click
