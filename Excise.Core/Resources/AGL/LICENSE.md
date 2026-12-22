@@ -4,6 +4,8 @@ Source: https://github.com/adobe-type-tools/agl-aglfn, commit 4036a9ca80a62f64f9
 
 License (BSD-3-Clause), reproduced from the source repository:
 
+Copyright 2002-2019 Adobe (http://www.adobe.com/).
+
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
 met:

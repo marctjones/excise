@@ -321,6 +321,10 @@ public partial class PdfViewerControl
         {
             DrawTemporaryRedactionRectangle(_dragStart, currentPoint);
         }
+        else if (InteractionMode == InteractionMode.Crop)
+        {
+            DrawTemporaryCropRectangle(_dragStart, currentPoint);
+        }
         else if (InteractionMode == InteractionMode.Typewriter)
         {
             DrawTemporaryTypewriterRectangle(_dragStart, currentPoint);
@@ -421,6 +425,20 @@ public partial class PdfViewerControl
                     .Normalize();
                 ShapeAnnotationRectDrawn?.Invoke(this,
                     new ShapeAnnotationRectDrawnEventArgs(pdfRect, CurrentPage));
+            }
+        }
+        else if (InteractionMode == InteractionMode.Crop)
+        {
+            var dipRect = CreateRect(_dragStart, GetPressPoint(e));
+            ClearTemporaryDrawings();
+            if (Document != null && dipRect.Width > 4 && dipRect.Height > 4)
+            {
+                var page = Document.GetPage(CurrentPage);
+                var pdfRect = PdfCoordinateMapper
+                    .ToContentPoints(page, ViewerDipsRect(dipRect, CurrentPage))
+                    .ToPdfRectangle()
+                    .Normalize();
+                CropRectDrawn?.Invoke(this, new CropRectDrawnEventArgs(pdfRect, CurrentPage));
             }
         }
         else if (InteractionMode == InteractionMode.PathAnnotation)
@@ -985,8 +1003,46 @@ public partial class PdfViewerControl
         _tempTypewriterRect.IsVisible = true;
     }
 
+    private global::Avalonia.Controls.Shapes.Path? _tempCropShade;
+
+    /// <summary>The page outside the crop is dimmed, so what stays reads as what stays (#2375).</summary>
+    private void DrawTemporaryCropRectangle(Point start, Point end)
+    {
+        if (SinglePagePart.InteractionLayer is not { } layer)
+            return;
+
+        if (_tempCropShade == null)
+        {
+            _tempCropShade = new global::Avalonia.Controls.Shapes.Path
+            {
+                Fill = new SolidColorBrush(Color.FromArgb(0x80, 0x00, 0x00, 0x00)),
+                Stroke = new SolidColorBrush(Color.FromArgb(0xEE, 0x00, 0x7A, 0xCC)),
+                StrokeThickness = 1.5,
+            };
+            layer.Children.Add(_tempCropShade);
+        }
+
+        // The layer is an unsized Canvas inside the overlay, which has the page's size.
+        var page = new Rect(SinglePagePart.OverlayCanvas.Bounds.Size);
+        _tempCropShade.Data = new GeometryGroup
+        {
+            FillRule = FillRule.EvenOdd,
+            Children =
+            {
+                new RectangleGeometry(page),
+                new RectangleGeometry(CreateRect(start, end).Intersect(page)),
+            },
+        };
+        _tempCropShade.IsVisible = true;
+    }
+
     private void ClearTemporaryDrawings()
     {
+        if (_tempCropShade != null)
+        {
+            _tempCropShade.IsVisible = false;
+        }
+
         if (_tempRedactionRect != null)
         {
             _tempRedactionRect.IsVisible = false;

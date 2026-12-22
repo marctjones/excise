@@ -153,7 +153,7 @@ internal partial class MainWindowViewModel
 
         try
         {
-            var suggestedPath = _filenameSuggestionService.SuggestRedactedFilename(_currentFilePath);
+            var suggestedPath = _filenameSuggestionService.SuggestRedactedFilename(SuggestionPath);
 
             var saveFilePath = await ResolveRedactedSavePathAsync(suggestedPath);
             if (saveFilePath == null)
@@ -249,7 +249,7 @@ internal partial class MainWindowViewModel
 
     private async Task PublishRedactedCopySuccessAsync(RedactedCopyResult result)
     {
-        var sourcePath = _currentFilePath;
+        var sourcePath = DocumentPath;
         RedactionWorkflow.MoveToApplied();
         FileState.PendingRedactionsCount = 0;
         ClearPendingTypewriterText();

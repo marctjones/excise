@@ -37,7 +37,7 @@ internal partial class AboutWindow : Window
 
         if ((sender as ListBox)?.SelectedItem is not ThirdPartyPackage pkg)
         {
-            detail.Children.Add(Help("Select a package…"));
+            detail.Children.Add(Help("Select a component…"));
             return;
         }
 
@@ -53,21 +53,6 @@ internal partial class AboutWindow : Window
 
         if (!string.IsNullOrEmpty(pkg.Copyright))
             detail.Children.Add(Help(pkg.Copyright));
-        else if (!string.IsNullOrEmpty(pkg.Authors))
-            detail.Children.Add(Help($"by {pkg.Authors}"));
-
-        if (pkg.ScancodeMismatch)
-        {
-            var warning = new TextBlock
-            {
-                Text = "⚠ scancode-toolkit detected a different license than what the package metadata declares — verify before redistributing.",
-                Margin = new Thickness(0, 4, 0, 0),
-            };
-            warning.Classes.Add("warning");
-            detail.Children.Add(warning);
-            if (pkg.ScancodeDetectedSpdx is { Count: > 0 })
-                detail.Children.Add(Help($"scancode detected: {string.Join(", ", pkg.ScancodeDetectedSpdx)}"));
-        }
 
         if (!string.IsNullOrEmpty(pkg.Description))
             detail.Children.Add(new TextBlock
@@ -77,46 +62,41 @@ internal partial class AboutWindow : Window
                 Margin = new Thickness(0, 6, 0, 4),
             });
 
-        if (!string.IsNullOrEmpty(pkg.PrimaryUrl))
+        if (!string.IsNullOrEmpty(pkg.Url))
         {
             var btn = new Button
             {
-                Content = pkg.PrimaryUrl,
+                Content = pkg.Url,
                 Padding = new Thickness(6, 2),
                 Margin = new Thickness(0, 4, 0, 6),
                 FontSize = 11,
                 HorizontalAlignment = HorizontalAlignment.Left,
             };
-            btn.Click += (_, _) => OpenUrl(pkg.PrimaryUrl);
+            btn.Click += (_, _) => OpenUrl(pkg.Url);
             detail.Children.Add(btn);
         }
 
-        // #831: show verbatim license text for EVERY package — the bundled
-        // license file if present, otherwise the canonical SPDX body (e.g. the
-        // MIT permission notice) with this package's copyright. Only fall back
-        // to a URL reference when neither exists (the completeness gate forbids
-        // that for a shipped package).
-        var effectiveText = pkg.EffectiveLicenseText;
-        var box = new TextBox
+        // #831: the verbatim texts themselves, not links to them.
+        foreach (var text in pkg.Texts)
         {
-            Text = !string.IsNullOrEmpty(effectiveText)
-                ? effectiveText
-                : $"No verbatim license text is available for this package.\n\n" +
-                  (pkg.LicenseUrl != null
-                    ? $"License URL declared by the package: {pkg.LicenseUrl}\n"
-                    : "") +
-                  (pkg.Spdx != null
-                    ? $"SPDX expression declared by the package: {pkg.Spdx}\n  → {pkg.LicenseSpdxUrl}"
-                    : ""),
-            IsReadOnly = true,
-            AcceptsReturn = true,
-            TextWrapping = TextWrapping.Wrap,
-            FontFamily = new FontFamily("Consolas, Menlo, Monaco, monospace"),
-            FontSize = 11,
-            MinHeight = 220,
-            Margin = new Thickness(0, 6, 0, 0),
-        };
-        detail.Children.Add(box);
+            detail.Children.Add(new TextBlock
+            {
+                Text = text.Title,
+                FontWeight = FontWeight.SemiBold,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 6, 0, 0),
+            });
+            detail.Children.Add(new TextBox
+            {
+                Text = text.Read(),
+                IsReadOnly = true,
+                AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap,
+                FontFamily = new FontFamily("Consolas, Menlo, Monaco, monospace"),
+                FontSize = 11,
+                MaxHeight = 320,
+            });
+        }
     }
 
     // The task reports whether the OS took the link; it never throws, so it need not be awaited.

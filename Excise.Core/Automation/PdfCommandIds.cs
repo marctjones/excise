@@ -118,6 +118,15 @@ internal static class PdfCommandIds
     // #2411: one command per page operation; each acts on the selected pages, or the current page.
     public const string InsertPages = "document.insertPages";
 
+    /// <summary>Insert a blank page before the current page (#2375).</summary>
+    public const string InsertBlankPageBefore = "document.insertBlankPageBefore";
+
+    /// <summary>Insert a blank page after the current page (#2375).</summary>
+    public const string InsertBlankPageAfter = "document.insertBlankPageAfter";
+
+    /// <summary>Arm or put down the Crop tool (#2375).</summary>
+    public const string CropPages = "document.crop";
+
     /// <summary>Show the document's title, author and other properties; the description can be edited (#2498).</summary>
     public const string DocumentProperties = "document.properties";
     public const string ExtractPages = "document.extractPages";
@@ -155,6 +164,8 @@ internal static class PdfCommandIds
     public const string GoToPage = "view.goToPage";
     public const string GoBack = "view.goBack";
     public const string GoForward = "view.goForward";
+    /// <summary>#2379 — add or remove the reader's own bookmark on the current page.</summary>
+    public const string BookmarkPage = "view.bookmarkPage";
     public const string ZoomIn = "view.zoomIn";
     public const string ZoomOut = "view.zoomOut";
     public const string ZoomActualSize = "view.zoomActualSize";
@@ -165,12 +176,19 @@ internal static class PdfCommandIds
     public const string ToggleTwoPages = "view.toggleTwoPages";
     /// <summary>#2313 — in the two-page view, show the first page alone, as a book's cover.</summary>
     public const string ToggleCoverPage = "view.toggleCoverPage";
+    /// <summary>#2316 — show only the page, filling the screen.</summary>
+    public const string ToggleFullScreen = "view.toggleFullScreen";
+    /// <summary>#2316 — show pages as light text on dark.</summary>
+    public const string ToggleDarkPages = "view.toggleDarkPages";
     /// <summary>#2452 — show or hide the one left sidebar.</summary>
     public const string ToggleSidebar = "view.toggleSidebar";
     public const string ToggleOutline = "view.toggleOutline";
     public const string ToggleThumbnails = "view.toggleThumbnails";
+    /// <summary>#2379 — show the sidebar's Bookmarks pane, or hide the sidebar.</summary>
+    public const string ToggleBookmarks = "view.toggleBookmarks";
     /// <summary>#2372 — show the sidebar's Comments pane, or hide the sidebar.</summary>
     public const string ToggleComments = "view.toggleComments";
+    public const string ToggleCopyHistory = "view.toggleCopyHistory";
     /// <summary>#1563 — show the sidebar's Attachments pane, or hide the sidebar.</summary>
     public const string ToggleAttachments = "view.toggleAttachments";
     public const string ToggleAnnotations = "view.toggleAnnotations";

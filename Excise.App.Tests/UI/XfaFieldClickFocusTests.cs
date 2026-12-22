@@ -48,7 +48,8 @@ public sealed class XfaFieldClickFocusTests
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(Corpus(folder, name));
-        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+        // Tall enough that Ohio's row is inside the viewer: at 900 its centre is on the edge of the status bar.
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 1000 };
         window.Show();
         vm.ApplyContinuousScrollPreference(continuous);
         return (vm, window, window.FindControl<PdfViewerControl>("PdfViewerControl")!);
@@ -66,14 +67,25 @@ public sealed class XfaFieldClickFocusTests
         return Find() ?? throw new InvalidOperationException($"fixture sanity: no input for {fullName} on screen");
     }
 
-    /// <summary>Move to the box's centre, press and release, as a mouse does; then type and press Tab.</summary>
-    private static void ClickTypeAndTab(Window window, TextBox box, string text)
+    /// <summary>Move to the box's centre, press and release, as a mouse does.</summary>
+    private static void Click(Window window, TextBox box)
     {
+        // Headless draws a tooltip inside the window, over the pointer, where it takes the click. On a desktop
+        // a tooltip is a window of its own, beside the pointer.
+        ToolTip.SetServiceEnabled(box, false);
+        ToolTip.SetIsOpen(box, false);
+        window.UpdateLayout();
         var centre = box.TranslatePoint(new Point(box.Bounds.Width / 2, box.Bounds.Height / 2), window)!.Value;
         window.MouseMove(centre - new Point(4, 4));
         window.MouseMove(centre);
         window.MouseDown(centre, MouseButton.Left);
         window.MouseUp(centre, MouseButton.Left);
+        window.UpdateLayout();
+    }
+
+    private static void ClickTypeAndTab(Window window, TextBox box, string text)
+    {
+        Click(window, box);
         box.IsKeyboardFocusWithin.Should().BeTrue("a click in the field's box gives its input the keyboard focus");
         window.KeyTextInput(text);
         box.Text.Should().Be(text, "the keys went into the focused input");
@@ -208,10 +220,7 @@ public sealed class XfaFieldClickFocusTests
             ValuesShouldShowOnce(window, viewer, "after 7 and Tab");
 
             var edited = await WaitForBox(window, viewer, OhioRegisteredVoters);
-            var centre = edited.TranslatePoint(new Point(edited.Bounds.Width / 2, edited.Bounds.Height / 2), window)!.Value;
-            window.MouseDown(centre, MouseButton.Left);
-            window.MouseUp(centre, MouseButton.Left);
-            window.UpdateLayout();
+            Click(window, edited);
             edited.IsKeyboardFocusWithin.Should().BeTrue("fixture sanity: the click focused the box");
             edited.Text.Should().Be("7", "fixture sanity: the box holds the stored value while edited");
             var withText = InkIn(window, edited);

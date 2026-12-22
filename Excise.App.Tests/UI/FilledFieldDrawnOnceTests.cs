@@ -153,6 +153,25 @@ public sealed class FilledFieldDrawnOnceTests : IDisposable
         }
     }
 
+    /// <summary>#2539: Hidden (2) and NoView (32), ISO 32000-2 §12.5.3. A form keeps helper values in such fields.</summary>
+    [FixedAvaloniaTheory]
+    [InlineData(2)]
+    [InlineData(32)]
+    public async Task AFieldTheFormHides_GetsNoInput(int flag)
+    {
+        var (window, _, viewer) = await Open(FilledForm(document =>
+            document.GetAcroForm()!.FindField("City")!.RawDictionary.SetInt("F", 4 | flag)), continuous: true);
+        try
+        {
+            viewer.GetVisualDescendants().OfType<TextBox>().Select(b => (b.Tag as PdfField)?.FullName).OfType<string>()
+                .Should().Contain("Name").And.NotContain("City");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [FixedAvaloniaFact]
     public async Task UntilThePageIsDrawnAgain_TheInputCoversTheOldValue()
     {

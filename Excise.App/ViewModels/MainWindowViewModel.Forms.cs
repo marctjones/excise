@@ -70,7 +70,7 @@ internal partial class MainWindowViewModel : IFormFieldHost
     internal static string? SuggestedStartDirectoryOf(string currentFilePath) =>
         FormFieldActions.SuggestedStartDirectoryOf(currentFilePath);
 
-    string IFormFieldHost.CurrentFilePath => _currentFilePath;
+    string IFormFieldHost.CurrentFilePath => SuggestionPath;
 
     bool IFormFieldHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         EnsureDocumentPermission(action, actionDescription);

@@ -70,6 +70,29 @@ public class CcittFaxFilterDecoderTests
     }
 
     /// <summary>
+    /// A Group 3 stream starts with an end-of-line code (T.4 §4.1.2) and has one after each row,
+    /// with fill bits before it. ISO 32000-2 §7.4.6: they are accepted whatever /EndOfLine says (#2380).
+    /// Rows of 16: white 4, black 8, white 4; then white 16.
+    /// </summary>
+    [Fact]
+    public void Group3OneDimensional_StartingWithAnEndOfLine_IsDecoded()
+    {
+        const string Eol = "000000000001";
+        var data = Pack(Eol + "1011 000101 1011" + "0000" + Eol + "101010" + Eol);
+
+        Decode(data, k: 0, columns: 16, rows: 2).Should().Equal(0xF0, 0x0F, 0xFF, 0xFF);
+    }
+
+    /// <summary>/EncodedByteAlign (§7.4.6, Table 11): each row starts on a byte. The first is 14 bits long.</summary>
+    [Fact]
+    public void Group3OneDimensional_ByteAligned_StartsEachRowOnAByte()
+    {
+        var data = Pack("1011 000101 1011" + "00" + "1011 000101 1011");
+
+        Decode(data, k: 0, columns: 16, rows: 2, byteAlign: true).Should().Equal(0xF0, 0x0F, 0xF0, 0x0F);
+    }
+
+    /// <summary>
     /// A row whose width is not a multiple of 8 pads its last sample byte with white bits,
     /// whichever polarity the samples use.
     /// </summary>
@@ -102,7 +125,7 @@ public class CcittFaxFilterDecoderTests
         samples.Should().AllSatisfy(b => b.Should().Be(0xFF));
     }
 
-    private static byte[] Decode(byte[] data, int k, int columns, int rows, bool blackIs1 = false)
+    private static byte[] Decode(byte[] data, int k, int columns, int rows, bool blackIs1 = false, bool byteAlign = false)
     {
         var parms = new PdfDictionary();
         parms.SetInt("K", k);
@@ -110,6 +133,8 @@ public class CcittFaxFilterDecoderTests
         parms.SetInt("Rows", rows);
         if (blackIs1)
             parms.Set("BlackIs1", PdfBoolean.True);
+        if (byteAlign)
+            parms.Set("EncodedByteAlign", PdfBoolean.True);
         return new CcittFaxFilterDecoder().Decode(data, new PdfFilterDecodeContext(parms, null));
     }
 

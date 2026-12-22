@@ -22,16 +22,20 @@ internal enum InsertPagesPosition
 /// </summary>
 internal sealed class InsertPagesDialogViewModel : ReactiveObject
 {
+    private readonly IReadOnlyList<string> _sourceNames;
     private InsertPagesPosition _position = InsertPagesPosition.AfterCurrent;
     private bool _allPages = true;
     private string _pageRangeText = string.Empty;
     private IReadOnlyList<int>? _selectedPageIndices;
     private string? _pageRangeError;
 
-    public InsertPagesDialogViewModel(string sourceName, int sourcePageCount, int currentPageNumber)
+    /// <param name="sourceNames">The files picked. The pages can be chosen only when there is one.</param>
+    /// <param name="sourcePageCount">The pages of all of them together.</param>
+    /// <param name="currentPageNumber">The 1-based page the command acts on.</param>
+    public InsertPagesDialogViewModel(IReadOnlyList<string> sourceNames, int sourcePageCount, int currentPageNumber)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(sourcePageCount);
-        SourceName = sourceName ?? string.Empty;
+        _sourceNames = sourceNames;
         SourcePageCount = sourcePageCount;
         CurrentPageNumber = currentPageNumber;
 
@@ -45,22 +49,26 @@ internal sealed class InsertPagesDialogViewModel : ReactiveObject
         CancelCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke(this, EventArgs.Empty));
     }
 
-    public string SourceName { get; }
+    /// <summary>One file with several pages: some of them can be chosen.</summary>
+    public bool CanChoosePages => _sourceNames.Count == 1 && SourcePageCount > 1;
 
     public int SourcePageCount { get; }
 
     public int CurrentPageNumber { get; }
 
     /// <summary>The line under the title: which file, and how many pages it has.</summary>
-    public string SourceSummary => SourcePageCount == 1
-        ? $"{SourceName} has 1 page."
-        : $"{SourceName} has {SourcePageCount} pages.";
+    public string SourceSummary => (_sourceNames.Count, SourcePageCount) switch
+    {
+        (1, 1) => $"{_sourceNames[0]} has 1 page.",
+        (1, _) => $"{_sourceNames[0]} has {SourcePageCount} pages.",
+        _ => $"{_sourceNames.Count} files with {SourcePageCount} pages.",
+    };
 
     public string BeforeCurrentLabel => $"Before page {CurrentPageNumber}";
 
     public string AfterCurrentLabel => $"After page {CurrentPageNumber}";
 
-    public string AllPagesLabel => SourcePageCount == 1 ? "The page" : $"All {SourcePageCount} pages";
+    public string AllPagesLabel => $"All {SourcePageCount} pages";
 
     public InsertPagesPosition Position
     {

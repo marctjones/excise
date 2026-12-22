@@ -59,6 +59,20 @@ public static class PdfDocumentAssembly
         Action<PdfDocument, string> requireAssemble,
         Func<string, string?> userPasswordForSource,
         CancellationToken cancellationToken = default)
+        => Merge(inputPaths, outputPath, requireAssemble, userPasswordForSource, static _ => null, cancellationToken);
+
+    /// <summary>
+    /// Merge sources that may not be PDFs (#2375): <paramref name="convert"/> returns a new document
+    /// for a file the caller converts, such as an image, and null for a PDF, which is opened here.
+    /// A converted file has no protection of its own, so the output takes the PDFs' protection.
+    /// </summary>
+    internal static MergeDocumentsResult Merge(
+        IReadOnlyList<string> inputPaths,
+        string outputPath,
+        Action<PdfDocument, string> requireAssemble,
+        Func<string, string?> userPasswordForSource,
+        Func<string, PdfDocument?> convert,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(userPasswordForSource);
         if (inputPaths.Count == 0)
@@ -68,24 +82,30 @@ public static class PdfDocumentAssembly
 
         outputPath = Path.GetFullPath(outputPath);
         var opened = new List<PdfDocument>();
-        var passwords = new List<string?>();
         try
         {
             var sources = new List<(PdfDocument Document, IReadOnlyList<int> PageIndices)>();
+            var policies = new List<PdfEncryptionOptions?>();
             foreach (var inputPath in inputPaths)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (convert(inputPath) is { } converted)
+                {
+                    opened.Add(converted);
+                    sources.Add((converted, Enumerable.Range(0, converted.PageCount).ToArray()));
+                    continue;
+                }
                 // If the output aliases a source, detach that source before the
                 // final save so Windows does not retain a read handle over it.
                 var password = userPasswordForSource(inputPath);
                 var document = PdfDocumentLifetime.OpenInputForOutput(inputPath, outputPath, password);
                 opened.Add(document);
-                passwords.Add(password);
+                policies.Add(document.GetReEncryptionOptions(password));
                 requireAssemble(document, $"merging pages from '{Path.GetFileName(inputPath)}'");
                 sources.Add((document, Enumerable.Range(0, document.PageCount).ToArray()));
             }
 
-            var encryption = ResolveMergeOutputEncryption(opened, passwords);
+            var encryption = ResolveMergeOutputEncryption(policies);
             var droppedCatalogEntries = PdfDocumentMerger.CatalogEntriesNotConserved(opened[0]);
             cancellationToken.ThrowIfCancellationRequested();
             using var merged = PdfDocumentMerger.Merge(sources);
@@ -150,13 +170,12 @@ public static class PdfDocumentAssembly
         return new SplitDocumentResult(paths, droppedCatalogEntries, encryption != null);
     }
 
-    private static PdfEncryptionOptions? ResolveMergeOutputEncryption(
-        IReadOnlyList<PdfDocument> sources, IReadOnlyList<string?> passwords)
+    private static PdfEncryptionOptions? ResolveMergeOutputEncryption(IReadOnlyList<PdfEncryptionOptions?> policies)
     {
-        var first = sources[0].GetReEncryptionOptions(passwords[0]);
-        for (var index = 1; index < sources.Count; index++)
+        var first = policies.Count == 0 ? null : policies[0];
+        foreach (var policy in policies.Skip(1))
         {
-            if (!Equivalent(first, sources[index].GetReEncryptionOptions(passwords[index])))
+            if (!Equivalent(first, policy))
             {
                 throw new InvalidOperationException(
                     "Cannot merge inputs with conflicting encryption policies. " +

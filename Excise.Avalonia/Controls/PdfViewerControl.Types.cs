@@ -227,6 +227,21 @@ public class ShapeAnnotationRectDrawnEventArgs : EventArgs
 }
 
 /// <summary>
+/// Event arguments for a finished drag-rect in <see cref="InteractionMode.Crop"/>
+/// mode: the part of the page to keep, in PDF points, bottom-left origin.
+/// </summary>
+public class CropRectDrawnEventArgs : EventArgs
+{
+    public PdfRectangle Rect { get; }
+    public int PageNumber { get; }
+    public CropRectDrawnEventArgs(PdfRectangle rect, int pageNumber)
+    {
+        Rect = rect;
+        PageNumber = pageNumber;
+    }
+}
+
+/// <summary>
 /// Event arguments for a finished free-form drawing gesture in
 /// <see cref="InteractionMode.PathAnnotation"/> mode.
 ///
@@ -485,6 +500,12 @@ public enum InteractionMode
     /// <see cref="PathAnnotation"/> already have.
     /// </summary>
     ShapeAnnotation,
+
+    /// <summary>
+    /// Drag a rectangle over the part of the page to keep; the rest is dimmed
+    /// while dragging. The host listens for <see cref="PdfViewerControl.CropRectDrawn"/>.
+    /// </summary>
+    Crop,
 }
 
 /// <summary>

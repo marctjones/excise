@@ -20,6 +20,11 @@ public class XamlResourceKeyTests
             "SystemAccentColor",
             "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3",
             "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3",
+            // The menu look the ContextMenu theme in Styles/Controls.axaml copies (#2445), all from FluentAvaloniaTheme.
+            "ContentControlThemeFontFamily", "ControlContentThemeFontSize", "FlyoutThemeMaxWidth",
+            "MenuFlyoutPresenterBackground", "MenuFlyoutPresenterBorderBrush",
+            "MenuFlyoutPresenterBorderThemeThickness", "MenuFlyoutPresenterThemePadding",
+            "MenuFlyoutThemeMinHeight", "OverlayCornerRadius",
         ],
         StringComparer.Ordinal);
 

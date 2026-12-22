@@ -111,7 +111,7 @@ public sealed class PageOrganizationWorkflowServiceTests : IDisposable
         var dialog = new RecordingDialogService();
         var workflow = CreateWorkflow(documentService, dialog);
 
-        var result = await workflow.InsertPagesFromFileAsync(insertPath, insertAtIndex: 1, ignorePermissions: false);
+        var result = await workflow.InsertPagesFromFilesAsync([insertPath], insertAtIndex: 1, ignorePermissions: false);
 
         result.DidChange.Should().BeTrue();
         documentService.PageCount.Should().Be(2);

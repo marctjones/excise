@@ -9,10 +9,9 @@ using Excise.App.Services;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// ViewModel for the About window. Loads the embedded
-/// third-party-licenses.json manifest produced by
-/// <c>scripts/generate-license-manifest.sh</c> and exposes it as a
-/// strongly-typed list the dialog can bind to.
+/// ViewModel for the About window. Loads the embedded list of third-party
+/// components written by <c>scripts/update-licenses.py</c> and exposes it as
+/// a strongly-typed list the dialog can bind to.
 /// </summary>
 internal sealed class AboutWindowViewModel
 {
@@ -108,72 +107,45 @@ internal sealed class AboutWindowViewModel
 
     private static LicenseManifest? LoadManifest()
     {
-        // Same name we set as <EmbeddedResource> in the csproj. Avalonia
-        // doesn't transform resource names, so the value matches the file
-        // name with the project's default namespace as the prefix.
-        var asm = typeof(AboutWindowViewModel).Assembly;
-        var resourceName = asm.GetManifestResourceNames()
-            .FirstOrDefault(n => n.EndsWith("third-party-licenses.json", System.StringComparison.OrdinalIgnoreCase));
-        if (resourceName == null) return null;
-        using var stream = asm.GetManifestResourceStream(resourceName);
-        if (stream == null) return null;
-        using var reader = new StreamReader(stream);
-        var json = reader.ReadToEnd();
-        // The manifest's property names are mapped explicitly with
-        // [JsonPropertyName], so the source-generated context matches them
-        // without the reflection-based case-insensitive fallback. (The old
-        // WhenWritingNull option only affected writes; this path is read-only.)
-        return JsonSerializer.Deserialize(json, ExciseJsonContext.Default.LicenseManifest);
+        using var stream = OpenLicenseResource("index.json");
+        return stream == null ? null : JsonSerializer.Deserialize(stream, ExciseJsonContext.Default.LicenseManifest);
     }
+
+    /// <summary>A file from Assets/licenses, embedded under the name the csproj gives it.</summary>
+    internal static Stream? OpenLicenseResource(string file) =>
+        typeof(AboutWindowViewModel).Assembly.GetManifestResourceStream("licenses/" + file);
 }
 
 internal sealed class LicenseManifest
 {
-
-    [JsonPropertyName("project")]
-    public string? Project { get; set; }
-
     [JsonPropertyName("packages")]
     public List<ThirdPartyPackage> Packages { get; set; } = new();
 }
 
+/// <summary>One shipped component: a NuGet package, the .NET runtime, or data copied into excise.</summary>
 internal sealed class ThirdPartyPackage
 {
-    [JsonPropertyName("nugetId")] public string? Id { get; set; }
-    [JsonPropertyName("nugetVersion")] public string? Version { get; set; }
-    [JsonPropertyName("authors")] public string? Authors { get; set; }
+    [JsonPropertyName("id")] public string? Id { get; set; }
+    [JsonPropertyName("version")] public string? Version { get; set; }
     [JsonPropertyName("copyright")] public string? Copyright { get; set; }
     [JsonPropertyName("description")] public string? Description { get; set; }
-    [JsonPropertyName("projectUrl")] public string? ProjectUrl { get; set; }
-    [JsonPropertyName("repositoryUrl")] public string? RepositoryUrl { get; set; }
-
-    [JsonPropertyName("licenseKind")] public string? LicenseKind { get; set; }
-    [JsonPropertyName("licenseValue")] public string? LicenseValue { get; set; }
-    [JsonPropertyName("licenseName")] public string? LicenseName { get; set; }
-    [JsonPropertyName("licenseUrl")] public string? LicenseUrl { get; set; }
-    [JsonPropertyName("licenseSpdxUrl")] public string? LicenseSpdxUrl { get; set; }
-    [JsonPropertyName("licenseFileName")] public string? LicenseFileName { get; set; }
-    [JsonPropertyName("licenseText")] public string? LicenseText { get; set; }
+    [JsonPropertyName("url")] public string? Url { get; set; }
     [JsonPropertyName("spdx")] public string? Spdx { get; set; }
+    [JsonPropertyName("licenseName")] public string? LicenseName { get; set; }
+    [JsonPropertyName("texts")] public List<LicenseText> Texts { get; set; } = new();
+}
 
-    [JsonPropertyName("scancodeDetectedSpdx")] public List<string>? ScancodeDetectedSpdx { get; set; }
-    [JsonPropertyName("scancodeMismatch")] public bool ScancodeMismatch { get; set; }
+/// <summary>A verbatim text that travels with a component: its license, or the notices for code inside it.</summary>
+internal sealed class LicenseText
+{
+    [JsonPropertyName("title")] public string? Title { get; set; }
+    [JsonPropertyName("file")] public string? File { get; set; }
 
-    /// <summary>"Avalonia 11.2.5 — MIT License" for the master list.</summary>
-    public string DisplayName => $"{Id} {Version} — {LicenseName ?? Spdx ?? "(unknown)"}";
-
-    /// <summary>Whichever URL is most useful: project, repo, or SPDX.</summary>
-    public string? PrimaryUrl => ProjectUrl ?? RepositoryUrl ?? LicenseSpdxUrl ?? LicenseUrl;
-
-    /// <summary>
-    /// The verbatim license text to display for this package (#831): the license
-    /// file bundled by the package if present, otherwise the canonical text for
-    /// its SPDX id (e.g. the MIT permission notice), with this package's own
-    /// copyright woven in. Null only when neither is available — which the
-    /// About-dialog completeness gate forbids for a shipped package.
-    /// </summary>
-    public string? EffectiveLicenseText =>
-        !string.IsNullOrWhiteSpace(LicenseText)
-            ? LicenseText
-            : SpdxLicenseTexts.ForSpdx(Spdx, Copyright);
+    public string Read()
+    {
+        using var stream = AboutWindowViewModel.OpenLicenseResource(File ?? "")
+            ?? throw new InvalidOperationException($"The license text {File} is not embedded.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
 }

@@ -281,7 +281,8 @@ internal sealed class PageNavigationViewModel : ViewModelBase
     /// <summary>The current page's label, or its 1-based number when it has none.</summary>
     internal string CurrentPageLabel => LabelOf(CurrentPage);
 
-    private string LabelOf(int pageNumber)
+    /// <summary>A 1-based page's label, or its number when it has none.</summary>
+    internal string LabelOf(int pageNumber)
     {
         string? label = null;
         try

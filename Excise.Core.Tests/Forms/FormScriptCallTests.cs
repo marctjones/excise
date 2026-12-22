@@ -34,6 +34,28 @@ public sealed class FormScriptCallTests
     public void RefusesAnythingElse(string script) => FormScriptCall.TryParse(script).Should().BeNull();
 
     [Theory]
+    [InlineData("event.value = AFMakeNumber(this.getField('a').value) * .5 + 1", true)]
+    [InlineData("event.value = AFMakeNumber(getField(\"a\").value) - -(2 / 4);", true)]
+    [InlineData("event.value = AFMakeNumber(getField(\"a\").value); app.alert(1);", false)]
+    [InlineData("event.value = getField(\"a\").value + 1", false)] // joins text in a script
+    [InlineData("event.value = AFMakeNumber(getField(\"a\").value) + 010", false)] // octal in a script
+    [InlineData("event.value = AFMakeNumber(getField(\"a\").value) + 1e3", false)]
+    [InlineData("event.value = AFMakeNumber(getField(\"a\").value)--1", false)]
+    [InlineData("event.value = AFMakeNumber(getField(\"a\").value) ** 2", false)]
+    [InlineData("event.value = AFMakeNumber(getField(\"a\").value) % 2", false)]
+    [InlineData("event.value = AFMakeNumber(getField(\"a\" + 1).value)", false)]
+    [InlineData("event.value = (AFMakeNumber(getField(\"a\").value)", false)]
+    [InlineData("event.value == AFMakeNumber(getField(\"a\").value)", false)]
+    [InlineData("event.target = AFMakeNumber(getField(\"a\").value)", false)]
+    [InlineData("event.value = 5", false)]
+    public void AFormulaIsArithmeticOverFieldsAndNothingElse(string script, bool read) =>
+        (FieldFormula.TryParse(script) != null).Should().Be(read);
+
+    [Fact]
+    public void NestingWithoutEndIsRefused() =>
+        FieldFormula.TryParse("event.value = " + new string('(', 30_000)).Should().BeNull();
+
+    [Theory]
     [InlineData("", true)]
     [InlineData("  // nothing\n/* here */ ", true)]
     [InlineData(";", false)]

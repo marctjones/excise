@@ -23,6 +23,8 @@ internal static class CommandShortcutPolicy
             PdfCommandIds.ZoomActualSize => "Cmd+0",
             PdfCommandIds.ZoomFitWidth => "Cmd+1",
             PdfCommandIds.ZoomFitPage => "Cmd+9",
+            // #2316: every Mac app's key for it.
+            PdfCommandIds.ToggleFullScreen => "Ctrl+Cmd+F",
             // #2456: Quit (⌘Q) is the application menu's, which AppKit owns.
             PdfCommandIds.Exit => null,
             _ => command.Shortcut?.Replace("Ctrl", "Cmd", System.StringComparison.Ordinal)

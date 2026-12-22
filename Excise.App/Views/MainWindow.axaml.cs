@@ -145,6 +145,11 @@ internal partial class MainWindow : Window
             thumbStrip.AddHandler(KeyDownEvent, OnThumbnailKeyDown, RoutingStrategies.Tunnel);
         }
 
+        // #2445: only a left click follows an outline entry. TreeViewItem selects on a right press
+        // too, and selecting navigates, so the press is stopped on the tunnel, before the row sees it.
+        this.FindControl<TreeView>("OutlineTree")?.AddHandler(PointerPressedEvent, (_, e) =>
+            e.Handled |= !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed, RoutingStrategies.Tunnel);
+
         // #1788: "click away to collapse" for the sticky-note popup. Tunnel so
         // this runs BEFORE PdfViewerControl's own press handler — the popup is
         // committed first, then the SAME press continues on to place a new
@@ -181,6 +186,10 @@ internal partial class MainWindow : Window
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => _thumbnailDrop?.Hide());
+        if (this.FindControl<ListBox>("ThumbnailsItemsControl") is { } dropStrip
+            && this.FindControl<Control>("ThumbnailDropLine") is { } dropLine)
+            _thumbnailDrop = new ThumbnailDropTarget(dropStrip, dropLine);
 
         // Add keyboard handler for Ctrl+C
         this.KeyDown += MainWindow_KeyDown;
@@ -195,6 +204,8 @@ internal partial class MainWindow : Window
         // Tunnel: Ctrl+Tab must reach the tabs before keyboard navigation
         // treats Tab as a focus move.
         AddHandler(KeyDownEvent, OnTabSwitchKeyDown, RoutingStrategies.Tunnel);
+
+        PropertyChanged += (_, e) => LeaveFullScreenWithTheWindow(e); // #2316
 
         // Subscribe to search highlights changes
         this.DataContextChanged += OnDataContextChanged;
@@ -349,8 +360,12 @@ internal partial class MainWindow : Window
         e.DragEffects = e.DataTransfer.Contains(DataFormat.File)
             ? DragDropEffects.Copy
             : DragDropEffects.None;
+        if (e.DragEffects == DragDropEffects.Copy)
+            _thumbnailDrop?.DragOver(e);
         e.Handled = true;
     }
+
+    private ThumbnailDropTarget? _thumbnailDrop;
 
     /// <summary>
     /// Adapter only: turn the drag payload into storage items and hand them to
@@ -359,6 +374,7 @@ internal partial class MainWindow : Window
     private void OnDrop(object? sender, DragEventArgs e)
     {
         e.Handled = true;
+        var insertAt = _thumbnailDrop?.Drop(e);
 
         if (DataContext is not MainWindowViewModel viewModel)
             return;
@@ -367,23 +383,30 @@ internal partial class MainWindow : Window
         if (files == null)
             return;
 
-        _ = OpenDroppedFilesSafeAsync(viewModel, [.. files]);
+        _ = AcceptDroppedFilesAsync(viewModel, [.. files], insertAt);
     }
 
-    private static async System.Threading.Tasks.Task OpenDroppedFilesSafeAsync(
+    private static async System.Threading.Tasks.Task AcceptDroppedFilesAsync(
         MainWindowViewModel viewModel,
-        System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageItem> files)
+        System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageItem> files,
+        int? insertAt)
     {
         try
         {
-            await viewModel.OpenDroppedFilesAsync(Services.DroppedPdfResolver.ResolveAllPdfs(files), files.Count);
+            if (insertAt is { } index)
+            {
+                await viewModel.InsertDroppedFilesAsync(Services.DroppedPdfResolver.ResolvePageFiles(files), index);
+                return;
+            }
+
+            await viewModel.OpenDroppedFilesAsync(Services.DroppedPdfResolver.ResolvePageFiles(files), files.Count);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             // Drop delivers no place to await, so an escaping exception would
             // be an unobserved task and the drop would look ignored.
-            System.Diagnostics.Debug.WriteLine($"Drop-to-open failed: {ex}");
+            System.Diagnostics.Debug.WriteLine($"Drop failed: {ex}");
         }
 #pragma warning restore CA1031
     }
@@ -429,6 +452,14 @@ internal partial class MainWindow : Window
             Subscribe(viewModel);
             OnPerformanceSettingsApplied(viewModel, viewModel.PerformanceSettings);
         }
+
+        // #2316: full screen and dark pages are the window's, so the session it shows next takes them over.
+        viewModel.IsFullScreen = _isFullScreen;
+        if (_isDarkPages is { } darkPages)
+            viewModel.IsDarkPages = darkPages;
+        _isDarkPages = viewModel.IsDarkPages;
+        viewModel.PropertyChanged += OnViewingModeChanged;
+        _viewModelUnsubscribers.Add(() => viewModel.PropertyChanged -= OnViewingModeChanged);
 
         // #1650: the page a "current page" command acts on, which is the page
         // filling the viewport rather than the one owning its top edge.
@@ -859,6 +890,79 @@ internal partial class MainWindow : Window
 
     private bool _searchHighlightsCanvasPending;
 
+    /// <summary>A click on the bookmark already chosen goes back to it (#2379), as for comments.</summary>
+    private void OnBookmarkTapped(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel && e.Source is Visual source
+            && source.FindAncestorOfType<TextBox>(includeSelf: true) == null
+            && source.FindAncestorOfType<ListBoxItem>(includeSelf: true) != null)
+            viewModel.BookmarksPane.RevealSelected();
+    }
+
+    private void OnBookmarkDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel && e.Source is Visual source
+            && source.FindAncestorOfType<TextBox>(includeSelf: true) == null
+            && source.FindAncestorOfType<ListBoxItem>(includeSelf: true) != null)
+            viewModel.BookmarksPane.RenameCommand.Execute().Subscribe();
+    }
+
+    /// <summary>
+    /// The Bookmarks list's keys (#2379). A handler and not key bindings: Avalonia runs those before
+    /// the focused text box sees the key, so Delete would remove the bookmark being renamed.
+    /// </summary>
+    private void OnBookmarksListKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { BookmarksPane: var pane } || e.KeyModifiers != KeyModifiers.None)
+            return;
+        if (e.Source is TextBox { DataContext: ReaderBookmark bookmark })
+        {
+            if (e.Key is not (Key.Enter or Key.Escape))
+                return;
+            if (e.Key == Key.Enter)
+                pane.CommitRename(bookmark);
+            else
+                bookmark.IsRenaming = false;
+            BookmarksList.ContainerFromItem(bookmark)?.Focus();
+            e.Handled = true;
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Delete or Key.Back:
+                pane.DeleteCommand.Execute().Subscribe();
+                break;
+            case Key.F2:
+                pane.RenameCommand.Execute().Subscribe();
+                break;
+            case Key.Enter:
+                pane.RevealSelected();
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
+    }
+
+    /// <summary>The name box takes the caret, with the old name selected, when it appears.</summary>
+    private void OnBookmarkNameBoxPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == IsVisibleProperty && sender is TextBox { IsVisible: true, DataContext: ReaderBookmark { IsRenaming: true } } box)
+            Dispatcher.UIThread.Post(() =>
+            {
+                box.Focus();
+                box.SelectAll();
+            });
+    }
+
+    /// <summary>Clicking elsewhere keeps what was typed.</summary>
+    private void OnBookmarkNameBoxLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel && sender is TextBox { DataContext: ReaderBookmark bookmark })
+            viewModel.BookmarksPane.CommitRename(bookmark);
+    }
+
     /// <summary>A click on the comment already chosen goes back to it (#2372): the selection does not change, so the binding says nothing.</summary>
     private void OnCommentTapped(object? sender, TappedEventArgs e)
     {
@@ -1232,6 +1336,44 @@ internal partial class MainWindow : Window
         }
     }
 
+    private bool _isFullScreen;
+    private bool? _isDarkPages; // null until the first session has restored it
+    private WindowState _stateBeforeFullScreen;
+
+    /// <summary>
+    /// The window follows View ▸ Full Screen (#2316). Leaving puts back the state it had, which on
+    /// macOS can be full screen too: the green button keeps the toolbar, this command hides it.
+    /// </summary>
+    private void OnViewingModeChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainWindowViewModel.IsDarkPages))
+            _isDarkPages = (sender as MainWindowViewModel)?.IsDarkPages;
+        if (e.PropertyName != nameof(MainWindowViewModel.IsFullScreen)
+            || sender is not MainWindowViewModel viewModel || viewModel.IsFullScreen == _isFullScreen)
+            return;
+        _isFullScreen = viewModel.IsFullScreen;
+        if (_isFullScreen)
+        {
+            _stateBeforeFullScreen = WindowState;
+            WindowState = WindowState.FullScreen;
+            // The control that had the focus may be hidden now, and the keys go to the focused one.
+            _pdfViewerControl?.Focus();
+        }
+        else if (WindowState == WindowState.FullScreen)
+        {
+            WindowState = _stateBeforeFullScreen;
+        }
+    }
+
+    /// <summary>The system took the window out of full screen (a gesture, the green button): bring the toolbar back.</summary>
+    private void LeaveFullScreenWithTheWindow(AvaloniaPropertyChangedEventArgs e)
+    {
+        if (_isFullScreen && e.Property == WindowStateProperty
+            && e.GetOldValue<WindowState>() == WindowState.FullScreen
+            && DataContext is MainWindowViewModel viewModel)
+            viewModel.IsFullScreen = false;
+    }
+
     private void MainWindow_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled || DataContext is not MainWindowViewModel viewModel)
@@ -1240,7 +1382,7 @@ internal partial class MainWindow : Window
         var focused = FocusManager.GetFocusedElement();
         var action = Excise.App.Services.Input.WindowShortcutResolver.Resolve(e.Key, e.KeyModifiers,
             new(viewModel.IsSearchVisible, viewModel.IsRedactionMode, viewModel.CanCopyText,
-                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null),
+                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode, viewModel.IsFullScreen),
             OperatingSystem.IsMacOS());
         if (action == Excise.App.Services.Input.WindowShortcut.None)
             return;

@@ -19,8 +19,8 @@ internal partial class MainWindowViewModel
     /// Open the PDFs of an OS drag-and-drop payload: every one in a workspace, else the first.
     /// </summary>
     /// <param name="pdfPaths">
-    /// The payload's local, existing <c>.pdf</c> files in payload order, without duplicates, as
-    /// <see cref="Services.DroppedPdfResolver.ResolveAllPdfs"/> returns them. The view resolves
+    /// The payload's local, existing PDFs and pictures (#2380) in payload order, without duplicates, as
+    /// <see cref="Services.DroppedPdfResolver.ResolvePageFiles"/> returns them. The view resolves
     /// the platform's storage items, so this view-model sees only paths (#2150).
     /// </param>
     /// <param name="droppedItemCount">How many items the payload carried, PDFs or not, for the log.</param>
@@ -42,8 +42,8 @@ internal partial class MainWindowViewModel
         {
             if (pdfPaths.Count == 0)
             {
-                _logger.LogInformation("Drop ignored: no local, existing .pdf among {Count} dropped item(s)", droppedItemCount);
-                OperationStatus = "Dropped item is not a PDF file.";
+                _logger.LogInformation("Drop ignored: no local, existing PDF or picture among {Count} dropped item(s)", droppedItemCount);
+                OperationStatus = "Dropped item is not a PDF or a picture.";
                 return false;
             }
 
@@ -58,8 +58,8 @@ internal partial class MainWindowViewModel
             // Silently ignoring a drop the user meant as an open is worse than
             // saying nothing happened, but a dialog for every stray drag would
             // be noise — a status line is the proportionate signal.
-            _logger.LogInformation("Drop ignored: no local, existing .pdf among {Count} dropped item(s)", droppedItemCount);
-            OperationStatus = "Dropped item is not a PDF file.";
+            _logger.LogInformation("Drop ignored: no local, existing PDF or picture among {Count} dropped item(s)", droppedItemCount);
+            OperationStatus = "Dropped item is not a PDF or a picture.";
             return false;
         }
 
@@ -74,5 +74,21 @@ internal partial class MainWindowViewModel
         _logger.LogInformation("Opening dropped PDF: {Path}", path);
         await LoadDocumentAsync(path);
         return true;
+    }
+
+    /// <summary>
+    /// Files dropped on the thumbnail strip (#2462) become pages at that place, as Insert Pages does
+    /// with every page of each; one undo step.
+    /// </summary>
+    /// <param name="paths">PDFs and pictures, as <see cref="Services.DroppedPdfResolver.ResolvePageFiles"/> returns them.</param>
+    public async Task InsertDroppedFilesAsync(IReadOnlyList<string> paths, int insertAtIndex)
+    {
+        if (paths.Count == 0)
+        {
+            OperationStatus = "Only PDFs and pictures can be added as pages.";
+            return;
+        }
+
+        await PageOrganization.InsertPagesFromFilesAsync(paths, insertAtIndex);
     }
 }

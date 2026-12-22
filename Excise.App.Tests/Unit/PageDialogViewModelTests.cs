@@ -21,7 +21,7 @@ public class PageDialogViewModelTests
     [Fact]
     public void InsertPages_DefaultsToAllPagesAfterTheCurrentPage()
     {
-        var dialog = new InsertPagesDialogViewModel("source.pdf", sourcePageCount: 5, currentPageNumber: 2);
+        var dialog = new InsertPagesDialogViewModel(["source.pdf"], sourcePageCount: 5, currentPageNumber: 2);
 
         dialog.AllPages.Should().BeTrue();
         dialog.SelectedPageIndices.Should().BeNull("null means every page");
@@ -37,7 +37,7 @@ public class PageDialogViewModelTests
     [InlineData(2, 4)] // at the end of a 4-page document
     public void InsertPages_PositionGivesTheInsertIndex(int position, int expected)
     {
-        var dialog = new InsertPagesDialogViewModel("source.pdf", 5, 2) { Position = (InsertPagesPosition)position };
+        var dialog = new InsertPagesDialogViewModel(["source.pdf"], 5, 2) { Position = (InsertPagesPosition)position };
 
         dialog.InsertIndex(targetPageIndex: 1, totalPages: 4).Should().Be(expected);
     }
@@ -45,7 +45,7 @@ public class PageDialogViewModelTests
     [Fact]
     public void InsertPages_RadioBoolsFollowThePosition_AndUncheckingIsIgnored()
     {
-        var dialog = new InsertPagesDialogViewModel("source.pdf", 5, 2);
+        var dialog = new InsertPagesDialogViewModel(["source.pdf"], 5, 2);
 
         dialog.InsertAtEnd = true;
         dialog.InsertAfterCurrent = false; // the radio group unchecking the old choice
@@ -56,7 +56,7 @@ public class PageDialogViewModelTests
     [Fact]
     public void InsertPages_TypedPagesComeInTypedOrderOnce_AndTypingChoosesThem()
     {
-        var dialog = new InsertPagesDialogViewModel("source.pdf", 10, 1);
+        var dialog = new InsertPagesDialogViewModel(["source.pdf"], 10, 1);
 
         dialog.PageRangeText = "7, 2-4, 3";
 
@@ -72,7 +72,7 @@ public class PageDialogViewModelTests
     [InlineData("two")]
     public void InsertPages_PagesOutsideTheSource_CannotBeInserted(string text)
     {
-        var dialog = new InsertPagesDialogViewModel("source.pdf", 10, 1) { PageRangeText = text };
+        var dialog = new InsertPagesDialogViewModel(["source.pdf"], 10, 1) { PageRangeText = text };
 
         dialog.CanInsert.Should().BeFalse();
         dialog.PageRangeError.Should().Contain("10-page document");
@@ -82,7 +82,7 @@ public class PageDialogViewModelTests
     [Fact]
     public void InsertPages_SomePagesWithNothingTyped_CannotBeInserted_UntilAllIsChosenAgain()
     {
-        var dialog = new InsertPagesDialogViewModel("source.pdf", 10, 1) { SomePages = true };
+        var dialog = new InsertPagesDialogViewModel(["source.pdf"], 10, 1) { SomePages = true };
         dialog.CanInsert.Should().BeFalse();
         dialog.HasPageRangeError.Should().BeFalse("an empty box is not an error, just not done");
 
@@ -94,13 +94,13 @@ public class PageDialogViewModelTests
     [Fact]
     public async Task InsertPages_ConfirmAndCancel_CloseTheDialog()
     {
-        var confirm = new InsertPagesDialogViewModel("source.pdf", 2, 1);
+        var confirm = new InsertPagesDialogViewModel(["source.pdf"], 2, 1);
         var closed = 0;
         confirm.CloseRequested += (_, _) => closed++;
         await confirm.ConfirmCommand.Execute();
         confirm.Confirmed.Should().BeTrue();
 
-        var cancel = new InsertPagesDialogViewModel("source.pdf", 2, 1);
+        var cancel = new InsertPagesDialogViewModel(["source.pdf"], 2, 1);
         cancel.CloseRequested += (_, _) => closed++;
         await cancel.CancelCommand.Execute();
         cancel.Confirmed.Should().BeFalse();
@@ -144,7 +144,7 @@ public class PageDialogViewModelTests
         dialog.Paths.Should().Equal(P("b.pdf"));
         dialog.CanCombine.Should().BeFalse("one file is a copy, not a combination");
         (await dialog.ConfirmCommand.CanExecute.FirstAsync()).Should().BeFalse();
-        dialog.Summary.Should().Be("Add at least one more PDF.");
+        dialog.Summary.Should().Be("Add at least one more file.");
 
         await dialog.AddFilesCommand.Execute();
         dialog.Paths.Should().Equal(P("b.pdf"), P("c.pdf"));

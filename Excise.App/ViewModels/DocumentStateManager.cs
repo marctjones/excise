@@ -132,13 +132,20 @@ internal class DocumentStateManager : ReactiveObject
         + FlattenedTypewriterEditsCount;
 
     /// <summary>
+    /// The open file is an image shown as a PDF (#2380), until it is saved as one: Save always asks
+    /// for a file, edited or not, because a PDF must never be written over the image.
+    /// </summary>
+    internal bool IsConvertedImage { get; set; }
+
+    /// <summary>
     /// Where Save writes the open document. An original with unsaved changes is never
     /// overwritten: pending redactions go through the redacted-copy workflow, any other edit
     /// through Save As. Only a document that is already a copy, or has nothing unsaved, saves
     /// in place.
     /// </summary>
     internal SaveRoute SaveRoute =>
-        !(IsOriginalFile && HasUnsavedChanges) ? SaveRoute.InPlace
+        IsConvertedImage && PendingRedactionsCount == 0 ? SaveRoute.SaveAsCopy
+        : !(IsOriginalFile && HasUnsavedChanges) ? SaveRoute.InPlace
         : PendingRedactionsCount > 0 ? SaveRoute.RedactedCopy
         : SaveRoute.SaveAsCopy;
 
@@ -222,6 +229,7 @@ internal class DocumentStateManager : ReactiveObject
 
         CurrentFilePath = filePath;
         OriginalFilePath = filePath;
+        IsConvertedImage = false;
         PendingRedactionsCount = 0;
         RemovedPagesCount = 0;
         PageEditsCount = 0;
@@ -242,6 +250,7 @@ internal class DocumentStateManager : ReactiveObject
             throw new ArgumentException("File path cannot be empty", nameof(newPath));
 
         CurrentFilePath = newPath;
+        IsConvertedImage = false;
     }
 
     /// <summary>
@@ -251,6 +260,7 @@ internal class DocumentStateManager : ReactiveObject
     {
         CurrentFilePath = string.Empty;
         OriginalFilePath = string.Empty;
+        IsConvertedImage = false;
         MarkSaved();
     }
 
@@ -275,6 +285,9 @@ internal class DocumentStateManager : ReactiveObject
     /// </summary>
     public string GetSaveButtonText()
     {
+        if (IsConvertedImage && PendingRedactionsCount == 0)
+            return "Save as PDF";
+
         if (!HasUnsavedChanges)
             return "Save"; // Will be disabled
 

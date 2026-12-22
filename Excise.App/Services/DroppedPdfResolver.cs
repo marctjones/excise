@@ -47,9 +47,16 @@ internal static class DroppedPdfResolver
     /// as <see cref="ResolveFirstPdf"/>.
     /// </summary>
     internal static IReadOnlyList<string> ResolveAllPdfs(IReadOnlyList<IStorageItem> files)
+        => Distinct(EnumeratePdfs(files));
+
+    /// <summary>Every local, existing PDF or picture that can become pages (#2462), in payload order.</summary>
+    internal static IReadOnlyList<string> ResolvePageFiles(IReadOnlyList<IStorageItem> files)
+        => Distinct(Enumerate(files, path => IsPdf(path) || ImagePages.IsImage(path)));
+
+    private static List<string> Distinct(IEnumerable<string> paths)
     {
         var result = new List<string>();
-        foreach (var path in EnumeratePdfs(files))
+        foreach (var path in paths)
         {
             if (!result.Contains(path, StringComparer.Ordinal))
                 result.Add(path);
@@ -58,7 +65,12 @@ internal static class DroppedPdfResolver
         return result;
     }
 
-    private static IEnumerable<string> EnumeratePdfs(IReadOnlyList<IStorageItem> files)
+    private static bool IsPdf(string path) =>
+        string.Equals(System.IO.Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase);
+
+    private static IEnumerable<string> EnumeratePdfs(IReadOnlyList<IStorageItem> files) => Enumerate(files, IsPdf);
+
+    private static IEnumerable<string> Enumerate(IReadOnlyList<IStorageItem> files, Func<string, bool> accept)
     {
         foreach (var file in files)
         {
@@ -66,7 +78,7 @@ internal static class DroppedPdfResolver
             if (string.IsNullOrWhiteSpace(path))
                 continue;
 
-            if (!string.Equals(System.IO.Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
+            if (!accept(path))
                 continue;
 
             if (System.IO.File.Exists(path))

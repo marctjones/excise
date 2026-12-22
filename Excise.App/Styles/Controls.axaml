@@ -4,6 +4,45 @@
         xmlns:conv="using:Excise.App.Converters"
         xmlns:ui="using:FluentAvalonia.UI.Controls">
 
+    <!-- #2445: FluentAvalonia has no ContextMenu theme, only a MenuFlyoutPresenter one. Without a
+         template a context menu opens with zero size: nothing on macOS, a blank box on X11.
+         This is that presenter's look, so a right-click menu matches the other menus. -->
+    <Styles.Resources>
+        <ControlTheme x:Key="{x:Type ContextMenu}" TargetType="ContextMenu">
+            <Setter Property="Background" Value="{DynamicResource MenuFlyoutPresenterBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource MenuFlyoutPresenterBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="{DynamicResource MenuFlyoutPresenterBorderThemeThickness}"/>
+            <Setter Property="Padding" Value="{DynamicResource MenuFlyoutPresenterThemePadding}"/>
+            <Setter Property="MaxWidth" Value="{DynamicResource FlyoutThemeMaxWidth}"/>
+            <Setter Property="MinHeight" Value="{DynamicResource MenuFlyoutThemeMinHeight}"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}"/>
+            <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
+            <Setter Property="FontFamily" Value="{DynamicResource ContentControlThemeFontFamily}"/>
+            <Setter Property="BackgroundSizing" Value="InnerBorderEdge"/>
+            <!-- The menu takes the keyboard when it opens; Escape and the arrows need it. -->
+            <Setter Property="Focusable" Value="True"/>
+            <Setter Property="WindowManagerAddShadowHint" Value="False"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            BackgroundSizing="{TemplateBinding BackgroundSizing}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto"
+                                      Margin="{TemplateBinding Padding}">
+                            <ItemsPresenter Name="PART_ItemsPresenter"
+                                            ItemsPanel="{TemplateBinding ItemsPanel}"
+                                            KeyboardNavigation.TabNavigation="Continue"
+                                            Grid.IsSharedSizeScope="True"/>
+                        </ScrollViewer>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Styles.Resources>
+
     <!-- Every window sits on the paper ground (#1992) unless it sets its own. -->
     <Style Selector="Window">
         <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/>

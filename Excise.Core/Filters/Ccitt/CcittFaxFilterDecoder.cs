@@ -62,7 +62,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
             }
             else if (K == 0)
             {
-                return DecodeGroup3_1D(data, columns, rows, blackIs1, maxDecodedBytes);
+                return DecodeGroup3_1D(data, columns, rows, blackIs1, encodedByteAlign, maxDecodedBytes);
             }
             else
             {
@@ -466,7 +466,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// <summary>
     /// Decode Group 3 1D (each row independently encoded).
     /// </summary>
-    private static byte[] DecodeGroup3_1D(byte[] data, int columns, int rows, bool blackIs1, long maxDecodedBytes)
+    private static byte[] DecodeGroup3_1D(byte[] data, int columns, int rows, bool blackIs1, bool encodedByteAlign, long maxDecodedBytes)
     {
         try
         {
@@ -478,6 +478,8 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
             var bytesPerRow = (columns + 7) / 8;
             int rowsDecoded = 0;
 
+            // A Group 3 stream starts with an EOL (T.4 §4.1.2), accepted whatever /EndOfLine says (§7.4.6).
+            TrySkipEOL(reader, maxFillBits: 7);
             while (reader.HasBits && (rows == 0 || rowsDecoded < rows))
             {
                 int bitsBefore = reader.Position;
@@ -490,6 +492,8 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
                 AppendRowToOutput(output, row, bytesPerRow, blackIs1, maxDecodedBytes);
                 rowsDecoded++;
                 TrySkipEOL(reader, maxFillBits: 7);
+                if (encodedByteAlign)
+                    reader.AlignToByte();
             }
 
             return output.ToArray();

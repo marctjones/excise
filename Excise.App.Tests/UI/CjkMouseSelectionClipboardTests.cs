@@ -51,7 +51,7 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class CjkMouseSelectionClipboardTests : IDisposable
 {
-    // Copying writes only to the clipboard; Excise keeps no record of it (#2469).
+    // What a copy put on the clipboard.
     private readonly FakeTextClipboard _clipboard = new();
 
     private const string CjkFixtureRelative = "test-pdfs/sample-pdfs/multilingual-noto-cjk.pdf";

@@ -128,6 +128,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ITextClipboard clipboard,
         ISettingsStore settingsStore,
         RecentFilesList recentFilesList,
+        BookmarkStore bookmarkStore,
         IDialogPresenter dialogPresenter)
     {
         _logger = logger;
@@ -216,9 +217,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Links = new LinkActions(_logger, _dialogService);
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
         Help = new HelpActions(_logger, _dialogs);
+        CopyHistory = new CopyHistoryViewModel(Lifecycle, entry => TextCopy!.CopyAgainAsync(entry));
         TextCopy = new TextCopyActions(
             _logger, _documentService, _textExtractionService,
-            clipboard ?? throw new ArgumentNullException(nameof(clipboard)), _toastService, Permissions, this);
+            clipboard ?? throw new ArgumentNullException(nameof(clipboard)), _toastService, Permissions, CopyHistory, this);
         CommentsPane = new CommentsPaneViewModel(
             _logger, _documentService, _annotationWorkflow, clipboard, _toastService, this, Lifecycle);
         CommentsPane.PropertyChanged += OnCommentsPanePropertyChanged;
@@ -230,8 +232,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         });
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
+        BookmarksPane = new BookmarksPaneViewModel(bookmarkStore, _toastService, this, Lifecycle);
+        BookmarksPane.PropertyChanged += OnBookmarksPanePropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
             _logger, _documentService, pageOrganizationWorkflow, _toastService, _history, this);
+        PageCrop = new PageCropActions(_logger, _documentService, _toastService, _history, this);
         FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);
         PropertyChanged += RefreshPageBoxWithDocumentState; // #2315
         _documentService.DocumentReleased += OnDocumentReleased;
@@ -479,6 +484,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         this.RaisePropertyChanged(nameof(CurrentPageIndex));
         RefreshCurrentPageBindings();
+        BookmarksPane.RaiseCurrentPageChanged();
         // #1565: turning a page is the reader working; the thumbnail
         // pre-warm must not render 126 pages underneath them.
         _thumbnailSession.NotifyActivity();
@@ -730,7 +736,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     public string DocumentName => string.IsNullOrEmpty(_currentFilePath)
         ? "No document open"
-        : System.IO.Path.GetFileName(_currentFilePath);
+        : System.IO.Path.GetFileName(DocumentPath);
 
     /// <summary>
     /// Gets the text content of the currently displayed page via the text extraction service.
@@ -898,6 +904,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             this.RaisePropertyChanged(nameof(CanRemovePages));
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(PdfCoreDocument) or nameof(HasXfaRowSections))
             this.RaisePropertyChanged(nameof(HasFormFields));
+        // #2316: with no page to show, the window needs its menu and start screen back.
+        if (e.PropertyName is nameof(IsDocumentLoaded) && !IsDocumentLoaded)
+            IsFullScreen = false;
         // #2451: the status line was last computed mid-open, before the document counted as
         // loaded, and kept the file-state word "Original" for the whole session.
         if (e.PropertyName is nameof(IsDocumentLoaded))
@@ -927,6 +936,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>Copy, and the selection-drag copy, to the OS clipboard.</summary>
     internal TextCopyActions TextCopy { get; }
+
+    /// <summary>The Copy History pane (#2540); XAML binds to it directly.</summary>
+    public CopyHistoryViewModel CopyHistory { get; }
 
     string ITextCopyHost.SelectedText
     {
@@ -1134,7 +1146,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             RedactionWorkflow.SyncPages(document);
     }
 
-    private void FreezePendingMarksBeforeRotation(int pageIndex)
+    private void FreezePendingMarksOnPage(int pageIndex)
     {
         if (_documentService.GetCurrentDocument() is { } document)
             RedactionWorkflow.FreezeToPageCoordinates(document, pageIndex + 1);
@@ -1153,6 +1165,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             FileState.RemovedPagesCount = Math.Max(0, FileState.RemovedPagesCount + (step * Math.Max(1, removedPageCount)));
         else
             FileState.PageEditsCount = Math.Max(0, FileState.PageEditsCount + step);
+        if (_documentService.GetCurrentDocument() is { } document)
+            BookmarksPane.SyncPages(document); // #2379: after the counts, which say whether pages differ from the file
 
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));
@@ -1414,7 +1428,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         // null there, so the command returned having written nothing. Every GUI
         // test that wanted to save therefore called SaveFileAsAsync(path)
         // directly, which cannot catch the command being mis-wired.
-        var filePath = await PickSavePdfPathAsync("Save PDF As", _filenameSuggestionService.SuggestCopyFilename(_currentFilePath));
+        var filePath = await PickSavePdfPathAsync("Save PDF As", _openedImage != null
+            ? System.IO.Path.GetFileName(SuggestionPath)
+            : _filenameSuggestionService.SuggestCopyFilename(_currentFilePath));
 
         if (string.IsNullOrWhiteSpace(filePath))
         {
@@ -1464,6 +1480,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             {
                 _currentFilePath = filePath;
                 FileState.UpdateCurrentPath(filePath);
+                ReleaseOpenedImage(_openedImage); // #2380: it is a PDF of its own now
             }
             // Saved edits are committed to the file; nothing before this point
             // remains reversible in-session (#782).
@@ -1478,6 +1495,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             this.RaisePropertyChanged(nameof(SaveButtonText));
             this.RaisePropertyChanged(nameof(StatusBarText));
             ShowSavedDocument(keepPagesOnScreen: !outcome.ChangedBeforeWrite);
+            BookmarksPane.DocumentSaved(target, _documentService.GetCurrentDocument()!);
             _logger.LogInformation("Document saved to: {FilePath}", target);
             if (filePath == null)
                 _toastService.ShowSuccess("Document saved");
@@ -1549,6 +1567,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         {
             SaveDocumentState();
             _documentService.CloseDocument();
+            ReleaseOpenedImage(_openedImage);
             ResetClosedDocumentWorkspaceState();
             PublishClosedDocumentState();
 
@@ -1608,6 +1627,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         this.RaisePropertyChanged(nameof(CurrentTextSelectionPageArea));
         this.RaisePropertyChanged(nameof(IsRedactionMode));
         this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
+        this.RaisePropertyChanged(nameof(ShowsDarkPages));
         this.RaisePropertyChanged(nameof(IsTypewriterMode));
         this.RaisePropertyChanged(nameof(SaveButtonText));
     }
@@ -1678,7 +1698,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     int IPageImageExportHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
-    string IPageImageExportHost.CurrentFilePath => _currentFilePath;
+    string IPageImageExportHost.CurrentFilePath => SuggestionPath;
 
     /// <summary>External and dangerous link clicks, and the hovered link or annotation.</summary>
     internal LinkActions Links { get; }
@@ -1714,11 +1734,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal Func<Task<string?>>? PickFolderOverride { get; set; }
 
     /// <summary>
-    /// Shows the "open PDF(s)" picker and returns the selected local paths, or
+    /// Shows the picker for PDFs and images whose pages are wanted (#2375) and returns the selected local paths, or
     /// an empty list if cancelled / unavailable. Honors
     /// <see cref="PickPdfFilesOverride"/> in tests.
     /// </summary>
-    private async Task<IReadOnlyList<string>> PickPdfFilesAsync(string title, bool allowMultiple)
+    private async Task<IReadOnlyList<string>> PickPageFilesAsync(string title, bool allowMultiple)
     {
         if (PickPdfFilesOverride != null)
             return await PickPdfFilesOverride(allowMultiple);
@@ -1727,7 +1747,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         {
             Title = title,
             AllowMultiple = allowMultiple,
-            Filters = new[] { FilePickerFilters.Pdf },
+            Filters = new[] { FilePickerFilters.PdfsAndImages },
         });
     }
 
@@ -1877,7 +1897,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             if (string.IsNullOrEmpty(_currentFilePath) || !_documentService.IsDocumentLoaded)
                 return;
 
-            var filePath = _currentFilePath;
+            var filePath = DocumentPath;
             var zoom = ZoomLevel;
             var pageIndex = CurrentPageIndex;
             _settingsStore.Update(settings => settings.UpdateDocumentState(filePath, zoom, pageIndex));

@@ -385,6 +385,7 @@ namespace Excise.Core.Document
         public Excise.Core.Document.PdfPage AddBlank(double widthPoints = 612, double heightPoints = 792) { }
         public System.Collections.Generic.IEnumerator<Excise.Core.Document.PdfPage> GetEnumerator() { }
         public void Insert(int index, Excise.Core.Document.PdfPage page) { }
+        public Excise.Core.Document.PdfPage InsertBlank(int index, double widthPoints = 612, double heightPoints = 792) { }
         public void Move(int fromIndex, int toIndex) { }
         public void RemoveAt(int index) { }
     }
@@ -806,7 +807,7 @@ namespace Excise.Core.Document
         public System.Collections.Generic.IReadOnlyDictionary<string, Excise.Core.Document.PdfAction> AdditionalActions { get; }
         public Excise.Core.Primitives.PdfRectangle ArtBox { get; }
         public Excise.Core.Primitives.PdfRectangle BleedBox { get; }
-        public Excise.Core.Primitives.PdfRectangle CropBox { get; }
+        public Excise.Core.Primitives.PdfRectangle CropBox { get; set; }
         public Excise.Core.Primitives.PdfDictionary Dictionary { get; }
         public Excise.Core.Document.PdfDocument Document { get; }
         public double? Duration { get; }

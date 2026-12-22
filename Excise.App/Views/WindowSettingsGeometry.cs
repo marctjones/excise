@@ -44,6 +44,9 @@ internal static class WindowSettingsGeometry
     /// <summary>Capture the window's current state.</summary>
     public static void CaptureFrom(this WindowSettings settings, Window window)
     {
+        // #2316: a full-screen window's size is the screen's; keep what was saved before.
+        if (window.WindowState == WindowState.FullScreen)
+            return;
         settings.IsMaximized = window.WindowState == WindowState.Maximized;
 
         // Only save position/size if not maximized

@@ -6,7 +6,8 @@ namespace Excise.Core.Forms;
 /// <summary>
 /// What a field's additional actions (<c>/AA</c>, ISO 32000-2 §12.6.3 Table 199) ask for, as far as excise
 /// carries it out (#2369): format (<c>/F</c>), keystroke (<c>/K</c>), validate (<c>/V</c>) and calculate
-/// (<c>/C</c>), each when its script is one call to a standard form function. No script is ever run; one that
+/// (<c>/C</c>), each when its script is one call to a standard form function, or for a calculation also a
+/// formula in simplified field notation (<see cref="FieldFormula"/>). No script is ever run; one that
 /// is anything else is named in <see cref="NotRun"/>.
 /// </summary>
 internal sealed class FormFieldScripts
@@ -32,10 +33,10 @@ internal sealed class FormFieldScripts
             return None;
 
         var notRun = "";
-        var format = Find("F") is { } f ? Known("F", f, FormFieldFormat.Create) : null;
-        var input = Find("K") is { } k ? Known("K", k, FormFieldFormat.Create) : null;
-        var range = Find("V") is { } v ? Known("V", v, FormRange.Create) : null;
-        var calculation = Find("C") is { } c ? Known("C", c, FormCalculation.Create) : null;
+        var format = Find("F") is { } f ? Known("F", f, Call(FormFieldFormat.Create)) : null;
+        var input = Find("K") is { } k ? Known("K", k, Call(FormFieldFormat.Create)) : null;
+        var range = Find("V") is { } v ? Known("V", v, Call(FormRange.Create)) : null;
+        var calculation = Find("C") is { } c ? Known("C", c, FormCalculation.Read) : null;
         if (format == null && input == null && range == null && calculation == null && notRun.Length == 0)
             return None;
         return new FormFieldScripts
@@ -48,13 +49,16 @@ internal sealed class FormFieldScripts
             NotRun = notRun,
         };
 
-        T? Known<T>(string trigger, PdfAction action, Func<FormScriptCall, T?> create) where T : class
+        static Func<string, T?> Call<T>(Func<FormScriptCall, T?> create) where T : class =>
+            script => FormScriptCall.TryParse(script) is { } call ? create(call) : null;
+
+        T? Known<T>(string trigger, PdfAction action, Func<string, T?> read) where T : class
         {
             if (action is { Type: "JavaScript", JavaScriptSource: { } script, Next: null })
             {
                 if (FormScriptCall.IsEmpty(script))
                     return null;
-                if (FormScriptCall.TryParse(script) is { } call && create(call) is { } known)
+                if (read(script) is { } known)
                     return known;
             }
             notRun += trigger;
@@ -85,10 +89,14 @@ internal sealed class FormFieldScripts
     {
         var calculated = new List<PdfField>();
         var others = 0;
-        foreach (var field in document.GetAcroForm()?.Fields ?? [])
+        var fields = document.GetAcroForm()?.Fields ?? [];
+        HashSet<string>? names = null;
+        foreach (var field in fields)
         {
-            var notRun = field.Scripts.NotRun;
-            if (notRun.Contains('C'))
+            var scripts = field.Scripts;
+            var notRun = scripts.NotRun;
+            if (notRun.Contains('C') || (scripts.Calculation is FieldFormula formula
+                    && !formula.Fields.All((names ??= fields.Select(f => f.FullName).ToHashSet(StringComparer.Ordinal)).Contains)))
                 calculated.Add(field);
             else if (notRun.Length > 0)
                 others++;

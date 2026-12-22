@@ -72,10 +72,10 @@ public class HostSeamTests
 
         var request = picker.LastOpenRequest;
         request.Should().NotBeNull();
-        request!.Title.Should().Be("Open PDF File");
+        request!.Title.Should().Be("Open");
         request.AllowMultiple.Should().BeFalse();
         request.Filters.Should().ContainSingle()
-            .Which.Patterns.Should().Equal("*.pdf");
+            .Which.Patterns.Should().StartWith("*.pdf").And.Contain("*.tif", "images open too (#2380)");
 
         vm.IsDocumentLoaded.Should().BeFalse("the picker was cancelled");
     }
@@ -105,10 +105,10 @@ public class HostSeamTests
     }
 
     [FixedAvaloniaFact]
-    public async Task SetSelectedTextAndCopy_KeepsNoRecord_WhenTheOsClipboardIsUnavailable()
+    public async Task SetSelectedTextAndCopy_IsNotListed_WhenTheOsClipboardIsUnavailable()
     {
-        // #2469: Excise keeps no copy history, so an unavailable clipboard means
-        // nothing was copied; the selection itself stays.
+        // #2540: an unavailable clipboard means nothing was copied, so the copy history
+        // must not say it was; the selection itself stays.
         var clipboard = new FakeTextClipboard { IsAvailable = false };
         var vm = MainWindowViewModelTestFactory.Create(clipboard: clipboard);
 
@@ -116,6 +116,7 @@ public class HostSeamTests
 
         clipboard.SetCount.Should().Be(1, "the copy was attempted");
         clipboard.Text.Should().BeNull("...and reported unavailable");
+        vm.CopyHistory.Entries.Should().BeEmpty();
         vm.SelectedText.Should().Be("hello");
     }
 

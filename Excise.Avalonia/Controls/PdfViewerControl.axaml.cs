@@ -283,6 +283,19 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     }
 
     /// <summary>
+    /// Show pages with their colours inverted, for reading in the dark. Viewer chrome: nothing is
+    /// rendered again, and copies and exports keep the page's colours.
+    /// </summary>
+    public static readonly StyledProperty<bool> InvertPagesProperty =
+        AvaloniaProperty.Register<PdfViewerControl, bool>(nameof(InvertPages), inherits: true);
+
+    public bool InvertPages
+    {
+        get => GetValue(InvertPagesProperty);
+        set => SetValue(InvertPagesProperty, value);
+    }
+
+    /// <summary>
     /// Does the control have an error?
     /// </summary>
     public static readonly StyledProperty<bool> HasErrorProperty =
@@ -534,6 +547,13 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// decides which annotation type it becomes.
     /// </summary>
     public event EventHandler<ShapeAnnotationRectDrawnEventArgs>? ShapeAnnotationRectDrawn;
+
+    /// <summary>
+    /// Fired when the user finishes dragging the part of the page to keep in
+    /// <see cref="InteractionMode.Crop"/> mode (#2375). Carries the rect in PDF
+    /// points (bottom-left origin) plus the host page number.
+    /// </summary>
+    public event EventHandler<CropRectDrawnEventArgs>? CropRectDrawn;
 
     /// <summary>
     /// Raised when the user finishes a free-form drawing gesture in

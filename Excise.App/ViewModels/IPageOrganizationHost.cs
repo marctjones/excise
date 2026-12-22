@@ -54,21 +54,22 @@ internal interface IPageOrganizationHost
     /// </summary>
     void MarkPageOrganizationChanged(bool removedPage = false, int removedPageCount = 1, int direction = 1);
 
-    /// <summary>Fix pending redaction marks on a page to its current geometry before it rotates.</summary>
-    void FreezePendingMarksBeforeRotation(int pageIndex);
+    /// <summary>Fix pending redaction marks on a page to its current geometry before it rotates or is cropped.</summary>
+    void FreezePendingMarksOnPage(int pageIndex);
 
     void RefreshAnnotationInventory();
 
     void RaiseTotalPagesChanged();
 
-    Task<IReadOnlyList<string>> PickPdfFilesAsync(string title, bool allowMultiple);
+    /// <summary>Pick files whose pages can be used: PDFs and images (#2375).</summary>
+    Task<IReadOnlyList<string>> PickPageFilesAsync(string title, bool allowMultiple);
 
     Task<string?> PickSavePdfPathAsync(string title, string suggestedName);
 
     Task<string?> PickFolderAsync(string title);
 
     /// <summary>
-    /// Show a dialog view-model (Insert Pages, Combine Documents) modally and wait for it to close.
+    /// Show a dialog view-model (Insert Pages, Combine Files) modally and wait for it to close.
     /// False when there is no window to show it over, so the dialog was not shown.
     /// </summary>
     Task<bool> ShowDialogAsync(object dialogViewModel);

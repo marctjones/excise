@@ -56,6 +56,8 @@
   <ItemGroup>
     <!-- Visual regression baselines: copy committed PNGs alongside the test DLL -->
     <Content Include="UI\baselines\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- #2380: TIFFs written by libtiff (Pillow, tiffcp), one per coding and layout -->
+    <Content Include="Resources\tiff\*.tif" Link="Unit\tiff\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Real-world test PDFs -->
     <Content Include="Resources\sample-pdfs\birth-certificate-request-scrambled.pdf" Link="UI\test-pdfs\birth-certificate-request-scrambled.pdf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -21,6 +21,7 @@ internal partial class MainWindowViewModel
             if (IsTypewriterMode) return "✎ Add Text Mode";
             if (IsStickyNoteToolActive) return "\U0001F4CC Note Mode — click to place a note";
             if (IsFormAuthoringMode) return "Form Mode — drag to add a field";
+            if (IsCropMode) return "Crop Mode";
             if (IsShapeAnnotationMode)
             {
                 // #2494: say what the drag will place, and how to stop.
@@ -61,7 +62,7 @@ internal partial class MainWindowViewModel
     /// </summary>
     public bool IsViewModeShown =>
         !(IsRedactionMode || IsTypewriterMode || IsStickyNoteToolActive || IsFormAuthoringMode
-          || IsShapeAnnotationMode || IsMarkupAnnotationMode || IsPathAnnotationMode);
+          || IsCropMode || IsShapeAnnotationMode || IsMarkupAnnotationMode || IsPathAnnotationMode);
 
     /// <summary>Tooltip of the status bar's view-mode button.</summary>
     public string ViewModeToolTip => IsContinuousView
@@ -91,6 +92,10 @@ internal partial class MainWindowViewModel
     // current page when none are selected.
     public ReactiveCommand<Unit, Unit> RemovePagesCommand => PageOrganization.RemovePagesCommand;
     public ReactiveCommand<Unit, Unit> InsertPagesCommand => PageOrganization.InsertPagesCommand;
+    public ReactiveCommand<Unit, Unit> InsertBlankPageBeforeCommand => PageOrganization.InsertBlankPageBeforeCommand;
+    public ReactiveCommand<Unit, Unit> InsertBlankPageAfterCommand => PageOrganization.InsertBlankPageAfterCommand;
+    /// <summary>Document > Crop Pages (#2375): arm or put down the Crop tool.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCropModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ExtractPagesCommand => PageOrganization.ExtractPagesCommand;
     public ReactiveCommand<Unit, Unit> CombineDocumentsCommand => PageOrganization.CombineDocumentsCommand;
     public ReactiveCommand<Unit, Unit> SplitDocumentCommand => PageOrganization.SplitDocumentCommand;
@@ -163,11 +168,16 @@ internal partial class MainWindowViewModel
     /// <summary>View ▸ Outline; the menu item is enabled when the document has an outline (#2452).</summary>
     public ReactiveCommand<Unit, Unit> ToggleOutlineCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleThumbnailsCommand { get; private set; } = null!;
+    /// <summary>#2379 — View ▸ Bookmarks; the menu item is enabled when the reader has bookmarked a page.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleBookmarksCommand { get; private set; } = null!;
     /// <summary>#2372 — View ▸ Comments; the menu item is enabled when the document has comments.</summary>
     public ReactiveCommand<Unit, Unit> ToggleCommentsCommand { get; private set; } = null!;
 
     /// <summary>#1563 — View ▸ Attachments; the menu item is enabled when the document has attachments (#2452).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAttachmentsCommand { get; private set; } = null!;
+
+    /// <summary>#2540 — View ▸ Copy History.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCopyHistoryCommand { get; private set; } = null!;
 
     /// <summary>Show or hide the page's annotations (#1022).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAnnotationsCommand { get; private set; } = null!;
@@ -292,6 +302,7 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<AnnotationHoveredEventArgs, Unit> AnnotationHoveredCommand { get; private set; } = null!;
     public ReactiveCommand<AnnotationPathDrawnEventArgs, Unit> AnnotationPathDrawnCommand { get; private set; } = null!;
     public ReactiveCommand<ShapeAnnotationRectDrawnEventArgs, Unit> ShapeAnnotationRectDrawnCommand { get; private set; } = null!;
+    public ReactiveCommand<CropRectDrawnEventArgs, Unit> CropRectDrawnCommand { get; private set; } = null!;
 
     private void InitializeViewerEventCommands()
     {
@@ -308,6 +319,8 @@ internal partial class MainWindowViewModel
             e => Links.SetHoveredAnnotationInfo(e.DisplayText));
         AnnotationPathDrawnCommand = ViewerEventCommand.CreateFromTask<AnnotationPathDrawnEventArgs>(
             _toastService, "Adding the annotation", e => OnAnnotationPathDrawnAsync(e.Strokes, e.PageNumber));
+        CropRectDrawnCommand = ViewerEventCommand.CreateFromTask<CropRectDrawnEventArgs>(
+            _toastService, "Cropping", e => OnCropRectDrawnAsync(e.Rect, e.PageNumber));
         ShapeAnnotationRectDrawnCommand = ViewerEventCommand.CreateFromTask<ShapeAnnotationRectDrawnEventArgs>(
             _toastService, "Adding the annotation", e => OnShapeAnnotationRectDrawnAsync(e.Rect, e.PageNumber));
     }
@@ -318,6 +331,7 @@ internal partial class MainWindowViewModel
         SaveFileCommand = ReactiveCommand.CreateFromTask(SaveFileAsync);
 
         ClearSelectedPagesCommand = ReactiveCommand.Create(ClearSelectedPages);
+        ToggleCropModeCommand = ReactiveCommand.Create(ToggleCropMode);
     }
 
     private void InitializeRedactionCommands()
@@ -388,12 +402,16 @@ internal partial class MainWindowViewModel
 
     private void InitializeViewAndNavigationCommands()
     {
+        ToggleFullScreenCommand = ReactiveCommand.Create(ToggleFullScreen);
+        ToggleDarkPagesCommand = ReactiveCommand.Create(() => { IsDarkPages = !IsDarkPages; });
         ToggleSidebarCommand = ReactiveCommand.Create(ToggleSidebar);
         SelectSidebarPaneCommand = ReactiveCommand.Create<SidebarPane>(SelectSidebarPane);
         ToggleOutlineCommand = ReactiveCommand.Create(ToggleOutlineSidebar);
         ToggleThumbnailsCommand = ReactiveCommand.Create(ToggleThumbnailsSidebar);
+        ToggleBookmarksCommand = ReactiveCommand.Create(ToggleBookmarksSidebar);
         ToggleCommentsCommand = ReactiveCommand.Create(ToggleCommentsSidebar);
         ToggleAttachmentsCommand = ReactiveCommand.Create(ToggleAttachmentsSidebar);
+        ToggleCopyHistoryCommand = ReactiveCommand.Create(ToggleCopyHistorySidebar);
         ToggleAnnotationsCommand = ReactiveCommand.Create(ToggleAnnotationsVisible);
         ToggleCommentAnnotationsCommand = ReactiveCommand.Create(ToggleCommentAnnotationsVisible);
         ToggleFieldAndLinkAnnotationsCommand = ReactiveCommand.Create(ToggleFieldAndLinkAnnotationsVisible);
@@ -542,6 +560,9 @@ internal partial class MainWindowViewModel
             case WindowShortcut.FocusPageBox:
                 FocusPageBox();
                 break;
+            case WindowShortcut.BookmarkPage:
+                BookmarksPane.ToggleCurrentPageCommand.Execute().Subscribe();
+                break;
             case WindowShortcut.GoBack:
                 GoBackCommand.Execute().Subscribe();
                 break;
@@ -559,6 +580,9 @@ internal partial class MainWindowViewModel
                 break;
             case WindowShortcut.DisarmAnnotationTool:
                 DisarmAnnotationTool();
+                break;
+            case WindowShortcut.ToggleFullScreen:
+                ToggleFullScreenCommand.Execute().Subscribe();
                 break;
             case WindowShortcut.ApplyRedaction:
                 ApplyRedactionCommand?.Execute().Subscribe();

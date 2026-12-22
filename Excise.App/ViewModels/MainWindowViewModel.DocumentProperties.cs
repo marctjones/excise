@@ -21,7 +21,7 @@ internal partial class MainWindowViewModel
         var canEdit = IgnoreDocumentPermissions || document.EffectivePermissions.Allows(DocumentAction.ModifyContents);
         var dialog = new DocumentPropertiesDialogViewModel(
             DocumentDescription.Of(document),
-            DocumentPropertiesDialogViewModel.DescribeFile(document, _currentFilePath, Security.HasOpenPassword),
+            DocumentPropertiesDialogViewModel.DescribeFile(document, DocumentPath, Security.HasOpenPassword),
             canEdit);
         if (!await ShowAppDialogAsync(dialog) || !dialog.HasChanges)
             return;

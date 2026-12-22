@@ -7,7 +7,9 @@ Use the left column; do not use the right.
 |---|---|
 | Sidebar | left pane, panel |
 | Thumbnails | Page Previews, thumbnail strip |
-| Outline | Bookmarks, Table of Contents, outline / bookmarks |
+| Outline (the document's own) | Bookmarks, Table of Contents, outline / bookmarks |
+| Bookmarks (the reader's own, #2379) | Favorites, Outline |
+| Copy History | Clipboard History, copy queue |
 | Attachments | Embedded files (except where the PDF structure is meant) |
 | Select Text Mode | Text Selection Mode |
 | Add Text (the tool that types onto the page) | Typewriter Mode, Type |
@@ -19,3 +21,4 @@ Use the left column; do not use the right.
 | Match without spaces | No space too |
 | Also match word forms | Word forms |
 | Regular expression | Regex |
+| Combine Files into PDF | Combine Documents, Merge |

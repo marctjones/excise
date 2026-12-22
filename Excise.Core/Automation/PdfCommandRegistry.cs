@@ -101,7 +101,10 @@ public static class PdfCommandRegistry
         Annotate(PdfCommandIds.ToggleStickyNoteTool, "Place Sticky Note",
             "Toggle click-to-place sticky-note mode: click the page to plant a note there and start typing."),
 
-        Document(PdfCommandIds.InsertPages, "Insert Pages", "Insert all or some pages of another PDF before or after the current page, or at the end."),
+        Document(PdfCommandIds.InsertPages, "Insert Pages", "Insert all or some pages of another PDF, or images as pages, before or after the current page, or at the end."),
+        Document(PdfCommandIds.InsertBlankPageBefore, "Insert Blank Page Before", "Insert a blank page, the size of the current page, before the current page or the first selected page."),
+        Document(PdfCommandIds.InsertBlankPageAfter, "Insert Blank Page After", "Insert a blank page, the size of the current page, after the current page or the last selected page."),
+        Document(PdfCommandIds.CropPages, "Crop Pages", "Drag over the part of the page to keep, then choose this page, the selected pages or all pages. Cropping hides the rest of the page; it stays in the file."),
         Document(PdfCommandIds.ExtractPages, "Extract Pages", "Save the selected pages, or the current page, as a new PDF."),
         Document(PdfCommandIds.MovePagesEarlier, "Move Pages Earlier", "Move the selected pages, or the current page, one position earlier."),
         Document(PdfCommandIds.MovePagesLater, "Move Pages Later", "Move the selected pages, or the current page, one position later."),
@@ -126,7 +129,7 @@ public static class PdfCommandRegistry
             cliCommand: "optimize",
             parameters: [Param("input", "Source PDF file path.", "file", true), Param("output", "Output PDF path; must differ from the input.", "file", true), Param("preset", "lossless, high, standard, or screen.", "string")],
             resultFields: ["inputSizeBytes", "outputSizeBytes", "sizeRatio"]),
-        Document(PdfCommandIds.CombineDocuments, "Combine Documents", "Merge pages from multiple PDFs into a new document, preserving links, bookmarks, and form fields.",
+        Document(PdfCommandIds.CombineDocuments, "Combine Files", "Make one PDF from several PDFs and images, or from one image, preserving links, bookmarks, and form fields.",
             requiresDocument: false, cliCommand: "merge",
             parameters: [Param("input", "Source PDF file path. Repeat for multiple sources.", "file[]", true), Param("output", "Output PDF path.", "file", true)],
             resultFields: ["pageCount", "outputPath"]),
@@ -140,6 +143,7 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.GoToPage, "Go To Page", "Navigate to a specific page.", "Ctrl+G", parameters: [Param("page", "1-based page number.", "integer", true)]),
         View(PdfCommandIds.GoBack, "Go Back", "Return to the page before the last link, outline entry or typed page.", "Alt+Left"),
         View(PdfCommandIds.GoForward, "Go Forward", "Return to the page Go Back left.", "Alt+Right"),
+        View(PdfCommandIds.BookmarkPage, "Bookmark This Page", "Bookmark the current page, or remove its bookmark. Bookmarks are kept by Excise, not written into the PDF.", "Ctrl+D"),
         View(PdfCommandIds.ZoomIn, "Zoom In", "Increase the zoom level.", "Ctrl++"),
         View(PdfCommandIds.ZoomOut, "Zoom Out", "Decrease the zoom level.", "Ctrl+-"),
         // #2458: the Acrobat Reader and SumatraPDF keys. macOS keeps Preview's (CommandShortcutPolicy).
@@ -149,11 +153,16 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.ToggleContinuousView, "Continuous Scroll View", "Toggle continuous scrolling.", "Ctrl+Shift+C"),
         View(PdfCommandIds.ToggleTwoPages, "Two Pages", "Show two pages side by side; turns on continuous scrolling.", null),
         View(PdfCommandIds.ToggleCoverPage, "Show Cover Page Alone", "In the two-page view, show the first page by itself, as a book's cover.", null),
+        View(PdfCommandIds.ToggleFullScreen, "Full Screen", "Show only the page, filling the screen. Esc leaves it.", "F11"),
+        View(PdfCommandIds.ToggleDarkPages, "Dark Pages", "Show pages as light text on dark. Pictures are inverted too; printing and the file are not changed.", null),
         View(PdfCommandIds.ToggleSidebar, "Sidebar", "Show or hide the sidebar.", null),
         View(PdfCommandIds.ToggleThumbnails, "Thumbnails", "Show page thumbnails in the sidebar, or hide the sidebar.", "Ctrl+Shift+T"),
         View(PdfCommandIds.ToggleOutline, "Outline", "Show the document's outline in the sidebar, or hide the sidebar.", "Ctrl+Shift+O"),
+        View(PdfCommandIds.ToggleBookmarks, "Bookmarks", "Show your bookmarks in the sidebar, or hide the sidebar.", null,
+            disabledReason: "You have not bookmarked a page in this document."),
         View(PdfCommandIds.ToggleComments, "Comments", "Show the document's comments in the sidebar, or hide the sidebar.", null),
         View(PdfCommandIds.ToggleAttachments, "Attachments", "Show the files embedded in the document in the sidebar, or hide the sidebar.", null),
+        View(PdfCommandIds.ToggleCopyHistory, "Copy History", "Show the text copied from this document in the sidebar, or hide the sidebar.", null),
         View(PdfCommandIds.ToggleAnnotations, "Show Annotations",
             "Show or hide the page's annotations. Off renders the page content stream alone.", null),
         View(PdfCommandIds.ToggleCommentAnnotations, "Show Comments",
@@ -270,8 +279,8 @@ public static class PdfCommandRegistry
         => New(id, label, description, "Document", shortcut, cliCommand, requiresDocument: requiresDocument, isDestructive: isDestructive,
             disabledReason: disabledReason, parameters: parameters, resultFields: resultFields);
 
-    private static PdfCommandMetadata View(string id, string label, string description, string? shortcut = null, IReadOnlyList<PdfCommandParameterMetadata>? parameters = null)
-        => New(id, label, description, "View", shortcut, requiresDocument: true, parameters: parameters);
+    private static PdfCommandMetadata View(string id, string label, string description, string? shortcut = null, IReadOnlyList<PdfCommandParameterMetadata>? parameters = null, string? disabledReason = null)
+        => New(id, label, description, "View", shortcut, requiresDocument: true, parameters: parameters, disabledReason: disabledReason);
 
     private static PdfCommandMetadata Redaction(
         string id,

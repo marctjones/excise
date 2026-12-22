@@ -29,6 +29,12 @@
     </Window.Resources>
 
     <Window.Styles>
+        <Style Selector="Border#DocumentArea">
+            <Setter Property="Background" Value="{DynamicResource CanvasBrush}"/>
+        </Style>
+        <Style Selector="Border#DocumentArea.dark-pages">
+            <Setter Property="Background" Value="{DynamicResource DarkPagesCanvasBrush}"/>
+        </Style>
         <!-- #1989: status-bar editing-state indicators. Outlined, not filled, so a state
              is told by its glyph and words before its colour. -->
         <Style Selector="Border.state-indicator">
@@ -184,6 +190,7 @@
              says only what macOS names or places differently. -->
         <Menu x:Name="MainMenuBar"
               Grid.Row="0"
+              IsVisible="{Binding !IsFullScreen}"
               Background="{DynamicResource SecondaryBackgroundBrush}">
             <!-- FILE MENU -->
             <MenuItem Header="_File">
@@ -324,6 +331,14 @@
                           access:CommandAccessibility.CommandId="view.goBack"/>
                 <MenuItem Header="Go _Forward" Command="{Binding GoForwardCommand}" IsEnabled="{Binding Navigation.CanGoForward}" InputGesture="Alt+Right"
                           access:CommandAccessibility.CommandId="view.goForward"/>
+                <!-- #2379: the reader's own bookmarks, kept by Excise and not in the PDF. -->
+                <MenuItem x:Name="ViewBookmarkPageMenuItem"
+                          Header="Bookmar_k This Page"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding BookmarksPane.IsCurrentPageBookmarked, Mode=OneWay}"
+                          Command="{Binding BookmarksPane.ToggleCurrentPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          InputGesture="Ctrl+D"
+                          access:CommandAccessibility.CommandId="view.bookmarkPage"/>
                 <Separator/>
                 <MenuItem x:Name="ViewContinuousMenuItem"
                           Header="_Continuous Scroll"
@@ -344,10 +359,23 @@
                           IsChecked="{Binding ShowCoverPageAlone, Mode=OneWay}"
                           Command="{Binding ToggleCoverPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="view.toggleCoverPage"/>
+                <MenuItem x:Name="ViewFullScreenMenuItem"
+                          Header="F_ull Screen"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsFullScreen, Mode=OneWay}"
+                          Command="{Binding ToggleFullScreenCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          InputGesture="F11"
+                          access:CommandAccessibility.CommandId="view.toggleFullScreen"/>
+                <MenuItem x:Name="ViewDarkPagesMenuItem"
+                          Header="_Dark Pages"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsDarkPages, Mode=OneWay}"
+                          Command="{Binding ToggleDarkPagesCommand}"
+                          access:CommandAccessibility.CommandId="view.toggleDarkPages"/>
                 <Separator/>
                 <!-- #2452: one sidebar. Sidebar shows or hides it; the pane items choose what
-                     it shows (choosing the pane already shown hides it). Outline, Comments
-                     and Attachments are enabled only when the document has them. -->
+                     it shows (choosing the pane already shown hides it). Outline, Bookmarks,
+                     Comments and Attachments are enabled only when the document has them. -->
                 <MenuItem x:Name="ViewSidebarMenuItem"
                           Header="_Sidebar"
                           ToggleType="CheckBox"
@@ -369,6 +397,13 @@
                           IsEnabled="{Binding HasOutline}"
                           InputGesture="Ctrl+Shift+O"
                           access:CommandAccessibility.CommandId="view.toggleOutline"/>
+                <MenuItem x:Name="ViewBookmarksMenuItem"
+                          Header="Boo_kmarks"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsBookmarksSidebarVisible, Mode=OneWay}"
+                          Command="{Binding ToggleBookmarksCommand}"
+                          IsEnabled="{Binding HasBookmarks}"
+                          access:CommandAccessibility.CommandId="view.toggleBookmarks"/>
                 <MenuItem x:Name="ViewCommentsMenuItem"
                           Header="Co_mments"
                           ToggleType="CheckBox"
@@ -383,6 +418,14 @@
                           Command="{Binding ToggleAttachmentsCommand}"
                           IsEnabled="{Binding HasAttachments}"
                           access:CommandAccessibility.CommandId="view.toggleAttachments"/>
+                <!-- #2540: off until chosen here; then the sidebar's switcher offers it too. -->
+                <MenuItem x:Name="ViewCopyHistoryMenuItem"
+                          Header="Copy Histor_y"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsCopyHistorySidebarVisible, Mode=OneWay}"
+                          Command="{Binding ToggleCopyHistoryCommand}"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="view.toggleCopyHistory"/>
                 <Separator/>
                 <MenuItem x:Name="ViewAnnotationsMenuItem"
                           Header="Show _Annotations"
@@ -553,6 +596,12 @@
                           access:CommandAccessibility.CommandId="document.insertPages">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconAdd}"/></MenuItem.Icon>
                 </MenuItem>
+                <MenuItem Header="Insert _Blank Page" IsEnabled="{Binding IsDocumentLoaded}">
+                    <MenuItem Header="_Before This Page" Command="{Binding InsertBlankPageBeforeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="document.insertBlankPageBefore"/>
+                    <MenuItem Header="_After This Page" Command="{Binding InsertBlankPageAfterCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="document.insertBlankPageAfter"/>
+                </MenuItem>
                 <MenuItem Header="{Binding PageCommandTarget, StringFormat='_Extract {0}...'}" Command="{Binding ExtractPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.extractPages"/>
                 <Separator/>
@@ -568,6 +617,9 @@
                           access:CommandAccessibility.CommandId="document.rotateRight"/>
                 <MenuItem Header="Rotate _180°" Command="{Binding RotatePage180Command}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.rotate180"/>
+                <MenuItem Header="Cro_p Pages" Command="{Binding ToggleCropModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          ToggleType="CheckBox" IsChecked="{Binding IsCropMode, Mode=OneWay}"
+                          access:CommandAccessibility.CommandId="document.crop"/>
                 <Separator/>
                 <MenuItem Header="{Binding PageCommandTarget, StringFormat='Re_move {0}'}" Command="{Binding RemovePagesCommand}"
                           IsEnabled="{Binding CanRemovePages}"
@@ -575,7 +627,7 @@
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconDelete}"/></MenuItem.Icon>
                 </MenuItem>
                 <Separator/>
-                <MenuItem Header="_Combine Documents..." Command="{Binding CombineDocumentsCommand}"
+                <MenuItem Header="_Combine Files into PDF..." Command="{Binding CombineDocumentsCommand}"
                           access:CommandAccessibility.CommandId="document.combine"/>
                 <MenuItem Header="S_plit Document..." Command="{Binding SplitDocumentCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
@@ -728,7 +780,7 @@
 
              Direct children of the panel must not bind IsVisible: the panel
              owns it. A contextual item binds PriorityToolbarPanel.IsAvailable. -->
-        <StackPanel Grid.Row="1">
+        <StackPanel Grid.Row="1" IsVisible="{Binding !IsFullScreen}">
         <Border x:Name="ToolbarBorder"
                 Background="{DynamicResource SecondaryBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
@@ -753,7 +805,7 @@
                             access:CommandAccessibility.CommandId="view.toggleSidebar"
                             ToolTip.Tip="Show or hide the sidebar"
                             AutomationProperties.Name="Sidebar"
-                            AutomationProperties.HelpText="Show or hide the sidebar with the page thumbnails, outline, comments and attachments">
+                            AutomationProperties.HelpText="Show or hide the sidebar with the page thumbnails, outline, bookmarks, comments and attachments">
                         <PathIcon Classes="toolbar-icon icon-sidebar"/>
                     </toolbar:ToolbarToggleButton>
 
@@ -1696,7 +1748,7 @@
              every time one opens or closes. #1619 was exactly that: an
              attachments toast auto-dismissing after 5 s re-laid out the window
              and jumped the page three seconds after the document had settled. -->
-        <StackPanel Grid.Row="3">
+        <StackPanel Grid.Row="3" IsVisible="{Binding !IsFullScreen}">
             <!-- #1554: in-app document tabs. Its DataContext is the window's
                  DocumentTabsViewModel, set in code-behind; it shows only when
                  the window holds more than one document. -->
@@ -1711,7 +1763,7 @@
         <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto">
 
             <!-- The sidebar (#2452): one pane at a time, Thumbnails, Outline,
-                 Comments or Attachments, like Preview, Okular, Evince and SumatraPDF. The
+                 Bookmarks, Comments, Attachments or Copy History, like Preview, Okular, Evince and SumatraPDF. The
                  switcher shows only the panes the document can fill, and only when
                  there is more than one; with no document the sidebar is hidden.
                  The right side is for transient task panels (search results,
@@ -1752,6 +1804,16 @@
                                 AutomationProperties.Name="Outline">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconOutline}"/>
                         </toolbar:ToolbarToggleButton>
+                        <toolbar:ToolbarToggleButton x:Name="SidebarBookmarksButton"
+                                Command="{Binding SelectSidebarPaneCommand}"
+                                CommandParameter="{x:Static vm:SidebarPane.Bookmarks}"
+                                IsVisible="{Binding HasBookmarks}"
+                                Classes="modern-button toggle toolbar-button"
+                                IsChecked="{Binding IsBookmarksSidebarVisible, Mode=OneWay}"
+                                ToolTip.Tip="Bookmarks"
+                                AutomationProperties.Name="Bookmarks">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconBookmarks}"/>
+                        </toolbar:ToolbarToggleButton>
                         <toolbar:ToolbarToggleButton x:Name="SidebarCommentsButton"
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.Comments}"
@@ -1771,6 +1833,16 @@
                                 ToolTip.Tip="Attachments"
                                 AutomationProperties.Name="Attachments">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAttachment}"/>
+                        </toolbar:ToolbarToggleButton>
+                        <toolbar:ToolbarToggleButton x:Name="SidebarCopyHistoryButton"
+                                Command="{Binding SelectSidebarPaneCommand}"
+                                CommandParameter="{x:Static vm:SidebarPane.CopyHistory}"
+                                IsVisible="{Binding IsCopyHistoryOffered}"
+                                Classes="modern-button toggle toolbar-button"
+                                IsChecked="{Binding IsCopyHistorySidebarVisible, Mode=OneWay}"
+                                ToolTip.Tip="Copy History"
+                                AutomationProperties.Name="Copy History">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconClipboard}"/>
                         </toolbar:ToolbarToggleButton>
                     </StackPanel>
                 </Border>
@@ -1923,6 +1995,14 @@
                                             Name="ThumbnailBorder">
                                     <Border.ContextMenu>
                                         <ContextMenu x:Name="ThumbnailContextMenu">
+                                            <MenuItem Header="Insert _Blank Page">
+                                                <MenuItem Header="_Before This Page"
+                                                          Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).InsertBlankPageBeforeCommand}"
+                                                          access:CommandAccessibility.CommandId="document.insertBlankPageBefore"/>
+                                                <MenuItem Header="_After This Page"
+                                                          Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).InsertBlankPageAfterCommand}"
+                                                          access:CommandAccessibility.CommandId="document.insertBlankPageAfter"/>
+                                            </MenuItem>
                                             <MenuItem Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat='_Extract {0}...'}"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ExtractPagesCommand}"
                                                       access:CommandAccessibility.CommandId="document.extractPages"/>
@@ -1935,15 +2015,18 @@
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).MovePagesLaterCommand}"
                                                       IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CanMovePagesLater}"
                                                       access:CommandAccessibility.CommandId="document.movePagesLater"/>
-                                            <MenuItem Header="Rotate _Left 90°" InputGesture="Ctrl+L"
+                                            <MenuItem Header="Rotate _Left 90°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePageLeftCommand}"
                                                       access:CommandAccessibility.CommandId="document.rotateLeft"/>
-                                            <MenuItem Header="Rotate _Right 90°" InputGesture="Ctrl+R"
+                                            <MenuItem Header="Rotate _Right 90°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePageRightCommand}"
                                                       access:CommandAccessibility.CommandId="document.rotateRight"/>
                                             <MenuItem Header="Rotate _180°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePage180Command}"
                                                       access:CommandAccessibility.CommandId="document.rotate180"/>
+                                            <MenuItem Header="Cro_p Pages"
+                                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleCropModeCommand}"
+                                                      access:CommandAccessibility.CommandId="document.crop"/>
                                             <Separator/>
                                             <MenuItem Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat='Re_move {0}'}" InputGesture="Delete"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemovePagesCommand}"
@@ -1975,6 +2058,79 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </toolbar:ViewModelSelectionListBox>
+                    <!-- #2462: where files dragged over the strip would go. -->
+                    <Border x:Name="ThumbnailDropLine"
+                            Grid.Row="1"
+                            Height="3"
+                            CornerRadius="1.5"
+                            VerticalAlignment="Top"
+                            Background="{DynamicResource BrandPrimaryBrush}"
+                            IsHitTestVisible="False"
+                            IsVisible="False"/>
+                </Grid>
+
+                <!-- #2379: the reader's bookmarks, offered once there is one. Choosing a row goes to
+                     its page; the name is edited in the row (F2, a double click or Rename). -->
+                <Grid x:Name="BookmarksPanel"
+                      RowDefinitions="Auto,*"
+                      IsVisible="{Binding IsBookmarksSidebarVisible}">
+                    <Border Grid.Row="0"
+                            Background="{DynamicResource SecondaryBackgroundBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="10,6">
+                        <TextBlock Text="Bookmarks"
+                                   FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </Border>
+                    <ListBox x:Name="BookmarksList"
+                             Grid.Row="1"
+                             ItemsSource="{Binding BookmarksPane.Rows}"
+                             SelectedItem="{Binding BookmarksPane.Selected, Mode=TwoWay}"
+                             Tapped="OnBookmarkTapped"
+                             DoubleTapped="OnBookmarkDoubleTapped"
+                             KeyDown="OnBookmarksListKeyDown"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             AutomationProperties.Name="Bookmarks">
+                        <ListBox.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="_Rename" InputGesture="F2" Command="{Binding BookmarksPane.RenameCommand}"
+                                          IsEnabled="{Binding BookmarksPane.HasSelection}"/>
+                                <MenuItem Header="_Delete Bookmark" InputGesture="Delete" Command="{Binding BookmarksPane.DeleteCommand}"
+                                          IsEnabled="{Binding BookmarksPane.HasSelection}"/>
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="models:ReaderBookmark">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+                                <Setter Property="Padding" Value="8,5"/>
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:ReaderBookmark">
+                                <Panel>
+                                    <DockPanel IsVisible="{Binding !IsRenaming}">
+                                        <TextBlock Classes="caption" DockPanel.Dock="Right"
+                                                   Margin="6,0,0,0" VerticalAlignment="Center"
+                                                   Text="{Binding PageText}" IsVisible="{Binding HasName}"/>
+                                        <TextBlock Text="{Binding Heading}" ToolTip.Tip="{Binding Heading}"
+                                                   FontSize="12" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    </DockPanel>
+                                    <TextBox IsVisible="{Binding IsRenaming}"
+                                             Text="{Binding EditedName}"
+                                             PlaceholderText="Name"
+                                             FontSize="12"
+                                             PropertyChanged="OnBookmarkNameBoxPropertyChanged"
+                                             LostFocus="OnBookmarkNameBoxLostFocus"
+                                             AutomationProperties.Name="Bookmark name"/>
+                                </Panel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                 </Grid>
 
                 <!-- #2372: Comments pane, offered only when the document has comments. Choosing a
@@ -2226,6 +2382,87 @@
                                 AutomationProperties.Name="Remove All Attachments"/>
                     </WrapPanel>
                 </Grid>
+
+                <!-- #2540: Copy History pane, the text copied from this document, newest first.
+                     Kept in memory only; cleared when the document closes. -->
+                <Grid x:Name="CopyHistoryPanel"
+                      RowDefinitions="Auto,*,Auto"
+                      IsVisible="{Binding IsCopyHistorySidebarVisible}">
+                    <Border Grid.Row="0"
+                            Background="{DynamicResource SecondaryBackgroundBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="10,6"
+                            ToolTip.Tip="The last 20 texts copied from this document. Never saved to disk; cleared when the document closes.">
+                        <DockPanel>
+                            <TextBlock Text="Copy History"
+                                       FontWeight="SemiBold" FontSize="12"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Classes="caption" Text="{Binding CopyHistory.Entries.Count}"
+                                       IsVisible="{Binding CopyHistory.HasEntries}"
+                                       HorizontalAlignment="Right"/>
+                        </DockPanel>
+                    </Border>
+
+                    <TextBlock Grid.Row="1" Classes="caption" TextWrapping="Wrap" Margin="10,8"
+                               Text="Text you copy from this document is listed here until you close it. It is never saved to disk."
+                               IsVisible="{Binding !CopyHistory.HasEntries}"/>
+                    <ListBox x:Name="CopyHistoryList"
+                             Grid.Row="1"
+                             ItemsSource="{Binding CopyHistory.Entries}"
+                             SelectedItem="{Binding CopyHistory.Selected, Mode=TwoWay}"
+                             IsVisible="{Binding CopyHistory.HasEntries}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             AutomationProperties.Name="Copy History">
+                        <ListBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding CopyHistory.CopyAgainCommand}"/>
+                        </ListBox.KeyBindings>
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="models:CopyHistoryEntry">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+                                <Setter Property="Padding" Value="8,5"/>
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:CopyHistoryEntry">
+                                <StackPanel Spacing="1">
+                                    <DockPanel>
+                                        <TextBlock Classes="caption" DockPanel.Dock="Right" Text="{Binding PageText}"/>
+                                        <TextBlock Classes="caption" Text="{Binding TimeText}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding PreviewText}"
+                                               FontSize="12" TextWrapping="Wrap" MaxLines="4"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock Classes="warning" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Text="{Binding UnicodeNotice}"
+                                               IsVisible="{Binding HasUnicodeNotice}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="6,2,6,6"
+                               IsVisible="{Binding CopyHistory.HasEntries}">
+                        <Button x:Name="CopyAgainButton"
+                                Content="Copy Again"
+                                Command="{Binding CopyHistory.CopyAgainCommand}"
+                                IsEnabled="{Binding CopyHistory.Selected, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Classes="modern-button"
+                                Margin="0,0,4,4"
+                                ToolTip.Tip="Put the selected text back on the clipboard."
+                                AutomationProperties.Name="Copy Again"/>
+                        <Button x:Name="ClearCopyHistoryButton"
+                                Content="Clear"
+                                Command="{Binding CopyHistory.ClearCommand}"
+                                Classes="modern-button"
+                                Margin="0,0,4,4"
+                                ToolTip.Tip="Empty this list. The clipboard keeps what it holds."
+                                AutomationProperties.Name="Clear Copy History"/>
+                    </WrapPanel>
+                </Grid>
                 </Grid>
               </Grid>
             </Border>
@@ -2241,7 +2478,7 @@
             <Border x:Name="DocumentArea"
                     Grid.Column="1"
                     ClipToBounds="True"
-                    Background="{DynamicResource CanvasBrush}">
+                    Classes.dark-pages="{Binding ShowsDarkPages}">
                 <Grid>
                     <!-- Empty State (shown when no document is loaded) -->
                     <Grid IsVisible="{Binding !IsDocumentLoaded}"
@@ -2287,6 +2524,7 @@
                                                RevealHiddenAnnotations="{Binding IsAnnotationAuditModeEnabled}"
                                                ShowExtendedOptionalContent="{Binding ShowsExtendedOptionalContent}"
                                                HighlightFormFields="{Binding AreFormFieldsHighlighted}"
+                                               InvertPages="{Binding ShowsDarkPages}"
                                                CurrentPage="{Binding CurrentPage}"
                                                ViewMode="{Binding ViewMode, Mode=TwoWay}"
                                                PageSpread="{Binding PageSpread}"
@@ -2320,6 +2558,7 @@
                                                FormFieldRectDrawnCommand="{Binding FormFields.RectDrawnCommand}"
                                                AnnotationPathDrawnCommand="{Binding AnnotationPathDrawnCommand}"
                                                ShapeAnnotationRectDrawnCommand="{Binding ShapeAnnotationRectDrawnCommand}"
+                                               CropRectDrawnCommand="{Binding CropRectDrawnCommand}"
                                                PathCaptureKind="{Binding PathCaptureKind}"
                                                TypewriterTextCreatedCommand="{Binding Typewriter.TextCreatedCommand}"
                                                TypewriterTextEditedCommand="{Binding Typewriter.TextEditedCommand}"
@@ -2333,6 +2572,15 @@
                              /P permission gating and its reason strings are shared. -->
                         <controls:PdfViewerControl.ContextMenu>
                             <ContextMenu>
+                                <!-- #2316: with the menu bar hidden, the pointer's way out. -->
+                                <MenuItem access:CommandAccessibility.CommandId="view.toggleFullScreen"
+                                          Header="Leave F_ull Screen" Command="{Binding ToggleFullScreenCommand}"
+                                          IsVisible="{Binding IsFullScreen}"/>
+                                <MenuItem access:CommandAccessibility.CommandId="view.toggleDarkPages"
+                                          Header="_Dark Pages" Command="{Binding ToggleDarkPagesCommand}"
+                                          ToggleType="CheckBox" IsChecked="{Binding IsDarkPages, Mode=OneWay}"
+                                          IsVisible="{Binding IsFullScreen}"/>
+                                <Separator IsVisible="{Binding IsFullScreen}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.editNote"
                                           Header="Edit Sticky _Note" Command="{Binding EditContextStickyNoteCommand}"
                                           IsVisible="{Binding ContextMenuAnnotationIsStickyNote}"
@@ -2833,6 +3081,7 @@
 
         <!-- Status Bar -->
         <Border Grid.Row="5"
+                IsVisible="{Binding !IsFullScreen}"
                 Background="{DynamicResource SecondaryBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0"

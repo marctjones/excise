@@ -22,6 +22,12 @@ namespace Excise.Avalonia.Controls
                 "Y"})]
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<System.ValueTuple<double, double>>> Strokes { get; }
     }
+    public class CropRectDrawnEventArgs : System.EventArgs
+    {
+        public CropRectDrawnEventArgs(Excise.Core.Primitives.PdfRectangle rect, int pageNumber) { }
+        public int PageNumber { get; }
+        public Excise.Core.Primitives.PdfRectangle Rect { get; }
+    }
     public class DangerousLinkClickedEventArgs : System.EventArgs
     {
         public DangerousLinkClickedEventArgs(string actionType) { }
@@ -73,6 +79,7 @@ namespace Excise.Avalonia.Controls
         PathAnnotation = 5,
         StickyNote = 6,
         ShapeAnnotation = 7,
+        Crop = 8,
     }
     public class LinkClickedEventArgs : System.EventArgs
     {
@@ -121,6 +128,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfAnnotation>?> AnnotationsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Document.PdfAnnotation?> ContextMenuAnnotationProperty;
         public static readonly Avalonia.StyledProperty<int> ContextMenuPageNumberProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> CropRectDrawnCommandProperty;
         public static readonly Avalonia.StyledProperty<int> CurrentPageProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> DangerousLinkClickedCommandProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Document.PdfDocument?> DocumentProperty;
@@ -135,6 +143,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Avalonia.Controls.HiddenTextHighlight>?> HiddenTextHighlightsProperty;
         public static readonly Avalonia.StyledProperty<bool> HighlightFormFieldsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.InteractionMode> InteractionModeProperty;
+        public static readonly Avalonia.StyledProperty<bool> InvertPagesProperty;
         public static readonly Avalonia.StyledProperty<bool> IsLoadingProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> LinkClickedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> LinkHoveredCommandProperty;
@@ -175,6 +184,7 @@ namespace Excise.Avalonia.Controls
         public int ContinuousRenderConcurrency { get; set; }
         public long ContinuousTileCacheByteBudget { get; set; }
         public long ContinuousTileCacheResidentBytes { get; }
+        public System.Windows.Input.ICommand? CropRectDrawnCommand { get; set; }
         public int CurrentPage { get; set; }
         public System.Windows.Input.ICommand? DangerousLinkClickedCommand { get; set; }
         public Excise.Core.Document.PdfDocument? Document { get; set; }
@@ -190,6 +200,7 @@ namespace Excise.Avalonia.Controls
         public System.Collections.Generic.IEnumerable<Excise.Avalonia.Controls.HiddenTextHighlight>? HiddenTextHighlights { get; set; }
         public bool HighlightFormFields { get; set; }
         public Excise.Avalonia.Controls.InteractionMode InteractionMode { get; set; }
+        public bool InvertPages { get; set; }
         public bool IsLoading { get; }
         public System.Windows.Input.ICommand? LinkClickedCommand { get; set; }
         public System.Windows.Input.ICommand? LinkHoveredCommand { get; set; }
@@ -227,6 +238,7 @@ namespace Excise.Avalonia.Controls
         public event System.EventHandler<Excise.Avalonia.Controls.AnnotationHoveredEventArgs>? AnnotationHovered;
         public event System.EventHandler<Excise.Avalonia.Controls.AnnotationLockToggleRequestedEventArgs>? AnnotationLockToggleRequested;
         public event System.EventHandler<Excise.Avalonia.Controls.AnnotationPathDrawnEventArgs>? AnnotationPathDrawn;
+        public event System.EventHandler<Excise.Avalonia.Controls.CropRectDrawnEventArgs>? CropRectDrawn;
         public event System.EventHandler<Excise.Avalonia.Controls.DangerousLinkClickedEventArgs>? DangerousLinkClicked;
         public event System.EventHandler<Excise.Avalonia.Controls.ExternalLinkClickedEventArgs>? ExternalLinkClicked;
         public event System.EventHandler<Excise.Avalonia.Controls.FormFieldEditRejectedEventArgs>? FormFieldEditRejected;

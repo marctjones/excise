@@ -67,15 +67,15 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>
-    /// The Open PDF picker, shared by File &gt; Open and by the tab strip's "+"
+    /// The Open picker, shared by File &gt; Open and by the tab strip's "+"
     /// button (#1628) so both offer the same filters and the same title.
     /// </summary>
     internal Task<IReadOnlyList<string>> PickPdfFilesAsync(bool allowMultiple) =>
         _filePicker.OpenFilesAsync(new OpenFilesRequest
         {
-            Title = "Open PDF File",
+            Title = "Open",
             AllowMultiple = allowMultiple,
-            Filters = [FilePickerFilters.Pdf],
+            Filters = [FilePickerFilters.PdfsAndImages],
         });
 
     public async Task LoadDocumentAsync(string filePath)
@@ -85,15 +85,18 @@ internal partial class MainWindowViewModel
         _logger.LogInformation(">>> STEP 1: LoadDocumentAsync START for: {FilePath}", filePath);
         var stopwatch = Stopwatch.StartNew();
         var timings = new DocumentOpenStageTimings();
+        var previousImage = _openedImage;
+        _openedImage = null;
 
         try
         {
             PrepareDocumentOpen(filePath);
+            var pdfPath = await ResolveWorkingPdfAsync(filePath);
             _logger.LogInformation(">>> STEP 5: Loading Excise.Core document");
-            PdfCoreDocument = await _documentAcquirer.AcquireAsync(filePath, status => OperationStatus = status);
+            PdfCoreDocument = await _documentAcquirer.AcquireAsync(pdfPath, status => OperationStatus = status);
             timings.DocumentInstancesLoadedElapsedMs = stopwatch.ElapsedMilliseconds;
 
-            await ActivateDocumentAsync(filePath, stopwatch, timings);
+            await ActivateDocumentAsync(pdfPath, stopwatch, timings);
             await CompleteDocumentOpenAsync(filePath, stopwatch, timings);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -102,6 +105,10 @@ internal partial class MainWindowViewModel
             await HandleDocumentOpenFailureAsync(filePath, ex);
         }
 #pragma warning restore CA1031
+        finally
+        {
+            ReleaseOpenedImage(previousImage);
+        }
     }
 
     private void PrepareDocumentOpen(string filePath)
@@ -250,6 +257,7 @@ internal partial class MainWindowViewModel
         // screen to say so. List them on open and WARN, per the capability's
         // "warn when their presence is not otherwise obvious".
         RefreshAttachments();
+        BookmarksPane.LoadForOpenDocument(); // #2379
         // #2452: the document's /PageMode can ask for its outline or attachments.
         ApplyDocumentPageMode();
         ShowAttachmentsNoticeOnOpen();
@@ -308,6 +316,7 @@ internal partial class MainWindowViewModel
             _logger.LogError("!!! Exception Message: {Message}", exception.Message);
         }
 
+        ReleaseOpenedImage(_openedImage);
         _currentFilePath = string.Empty;
         FileState.Reset();
         _textIndexSession.Cancel();
@@ -336,8 +345,9 @@ internal partial class MainWindowViewModel
 
         // #2480: one report, the alert, as a native reader gives; not an alert
         // and a banner saying the same thing.
+        var isImage = ImagePages.IsImage(filePath);
         await ShowErrorDialogAsync(
-            "Cannot Open PDF",
-            $"\u201C{Path.GetFileName(filePath)}\u201D couldn't be opened. {DocumentAcquirer.DescribeFailure(exception)}");
+            isImage ? "Cannot Open Image" : "Cannot Open PDF",
+            $"\u201C{Path.GetFileName(filePath)}\u201D couldn't be opened. {DocumentAcquirer.DescribeFailure(exception, isImage)}");
     }
 }

@@ -77,7 +77,7 @@ public sealed class CombinePasswordTests : IDisposable
 
     [FixedAvaloniaFact]
     public async Task CombineDocumentsCommand_WrongPassword_PreservesExistingOutputAndUnsavedEdits()
-        => await AssertFailedCommandPreservesDestination("wrong-password", ToastService.ToastSeverity.Error, "Failed to combine documents");
+        => await AssertFailedCommandPreservesDestination("wrong-password", ToastService.ToastSeverity.Error, "Failed to combine files");
 
     private async Task AssertFailedCommandPreservesDestination(
         string? password, ToastService.ToastSeverity severity, string message)

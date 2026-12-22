@@ -236,8 +236,21 @@ public partial class PdfPage
 
     /// <summary>
     /// The crop box (visible area). Falls back to MediaBox if not specified.
+    /// Setting it hides what lies outside; the page's content is unchanged and
+    /// stays in the file, so it is not a way to remove anything (#2375).
     /// </summary>
-    public PdfRectangle CropBox => GetInheritedRectangle("CropBox") ?? MediaBox;
+    public PdfRectangle CropBox
+    {
+        get => GetInheritedRectangle("CropBox") ?? MediaBox;
+        set
+        {
+            var box = value.Normalize();
+            if (!HasPositiveArea(box))
+                throw new ArgumentException("The crop box must have a width and a height.", nameof(value));
+            _pageDict["CropBox"] = new PdfArray(
+                new PdfReal(box.Left), new PdfReal(box.Bottom), new PdfReal(box.Right), new PdfReal(box.Top));
+        }
+    }
 
     /// <summary>
     /// #1566 — the scaling factor (§14.11.2, Table 293) that lets a page

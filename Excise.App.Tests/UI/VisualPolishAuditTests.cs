@@ -137,6 +137,12 @@ public class VisualPolishAuditTests
             captures.Add(await CaptureWindow(window, output, "02c-sidebar-attachments.png",
                 "The same sidebar switched to Attachments.",
                 () => vm.IsAttachmentsSidebarVisible && PageIsDrawn(window)));
+            vm.CopyHistory.Record("The parties agree that this Agreement is governed by the laws of Virginia.", 1);
+            vm.CopyHistory.Record("Exhibit B, section 4.2", 3);
+            vm.SelectSidebarPane(SidebarPane.CopyHistory);
+            captures.Add(await CaptureWindow(window, output, "02d-sidebar-copy-history.png",
+                "The same sidebar switched to Copy History, which View > Copy History turns on.",
+                () => vm.IsCopyHistorySidebarVisible && PageIsDrawn(window)));
 
             window.Close();
 
@@ -164,9 +170,13 @@ public class VisualPolishAuditTests
             // #2488, #2489, #2498: the Mac dialog-walk features.
             await CaptureDialog(captures, output, new InsertPagesDialog
             {
-                DataContext = new InsertPagesDialogViewModel("exhibits.pdf", sourcePageCount: 12, currentPageNumber: 3)
+                DataContext = new InsertPagesDialogViewModel(["exhibits.pdf"], sourcePageCount: 12, currentPageNumber: 3)
                 { PageRangeText = "2-4, 9" },
             }, "26-insert-pages.png", "Insert Pages: which source pages, and where they go.");
+            await CaptureDialog(captures, output, new CropPagesDialog
+            {
+                DataContext = new CropPagesDialogViewModel(pageNumber: 3, [1, 2, 3], totalPages: 12),
+            }, "32-crop-pages.png", "Crop Pages: which pages, and that cropping hides rather than removes.");
             // #2487: Split on one sheet, with the file count before anything is written.
             await CaptureDialog(captures, output, new SplitDocumentDialog
             {

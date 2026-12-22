@@ -89,6 +89,9 @@ annotation.lock	Recorded	UI/AnnotationLockTests.cs
 annotation.unlock	Recorded	UI/AnnotationLockTests.cs
 annotation.toggleStickyNoteTool	NotMutating	-
 document.insertPages	Recorded	UI/InsertPagesUndoTests.cs
+document.insertBlankPageBefore	Recorded	UI/PageToolsTests.cs
+document.insertBlankPageAfter	Recorded	UI/PageToolsTests.cs
+document.crop	Recorded	UI/PageToolsTests.cs
 document.extractPages	WritesCopy	-
 document.enforceRestrictions	NotMutating	-
 document.movePagesEarlier	Recorded	UI/UndoRedoWorkflowTests.cs
@@ -124,11 +127,16 @@ view.zoomFitPage	NotMutating	-
 view.toggleContinuous	NotMutating	-
 view.toggleTwoPages	NotMutating	-
 view.toggleCoverPage	NotMutating	-
+view.toggleDarkPages	NotMutating	-
+view.toggleFullScreen	NotMutating	-
 view.toggleSidebar	NotMutating	-
 view.toggleOutline	NotMutating	-
 view.toggleThumbnails	NotMutating	-
+view.bookmarkPage	NotMutating	-
+view.toggleBookmarks	NotMutating	-
 view.toggleComments	NotMutating	-
 view.toggleAttachments	NotMutating	-
+view.toggleCopyHistory	NotMutating	-
 view.toggleAnnotations	NotMutating	-
 view.toggleCommentAnnotations	NotMutating	-
 view.toggleFieldAndLinkAnnotations	NotMutating	-

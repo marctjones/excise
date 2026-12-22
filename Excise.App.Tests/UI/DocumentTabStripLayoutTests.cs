@@ -133,7 +133,7 @@ public sealed class DocumentTabStripLayoutTests : IDisposable
             "+ adds the document as a tab of the window it was clicked in");
         harness.Workspace.Sessions.Select(s => s.Window).Distinct().Count()
             .Should().Be(windowsBefore, "+ opens no new window");
-        picker.LastOpenRequest!.Title.Should().Be("Open PDF File",
+        picker.LastOpenRequest!.Title.Should().Be("Open",
             "+ uses the same picker as File > Open");
     }
 

@@ -4,7 +4,7 @@
         xmlns:ctl="using:Excise.App.Controls"
         x:Class="Excise.App.Views.CombineDocumentsDialog"
         x:DataType="vm:CombineDocumentsDialogViewModel"
-        Title="Combine Documents"
+        Title="Combine Files"
         Width="520" Height="420" MinWidth="420" MinHeight="320"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
@@ -68,7 +68,7 @@
               <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="CombineDocumentsCancelButton" Content="Cancel"
                       Classes="modern-button dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
-                      AutomationProperties.Name="Cancel Combine Documents"/>
+                      AutomationProperties.Name="Cancel Combine Files"/>
               <Button ctl:DialogButtonPanel.Role="Primary" x:Name="CombineDocumentsConfirmButton" Content="Combine..."
                       Classes="modern-button dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"

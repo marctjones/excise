@@ -179,7 +179,7 @@ public sealed class AnnotationActionsTests : IDisposable
 
         await s.Annotations.AddHighlightAnnotationFromSelectionAsync();
 
-        s.Dialogs.Messages.Should().Equal("Add Highlight");
+        s.Dialogs.Messages.Should().BeEmpty("a toast says to select text first (#2459)");
         Annots(s.Document).Should().BeEmpty();
         s.Host.Edits.Should().Be(0);
     }

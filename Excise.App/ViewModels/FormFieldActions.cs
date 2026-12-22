@@ -182,11 +182,11 @@ internal sealed class FormFieldActions : ViewModelBase
     /// (#2030, S3; <c>XfaDynamicFill.OffersInput</c>): setting it writes the datasets and lays the
     /// form out again (#2029). A form excise saved is made fillable again when it is reopened (#2031);
     /// one that could not be (pages added since) keeps its generated fields out: its pages show the
-    /// values, and an input could only refuse.
+    /// values, and an input could only refuse. A field the form hides gets no input either (#2539).
     /// </summary>
     internal static IReadOnlyList<PdfField> OverlayFields(PdfPage page)
     {
-        var fields = page.GetFormFields();
+        var fields = page.GetFormFields().Where(f => !f.IsHidden).ToList();
         var generated = Excise.Core.Xfa.PdfXfaLayout.GeneratedXfaWidgets(page);
         if (generated.Count == 0)
             return fields;

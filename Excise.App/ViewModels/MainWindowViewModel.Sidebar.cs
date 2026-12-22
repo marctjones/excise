@@ -9,14 +9,17 @@ internal enum SidebarPane
 {
     Thumbnails,
     Outline,
+    Bookmarks,
     Comments,
     Attachments,
+    CopyHistory,
 }
 
 /// <summary>
 /// The left sidebar (#2452): one sidebar, one pane at a time, chosen with a switcher, the way
 /// Preview, Okular, Evince and SumatraPDF do it. A pane the document cannot fill is not offered:
-/// Outline needs an outline, Comments needs comments (#2372) and Attachments needs embedded files. Thumbnails always can. With no
+/// Outline needs an outline, Bookmarks a bookmark of the reader's own (#2379), Comments needs comments (#2372) and Attachments needs embedded files. Thumbnails always can.
+/// Copy History (#2540) is off until View ▸ Copy History opens it, and is in the switcher from then on. With no
 /// document open the sidebar is hidden, so an empty window gives the page area the whole width.
 /// </summary>
 /// <remarks>
@@ -29,6 +32,7 @@ internal partial class MainWindowViewModel
 {
     private bool _isSidebarOpen = true;
     private SidebarPane _chosenSidebarPane = SidebarPane.Thumbnails;
+    private bool _isCopyHistoryOffered;
 
     /// <summary>The user's choice: the sidebar is open (it still hides with no document).</summary>
     public bool IsSidebarOpen
@@ -44,7 +48,7 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>The sidebar host is on screen: the user wants it and there is a document to show.</summary>
-    public bool IsSidebarVisible => _isSidebarOpen && IsDocumentLoaded;
+    public bool IsSidebarVisible => _isSidebarOpen && IsDocumentLoaded && !IsFullScreen;
 
     /// <summary>The pane the sidebar shows: the chosen one when the document can fill it, else Thumbnails.</summary>
     public SidebarPane ActiveSidebarPane =>
@@ -54,20 +58,27 @@ internal partial class MainWindowViewModel
     public bool IsSidebarPaneAvailable(SidebarPane pane) => pane switch
     {
         SidebarPane.Outline => HasOutline,
+        SidebarPane.Bookmarks => HasBookmarks,
         SidebarPane.Comments => HasComments,
         SidebarPane.Attachments => HasAttachments,
+        SidebarPane.CopyHistory => IsCopyHistoryOffered,
         _ => true,
     };
 
     /// <summary>The switcher shows only when there is more than one pane to switch between.</summary>
-    public bool HasSidebarPaneChoice => HasOutline || HasComments || HasAttachments;
+    public bool HasSidebarPaneChoice => HasOutline || HasBookmarks || HasComments || HasAttachments || IsCopyHistoryOffered;
+
+    /// <summary>The switcher offers Copy History: the user has opened it, now or when the window was last used (#2540).</summary>
+    public bool IsCopyHistoryOffered => _isCopyHistoryOffered;
 
     /// <summary>The title over the pane, for when the switcher is hidden.</summary>
     public string SidebarTitle => ActiveSidebarPane switch
     {
         SidebarPane.Outline => "Outline",
+        SidebarPane.Bookmarks => "Bookmarks",
         SidebarPane.Comments => "Comments",
         SidebarPane.Attachments => "Attachments",
+        SidebarPane.CopyHistory => "Copy History",
         _ => "Thumbnails",
     };
 
@@ -85,6 +96,13 @@ internal partial class MainWindowViewModel
         set => SetSidebarPaneShown(SidebarPane.Outline, value);
     }
 
+    /// <summary>The sidebar is open on Bookmarks. Setting it true chooses Bookmarks.</summary>
+    public bool IsBookmarksSidebarVisible
+    {
+        get => IsSidebarShowing(SidebarPane.Bookmarks);
+        set => SetSidebarPaneShown(SidebarPane.Bookmarks, value);
+    }
+
     /// <summary>The sidebar is open on Comments. Setting it true chooses Comments.</summary>
     public bool IsCommentsSidebarVisible
     {
@@ -97,6 +115,13 @@ internal partial class MainWindowViewModel
     {
         get => IsSidebarShowing(SidebarPane.Attachments);
         set => SetSidebarPaneShown(SidebarPane.Attachments, value);
+    }
+
+    /// <summary>The sidebar is open on Copy History. Setting it true chooses Copy History.</summary>
+    public bool IsCopyHistorySidebarVisible
+    {
+        get => IsSidebarShowing(SidebarPane.CopyHistory);
+        set => SetSidebarPaneShown(SidebarPane.CopyHistory, value);
     }
 
     /// <summary>View ▸ Sidebar and the toolbar's sidebar button.</summary>
@@ -116,6 +141,13 @@ internal partial class MainWindowViewModel
             IsOutlineSidebarVisible = !IsOutlineSidebarVisible;
     }
 
+    /// <summary>View ▸ Bookmarks: as <see cref="ToggleOutlineSidebar"/>, for the reader's bookmarks.</summary>
+    public void ToggleBookmarksSidebar()
+    {
+        if (HasBookmarks)
+            IsBookmarksSidebarVisible = !IsBookmarksSidebarVisible;
+    }
+
     /// <summary>View ▸ Comments: as <see cref="ToggleOutlineSidebar"/>, for comments.</summary>
     public void ToggleCommentsSidebar()
     {
@@ -130,6 +162,9 @@ internal partial class MainWindowViewModel
             IsAttachmentsSidebarVisible = !IsAttachmentsSidebarVisible;
     }
 
+    /// <summary>View ▸ Copy History: shows the pane, or hides the sidebar when it already shows it.</summary>
+    public void ToggleCopyHistorySidebar() => IsCopyHistorySidebarVisible = !IsCopyHistorySidebarVisible;
+
     /// <summary>The switcher at the top of the sidebar.</summary>
     public void SelectSidebarPane(SidebarPane pane) => SetSidebarPaneShown(pane, true);
 
@@ -139,6 +174,7 @@ internal partial class MainWindowViewModel
         _isSidebarOpen = open;
         if (Enum.TryParse<SidebarPane>(pane, out var parsed))
             _chosenSidebarPane = parsed;
+        _isCopyHistoryOffered = _chosenSidebarPane == SidebarPane.CopyHistory;
         RaiseSidebarChanged();
     }
 
@@ -171,6 +207,7 @@ internal partial class MainWindowViewModel
         if (shown)
         {
             _chosenSidebarPane = pane;
+            _isCopyHistoryOffered |= pane == SidebarPane.CopyHistory;
             _isSidebarOpen = true;
         }
         else if (IsSidebarShowing(pane))
@@ -183,7 +220,7 @@ internal partial class MainWindowViewModel
     /// <summary>What the sidebar shows depends on the document and on what it carries.</summary>
     private void RaiseSidebarWithDocumentState(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(HasOutline) or nameof(HasComments) or nameof(HasAttachments))
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(HasOutline) or nameof(HasBookmarks) or nameof(HasComments) or nameof(HasAttachments))
             RaiseSidebarChanged();
         // Select is the resting tool only while a document is open.
         if (e.PropertyName is nameof(IsDocumentLoaded))
@@ -202,9 +239,12 @@ internal partial class MainWindowViewModel
         this.RaisePropertyChanged(nameof(SidebarTitle));
         this.RaisePropertyChanged(nameof(IsThumbnailsSidebarVisible));
         this.RaisePropertyChanged(nameof(IsOutlineSidebarVisible));
+        this.RaisePropertyChanged(nameof(IsBookmarksSidebarVisible));
         this.RaisePropertyChanged(nameof(IsCommentsSidebarVisible));
         this.RaisePropertyChanged(nameof(MarkedCommentArea));
         this.RaisePropertyChanged(nameof(IsAttachmentsSidebarVisible));
+        this.RaisePropertyChanged(nameof(IsCopyHistoryOffered));
+        this.RaisePropertyChanged(nameof(IsCopyHistorySidebarVisible));
         // The attachments banner says where the list is (#1563).
         this.RaisePropertyChanged(nameof(AttachmentsNoticeMessage));
     }

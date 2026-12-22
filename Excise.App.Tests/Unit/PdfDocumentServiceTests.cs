@@ -950,3 +950,15 @@ public class PdfDocumentServiceTests : IDisposable
             .Should().BeEmpty("the old value must not be saved");
     }
 }
+
+internal static class PdfDocumentServiceInsertExtensions
+{
+    /// <summary>Insert pages of the PDF at <paramref name="path"/>, as Insert Pages does with an opened file.</summary>
+    public static void InsertPagesFromPdf(
+        this PdfDocumentService service, string path, int insertAtIndex,
+        IEnumerable<int>? pageIndices = null, bool ignorePermissions = false)
+    {
+        using var source = PdfDocument.Open(path);
+        service.InsertPages([(source, Path.GetFileName(path))], insertAtIndex, pageIndices, ignorePermissions);
+    }
+}

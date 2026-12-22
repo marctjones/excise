@@ -62,8 +62,8 @@ internal partial class MainWindowViewModel
         {
             Title = "Save Smaller Copy",
             DefaultExtension = "pdf",
-            SuggestedFileName = SuggestReducedFilename(_currentFilePath),
-            SuggestedStartDirectory = SuggestedStartDirectoryOf(_currentFilePath),
+            SuggestedFileName = SuggestReducedFilename(SuggestionPath),
+            SuggestedStartDirectory = SuggestedStartDirectoryOf(SuggestionPath),
             Filters = new[] { FilePickerFilters.Pdf },
         });
         if (outputPath is not { Length: > 0 })

@@ -40,7 +40,7 @@ public class GuiToggleStateRegressionTests
             var outline = Required<MenuItem>(window, "ViewOutlineMenuItem");
             var thumbnails = Required<MenuItem>(window, "ViewThumbnailsMenuItem");
             var attachments = Required<MenuItem>(window, "ViewAttachmentsMenuItem");
-            window.FindControl<MenuItem>("ViewClipboardMenuItem").Should().BeNull("#2452: Clipboard History is gone");
+            var copyHistory = Required<MenuItem>(window, "ViewCopyHistoryMenuItem");
 
             var sidebarButton = Required<Button>(window, "ToolbarSidebarButton");
             var leftSidebar = Required<Border>(window, "LeftSidebarHost");
@@ -50,7 +50,7 @@ public class GuiToggleStateRegressionTests
             var attachmentsPanel = Required<Grid>(window, "AttachmentsPanel");
             var taskPanelHost = Required<Border>(window, "TaskPanelHost");
 
-            foreach (var item in new[] { continuous, sidebar, outline, thumbnails, attachments })
+            foreach (var item in new[] { continuous, sidebar, outline, thumbnails, attachments, copyHistory })
             {
                 item.ToggleType.Should().Be(MenuItemToggleType.CheckBox,
                     "toggle menu items must keep ToggleType so screen readers get the UIA Toggle pattern; " +
@@ -108,6 +108,22 @@ public class GuiToggleStateRegressionTests
             await PumpAsync(window);
             leftSidebar.IsVisible.Should().BeTrue();
             attachmentsPanel.IsVisible.Should().BeTrue("the sidebar reopens on the pane last chosen");
+
+            // #2540: Copy History is off until chosen in the menu; then the switcher offers it.
+            var copyHistoryPanel = Required<Grid>(window, "CopyHistoryPanel");
+            var copyHistoryButton = Required<Button>(window, "SidebarCopyHistoryButton");
+            copyHistoryPanel.IsVisible.Should().BeFalse();
+            copyHistoryButton.IsVisible.Should().BeFalse("off by default");
+            Click(copyHistory);
+            await PumpAsync(window);
+            copyHistory.IsChecked.Should().BeTrue();
+            copyHistoryPanel.IsVisible.Should().BeTrue();
+            attachmentsPanel.IsVisible.Should().BeFalse();
+            copyHistoryButton.IsVisible.Should().BeTrue();
+            Click(thumbnails);
+            await PumpAsync(window);
+            copyHistoryPanel.IsVisible.Should().BeFalse();
+            copyHistoryButton.IsVisible.Should().BeTrue("the switcher leads back to it");
 
             Click(continuous);
             await PumpAsync(window);

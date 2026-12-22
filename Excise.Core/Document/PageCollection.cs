@@ -407,9 +407,42 @@ public class PageCollection : IReadOnlyList<PdfPage>
     public PdfPage AddBlank(double widthPoints = 612, double heightPoints = 792)
     {
         ThrowIfRecoveredByScan();
-        // Build a minimal page dictionary: Type / Parent / MediaBox /
-        // Resources. Contents is omitted — callers get one on demand via
-        // page.SetContentStreamBytes (or GetGraphics + Flush).
+        _kidsArray.Add(NewBlankPage(widthPoints, heightPoints));
+        _pagesDict["Kids"] = _kidsArray;
+        _pagesDict.SetInt("Count", _pages.Count + 1);
+
+        ReloadAfterStructureMutation();
+        return _pages[^1];
+    }
+
+    /// <summary>
+    /// Insert a blank page of the given size (in points) at a 0-based index
+    /// and return it (#2375). Default size is US Letter (612 × 792 points).
+    /// </summary>
+    public PdfPage InsertBlank(int index, double widthPoints = 612, double heightPoints = 792)
+    {
+        if (index < 0 || index > _pages.Count)
+            throw new ArgumentOutOfRangeException(nameof(index), $"Insert index must be between 0 and {_pages.Count}");
+
+        ThrowIfRecoveredByScan();
+        EnsureFlatKids();
+        _kidsArray.Insert(index, NewBlankPage(widthPoints, heightPoints));
+        _pagesDict["Kids"] = _kidsArray;
+        _pagesDict.SetInt("Count", _pages.Count + 1);
+
+        ReloadAfterStructureMutation();
+        return _pages[index];
+    }
+
+    /// <summary>
+    /// A blank page registered as an indirect object, so the writer produces a proper
+    /// <c>N 0 obj … endobj</c> frame. Every inheritable attribute is written on the page: a
+    /// /Rotate or /CropBox on the root /Pages node is meant for the document's own pages.
+    /// /Contents is omitted: callers get one on demand through SetContentStreamBytes or
+    /// GetGraphics + Flush.
+    /// </summary>
+    private PdfReference NewBlankPage(double widthPoints, double heightPoints)
+    {
         var pageDict = new PdfDictionary();
         pageDict["Type"] = new PdfName("Page");
         pageDict["Parent"] = _document.Catalog.GetReference("Pages");
@@ -420,16 +453,11 @@ public class PageCollection : IReadOnlyList<PdfPage>
         mediaBox.Add(heightPoints);
         pageDict["MediaBox"] = mediaBox;
         pageDict["Resources"] = new PdfDictionary();
-
-        // Register as an indirect object so the writer produces a proper
-        // `N 0 obj … endobj` frame, and reference it from /Kids.
-        var pageRef = _document.AddIndirectObject(pageDict);
-        _kidsArray.Add(pageRef);
-        _pagesDict["Kids"] = _kidsArray;
-        _pagesDict.SetInt("Count", _pages.Count + 1);
-
-        ReloadAfterStructureMutation();
-        return _pages[^1];
+        if (_pagesDict.ContainsKey("CropBox"))
+            pageDict["CropBox"] = new PdfArray(mediaBox.AsEnumerable());
+        if (_pagesDict.ContainsKey("Rotate"))
+            pageDict.SetInt("Rotate", 0);
+        return _document.AddIndirectObject(pageDict);
     }
 
     /// <summary>
