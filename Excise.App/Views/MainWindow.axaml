@@ -2829,13 +2829,12 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:SearchMatch">
                                 <StackPanel Spacing="4">
-                                    <Grid ColumnDefinitions="*,Auto">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                         <TextBlock Classes="pane-title" Grid.Column="0"
                                                    Text="{Binding MatchedText}"
                                                    TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Classes="pane-text accent-text" Grid.Column="1"
-                                                   Text="{Binding PageNumber, StringFormat='p.{0}'}"
-                                                   Margin="6,0,0,0"/>
+                                                   Text="{Binding PageNumber, StringFormat='p.{0}'}"/>
                                     </Grid>
                                     <TextBlock Classes="caption" Text="{Binding Context}"
                                                TextWrapping="Wrap"
