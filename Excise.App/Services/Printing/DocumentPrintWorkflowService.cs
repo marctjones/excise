@@ -25,7 +25,7 @@ namespace Excise.App.Services.Printing;
 /// same writer Save As uses) and reopened as a private copy, exactly like
 /// the flattened-form-copy flow. On that copy, and never on the live
 /// document, the pending type-over edits are flattened and the PENDING
-/// redactions are applied through <see cref="RedactionWorkflowService.ApplyToDocument"/>
+/// redactions are applied through <see cref="RedactionWorkflowService.PrepareCopy"/>
 /// — the same glyph-removal engine Apply All uses. A user who has marked
 /// boxes and presses Cmd+P therefore prints the redacted content (removed,
 /// not covered). Applied redactions are already in the live document,
@@ -124,27 +124,13 @@ internal sealed class DocumentPrintWorkflowService
 
     private RedactedCopySafetyReport? WriteCopy(byte[] liveBytes, string tempPath, DocumentPrintJob job)
     {
-        using var copy = PdfDocument.Open(liveBytes);
-        RedactedCopySafetyReport? report = null;
-
-        if (job.PendingRedactions.Count > 0)
-        {
-            // Applies the pending type-over edits too; do not flatten them twice.
-            var application = _redactionWorkflow.ApplyToDocument(
-                RedactionApplicationRequest.Capture(
-                    copy, job.PendingRedactions, job.PendingTypewriterOperations, job.Redaction,
-                    job.Document.LoadWarnings)); // #2276: the copy re-reads as undamaged
-            report = application.SafetyReport;
-            _logger.LogInformation(
-                "Print copy: applied {Applied} pending redaction(s), skipped {Skipped}, flattened {Typewriter} type-over edit(s)",
-                application.AppliedRedactionCount,
-                application.SkippedRedactionCount,
-                application.AppliedTypewriterOperationCount);
-        }
-        else if (job.PendingTypewriterOperations.Count > 0)
-        {
-            PdfTypewriterTextApplier.Apply(copy, job.PendingTypewriterOperations);
-        }
+        var (copy, report) = _redactionWorkflow.PrepareCopy(
+            liveBytes,
+            job.PendingRedactions.Select(RedactionAreaTransaction.FromPending).ToArray(),
+            job.PendingTypewriterOperations,
+            job.Redaction,
+            job.Document.LoadWarnings);
+        using var ownedCopy = copy;
 
         var directory = Path.GetDirectoryName(tempPath)!;
         CreatePrivateDirectory(directory);

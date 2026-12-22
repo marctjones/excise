@@ -213,10 +213,7 @@ internal partial class MainWindowViewModel
             // engine worked on a private copy, so nothing was removed and nothing was written.
             var count = RedactionWorkflow.PendingCount;
             await _dialogService.ShowMessageAsync(
-                "Redactions Not Applied",
-                $"Could not create the redacted copy: {ex.Message}\n\n" +
-                $"Nothing was removed and no file was written. Your {count} marked {(count == 1 ? "area is" : "areas are")} " +
-                "still pending; fix the problem and choose Apply Redactions again.");
+                RedactionsNotApplied.Title, RedactionsNotApplied.Message(ex, count));
         }
 #pragma warning restore CA1031
     }

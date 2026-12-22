@@ -132,13 +132,14 @@ internal sealed class PageOrganizationWorkflowService
         return document.PageCount;
     });
 
-    public async Task ExtractPagesToFileAsync(string outputPath, IEnumerable<int> pageIndices, bool ignorePermissions)
+    public async Task ExtractPagesToFileAsync(
+        string outputPath, IEnumerable<int> pageIndices, bool ignorePermissions, OutgoingCopy? copy = null)
     {
         if (!_documentService.IsDocumentLoaded)
             return;
 
         var materialized = pageIndices.Distinct().ToArray();
-        _documentService.ExtractPagesToPdf(outputPath, materialized, ignorePermissions);
+        _documentService.ExtractPagesToPdf(outputPath, materialized, ignorePermissions, copy);
 
         _logger.LogInformation("Extracted {PageCount} page(s) to {OutputPath}", materialized.Length, outputPath);
     }
@@ -202,8 +203,8 @@ internal sealed class PageOrganizationWorkflowService
     /// <paramref name="outputFolder"/>. Does not modify the currently-loaded document.
     /// </summary>
     public Task<SplitDocumentResult> SplitDocumentAsync(
-        string outputFolder, SplitDocumentSpecification specification, bool ignorePermissions)
-        => Task.FromResult(_documentService.SplitDocument(outputFolder, specification, ignorePermissions));
+        string outputFolder, SplitDocumentSpecification specification, bool ignorePermissions, OutgoingCopy? copy = null)
+        => Task.FromResult(_documentService.SplitDocument(outputFolder, specification, ignorePermissions, copy));
 
     private IEnumerable<int> ValidPageIndices(IEnumerable<int> pageIndices) =>
         pageIndices

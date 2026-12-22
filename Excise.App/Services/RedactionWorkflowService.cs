@@ -112,6 +112,46 @@ internal sealed class RedactionWorkflowService
             safetyReport);
     }
 
+    /// <summary>
+    /// A private copy of the open document as edited (#2561), for printing and for new files: opened
+    /// from its saved bytes, marks applied, typed text drawn. Unencrypted: the caller takes the
+    /// password, permissions and other protection from the open document. The caller disposes it.
+    /// </summary>
+    /// <param name="sourceLoadWarnings">The open document's own: the copy re-reads as undamaged (#2276).</param>
+    public (PdfDocument Copy, RedactedCopySafetyReport? Report) PrepareCopy(
+        byte[] documentBytes,
+        IReadOnlyList<RedactionAreaTransaction> marks,
+        IReadOnlyList<PdfTypewriterTextOperation> typedText,
+        RedactionOptions redaction,
+        IReadOnlyList<string>? sourceLoadWarnings)
+    {
+        var copy = PdfDocument.Open(documentBytes);
+        try
+        {
+            if (marks.Count == 0)
+            {
+                if (typedText.Count > 0)
+                    PdfTypewriterTextApplier.Apply(copy, typedText);
+                return (copy, null);
+            }
+
+            // Draws the typed text too.
+            var application = ApplyToDocument(
+                new RedactionApplicationRequest(copy, marks, typedText, redaction, sourceLoadWarnings));
+            _logger.LogInformation(
+                "Prepared copy: applied {Applied} pending redaction(s), skipped {Skipped}, drew {Typed} text box(es)",
+                application.AppliedRedactionCount,
+                application.SkippedRedactionCount,
+                application.AppliedTypewriterOperationCount);
+            return (copy, application.SafetyReport);
+        }
+        catch
+        {
+            copy.Dispose();
+            throw;
+        }
+    }
+
     public RedactedCopyResult CreateRedactedCopy(RedactedCopyRequest request)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(request.OutputPath);

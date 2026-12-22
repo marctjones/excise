@@ -42,6 +42,9 @@ internal class PdfDocumentService
 
     public int PageCount => _currentDocument?.PageCount ?? 0;
 
+    /// <summary>The loaded document's file; null when none is loaded.</summary>
+    internal string? CurrentFilePath => _currentFilePath;
+
     /// <summary>
     /// #1547: what happened when the current document's dynamic XFA form was
     /// laid out on open. Null when the document is not a dynamic XFA form.
@@ -440,15 +443,20 @@ internal class PdfDocumentService
     /// in the caller-provided order. An encrypted source's copy stays encrypted
     /// (#1829), and /P bit 11 gates it as it gates merge and split.
     /// </summary>
-    public void ExtractPagesToPdf(string outputPath, IEnumerable<int> pageIndices, bool ignorePermissions = false)
+    /// <param name="copy">What to extract from (#2565); null for the loaded document as it is.</param>
+    public void ExtractPagesToPdf(
+        string outputPath, IEnumerable<int> pageIndices, bool ignorePermissions = false, OutgoingCopy? copy = null)
     {
-        var document = RequireAssemble(ignorePermissions, "extracting pages");
+        // The gate and the protection are the open document's: a prepared copy has neither.
+        var original = copy?.Original ?? _currentDocument ?? throw new InvalidOperationException("No document loaded");
+        AssembleGate(ignorePermissions)(original, "extracting pages");
+        var document = copy?.Document ?? original;
         if (string.IsNullOrWhiteSpace(outputPath))
             throw new ArgumentException("Output path is required", nameof(outputPath));
 
         var indices = pageIndices
             .Distinct()
-            .Where(i => i >= 0 && i < PageCount)
+            .Where(i => i >= 0 && i < document.PageCount)
             .ToList();
 
         if (indices.Count == 0)
@@ -456,7 +464,7 @@ internal class PdfDocumentService
 
         // Reuse split's catalog allowlist and batch page-reference remapping (#1948).
         using var extracted = PdfDocumentSplitter.ExtractPages(document, indices);
-        extracted.Save(outputPath, GetReEncryptionOptions());
+        extracted.Save(outputPath, copy != null ? copy.Encryption : GetReEncryptionOptions());
         _logger.LogInformation(
             "Extracted {Count} page(s) to {OutputPath}", indices.Count, outputPath);
     }
@@ -482,15 +490,17 @@ internal class PdfDocumentService
     /// Split the currently-loaded document, as it is in memory, into files under
     /// <paramref name="outputFolder"/> (see <see cref="PdfDocumentAssembly.Split"/>).
     /// </summary>
+    /// <param name="copy">What to split (#2565); null for the loaded document as it is.</param>
     public SplitDocumentResult SplitDocument(
-        string outputFolder, SplitDocumentSpecification specification, bool ignorePermissions = false)
+        string outputFolder, SplitDocumentSpecification specification, bool ignorePermissions = false,
+        OutgoingCopy? copy = null)
     {
-        if (_currentDocument == null)
-            throw new InvalidOperationException("No document loaded");
-
-        var baseName = _currentFilePath != null ? Path.GetFileNameWithoutExtension(_currentFilePath) : "document";
+        var original = copy?.Original ?? _currentDocument ?? throw new InvalidOperationException("No document loaded");
+        var path = copy != null ? copy.SourcePath : _currentFilePath;
+        var baseName = path != null ? Path.GetFileNameWithoutExtension(path) : "document";
         var result = PdfDocumentAssembly.Split(
-            _currentDocument, _currentUserPassword, specification, outputFolder, baseName,
+            copy?.Document ?? original, original, copy != null ? copy.Encryption : GetReEncryptionOptions(),
+            specification, outputFolder, baseName,
             AssembleGate(ignorePermissions));
         _logger.LogInformation(
             "Split document into {Count} file(s) in {OutputFolder}; catalog entries not conserved: [{Dropped}]",

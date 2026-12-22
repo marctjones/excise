@@ -130,13 +130,28 @@ public static class PdfDocumentAssembly
         string baseName,
         Action<PdfDocument, string> requireAssemble,
         CancellationToken cancellationToken = default)
+        => Split(source, source, source.GetReEncryptionOptions(userPassword), specification, outputFolder, baseName,
+            requireAssemble, cancellationToken);
+
+    /// <summary>
+    /// Split a private, unencrypted copy of a document (#2565): the permission gate reads
+    /// <paramref name="original"/>, and the files get <paramref name="encryption"/>.
+    /// </summary>
+    internal static SplitDocumentResult Split(
+        PdfDocument source,
+        PdfDocument original,
+        PdfEncryptionOptions? encryption,
+        SplitDocumentSpecification specification,
+        string outputFolder,
+        string baseName,
+        Action<PdfDocument, string> requireAssemble,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(outputFolder);
         cancellationToken.ThrowIfCancellationRequested();
-        requireAssemble(source, "splitting this document");
+        requireAssemble(original, "splitting this document");
 
         outputFolder = Path.GetFullPath(outputFolder);
-        var encryption = source.GetReEncryptionOptions(userPassword);
         var droppedCatalogEntries = PdfDocumentMerger.CatalogEntriesNotConserved(source);
         var fragments = specification.Mode switch
         {

@@ -1,0 +1,234 @@
+using System.Reactive.Linq;
+using AwesomeAssertions;
+using Excise.App.Services;
+using Excise.App.Tests.Utilities;
+using Excise.App.Tests.Utilities.Fakes;
+using Excise.App.ViewModels;
+using Excise.Core.Document;
+using Excise.Core.Editing;
+using Excise.Core.Encryption;
+using Excise.Core.Primitives;
+using Excise.Rendering.Verification;
+using Xunit;
+
+namespace Excise.App.Tests.UI;
+
+/// <summary>
+/// #2561: a new file made while areas are marked for redaction, or while Add Text is unsaved. The
+/// written file is searched as saved bytes, not read back by excise's own text extraction alone.
+/// </summary>
+[Collection("AvaloniaTests")]
+public sealed class OutgoingCopyTests : IDisposable
+{
+    private const string TypedText = "TYPEDNOTE2561";
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"excise-outgoing-{Guid.NewGuid():N}");
+    private readonly Dialogs _dialogs = new();
+    private readonly RecordingFilePicker _picker = new();
+
+    public OutgoingCopyTests() => Directory.CreateDirectory(_dir);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, recursive: true); }
+        catch (IOException) { }
+    }
+
+    private sealed class Dialogs : IUserDialogService
+    {
+        public MarkedAreasDecision Answer { get; set; } = MarkedAreasDecision.Cancel;
+        public List<string> Questions { get; } = new();
+        public List<string> Messages { get; } = new();
+
+        public Task ShowMessageAsync(string title, string message)
+        {
+            Messages.Add(message);
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(true);
+
+        public Task<MarkedAreasDecision> AskAboutMarkedAreasAsync(string title, string message)
+        {
+            Questions.Add(message);
+            return Task.FromResult(Answer);
+        }
+    }
+
+    private string Target(string name) => Path.Combine(_dir, name);
+
+    private static string Secret(int page) => $"Secret on Page {page}";
+
+    /// <summary>Three pages, each with its own secret line; <paramref name="markedPage"/> 0 marks none.</summary>
+    private async Task<MainWindowViewModel> OpenAsync(int markedPage = 0, bool typed = false, PdfEncryptionOptions? encryption = null)
+    {
+        var source = Target("source.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(source, pageCount: 3);
+        if (encryption != null)
+        {
+            var plain = File.ReadAllBytes(source);
+            using var document = PdfDocument.Open(plain);
+            document.Save(source, encryption);
+        }
+
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: _dialogs, filePicker: _picker);
+        await vm.LoadDocumentAsync(source);
+        if (markedPage > 0)
+        {
+            var height = vm.PdfCoreDocument!.GetPage(markedPage).Height;
+            vm.RedactionWorkflow.MarkArea(
+                PdfPageRect.FromContentPoints(markedPage, new PdfRectangle(90, height - 215, 410, height - 180)),
+                Secret(markedPage));
+            vm.FileState.PendingRedactionsCount = vm.RedactionWorkflow.PendingCount;
+        }
+
+        if (typed)
+            vm.TypewriterTextOperations.Add(PdfTypewriterTextOperation.Create(
+                1, new PdfRectangle(100, 400, 400, 430), TypedText));
+        return vm;
+    }
+
+    private static bool Holds(string path, string term) =>
+        SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(path), term).Any();
+
+    private static string TextOf(string path)
+    {
+        using var document = PdfDocument.Open(path);
+        return string.Concat(document.Pages.Select(p => p.Text));
+    }
+
+    // ---------------------------------------------------------------- Security
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Security_RedactInTheNewFile_RemovesTheMarkedText_AndKeepsTheMark()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+        _dialogs.Answer = MarkedAreasDecision.Redact;
+        var output = Target("unprotected.pdf");
+        _picker.WillSave(output);
+
+        (await vm.Security.RemoveProtectionWithPickerAsync()).Should().Be(output);
+
+        Holds(output, Secret(2)).Should().BeFalse("the user chose to redact the new file");
+        TextOf(output).Should().Contain(Secret(1)).And.Contain(Secret(3));
+        _dialogs.Questions.Should().ContainSingle().Which.Should().StartWith("1 area is marked");
+        _dialogs.Messages.Should().ContainSingle().Which.Should().Contain("Verification report:");
+        vm.RedactionWorkflow.PendingCount.Should().Be(1, "the open document keeps its marks");
+        vm.PdfCoreDocument!.GetPage(2).Text.Should().Contain(Secret(2));
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Security_KeepMarkedContent_WritesItAsBefore()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+        _dialogs.Answer = MarkedAreasDecision.Keep;
+        var output = Target("kept.pdf");
+        _picker.WillSave(output);
+
+        await vm.Security.RemoveProtectionWithPickerAsync();
+
+        TextOf(output).Should().Contain(Secret(2));
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Security_Cancelled_NeverOpensThePicker()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+
+        (await vm.Security.RemoveProtectionWithPickerAsync()).Should().BeNull();
+
+        _dialogs.Questions.Should().ContainSingle();
+        _picker.SaveRequests.Should().BeEmpty();
+    }
+
+    /// <summary>The prepared copy is unencrypted, so the protection must come from the open document.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Security_WithTypedText_IncludesIt_AndKeepsTheDocumentsPermissions()
+    {
+        var restricted = new PdfEncryptionOptions { UserPassword = "", OwnerPassword = "owner", Permissions = -3392 };
+        var vm = await OpenAsync(typed: true, encryption: restricted);
+        var output = Target("protected.pdf");
+
+        using (var copy = await vm.OutgoingCopies.PrepareAsync(await vm.OutgoingCopies.AskAsync()))
+            vm.Security.ApplySecurity(output, "", "new-owner", PdfEncryptionAlgorithm.Aes256, source: copy!.Document);
+
+        _dialogs.Questions.Should().BeEmpty("typed text is included without a question");
+        using var written = PdfDocument.Open(output);
+        written.IsEncrypted.Should().BeTrue();
+        written.Permissions.RawValue.Should().Be(-3392);
+        written.GetPage(1).Text.Should().Contain(TypedText);
+        vm.TypewriterTextOperations.Should().ContainSingle("the open document keeps its typed text");
+    }
+
+    // ------------------------------------------------------- Extract and Split
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Extract_RedactInTheNewFile_RemovesTheMarkedText()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+        _dialogs.Answer = MarkedAreasDecision.Redact;
+        var output = Target("extract.pdf");
+
+        await vm.ExtractPagesToFileAsync(output, [0, 1]);
+
+        Holds(output, Secret(2)).Should().BeFalse();
+        TextOf(output).Should().Contain(Secret(1));
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Extract_WithTheMarkOnAnotherPage_DoesNotAsk_AndIncludesTypedText()
+    {
+        var vm = await OpenAsync(markedPage: 2, typed: true);
+        var output = Target("extract-other.pdf");
+
+        await vm.ExtractPagesToFileAsync(output, [0]);
+
+        _dialogs.Questions.Should().BeEmpty();
+        TextOf(output).Should().Contain(Secret(1)).And.Contain(TypedText);
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Extract_Cancelled_WritesNothing()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+        var output = Target("extract-cancelled.pdf");
+
+        await vm.ExtractPagesToFileAsync(output, [1]);
+
+        File.Exists(output).Should().BeFalse();
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Extract_FromAnEncryptedDocument_StaysEncrypted_WhenRedacted()
+    {
+        var protection = new PdfEncryptionOptions { UserPassword = "", OwnerPassword = "owner", Permissions = -4 };
+        var vm = await OpenAsync(markedPage: 2, encryption: protection);
+        _dialogs.Answer = MarkedAreasDecision.Redact;
+        var output = Target("extract-encrypted.pdf");
+
+        await vm.ExtractPagesToFileAsync(output, [1]);
+
+        using var written = PdfDocument.Open(output);
+        written.IsEncrypted.Should().BeTrue();
+        written.GetPage(1).Text.Should().NotContain(Secret(2));
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Split_RedactInTheNewFiles_RemovesTheMarkedText()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+        _dialogs.Answer = MarkedAreasDecision.Redact;
+        _picker.WillPickFolder(_dir);
+        vm.ShowDialogOverride = async dialog =>
+        {
+            await ((SplitDocumentDialogViewModel)dialog).ConfirmCommand.Execute();
+            return true;
+        };
+
+        await vm.PageOrganization.SplitDocumentCommand.Execute();
+
+        var parts = Directory.GetFiles(_dir, "source_*.pdf");
+        parts.Should().NotBeEmpty();
+        parts.Should().NotContain(p => Holds(p, Secret(2)));
+        string.Concat(parts.Select(TextOf)).Should().Contain(Secret(1)).And.Contain(Secret(3));
+    }
+}

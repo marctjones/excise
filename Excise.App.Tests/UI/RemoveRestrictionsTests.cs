@@ -99,7 +99,8 @@ public sealed class RemoveRestrictionsTests : IDisposable
         var host = new Host();
         var picker = new Picker(saveAnswer);
         var dialog = new Confirm(confirm);
-        var actions = new DocumentSecurityActions(NullLogger.Instance, documents, picker, dialog, toastService, host);
+        var actions = new DocumentSecurityActions(NullLogger.Instance, documents, picker, dialog, toastService,
+            OutgoingCopyTestFactory.Create(documents, dialog), host);
         return new Rig(actions, documents, host, picker, dialog, toasts);
     }
 
