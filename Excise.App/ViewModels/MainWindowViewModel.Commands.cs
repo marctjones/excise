@@ -15,6 +15,7 @@ internal partial class MainWindowViewModel
     {
         get
         {
+            if (Placement is { } placement) return placement.Instructions; // #2586
             // #1989: the mode word names the active tool as the toolbar does ("Add Text",
             // "Note"). Redaction says "Redaction Mode", as the Redaction menu does (#2463).
             if (IsRedactionMode) return "Redaction Mode";
@@ -61,7 +62,7 @@ internal partial class MainWindowViewModel
     /// continuous scrolling.
     /// </summary>
     public bool IsViewModeShown =>
-        !(IsRedactionMode || IsTypewriterMode || IsStickyNoteToolActive || IsFormAuthoringMode
+        !(Placement != null || IsRedactionMode || IsTypewriterMode || IsStickyNoteToolActive || IsFormAuthoringMode
           || IsCropMode || IsShapeAnnotationMode || IsMarkupAnnotationMode || IsPathAnnotationMode);
 
     /// <summary>Tooltip of the status bar's view-mode button.</summary>

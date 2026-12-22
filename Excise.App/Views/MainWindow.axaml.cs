@@ -169,6 +169,8 @@ internal partial class MainWindow : Window
         var documentArea = this.FindControl<Control>("DocumentArea");
         documentArea?.AddHandler(PointerPressedEvent, OnDocumentAreaPointerPressedTunnel,
             RoutingStrategies.Tunnel);
+        if (documentArea != null)
+            WirePlacement(documentArea);
 
         if (OperatingSystem.IsMacOS())
         {
@@ -697,6 +699,15 @@ internal partial class MainWindow : Window
             {
                 RepositionFreeTextEditor(viewModel);
             }
+
+            if (args.PropertyName is null
+                or nameof(viewModel.Placement)
+                or nameof(viewModel.ZoomLevel)
+                or nameof(viewModel.ViewMode)
+                or nameof(viewModel.CurrentPageIndex))
+            {
+                OnPlacementViewChanged(viewModel, args.PropertyName);
+            }
         };
         viewModel.PropertyChanged += pageChanged;
         _viewModelUnsubscribers.Add(() => viewModel.PropertyChanged -= pageChanged);
@@ -718,6 +729,7 @@ internal partial class MainWindow : Window
             {
                 RepositionStickyNotePopup(viewModel);
                 RepositionFreeTextEditor(viewModel);
+                FollowPlacementAfterScroll(viewModel);
             };
             viewer.AddHandler(ScrollViewer.ScrollChangedEvent, scrolled);
             _viewModelUnsubscribers.Add(() => viewer.RemoveHandler(ScrollViewer.ScrollChangedEvent, scrolled));
@@ -1488,7 +1500,7 @@ internal partial class MainWindow : Window
         var focused = FocusManager.GetFocusedElement();
         var action = Excise.App.Services.Input.WindowShortcutResolver.Resolve(e.Key, e.KeyModifiers,
             new(viewModel.IsSearchVisible, viewModel.IsRedactionMode, viewModel.CanCopyText,
-                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode, viewModel.IsFullScreen),
+                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode || viewModel.Placement is not null, viewModel.IsFullScreen),
             OperatingSystem.IsMacOS());
         if (action == Excise.App.Services.Input.WindowShortcut.None)
             return;
@@ -1541,6 +1553,12 @@ internal partial class MainWindow : Window
     {
         if (DataContext is not MainWindowViewModel viewModel)
             return;
+
+        if (viewModel.Placement != null)
+        {
+            OnPlacementPressed(viewModel, e);
+            return;
+        }
 
         // #2455: the text box being typed ends the same way, on a press outside it.
         if (viewModel.FreeTextEditor != null && !PressedInside("FreeTextEditorHost", e))

@@ -206,6 +206,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
         // #2455: a text box still being typed is written before the typed text is flattened.
         _saver.Register(Annotations);
+        Placing = new PlacementActions(_documentService, Lifecycle);
+        Placing.PropertyChanged += OnPlacingPropertyChanged;
+        _saver.Register(Placing);
         _saver.Register(Typewriter);
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));

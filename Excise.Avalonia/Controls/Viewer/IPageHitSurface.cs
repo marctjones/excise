@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Input;
 using Excise.Core.Document;
 
@@ -24,4 +25,7 @@ internal interface IPageHitSurface
     /// (continuous). False when the pointer is on no page.
     /// </summary>
     bool TryMapPointToPage(PointerEventArgs e, out int pageNumber, out PdfPageRect point);
+
+    /// <summary>As the other overload, for a point in the viewer's own coordinates.</summary>
+    bool TryMapPointToPage(Point viewerPoint, out int pageNumber, out PdfPageRect point);
 }

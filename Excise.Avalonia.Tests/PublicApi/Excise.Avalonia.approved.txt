@@ -287,6 +287,7 @@ namespace Excise.Avalonia.Controls
         public void SetCurrentPageSearchHighlights(System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect> areas, Excise.Core.Document.PdfPageRect? current) { }
         public void SetSearchHighlights(System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect>>? pageHighlights, Excise.Core.Document.PdfPageRect? current) { }
         public void TrimCaches(Excise.Avalonia.Controls.PdfViewerCacheTrimLevel level) { }
+        public bool TryGetPagePoint(Avalonia.Point point, out int pageNumber, out double pdfX, out double pdfY) { }
         public bool TryScrollViewportBy(double deltaY) { }
         public bool TrySetViewportVerticalFraction(double fraction) { }
         public void ZoomAt(double zoom, Avalonia.Point point) { }

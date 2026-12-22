@@ -1,0 +1,209 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Excise.App.ViewModels;
+using Excise.Avalonia.Controls;
+using System;
+using System.Linq;
+
+namespace Excise.App.Views;
+
+/// <summary>
+/// The click-to-place frame over the page (#2586): lays it where its page rectangle is on the
+/// screen, and turns the pointer into content points for <see cref="PagePlacementViewModel"/>.
+/// </summary>
+internal partial class MainWindow
+{
+    private PagePlacementViewModel? _shownPlacement;
+
+    /// <summary>Where the pointer last was over the viewer while an item followed it.</summary>
+    private Point? _placementPointer;
+
+    private void WirePlacement(Control documentArea)
+    {
+        documentArea.AddHandler(PointerMovedEvent, OnPlacementMoved, RoutingStrategies.Tunnel);
+        documentArea.AddHandler(PointerReleasedEvent, OnPlacementReleased, RoutingStrategies.Tunnel);
+        documentArea.PointerCaptureLost += (_, _) => (DataContext as MainWindowViewModel)?.Placement?.EndDrag();
+    }
+
+    private void OnPlacementViewChanged(MainWindowViewModel viewModel, string? propertyName)
+    {
+        if (!ReferenceEquals(_shownPlacement, viewModel.Placement))
+        {
+            if (_shownPlacement != null)
+                _shownPlacement.FrameChanged -= OnPlacementChanged;
+            _shownPlacement = viewModel.Placement;
+            _placementPointer = null;
+            if (_shownPlacement != null)
+            {
+                _shownPlacement.FrameChanged += OnPlacementChanged;
+                StartPlacementInView(_shownPlacement);
+                // The host builds its view when the binding runs, which may be after this.
+                Dispatcher.UIThread.Post(HookPlacementKeys);
+            }
+            else if (propertyName == nameof(viewModel.Placement))
+            {
+                _pdfViewerControl?.Focus();
+            }
+        }
+
+        if (_shownPlacement == null)
+            return;
+        RepositionPlacement(viewModel);
+        // Zoom and view changes reach the page's transform only at the next layout.
+        Dispatcher.UIThread.Post(() => FollowPlacementAfterScroll(viewModel), DispatcherPriority.Loaded);
+    }
+
+    private void OnPlacementChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel)
+            RepositionPlacement(viewModel);
+    }
+
+    /// <summary>An item that follows the pointer starts in the middle of what is on the screen, so the keyboard alone can place it.</summary>
+    private void StartPlacementInView(PagePlacementViewModel placement)
+    {
+        if (placement.IsPlaced || _pdfViewerControl is not { } viewer)
+            return;
+        var size = viewer.Bounds.Size;
+        if (viewer.TryGetPagePoint(new Point(size.Width / 2, size.Height / 2), out var page, out var x, out var y))
+            placement.PointerAt(page, x, y);
+    }
+
+    private PagePlacementView? PlacementView() =>
+        this.FindControl<Border>("PlacementHost")?.GetVisualDescendants().OfType<PagePlacementView>().FirstOrDefault();
+
+    private void HookPlacementKeys()
+    {
+        UpdateLayout();
+        if (PlacementView() is not { } view)
+            return;
+        view.FinishRequested -= OnPlacementFinish;
+        view.FinishRequested += OnPlacementFinish;
+        view.EscapeRequested -= OnPlacementEscape;
+        view.EscapeRequested += OnPlacementEscape;
+        view.DeleteRequested -= OnPlacementDelete;
+        view.DeleteRequested += OnPlacementDelete;
+        view.Focus();
+    }
+
+    private void OnPlacementFinish(object? sender, EventArgs e) => (DataContext as MainWindowViewModel)?.Placing.Finish();
+
+    private void OnPlacementEscape(object? sender, EventArgs e) => (DataContext as MainWindowViewModel)?.Placing.Escape();
+
+    private void OnPlacementDelete(object? sender, EventArgs e) => (DataContext as MainWindowViewModel)?.Placing.Delete();
+
+    private void RepositionPlacement(MainWindowViewModel viewModel)
+    {
+        if (viewModel.Placement is not { } placement || _pdfViewerControl is not { } viewer)
+            return;
+        if (this.FindControl<Border>("PlacementHost") is not { } host || this.FindControl<Control>("DocumentArea") is not { } area)
+            return;
+
+        // The whole page's place gives the scale and the origin: unlike a small rectangle, the
+        // viewer never enlarges it to a minimum size.
+        var document = viewer.Document;
+        var pageShown = document != null && placement.PageNumber <= document.PageCount
+            && (viewer.ViewMode == PdfViewMode.Continuous || viewer.CurrentPage == placement.PageNumber);
+        var page = pageShown ? document!.GetPage(placement.PageNumber) : null;
+        if (page == null
+            || viewer.GetViewerPositionForPageRect(placement.PageNumber, page.EffectiveCropBox) is not { Width: > 0 } onScreen
+            || viewer.TranslatePoint(onScreen.TopLeft, area) is not { } origin)
+        {
+            host.Opacity = 0;
+            return;
+        }
+
+        var scale = onScreen.Width / PagePlacementViewModel.VisualSize(page).Width;
+        host.Opacity = 1;
+        // Until it is down, clicks and the wheel go through it to the page.
+        host.IsHitTestVisible = placement.IsPlaced;
+        host.Margin = new Thickness(
+            origin.X + placement.X * scale - PagePlacementView.CornerOverhang,
+            origin.Y + placement.Y * scale - PagePlacementView.CornerOverhang, 0, 0);
+        placement.WidthDips = placement.Width * scale;
+        placement.HeightDips = placement.Height * scale;
+    }
+
+    /// <summary>The page moved under the pointer: an item still following it stays with the pointer, one put down stays with its page.</summary>
+    private void FollowPlacementAfterScroll(MainWindowViewModel viewModel)
+    {
+        if (viewModel.Placement is not { } placement)
+            return;
+        if (!placement.IsPlaced && _placementPointer is { } point
+            && _pdfViewerControl?.TryGetPagePoint(point, out var page, out var x, out var y) == true)
+        {
+            placement.PointerAt(page, x, y);
+        }
+        RepositionPlacement(viewModel);
+    }
+
+    private void OnPlacementMoved(object? sender, PointerEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { Placement: { } placement } || _pdfViewerControl is not { } viewer)
+            return;
+        var point = e.GetPosition(viewer);
+        if (!placement.IsPlaced)
+            _placementPointer = point;
+        if (viewer.TryGetPagePoint(point, out var page, out var x, out var y))
+            placement.PointerAt(page, x, y);
+        if (placement.IsDragging)
+            e.Handled = true;
+    }
+
+    private void OnPlacementReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { Placement: { IsDragging: true } placement })
+            return;
+        placement.EndDrag();
+        e.Pointer.Capture(null);
+        e.Handled = true;
+    }
+
+    /// <summary>A press while the frame is open. One on the page is the frame's; a scroll bar, a notice or another button's press is not.</summary>
+    private void OnPlacementPressed(MainWindowViewModel viewModel, PointerPressedEventArgs e)
+    {
+        if (viewModel.Placement is not { } placement || _pdfViewerControl is not { } viewer
+            || this.FindControl<Control>("DocumentArea") is not { } area
+            || e.Source is not Visual source || !e.GetCurrentPoint(viewer).Properties.IsLeftButtonPressed)
+            return;
+
+        var onFrame = PressedInside("PlacementHost", e);
+        var onPage = ReferenceEquals(source, viewer) || source.GetVisualAncestors().Contains(viewer);
+        if (!onFrame && (!onPage || source.FindAncestorOfType<global::Avalonia.Controls.Primitives.ScrollBar>(includeSelf: true) != null))
+            return;
+
+        e.Handled = true;
+        if (!viewer.TryGetPagePoint(e.GetPosition(viewer), out var page, out var x, out var y))
+        {
+            // Between pages: nothing to put down on, but an item already down is finished.
+            if (placement.IsPlaced && !onFrame)
+                viewModel.Placing.Finish();
+            return;
+        }
+
+        if (onFrame)
+        {
+            placement.BeginDrag(page, x, y, CornerOf(source));
+            if (placement.IsDragging)
+                e.Pointer.Capture(area);
+        }
+        else
+        {
+            viewModel.Placing.ClickPage(page, x, y);
+        }
+        Dispatcher.UIThread.Post(() => PlacementView()?.Focus());
+    }
+
+    private static PlacementCorner? CornerOf(Visual source) => (source as Control)?.Name switch
+    {
+        "PlacementCornerTopLeft" => PlacementCorner.TopLeft,
+        "PlacementCornerTopRight" => PlacementCorner.TopRight,
+        "PlacementCornerBottomLeft" => PlacementCorner.BottomLeft,
+        "PlacementCornerBottomRight" => PlacementCorner.BottomRight,
+        _ => null,
+    };
+}

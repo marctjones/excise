@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             x:Class="Excise.App.Views.PagePlacementView"
+             x:DataType="vm:PagePlacementViewModel"
+             Focusable="True"
+             FocusAdorner="{x:Null}"
+             ClipToBounds="False"
+             AutomationProperties.Name="{Binding AccessibleName}"
+             AutomationProperties.HelpText="Arrow keys move it, plus and minus resize it, Enter finishes, Escape cancels.">
+
+    <!--
+        The click-to-place frame (#2586). MainWindow.Placement.cs lays it over the page and handles
+        the pointer; this view draws the item with its outline and corners, and takes the keyboard.
+        The corners show once the item is down.
+    -->
+    <UserControl.Styles>
+        <Style Selector="Border.corner">
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="IsVisible" Value="{Binding IsPlaced}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The room around the frame is for the half of each corner outside it: PagePlacementView.CornerOverhang. -->
+    <Grid Width="{Binding WidthDips}" Height="{Binding HeightDips}" Margin="6" ClipToBounds="False">
+        <Image Source="{Binding Preview}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="HighQuality" IsHitTestVisible="False"/>
+        <Border x:Name="PlacementFrame"
+                Background="Transparent"
+                BorderBrush="{DynamicResource SystemAccentColor}"
+                BorderThickness="1"
+                Cursor="SizeAll"/>
+        <!-- Each corner is centred on the frame's own corner. -->
+        <Border x:Name="PlacementCornerTopLeft" Classes="corner" Cursor="TopLeftCorner"
+                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-6,-6,0,0"/>
+        <Border x:Name="PlacementCornerTopRight" Classes="corner" Cursor="TopRightCorner"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-6,0"/>
+        <Border x:Name="PlacementCornerBottomLeft" Classes="corner" Cursor="BottomLeftCorner"
+                HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-6,0,0,-6"/>
+        <Border x:Name="PlacementCornerBottomRight" Classes="corner" Cursor="BottomRightCorner"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-6,-6"/>
+    </Grid>
+</UserControl>
