@@ -6,6 +6,13 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.23.1] - 2026-12-22
+
+### Fixed
+
+- **Every package carries the licence notices of everything in it** (#2536). A `licenses` folder now ships in the macOS app, the Windows installer and zip, and the Linux packages. It holds the licence and notice texts for each library at the version shipped, and for the code inside Skia, HarfBuzz, Avalonia and the .NET runtime. Until now no package had those inner notices, and the macOS app and the Windows installer had none as files.
+- **Help > About lists everything Excise ships, with the real license texts** (#2536). It now covers the .NET runtime, the command-line tool's library, and the fonts and tables copied into Excise. Many packages showed a standard license with a guessed copyright line; each now shows the text from its own source.
+
 ## [3.23.0] - 2026-12-21
 
 ### Added
