@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- One set (#2535): Microsoft's Fluent System Icons, 20-unit grid, regular weight,
-         MIT (notice in LICENSES.md). "Fluent:name" is the icon's published
+         MIT (LICENSE-fluent-system-icons.txt). "Fluent:name" is the icon's published
          path, with its arcs written as curves: Avalonia misreads SVG's packed arc flags. A tool that is on shows the filled weight of the same icon (Icon…On), so its
          state is not told by colour alone. "Drawn" icons follow the same grid and 1-unit
          round stroke; "Workbench" ones are older and keep their 24-unit grid.

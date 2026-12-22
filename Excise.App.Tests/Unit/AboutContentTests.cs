@@ -30,23 +30,17 @@ public class AboutContentTests
     }
 
     [Fact]
-    public void EveryLicenceEntry_HasReadableText_OrALinkToIt()
+    public void EveryLicenceEntry_HasReadableText()
     {
         var vm = new AboutWindowViewModel();
         vm.Packages.Count.Should().BeGreaterThan(20, "the shipped dependency list is not a stub");
 
-        var problems = vm.Packages
-            .Select(p => (p, text: p.EffectiveLicenseText))
-            .Where(x => string.IsNullOrWhiteSpace(x.text) && string.IsNullOrWhiteSpace(x.p.LicenseSpdxUrl ?? x.p.LicenseUrl))
-            .Select(x => $"{x.p.Id} {x.p.Version}: no licence text and no licence link")
-            .ToList();
-
-        foreach (var (package, text) in vm.Packages.Select(p => (p, p.EffectiveLicenseText)))
+        var problems = vm.Packages.Where(p => p.Texts.Count == 0).Select(p => $"{p.Id} {p.Version}: no licence text").ToList();
+        foreach (var (package, text) in vm.Packages.SelectMany(p => p.Texts.Select(t => (p, t.Read()))))
         {
-            if (string.IsNullOrWhiteSpace(text)) continue;
             if (text.Any(c => c == '\0' || (char.IsControl(c) && c is not ('\n' or '\r' or '\t'))))
                 problems.Add($"{package.Id}: licence text holds control characters");
-            if (text.Contains('�'))
+            if (text.Contains('\uFFFD'))
                 problems.Add($"{package.Id}: licence text holds replacement characters (an encoding fault)");
             if (text.Trim().Length < 40)
                 problems.Add($"{package.Id}: licence text is only {text.Trim().Length} characters");

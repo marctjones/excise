@@ -13,8 +13,7 @@ namespace Excise.App.Tests.UI;
 
 /// <summary>
 /// Verifies the About dialog wires up: the embedded
-/// third-party-licenses.json manifest is found, parses, and surfaces at
-/// least one package per license type we expect to ship.
+/// license index is found, parses, and every component's texts are embedded.
 /// </summary>
 [Collection("AvaloniaTests")]
 public class AboutWindowTests
@@ -38,6 +37,10 @@ public class AboutWindowTests
         var ids = vm.Packages.Select(p => p.Id).ToHashSet();
         ids.Should().Contain("Avalonia");
         ids.Should().Contain("SkiaSharp");
+        ids.Should().Contain(".NET runtime", "the packages are self-contained");
+        ids.Should().Contain("System.CommandLine", "the command-line tool ships too");
+        ids.Should().Contain("Liberation fonts", "copied-in data ships too");
+        ids.Should().NotContain(id => id!.Contains("WebAssembly"), "no package ships it");
     }
 
     [Fact]
@@ -48,13 +51,8 @@ public class AboutWindowTests
         var package = new AboutWindowViewModel().Packages.Single(p => p.Id == "CoreJ2K");
         package.Spdx.Should().Be("LicenseRef-CSJ2K-JJ2000");
         package.LicenseName.Should().Contain("restricted-use");
-        package.LicenseSpdxUrl.Should().Be(
-            "https://github.com/cinderblocks/CoreJ2K/blob/master/COPYRIGHT-JJ2000-5.1");
-
-        package.LicenseText.Should().NotBeNullOrWhiteSpace();
         const string marker = "COPYRIGHT:";
-        var text = package.LicenseText!;
-        text.Should().Contain(marker);
+        var text = package.Texts.Select(t => t.Read()).Single(t => t.Contains(marker));
         var body = text[(text.IndexOf(marker, System.StringComparison.Ordinal) + marker.Length)..];
         var normalized = Regex.Replace(body, @"\s+", " ").Trim();
         // Whitespace-normalized upstream blob 61d89e7399179be27e682111bf9870656c78f3d3.
@@ -89,21 +87,14 @@ public class AboutWindowTests
             "selecting a package must repaint the detail pane (header + license text at minimum)");
 
         // Compliance needs the verbatim license TEXT reachable in the dialog,
-        // not merely present in the ViewModel. Select a package that bundles
-        // license text and assert the detail pane surfaces it in a (copyable)
-        // TextBox.
+        // not merely present in the ViewModel: one (copyable) TextBox per text.
         var vm = (AboutWindowViewModel)window.DataContext!;
-        var withText = vm.Packages.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.LicenseText));
-        withText.Should().NotBeNull(
-            "at least one shipped package must carry embedded verbatim license text");
-
-        list.SelectedItem = withText;
-        var licenseBox = detail.Children.OfType<TextBox>().LastOrDefault();
-        licenseBox.Should().NotBeNull("the detail pane must render the license text in a TextBox");
-        licenseBox!.Text.Should().Be(withText!.LicenseText,
-            "the rendered license text must be the package's verbatim notice");
-        licenseBox.Text!.Length.Should().BeGreaterThan(100,
-            "a bundled license notice is substantial text, not a stub");
+        foreach (var package in vm.Packages)
+        {
+            list.SelectedItem = package;
+            detail.Children.OfType<TextBox>().Select(box => box.Text)
+                .Should().Equal(package.Texts.Select(t => t.Read()), $"{package.Id} shows its license and notices");
+        }
 
         window.Close();
     }

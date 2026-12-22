@@ -1,8 +1,7 @@
 # excise licence policy (#1061). Three states, keyed on SPDX id.
 #
-# Enforced by scripts/check-license-compliance.sh over the shipped package
-# closure. Anything NOT listed here is REVIEW: the build fails and asks Marc to
-# classify it. Silence is not permission.
+# Enforced by scripts/update-licenses.py over everything that ships. Anything NOT
+# listed here is REVIEW: the script fails and asks Marc to classify it. Silence is not permission.
 #
 # state	spdx-id	note
 #

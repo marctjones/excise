@@ -67,10 +67,10 @@
 
         <Separator DockPanel.Dock="Top" Margin="0,0,0,8"/>
 
-        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" Text="Third-party libraries"
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" Text="Third-party components"
                    Classes="settings-card-title"/>
         <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8"
-                   Text="{Binding Packages.Count, StringFormat='{}{0} packages — full notices below'}"
+                   Text="{Binding Packages.Count, StringFormat='{}{0} components, each with its full license text'}"
                    Classes="help"/>
 
         <!-- Master/detail: package list on the left, full text on the right. -->
@@ -79,8 +79,8 @@
                      Name="PackagesList"
                      ItemsSource="{Binding Packages}"
                      SelectionMode="Single"
-                     AutomationProperties.Name="Third-party Libraries"
-                     AutomationProperties.HelpText="Select a package to view its license notice."
+                     AutomationProperties.Name="Third-party Components"
+                     AutomationProperties.HelpText="Select a component to view its license and notices."
                      SelectionChanged="OnSelectionChanged">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ThirdPartyPackage">
@@ -103,7 +103,7 @@
                     CornerRadius="4" Padding="10">
                 <ScrollViewer>
                     <StackPanel Name="DetailPanel" Spacing="6">
-                        <TextBlock Text="Select a package to view its license."
+                        <TextBlock Text="Select a component to view its license."
                                    Classes="help" FontStyle="Italic"/>
                     </StackPanel>
                 </ScrollViewer>

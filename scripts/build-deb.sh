@@ -186,14 +186,6 @@ install -m 0644 "$ROOT/LICENSES.md"      "$STAGE/usr/share/doc/excise/LICENSES.m
 install -m 0644 "$ROOT/packaging/deb/copyright" \
     "$STAGE/usr/share/doc/excise/copyright"
 
-# Ship the third-party license manifest alongside the binary so it can be
-# inspected without launching the GUI. The same JSON is also embedded in
-# the executable for the in-app About dialog.
-if [[ -f "$ROOT/Excise.App/Assets/third-party-licenses.json" ]]; then
-    install -m 0644 "$ROOT/Excise.App/Assets/third-party-licenses.json" \
-        "$STAGE/usr/share/doc/excise/third-party-licenses.json"
-fi
-
 # Permissions: binaries 0755, everything else 0644.
 chmod 0755 "$STAGE/usr/lib/excise/Excise.App" "$STAGE/usr/lib/excise/excise"
 find "$STAGE/usr/lib/excise" -type f \! \( -name Excise.App -o -name excise \) -exec chmod 0644 {} +
