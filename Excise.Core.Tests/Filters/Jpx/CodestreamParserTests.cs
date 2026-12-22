@@ -161,6 +161,23 @@ public class CodestreamParserTests
         (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(50_000_000);
     }
 
+    /// <summary>#2577: 164 bytes declaring 130,866 x 396 x 3 samples made the codec reserve about 1 GB.</summary>
+    [Fact]
+    public void LargeImageWithAlmostNoData_IsRefusedBeforeAllocating()
+    {
+        var data = Convert.FromHexString(
+            "ff4fff51002f00000001ff320000018c0000000000000000000001320000018c000000000000000000030701010701010701" +
+            "01ff52000c00000001010504040001ff5c00134040484850484850484850484850484850ff64002500014372656174656420" +
+            "6279204f70656e4a5045472076657273696f6e20312e332e30ff90000a0000000000390000df803014005caffbcf00000000" +
+            "0000000000000000000000ffd90a");
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        var decode = () => JpxDecoder.TryDecodeManaged(data);
+
+        decode.Should().Throw<Excise.Core.Parsing.PdfParseException>().Where(ex => ex.IsResourceGuard);
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(50_000_000);
+    }
+
     [Fact(Timeout = 20000)]
     public void TryDecodeManaged_ReduceFactorDecodesAtReducedResolution()
     {
