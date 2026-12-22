@@ -460,6 +460,9 @@ public static class PdfDocumentSanitizer
                 changed = true;
             }
 
+            // Again for the fields no page lists; the annotation scrub sees only those on a page.
+            changed |= ScrubCaptionsAndOptions(document, node, scrub);
+
             if (node.GetOptional("Parent") is { } parent) stack.Push(parent);
             if (document.Resolve(node.GetOptional("Kids") ?? PdfNull.Instance) is PdfArray kids)
                 foreach (var k in kids) stack.Push(k);
@@ -1048,52 +1051,7 @@ public static class PdfDocumentSanitizer
 
                 changed |= RemoveMatchingPreviewCopy(document, annot, scrub);
 
-                // #1194: the widget's appearance-characteristics captions (/MK /CA
-                // normal, /AC down, /RC rollover — §12.5.6.19 / §12.7.4.3) are the
-                // button's visible LABEL, a separate string carrier. issue15053 kept
-                // "This Button can be toggled" in /MK /CA after /V was scrubbed.
-                if (document.Resolve(annot.GetOptional("MK") ?? PdfNull.Instance) is PdfDictionary mk)
-                {
-                    foreach (var capKey in new[] { "CA", "AC", "RC" })
-                    {
-                        var cap = (document.Resolve(mk.GetOptional(capKey) ?? PdfNull.Instance) as PdfString)?.Value;
-                        if (!scrub.TryApply(cap, out var scrubbedCap)) continue;
-                        mk[capKey] = new PdfString(scrubbedCap);
-                        changed = true;
-                    }
-                }
-
-                // #1194: a choice field's /Opt is the list of selectable options
-                // (§12.7.4.4) — an array of strings OR [export, display] pairs.
-                // listbox_form kept "Saskatchewan" in /Opt after redaction; the
-                // find-step never saw it (not page content). Excise the term from
-                // each option string, keeping the array structure so the form is
-                // not corrupted. /Opt may sit on the widget (merged) or the parent
-                // field.
-                var optHolder = annot.ContainsKey("Opt") ? annot
-                    : document.Resolve(annot.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary;
-                if (optHolder != null &&
-                    document.Resolve(optHolder.GetOptional("Opt") ?? PdfNull.Instance) is PdfArray opt)
-                {
-                    for (var oi = 0; oi < opt.Count; oi++)
-                    {
-                        var item = document.Resolve(opt[oi]);
-                        if (item is PdfString os)
-                        {
-                            if (scrub.TryApply(os.Value, out var so)) { opt[oi] = new PdfString(so); changed = true; }
-                        }
-                        else if (item is PdfArray pair)   // [export, display]
-                        {
-                            for (var pi = 0; pi < pair.Count; pi++)
-                                if (document.Resolve(pair[pi]) is PdfString ps
-                                    && scrub.TryApply(ps.Value, out var sp))
-                                {
-                                    pair[pi] = new PdfString(sp);
-                                    changed = true;
-                                }
-                        }
-                    }
-                }
+                changed |= ScrubCaptionsAndOptions(document, annot, scrub);
 
                 // #1155 scrubbed the link annotation's /A /URI from HERE, because
                 // a link restates its /Contents in its URI and the two must not
@@ -1114,6 +1072,59 @@ public static class PdfDocumentSanitizer
             }
         }
 
+        return changed;
+    }
+
+    /// <summary>A widget's button captions and a choice field's options (#1194).</summary>
+    private static bool ScrubCaptionsAndOptions(PdfDocument document, PdfDictionary annot, CarrierScrub scrub)
+    {
+        var changed = false;
+        // #1194: the widget's appearance-characteristics captions (/MK /CA
+        // normal, /AC down, /RC rollover — §12.5.6.19 / §12.7.4.3) are the
+        // button's visible LABEL, a separate string carrier. issue15053 kept
+        // "This Button can be toggled" in /MK /CA after /V was scrubbed.
+        if (document.Resolve(annot.GetOptional("MK") ?? PdfNull.Instance) is PdfDictionary mk)
+        {
+            foreach (var capKey in new[] { "CA", "AC", "RC" })
+            {
+                var cap = (document.Resolve(mk.GetOptional(capKey) ?? PdfNull.Instance) as PdfString)?.Value;
+                if (!scrub.TryApply(cap, out var scrubbedCap)) continue;
+                mk[capKey] = new PdfString(scrubbedCap);
+                changed = true;
+            }
+        }
+
+        // #1194: a choice field's /Opt is the list of selectable options
+        // (§12.7.4.4) — an array of strings OR [export, display] pairs.
+        // listbox_form kept "Saskatchewan" in /Opt after redaction; the
+        // find-step never saw it (not page content). Excise the term from
+        // each option string, keeping the array structure so the form is
+        // not corrupted. /Opt may sit on the widget (merged) or the parent
+        // field.
+        var optHolder = annot.ContainsKey("Opt") ? annot
+            : document.Resolve(annot.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary;
+        if (optHolder != null &&
+            document.Resolve(optHolder.GetOptional("Opt") ?? PdfNull.Instance) is PdfArray opt)
+        {
+            for (var oi = 0; oi < opt.Count; oi++)
+            {
+                var item = document.Resolve(opt[oi]);
+                if (item is PdfString os)
+                {
+                    if (scrub.TryApply(os.Value, out var so)) { opt[oi] = new PdfString(so); changed = true; }
+                }
+                else if (item is PdfArray pair)   // [export, display]
+                {
+                    for (var pi = 0; pi < pair.Count; pi++)
+                        if (document.Resolve(pair[pi]) is PdfString ps
+                            && scrub.TryApply(ps.Value, out var sp))
+                        {
+                            pair[pi] = new PdfString(sp);
+                            changed = true;
+                        }
+                }
+            }
+        }
         return changed;
     }
 

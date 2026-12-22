@@ -298,6 +298,24 @@ public class FuzzRegressionTests
         text.Should().NotContain("AKExtras").And.Contain("(Note)");
     }
 
+    /// <summary>redact target: the choices and captions of a field on no page's /Annots kept the text.</summary>
+    [Theory]
+    [InlineData("/FT /Ch /Opt [(Apple) (SECRETWORD)]")]
+    [InlineData("/FT /Ch /Opt [[(1) (SECRETWORD)]]")]
+    [InlineData("/FT /Btn /MK << /CA (SECRETWORD) >>")]
+    public void FieldOnNoPage_LosesItsChoicesAndCaptions(string entries)
+    {
+        using var doc = PdfDocument.Open(OnePageDocument(
+            "BT /F1 12 Tf 72 700 Td (SECRETWORD) Tj ET",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            $"<< /Type /Annot /Subtype /Widget /T (Field) /Rect [100 400 200 430] {entries} >>"));
+        doc.Catalog["AcroForm"] = new PdfDictionary { ["Fields"] = new PdfArray(new PdfReference(6, 0)) };
+
+        doc.RedactText("SECRETWORD", RedactionOptions.Default);
+
+        SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), "SECRETWORD").Should().BeEmpty();
+    }
+
     /// <summary>
     /// redact target: two spliced files left an XMP packet reachable only as a page's font, and it
     /// kept the text. A packet that is not UTF-8 cannot be searched, and passed as clean.
