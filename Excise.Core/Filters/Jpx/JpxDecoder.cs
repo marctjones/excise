@@ -112,6 +112,7 @@ internal static class JpxDecoder
                 info.Width > 0 ? Math.Max(1, info.Width >> shift) : 0,
                 info.Height > 0 ? Math.Max(1, info.Height >> shift) : 0,
                 info.Components, info.BitsPerComponent, maxDecodedBytes);
+            ThrowIfTooShortForLargeImage(info, shift);
             var componentDefinitions = ReadComponentDefinitions(jpxData);
             var planes = DecodePlanes(jpxData, info.DecompositionLevels, shift, maxComponents, maxDecodedBytes, cancellationToken);
             if (planes.Components <= 0 || planes.Data.Length == 0)
@@ -184,6 +185,44 @@ internal static class JpxDecoder
         long maxBytes = StreamDecodeLimits.MaxDecompressedBytes)
         => StreamDecodeLimits.ThrowIfImageExceeds(
             "JPXDecode image", width, height, (long)Math.Max(1, components) * (bitsPerComponent > 8 ? 2 : 1), maxBytes);
+
+    /// <summary>Decoded samples (four bytes each in the codec) above which <see cref="ThrowIfTooShortForLargeImage"/> applies.</summary>
+    private const long LargeImageSamples = 64L * 1024 * 1024;
+
+    /// <summary>
+    /// #2577: refuses a large image whose tile data cannot hold it. The codec allocates
+    /// the whole declared geometry up front, so 239 damaged bytes reserved about 1 GB.
+    /// Every code-block of the first component's lowest band carries at least one byte
+    /// in any image that is not exactly mid-grey throughout, so fewer tile bytes than
+    /// blocks means the picture is not there. A blank page passes: its blocks are few
+    /// at the usual five or six levels, and each is coded. Smaller images are left to
+    /// the codec, whose cost for them is bounded.
+    /// </summary>
+    private static void ThrowIfTooShortForLargeImage(ImageMetadata info, int shift)
+    {
+        if (info.TileDataLength < 0 || info.CodeBlockWidth <= 0 || info.CodeBlockHeight <= 0 ||
+            info.Width <= 0 || info.Height <= 0)
+            return;
+
+        var samples = Math.Max(1L, info.Width >> shift) * Math.Max(1L, info.Height >> shift) * Math.Max(1, info.Components);
+        if (samples <= LargeImageSamples)
+            return;
+
+        var levels = Math.Clamp(info.DecompositionLevels, 0, 30);
+        var blocks = CeilDiv(CeilDiv(info.Width, 1L << levels), info.CodeBlockWidth)
+                   * CeilDiv(CeilDiv(info.Height, 1L << levels), info.CodeBlockHeight);
+        if (info.TileDataLength < blocks)
+        {
+            throw new Parsing.PdfParseException(
+                $"JPXDecode image declares {info.Width:N0} x {info.Height:N0} x {info.Components:N0} samples but holds " +
+                $"{info.TileDataLength:N0} bytes of tile data, too few for the image (#2577) -- refused before allocating.")
+            {
+                IsResourceGuard = true,
+            };
+        }
+
+        static long CeilDiv(long a, long b) => (a + b - 1) / b;
+    }
 
     private static ImageMetadata ReadInfoOrDefault(byte[] jpxData)
     {
