@@ -387,6 +387,51 @@ internal partial class RenderContext
         _currentPath = null;
     }
 
+    /// <summary>
+    /// #2595: a filled rectangle thinner than a device pixel, as word processors draw
+    /// underlines and table rules, covers so little of any pixel that it fades or
+    /// vanishes. Move it onto one row or column of pixels (ISO 32000-2 §10.6,
+    /// automatic stroke adjustment) and return how dark to paint it: in full from
+    /// half a pixel thick, and below that as dark as it is thick, which is what
+    /// Poppler does. Only a long rectangle painted opaque: dots stay as they are,
+    /// and overlapping translucent fills would darken.
+    /// </summary>
+    private float WidenThinRule(SKPath path)
+    {
+        if (!_options.AntiAlias || CurrentFillAlpha < 1 || CurrentBlendMode != SKBlendMode.SrcOver)
+            return 1;
+
+        var matrix = _canvas.TotalMatrix;
+        var upright = matrix.SkewX == 0 && matrix.SkewY == 0;
+        if (!upright && (matrix.ScaleX != 0 || matrix.ScaleY != 0))
+            return 1;
+
+        var device = matrix.MapRect(path.Bounds);
+        var thin = Math.Min(device.Width, device.Height);
+        if (thin is <= 0 or >= 1 || Math.Max(device.Width, device.Height) < 3 || !path.IsRect)
+            return 1;
+
+        if (device.Height < 1)
+        {
+            device.Top = MathF.Floor(device.MidY);
+            device.Bottom = device.Top + 1;
+        }
+        else
+        {
+            device.Left = MathF.Floor(device.MidX);
+            device.Right = device.Left + 1;
+        }
+
+        if (!matrix.TryInvert(out var inverse))
+            return 1;
+
+        var fillType = path.FillType;
+        path.Reset();
+        path.AddRect(inverse.MapRect(device));
+        path.FillType = fillType;
+        return thin >= 0.5f ? 1 : Math.Max(thin, 0.125f);
+    }
+
     private void FillPath(bool evenOdd)
     {
         if (_currentPath == null) return;
@@ -400,6 +445,8 @@ internal partial class RenderContext
             DropCurrentPathUnpainted();
             return;
         }
+
+        var ruleOpacity = WidenThinRule(_currentPath);
 
         if (CurrentFillPatternName != null)
         {
@@ -425,7 +472,7 @@ internal partial class RenderContext
         using var paint = new SKPaint
         {
             Style = SKPaintStyle.Fill,
-            Color = CurrentFillColor.WithAlpha((byte)(CurrentFillAlpha * 255)),
+            Color = CurrentFillColor.WithAlpha((byte)(CurrentFillAlpha * ruleOpacity * 255)),
             BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         };
