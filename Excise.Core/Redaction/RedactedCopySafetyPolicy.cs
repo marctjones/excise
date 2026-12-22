@@ -280,6 +280,12 @@ public static class RedactedCopySafetyPolicy
                 warnings.AddRange(carrierAudit.Describe());
         }
 
+        // #2572-#2575: what a damaged file kept from the redaction. RedactText reports the
+        // same rows itself, and its callers switch this verification off.
+        if (options.VerifyRequestedTerms && (terms.Length > 0 || request.RedactionAreas.Count > 0))
+            AddUnreadText(document, new UnreadTextAudit.Search(
+                terms, CaseSensitive: false, redaction.WholeWord, redaction.Separators), warnings, failedStages);
+
         var contentStatus = VerifyRequestedTerms(
             document,
             terms,
@@ -385,6 +391,31 @@ public static class RedactedCopySafetyPolicy
                 warnings,
                 failedStages);
             return 0;
+        }
+    }
+
+    private static void AddUnreadText(
+        PdfDocument document,
+        UnreadTextAudit.Search search,
+        List<string> warnings,
+        List<RedactedCopySafetyFailureStage> failedStages)
+    {
+        try
+        {
+            var rows = UnreadTextAudit.Inspect(document, search);
+            for (var page = 1; page <= document.PageCount && search.Terms.Count > 0; page++)
+                if (UnreadTextAudit.SplitTerm(document.GetPage(page).Letters, page, search) is { } split)
+                    rows.Add(split);
+            foreach (var row in rows)
+                warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            AddFailure(
+                RedactedCopySafetyFailureStage.ContentVerification,
+                "Damaged parts of the document could not be checked for the redacted text.",
+                warnings,
+                failedStages);
         }
     }
 
