@@ -10,7 +10,7 @@ namespace Excise.Core.Signatures;
 /// save of a static XFA form whose datasets a fill changed (<c>XfaStaticDataSync</c>).
 /// </summary>
 /// <remarks>
-/// <para><b>Why.</b> excise has no incremental writer, so a save rewrites every byte a
+/// <para><b>Why.</b> a save rewrites every byte a
 /// signature's <c>/ByteRange</c> covers and the digest can no longer verify. A certified file
 /// whose <c>/Perms</c> still names such a signature claims a certification it does not have.
 /// Acrobat DC, given an excise-saved copy of IMM 5257e or the Ohio expense report, ignored the

@@ -44,7 +44,14 @@ internal static class PdfSignaturePictures
     /// </summary>
     internal static void KeepUpright(PdfDocument document, PdfAnnotation annotation, int pageRotation)
     {
-        if (MatrixFor(pageRotation) is { } matrix && NormalAppearance(document, annotation) is { } appearance)
+        if (NormalAppearance(document, annotation) is { } appearance)
+            KeepUpright(appearance, pageRotation);
+    }
+
+    /// <inheritdoc cref="KeepUpright(PdfDocument, PdfAnnotation, int)"/>
+    internal static void KeepUpright(PdfStream appearance, int pageRotation)
+    {
+        if (MatrixFor(pageRotation) is { } matrix)
             appearance["Matrix"] = new PdfArray(matrix.Select(v => (PdfObject)new PdfInteger(v)).ToArray());
     }
 

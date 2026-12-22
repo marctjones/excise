@@ -129,7 +129,13 @@ internal sealed class PlacementActions : ViewModelBase, ISaveParticipant
             : null;
 
     /// <summary>A save writes an item that is down on the page, as it does a text box being typed.</summary>
-    bool ISaveParticipant.PrepareForSave(PdfDocument document) => Finish();
+    bool ISaveParticipant.PrepareForSave(PdfDocument document)
+    {
+        if (Placement is not { Request.IsDroppedBySaving: true })
+            return Finish();
+        Cancel();
+        return false;
+    }
 
     void ISaveParticipant.SaveCommitted() { }
 

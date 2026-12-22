@@ -48,6 +48,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private readonly IFilePicker _filePicker;
     private readonly IWindowHost _windowHost;
     private readonly IDialogPresenter _dialogs;
+    private readonly SignatureStore _signatureStore;
     private readonly IUiThread _uiThread = AvaloniaUiThread.Instance;
     private readonly ISettingsStore _settingsStore;
     private readonly RecentFilesList _recentFilesList;
@@ -221,6 +222,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _saver.Register(Typewriter);
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
+        _signatureStore = signatureStore ?? throw new ArgumentNullException(nameof(signatureStore));
         Signatures = new SignatureActions(
             _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, this, this);
         QuickMarks = new QuickMarkActions(_logger, _documentService, _toastService, this, this);

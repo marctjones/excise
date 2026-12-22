@@ -1,0 +1,83 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.SignWithCertificateDialog"
+        x:DataType="vm:SignWithCertificateDialogViewModel"
+        Title="Sign with Certificate"
+        Width="520" SizeToContent="Height" MinWidth="440" MaxHeight="760"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
+
+    <Grid RowDefinitions="*,Auto">
+      <ScrollViewer>
+      <StackPanel Classes="dialog-body" Spacing="16">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="field-label" Text="Certificate"/>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock x:Name="SignCertificateName" Text="{Binding CertificateText}" VerticalAlignment="Center"
+                       TextWrapping="Wrap" ToolTip.Tip="{Binding CertificatePath}"/>
+            <Button x:Name="SignChooseCertificateButton" Grid.Column="1" Content="Choose File..."
+                    Command="{Binding ChooseFileCommand}" AutomationProperties.HelpText="{Binding CertificateText}"/>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding HasCertificate}">
+          <Label Classes="field-label" Content="_Password" Target="{Binding #SignCertificatePassword}"/>
+          <TextBox x:Name="SignCertificatePassword" Text="{Binding Password}" PasswordChar="&#x2022;"
+                   AutomationProperties.Name="Certificate password"/>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Classes="field-label" Text="Show on the page"/>
+          <StackPanel IsVisible="{Binding HasBox}">
+            <RadioButton x:Name="SignShowsNameAndDate" GroupName="SignShows" Content="Name and date"
+                         IsChecked="{Binding ShowsNameAndDate}"/>
+            <RadioButton x:Name="SignShowsPicture" GroupName="SignShows" Content="My signature picture, name and date"
+                         IsChecked="{Binding ShowsPicture}"/>
+            <RadioButton x:Name="SignShowsNothing" GroupName="SignShows" Content="Nothing"
+                         IsChecked="{Binding ShowsNothing}"/>
+          </StackPanel>
+          <TextBlock Classes="help" Text="{Binding ShowsExplanation}"
+                     IsVisible="{Binding ShowsExplanation, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+          <StackPanel Spacing="4">
+            <Label Classes="field-label" Content="_Reason (optional)" Target="{Binding #SignReason}"/>
+            <TextBox x:Name="SignReason" Text="{Binding Reason}" MaxLength="200" AutomationProperties.Name="Reason, optional"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="4">
+            <Label Classes="field-label" Content="_Location (optional)" Target="{Binding #SignLocation}"/>
+            <TextBox x:Name="SignLocation" Text="{Binding Location}" MaxLength="100" AutomationProperties.Name="Location, optional"/>
+          </StackPanel>
+        </Grid>
+
+        <Border Background="White" Padding="12" Height="96" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Image x:Name="SignPreview" Source="{Binding Preview}" Stretch="Uniform" StretchDirection="DownOnly"
+                 AutomationProperties.Name="How it will look"/>
+        </Border>
+
+        <TextBlock x:Name="SignNote" Classes="help" Text="{Binding Note}"
+                   IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+
+        <TextBlock x:Name="SignProblem" Classes="error" Text="{Binding Problem}"
+                   IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   AutomationProperties.LiveSetting="Assertive"/>
+      </StackPanel>
+      </ScrollViewer>
+
+    <Border Grid.Row="1" Classes="dialog-footer">
+        <ctl:DialogButtonPanel>
+            <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="SignCancelButton" Content="Cancel"
+                    Classes="dialog-button"
+                    IsCancel="True" Command="{Binding CancelCommand}"/>
+            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="SignConfirmButton" Content="{Binding ConfirmText}"
+                    Classes="dialog-button accent"
+                    IsDefault="True" Command="{Binding ConfirmCommand}" IsEnabled="{Binding CanConfirm}"/>
+        </ctl:DialogButtonPanel>
+    </Border>
+    </Grid>
+</Window>

@@ -99,6 +99,16 @@ internal sealed class SignatureActions
         }
     }
 
+    /// <summary>A new signature picture for a certificate signature (#2557). Null when cancelled.</summary>
+    public async Task<DecodedStampImage?> MakePictureAsync()
+    {
+        var made = new NewSignatureDialogViewModel(_filePicker, initials: false, placing: true);
+        await _dialogs.ShowDialogAsync(made);
+        if (made.Result is { } picture && made.KeepsForNextTime)
+            Save(picture, made);
+        return made.Result;
+    }
+
     private bool CanPlace() =>
         _documentService.IsDocumentLoaded && _host.EnsureDocumentPermission(DocumentAction.Annotate, "Placing a signature");
 
