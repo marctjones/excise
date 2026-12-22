@@ -34,7 +34,8 @@ Fixed-size marker; the rest of the line then moves.
 
 ## Find in document
 
-`Ctrl+F` opens the search bar. **Options** at the end of the search box sets how the text is
+`Ctrl+F` opens the search bar. It searches as you type; `Enter` then goes to the next match and
+`Shift+Enter` to the previous one. **Options** at the end of the search box sets how the text is
 matched, and its label says when anything differs from the defaults:
 
 - **Case sensitive**, **Whole words**, **Regular expression**: as named.

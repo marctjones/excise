@@ -71,6 +71,9 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     // intermediate keystrokes when typing a multi-letter word at speed.
     private const int SearchDebounceMs = 150;
     private bool _isSearching;
+    // The matches are for the text and options as they are now: false from any change until
+    // the search it starts has published.
+    private bool _matchesAreCurrent;
     private string _searchProgressText = string.Empty;
 
     internal long LastSearchWorkerElapsedMs { get; private set; }
@@ -408,8 +411,8 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         FindPreviousCommand = ReactiveCommand.Create(FindPrevious);
         CloseSearchCommand = ReactiveCommand.Create(CloseSearch);
         // Manual "Find" trigger — same code path as type-and-pause but
-        // bypasses the debounce. Bound to the Find button and to the
-        // Enter key in the search box (handled in MainWindow.axaml.cs).
+        // bypasses the debounce. Bound to the Find button; Enter in the
+        // search box is FindFromSearchBox.
         FindCommand = ReactiveCommand.Create(FindNow);
         // Click on a row in the search-results sidebar.
         JumpToSearchMatchCommand =
@@ -423,6 +426,20 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     public void FindNow()
     {
         StartSearch(TimeSpan.Zero);
+    }
+
+    /// <summary>
+    /// Enter (Shift+Enter: <paramref name="backwards"/>) in the search box (#2600): on to the next or
+    /// previous match when the matches for this text are already shown, else search now.
+    /// </summary>
+    public void FindFromSearchBox(bool backwards)
+    {
+        if (!_matchesAreCurrent || SearchMatches.Count == 0)
+            FindNow();
+        else if (backwards)
+            FindPrevious();
+        else
+            FindNext();
     }
 
     /// <summary>
@@ -467,6 +484,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     /// </summary>
     private void StartSearch(TimeSpan debounceDelay)
     {
+        _matchesAreCurrent = false;
         if (string.IsNullOrWhiteSpace(_searchText))
         {
             _searchSession.Cancel();
@@ -592,6 +610,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         var publishStartedTimestamp = Stopwatch.GetTimestamp();
 
         SearchMatches = new ObservableCollection<SearchMatch>(result.Matches);
+        _matchesAreCurrent = true;
         UnsearchedPageCount = result.UnsearchedPages.Count;
         CurrentSearchMatchIndex = SearchMatches.Count > 0 ? 0 : -1;
         this.RaisePropertyChanged(nameof(SearchResultText));
