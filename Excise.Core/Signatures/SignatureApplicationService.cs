@@ -156,8 +156,8 @@ public class SignatureApplicationService
     /// <summary>
     /// Sign the file at <paramref name="inputPath"/> and write the signed file to
     /// <paramref name="outputPath"/>. A file that is already signed is added to, so its first part is
-    /// the input byte for byte and the signatures in it stay valid (#2592). Nothing is left at
-    /// <paramref name="outputPath"/> when signing fails.
+    /// the input byte for byte and the signatures in it stay valid (#2592); a signature those do not
+    /// allow is refused (#2560). Nothing is left at <paramref name="outputPath"/> when signing fails.
     /// </summary>
     public void SignFile(
         string inputPath,
@@ -181,6 +181,8 @@ public class SignatureApplicationService
         }
 
         using var update = PdfIncrementalUpdate.Open(OpenShared(inputPath));
+        if (SigningRules.For(update.Document).RefusalToSign(options.FieldName) is { } refusal)
+            throw new InvalidOperationException(refusal);
         AtomicFileReplace.Write(outputPath, file => AddSignature(update, file, certificate, options));
     }
 

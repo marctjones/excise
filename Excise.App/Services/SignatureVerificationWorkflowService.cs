@@ -1,6 +1,8 @@
+using Excise.Core.Document;
 using Excise.Core.Signatures;
 using Microsoft.Extensions.Logging;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Excise.App.Services;
@@ -27,6 +29,20 @@ internal sealed class SignatureVerificationWorkflowService
         _summaryFormatter = summaryFormatter;
         _dialogService = dialogService;
         _logger = logger;
+    }
+
+    /// <summary>
+    /// What to know before signing <paramref name="path"/> again (#2560): what the signatures in it
+    /// allow, and whether one of them no longer matches the file.
+    /// </summary>
+    public (SigningRules Rules, bool HasBrokenSignature) CheckBeforeSigning(string path)
+    {
+        SigningRules rules;
+        using (var document = PdfDocument.Open(path))
+            rules = SigningRules.For(document);
+        var isBroken = rules.Signers.Count > 0 && rules.Refusal == null
+            && _signatureService.VerifySignatures(path).Any(r => r.State == SignatureVerificationState.Invalid);
+        return (rules, isBroken);
     }
 
     public async Task VerifyAsync(bool isDocumentLoaded, string? currentFilePath)
