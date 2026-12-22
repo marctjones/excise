@@ -3,6 +3,7 @@ using Excise.Core.Signatures;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Xunit;
 
@@ -82,6 +83,34 @@ public class SignatureTrustEvaluatorTests
 
         result.Status.Should().Be(SignatureTrustStatus.Indeterminate);
         result.Details.Should().Contain("trust evaluation failed");
+    }
+
+    /// <summary>
+    /// #2556: the certificate names an address to fetch its missing issuer from. This sees only a
+    /// connection made while the chain is built, on the system the test runs on.
+    /// </summary>
+    [Fact]
+    public void Evaluate_MissingIssuerWithADownloadAddress_MakesNoConnection()
+    {
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+
+        using var issuerKey = RSA.Create(2048);
+        using var signerKey = RSA.Create(2048);
+        var request = new CertificateRequest(
+            "CN=Signer without issuer", signerKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        request.CertificateExtensions.Add(new X509AuthorityInformationAccessExtension(
+            ocspUris: null, caIssuersUris: [$"http://127.0.0.1:{port}/issuer.cer"]));
+        using var signer = request.Create(
+            new X500DistinguishedName("CN=Missing issuer"),
+            X509SignatureGenerator.CreateForRSA(issuerKey, RSASignaturePadding.Pkcs1),
+            DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), [1, 2, 3, 4]);
+
+        var result = new SignatureTrustEvaluator().Evaluate(signer.RawData, Array.Empty<byte[]>());
+
+        result.Status.Should().Be(SignatureTrustStatus.Untrusted);
+        listener.Pending().Should().BeFalse("checking a signature never uses the network");
     }
 
     [Fact]

@@ -35,6 +35,7 @@ internal sealed class FormFieldActions : ViewModelBase
     private readonly ToastService _toastService;
     private readonly DocumentStateManager _fileState;
     private readonly EditHistoryService _history;
+    private readonly OutgoingCopyActions _outgoing;
     private readonly IFormFieldHost _host;
 
     public FormFieldActions(
@@ -44,6 +45,7 @@ internal sealed class FormFieldActions : ViewModelBase
         ToastService toastService,
         DocumentStateManager fileState,
         EditHistoryService history,
+        OutgoingCopyActions outgoing,
         IFormFieldHost host,
         DocumentLifecycle? lifecycle = null)
     {
@@ -53,6 +55,7 @@ internal sealed class FormFieldActions : ViewModelBase
         _toastService = toastService;
         _fileState = fileState;
         _history = history;
+        _outgoing = outgoing;
         _host = host;
         if (lifecycle != null)
             lifecycle.Closing += (_, _) => ClearXfaRowSections(); // #2032
@@ -674,6 +677,10 @@ internal sealed class FormFieldActions : ViewModelBase
         if (_documentService.GetCurrentDocument()?.GetAcroForm() is not { Fields.Count: > 0 })
             return;
 
+        var marked = await _outgoing.AskAsync();
+        if (marked == MarkedAreasDecision.Cancel)
+            return;
+
         var file = await _filePicker.SaveFileAsync(new SaveFileRequest
         {
             Title = "Save Flattened Form Copy",
@@ -686,7 +693,7 @@ internal sealed class FormFieldActions : ViewModelBase
         if (file is not { Length: > 0 } filePath)
             return;
 
-        await SaveFlattenedFormCopyAsAsync(filePath);
+        await WriteFlattenedFormCopyAsync(filePath, marked);
     }
 
     public async Task SaveFlattenedFormCopyAsAsync(string filePath)
@@ -694,12 +701,22 @@ internal sealed class FormFieldActions : ViewModelBase
         if (string.IsNullOrWhiteSpace(filePath))
             throw new ArgumentException("File path cannot be empty", nameof(filePath));
 
-        var document = _documentService.GetCurrentDocument();
-        if (document == null)
+        if (_documentService.GetCurrentDocument() == null)
             return;
 
-        using var flattenedCopy = PdfDocument.Open(document.SaveToBytes());
-        _host.ApplyPendingTypewriterText(flattenedCopy);
+        var marked = await _outgoing.AskAsync();
+        if (marked != MarkedAreasDecision.Cancel)
+            await WriteFlattenedFormCopyAsync(filePath, marked);
+    }
+
+    private async Task WriteFlattenedFormCopyAsync(string filePath, MarkedAreasDecision marked)
+    {
+        using var copy = await _outgoing.PrepareAsync(marked, alwaysCopy: true);
+        if (copy == null)
+            return;
+        // Marks are applied before the fields are drawn into the page: redaction removes a marked
+        // field's whole value, and drawn text clipped by the field's box would outlive an area mark.
+        var flattenedCopy = copy.Document;
         // #2028: fields excise generated for a dynamic XFA form are stamped from their own appearance
         // first. FlattenAcroForm redraws a field from /V, which would draw a hidden one's value as
         // clipped (invisible, still extractable) page text.
@@ -708,11 +725,22 @@ internal sealed class FormFieldActions : ViewModelBase
         // #643: an encrypted source's flattened copy stays encrypted with the
         // same parameters and password. (The in-memory round-trip above is
         // plaintext by design; encryption is re-applied on the final write.)
-        flattenedCopy.Save(filePath, _documentService.GetReEncryptionOptions());
-        var removals = document.CertificationRemovals?.ToArray();   // #2024: before the reload
+        flattenedCopy.Save(filePath, copy.Encryption);
+        var removals = copy.Original.CertificationRemovals?.ToArray();   // #2024: before the reload
+        if (marked == MarkedAreasDecision.Keep && _outgoing.CountMarks() > 0)
+        {
+            // #2566: opening the copy would drop the marks, so the marked document stays open.
+            _toastService.ShowSuccess(
+                "Flattened form copy saved",
+                "It still contains the marked content. This document stays open with its redaction marks.");
+            _host.ReportCertificationRemovals(removals);
+            return;
+        }
+
         await _host.ReopenSavedCopyAsync(filePath);
         _toastService.ShowSuccess("Flattened form copy saved");
         _host.ReportCertificationRemovals(removals);
+        await _outgoing.ReportAsync(copy, filePath, opened: true);
     }
 
     // #1973: a picker's SuggestedFileName is a bare name; the folder travels in

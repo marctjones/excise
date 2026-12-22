@@ -66,8 +66,6 @@ public sealed class FormFieldActionsTests : IDisposable
             return Task.CompletedTask;
         }
 
-        public void ApplyPendingTypewriterText(PdfDocument copy) { }
-
         public Task ReopenSavedCopyAsync(string filePath) => Task.CompletedTask;
 
         public void ReportCertificationRemovals(IReadOnlyList<string>? removals) { }
@@ -105,7 +103,8 @@ public sealed class FormFieldActionsTests : IDisposable
         var fileState = new DocumentStateManager();
         var history = new EditHistoryService();
         var forms = new FormFieldActions(
-            NullLogger.Instance, service, picker, new ToastService(), fileState, history, host);
+            NullLogger.Instance, service, picker, new ToastService(), fileState, history,
+            OutgoingCopyTestFactory.Create(service, new NullUserDialogService()), host);
         return new Setup(forms, host, picker, fileState, history);
     }
 

@@ -96,8 +96,6 @@ internal partial class MainWindowViewModel : IFormFieldHost
         RequestViewerRenderRefresh();
     }
 
-    void IFormFieldHost.ApplyPendingTypewriterText(PdfDocument copy) => ApplyPendingTypewriterText(copy);
-
     Task IFormFieldHost.ReopenSavedCopyAsync(string filePath)
     {
         ClearPendingTypewriterText();

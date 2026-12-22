@@ -8,6 +8,8 @@ internal static class Jbig2ArithmeticGenericRegionDecoder
 {
     public const int ContextCount = 65536;
 
+    /// <param name="keepPartial">When the data ends early, return the rows decoded so far over a
+    /// blank rest instead of throwing.</param>
     public static Jbig2Bitmap Decode(
         IJbig2ArithmeticDecoder decoder,
         int width,
@@ -16,7 +18,8 @@ internal static class Jbig2ArithmeticGenericRegionDecoder
         IReadOnlyList<Jbig2AdaptiveTemplatePixel> adaptiveTemplatePixels,
         int contextBase = 0,
         bool typicalPredictionGenericDecodingOn = false,
-        Jbig2Bitmap? skipBitmap = null)
+        Jbig2Bitmap? skipBitmap = null,
+        bool keepPartial = false)
     {
         ArgumentNullException.ThrowIfNull(decoder);
         if (width <= 0 || height <= 0)
@@ -32,29 +35,36 @@ internal static class Jbig2ArithmeticGenericRegionDecoder
         bool hasOverrides = overrideFlags.Any(value => value);
         int lineTypicalPrediction = 0;
 
-        for (int line = 0; line < height; line++)
+        try
         {
-            if (typicalPredictionGenericDecodingOn)
-                lineTypicalPrediction ^= DecodeTypicalPredictionLineToggle(decoder, template, contextBase) ? 1 : 0;
-
-            if (lineTypicalPrediction == 1)
+            for (int line = 0; line < height; line++)
             {
-                if (line > 0)
-                    CopyLineAbove(bitmap, line);
-                continue;
-            }
+                if (typicalPredictionGenericDecodingOn)
+                    lineTypicalPrediction ^= DecodeTypicalPredictionLineToggle(decoder, template, contextBase) ? 1 : 0;
 
-            DecodeLine(
-                decoder,
-                bitmap,
-                line,
-                paddedWidth,
-                template,
-                adaptiveTemplatePixels,
-                overrideFlags,
-                hasOverrides,
-                contextBase,
-                skipBitmap);
+                if (lineTypicalPrediction == 1)
+                {
+                    if (line > 0)
+                        CopyLineAbove(bitmap, line);
+                    continue;
+                }
+
+                DecodeLine(
+                    decoder,
+                    bitmap,
+                    line,
+                    paddedWidth,
+                    template,
+                    adaptiveTemplatePixels,
+                    overrideFlags,
+                    hasOverrides,
+                    contextBase,
+                    skipBitmap);
+            }
+        }
+        catch (Jbig2ArithmeticDataEndedException) when (keepPartial)
+        {
+            // Truncated: what was decoded stands.
         }
 
         return bitmap;

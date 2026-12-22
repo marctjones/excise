@@ -58,8 +58,6 @@ internal partial class MainWindowViewModel : ITypewriterHost
     /// <inheritdoc cref="TypewriterActions.GoToNextPendingTypewriterEdit"/>
     public void GoToNextPendingTypewriterEdit() => Typewriter.GoToNextPendingTypewriterEdit();
 
-    private bool ApplyPendingTypewriterText(PdfDocument document) => Typewriter.ApplyPendingTypewriterText(document);
-
     private void ClearPendingTypewriterText() => Typewriter.ClearPendingTypewriterText();
 
     /// <summary>Re-raises the typewriter's property changes under the same names.</summary>

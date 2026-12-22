@@ -26,6 +26,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     private readonly PageOrganizationWorkflowService _pageOrganizationWorkflow;
     private readonly ToastService _toastService;
     private readonly EditHistoryService _history;
+    private readonly OutgoingCopyActions _outgoing;
     private readonly IPageOrganizationHost _host;
 
     public PageOrganizationViewModel(
@@ -34,6 +35,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         PageOrganizationWorkflowService pageOrganizationWorkflow,
         ToastService toastService,
         EditHistoryService history,
+        OutgoingCopyActions outgoing,
         IPageOrganizationHost host)
     {
         _logger = logger;
@@ -41,6 +43,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         _pageOrganizationWorkflow = pageOrganizationWorkflow;
         _toastService = toastService;
         _history = history;
+        _outgoing = outgoing;
         _host = host;
 
         // #2411: one command per page operation, Preview style. Each acts on the pages selected
@@ -268,12 +271,14 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return;
         }
 
+        _outgoing.FinishTyping(); // so text being typed counts as an unsaved change in the list
         // #2489: see and order the files, and add the open document, before choosing where to save.
         var review = new CombineDocumentsDialogViewModel(
             sourcePaths,
             () => _host.PickPageFilesAsync("Add PDFs and Images", allowMultiple: true),
             _documentService.IsDocumentLoaded ? _host.CurrentFilePath : null,
-            _host.HasUnsavedChanges);
+            _host.HasUnsavedChanges,
+            _outgoing.CountMarks());
         if (await _host.ShowDialogAsync(review))
         {
             if (!review.Confirmed)
@@ -327,6 +332,10 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         if (!await _host.ShowDialogAsync(dialog) || !dialog.Confirmed || dialog.Specification is not { } specification)
             return;
 
+        var marked = await _outgoing.AskAsync();
+        if (marked == MarkedAreasDecision.Cancel)
+            return;
+
         var folderPath = await _host.PickFolderAsync("Select Folder for Split PDFs");
         if (string.IsNullOrWhiteSpace(folderPath))
         {
@@ -336,9 +345,13 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
         try
         {
+            using var copy = await _outgoing.PrepareAsync(marked);
+            if (copy == null)
+                return;
             var result = await _pageOrganizationWorkflow.SplitDocumentAsync(
-                folderPath, specification, _host.IgnoreDocumentPermissions);
+                folderPath, specification, _host.IgnoreDocumentPermissions, copy);
             _toastService.ShowSuccess($"Split into {result.WrittenPaths.Count} file(s)");
+            await _outgoing.ReportAsync(copy, folderPath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -354,9 +367,21 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         if (!_documentService.IsDocumentLoaded)
             return;
 
-        var path = await _host.PickSavePdfPathAsync("Extract Page", SuggestExtractedName([_host.DisplayPageNumber - 1]));
+        // #1650, #2565: read once, so the page asked about is the page extracted.
+        await PickAndExtractAsync(
+            "Extract Page", SuggestExtractedName([_host.DisplayPageNumber - 1]), [_host.CommandTargetPageIndex]);
+    }
+
+    /// <summary>Ask about marked areas on the pages, then for a file, then extract.</summary>
+    private async Task PickAndExtractAsync(string title, string suggestedName, IReadOnlyList<int> pageIndices)
+    {
+        var marked = await _outgoing.AskAsync(pageIndices);
+        if (marked == MarkedAreasDecision.Cancel)
+            return;
+
+        var path = await _host.PickSavePdfPathAsync(title, suggestedName);
         if (!string.IsNullOrWhiteSpace(path))
-            await ExtractPagesToFileAsync(path, new[] { _host.CommandTargetPageIndex }); // #1650
+            await ExtractPagesAsync(path, pageIndices, marked);
     }
 
     public async Task ExtractPagesToFileAsync(string outputPath, IEnumerable<int> pageIndices)
@@ -364,10 +389,23 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         if (!_documentService.IsDocumentLoaded)
             return;
 
+        var pages = pageIndices.ToArray();
+        var marked = await _outgoing.AskAsync(pages);
+        if (marked != MarkedAreasDecision.Cancel)
+            await ExtractPagesAsync(outputPath, pages, marked);
+    }
+
+    private async Task ExtractPagesAsync(string outputPath, IReadOnlyList<int> pageIndices, MarkedAreasDecision marked)
+    {
         try
         {
-            await _pageOrganizationWorkflow.ExtractPagesToFileAsync(outputPath, pageIndices, _host.IgnoreDocumentPermissions);
-            _toastService.ShowSuccess(pageIndices.Count() == 1 ? "Page extracted" : "Pages extracted");
+            using var copy = await _outgoing.PrepareAsync(marked, pageIndices);
+            if (copy == null)
+                return;
+            await _pageOrganizationWorkflow.ExtractPagesToFileAsync(
+                outputPath, pageIndices, _host.IgnoreDocumentPermissions, copy);
+            _toastService.ShowSuccess(pageIndices.Count == 1 ? "Page extracted" : "Pages extracted");
+            await _outgoing.ReportAsync(copy, outputPath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -384,9 +422,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         if (!_documentService.IsDocumentLoaded || selected.Count == 0)
             return;
 
-        var path = await _host.PickSavePdfPathAsync("Extract Pages", SuggestExtractedName(selected, severalAlways: true));
-        if (!string.IsNullOrWhiteSpace(path))
-            await ExtractPagesToFileAsync(path, selected);
+        await PickAndExtractAsync("Extract Pages", SuggestExtractedName(selected, severalAlways: true), selected);
     }
 
     private string SuggestExtractedName(IReadOnlyList<int> pageIndices, bool severalAlways = false)
@@ -408,11 +444,20 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             || !_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Extracting pages"))
             return null;
 
+        _outgoing.FinishTyping();
+        if (_outgoing.CountMarks(pageIndices) > 0)
+        {
+            // #2561: a drag cannot stop to ask.
+            _toastService.ShowInfo(
+                "These pages have areas marked for redaction", "Apply the redactions, or use Extract Pages.");
+            return null;
+        }
+
         DraggedPages? pages = null;
         try
         {
             pages = new DraggedPages(SuggestExtractedName(pageIndices));
-            _documentService.ExtractPagesToPdf(pages.Path, pageIndices, _host.IgnoreDocumentPermissions);
+            WriteDraggedPages(pages.Path, pageIndices);
             return pages;
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -424,6 +469,12 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return null;
         }
 #pragma warning restore CA1031
+    }
+
+    private void WriteDraggedPages(string path, IReadOnlyList<int> pageIndices)
+    {
+        using var copy = _outgoing.PrepareForDrag();
+        _documentService.ExtractPagesToPdf(path, pageIndices, _host.IgnoreDocumentPermissions, copy);
     }
 
     /// <summary>The system could not carry the pages (#2462).</summary>

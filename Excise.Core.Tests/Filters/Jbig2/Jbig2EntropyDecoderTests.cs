@@ -32,6 +32,20 @@ public class Jbig2EntropyDecoderTests
         read.Should().Throw<InvalidOperationException>().WithMessage("*data ended*");
     }
 
+    /// <summary>#2578: a region much larger than its data keeps the rows it has and stops there.</summary>
+    [Fact]
+    public void GenericRegion_WhoseDataEndsEarly_ReturnsWhatItDecoded()
+    {
+        Jbig2Bitmap Decode(bool keepPartial) => Jbig2ArithmeticGenericRegionDecoder.Decode(
+            new Jbig2MqArithmeticDecoder(
+                new byte[] { 0x00, 0x00 }, Jbig2ArithmeticGenericRegionDecoder.ContextCount, maxFillBytes: 4),
+            4000, 4000, template: 3, [new Jbig2AdaptiveTemplatePixel(2, -1)], keepPartial: keepPartial);
+
+        Decode(keepPartial: true).Height.Should().Be(4000);
+        var whole = () => Decode(keepPartial: false);
+        whole.Should().Throw<InvalidOperationException>().WithMessage("*data ended*");
+    }
+
     [Fact]
     public void MqArithmeticDecoder_MaintainsIndependentContextStates()
     {

@@ -51,6 +51,12 @@ internal static class DctImageDecoder
         /// </summary>
         ComponentCountContradictsColorSpace,
 
+        /// <summary>
+        /// #2580: a valid JPEG that LibJpeg.NET decodes to a wrong picture
+        /// (<see cref="LibJpegGuard.UnsupportedReason"/>), so it was not asked to.
+        /// </summary>
+        UnsupportedByLibrary,
+
         /// <summary>Anything else: truncation, an unsupported process, a
         /// codec throw. These stay eligible for the generic decode.</summary>
         Other,
@@ -138,6 +144,12 @@ internal static class DctImageDecoder
                 return null;
             }
 
+            if (LibJpegGuard.UnsupportedReason(decompressor, request.Bytes) != null)
+            {
+                failure = DctDecodeFailure.UnsupportedByLibrary;
+                return null;
+            }
+
             decompressor.Jpeg_color_space = inputColorSpace;
             decompressor.Out_color_space = outputColorSpace;
             // LibJpeg.NET's scaled IDCT (Scale_denom 2/4/8) returns all-zero
@@ -149,6 +161,7 @@ internal static class DctImageDecoder
             decompressor.Scale_denom = 1;
 
             request.CancellationToken.ThrowIfCancellationRequested();
+            LibJpegGuard.Prepare(decompressor, request.CancellationToken);
             decompressor.jpeg_start_decompress();
             if (decompressor.Output_width <= 0 || decompressor.Output_height <= 0)
                 return null;
@@ -447,6 +460,9 @@ internal static class DctImageDecoder
                 }
             }
 
+            if (decompressor.jpeg_has_multiple_scans())
+                LibJpegGuard.ThrowIfTooManyScans(request.Bytes);
+
             // #2307: a one-component JPEG's samples need no colour transform,
             // so libjpeg-turbo (through Skia) decodes them natively instead of
             // LibJpeg.NET running the IDCT in managed code: at 1/d with its
@@ -466,9 +482,16 @@ internal static class DctImageDecoder
             var rowBytes = 0;
             if (gray == null)
             {
+                if (LibJpegGuard.UnsupportedReason(decompressor, request.Bytes) != null)
+                {
+                    failure = DctDecodeFailure.UnsupportedByLibrary;
+                    return null;
+                }
+
                 decompressor.Scale_num = 1;
                 decompressor.Scale_denom = 1;
                 request.CancellationToken.ThrowIfCancellationRequested();
+                LibJpegGuard.Prepare(decompressor, request.CancellationToken);
                 decompressor.jpeg_start_decompress();
                 rowBytes = checked(decompressor.Output_width * decompressor.Output_components);
                 if (rowBytes <= 0)
@@ -764,14 +787,22 @@ internal static class DctImageDecoder
         };
     }
 
+    /// <summary>Bytes per 8 x 8 coefficient block in LibJpeg.NET and in Skia's libjpeg-turbo.</summary>
+    internal const int LibJpegBytesPerBlock = 192, SkiaBytesPerBlock = 128;
+
     /// <summary>
     /// The whole-image coefficient buffers a multi-scan decode allocates in
     /// <c>jpeg_start_decompress</c>, whatever the output scale: for each
     /// component, its blocks (rounded up to whole MCUs) x 64 coefficients x
     /// 2 bytes. Measured: a 14000 x 14000 4:2:0 progressive JPEG (588 MB by
     /// this count) peaks at 690 MB RSS through Skia's 1/8 decode.
+    /// <para>LibJpeg.NET holds each block as its own object with its own array,
+    /// about half as much again (#2582: 196 MB allocated where 2 bytes a
+    /// coefficient gives 128 MB), so its decodes count
+    /// <see cref="LibJpegBytesPerBlock"/>.</para>
     /// </summary>
-    internal static long CoefficientBufferBytes(jpeg_decompress_struct decompressor)
+    internal static long CoefficientBufferBytes(
+        jpeg_decompress_struct decompressor, int bytesPerBlock = LibJpegBytesPerBlock)
     {
         var components = decompressor.Comp_info;
         if (components == null || components.Length == 0)
@@ -791,7 +822,7 @@ internal static class DctImageDecoder
             var v = Math.Max(1, components[c].V_samp_factor);
             var blocksWide = CeilDiv(CeilDiv((long)decompressor.Image_width * h, maxH), 8);
             var blocksHigh = CeilDiv(CeilDiv((long)decompressor.Image_height * v, maxV), 8);
-            total += CeilDiv(blocksWide, h) * h * CeilDiv(blocksHigh, v) * v * 64 * 2;
+            total += CeilDiv(blocksWide, h) * h * CeilDiv(blocksHigh, v) * v * bytesPerBlock;
         }
 
         return total;
@@ -807,7 +838,8 @@ internal static class DctImageDecoder
     /// buffers AND full-size output are past the ceiling is refused, with
     /// <see cref="UnreducibleReason"/> when it is a plausible image; one whose
     /// output fits is refused only as an implausible stream
-    /// (<see cref="ThrowIfImplausibleCoefficientBuffers"/>).
+    /// (<see cref="ThrowIfImplausibleCoefficientBuffers"/>). One with more than
+    /// <see cref="LibJpegGuard.MaxScans"/> scans is refused whatever its size.
     /// </summary>
     internal static void ThrowIfMultiScanCoefficientsExceed(string what, byte[] bytes, long bytesPerPixel, long maxBytes)
     {
@@ -825,7 +857,7 @@ internal static class DctImageDecoder
                 return;
 
             (width, height) = (decompressor.Image_width, decompressor.Image_height);
-            coefficientBytes = CoefficientBufferBytes(decompressor);
+            coefficientBytes = CoefficientBufferBytes(decompressor, SkiaBytesPerBlock);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -842,6 +874,8 @@ internal static class DctImageDecoder
                 // Malformed JPEG data can also make native cleanup fail.
             }
         }
+
+        LibJpegGuard.ThrowIfTooManyScans(bytes);
 
         if (coefficientBytes <= maxBytes)
             return;
@@ -1170,9 +1204,12 @@ internal static class DctImageDecoder
     /// <summary>
     /// The JPEG's marker segments before the first scan: (marker, payload
     /// offset, segment length including the length field). Stops at SOS, EOI
-    /// or the first malformed segment.
+    /// or the first malformed segment. With <paramref name="acrossScans"/> it
+    /// returns the SOS segments too and goes on past each scan's entropy-coded
+    /// data to EOI.
     /// </summary>
-    private static IEnumerable<(byte Marker, int PayloadOffset, int SegmentLength)> MarkerSegments(byte[] data)
+    internal static IEnumerable<(byte Marker, int PayloadOffset, int SegmentLength)> MarkerSegments(
+        byte[] data, bool acrossScans = false)
     {
         if (data.Length < 4 || data[0] != 0xFF || data[1] != 0xD8)
             yield break;
@@ -1182,7 +1219,10 @@ internal static class DctImageDecoder
         {
             if (data[offset] != 0xFF)
             {
-                offset++;
+                var next = data.AsSpan(offset).IndexOf((byte)0xFF);
+                if (next < 0)
+                    yield break;
+                offset += next;
                 continue;
             }
 
@@ -1192,8 +1232,10 @@ internal static class DctImageDecoder
                 yield break;
 
             var marker = data[offset++];
-            if (marker == 0xDA || marker == 0xD9)
+            if ((marker == 0xDA && !acrossScans) || marker == 0xD9)
                 yield break;
+            if (marker == 0x00 && acrossScans)
+                continue; // a stuffed 0xFF inside a scan
             if (marker == 0x01 || marker is >= 0xD0 and <= 0xD7)
                 continue;
             if (offset + 1 >= data.Length)

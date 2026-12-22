@@ -33,8 +33,8 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
             1,
             new PdfRectangle(0, 0, 612, 792));
 
-        var result = CreateWorkflow().CaptureMark(
-            new RedactionMarkRequest(sourcePath, pageArea));
+        using var source = PdfDocument.Open(sourcePath);
+        var result = CreateWorkflow().CaptureMark(new RedactionMarkRequest(source, pageArea));
 
         result.PageArea.Should().Be(pageArea);
         Assert.Contains("PREVIEWSECRET1288", result.PreviewText);
@@ -51,11 +51,44 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
         TestPdfGenerator.CreateMultiPagePdf(sourcePath, pageCount: 2);
         var pageTwo = PdfPageRect.FromContentPoints(2, new PdfRectangle(0, 0, 612, 792));
 
-        var result = CreateWorkflow().CaptureMark(new RedactionMarkRequest(sourcePath, pageTwo));
+        using var source = PdfDocument.Open(sourcePath);
+        var result = CreateWorkflow().CaptureMark(new RedactionMarkRequest(source, pageTwo));
 
         result.PageArea.Should().Be(pageTwo);
         result.PreviewText.Should().Contain("Secret on Page 2");
         result.PreviewText.Should().NotContain("Page 1");
+    }
+
+    /// <summary>#2562: the words come from the open document, not from its file.</summary>
+    [Fact]
+    public void CaptureMark_AfterAnUnsavedPageRemoval_ReadsThePageNowThere()
+    {
+        var sourcePath = Path.Combine(_tempDir, "removed-page.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(sourcePath, pageCount: 3);
+        using var document = PdfDocument.Open(sourcePath);
+        document.Pages.RemoveAt(0);
+
+        var result = CreateWorkflow().CaptureMark(new RedactionMarkRequest(
+            document, PdfPageRect.FromContentPoints(1, new PdfRectangle(0, 0, 612, 792))));
+
+        result.PreviewText.Should().Contain("Secret on Page 2").And.NotContain("Page 1");
+    }
+
+    /// <summary>#2562: the page's text was read before the field was filled in.</summary>
+    [Fact]
+    public void CaptureMark_AfterAFieldIsFilledIn_ReadsTheNewValue()
+    {
+        using var document = PdfDocument.CreateNew();
+        var page = document.Pages.AddBlank(300, 400);
+        var field = document.AddTextField(1, new PdfRectangle(20, 300, 220, 330), "name");
+        field.SetValue("OLDVALUE");
+        page.Text.Should().Contain("OLDVALUE");
+        field.SetValue("NEWVALUE");
+
+        var result = CreateWorkflow().CaptureMark(new RedactionMarkRequest(
+            document, PdfPageRect.FromContentPoints(1, new PdfRectangle(0, 0, 300, 400))));
+
+        result.PreviewText.Should().Contain("NEWVALUE").And.NotContain("OLDVALUE");
     }
 
     /// <summary>
@@ -107,7 +140,8 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
         before.Titles.Should().Contain(term, "input-side control: the outline title carries the term");
 
         var pageArea = PdfPageRect.FromContentPoints(1, area);
-        var mark = CreateWorkflow().CaptureMark(new RedactionMarkRequest(sourcePath, pageArea));
+        using var marked = PdfDocument.Open(sourcePath);
+        var mark = CreateWorkflow().CaptureMark(new RedactionMarkRequest(marked, pageArea));
 
         mark.PreviewText.Should().Be(viewerText,
             "the preview must read the area the way the viewer's selection engine reads it");

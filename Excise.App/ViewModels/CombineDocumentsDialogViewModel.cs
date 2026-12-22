@@ -26,22 +26,26 @@ internal sealed class CombineDocumentsDialogViewModel : ReactiveObject
     private readonly Func<Task<IReadOnlyList<string>>> _pickFiles;
     private readonly string? _openDocumentPath;
     private readonly bool _openDocumentHasUnsavedChanges;
+    private readonly int _openDocumentMarkCount;
     private CombineDocumentsFile? _selectedFile;
 
     /// <param name="paths">The files picked, in the picker's order.</param>
     /// <param name="pickFiles">Opens the file picker for Add Files; an empty list when cancelled.</param>
     /// <param name="openDocumentPath">The open document's file, or null when there is none on disk.</param>
     /// <param name="openDocumentHasUnsavedChanges">The open document has edits its file does not hold yet.</param>
+    /// <param name="openDocumentMarkCount">Areas marked for redaction in it and not applied (#2566).</param>
     public CombineDocumentsDialogViewModel(
         IEnumerable<string> paths,
         Func<Task<IReadOnlyList<string>>> pickFiles,
         string? openDocumentPath,
-        bool openDocumentHasUnsavedChanges)
+        bool openDocumentHasUnsavedChanges,
+        int openDocumentMarkCount = 0)
     {
         ArgumentNullException.ThrowIfNull(paths);
         _pickFiles = pickFiles ?? throw new ArgumentNullException(nameof(pickFiles));
         _openDocumentPath = string.IsNullOrEmpty(openDocumentPath) ? null : openDocumentPath;
         _openDocumentHasUnsavedChanges = openDocumentHasUnsavedChanges;
+        _openDocumentMarkCount = openDocumentMarkCount;
         Add(paths);
         SelectedFile = Files.FirstOrDefault();
 
@@ -137,12 +141,18 @@ internal sealed class CombineDocumentsDialogViewModel : ReactiveObject
         foreach (var path in paths.Where(p => !string.IsNullOrWhiteSpace(p)))
         {
             var folder = Path.GetDirectoryName(path) ?? string.Empty;
-            var detail = _openDocumentPath != null && _openDocumentHasUnsavedChanges && SamePath(path, _openDocumentPath)
-                ? "The saved file: unsaved changes are not included"
-                : folder;
+            var detail = _openDocumentPath != null && SamePath(path, _openDocumentPath) ? OpenDocumentDetail(folder) : folder;
             Files.Add(new CombineDocumentsFile(path, detail));
         }
     }
+
+    /// <summary>What the open document's saved file leaves out, else its folder.</summary>
+    private string OpenDocumentDetail(string folder) => _openDocumentMarkCount switch
+    {
+        1 => "The saved file: unsaved changes and 1 redaction mark are not included",
+        > 1 => $"The saved file: unsaved changes and {_openDocumentMarkCount} redaction marks are not included",
+        _ => _openDocumentHasUnsavedChanges ? "The saved file: unsaved changes are not included" : folder,
+    };
 
     private bool CanMove(int delta)
     {

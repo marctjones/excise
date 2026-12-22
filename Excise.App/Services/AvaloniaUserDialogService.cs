@@ -263,6 +263,42 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     }
 
     /// <summary>
+    /// Redact / Keep / Cancel for marked areas going into a new file (#2561). Enter redacts, Escape
+    /// cancels, and keeping the marked content takes a deliberate click.
+    /// </summary>
+    public async Task<MarkedAreasDecision> AskAboutMarkedAreasAsync(string title, string message)
+    {
+        var mainWindow = GetMainWindow();
+        if (mainWindow == null)
+        {
+            _logger.LogWarning("Could not show marked-areas dialog: Main window not found. Message was: {Message}", message);
+            return MarkedAreasDecision.Cancel;
+        }
+
+        var messageText = Body(message);
+        AutomationProperties.SetName(messageText, title);
+        AutomationProperties.SetHelpText(messageText, message);
+
+        var redactButton = FooterButton(
+            "Redact in the New File", title, "Remove the marked content from the new file.",
+            DialogButtonRole.Primary, isDefault: true);
+        var keepButton = FooterButton(
+            "Keep Marked Content", title, "Write the new file with the marked content in it.",
+            DialogButtonRole.Extra, isDefault: false);
+        var cancelButton = FooterButton(
+            "Cancel", title, "Do not write a new file.", DialogButtonRole.Cancel, isDefault: false);
+        cancelButton.IsCancel = true;
+
+        var dialog = CreateDialog(title, messageText, null, redactButton, keepButton, cancelButton);
+        dialog.Width = 520;
+        redactButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Redact);
+        keepButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Keep);
+        cancelButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Cancel);
+
+        return await dialog.ShowOwnedDialog<MarkedAreasDecision>(mainWindow);
+    }
+
+    /// <summary>
     /// The tallest a message dialog may grow before its text starts scrolling
     /// instead. Well under any modern display, and the message is scrollable
     /// past it, so this cannot hide content.

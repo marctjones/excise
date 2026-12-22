@@ -86,6 +86,9 @@ public class SignatureTrustEvaluator
             // to the user by SignatureVerificationSummaryFormatter (#466).
             chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
             chain.ChainPolicy.VerificationFlags = X509VerificationFlags.NoFlag;
+            // #2556: a missing issuer would otherwise be fetched from an address
+            // written in the certificate, which whoever made the PDF chose.
+            chain.ChainPolicy.DisableCertificateDownloads = true;
 
             foreach (var der in candidateChainCertificates)
             {

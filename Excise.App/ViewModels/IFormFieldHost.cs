@@ -39,9 +39,6 @@ internal interface IFormFieldHost
     /// </summary>
     Task RefreshAfterContentChangeAsync();
 
-    /// <summary>Burn pending typewriter text into <paramref name="copy"/>, as every save does.</summary>
-    void ApplyPendingTypewriterText(PdfDocument copy);
-
     /// <summary>
     /// After a copy was written to <paramref name="filePath"/>: drop the pending typewriter text,
     /// mark the document saved and open the copy.

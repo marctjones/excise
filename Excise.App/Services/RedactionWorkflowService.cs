@@ -29,7 +29,7 @@ internal sealed class RedactionWorkflowService
     public RedactionMarkResult CaptureMark(RedactionMarkRequest request)
     {
         var previewText = string.Empty;
-        if (!string.IsNullOrWhiteSpace(request.SourcePath))
+        if (request.Document is { } document)
         {
             try
             {
@@ -38,8 +38,9 @@ internal sealed class RedactionWorkflowService
                 // the user had navigated since drawing, the mapper threw on the
                 // page mismatch and the preview was silently empty for an area
                 // that Apply (which uses PageArea.PageNumber) still redacts.
-                using var document = PdfDocument.Open(request.SourcePath);
                 var page = document.GetPage(request.PageArea.PageNumber);
+                // #2562: filling in a form field does not clear the page's cached text.
+                page.InvalidateTextExtractionCache();
                 var area = PdfCoordinateMapper.ToContentPoints(page, request.PageArea).ToPdfRectangle();
                 // #1834: this text is the carrier-scrub term list, so it takes
                 // the letters RedactionService.RedactArea removes (AnyOverlap)
@@ -111,6 +112,46 @@ internal sealed class RedactionWorkflowService
             safetyReport);
     }
 
+    /// <summary>
+    /// A private copy of the open document as edited (#2561), for printing and for new files: opened
+    /// from its saved bytes, marks applied, typed text drawn. Unencrypted: the caller takes the
+    /// password, permissions and other protection from the open document. The caller disposes it.
+    /// </summary>
+    /// <param name="sourceLoadWarnings">The open document's own: the copy re-reads as undamaged (#2276).</param>
+    public (PdfDocument Copy, RedactedCopySafetyReport? Report) PrepareCopy(
+        byte[] documentBytes,
+        IReadOnlyList<RedactionAreaTransaction> marks,
+        IReadOnlyList<PdfTypewriterTextOperation> typedText,
+        RedactionOptions redaction,
+        IReadOnlyList<string>? sourceLoadWarnings)
+    {
+        var copy = PdfDocument.Open(documentBytes);
+        try
+        {
+            if (marks.Count == 0)
+            {
+                if (typedText.Count > 0)
+                    PdfTypewriterTextApplier.Apply(copy, typedText);
+                return (copy, null);
+            }
+
+            // Draws the typed text too.
+            var application = ApplyToDocument(
+                new RedactionApplicationRequest(copy, marks, typedText, redaction, sourceLoadWarnings));
+            _logger.LogInformation(
+                "Prepared copy: applied {Applied} pending redaction(s), skipped {Skipped}, drew {Typed} text box(es)",
+                application.AppliedRedactionCount,
+                application.SkippedRedactionCount,
+                application.AppliedTypewriterOperationCount);
+            return (copy, application.SafetyReport);
+        }
+        catch
+        {
+            copy.Dispose();
+            throw;
+        }
+    }
+
     public RedactedCopyResult CreateRedactedCopy(RedactedCopyRequest request)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(request.OutputPath);
@@ -129,12 +170,13 @@ internal sealed class RedactionWorkflowService
 }
 
 /// <summary>
-/// A mark to capture. The page is <see cref="PdfPageRect.PageNumber"/> of
+/// A mark to capture. <paramref name="Document"/> is the open document, not its file (#2562):
+/// unsaved page and form changes, and a password, make the two differ. The page is <see cref="PdfPageRect.PageNumber"/> of
 /// <paramref name="PageArea"/>; there is deliberately no separate page index, so
 /// the preview cannot read a different page than the one Apply redacts (#1490).
 /// </summary>
 internal readonly record struct RedactionMarkRequest(
-    string? SourcePath,
+    PdfDocument? Document,
     PdfPageRect PageArea);
 
 internal sealed record RedactionMarkResult(PdfPageRect PageArea, string PreviewText);
