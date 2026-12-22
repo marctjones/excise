@@ -28,6 +28,8 @@ public sealed class MenuDocumentGateTests
         "app.open", "app.openInNewTab", "app.exit", "app.preferences", "app.keyboardShortcuts", "app.documentation", "app.about",
         // Picks the PDFs to combine itself; no open document is involved.
         "document.combine",
+        // #2587: the saved signature pictures are managed, not placed, without a document.
+        "annotation.manageSignatures",
         // A session switch, not a document action: "stays on until you turn it off or quit".
         "document.enforceRestrictions",
         // Sidebar and overlay visibility are view preferences, untracked on macOS too.
