@@ -99,6 +99,9 @@ public class PreferencesRoundTripTests
         foreach (var v in new[] { true, false })
             if (PersistThenReload(p => p.RunFormCalc = v).RunFormCalc != v)
                 failures.Add($"RunFormCalc {v}");
+        foreach (var v in new[] { "Dana Reviewer", string.Empty })
+            if (PersistThenReload(p => p.CommentAuthorName = v).CommentAuthorName != v)
+                failures.Add($"CommentAuthorName '{v}'");
         // Process-wide (#2526): end on the default so later tests see it.
         foreach (var v in new[] { false, true })
             if (PersistThenReload(p => p.FasterPageTurns = v).FasterPageTurns != v)
@@ -174,6 +177,7 @@ public class PreferencesRoundTripTests
             p.SelectedDocumentOpenMode = DocumentOpenMode.NewTab;
             p.SelectedAppearance = AppearanceMode.Dark;
             p.RunFormCalc = false;
+            p.CommentAuthorName = "Dana Reviewer";
             p.FasterPageTurns = false;
             p.SelectedPerformancePreset = PerformancePreset.Lean;
         });
@@ -187,6 +191,7 @@ public class PreferencesRoundTripTests
         var after = Launch();
         // #2464: whole-word matching and keeping attachments are chosen in the Apply Redactions
         // dialog, which Preferences no longer shows, so Reset leaves them as they were.
+        after.CommentAuthorName.Should().BeEmpty();
         var defaults = new RedactionPreferences { WholeWord = true, KeepAttachments = true };
         after.RedactionPreferences.Should().Be(defaults, "Reset restores the redaction defaults Preferences shows (Standard, layout kept, Strip) and keeps the Apply Redactions choices");
         after.ReadingOrderStrategy.Should().Be(ReadingOrderStrategy.ColumnAware);

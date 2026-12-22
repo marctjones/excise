@@ -6,11 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **A Comments pane** (#2372). View > Comments, or the speech-bubble button above the sidebar, lists the document's notes, highlights, shapes and other comments with their author, date, page and text, and replies under the comment they answer. Choosing one goes to it and marks it on the page. The list can be filtered by any word, author, type or page (`page 3`), sorted by page or newest first, and copied as text for an e-mail. Below the list you can reply to the chosen comment or set its status (Accepted, Rejected, Cancelled, Completed); both are saved the way ISO 32000-2 §12.5.6 describes, so other readers show them, and each is one undo step. The button appears only when a document has comments.
+- **Your name on comments** (#2509). Preferences has "Author name for comments". It is empty by default, and then no author is written; Excise never fills it in from the computer's user name.
+
 ### Changed
 
 - **A cleaner toolbar with clearer icons** (#2535). Buttons have no box around them until you point at one or turn it on. Highlight, Annotate and Freehand no longer share a pencil, Undo and Rotate no longer look alike, Redact is a line of text with a word blacked out, and Type is now Add Text. A small arrow marks the buttons that open more controls. The icons are drawn the same on every computer; most come from Microsoft's Fluent System Icons (MIT, see `LICENSES.md`).
 - **Neutral grey window colours** (#2535) replace the beige in the light theme and the brown tint in the dark one.
 - **Document Security uses plain words** (#2461, #2490). The encryption algorithm list is gone: a protected copy is always AES-256, as it was by default. `excise encrypt --algorithm aes128` still writes AES-128 for very old readers. Messages say "password to open" instead of "user password".
+- **Replies no longer draw their own icon on the page** (#2372). A reply to a comment is shown with the comment in the Comments pane, as ISO 32000-2 Table 172 asks; before, each reply drew a second note icon on top of the first.
+- **Deleting a comment deletes its replies** (#2372), and Undo brings them all back.
 
 ### Fixed
 

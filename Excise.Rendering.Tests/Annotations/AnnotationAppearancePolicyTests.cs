@@ -45,6 +45,23 @@ public sealed class AnnotationAppearancePolicyTests
         Assert.True(audit.ShouldRender);
     }
 
+    /// <summary>ISO 32000-2 Table 172: a reply is shown in its thread, not by an icon of its own (#2372).</summary>
+    [Fact]
+    public void EvaluateVisibility_AThreadedReplyDrawsOnlyInAuditMode()
+    {
+        using var document = PdfDocument.CreateNew();
+        document.Pages.AddBlank();
+        var note = document.AddTextAnnotation(1, new PdfRectangle(72, 600, 90, 618), "a note");
+        var reply = document.AddReply(1, note, "a reply");
+
+        Assert.True(AnnotationAppearancePolicy.EvaluateVisibility(note, new RenderOptions()).ShouldRender);
+        Assert.Equal(
+            AnnotationVisibilityDisposition.ThreadedReply,
+            AnnotationAppearancePolicy.EvaluateVisibility(reply, new RenderOptions()).Disposition);
+        Assert.True(AnnotationAppearancePolicy.EvaluateVisibility(
+            reply, new RenderOptions { RevealHiddenAnnotations = true }).ShouldRender);
+    }
+
     /// <summary>
     /// §12.5.3's PRINT rule, all four combinations of Print × NoView (#1573).
     /// The two that the VIEW rule gets wrong on paper are the interesting ones:

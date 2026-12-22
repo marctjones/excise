@@ -74,6 +74,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "View/Sidebar|",
         "View/Thumbnails|T+Shift, Meta",
         "View/Outline|O+Shift, Meta",
+        "View/Comments|",
         "View/Attachments|",
         "View/Show Annotations|",
         "View/Highlight Form Fields|",
