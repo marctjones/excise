@@ -314,7 +314,8 @@ internal class Jbig2PageDecoder
 
         var referenceBitmap = ResolveRegionReferenceBitmap(header, segment.Region, pageImage);
         byte[] bitmapData = segmentData.AsSpan(segment.BitmapDataOffset, segment.BitmapDataLength).ToArray();
-        var arithmeticDecoder = new Jbig2MqArithmeticDecoder(bitmapData, Jbig2GenericRefinementRegionDecoder.ContextCount);
+        var arithmeticDecoder = new Jbig2MqArithmeticDecoder(
+            bitmapData, Jbig2GenericRefinementRegionDecoder.ContextCount, Jbig2MqArithmeticDecoder.RegionFillBytes);
         var bitmap = Jbig2GenericRefinementRegionDecoder.Decode(
             arithmeticDecoder,
             (int)segment.Region.BitmapWidth,
@@ -324,7 +325,8 @@ internal class Jbig2PageDecoder
             referenceBitmap,
             referenceDx: 0,
             referenceDy: 0,
-            segment.AdaptiveTemplatePixels);
+            segment.AdaptiveTemplatePixels,
+            keepPartial: true);
 
         _segments[header.SegmentNumber] = new SegmentData
         {

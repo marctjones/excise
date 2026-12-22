@@ -31,14 +31,16 @@ internal class GenericRegionDecoder
 
         var decoder = new Jbig2MqArithmeticDecoder(
             regionData,
-            Jbig2ArithmeticGenericRegionDecoder.ContextCount);
+            Jbig2ArithmeticGenericRegionDecoder.ContextCount,
+            Jbig2MqArithmeticDecoder.RegionFillBytes);
         return Jbig2ArithmeticGenericRegionDecoder.Decode(
             decoder,
             width,
             height,
             _template,
             _adaptiveTemplatePixels,
-            typicalPredictionGenericDecodingOn: _typicalPredictionGenericDecodingOn).Data;
+            typicalPredictionGenericDecodingOn: _typicalPredictionGenericDecodingOn,
+            keepPartial: true).Data;
     }
 
     private static byte[] DecodeMmrGenericRegion(byte[] regionData, int width, int height)
