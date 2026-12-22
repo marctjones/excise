@@ -9,6 +9,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
@@ -33,12 +34,12 @@ public class ThumbnailDropTests : IDisposable
     public ThumbnailDropTests() => Directory.CreateDirectory(_dir);
     public void Dispose() { try { Directory.Delete(_dir, true); } catch { /* best effort */ } }
 
-    private async Task<(MainWindowViewModel Vm, MainWindow Window, ListBox Strip)> OpenAsync()
+    private async Task<(MainWindowViewModel Vm, MainWindow Window, ListBox Strip)> OpenAsync(int pageCount = 3)
     {
         OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var path = Path.Combine(_dir, "base.pdf");
-        TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 3);
+        TestPdfGenerator.CreateMultiPagePdf(path, pageCount);
         var vm = MainWindowViewModelTestFactory.Create();
         var window = new MainWindow { DataContext = vm, Width = 1100, Height = 1000 };
         window.Show();
@@ -333,6 +334,131 @@ public class ThumbnailDropTests : IDisposable
         vm.FileState.CurrentFilePath.Should().EndWith("base.pdf");
         vm.OperationStatus.Should().Contain("thumbnails");
         Directory.Delete(fromAnotherExcise, true);
+        window.Close();
+    }
+
+    // ── Pages dragged inside the strip (#2596) ───────────────────────────────
+
+    private static string Order(MainWindowViewModel vm) =>
+        string.Join(",", Enumerable.Range(1, vm.TotalPages).Select(p =>
+            new Excise.Core.Text.TextExtractor(vm.PdfCoreDocument!.GetPage(p)).ExtractText().Split('\n')[0].Split(' ')[1]));
+
+    private static void Hold(MainWindow window, Point at) => window.MouseMove(at, RawInputModifiers.LeftMouseButton);
+
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task AClickThatSlipsOntoTheNextThumbnail_IsAClickOnThePagePressed()
+    {
+        var (vm, window, strip) = await OpenAsync();
+        vm.CurrentPageIndex = 2;
+        var pressed = strip.ContainerFromIndex(0)!;
+        var from = pressed.TranslatePoint(new Point(pressed.Bounds.Width / 2, pressed.Bounds.Height - 1), window)!.Value;
+
+        window.MouseDown(from, MouseButton.Left);
+        Hold(window, from + new Point(0, 6));
+        window.FindControl<Border>("ThumbnailDropLine")!.IsVisible.Should().BeFalse("a slip is not a drag");
+        window.MouseUp(from + new Point(0, 6), MouseButton.Left);
+        await SettleAsync(window, () => vm.CurrentPageIndex == 0);
+
+        Order(vm).Should().Be("1,2,3");
+        vm.CanUndo.Should().BeFalse();
+        window.Close();
+    }
+
+    [FixedAvaloniaTheory(Timeout = 90000)]
+    [InlineData(2, 0.2, "2,1,3")]
+    [InlineData(2, 0.8, "2,3,1")]
+    [InlineData(1, 0.2, "1,2,3")] // the gap page 1 is already in
+    public async Task AThumbnailDragged_ShowsTheLine_AndGoesToTheGapItShows(int page, double fraction, string expected)
+    {
+        var (vm, window, strip) = await OpenAsync();
+        var line = window.FindControl<Border>("ThumbnailDropLine")!;
+        var to = At(window, strip, page, fraction);
+
+        window.MouseDown(At(window, strip, 0, 0.5), MouseButton.Left);
+        Hold(window, to);
+        line.IsVisible.Should().BeTrue();
+        window.MouseUp(to, MouseButton.Left);
+        line.IsVisible.Should().BeFalse();
+        await SettleAsync(window, () => Order(vm) == expected);
+
+        vm.CanUndo.Should().Be(expected != "1,2,3", "a drop where the page already is adds no undo step");
+        if (vm.CanUndo)
+        {
+            await vm.UndoCommand.Execute();
+            Order(vm).Should().Be("1,2,3");
+        }
+        window.Close();
+    }
+
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task Escape_CancelsTheDrag_AndKeepsTheSelection_ThenClearsIt()
+    {
+        var (vm, window, strip) = await OpenAsync();
+        vm.SelectThumbnail(0, toggle: false, extend: false);
+        vm.SelectThumbnail(1, toggle: true, extend: false);
+        var to = At(window, strip, 2, 0.8);
+        void Escape() => window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+
+        window.MouseDown(At(window, strip, 0, 0.5), MouseButton.Left);
+        Hold(window, to);
+        Escape();
+        window.FindControl<Border>("ThumbnailDropLine")!.IsVisible.Should().BeFalse();
+        Hold(window, to + new Point(0, 2));
+        window.MouseUp(to, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Order(vm).Should().Be("1,2,3");
+        vm.CanUndo.Should().BeFalse();
+        vm.SelectedPageCount.Should().Be(2, "Escape ended the drag and nothing else");
+        strip.ContainerFromIndex(0)!.Focus();
+        Escape();
+        vm.SelectedPageCount.Should().Be(0, "with no drag, Escape still clears the selection");
+        window.Close();
+    }
+
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task HoldingStillAtTheBottomEdge_ScrollsToPagesOutOfView_AndTheyCanBeDroppedOn()
+    {
+        var (vm, window, strip) = await OpenAsync(pageCount: 20);
+        var edge = strip.TranslatePoint(new Point(strip.Bounds.Width / 2, strip.Bounds.Height - 4), window)!.Value;
+
+        window.MouseDown(At(window, strip, 0, 0.5), MouseButton.Left);
+        Hold(window, edge);
+        var scroller = strip.FindDescendantOfType<ScrollViewer>()!;
+        await SettleAsync(window, () => scroller.Offset.Y > strip.Bounds.Height * 2);
+        window.MouseUp(edge, MouseButton.Left);
+        await SettleAsync(window, () => vm.CanUndo);
+
+        var landed = Array.IndexOf(Order(vm).Split(','), "1");
+        landed.Should().BeGreaterThan(5, "the page went past those first in view");
+        await SettleAsync(window, () => strip.GetRealizedContainers().Any(c => strip.IndexFromContainer(c) == landed));
+        window.Close();
+    }
+
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task PagesMarkedForRedaction_CannotLeaveTheStrip_ButCanComeBackAndBeDropped()
+    {
+        var (vm, window, strip) = await OpenAsync();
+        var height = vm.PdfCoreDocument!.GetPage(1).Height;
+        vm.RedactionWorkflow.MarkArea(
+            Excise.Core.Document.PdfPageRect.FromContentPoints(
+                1, new Excise.Core.Primitives.PdfRectangle(90, height - 215, 410, height - 180)), "Secret on Page 1");
+        var draggedOut = false;
+        window.PagesDrag.RunAsync = (_, _, _) =>
+        {
+            draggedOut = true;
+            return Task.FromResult(DragDropEffects.None);
+        };
+        var to = At(window, strip, 2, 0.8);
+
+        window.MouseDown(At(window, strip, 0, 0.5), MouseButton.Left);
+        Hold(window, new Point(window.Bounds.Width - 100, 400));
+        window.FindControl<Border>("ThumbnailDropLine")!.IsVisible.Should().BeFalse();
+        Hold(window, to);
+        window.MouseUp(to, MouseButton.Left);
+        await SettleAsync(window, () => Order(vm) == "2,3,1");
+
+        draggedOut.Should().BeFalse();
         window.Close();
     }
 }
