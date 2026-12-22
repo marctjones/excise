@@ -94,6 +94,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
             return;
         }
         SetTool(ActiveTool.Crop, on: false);
+        SetTool(ActiveTool.CopyArea, on: false);
         if (IsMarkupAnnotationMode)
             IsMarkupAnnotationMode = false;
         else if (IsShapeAnnotationMode)

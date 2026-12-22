@@ -64,6 +64,8 @@ public static class PdfCommandRegistry
 
         Edit(PdfCommandIds.SelectTextMode, "Select Text Mode", "Toggle select-text mode."),
         Edit(PdfCommandIds.CopyText, "Copy", "Copy the selected text to the clipboard.", "Ctrl+C"),
+        Edit(PdfCommandIds.CopyPageImage, "Copy Page as Image", "Copy the page to the clipboard as a picture, with no text behind it."),
+        Edit(PdfCommandIds.CopyAreaImage, "Copy Area as Image", "Drag over part of the page to copy it to the clipboard as a picture, with no text behind it."),
         Edit(PdfCommandIds.SelectAll, "Select All", "Select all text on the current page.", "Ctrl+A"),
         // Not document-gated, unlike other Edit commands: Cut acts on whatever text box
         // is focused (e.g. Find), which works with no PDF open.

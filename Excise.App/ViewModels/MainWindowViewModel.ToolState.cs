@@ -28,10 +28,11 @@ internal partial class MainWindowViewModel
     /// <summary>
     /// The strip under the toolbar shows only while a tool with settings or actions of its
     /// own is active: Type (text style), Redact (Apply the selection), Form (the
-    /// next field's type) and Crop (what to drag). Nothing in the main row moves when it appears.
+    /// next field's type), Crop and Copy Area (what to drag). Nothing in the main row moves when it appears.
     /// </summary>
     public bool IsToolContextStripVisible =>
-        _activeTool is ActiveTool.Typewriter or ActiveTool.Redaction or ActiveTool.FormAuthoring or ActiveTool.Crop;
+        _activeTool is ActiveTool.Typewriter or ActiveTool.Redaction or ActiveTool.FormAuthoring or ActiveTool.Crop
+            or ActiveTool.CopyArea;
 
     /// <summary>What the active tool does, at the start of the context strip.</summary>
     public string ToolContextHint => _activeTool switch
@@ -40,6 +41,7 @@ internal partial class MainWindowViewModel
         ActiveTool.Redaction => "Redact: drag over an area to mark it. Marked areas are removed only when you apply redactions.",
         ActiveTool.FormAuthoring => "Form: drag on the page to add a field of this type.",
         ActiveTool.Crop => "Crop: drag over the part of the page to keep. Press Esc to stop.",
+        ActiveTool.CopyArea => "Copy Area: drag over the part of the page to copy as an image. Press Esc to stop.",
         _ => string.Empty,
     };
 
