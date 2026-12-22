@@ -13,8 +13,7 @@ namespace Excise.Rendering.Tests.Fonts;
 /// format-0 cmap fallback, Type3) live in private instance methods on the
 /// internal <c>RenderContext</c> partial class and are exercised end-to-end
 /// by the existing Differential/Visual/Core suites (unchanged branch-for-
-/// branch by this refactor — see docs/RELEASE_CHECKLIST.md's local
-/// visual-regression gate). What's genuinely new here is the record itself:
+/// branch by this refactor). What's genuinely new here is the record itself:
 /// its forwarding shape onto <see cref="ResolvedPdfFont"/> and its
 /// immutability contract, both load-bearing for the save/restore sites this
 /// refactor collapsed to plain reference assignment.

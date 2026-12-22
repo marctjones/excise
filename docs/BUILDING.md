@@ -75,7 +75,7 @@ All four packages are Native AOT, and each job unpacks what it ships and fails
 if it is not (`scripts/check-aot-payload.py`: no managed assemblies, no runtime,
 no single-file bundle marker).
 
-Before tagging, run the release checklist in
+Before tagging, follow the release steps in
 [`docs/RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md).
 
 ```bash

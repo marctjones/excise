@@ -16,7 +16,6 @@ namespace Excise.App.ViewModels;
 /// selection, marks) and hold no viewer caches, because a window has one
 /// viewer.
 /// </summary>
-/// <remarks>Design: docs/architecture/main-window-architecture.md §7.3.</remarks>
 internal sealed class DocumentTabsViewModel : ReactiveObject
 {
     private readonly ITabsHost _host;

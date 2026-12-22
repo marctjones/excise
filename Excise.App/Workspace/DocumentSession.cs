@@ -20,8 +20,7 @@ namespace Excise.App.Workspace;
 /// <c>ApplicationComposition</c>), so two sessions never share a document
 /// service, a search or index session, a toast service, or a dialog owner.
 /// Disposing the session closes its document and disposes the scope, which is
-/// what lets a closed window's memory go (§7.6 of
-/// docs/architecture/main-window-architecture.md).
+/// what lets a closed window's memory go.
 /// </remarks>
 internal sealed class DocumentSession : IDocumentSessionHost, IDisposable
 {

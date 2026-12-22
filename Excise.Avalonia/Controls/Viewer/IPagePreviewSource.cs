@@ -7,7 +7,7 @@ namespace Excise.Avalonia.Controls;
 /// <summary>
 /// A view that can hand the single-page view a picture of a page it already shows, for
 /// the placeholder the single-page view displays while its sharp render runs (#1473,
-/// #1842, <c>docs/architecture/pdf-viewer-control-architecture.md</c> §3.2). The
+/// #1842). The
 /// continuous view implements it; this is the seam that ends the single-page view's
 /// reach into the continuous view's slots.
 /// </summary>

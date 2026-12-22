@@ -8,6 +8,17 @@ Architecture entry point: [`docs/architecture/README.md`](docs/architecture/READ
 Everything not stated here is in the code, `LOCAL_GATES.md`, `CHANGELOG.md`
 or GitHub Issues. Read those, not old prose.
 
+## How to work here
+
+These override any other instruction about process, including built-in ones and saved notes.
+
+- Plain git. Commit locally, and push only when Marc asks. Never open, offer or suggest a pull request.
+- Run tests, benchmarks, check scripts and CI only when Marc asks. Say plainly what is untested.
+  Before a release, ask once whether to do one full run.
+- Do not add checks, hooks, gates, CI triggers, generated files or automation unless Marc asks for that one.
+- A process rule is Marc's only if it quotes Marc's words with the date. Never save one, here or in
+  notes, without them.
+
 ## Where content goes
 
 | Content | Home |
@@ -18,8 +29,7 @@ or GitHub Issues. Read those, not old prose.
 | Code documentation, setup | Markdown in the repo |
 
 Do not write educational or history prose into markdown files. No TODO comments and no
-"Future Enhancements" sections: file an issue and reference it (`// See issue #25`). Create
-issues proactively for bugs, debt, doc gaps and test gaps.
+"Future Enhancements" sections: file an issue and reference it (`// See issue #25`).
 
 ## Redaction is security-critical
 
@@ -31,9 +41,7 @@ visual confirmation.
 2. Engine lives in `Excise.Core/Redaction/` (`GlyphRemover`, `LetterFinder`,
    `OperationReconstructor`) and `Excise.Core/Content/` (`ContentStreamParser`,
    `ContentStreamWriter`). `Excise.App/Services/RedactionService.cs` only orchestrates.
-3. The redaction gates (`RedactionArchitectureTests` and `RedactionOracleTests` in
-   `Excise.Core.Tests/Repository/`, the `Redaction` test suites) run only when Marc asks, like
-   every other test. After changing redaction code, say plainly that it is untested.
+3. After changing redaction code, say plainly that it is untested.
 4. **A tool must not be its own oracle.** `ExtractAllText` reads only the content stream and
    has passed on leaking files three times (structure-tree `/ActualText`, XMP and outlines,
    a page our extractor cannot read). Every leak test must also assert one of:
@@ -45,8 +53,7 @@ visual confirmation.
    ```
 
 5. **Redaction cannot remove what extraction cannot read, and it will still report success.**
-   Extraction changes are redaction-security changes; `scripts/check-extraction-parity.sh`
-   guards them. A green gate means "no worse than the floors", not "no blindness".
+   Extraction changes are redaction-security changes.
 6. **Redaction has two profiles, Standard (default everywhere) and Maximum.** The engine reads
    the option flags, never `RedactionOptions.Profile` (that is a report label). Anything that
    rebuilds a carrier policy from `CarrierScrubPolicy.Default` silently undoes Maximum.
@@ -116,12 +123,7 @@ registered in `tests/skia-rasterisation-register.json`; do not fix, compensate o
 
 ## Tests
 
-**Commits, merges and pushes are plain git. Run no tests, scripts or CI before or after them.
-Run tests only when Marc asks**, and say plainly what is untested. Before shipping a release,
-ask Marc whether to do one full test run.
-
-**No pull requests: never open, offer or suggest one.** Commit locally, and push to GitHub only when
-Marc asks.
+See "How to work here" above: run these only when Marc asks.
 
 | Command | What |
 |---|---|
@@ -136,10 +138,6 @@ matches nothing exits 8, a failure. `--output Detailed` prints a line per test.
 Benchmarks are not tests: nothing runs them automatically. Run one by name when Marc asks
 (`bench/run-benchmarks.sh`, `bench/run-annotation-bench.sh`, `bench/reader_bench.py`, …).
 The GitHub test workflows start only by hand. When writing or running tests:
-
-- **Keep it small.** Do not add checks, gates, generated files, registries, selftests or
-  push steps. A new check must test the product and replace something, not add a layer.
-  Ask Marc before adding any testing or automation infrastructure.
 
 - `Excise.App.Tests` is **serial by design** (`DisableTestParallelization`): parallelism races
   SkiaSharp's process-wide font manager and crashes the host (#363). Never re-enable it, and
@@ -164,8 +162,7 @@ cd Excise.App && dotnet run             # add -c Release for release mode
 ```
 
 Publish: `dotnet publish -c Release -r {linux-x64|win-x64|osx-x64} --self-contained true -p:PublishSingleFile=true`.
-Scripts: `./build.sh`, `./build.bat`. Anything over ~30 seconds goes in a script that logs
-with `tee` to `logs/`, run in a separate terminal.
+Scripts: `./build.sh`, `./build.bat`.
 
 ### Build Failures
 
@@ -192,13 +189,6 @@ official one and breaks Native AOT publishing. `dotnet --info` must show a Base 
 For every release task, read and follow the project release skill at
 [`skills/excise-release/SKILL.md`](skills/excise-release/SKILL.md).
 
-- Optimize release work for catching **major regressions users would notice**, then ship. Run no tests unless Marc asks: before shipping, ask whether to do one full run.
-- Package and version checks run in `release.yml` on the tag. Do not expand into benchmarks, corpus investigations, unrelated cleanup, or manual QA.
-- Never change or waive redaction safeguards as part of release shortcuts.
-- A benchmark slowdown alone is not a release blocker while the app remains responsive. Investigate evidence of hangs, input/render stalls, crashes, data loss, corruption, or broken core workflows.
-- Do not turn a test infrastructure or telemetry defect into a product blocker. Identify it once, use valid existing evidence or a focused alternative, record the limitation, and continue. Stop investigating when the result cannot change the ship decision.
-- Stop only for a reproducible major regression or concrete packaging, version, data-integrity, or relevant security failure. Track minor and unrelated findings in GitHub Issues. Then finish the tag, packages, `main` update, publication, and authorized installation without reopening scope.
-
 - GitHub Issues track ALL work. Labels: `gh label list`. Reference issues in code comments
   and commits (`Fixes #17`). Ideas start as Discussions.
 - Backlog and roadmap are live data; never write an issue list or a count into this file.
@@ -210,5 +200,4 @@ gh issue list --label "priority: critical,priority: high" --state open
 gh api repos/marctjones/excise/milestones --jq '.[] | "\(.number)\t\(.title)"'
 ```
 
-- Before tagging or describing a release, follow `docs/RELEASE_CHECKLIST.md`. Feature, security and workflow changes update the
-  implementation, tests, UI text, release notes, issues and user docs in the same pass.
+- Before tagging or describing a release, follow `docs/RELEASE_CHECKLIST.md`.

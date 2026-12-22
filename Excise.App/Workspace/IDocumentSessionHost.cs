@@ -27,8 +27,7 @@ internal interface IDocumentSessionHost
     bool OpensDocumentsElsewhere { get; }
 
     /// <summary>
-    /// Open <paramref name="paths"/> by the workspace's routing rules
-    /// (docs/architecture/main-window-architecture.md §7.4).
+    /// Open <paramref name="paths"/> by the workspace's routing rules.
     /// <paramref name="replaceConfirmed"/> says the caller already asked the
     /// unsaved-changes question for this session.
     /// </summary>

@@ -19,16 +19,8 @@
 # loss failure #619's skip budget exists to catch elsewhere in this repo.
 #
 # So: unlike the underlying test, this script REFUSES TO SILENTLY SKIP.
-# Missing mutool or missing corpus is a hard FAIL here, not a quiet pass. It
-# started life as a RELEASE-only gate (docs/RELEASE_CHECKLIST.md) — the
-# tools+corpus it needs were nowhere in CI. As of #929/#844 that stopped being
-# true: rendering-linux.yml (mutool + the pinned smoke corpus, called from
-# ci.yml on every push/PR, not just releases) runs this script directly, so it
-# is now effectively PR-blocking too. That escalation is intentional — the
-# whole point of #844 was to stop measuring this only at release time — but it
-# does mean a mutool apt-version bump on that runner can now redden every PR,
-# not just a release candidate. It still also runs at t2/t3 via
-# scripts/release-smoke.sh and scripts/run-full-suite.sh.
+# Missing mutool or missing corpus is a hard FAIL here, not a quiet pass.
+# Run it by name or through scripts/test-all.sh, when Marc asks.
 #
 # Usage:
 #   scripts/check-extraction-parity.sh              # gate: fail on regression

@@ -3,8 +3,7 @@ using Excise.Core.Document;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// Where a form-field input built for either view reports an edit (#1842,
-/// <c>docs/architecture/pdf-viewer-control-architecture.md</c> §3.2). The viewer
+/// Where a form-field input built for either view reports an edit (#1842). The viewer
 /// implements it; the shared input factory calls it, so the single-page layer
 /// and the continuous slots cannot store or report a field value differently
 /// (#1807).

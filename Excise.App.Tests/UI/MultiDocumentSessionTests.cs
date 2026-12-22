@@ -22,7 +22,7 @@ namespace Excise.App.Tests.UI;
 /// <summary>
 /// #1551: two document sessions in one process, built by the PRODUCTION
 /// composition root (one DI scope per session), shown in real headless
-/// windows. Design: docs/architecture/main-window-architecture.md §7.
+/// windows.
 /// </summary>
 [Collection("AvaloniaTests")]
 public sealed class MultiDocumentSessionTests : IDisposable

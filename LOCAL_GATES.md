@@ -22,8 +22,6 @@ exits 8. `--output Detailed` prints a line per test; `--report-xunit-trx` writes
 `test-all.sh` logs to `logs/test-all_*`, prints one line per step, keeps going after a
 failure and lists every failed step at the end.
 
-A slow run is usually a busy machine. Check `uptime` before blaming the tests.
-
 ## Oracle tools and the redaction floors
 
 An oracle test checks excise against an independent tool (mutool, Ghostscript,

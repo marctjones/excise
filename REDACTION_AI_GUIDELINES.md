@@ -1,51 +1,19 @@
-# Redaction Implementation Guidelines for AI Coding Assistants
+# Redaction rules
 
-**CRITICAL: READ THIS ENTIRE DOCUMENT BEFORE MODIFYING ANY REDACTION CODE**
+Read this before changing redaction code. `CLAUDE.md` has the short version.
 
-## ⚠️ ABSOLUTE REQUIREMENTS
+## Redaction removes content
 
-### 1. GLYPH-LEVEL REMOVAL IS MANDATORY
+A redaction removes the glyphs, graphics and images from the PDF structure. The black box is only
+the visual confirmation. Text that a person can no longer see but a tool can still extract is a
+security failure.
 
-This project implements **TRUE content-level redaction** that removes text glyphs from the PDF structure. This is NOT negotiable.
+- Keep the pipeline: parse, filter, rebuild, replace, draw. Never replace it with drawing a box.
+- Select by real bounding-box intersection, not by an operator's start position.
+- Keep text outside the area, and keep the `Tf` state that later text needs.
+- Do not simplify bounding-box calculations, and do not weaken or remove a redaction test.
 
-**NEVER:**
-- Replace glyph removal with visual-only redaction (just drawing black boxes)
-- Simplify the redaction by removing content stream parsing
-- Skip rebuilding the content stream after filtering
-- Assume visual covering is sufficient for security
-
-**ALWAYS:**
-- Parse the PDF content stream to identify text operations
-- Filter out text operations that intersect with redaction areas
-- Rebuild the content stream WITHOUT the removed operations
-- THEN draw the visual black box as confirmation
-
-### 2. DEFINITION OF CORRECT REDACTION
-
-Correct redaction means:
-```
-1. Text is REMOVED from PDF content stream
-2. Text extraction tools (pdftotext, mutool, copy-paste) return empty/missing text
-3. Black box provides visual confirmation (secondary)
-```
-
-Incorrect redaction (NEVER DO THIS):
-```
-1. Draw black box over text
-2. Text still exists in PDF structure
-3. Text can be extracted/copied ← SECURITY VULNERABILITY
-```
-
-### 3. WHAT "VISIBLY BLOCKED" MEANS
-
-Text should be redacted when it is **visibly blocked** by:
-- A black redaction box drawn by the user
-- Any opaque shape that covers the text
-- Overlapping visual elements that obscure the text
-
-The key principle: **If a human can't see the text due to visual blocking, remove it from the PDF structure.**
-
-### 4. CONTENT TYPES THAT MUST BE REACHED
+## Content types that must be reached
 
 Removal applies to **every** way content can land in the redaction area, not just top-level page text:
 
@@ -86,7 +54,7 @@ by another page is left intact (its content legitimately remains there).
 > pattern, a soft mask), make sure the redaction passes reach into it too, or
 > it becomes a cover-don't-remove leak.
 
-### 5. WHEN A SCRUB CANNOT WORK, REMOVE — AND SAY SO (#1586)
+## When a scrub cannot work, remove it and say so (#1586)
 
 Some carriers cannot be made safe by cutting the term out, for structural
 reasons rather than unfinished work. The **output profile** removes those
@@ -101,7 +69,7 @@ WHOLE, on every entry point, and every removal is in the report.
 | OFF optional-content layers, hidden-annotation `/AP` | invisible to the reviewer, readable by every tool |
 | `/Info`, XMP | §14.3.3 and XMP both admit ARBITRARY keys/schemas, so a targeted scrub must know names a producer is free to invent |
 
-Three rules that are load-bearing, each from a measured defect:
+Five rules that are load-bearing, each from a measured defect:
 
 1. **Walk the reachable object graph; never enumerate locations.** The old
    `ScrubJavaScript` knew about the document name tree, `/OpenAction` and the
@@ -155,367 +123,31 @@ tagged page fails PDF/UA-1 clause 7.1, so every excise redaction of a tagged
 PDF produced a non-conformant file, silently, until #1586's veraPDF gate found
 it. Do not unwrap it.
 
-Not a limitation (corrected #1097): a Form XObject **cannot** live inside a
-compressed object stream. ISO 32000-1 §7.5.7 forbids stream objects in an
-`/ObjStm` — and a Form XObject is a stream object (it has `/Length` and a
-`stream`…`endstream` body). So a form is *always* an ordinary indirect object,
-and the flatten/prune passes reach it. The earlier note here claimed the
-opposite ObjStm case was an unpruned leak; that case cannot occur, so the note
-described a mental model of a reachability gap that does not exist. Only a
-form's *dictionary-adjacent* metadata (never its stream) could sit in an ObjStm,
-and that carries no page content to leak.
+A Form XObject is a stream, so it can never sit inside a compressed object stream (ISO 32000-1
+§7.5.7, #1097). The flatten and prune passes therefore reach every form.
 
----
+## Where the code is
 
-## Critical Files - DO NOT SIMPLIFY
+| File | Role |
+|---|---|
+| `Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs` | `RedactText`, the document entry point |
+| `Excise.Core/Redaction/PdfPageRedactionExtensions.cs` | `RedactArea*`, the page entry points; `RedactAreasInternal` runs the pipeline |
+| `Excise.Core/Redaction/GlyphRemover.cs`, `LetterFinder.cs`, `OperationReconstructor.cs` | Pick the letters in the area and rebuild the surviving text operators |
+| `Excise.Core/Content/ContentStreamParser.cs`, `ContentStreamWriter.cs` | Read operators with bounds and write them back, both on `ContentStreamWalker` |
+| `Excise.Core/Text/TextExtractor.cs` | The letters and positions that matching depends on |
+| `Excise.App/Services/RedactionService.cs` | GUI orchestration only |
 
-These files contain the core glyph removal logic. **DO NOT** replace their functionality with simpler visual-only solutions:
+Tests are in `Excise.Core.Tests/Text/Segmentation/`, `Excise.Core.Tests/Redaction/` and
+`Excise.Rendering.Tests/Differential/`. Run them only when Marc asks, and say when a redaction change
+is untested.
 
-### 1. `Excise.Core/Redaction/PdfPageRedactionExtensions.cs` and `PdfDocumentRedactionExtensions.cs`
+## What a leak test asserts
 
-`RedactAreasInternal` (page) and `RedactText` (document) run the pipeline:
+Check that the text was there before, that it is gone after, and that unredacted text is still there.
+`ExtractAllText` alone is not proof, because excise cannot be its own oracle. Also assert one of:
 
 ```csharp
-// Step 1: Parse content stream -> List<ContentOperator> (with source spans)
-var content = page.GetContentStream(trackSourceSpans: true);
-
-// Step 2: Flatten overlapping forms, scrub marked-content carriers, then
-// filter operations intersecting the area (GlyphRemover / LetterFinder)
-working = remover.ProcessOperations(working, letters, glyphAreas, strategy);
-
-// Step 3: Image pass (ImageRedactor), then rebuild the stream WITHOUT the removed operations
-// Step 4: Replace page content
-page.SetContentStream(new ContentStream(working) { SourceBytes = content.SourceBytes, ... });
-```
-
-**WHY THIS MATTERS:** This is the actual glyph removal. Without it, text is just hidden, not removed. `Excise.App/Services/RedactionService.cs` only orchestrates these calls.
-
-### 2. `Excise.Core/Redaction/GlyphRemover.cs`, `LetterFinder.cs`, `OperationReconstructor.cs`
-
-Select the letters inside the area and rebuild the surviving text operators (including their `Tf` state).
-
-**DO NOT** remove or simplify the text operation handling.
-
-### 3. `Excise.Core/Content/ContentStreamParser.cs` and `ContentStreamWriter.cs`
-
-Parse content streams into operators with bounding boxes, and write the filtered operators back byte-preservingly. Both sit on `ContentStreamWalker`, the one content-stream state machine.
-
-**DO NOT** remove or simplify - this is essential for glyph removal.
-
-### 4. `Excise.Core/Text/TextExtractor.cs`
-
-Produces the letters (with positions) the matcher and `LetterFinder` select from. Accuracy of the bounding boxes is critical.
-
-**DO NOT** simplify bounding box calculations.
-
----
-
-## Required Tests for Glyph Removal
-
-### MUST-PASS Tests
-
-These tests verify actual glyph removal. If ANY of these fail, the redaction is broken:
-
-#### Test 1: Text Extraction After Redaction
-```csharp
-[Fact]
-public void RedactText_ShouldRemoveFromPdfStructure()
-{
-    // Create PDF with known text
-    CreatePdfWithText("CONFIDENTIAL");
-
-    // Verify text exists
-    var textBefore = ExtractText(pdf);
-    textBefore.Should().Contain("CONFIDENTIAL");
-
-    // Apply redaction over text
-    RedactArea(page, textBoundingBox);
-
-    // CRITICAL: Text must be ABSENT after redaction
-    var textAfter = ExtractText(pdf);
-    textAfter.Should().NotContain("CONFIDENTIAL",
-        "Glyph must be REMOVED from PDF structure, not just visually hidden");
-}
-```
-
-#### Test 2: Selective Removal
-```csharp
-[Fact]
-public void RedactText_ShouldPreserveUnredactedText()
-{
-    // Create PDF with multiple text items
-    CreatePdfWithText("REDACT-ME", "KEEP-ME");
-
-    // Redact only first item
-    RedactArea(page, firstTextBox);
-
-    // CRITICAL: Only targeted text removed
-    var textAfter = ExtractText(pdf);
-    textAfter.Should().NotContain("REDACT-ME");  // Removed
-    textAfter.Should().Contain("KEEP-ME");       // Preserved
-}
-```
-
-#### Test 3: Content Stream Modification
-```csharp
-[Fact]
-public void RedactText_ShouldModifyContentStream()
-{
-    // Get content stream before
-    var contentBefore = GetContentStream(page);
-
-    // Apply redaction
-    RedactArea(page, textArea);
-
-    // Content stream MUST be different
-    var contentAfter = GetContentStream(page);
-    contentAfter.Should().NotEqual(contentBefore,
-        "Content stream must be modified for glyph removal");
-}
-```
-
-#### Test 4: Independent Verification
-```csharp
-[Fact]
-public void RedactText_ShouldPassIndependentVerification()
-{
-    // Apply redaction
-    RedactArea(page, textArea);
-    SavePdf(path);
-
-    // Use DIFFERENT library (mutool, via MutoolTextExtractor) to verify
-    using var verifier = PdfDocument.Open(path);
-    var text = verifier.GetPages().First().Text;
-
-    text.Should().NotContain("REDACTED-TEXT",
-        "Independent PDF library must confirm glyph removal");
-}
-```
-
-### Test File Locations
-
-```
-Excise.Core.Tests/Text/Segmentation/   <- GlyphRemoverTests, OperationReconstructorTests, *RedactionLeakTests
-Excise.Core.Tests/Redaction/           <- redaction entry-point tests
-Excise.Rendering.Tests/Differential/   <- tests against independent renderers and text extractors
-```
-
-### Running Critical Tests
-
-Run these when Marc asks, not before every commit or push.
-
-```bash
-# Run ALL redaction tests (must all pass)
-dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8
-
-# Run with verbose output to see glyph removal logs
-dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8 --output Detailed
-```
-
----
-
-## Common Mistakes to AVOID
-
-### ❌ Mistake 1: Visual-Only Redaction
-```csharp
-// WRONG - This just draws a black box, text is still extractable
-public void RedactArea(PdfPage page, Rect area)
-{
-    using var gfx = XGraphics.FromPdfPage(page);
-    gfx.DrawRectangle(XBrushes.Black, area);  // ← INSECURE
-}
-```
-
-### ❌ Mistake 2: Removing Content Parsing
-```csharp
-// WRONG - Removing the parser breaks glyph removal
-public void RedactArea(PdfPage page, Rect area)
-{
-    // "Simplified" version without parsing
-    DrawBlackRectangle(page, area);  // ← INSECURE
-}
-```
-
-### ❌ Mistake 3: Not Rebuilding Content Stream
-```csharp
-// WRONG - Must rebuild content stream after filtering
-var filtered = operations.Where(op => !op.IntersectsWith(area));
-// Missing: BuildContentStream(filtered) and ReplacePageContent()
-DrawBlackRectangle(page, area);  // ← Glyphs still in PDF
-```
-
-### ❌ Mistake 4: Using Wrong Intersection Logic
-```csharp
-// WRONG - Must check actual bounding box intersection
-if (operation.Position == area.TopLeft)  // ← Too restrictive
-{
-    // Miss operations that overlap but don't start at same point
-}
-```
-
-### ✅ Correct Implementation
-```csharp
-public void RedactArea(PdfPage page, Rect area)
-{
-    // 1. Parse content stream
-    var operations = _parser.ParseContentStream(page);
-
-    // 2. Filter operations
-    var filtered = operations.Where(op => !op.IntersectsWith(area)).ToList();
-
-    // 3. Rebuild content stream
-    var newContent = _builder.BuildContentStream(filtered);
-
-    // 4. Replace page content (GLYPH REMOVAL HAPPENS HERE)
-    ReplacePageContent(page, newContent);
-
-    // 5. Draw visual confirmation
-    DrawBlackRectangle(page, area);
-}
-```
-
----
-
-## How to Verify Glyph Removal
-
-### Method 1: Run the Test Suite
-```bash
-cd Excise.App.Tests
-dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8
-```
-
-All tests MUST pass. If any fail, glyph removal is broken.
-
-### Method 2: Manual Text Extraction
-```bash
-# Using pdftotext (Linux)
-pdftotext redacted.pdf output.txt
-grep "REDACTED_TEXT" output.txt  # Should return nothing
-```
-
-### Method 3: PDF Editor Test
-1. Open redacted PDF in Adobe Acrobat/other viewer
-2. Try to select text under black box → Nothing selectable
-3. Use Find (Ctrl+F) → Text not found
-4. Try copy-paste → No text copied
-
-### Method 4: Code Verification
-```csharp
-using var doc = PdfDocument.Open("redacted.pdf");
-var text = doc.GetPages().First().Text;
-Assert.DoesNotContain("REDACTED_TEXT", text);
-```
-
----
-
-## Regression Prevention Checklist
-
-When Marc asks for redaction testing, check:
-
-- [ ] **All redaction tests pass**: `dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8`
-- [ ] **Verify text extraction fails for redacted content**
-- [ ] **Confirm content stream is modified (not just black box added)**
-- [ ] **Check that unredacted content is preserved**
-- [ ] **Test with independent tool (mutool or SavedPdfLeakScanner)**
-
-### Required Test Coverage
-
-| Test | Purpose | Must Pass |
-|------|---------|-----------|
-| `GeneratePDF_ApplyBlackBox_VerifyContentRemoval` | Core glyph removal | ✅ YES |
-| `RedactMappedContent_ShouldRemoveOnlyTargetedItems` | Selective removal | ✅ YES |
-| `RedactRandomAreas_ShouldOnlyRemoveIntersectingContent` | Intersection accuracy | ✅ YES |
-| `RedactComplexDocument_ShouldRemoveSensitiveDataOnly` | Real-world scenario | ✅ YES |
-| `RedactText_ShouldModifyContentStream` | Structure modification | ✅ YES |
-
----
-
-## When Modifying Redaction Code
-
-### Acceptable Modifications
-- Improving bounding box accuracy
-- Adding support for more PDF operators
-- Optimizing performance without changing behavior
-- Adding more comprehensive tests
-- Improving logging/debugging
-
-### UNACCEPTABLE Modifications
-- Removing content stream parsing
-- Removing content stream rebuilding
-- Replacing glyph removal with visual-only
-- Simplifying intersection detection to be less accurate
-- Removing or weakening tests
-
-### Before/After Test Pattern
-
-A redaction test asserts both sides:
-
-```csharp
-// Before modification
-var textBefore = ExtractText(pdf);
-Assert.Contains("SECRET", textBefore);
-
-// Apply redaction
-RedactArea(page, area);
-
-// After modification - this MUST change
-var textAfter = ExtractText(pdf);
-Assert.DoesNotContain("SECRET", textAfter);
-```
-
----
-
-## Summary for AI Coding Assistants
-
-When working on this codebase:
-
-1. **UNDERSTAND** that redaction means glyph removal from PDF structure
-2. **NEVER** simplify redaction to visual-only (drawing black boxes)
-3. **ALWAYS** maintain: parse → filter → rebuild → replace → draw
-4. **RUN** redaction tests only when Marc asks, and say when a change is untested
-5. **VERIFY** with independent tools (pdftotext, mutool)
-6. **PRESERVE** working glyph removal code - do not "improve" by simplifying
-7. **WRITE** tests that redacted text cannot be extracted after redaction
-
-**The goal is SECURITY, not simplicity. Visual-only redaction is a security vulnerability.**
-
----
-
-## Quick Reference
-
-### File Locations
-```
-Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs  <- RedactText (document entry point)
-Excise.Core/Redaction/PdfPageRedactionExtensions.cs      <- RedactArea* (page entry points)
-Excise.Core/Redaction/GlyphRemover.cs, LetterFinder.cs, OperationReconstructor.cs
-Excise.Core/Content/ContentStreamParser.cs, ContentStreamWriter.cs, ContentStreamWalker.cs
-Excise.App/Services/RedactionService.cs                  <- GUI orchestration only
-```
-
-### Test Locations
-```
-Excise.Core.Tests/Text/Segmentation/GlyphRemoverTests.cs
-Excise.Core.Tests/Text/Segmentation/OperationReconstructorTests.cs
-Excise.Core.Tests/Text/Segmentation/*RedactionLeakTests.cs
-Excise.Rendering.Tests/Differential/
-```
-
-### Commands
-```bash
-# Build
-dotnet build
-
-# Run tests
-dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8
-
-# Run demo
-dotnet run --project Excise.App.Demo
-```
-
-### Key Assertion
-```csharp
-// This is the core assertion - if this fails, redaction is broken
-var textAfter = PdfTestHelpers.ExtractAllText(redactedPdf);
-textAfter.Should().NotContain("REDACTED_TEXT",
-    "Text must be REMOVED from PDF structure, not just hidden");
+SavedPdfLeakScanner.FindTerm(savedBytes, "SECRET").Should().BeEmpty();     // decompresses streams
+MutoolTextExtractor.ExtractPage(path, page).Should().NotContain("SECRET"); // independent tool
+InkFractionIn(after, box).Should().BeLessThan(0.001);                      // independent renderer
 ```

@@ -34,8 +34,7 @@ internal static class ApplicationComposition
         services.AddScoped<SignatureVerificationWorkflowService>();
         services.AddScoped<ToastService>();
 
-        // Stateless, or app-wide by design (§7.2 of
-        // docs/architecture/main-window-architecture.md).
+        // Stateless, or app-wide by design.
         services.AddSingleton<IPageImageRenderer, PageImageRenderer>();
         services.AddSingleton<RedactionService>();
         services.AddSingleton<RedactedCopyDialogFormatter>();

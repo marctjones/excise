@@ -18,7 +18,6 @@ namespace Excise.App.ViewModels;
 /// single-window test does) each path behaves exactly as it did before
 /// multi-document support existed.
 /// </summary>
-/// <remarks>Design: docs/architecture/main-window-architecture.md §7.</remarks>
 internal partial class MainWindowViewModel
 {
     private NotifyCollectionChangedEventHandler? _recentFilesChangedHandler;

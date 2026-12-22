@@ -1,8 +1,7 @@
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// The mode-switch handoff (#693, #1842, <c>docs/architecture/pdf-viewer-control-architecture.md</c>
-/// §3.2): the outgoing view reports how far into the current page the reader is, and the
+/// The mode-switch handoff (#693, #1842): the outgoing view reports how far into the current page the reader is, and the
 /// incoming view shows the current page at that fraction.
 /// </summary>
 /// <remarks>

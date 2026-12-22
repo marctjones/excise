@@ -23,7 +23,7 @@ namespace Excise.App.Workspace;
 /// window shows each, where a newly opened file goes, and the quit review.
 /// </summary>
 /// <remarks>
-/// Design: docs/architecture/main-window-architecture.md §7. One instance per
+/// One instance per
 /// application. Everything runs on the UI thread.
 /// </remarks>
 internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost

@@ -1,219 +1,60 @@
-# Release Checklist
+# Releasing
 
-Use this checklist before tagging any `v*` release.
+Ask Marc once whether to do one full test run (`scripts/test-all.sh`). Run nothing otherwise, and
+say plainly what is untested. When to stop a release is in
+[`skills/excise-release/SKILL.md`](../skills/excise-release/SKILL.md).
 
-## Tagging
+## Before the tag
+
+1. Check that the `CHANGELOG.md` entry matches what shipped and does not promise open issues.
+2. Set the version. `set-version.sh` updates `Directory.Build.props`, `CHANGELOG.md` and the
+   third-party licence list, which `release.yml` checks.
+
+   ```bash
+   scripts/set-version.sh <version>
+   git diff Excise.App/Assets/licenses LICENSES.md   # new, upgraded and removed components
+   git commit -am "chore: <version>"
+   ```
+
+   Never put `[skip ci]` on this commit: it would also skip `release.yml` for the tag.
+3. Push the commit to `develop`, then start `release.yml` by hand (`workflow_dispatch`) for a dry
+   run. It builds and checks every package and never touches a release.
+
+## Tag and publish
 
 ```bash
-scripts/set-version.sh <version>          # Directory.Build.props + CHANGELOG + the license list
-git diff Excise.App/Assets/licenses LICENSES.md   # review new, upgraded and removed components
-git commit -am "chore: <version>"
 git tag -a v<version> -m "excise v<version>"
 git push origin v<version>
 ```
 
-`set-version.sh` also runs `scripts/update-licenses.py`, which rebuilds the third-party list
-and license texts from what ships; `release.yml`'s preflight fails if they are out of date.
+The tag runs `release.yml`. It refuses a tag that disagrees with `Directory.Build.props` (#1627),
+builds the macOS arm64 zip, the Windows installer and portable zip, and the Linux amd64 and arm64
+`.deb` and `.tar.gz`. It checks that each package is Native AOT, that the bundled .NET runtime is not
+older than the pin (#2103) and that each file matches its `.sha256`, then creates a **draft** release.
 
-`set-version.sh` is the only thing that changes the version, and it writes both
-places a human would otherwise edit by hand. Skipping it is not a shortcut:
-`release.yml`'s preflight refuses a `v*` tag whose version disagrees with
-`Directory.Build.props` before it builds anything — because a tagged build stamps the assemblies from the TREE, so a
-mismatch ships a binary whose About window names a different release. That is
-#1627, which shipped "version 1.0.0" for a whole release cycle.
+1. Check that the draft has every package and its `.sha256` file.
+2. Publish the draft by hand.
+3. Move `main` to the release with `git push origin v<version>^{commit}:main`. `main` only ever
+   fast-forwards to a release tag. Nothing enforces that, so read the command before running it.
 
-**What a tag builds.** Pushing the tag runs `.github/workflows/release.yml`, which
-builds the macOS arm64 zip, the Windows installer and portable zip, and the Linux
-`amd64` and `arm64` `.deb` and `.tar.gz` packages, checks each one is what it claims
-(a `.deb` is installed and run, the Windows installer is installed silently and launched,
-the macOS bundle is inspected, and every package is proven Native AOT by unpacking it and
-running `scripts/check-aot-payload.py`), verifies every asset against its `.sha256`, and attaches them to
-a **draft** release with notes taken from `CHANGELOG.md`. Nothing is published:
-publishing is a manual click. The builds are unsigned by choice (#1597; #1698 is the
-open re-decision), and the release notes say so. `workflow_dispatch` is a dry run: it
-builds everything for the version in the tree and never touches a release, so run it
-before tagging. The v3.15.0 tag workflow completed successfully on all four
-packaging legs (run 37044718840, 2026-10-02). That is historical packaging
-evidence, not a substitute for inspecting this candidate's dry run and draft.
+The builds are unsigned by choice (#1597; #1698 is the open re-decision), and the release notes say so.
 
-Beyond that there is no evidence-checking wrapper and no enforced trailer.
+## Native AOT platforms (#595)
 
-There used to be: `scripts/tag-release.sh` wrote `Release-Evidence:` trailers
-into the annotated tag, and the pre-push hook refused any `v*` tag that lacked
-them. Both are deleted. The reasons, so this does not get rebuilt:
+Do not claim a platform that is not listed as shipped.
 
-- **No tag ever had one.** v3.6.0, v3.7.0 and v3.8.0 all carry zero
-  `Release-Evidence` trailers — every real release was tagged the way the hook
-  forbade, so the guard only ever blocked the correct path.
-- **The script's happy path never ran.** Two bugs were found in it by reading
-  rather than running, including one where it could record
-  `Release-Evidence-Steps: 0` as its own evidence.
-- **Nobody knew what a trailer was.** Including the person the receipts were
-  for. A record no one reads is not a record.
+| RID | Status |
+|---|---|
+| `osx-arm64`, `win-x64`, `linux-x64`, `linux-arm64` | Shipped |
+| `osx-x64` | Deferred (#705) |
 
-What was actually worth keeping is the checklist below.
+## Encryption changes (#644)
 
-## Documentation Accuracy
-
-- Confirm README feature bullets match implemented commands, menu items, CLI commands, and public APIs.
-- Confirm `Excise.Core/README.md`, `Excise.Rendering/README.md`, and `Excise.Avalonia/README.md` describe the current library APIs.
-- Confirm release notes do not imply future issue scope is already shipped.
-- If a behavior change touches redaction, signatures, metadata, attachments, or forms, update implementation, UI text, tests, and docs in the same change.
-
-## Validation
-
-Run no tests unless Marc asks. Before shipping, ask whether to do one full run
-(`scripts/test-all.sh`); if the answer is no, ship and say plainly what is untested.
-
-Block only on a reproducible major user-facing regression, a packaging or version error, or a
-data-integrity or security issue in behavior the candidate changed.
-
-**Security (automatic, confirm only).** `dotnet restore` fails on a high or
-critical NuGet advisory (#2111), the build fails on a banned API (#2106), and
-`release.yml` fails a package whose bundled .NET runtime is older than the
-`RuntimeFrameworkVersion` pin (#2103). Confirm the release run's "The bundled
-.NET runtime is not older than the pin" step passed on every RID; nothing else
-to run.
-
-1. **Validate release packages before tagging.** Run the workflow's
-   `workflow_dispatch` dry run on the exact pushed candidate SHA and version.
-   It builds all supported platform packages and validates their AOT payloads
-   and checksums without creating a release. For a local packaged-app check,
-   run the relevant smoke directly (`scripts/run-aot-smoke.sh`,
-   `scripts/build-macos-app.sh` then `scripts/run-packaged-gui-smoke.sh`,
-   `scripts/run-accessibility-smoke.sh`, `scripts/run-automation-smoke.sh`).
-   GUI smokes take the screen; ask first.
-
-2. **Do not describe skipped or unrun checks as a pass.** A relevant check
-   must pass or be resolved with a focused alternative; unrelated failures do
-   not expand the scope. Keep the logs of the runs you cite.
-
-3. **Tag** ("Release" below).
-
-The decisions no row can make:
-
-- **AOT support matrix (#595, decided 2026-07-20)** — release notes and docs
-  must not claim AOT targets beyond this table; update the table (and file the
-  probe evidence) before promoting any RID. The AOT smoke is
-  `scripts/run-aot-smoke.sh`.
-
-  | RID | Status | Reason |
-  |-----|--------|--------|
-  | `osx-arm64` | **Shipped** | Validated by the `aot` row (`run-aot-smoke.sh` evidence); the per-PR Native AOT CI lane that used to corroborate it was removed with Actions on 2026-09-04. |
-  | `win-x64` | **Shipped; v3.15.0 packaging verified** | Release run 37044718840 built the Native AOT installer and portable zip, checked unpacked/installed payloads, and passed installed CLI/GUI smoke. Re-run on every candidate. |
-  | `linux-x64` | Shipped through v3.8.0; **re-verified 2026-09-20** | Native AOT GUI publish, launch and scenario on a hosted x64 runner, 0 managed `.dll` sidecars (run 35550350097, #1594). `release.yml` rebuilds the AOT `.deb` on every tag, installs it and smokes the CLI. Not verified before that workflow first runs: the `.deb` itself on a runner. |
-  | `linux-arm64` | **Shipped; v3.15.0 packaging verified** | Release run 37044718840 built Native AOT GUI/CLI packages natively on arm64 and passed payload/install/CLI smoke. Re-run on every candidate. |
-  | `osx-x64` | Deferred (#705) | Not yet probed; needs an Intel-mac (or Rosetta-verified) publish + smoke. |
-- **Separate local-suite and hosted-package evidence.** Local full-suite and
-  interactive evidence on this machine cover macOS. Hosted Windows/Linux
-  package, payload, install and launch checks cover those packaging workflows,
-  not the complete test suite or physical-platform manual workflows.
-- **Rendering quality is graded by the corpus benchmark** (`scripts/run-exploratory-corpus.sh`); review
-  `PASS` / `PASS_ONE` / `DIFF` / classified non-fidelity counts and ensure the
-  remaining blockers are fixed, issue-linked, or documented as accepted
-  limitations. Never pin a scan result without
-  `scripts/triage-corpus-nonpass.sh` first (CLAUDE.md); the tmux wrapper
-  (`scripts/run-exploratory-corpus-tmux.sh -- --page-mode all
-  --pdf-timeout-ms 120000 --chunk-parallel 2 --per-chunk-parallel 1`) remains
-  for a human watching one corpus.
-- **A font or text-extraction change (#513–#515)** is covered
-  by `extraction-parity`, when Marc asks for a run. `--update` on either parity script rewrites its
-  baseline from the current measurement; review the diff before committing.
-- **The focused tests for the changed area**, ad hoc:
-  `dotnet test --project <project> --filter-class '*Name'` (see `LOCAL_GATES.md`).
-
-## Everyday PDF Workbench RC Matrix
-
-This matrix (issue #490) maps each workflow to the tests that cover it, for use when Marc
-asks for testing. It is not a gate. If a row fails, create or link a
-GitHub issue and either fix it or list it in final release notes as an accepted
-limitation before tagging.
-
-| Workflow | Automated or scripted gate | Fixture/manual RC step |
-| --- | --- | --- |
-| Open PDFs from Finder/Explorer/open-with and from the app | `GoldenPathTests.GoldenPath_OpenSearchNavigateClose`; `GuiWorkflowCoverageMatrixTests`; packaging file-association doc claim tests | Packaged app: open `test-pdfs/smoke/irs-w9.pdf` by app picker/open-with and from File > Open. |
-| Navigate long PDFs, thumbnails, page labels, zoom, fit width/page | `PdfViewerControlTests`; `ThumbnailCacheTests`; `OutlineTreeNavigationTests`; `PdfPageLabelTests` | Packaged app: open `test-pdfs/smoke/irs-1040-instructions.pdf`, jump first/middle/last pages, toggle thumbnails/outline, verify page labels, Fit Width, Fit Page, zoom in/out. |
-| Search, select text, copy text | `GoldenPathTests.GoldenPath_OpenSearchNavigateClose`; `TextSelectionDragTests`; `PdfSearchServiceTests`; `SearchHighlightOverlayTests`; `RealWorldSearchTests` | Packaged app: open `test-pdfs/smoke/scotus-trump-v-us.pdf`, search `syllabus`, select a sentence, copy, and paste into a plain-text editor. |
-| Fill common forms, save filled copy, reopen, verify values persisted | `FormWorkflowTests`; `FormFieldsOverlayTests`; `PdfDocumentServiceTests` save/load coverage | Packaged app: open `test-pdfs/smoke/irs-w9.pdf`, fill text fields and a checkbox/radio where available, Save Filled Copy, reopen in excise, verify field values remain editable. |
-| Flatten form copy, reopen, verify static output | `FormWorkflowTests`; `Excise.Core.Tests.Document.AcroFormReadOnlyTests`; form flattening core tests | Packaged app: use `test-pdfs/smoke/irs-w9.pdf`, Flatten Form, reopen in excise, verify values are visible static page content and no inline field editor appears for flattened values. |
-| Add typewriter text to flat PDF, save copy, reopen | `TypewriterWorkflowTests`; typewriter service tests; `GoldenPathTests` save workflow coverage | Packaged app: open `test-pdfs/smoke/scotus-trump-v-anderson.pdf`, add typewriter text on page 1, Save Copy, reopen, verify text is visible and extractable. |
-| Highlight selected text and add sticky notes, save, reopen | `AnnotationAuthoringWorkflowTests`; `AnnotationWorkflowServiceTests`; annotation default-appearance rendering tests | Packaged app: open `test-pdfs/smoke/scotus-trump-v-us.pdf`, select text and highlight it, add a sticky note, Save Copy, reopen, verify highlight and note persist. |
-| Reorder, rotate, extract, remove, and combine pages | `PageOrganizationWorkflowTests`; `PageOrganizationWorkflowServiceTests`; `PdfDocumentServiceTests` page operations | Packaged app: use `test-pdfs/smoke/scotus-trump-v-us.pdf` plus `test-pdfs/smoke/irs-w4.pdf`, rotate page 1, reorder pages, extract a page, remove a page, combine another PDF, save and reopen. |
-| Redact text/area, save redacted copy, verify text removal plus metadata/attachment scrub status | `RedactionMouseWorkflowTests`; `RedactionServiceTests`; `RedactedCopySafetyPolicyTests`; `dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8` | Packaged app: open `test-pdfs/smoke/irs-w9.pdf`, redact a visible phrase and an area, save redacted copy, reopen, verify copied/extracted text no longer contains the phrase and safety summary reports metadata/attachment scrub status. |
-| Audit hidden text and signatures with clear user-facing states | `RevealHiddenTextTests`; `HiddenTextDetectorTests`; `SignatureVerificationServiceTests`; `SignatureVerificationWorkflowServiceTests` | Packaged app: run hidden-text reveal on a generated black-box-redaction fixture; open a signed fixture when available or a generated invalid-signature fixture, verify the signature panel clearly distinguishes valid/invalid/unsupported trust states. |
-| Accessibility names, command metadata, keyboard-only reachability, and status announcements | `AccessibilityRegressionTests`; `PdfCommandRegistryTests`; `CommandMetadataCommandTests`; `scripts/run-accessibility-smoke.sh` | Platform review: follow `docs/ACCESSIBILITY_RELEASE_CHECKLIST.md` for macOS AX/VoiceOver on this machine (macOS only; other platforms untested this release). |
-| CLI automation, batch JSON, progress events, and platform wrappers | `BatchAutomationCommandTests`; `CommandMetadataCommandTests`; `scripts/run-automation-smoke.sh` | Platform review: follow `docs/AUTOMATION_API.md` examples for AppleScript/Shortcuts on this machine (macOS only; other platforms untested this release). |
-| UX/icon visual polish, toolbar/menu affordances, and design-quality screenshots | `VisualPolishAuditTests`; `scripts/run-ux-icon-audit.sh` | Review the generated `ux-icon-audit.md`, PNG screenshots, and `ux-icon-audit.json` before closing visual-polish issues. |
-| Benchmark speed, reference fidelity, redaction completeness, and renderer hotspot evidence | `BenchmarkSuiteTests`; `bench/run-benchmarks.sh suite`; `Excise.RenderTools benchmark-suite`; `Excise.Rendering.Tests` performance/memory tests | Review `benchmark-report.md`, `benchmark-report.json`, `benchmark-pages.csv`, `benchmark-hotpaths.json`, `latest-performance-baseline.md`, and aggregate `corpus-hotspots`, `gui-display-hotspots`, and `gui-workflow-hotspots` reports before closing performance issues. |
-| Native AOT app packaging, warning budget, and symbol split | `scripts/run-aot-smoke.sh`; optional `scripts/run-aot-smoke.sh --gui-smoke` on an interactive macOS runner | Review `aot-smoke.md`, `aot-smoke.json`, `aot-warnings.txt`, package size, symbol archive size, and any packaged GUI smoke evidence before shipping an AOT artifact. |
-
-To run these classes:
+A protected file that opens without its password is the worst failure here, and excise cannot be its
+own judge of it. `EncryptionInteropGateTests` checks it with mutool, qpdf, Ghostscript and pdftocairo.
+If a release changes the encryption writer, tell Marc this suite is the one to run:
 
 ```bash
-dotnet test --project Excise.App.Tests/Excise.App.Tests.csproj --filter-method "*GuiWorkflowCoverageMatrix*" --filter-method "*GoldenPath*" --filter-method "*Workflow*" --filter-method "*RevealHiddenText*" --filter-method "*SignatureVerification*"
+EXCISE_REQUIRE_ENCRYPTION_INTEROP_TOOLS=1 \
+  dotnet test --project Excise.Rendering.Tests --filter-method "*EncryptionInteropGateTests*"
 ```
-
-## Encryption Evidence (#644)
-
-The encryption writer's release evidence is the interop gate suite — excise
-must never be its own oracle for "this file is actually protected." A
-mis-emitted `/Encrypt` dictionary that some reader silently ignores (opening
-the "protected" file without a password) is the catastrophic failure mode
-this section exists to catch.
-
-- Run the automated gate on a machine with the reference tools installed
-  (mutool, qpdf, ghostscript, pdftocairo). It is the `encryption-interop-gate`
-  row in `t1`, so a green `t1` on the candidate commit already covers it; by
-  hand:
-
-  ```bash
-  EXCISE_REQUIRE_ENCRYPTION_INTEROP_TOOLS=1 \
-    dotnet test --project Excise.Rendering.Tests --filter-method "*EncryptionInteropGateTests*"
-  ```
-
-  `EncryptionInteropGateTests` covers, for BOTH AES-256 (R6) and AES-128
-  (R4): correct user password opens (mutool extraction, qpdf `--check`,
-  Ghostscript and pdftocairo pixel-identical renders vs. the plain baseline);
-  the distinct owner password opens with full authority (qpdf reports
-  "owner password", pdftocairo `-opw` renders); the wrong password and the
-  ABSENT password are rejected by every tool; and qpdf's independent
-  `--show-encryption` decode reports the `/P` mask semantically exactly as
-  set. Unavailable tools skip loudly by name; the
-  `EXCISE_REQUIRE_ENCRYPTION_INTEROP_TOOLS=1` env var makes an all-tools-missing
-  (vacuously green) run a hard failure, which is what release evidence
-  requires.
-- **No manual Acrobat step.** It used to be here: produce an R6 and an R4
-  sample and open each in Acrobat by hand. Dropped 2026-09-17 (Marc's call),
-  because the gate above already covers the catastrophic direction — the wrong
-  password AND the absent password are rejected by mutool, qpdf, Ghostscript
-  and pdftocairo, and qpdf decodes the `/P` mask independently — so Acrobat added
-  a fifth opinion on a property four independent readers already agree on, at
-  the cost of the release's only manual step. Spot-check in Acrobat if a user
-  ever reports that a protected file opens without its password; do not gate
-  the release on it.
-- Also relevant: `EncryptionWriterInteropTests` (per-writer-issue coverage,
-  #639/#640) and `EncryptionPreservationInteropTests` (#643 round-trips);
-  both run under `dotnet test --project Excise.Rendering.Tests --filter-method
-  "*Encryption*"`.
-
-## Issue Hygiene
-
-- Every shipped issue has a completion comment with validation evidence.
-- Remaining work stays in GitHub Issues, not TODO comments or roadmap prose.
-- Broad epics stay open until all acceptance criteria are done; patch-release issues close when their concrete gate is implemented.
-
-## Release
-
-- Commit with a scoped message (on `develop` — the default branch where all
-  work and PRs land).
-- Tag with an annotated `v*` tag.
-- Push the commit and the tag.
-- **Move `main` to the release**: `git push origin v<X.Y.Z>^{commit}:main`.
-  `main` is the stable release pointer, nothing more: it only ever advances to
-  a release tag, by fast-forward. Nothing enforces that, so check the command. If `main` is not
-  an ancestor of the release (its history was rewritten before v3.10.0), make
-  it one without changing any file, on `develop` before tagging:
-  `git merge -s ours origin/main`. That was done for v3.12.0; after it every
-  release fast-forwards `main`.
-- Create or verify the GitHub Release.
-- Verify `.sha256` files are present for each release artifact.
