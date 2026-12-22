@@ -19,7 +19,7 @@ public class XamlResourceKeyTests
             "SystemAccentColor",
             "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3",
             "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3",
-            "ButtonForegroundDisabled", "ControlCornerRadius",
+            "ButtonForegroundDisabled", "ControlCornerRadius", "OverlayCornerRadius",
             // The theme's colours that Styles/Brushes.axaml names for the app (#2392).
             "SolidBackgroundFillColorBase", "SolidBackgroundFillColorTertiary", "SolidBackgroundFillColorQuarternary",
             "SubtleFillColorSecondary", "SubtleFillColorTertiary",
