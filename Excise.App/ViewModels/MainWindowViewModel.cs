@@ -165,11 +165,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         XfaNotice.PropertyChanged += OnXfaNoticePropertyChanged;
         Permissions = new DocumentPermissionGate(_logger, _documentService, _toastService, this);
         Permissions.PropertyChanged += OnPermissionsPropertyChanged;
+        RedactionReview = new RedactionReviewViewModel(
+            _logger, Search, RedactionWorkflow, _toastService, this, Lifecycle, _uiThread);
+        RedactionReview.PropertyChanged += OnRedactionReviewPropertyChanged;
         // #2088: pending marks are redactions under review, so they force the extended view.
         RedactionWorkflow.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(RedactionWorkflowManager.HasPendingRedactions))
                 this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
+            else if (e.PropertyName == nameof(RedactionWorkflowManager.HasGroups))
+                RaiseTaskPanel();
         };
         _dialogService = dialogService;
         _documentAcquirer = new DocumentAcquirer(_documentService, _dialogService);
@@ -938,7 +943,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(DocumentName))
             this.RaisePropertyChanged(nameof(IsStartScreenVisible));
         if (e.PropertyName is nameof(IsDocumentLoaded))
+        {
             this.RaisePropertyChanged(nameof(StatusBarText));
+            RedactionReview.RaiseCanStart();
+        }
         if (e.PropertyName is nameof(CurrentModeText))
         {
             this.RaisePropertyChanged(nameof(IsViewModeShown));
@@ -1268,6 +1276,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         // Every page-structure change passes through here, undo and redo included: the pending
         // redaction marks follow their pages instead of keeping the old page numbers.
         SyncPendingRedactionPages();
+        RedactionReview.Close(); // its matches have the old page numbers
 
         // An undo takes its change back off the count (#2437): undoing every edit leaves the
         // document with nothing unsaved, as it was when opened.

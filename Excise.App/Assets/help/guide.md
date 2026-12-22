@@ -136,6 +136,18 @@ Redacting removes text and pictures from the file. It does not only cover them.
 
 Your original file is not changed. Attached files are left out of the new one unless you ask to keep them.
 
+## Redact a name wherever it appears
+
+1. Search for the name: {key:search.open}.
+2. Choose **Redaction > Mark All for Redaction**. The list shows every place the name was found, with the words around it.
+3. Go down the list with the arrow keys. The page follows. Press Space to untick a place you want to leave.
+4. Look at the notes under the list. They show places to check yourself, such as pages with pictures.
+5. Press **Mark**. Dashed boxes show on the pages. Nothing is removed yet.
+6. Search for other spellings too, such as a first name or initials, and mark those.
+7. Choose **Redaction > Apply Redactions**. The report says for each name how many were removed, and what you left.
+
+To mark a single place, right-click it in the search results. To take marks back, use the list of pending redactions.
+
 ## Before you send it
 
 - Open the new file and search it for a name or number you removed.

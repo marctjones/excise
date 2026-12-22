@@ -482,6 +482,17 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     /// cancellation identity, and source precedence; this ViewModel remains
     /// the UI-thread publication adapter. See #1285.
     /// </summary>
+    /// <summary>The search text and options as they stand.</summary>
+    internal DocumentSearchQuery CurrentQuery => new(
+        _searchText,
+        _searchCaseSensitive,
+        _searchWholeWords,
+        _searchUseRegex,
+        _searchHyphenAsSpace,
+        _searchMatchClosedCompounds,
+        _searchIgnoreAccents,
+        _searchMatchWordForms);
+
     private void StartSearch(TimeSpan debounceDelay)
     {
         _matchesAreCurrent = false;
@@ -492,15 +503,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
             return;
         }
 
-        var request = _searchSession.Begin(new DocumentSearchQuery(
-            _searchText,
-            _searchCaseSensitive,
-            _searchWholeWords,
-            _searchUseRegex,
-            _searchHyphenAsSpace,
-            _searchMatchClosedCompounds,
-            _searchIgnoreAccents,
-            _searchMatchWordForms));
+        var request = _searchSession.Begin(CurrentQuery);
         _host.OperationStatus = "Searching…";
         _ = Task.Run(() => ExecuteSearchAsync(request, debounceDelay));
     }

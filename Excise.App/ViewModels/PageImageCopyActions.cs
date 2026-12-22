@@ -70,7 +70,7 @@ internal sealed class PageImageCopyActions
         {
             _outgoing.FinishTyping();
             var turn = _host.ShownViewRotation;
-            var marks = _outgoing.MarksOn([pageIndex]).Select(mark => mark.PageArea).ToArray();
+            var marks = _outgoing.MarksOn([pageIndex]).SelectMany(mark => mark.DrawnAreas).ToArray();
             using var copy = _outgoing.PrepareForDrag();
             var page = copy.Document.GetPage(pageIndex + 1);
             using var image = await Task.Run(() => Draw(page, turn, area, marks));

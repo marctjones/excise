@@ -388,6 +388,32 @@ public class PdfDocumentRedactionExtensionsTests
         wordWrapped[0].ToString().Should().Be("\"Mary Jane\" / \"Smith\"");
     }
 
+    /// <summary>
+    /// #2576: only the text around a wide gap is read for a match across it, so
+    /// what lies far along the line and the lines below must not change the
+    /// answer: "beta" ends before the second gap and "gamma" starts the next line.
+    /// </summary>
+    [Theory]
+    [InlineData("beta gamma", 1)]
+    [InlineData("alpha gamma", 1)]
+    [InlineData("beta delta", 0)]
+    public void FindWrappedCandidates_ReportsAMatchAcrossAGap_InALongLine(string term, int expected)
+    {
+        var letters = new List<Letter>();
+        void Word(string text, double x, double y)
+        {
+            foreach (var c in text) { letters.Add(L(c.ToString(), x, y, 6)); x += 6; }
+        }
+        for (var i = 0; i < 30; i++) Word("filler", 60 + i * 100, 700);
+        Word("alpha", 3060, 700);
+        Word("beta", 3160, 700);
+        Word("tail", 3260, 700);
+        Word("gamma", 60, 686);
+        for (var i = 1; i < 60; i++) Word("delta", 60, 686 - i * 10);
+
+        Wrapped(letters, term).WordWrapped.Should().HaveCount(expected);
+    }
+
     [Fact]
     public void FindTextMatches_StillMatchesAVerticalRun()
     {

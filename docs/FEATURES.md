@@ -48,6 +48,7 @@ What excise does, by area. For the short version see the [README](../README.md).
 - Image XObject redaction — image overlays that intersect a redaction area are removed, not just blacked out
 - External tools (`pdftotext`, mutool, Acrobat copy-paste) cannot recover redacted content
 - Mark-then-apply workflow with red dashed previews and a Pending Redactions sidebar listing each mark
+- **Review a search before redacting it** (#2568, #2569): Mark All for Redaction lists every match the engine would remove, to tick or untick; Apply removes each searched text by its own matching rules, keeps what was not marked, and reports removed, left and failed matches per text
 - Original protection — defaults the save dialog to `filename_REDACTED.pdf`
 - Safe-to-share save path — `RedactedCopySafetyService` scrubs Info metadata, XMP metadata, and embedded files/attachments by default, then reports content-removal, metadata, attachment, and hidden-text audit status without repeating removed text
 - Archival documents stay archival — a redaction of a PDF/A file keeps the `pdfaid` identification PDF/A requires (and nothing else from the XMP packet), so the output still validates with veraPDF instead of silently ceasing to be PDF/A

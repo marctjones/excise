@@ -216,6 +216,12 @@ public sealed record RedactedCopySafetyReport
     /// <summary>#2567: what became of each reviewed term.</summary>
     internal IReadOnlyList<ReviewedTermOutcome> ReviewedTerms { get; init; } = System.Array.Empty<ReviewedTermOutcome>();
 
+    /// <summary>
+    /// #2569: what the reader of the report should know about redacting a searched text, that is no fault of this
+    /// copy, such as that text inside pictures was not searched. Not warnings.
+    /// </summary>
+    internal IReadOnlyList<string> ReviewNotes { get; init; } = System.Array.Empty<string>();
+
     internal RedactedCopySafetyReport() { }
 
     /// <summary>Attachments removed or kept (#1572); never null.</summary>

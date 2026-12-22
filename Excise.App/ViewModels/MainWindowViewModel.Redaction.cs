@@ -229,7 +229,9 @@ internal partial class MainWindowViewModel
         if (!_dialogs.HasOwner)
             return true;
 
-        var dialog = new ApplyRedactionsDialogViewModel(RedactionPreferences, RedactionWorkflow.PendingCount);
+        var dialog = new ApplyRedactionsDialogViewModel(
+            RedactionPreferences, RedactionWorkflow.PendingCount,
+            RedactionWorkflow.PendingRedactions.Count(mark => mark.Match != null));
         await _dialogs.ShowDialogAsync(dialog);
         if (!dialog.Confirmed)
             return false;

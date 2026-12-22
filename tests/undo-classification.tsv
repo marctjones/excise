@@ -160,6 +160,8 @@ view.toggleFormsToolbar	NotMutating	-
 redaction.toggleMode	NotMutating	-
 redaction.apply	OwnUndoSurface	-
 redaction.markSelection	OwnUndoSurface	-
+redaction.markAllMatches	NotMutating	-
+redaction.markMatch	OwnUndoSurface	-
 redaction.applyAll	WritesCopy	-
 redaction.clearAll	OwnUndoSurface	-
 redaction.removePending	OwnUndoSurface	-

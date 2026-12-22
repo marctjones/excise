@@ -21,7 +21,7 @@ internal sealed class RedactedCopyDialogFormatter
             sourcePath is not null && Excise.App.ViewModels.EditingStateText.SamePath(savedPath, sourcePath)
                 ? "The redacted copy replaced the original file. Document reloaded."
                 : sourcePath is not null
-                    ? $"Original file not changed: {sourcePath}. Document reloaded."
+                    ? $"Original file not changed, so it still contains everything: {sourcePath}. Document reloaded."
                     : "Original file preserved. Document reloaded.");
 
     private static string Format(string savedPath, RedactedCopySafetyReport report, string heading, string original)
@@ -36,13 +36,17 @@ internal sealed class RedactedCopyDialogFormatter
             string.Empty,
             original,
             string.Empty,
+        };
+        AddSearchedTerms(lines, report);
+        lines.AddRange(
+        [
             "Verification report:",
             $"- Content removal: {FormatContentVerification(report)}",
             $"- Metadata scrub: {FormatMetadataScrub(report)}",
             $"- Embedded files: {FormatEmbeddedFiles(report)}",
             $"- Hidden text audit: {FormatHiddenTextAudit(report)}",
             $"- Raster redaction audit: {FormatRasterRedactionAudit(report)}",
-        };
+        ]);
 
         // #1574: the XFA form is removed whole; say so, the form behaves
         // differently in Acrobat afterwards.
@@ -58,7 +62,9 @@ internal sealed class RedactedCopyDialogFormatter
             lines.Add($"  - removed {removal}");
 
         lines.Add(string.Empty);
-        lines.Add("Removed text is not repeated in this report.");
+        lines.Add(report.ReviewedTerms.Count > 0
+            ? "Apart from the searched text, removed text is not repeated in this report."
+            : "Removed text is not repeated in this report.");
 
         if (report.Warnings.Count > 0)
         {
@@ -72,9 +78,47 @@ internal sealed class RedactedCopyDialogFormatter
         return string.Join(Environment.NewLine, lines);
     }
 
+    /// <summary>
+    /// #2569: for each searched text, what went, what the user left and what did not go. It says what excise
+    /// finds, never that the text is gone: excise cannot prove its own redaction.
+    /// </summary>
+    private static void AddSearchedTerms(List<string> lines, RedactedCopySafetyReport report)
+    {
+        foreach (var outcome in report.ReviewedTerms)
+        {
+            lines.Add($"Removed {Matches(outcome.Removed)} of “{outcome.Term}”.");
+            if (outcome.LeftPages.Count > 0)
+                lines.Add($"- You left {Matches(outcome.LeftPages.Count)}, on {SearchedTermRedaction.Pages(outcome.LeftPages)}.");
+            if (outcome.FailedPages.Count > 0)
+                lines.Add($"- Could not remove {Matches(outcome.FailedPages.Count)}, on {SearchedTermRedaction.Pages(outcome.FailedPages)}.");
+            if (outcome.LostPages.Count > 0)
+                lines.Add($"- {Matches(outcome.LostPages.Count)} you left could not be kept, on {SearchedTermRedaction.Pages(outcome.LostPages)}.");
+            var split = outcome.Report.HyphenatedCandidates.Select(c => (c.PageNumber, Text: c.ToString()))
+                .Concat(outcome.Report.WordWrapCandidates.Select(c => (c.PageNumber, Text: c.ToString()))).Distinct();
+            foreach (var (page, text) in split)
+                lines.Add($"- Check page {page}: {text} may be the same text split across lines. It was not removed.");
+            if (outcome.LeftPages.Count == 0 && outcome.FailedPages.Count == 0 && outcome.RestatedCount == 0
+                && report.RemainingTermCount == 0)
+                lines.Add($"- Excise no longer finds “{outcome.Term}” in the pages of this copy.");
+        }
+
+        if (report.ReviewedTerms.Count == 0) return;
+        lines.AddRange(report.ReviewNotes);
+        lines.Add(string.Empty);
+    }
+
+    private static string Matches(int count) => count == 1 ? "1 match" : $"{count} matches";
+
     private static string FormatContentVerification(RedactedCopySafetyReport report) =>
         report.ContentVerificationStatus switch
         {
+            // #2569: the lines about each searched text say which and where.
+            RedactedContentVerificationStatus.Verified when report.ReviewedTerms.Count > 0 =>
+                report.ReviewedTerms.Any(t => t.LeftPages.Count > 0)
+                    ? "verified; removed text no longer appears in extracted text, except the matches you left"
+                    : "verified; removed text no longer appears in extracted text",
+            RedactedContentVerificationStatus.Warning when report.ReviewedTerms.Count > 0 =>
+                "needs manual review; see the searched text above and any warnings",
             RedactedContentVerificationStatus.Verified =>
                 $"verified {report.CheckedTermCount} captured selection preview(s) no longer appear in extracted text",
             RedactedContentVerificationStatus.Warning =>

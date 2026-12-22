@@ -88,6 +88,34 @@ public class SearchHighlightLayerTests
         });
     }
 
+    /// <summary>#2568: redaction marks are drawn on every page shown, also in the continuous view.</summary>
+    [Fact]
+    public async Task ContinuousView_DrawsTheRedactionMarksOfThePagesShown()
+    {
+        await OnUiThread(() =>
+        {
+            var viewer = new PdfViewerControl { ViewMode = PdfViewMode.Continuous };
+            var window = new Window { Width = 900, Height = 700, Content = viewer };
+            window.Show();
+            viewer.Document = PdfDocument.Open(PdfViewerLinkCommentA11yTests.LinksAndCommentsPdf());
+            Settle(window);
+            var marks = DenseHits(3);
+
+            viewer.SetRedactionMarks(page => page == 1 ? marks : Array.Empty<PdfPageRect>());
+            Settle(window);
+
+            var slot = viewer.ContinuousPart.ContinuousSlots![0];
+            slot.RedactionMarks.Should().HaveCount(3);
+            slot.RedactionMarks.Should().OnlyContain(r => r.Width > 0 && r.Height > 0);
+
+            viewer.SetRedactionMarks(null);
+            Settle(window);
+            slot.RedactionMarks.Should().BeEmpty();
+            window.Close();
+            return true;
+        });
+    }
+
     [Fact]
     public async Task SinglePageView_ThousandsOfHits_ReplaceInOnePass()
     {
