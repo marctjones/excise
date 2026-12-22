@@ -877,37 +877,20 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
         if (!_host.EnsureDocumentPermission(DocumentAction.Annotate, locking ? "Locking an annotation" : "Unlocking an annotation"))
             return;
 
-        // Undo finds the annotation again by its place in /Annots (and /NM when it has one): a save
-        // can replace the document's objects, so a reference held from now would go stale.
-        var index = IndexOnPage(document, pageNumber, annotation);
-        var name = annotation.RawDictionary.GetStringOrNull("NM");
+        // A save can replace the document's objects, so a reference held from now would go stale.
+        var locator = PdfAnnotationLocator.For(document, pageNumber, annotation);
         var before = annotation.SetAnnotationLocked(locking);
         var after = annotation.RawDictionary.GetInt("F", 0);
         _host.AdjustAnnotationBookkeeping(+1);
         _history.Push(locking ? "Lock annotation" : "Unlock annotation",
-            () => SetAnnotationFlagsAsync(pageNumber, index, name, before, dirtyDelta: -1),
-            () => SetAnnotationFlagsAsync(pageNumber, index, name, after, dirtyDelta: +1));
+            () => SetAnnotationFlagsAsync(locator, before, dirtyDelta: -1),
+            () => SetAnnotationFlagsAsync(locator, after, dirtyDelta: +1));
         await _host.RefreshAfterDocumentMutationAsync();
     }
 
-    private static int IndexOnPage(PdfDocument document, int pageNumber, PdfAnnotation annotation)
+    private async Task SetAnnotationFlagsAsync(PdfAnnotationLocator locator, int flags, int dirtyDelta)
     {
-        var annotations = document.GetPage(pageNumber).GetAnnotations();
-        for (var i = 0; i < annotations.Count; i++)
-            if (ReferenceEquals(annotations[i].RawDictionary, annotation.RawDictionary)) return i;
-        return -1;
-    }
-
-    private async Task SetAnnotationFlagsAsync(int pageNumber, int index, string? name, int flags, int dirtyDelta)
-    {
-        var document = _documentService.GetCurrentDocument();
-        if (document == null || pageNumber > document.PageCount)
-            return;
-        var annotations = document.GetPage(pageNumber).GetAnnotations();
-        var target = name == null ? null
-            : annotations.FirstOrDefault(a => a.RawDictionary.GetStringOrNull("NM") == name);
-        target ??= index >= 0 && index < annotations.Count ? annotations[index] : null;
-        if (target == null)
+        if (_documentService.GetCurrentDocument() is not { } document || locator.Find(document) is not { } target)
             return;
         target.RawDictionary.SetInt("F", flags);
         _host.AdjustAnnotationBookkeeping(dirtyDelta);
@@ -915,7 +898,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
     }
 
     /// <summary>
-    /// Delete an annotation, and its linked popup, from a page. Undoable: the page's whole /Annots
+    /// Delete an annotation, its linked popup and the replies to it (#2372) from a page. Undoable: the page's whole /Annots
     /// array is snapshotted first, so undo restores the exact order (z-order) and the note-to-popup
     /// link; the removed objects stay in the store (RemoveAnnotation only detaches them), so putting the
     /// references back brings the annotation back verbatim.
@@ -947,7 +930,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
                 return;
             var dictionary = annotation.RawDictionary;
 
-            if (!document.RemoveAnnotation(pageNumber, annotation))
+            if (!document.RemoveAnnotationThread(pageNumber, annotation))
                 return;
 
             _host.AdjustAnnotationBookkeeping(+1);
@@ -955,7 +938,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
                 () => RestorePageAnnotationsAsync(snapshot, dirtyDelta: -1),
                 () => RemoveAnnotationByDictionaryAsync(pageNumber, dictionary));
             await _host.RefreshAfterDocumentMutationAsync();
-            _host.RefreshRedactAnnotationCount();
+            _host.RefreshAnnotationInventory();
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -982,7 +965,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
         var annotation = document?.GetPage(pageNumber).GetAnnotations()
             .FirstOrDefault(a => ReferenceEquals(a.RawDictionary, dictionary));
         if (document != null && annotation != null)
-            document.RemoveAnnotation(pageNumber, annotation);
+            document.RemoveAnnotationThread(pageNumber, annotation);
 
         _host.AdjustAnnotationBookkeeping(+1);
         await _host.RefreshAfterDocumentMutationAsync();

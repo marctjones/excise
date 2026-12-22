@@ -52,8 +52,8 @@ public sealed class MenuDocumentGateTests
         "redaction.apply", "document.print", "document.removeRestrictions",
         "view.goBack", "view.goForward", // #2314: need a jump to return from
         "form.saveFlattenedCopy", // #2448: needs a form to flatten
-        // #2452: the sidebar offers these panes only when the document has an outline or attachments.
-        "view.toggleOutline", "view.toggleAttachments",
+        // #2452: the sidebar offers these panes only when the document has an outline, comments or attachments.
+        "view.toggleOutline", "view.toggleComments", "view.toggleAttachments",
         // #2493: nothing to list without attachments or signatures.
         "document.attachments", "tools.verifySignatures",
     ];

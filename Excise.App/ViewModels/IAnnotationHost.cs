@@ -49,8 +49,8 @@ internal interface IAnnotationHost
     /// <summary>Rebuild the viewer after the document changed.</summary>
     Task RefreshAfterDocumentMutationAsync();
 
-    /// <summary>A deleted annotation may have been a /Redact mark: recount them.</summary>
-    void RefreshRedactAnnotationCount();
+    /// <summary>An annotation was deleted: read the /Redact marks and the comments again.</summary>
+    void RefreshAnnotationInventory();
 
     /// <summary>Leave the sticky-note tool: a click places one note, then the tool disarms.</summary>
     void DisarmStickyNoteTool();

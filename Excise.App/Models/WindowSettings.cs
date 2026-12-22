@@ -107,6 +107,9 @@ internal class WindowSettings
     /// </summary>
     public bool OpenNotesOnHover { get; set; }
 
+    /// <summary>The author written into new comments (#2509). Empty, the default, writes none.</summary>
+    public string CommentAuthorName { get; set; } = string.Empty;
+
     /// <summary>
     /// Refuse what a document's /P restrictions deny (#2409). Off by default: print, copy, export,
     /// annotations, forms and page edits work on a restricted document, and the status bar says so.

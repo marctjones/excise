@@ -219,10 +219,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         TextCopy = new TextCopyActions(
             _logger, _documentService, _textExtractionService,
             clipboard ?? throw new ArgumentNullException(nameof(clipboard)), _toastService, Permissions, this);
-        RedactMarks = new RedactAnnotationMarks(_documentService);
-        RedactMarks.PropertyChanged += (_, e) => this.RaisePropertyChanged(e.PropertyName switch
+        CommentsPane = new CommentsPaneViewModel(
+            _logger, _documentService, _annotationWorkflow, clipboard, _toastService, this, Lifecycle);
+        CommentsPane.PropertyChanged += OnCommentsPanePropertyChanged;
+        AnnotationInventory = new AnnotationInventory(_documentService, CommentsPane);
+        AnnotationInventory.PropertyChanged += (_, e) => this.RaisePropertyChanged(e.PropertyName switch
         {
-            nameof(RedactAnnotationMarks.Count) => nameof(RedactAnnotationCount),
+            nameof(AnnotationInventory.RedactMarkCount) => nameof(RedactAnnotationCount),
             _ => nameof(RedactAnnotationNotice),
         });
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
@@ -511,18 +514,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     public int TotalPages => _documentService.PageCount;
 
-    /// <summary>The open document's unapplied <c>/Redact</c> annotations (#1021).</summary>
-    internal RedactAnnotationMarks RedactMarks { get; }
+    /// <summary>The open document's unapplied <c>/Redact</c> marks (#1021) and its comments (#2372).</summary>
+    internal AnnotationInventory AnnotationInventory { get; }
 
-    /// <inheritdoc cref="RedactAnnotationMarks.Count"/>
-    public int RedactAnnotationCount => RedactMarks.Count;
+    /// <inheritdoc cref="AnnotationInventory.RedactMarkCount"/>
+    public int RedactAnnotationCount => AnnotationInventory.RedactMarkCount;
 
-    /// <inheritdoc cref="RedactAnnotationMarks.Notice"/>
-    public string? RedactAnnotationNotice => RedactMarks.Notice;
+    /// <inheritdoc cref="AnnotationInventory.RedactMarkNotice"/>
+    public string? RedactAnnotationNotice => AnnotationInventory.RedactMarkNotice;
 
-    private void RefreshRedactAnnotationCount() => RedactMarks.Refresh();
-
-    private Task RefreshRedactAnnotationCountAsync() => RedactMarks.RefreshAsync();
+    private void RefreshAnnotationInventory() => AnnotationInventory.Refresh();
 
 
     public int DisplayPageNumber => Navigation.DisplayPageNumber;
@@ -1168,7 +1169,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         // Re-fit against the new widest page (#847) so every page fits and centres.
         Navigation.ReapplyFitModeIfNeeded();
         this.RaisePropertyChanged(nameof(TotalPages));
-        RefreshRedactAnnotationCount();
+        RefreshAnnotationInventory();
         this.RaisePropertyChanged(nameof(StatusBarText));
     }
 
@@ -1599,7 +1600,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         this.RaisePropertyChanged(nameof(DocumentName));
         this.RaisePropertyChanged(nameof(TotalPages));
-        RefreshRedactAnnotationCount();
+        RefreshAnnotationInventory();
         this.RaisePropertyChanged(nameof(StatusBarText));
         this.RaisePropertyChanged(nameof(IsDocumentLoaded));
         this.RaisePropertyChanged(nameof(CurrentRedactionArea));

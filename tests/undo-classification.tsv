@@ -127,6 +127,7 @@ view.toggleCoverPage	NotMutating	-
 view.toggleSidebar	NotMutating	-
 view.toggleOutline	NotMutating	-
 view.toggleThumbnails	NotMutating	-
+view.toggleComments	NotMutating	-
 view.toggleAttachments	NotMutating	-
 view.toggleAnnotations	NotMutating	-
 view.toggleCommentAnnotations	NotMutating	-

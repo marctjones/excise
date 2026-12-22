@@ -18,6 +18,7 @@ using Excise.App.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Linq;
 
 namespace Excise.App.Views;
@@ -508,6 +509,16 @@ internal partial class MainWindow : Window
             search.SearchMatchRevealRequested -= OnSearchMatchRevealRequested;
         });
 
+        // #2372: the Comments pane scrolls the chosen comment into view and marks it as a match is marked.
+        var comments = viewModel.CommentsPane;
+        comments.RevealRequested += OnSearchMatchRevealRequested;
+        viewModel.PropertyChanged += OnMarkedCommentChanged;
+        _viewModelUnsubscribers.Add(() =>
+        {
+            comments.RevealRequested -= OnSearchMatchRevealRequested;
+            viewModel.PropertyChanged -= OnMarkedCommentChanged;
+        });
+
         // Subscribe to redaction collection changes
         var pending = viewModel.RedactionWorkflow.PendingRedactions;
         var applied = viewModel.RedactionWorkflow.AppliedRedactions;
@@ -848,6 +859,13 @@ internal partial class MainWindow : Window
 
     private bool _searchHighlightsCanvasPending;
 
+    /// <summary>A click on the comment already chosen goes back to it (#2372): the selection does not change, so the binding says nothing.</summary>
+    private void OnCommentTapped(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) != null)
+            viewModel.CommentsPane.RevealSelected();
+    }
+
     /// <summary>
     /// Document ▸ Attachments (#1563): the ViewModel has already shown the
     /// pane; move keyboard focus into it once layout has made it visible.
@@ -1105,6 +1123,13 @@ internal partial class MainWindow : Window
             return;
         }
 
+        if (MarkedComment(viewModel) is { } comment)
+        {
+            _pdfViewerControl.SetCurrentPageSearchHighlights(
+                comment.PageNumber == viewModel.DisplayPageNumber ? [comment] : [], comment);
+            return;
+        }
+
         // One pass over the page's matches (#2516): the layer draws them all in one render.
         _pdfViewerControl.SetCurrentPageSearchHighlights(
             viewModel.CurrentPageSearchHighlights, viewModel.Search.CurrentSearchMatchArea);
@@ -1122,10 +1147,33 @@ internal partial class MainWindow : Window
         _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
         if (_pdfViewerControl == null || DataContext is not MainWindowViewModel viewModel)
             return;
+        if (MarkedComment(viewModel) is { } comment)
+        {
+            _pdfViewerControl.SetSearchHighlights(page => page == comment.PageNumber ? [comment] : [], comment);
+            return;
+        }
         var search = viewModel.Search;
         _pdfViewerControl.SetSearchHighlights(
             search.SearchMatches.Count > 0 ? search.GetPageSearchHighlights : null,
             search.CurrentSearchMatchArea);
+    }
+
+    /// <summary>The comment chosen in the Comments pane (#2372); the find bar's matches take its place while there are any.</summary>
+    private static PdfPageRect? MarkedComment(MainWindowViewModel viewModel) =>
+        viewModel.Search.SearchMatches.Count > 0 ? null : viewModel.MarkedCommentArea;
+
+    private PdfPageRect? _markedComment;
+
+    private void OnMarkedCommentChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainWindowViewModel.MarkedCommentArea)
+            || sender is not MainWindowViewModel viewModel
+            || Equals(viewModel.MarkedCommentArea, _markedComment))
+        {
+            return;
+        }
+        _markedComment = viewModel.MarkedCommentArea;
+        OnSearchResultsChanged(sender, EventArgs.Empty);
     }
 
     /// <summary>

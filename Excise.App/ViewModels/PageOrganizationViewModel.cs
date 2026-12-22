@@ -115,7 +115,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             await _host.RefreshAfterDocumentMutationAsync();
 
             _host.RaiseTotalPagesChanged();
-            _host.RefreshRedactAnnotationCount();
+            _host.RefreshAnnotationInventory();
             _logger.LogInformation("Page removed successfully. Remaining pages: {PageCount}", _host.TotalPages);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)

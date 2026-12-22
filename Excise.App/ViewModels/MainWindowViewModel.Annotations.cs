@@ -301,6 +301,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
         this.RaisePropertyChanged(nameof(StatusBarText));
         AnnotationsChanged?.Invoke(this, EventArgs.Empty);
         RequestViewerRenderRefresh();
+        RefreshAnnotationInventory(); // #2372: the Comments pane lists it
     }
 
     private void ClearCurrentTextSelection()
@@ -356,7 +357,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
 
     Task IAnnotationHost.RefreshAfterDocumentMutationAsync() => RefreshAfterDocumentMutationAsync();
 
-    void IAnnotationHost.RefreshRedactAnnotationCount() => RefreshRedactAnnotationCount();
+    void IAnnotationHost.RefreshAnnotationInventory() => RefreshAnnotationInventory();
 
     void IAnnotationHost.DisarmStickyNoteTool() => IsStickyNoteToolActive = false;
 

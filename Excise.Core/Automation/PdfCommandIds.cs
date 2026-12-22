@@ -169,6 +169,8 @@ internal static class PdfCommandIds
     public const string ToggleSidebar = "view.toggleSidebar";
     public const string ToggleOutline = "view.toggleOutline";
     public const string ToggleThumbnails = "view.toggleThumbnails";
+    /// <summary>#2372 — show the sidebar's Comments pane, or hide the sidebar.</summary>
+    public const string ToggleComments = "view.toggleComments";
     /// <summary>#1563 — show the sidebar's Attachments pane, or hide the sidebar.</summary>
     public const string ToggleAttachments = "view.toggleAttachments";
     public const string ToggleAnnotations = "view.toggleAnnotations";

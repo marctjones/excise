@@ -70,7 +70,7 @@ public sealed class AnnotationActionsTests : IDisposable
             return Task.CompletedTask;
         }
 
-        public void RefreshRedactAnnotationCount() => RedactRecounts++;
+        public void RefreshAnnotationInventory() => RedactRecounts++;
 
         public void DisarmStickyNoteTool() { }
     }

@@ -9,13 +9,14 @@ internal enum SidebarPane
 {
     Thumbnails,
     Outline,
+    Comments,
     Attachments,
 }
 
 /// <summary>
 /// The left sidebar (#2452): one sidebar, one pane at a time, chosen with a switcher, the way
 /// Preview, Okular, Evince and SumatraPDF do it. A pane the document cannot fill is not offered:
-/// Outline needs an outline and Attachments needs embedded files. Thumbnails always can. With no
+/// Outline needs an outline, Comments needs comments (#2372) and Attachments needs embedded files. Thumbnails always can. With no
 /// document open the sidebar is hidden, so an empty window gives the page area the whole width.
 /// </summary>
 /// <remarks>
@@ -53,17 +54,19 @@ internal partial class MainWindowViewModel
     public bool IsSidebarPaneAvailable(SidebarPane pane) => pane switch
     {
         SidebarPane.Outline => HasOutline,
+        SidebarPane.Comments => HasComments,
         SidebarPane.Attachments => HasAttachments,
         _ => true,
     };
 
     /// <summary>The switcher shows only when there is more than one pane to switch between.</summary>
-    public bool HasSidebarPaneChoice => HasOutline || HasAttachments;
+    public bool HasSidebarPaneChoice => HasOutline || HasComments || HasAttachments;
 
     /// <summary>The title over the pane, for when the switcher is hidden.</summary>
     public string SidebarTitle => ActiveSidebarPane switch
     {
         SidebarPane.Outline => "Outline",
+        SidebarPane.Comments => "Comments",
         SidebarPane.Attachments => "Attachments",
         _ => "Thumbnails",
     };
@@ -80,6 +83,13 @@ internal partial class MainWindowViewModel
     {
         get => IsSidebarShowing(SidebarPane.Outline);
         set => SetSidebarPaneShown(SidebarPane.Outline, value);
+    }
+
+    /// <summary>The sidebar is open on Comments. Setting it true chooses Comments.</summary>
+    public bool IsCommentsSidebarVisible
+    {
+        get => IsSidebarShowing(SidebarPane.Comments);
+        set => SetSidebarPaneShown(SidebarPane.Comments, value);
     }
 
     /// <summary>The sidebar is open on Attachments. Setting it true chooses Attachments.</summary>
@@ -104,6 +114,13 @@ internal partial class MainWindowViewModel
     {
         if (HasOutline)
             IsOutlineSidebarVisible = !IsOutlineSidebarVisible;
+    }
+
+    /// <summary>View ▸ Comments: as <see cref="ToggleOutlineSidebar"/>, for comments.</summary>
+    public void ToggleCommentsSidebar()
+    {
+        if (HasComments)
+            IsCommentsSidebarVisible = !IsCommentsSidebarVisible;
     }
 
     /// <summary>View ▸ Attachments: as <see cref="ToggleOutlineSidebar"/>, for attachments.</summary>
@@ -166,7 +183,7 @@ internal partial class MainWindowViewModel
     /// <summary>What the sidebar shows depends on the document and on what it carries.</summary>
     private void RaiseSidebarWithDocumentState(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(HasOutline) or nameof(HasAttachments))
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(HasOutline) or nameof(HasComments) or nameof(HasAttachments))
             RaiseSidebarChanged();
         // Select is the resting tool only while a document is open.
         if (e.PropertyName is nameof(IsDocumentLoaded))
@@ -185,6 +202,8 @@ internal partial class MainWindowViewModel
         this.RaisePropertyChanged(nameof(SidebarTitle));
         this.RaisePropertyChanged(nameof(IsThumbnailsSidebarVisible));
         this.RaisePropertyChanged(nameof(IsOutlineSidebarVisible));
+        this.RaisePropertyChanged(nameof(IsCommentsSidebarVisible));
+        this.RaisePropertyChanged(nameof(MarkedCommentArea));
         this.RaisePropertyChanged(nameof(IsAttachmentsSidebarVisible));
         // The attachments banner says where the list is (#1563).
         this.RaisePropertyChanged(nameof(AttachmentsNoticeMessage));

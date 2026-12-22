@@ -23,6 +23,36 @@ internal sealed class AnnotationWorkflowService
         _logger = logger;
     }
 
+    private string _authorName = string.Empty;
+
+    /// <summary>
+    /// The author written as <c>/T</c> into every annotation added (#2509). Empty, the default, writes
+    /// none; it is never filled in from the operating system's user name.
+    /// </summary>
+    internal string AuthorName
+    {
+        get => _authorName;
+        set => _authorName = value?.Trim() ?? string.Empty;
+    }
+
+    /// <summary>Add a reply to the comment at <paramref name="parent"/> (#2372).</summary>
+    internal PdfAnnotation AddReply(PdfAnnotationLocator parent, string contents)
+    {
+        var document = GetLoadedDocument();
+        return document.AddReply(parent.PageNumber, FindComment(document, parent), contents, AuthorName);
+    }
+
+    /// <summary>Set the review state of the comment at <paramref name="target"/> (#2372).</summary>
+    internal PdfAnnotation SetReviewState(PdfAnnotationLocator target, PdfReviewState state)
+    {
+        var document = GetLoadedDocument();
+        return document.SetReviewState(target.PageNumber, FindComment(document, target), state, AuthorName);
+    }
+
+    private static PdfAnnotation FindComment(PdfDocument document, PdfAnnotationLocator locator) =>
+        locator.Find(document)
+        ?? throw new InvalidOperationException($"The comment is no longer on page {locator.PageNumber}.");
+
     /// <summary>
     /// Image stamp (#934 row C) — a Stamp whose appearance is a picture, which
     /// is how a scanned signature or a letterhead gets onto a page. Core wants
@@ -35,7 +65,7 @@ internal sealed class AnnotationWorkflowService
     {
         var saveDocument = GetLoadedDocument();
         var annotation = saveDocument.AddImageStampAnnotation(
-            pageNumber, rect, rgbPixels, pixelWidth, pixelHeight, contents, alphaPixels: alphaPixels);
+            pageNumber, rect, rgbPixels, pixelWidth, pixelHeight, contents, author: AuthorName, alphaPixels: alphaPixels);
         _logger.LogInformation(
             "Added {W}x{H} image stamp to page {PageNumber}", pixelWidth, pixelHeight, pageNumber);
         return annotation;
@@ -176,39 +206,41 @@ internal sealed class AnnotationWorkflowService
             Math.Abs(a.Rect.Right - rect.Right) < RectMatchTolerance &&
             Math.Abs(a.Rect.Top - rect.Top) < RectMatchTolerance);
 
-    private static PdfAnnotation AddRectToDocument(
+    private PdfAnnotation AddRectToDocument(
         PdfDocument document,
         AnnotationRectRequest request) => request.Kind switch
         {
             AnnotationRectKind.TextNote => document.AddTextAnnotation(
                 request.PageNumber, request.Rect, request.Value ?? string.Empty,
-                open: request.Open, withPopup: true, popupRect: request.PopupRect),
+                author: AuthorName, open: request.Open, withPopup: true, popupRect: request.PopupRect),
             AnnotationRectKind.Highlight => request.LineRects is { Count: > 0 } lines
-                ? document.AddHighlightAnnotation(request.PageNumber, lines, request.Value ?? string.Empty)
-                : document.AddHighlightAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty),
+                ? document.AddHighlightAnnotation(request.PageNumber, lines, request.Value ?? string.Empty, AuthorName)
+                : document.AddHighlightAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty, AuthorName),
             AnnotationRectKind.Underline => request.LineRects is { Count: > 0 } lines
-                ? document.AddUnderlineAnnotation(request.PageNumber, lines, request.Value ?? string.Empty)
-                : document.AddUnderlineAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty),
+                ? document.AddUnderlineAnnotation(request.PageNumber, lines, request.Value ?? string.Empty, AuthorName)
+                : document.AddUnderlineAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty, AuthorName),
             AnnotationRectKind.StrikeOut => request.LineRects is { Count: > 0 } lines
-                ? document.AddStrikeOutAnnotation(request.PageNumber, lines, request.Value ?? string.Empty)
-                : document.AddStrikeOutAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty),
+                ? document.AddStrikeOutAnnotation(request.PageNumber, lines, request.Value ?? string.Empty, AuthorName)
+                : document.AddStrikeOutAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty, AuthorName),
             AnnotationRectKind.Squiggly => request.LineRects is { Count: > 0 } lines
-                ? document.AddSquigglyAnnotation(request.PageNumber, lines, request.Value ?? string.Empty)
-                : document.AddSquigglyAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty),
+                ? document.AddSquigglyAnnotation(request.PageNumber, lines, request.Value ?? string.Empty, AuthorName)
+                : document.AddSquigglyAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty, AuthorName),
             AnnotationRectKind.Square => document.AddSquareAnnotation(
-                request.PageNumber, request.Rect, request.Value),
+                request.PageNumber, request.Rect, request.Value, AuthorName),
             AnnotationRectKind.Circle => document.AddCircleAnnotation(
-                request.PageNumber, request.Rect, request.Value),
+                request.PageNumber, request.Rect, request.Value, AuthorName),
             AnnotationRectKind.FreeText => document.AddFreeTextAnnotation(
                 request.PageNumber,
                 request.Rect,
                 request.Value ?? string.Empty,
+                author: AuthorName,
                 fontSize: request.FontSize),
             AnnotationRectKind.Stamp => document.AddStampAnnotation(
                 request.PageNumber,
                 request.Rect,
                 request.Value ?? throw new ArgumentException("Stamp name is required.", nameof(request)),
-                request.Contents),
+                request.Contents,
+                AuthorName),
             _ => throw new ArgumentOutOfRangeException(nameof(request))
         };
 
@@ -276,7 +308,7 @@ internal sealed class AnnotationWorkflowService
             result.ValidationMessage ?? "The annotation path is no longer valid.");
     }
 
-    private static PdfAnnotation AddPathToDocument(
+    private PdfAnnotation AddPathToDocument(
         PdfDocument document,
         AnnotationPathRequest request)
     {
@@ -286,15 +318,15 @@ internal sealed class AnnotationWorkflowService
         return request.Kind switch
         {
             AnnotationPathKind.Line => document.AddLineAnnotation(
-                request.PageNumber, start.X, start.Y, end.X, end.Y, request.Contents),
+                request.PageNumber, start.X, start.Y, end.X, end.Y, request.Contents, AuthorName),
             AnnotationPathKind.Arrow => document.AddArrowAnnotation(
-                request.PageNumber, start.X, start.Y, end.X, end.Y, request.Contents),
+                request.PageNumber, start.X, start.Y, end.X, end.Y, request.Contents, AuthorName),
             AnnotationPathKind.Polygon => document.AddPolygonAnnotation(
-                request.PageNumber, firstStroke, request.Contents),
+                request.PageNumber, firstStroke, request.Contents, AuthorName),
             AnnotationPathKind.PolyLine => document.AddPolyLineAnnotation(
-                request.PageNumber, firstStroke, request.Contents),
+                request.PageNumber, firstStroke, request.Contents, AuthorName),
             _ => document.AddInkAnnotation(
-                request.PageNumber, request.Strokes, request.Contents)
+                request.PageNumber, request.Strokes, request.Contents, AuthorName)
         };
     }
 

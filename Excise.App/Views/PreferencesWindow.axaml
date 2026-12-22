@@ -141,6 +141,23 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Comments (#2509) -->
+                        <Border Classes="settings-row">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <Label Content="Author name for comments" Target="{Binding #CommentAuthorNameBox}" Classes="field-label"/>
+                                    <TextBlock Text="Saved in the PDF with each note, highlight or reply you add. Leave it blank to add no name." Classes="help"/>
+                                </StackPanel>
+                                <TextBox x:Name="CommentAuthorNameBox" Grid.Column="1"
+                                         Width="180" MaxLength="100"
+                                         VerticalAlignment="Center"
+                                         PlaceholderText="No name"
+                                         Text="{Binding CommentAuthorName}"
+                                         AutomationProperties.Name="Author Name for Comments"
+                                         AutomationProperties.HelpText="Saved in the PDF with each note, highlight or reply you add. Leave it blank to add no name."/>
+                            </Grid>
+                        </Border>
+
                         <!-- ── Performance ─────────────────────────────────────────── -->
                         <!-- Document restrictions (#2409) -->
                         <Border Classes="settings-row">

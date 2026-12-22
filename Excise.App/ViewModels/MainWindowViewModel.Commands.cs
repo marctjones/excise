@@ -163,6 +163,9 @@ internal partial class MainWindowViewModel
     /// <summary>View ▸ Outline; the menu item is enabled when the document has an outline (#2452).</summary>
     public ReactiveCommand<Unit, Unit> ToggleOutlineCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleThumbnailsCommand { get; private set; } = null!;
+    /// <summary>#2372 — View ▸ Comments; the menu item is enabled when the document has comments.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCommentsCommand { get; private set; } = null!;
+
     /// <summary>#1563 — View ▸ Attachments; the menu item is enabled when the document has attachments (#2452).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAttachmentsCommand { get; private set; } = null!;
 
@@ -389,6 +392,7 @@ internal partial class MainWindowViewModel
         SelectSidebarPaneCommand = ReactiveCommand.Create<SidebarPane>(SelectSidebarPane);
         ToggleOutlineCommand = ReactiveCommand.Create(ToggleOutlineSidebar);
         ToggleThumbnailsCommand = ReactiveCommand.Create(ToggleThumbnailsSidebar);
+        ToggleCommentsCommand = ReactiveCommand.Create(ToggleCommentsSidebar);
         ToggleAttachmentsCommand = ReactiveCommand.Create(ToggleAttachmentsSidebar);
         ToggleAnnotationsCommand = ReactiveCommand.Create(ToggleAnnotationsVisible);
         ToggleCommentAnnotationsCommand = ReactiveCommand.Create(ToggleCommentAnnotationsVisible);

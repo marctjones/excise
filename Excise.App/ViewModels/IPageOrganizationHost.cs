@@ -57,7 +57,7 @@ internal interface IPageOrganizationHost
     /// <summary>Fix pending redaction marks on a page to its current geometry before it rotates.</summary>
     void FreezePendingMarksBeforeRotation(int pageIndex);
 
-    void RefreshRedactAnnotationCount();
+    void RefreshAnnotationInventory();
 
     void RaiseTotalPagesChanged();
 

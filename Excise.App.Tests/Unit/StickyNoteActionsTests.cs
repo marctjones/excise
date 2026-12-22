@@ -69,7 +69,7 @@ public sealed class StickyNoteActionsTests : IDisposable
             return Task.CompletedTask;
         }
 
-        public void RefreshRedactAnnotationCount() { }
+        public void RefreshAnnotationInventory() { }
 
         public void DisarmStickyNoteTool() => Disarms++;
     }

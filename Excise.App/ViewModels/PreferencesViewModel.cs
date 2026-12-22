@@ -83,6 +83,15 @@ internal class PreferencesViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _openNotesOnHover, value);
     }
 
+    private string _commentAuthorName = string.Empty;
+
+    /// <summary>The author written into new comments (#2509). Empty, the default, writes none.</summary>
+    public string CommentAuthorName
+    {
+        get => _commentAuthorName;
+        set => this.RaiseAndSetIfChanged(ref _commentAuthorName, value ?? string.Empty);
+    }
+
     private bool _enforceDocumentRestrictions;
 
     /// <summary>Refuse what a document's /P restrictions deny (#2409). Off by default.</summary>
@@ -304,6 +313,7 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedAppearance = AppearanceMode.System;
         RunFormCalc = true;
         OpenNotesOnHover = false;
+        CommentAuthorName = string.Empty;
         EnforceDocumentRestrictions = false;
         FasterPageTurns = true;
     }
@@ -319,6 +329,7 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedAppearance = mainViewModel.Appearance;
         RunFormCalc = mainViewModel.RunFormCalc;
         OpenNotesOnHover = mainViewModel.OpenNotesOnHover;
+        CommentAuthorName = mainViewModel.CommentAuthorName;
         EnforceDocumentRestrictions = mainViewModel.EnforceDocumentRestrictionsPreference;
         FasterPageTurns = mainViewModel.FasterPageTurns;
     }
@@ -334,6 +345,7 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.Appearance = SelectedAppearance;
         mainViewModel.RunFormCalc = RunFormCalc;
         mainViewModel.OpenNotesOnHover = OpenNotesOnHover;
+        mainViewModel.CommentAuthorName = CommentAuthorName;
         mainViewModel.EnforceDocumentRestrictionsPreference = EnforceDocumentRestrictions;
         mainViewModel.FasterPageTurns = FasterPageTurns;
     }

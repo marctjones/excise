@@ -204,6 +204,7 @@ public class GuiExpectedEffectTests
         new("ToggleThumbnailsCommand", Panel.Thumbnails),
         new("ToggleSidebarCommand", Panel.Thumbnails),
         new("ToggleOutlineCommand", null),
+        new("ToggleCommentsCommand", null), // nor comments (#2372)
         new("ToggleAttachmentsCommand", null),
         // The find bar brings its results list into the task panel (#2452: nothing else
         // held that panel open any more, so opening search now shows it).

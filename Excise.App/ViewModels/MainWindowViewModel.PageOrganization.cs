@@ -47,7 +47,7 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
     void IPageOrganizationHost.FreezePendingMarksBeforeRotation(int pageIndex) =>
         FreezePendingMarksBeforeRotation(pageIndex);
 
-    void IPageOrganizationHost.RefreshRedactAnnotationCount() => RefreshRedactAnnotationCount();
+    void IPageOrganizationHost.RefreshAnnotationInventory() => RefreshAnnotationInventory();
 
     void IPageOrganizationHost.RaiseTotalPagesChanged() => this.RaisePropertyChanged(nameof(TotalPages));
 

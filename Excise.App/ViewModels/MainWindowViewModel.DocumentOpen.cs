@@ -239,7 +239,7 @@ internal partial class MainWindowViewModel
     {
         this.RaisePropertyChanged(nameof(TotalPages));
         // Started now, awaited before the open reports complete: off the UI thread (#2077).
-        var redactCountTask = RefreshRedactAnnotationCountAsync();
+        var redactCountTask = AnnotationInventory.RefreshAsync();
         this.RaisePropertyChanged(nameof(IsDocumentLoaded));
 
         AddToRecentFiles(filePath);

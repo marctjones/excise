@@ -149,6 +149,7 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.ToggleSidebar, "Sidebar", "Show or hide the sidebar.", null),
         View(PdfCommandIds.ToggleThumbnails, "Thumbnails", "Show page thumbnails in the sidebar, or hide the sidebar.", "Ctrl+Shift+T"),
         View(PdfCommandIds.ToggleOutline, "Outline", "Show the document's outline in the sidebar, or hide the sidebar.", "Ctrl+Shift+O"),
+        View(PdfCommandIds.ToggleComments, "Comments", "Show the document's comments in the sidebar, or hide the sidebar.", null),
         View(PdfCommandIds.ToggleAttachments, "Attachments", "Show the files embedded in the document in the sidebar, or hide the sidebar.", null),
         View(PdfCommandIds.ToggleAnnotations, "Show Annotations",
             "Show or hide the page's annotations. Off renders the page content stream alone.", null),
