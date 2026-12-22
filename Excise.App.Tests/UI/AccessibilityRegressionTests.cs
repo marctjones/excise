@@ -159,7 +159,14 @@ public class AccessibilityRegressionTests
         AutomationProperties.GetName(searchTextBox).Should().Be("Search Text");
         AutomationProperties.GetHelpText(searchTextBox).Should().Contain("Enter text to search");
 
-        var checkboxes = CollectControls(window).OfType<CheckBox>()
+        // #2460: the options are in the menu at the end of the search box.
+        var optionsButton = window.FindControl<Button>("SearchOptionsButton")!;
+        AutomationProperties.GetName(optionsButton).Should().Be("Options");
+        optionsButton.Focusable.Should().BeTrue();
+        var optionsMenu = (Flyout)optionsButton.Flyout!;
+        optionsMenu.ShowAt(optionsButton);
+        window.UpdateLayout();
+        var checkboxes = ((Control)optionsMenu.Content!).GetLogicalDescendants().OfType<CheckBox>()
             .Select(AutomationProperties.GetName)
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .ToList();

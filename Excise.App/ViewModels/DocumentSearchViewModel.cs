@@ -113,7 +113,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _searchCaseSensitive, value);
-            ScheduleSearchDebounced();
+            OnSearchOptionChanged();
         }
     }
 
@@ -123,7 +123,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _searchWholeWords, value);
-            ScheduleSearchDebounced();
+            OnSearchOptionChanged();
         }
     }
 
@@ -133,7 +133,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _searchUseRegex, value);
-            ScheduleSearchDebounced();
+            OnSearchOptionChanged();
         }
     }
 
@@ -147,7 +147,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _searchHyphenAsSpace, value);
-            ScheduleSearchDebounced();
+            OnSearchOptionChanged();
         }
     }
 
@@ -161,7 +161,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _searchMatchClosedCompounds, value);
-            ScheduleSearchDebounced();
+            OnSearchOptionChanged();
         }
     }
 
@@ -176,7 +176,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _searchIgnoreAccents, value);
-            ScheduleSearchDebounced();
+            OnSearchOptionChanged();
         }
     }
 
@@ -191,8 +191,30 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         set
         {
             this.RaiseAndSetIfChanged(ref _searchMatchWordForms, value);
-            ScheduleSearchDebounced();
+            OnSearchOptionChanged();
         }
+    }
+
+    /// <summary>The options button's label (#2460): "Options", or how many differ from their defaults.</summary>
+    public string SearchOptionsText
+    {
+        get
+        {
+            // Hyphens match spaces and Ignore accents are on by default; the rest are off.
+            bool[] changed =
+            [
+                _searchCaseSensitive, _searchWholeWords, _searchUseRegex, !_searchHyphenAsSpace,
+                _searchMatchClosedCompounds, !_searchIgnoreAccents, _searchMatchWordForms,
+            ];
+            var count = changed.Count(c => c);
+            return count == 0 ? "Options" : $"Options ({count} changed)";
+        }
+    }
+
+    private void OnSearchOptionChanged()
+    {
+        this.RaisePropertyChanged(nameof(SearchOptionsText));
+        ScheduleSearchDebounced();
     }
 
     /// <summary>

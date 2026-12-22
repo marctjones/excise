@@ -68,6 +68,9 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
         set => Search.SearchMatchWordForms = value;
     }
 
+    /// <inheritdoc cref="DocumentSearchViewModel.SearchOptionsText"/>
+    public string SearchOptionsText => Search.SearchOptionsText;
+
     /// <summary>True while a search is in flight. Drives the inline spinner.</summary>
     public bool IsSearching => Search.IsSearching;
 

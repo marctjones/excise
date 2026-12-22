@@ -1534,11 +1534,7 @@
                 Padding="8,6"
                 IsVisible="{Binding IsSearchVisible}">
           <StackPanel Orientation="Vertical" Spacing="4">
-            <!-- Two rows, so the bar never clips or scrolls at a narrow window:
-                 the query, its navigation and the count on the first; the match
-                 options on the second, in a WrapPanel that wraps rather than
-                 hiding any of them. -->
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto">
                 <!-- Search Label -->
                 <TextBlock Grid.Column="0" Text="Find:"
                            VerticalAlignment="Center"
@@ -1559,9 +1555,66 @@
                          AutomationProperties.Name="Search Text"
                          AutomationProperties.HelpText="Enter text to search for in the document"/>
 
+                <!-- #2460: the match options, in a menu that stays open while several are changed.
+                     The label says when any differs from its default. -->
+                <Button x:Name="SearchOptionsButton"
+                        Grid.Column="2"
+                        Classes="modern-button compact"
+                        Padding="8,4"
+                        Margin="0,0,8,0"
+                        ToolTip.Tip="Choose how the search text is matched"
+                        AutomationProperties.Name="{Binding SearchOptionsText}"
+                        AutomationProperties.HelpText="Choose how the search text is matched.">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="{Binding SearchOptionsText}" VerticalAlignment="Center"/>
+                        <PathIcon Classes="chevron" Data="{StaticResource IconChevronDown}"/>
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <StackPanel>
+                                <CheckBox IsChecked="{Binding SearchCaseSensitive}"
+                                          Content="Case sensitive"
+                                          AutomationProperties.Name="Case Sensitive Search"
+                                          AutomationProperties.HelpText="Match uppercase and lowercase letters exactly. When off, letters match under Unicode case folding, so 'strasse' also finds Straße."
+                                          ToolTip.Tip="Match uppercase and lowercase letters exactly. Off: 'strasse' also finds Straße and STRASSE."/>
+                                <CheckBox IsChecked="{Binding SearchWholeWords}"
+                                          Content="Whole words"
+                                          AutomationProperties.Name="Whole Word Search"
+                                          AutomationProperties.HelpText="Match only complete words."
+                                          ToolTip.Tip="'Lee' does not find part of 'Sleeman'."/>
+                                <CheckBox IsChecked="{Binding SearchHyphenAsSpace}" IsEnabled="{Binding !SearchUseRegex}"
+                                          Content="Hyphens match spaces"
+                                          AutomationProperties.Name="Hyphens Match Spaces"
+                                          AutomationProperties.HelpText="Hyphens match spaces: 'open source' also finds open-source, open–source, open—source and a hyphenated line break, and the reverse. Not applied to a regular expression."
+                                          ToolTip.Tip="'open source' also finds open-source and a word hyphenated across a line break, and the reverse."/>
+                                <CheckBox IsChecked="{Binding SearchIgnoreAccents}" IsEnabled="{Binding !SearchUseRegex}"
+                                          Content="Ignore accents"
+                                          AutomationProperties.Name="Ignore Accents"
+                                          AutomationProperties.HelpText="Ignore accents: 'cafe' also finds café and 'café' also finds cafe. Accents of Latin, Greek and Cyrillic letters only. Not applied to a regular expression."
+                                          ToolTip.Tip="'cafe' also finds café and CAFÉ, and the reverse. Latin, Greek and Cyrillic accents only."/>
+                                <CheckBox IsChecked="{Binding SearchMatchClosedCompounds}" IsEnabled="{Binding !SearchUseRegex}"
+                                          Content="Match without spaces"
+                                          AutomationProperties.Name="Match Without Spaces"
+                                          AutomationProperties.HelpText="Match without spaces: 'open source' also finds opensource. Off by default because it can match across words, such as 'pen nest' in 'pennest'. Not applied to a regular expression."
+                                          ToolTip.Tip="'open source' also finds opensource. Can match across words, as 'pen nest' in 'pennest'."/>
+                                <CheckBox IsChecked="{Binding SearchMatchWordForms}" IsEnabled="{Binding !SearchUseRegex}"
+                                          Content="Also match word forms"
+                                          AutomationProperties.Name="Match Word Forms"
+                                          AutomationProperties.HelpText="Also find other English forms of a one-word term, as whole words in any case: 'goose' also finds geese, 'burn' also finds burnt and burning, 'went' also finds go and gone. Off by default because the regular-form rules can over-match. Not applied to a regular expression."
+                                          ToolTip.Tip="'burn' also finds burnt and burning, 'goose' finds geese. English only, and it can over-match ('numb' finds 'number')."/>
+                                <CheckBox IsChecked="{Binding SearchUseRegex}"
+                                          Content="Regular expression"
+                                          AutomationProperties.Name="Regular Expression Search"
+                                          AutomationProperties.HelpText="Use regular expression pattern matching."
+                                          ToolTip.Tip="Treat the search text as a pattern: al.ha finds alpha."/>
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+
                 <!-- Find button — manual fallback if auto-search isn't
                      obvious to the user. -->
-                <Button Grid.Column="2"
+                <Button Grid.Column="3"
                         Content="Find"
                         Command="{Binding FindCommand}"
                         Classes="modern-button compact"
@@ -1572,7 +1625,7 @@
                         AutomationProperties.HelpText="Search for the entered text. Shortcut: Enter."/>
 
                 <!-- Previous Button -->
-                <Button Grid.Column="3"
+                <Button Grid.Column="4"
                         Content="◀"
                         Command="{Binding FindPreviousCommand}"
                         Classes="modern-button compact"
@@ -1583,7 +1636,7 @@
                         AutomationProperties.HelpText="Move to the previous search result. Shortcut: Shift+F3."/>
 
                 <!-- Next Button -->
-                <Button Grid.Column="4"
+                <Button Grid.Column="5"
                         Content="▶"
                         Command="{Binding FindNextCommand}"
                         Classes="modern-button compact"
@@ -1594,7 +1647,7 @@
                         AutomationProperties.HelpText="Move to the next search result. Shortcut: F3."/>
 
                 <!-- Result Counter -->
-                <TextBlock Grid.Column="5"
+                <TextBlock Grid.Column="6"
                            Text="{Binding SearchResultText}"
                            VerticalAlignment="Center"
                            FontSize="12"
@@ -1603,7 +1656,7 @@
                            MinWidth="80"/>
 
                 <!-- Close Button -->
-                <Button Grid.Column="6"
+                <Button Grid.Column="7"
                         Content="✕"
                         Command="{Binding CloseSearchCommand}"
                         Classes="modern-button compact"
@@ -1612,62 +1665,6 @@
                         AutomationProperties.Name="Close Search"
                         AutomationProperties.HelpText="Close the search bar. Shortcut: Esc."/>
             </Grid>
-
-            <WrapPanel x:Name="SearchOptionsPanel" Orientation="Horizontal" Margin="4,0,0,0">
-                <!-- Case Sensitive Checkbox -->
-                <CheckBox IsChecked="{Binding SearchCaseSensitive}"
-                          Content="Case sensitive"
-                          AutomationProperties.Name="Case Sensitive Search"
-                          AutomationProperties.HelpText="Match uppercase and lowercase letters exactly. When off, letters match under Unicode case folding, so 'strasse' also finds Straße."
-                          ToolTip.Tip="Match uppercase and lowercase letters exactly. When off, Unicode case folding applies: 'strasse' also finds Straße and STRASSE."
-                          Margin="0,0,8,0"/>
-
-                <!-- Whole Words Checkbox -->
-                <CheckBox IsChecked="{Binding SearchWholeWords}"
-                          Content="Whole words"
-                          AutomationProperties.Name="Whole Word Search"
-                          AutomationProperties.HelpText="Match only complete words."
-                          Margin="0,0,8,0"/>
-
-                <!-- Hyphen/space equivalence: the same rule term redaction uses by default. -->
-                <CheckBox IsChecked="{Binding SearchHyphenAsSpace}"
-                          Content="Hyphens match spaces"
-                          Margin="0,0,8,0"
-                          AutomationProperties.Name="Hyphens Match Spaces"
-                          AutomationProperties.HelpText="Hyphens match spaces: 'open source' also finds open-source, open–source, open—source and a hyphenated line break, and the reverse. Not applied to a regular expression."
-                          ToolTip.Tip="Hyphens match spaces: 'open source' also finds open-source, open–source, open—source and a word hyphenated across a line break (and the reverse). Not applied to Regex."/>
-
-                <!-- Closed compounds: opt-in, it can match across a word boundary. -->
-                <CheckBox IsChecked="{Binding SearchMatchClosedCompounds}"
-                          Content="Match without spaces"
-                          Margin="0,0,8,0"
-                          AutomationProperties.Name="Match Without Spaces"
-                          AutomationProperties.HelpText="Match without spaces: 'open source' also finds opensource. Off by default because it can match across words, such as 'pen nest' in 'pennest'. Not applied to a regular expression."
-                          ToolTip.Tip="Match without spaces (opensource): 'open source' and 'open-source' also find 'opensource'. Off by default: it can match across words ('pen nest' in 'pennest'). Not applied to Regex."/>
-
-                <!-- Accents ignored: the same rule term redaction uses by default. -->
-                <CheckBox IsChecked="{Binding SearchIgnoreAccents}"
-                          Content="Ignore accents"
-                          Margin="0,0,8,0"
-                          AutomationProperties.Name="Ignore Accents"
-                          AutomationProperties.HelpText="Ignore accents: 'cafe' also finds café and 'café' also finds cafe. Accents of Latin, Greek and Cyrillic letters only. Not applied to a regular expression."
-                          ToolTip.Tip="Ignore accents: 'cafe' also finds café and CAFÉ, 'café' also finds cafe. Latin, Greek and Cyrillic accents only; marks that are part of a letter in other scripts always match exactly. Not applied to Regex."/>
-
-                <!-- Word forms (#2067): opt-in, the suffix rules can over-match. -->
-                <CheckBox IsChecked="{Binding SearchMatchWordForms}"
-                          Content="Word forms"
-                          Margin="0,0,8,0"
-                          AutomationProperties.Name="Match Word Forms"
-                          AutomationProperties.HelpText="Also find other English forms of a one-word term, as whole words in any case: 'goose' also finds geese, 'burn' also finds burnt and burning, 'went' also finds go and gone. Off by default because the regular-form rules can over-match. Not applied to a regular expression."
-                          ToolTip.Tip="Also find other English forms of a one-word term, as whole words in any case: 'goose' finds geese, 'burn' finds burnt and burning, 'went' finds go and gone. Irregular forms come from a table; regular ones from suffix rules, which can over-match ('numb' finds 'number', 'man' finds 'Manning'). Off by default. Not applied to Regex."/>
-                <!-- Regex Checkbox -->
-                <CheckBox IsChecked="{Binding SearchUseRegex}"
-                          Content="Regex"
-                          Margin="0,0,8,0"
-                          AutomationProperties.Name="Regular Expression Search"
-                          AutomationProperties.HelpText="Use regular expression pattern matching."
-                          ToolTip.Tip="Use regular expression pattern matching"/>
-            </WrapPanel>
 
             <!-- Inline search progress: indeterminate bar + page-progress
                  text. Both visible only while a search is actively running.
@@ -2785,24 +2782,10 @@
                             Padding="12"
                             BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="0,1,0,0">
-                        <Grid ColumnDefinitions="Auto,8,*">
-                            <!-- Clear All Button -->
-                            <Button Grid.Column="0"
-                                    Content="Clear All"
-                                    Command="{Binding ClearAllRedactionsCommand}"
-                                    IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
-                                    HorizontalAlignment="Stretch"
-                                    Padding="12,8"
-                                    FontWeight="SemiBold"
-                                    access:CommandAccessibility.CommandId="redaction.clearAll"
-                                    Background="{DynamicResource SecondaryBackgroundBrush}"
-                                    Foreground="{DynamicResource TextPrimaryBrush}"
-                                    BorderBrush="{DynamicResource BorderBrush}"
-                                    BorderThickness="1"/>
-
+                        <StackPanel Spacing="8">
                             <!-- Apply Redactions button (issue #19) -->
-                            <Button Grid.Column="2"
-                                    Content="Apply Redactions…"
+                            <Button Content="Apply Redactions…"
+                                    HorizontalContentAlignment="Center"
                                     Command="{Binding ApplyAllRedactionsCommand}"
                                     IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
                                     HorizontalAlignment="Stretch"
@@ -2824,7 +2807,21 @@
                                     </Style>
                                 </Button.Styles>
                             </Button>
-                        </Grid>
+
+                            <!-- Clear All Button -->
+                            <Button Content="Clear All"
+                                    HorizontalContentAlignment="Center"
+                                    Command="{Binding ClearAllRedactionsCommand}"
+                                    IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
+                                    HorizontalAlignment="Stretch"
+                                    Padding="12,8"
+                                    FontWeight="SemiBold"
+                                    access:CommandAccessibility.CommandId="redaction.clearAll"
+                                    Background="{DynamicResource SecondaryBackgroundBrush}"
+                                    Foreground="{DynamicResource TextPrimaryBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1"/>
+                        </StackPanel>
                     </Border>
 
                 </Grid>

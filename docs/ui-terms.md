@@ -17,3 +17,5 @@ Use the left column; do not use the right.
 | Polyline | PolyLine |
 | Hyphens match spaces | Hyphen = space |
 | Match without spaces | No space too |
+| Also match word forms | Word forms |
+| Regular expression | Regex |

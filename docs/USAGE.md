@@ -34,9 +34,10 @@ Fixed-size marker; the rest of the line then moves.
 
 ## Find in document
 
-`Ctrl+F` opens the search bar. Its options:
+`Ctrl+F` opens the search bar. **Options** at the end of the search box sets how the text is
+matched, and its label says when anything differs from the defaults:
 
-- **Case sensitive**, **Whole words**, **Regex**: as named.
+- **Case sensitive**, **Whole words**, **Regular expression**: as named.
 - **Hyphens match spaces** (on by default): a hyphen and a space inside the term match each
   other, so "open source" also finds "open-source", "open–source", "open—source" and a
   word hyphenated across a line break, and "open-source" finds the same set.
@@ -50,7 +51,7 @@ Fixed-size marker; the rest of the line then moves.
   letter in Indic scripts, Thai, Japanese and Korean always match exactly, and letters
   such as "ø", "ł", "đ" and "æ" are their own letters. Hebrew points and Arabic vowel
   marks are ignored whatever this option says, as before.
-- **Word forms** (off by default): a one-word term also finds its other English forms, as
+- **Also match word forms** (off by default): a one-word term also finds its other English forms, as
   whole words in any case: "goose" finds "geese", "burn" finds "burnt", "burns" and
   "burning", "went" finds "go" and "gone". Irregular forms come from a table written for
   excise; regular ones (-s, -es, -ed, -ing, -er, -est) from suffix rules, which can
@@ -59,7 +60,7 @@ Fixed-size marker; the rest of the line then moves.
   matches under Case sensitive and Whole words as before. A term with a space, a hyphen
   or punctuation in it is unaffected. English only.
 
-The last four do not apply to Regex. Text redaction uses the same rules with the same
+The last four do not apply to a regular expression. Text redaction uses the same rules with the same
 defaults (the Apply Redactions dialog's Hyphens match spaces / Match
 without spaces / Ignore accents / Also match word forms), so redacting a term removes every
 spelling search finds for it.
@@ -69,7 +70,7 @@ folding (Unicode 16.0): "strasse" finds "Straße", "STRASSE" and "STRAẞE", and
 finds "strasse". A match that covers part of a letter that folds to two ("ss" inside
 "ß") takes the whole letter. There are no language-specific rules: the Turkish dotless
 "ı" is its own letter and does not match "i" or "I". With **Case sensitive** on, every
-character matches only itself. Regex keeps the regular-expression engine's own
+character matches only itself. A regular expression keeps the regular-expression engine's own
 case-insensitive rule, which does not fold "ß" to "ss".
 
 A letter drawn several times on top of itself to look bold (copies a fraction of a point

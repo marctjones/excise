@@ -9,6 +9,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
@@ -99,14 +100,14 @@ public class SearchOptionInteractionTests
             await RunSearch(window, vm, "al.ha");
             vm.SearchMatches.Should().BeEmpty("as a literal, 'al.ha' cannot match text that contains no dot");
 
-            await ClickOptionCheckbox(window, "Regex");
-            vm.SearchUseRegex.Should().BeTrue("a real click on the Regex box must toggle the bound option");
+            await ClickOptionCheckbox(window, "Regular expression");
+            vm.SearchUseRegex.Should().BeTrue("a real click on the Regular expression box must toggle the bound option");
 
             await RunSearch(window, vm, "al.ha");
             vm.SearchMatches.Should().NotBeEmpty(
                 "as a regex, 'al.ha' must match 'alpha'/'ALPHA' — the option changed the engine, not just the box");
 
-            AssertRecorded("Regex");
+            AssertRecorded("Regular expression");
         }
         finally { window.Close(); }
     }
@@ -202,18 +203,44 @@ public class SearchOptionInteractionTests
         try
         {
             vm.SearchMatchWordForms.Should().BeFalse("word forms are off by default, as in redaction");
-            OptionCheckbox(window, "Word forms").IsChecked.Should().Be(false);
+            OptionCheckbox(window, "Also match word forms").IsChecked.Should().Be(false);
 
             await RunSearch(window, vm, "goose");
             vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["goose"]);
 
-            await ClickOptionCheckbox(window, "Word forms");
+            await ClickOptionCheckbox(window, "Also match word forms");
             vm.SearchMatchWordForms.Should().BeTrue("a real click must toggle the bound option");
             await WaitForResults(vm, count: 2);
             vm.SearchMatches.Select(m => m.MatchedText).Should().BeEquivalentTo(["goose", "geese"],
                 "with the option on 'goose' also finds its plural, and not 'moose'");
 
-            AssertRecorded("Word forms");
+            AssertRecorded("Also match word forms");
+        }
+        finally { window.Close(); }
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TheOptionsMenu_StaysOpenForSeveralChoices_SaysWhatChanged_AndEscapeClosesOnlyTheMenu()
+    {
+        var (window, vm) = await OpenWithSearchBar("optionsmenu");
+        try
+        {
+            var button = window.FindControl<Button>("SearchOptionsButton")!;
+            AutomationProperties.GetName(button).Should().Be("Options");
+
+            await ClickOptionCheckbox(window, "Whole words");
+            await ClickOptionCheckbox(window, "Regular expression");
+            button.Flyout!.IsOpen.Should().BeTrue("several options can be changed in one visit");
+            AutomationProperties.GetName(button).Should().Be("Options (2 changed)");
+
+            foreach (var literalOnly in new[] { "Hyphens match spaces", "Match without spaces", "Ignore accents", "Also match word forms" })
+                OptionCheckbox(window, literalOnly).IsEnabled.Should().BeFalse($"'{literalOnly}' does not apply to a regular expression");
+
+            var root = TopLevel.GetTopLevel(OptionCheckbox(window, "Whole words"))!;
+            root.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            await KeyboardTestHelpers.FlushDispatcherAsync();
+            button.Flyout.IsOpen.Should().BeFalse("Escape closes the menu");
+            vm.IsSearchVisible.Should().BeTrue("the search bar behind it stays");
         }
         finally { window.Close(); }
     }
@@ -226,7 +253,6 @@ public class SearchOptionInteractionTests
     public async Task EverySearchBarControl_StaysWhollyOnTheWindow_AtNarrowWidths(double width)
     {
         // Owner rule: a bar never scrolls and never clips a control out of reach.
-        // The options row wraps instead.
         var (window, vm) = await OpenWithSearchBar($"layout-{width}", SeparatorPageText);
         try
         {
@@ -239,7 +265,8 @@ public class SearchOptionInteractionTests
             var bar = searchBox.GetLogicalAncestors().OfType<Border>().First();
             var controls = bar.GetLogicalDescendants().OfType<Control>()
                 .Where(c => c is CheckBox or Button or TextBox).ToList();
-            controls.Should().HaveCountGreaterThanOrEqualTo(11, "six options, the box and four buttons");
+            controls.Should().HaveCountGreaterThanOrEqualTo(6, "the box and five buttons");
+            controls.OfType<CheckBox>().Should().BeEmpty("the options are in the menu, not on the bar (#2460)");
             bar.GetLogicalDescendants().OfType<ScrollViewer>().Should().BeEmpty("the search bar never scrolls");
 
             foreach (var control in controls)
@@ -253,7 +280,7 @@ public class SearchOptionInteractionTests
                 control.Bounds.Width.Should().BeGreaterThan(0, $"{Describe(control)} must not be squeezed to nothing");
             }
 
-            foreach (var option in new[] { "Case sensitive", "Whole words", "Hyphens match spaces", "Match without spaces", "Ignore accents", "Word forms", "Regex" })
+            foreach (var option in new[] { "Case sensitive", "Whole words", "Hyphens match spaces", "Match without spaces", "Ignore accents", "Also match word forms", "Regular expression" })
                 AutomationProperties.GetName(OptionCheckbox(window, option)).Should().NotBeNullOrWhiteSpace(
                     $"'{option}' needs an accessible name");
         }
@@ -264,7 +291,19 @@ public class SearchOptionInteractionTests
         $"{control.GetType().Name} '{AutomationProperties.GetName(control)}'";
 
     private static CheckBox OptionCheckbox(MainWindow window, string content) =>
-        window.GetLogicalDescendants().OfType<CheckBox>().Single(c => (c.Content as string) == content);
+        ShowOptions(window).GetLogicalDescendants().OfType<CheckBox>().Single(c => (c.Content as string) == content);
+
+    /// <summary>Opens the options menu, if it is not open, and returns its content.</summary>
+    private static Control ShowOptions(MainWindow window)
+    {
+        var button = window.FindControl<Button>("SearchOptionsButton")!;
+        var flyout = (Flyout)button.Flyout!;
+        if (!flyout.IsOpen)
+            flyout.ShowAt(button);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        return (Control)flyout.Content!;
+    }
 
     private static async Task WaitForResults(MainWindowViewModel vm, int count)
     {
@@ -337,16 +376,12 @@ public class SearchOptionInteractionTests
 
     private static async Task ClickOptionCheckbox(MainWindow window, string content)
     {
-        var checkbox = window.GetLogicalDescendants()
-            .OfType<CheckBox>()
-            .FirstOrDefault(c => (c.Content as string) == content);
-        checkbox.Should().NotBeNull($"the search bar must host a '{content}' checkbox");
-        window.UpdateLayout();
-
-        var center = new Point(checkbox!.Bounds.Width / 2, checkbox.Bounds.Height / 2);
-        var inWindow = checkbox.TranslatePoint(center, window) ?? default;
-        window.MouseDown(inWindow, MouseButton.Left);
-        window.MouseUp(inWindow, MouseButton.Left);
+        var checkbox = OptionCheckbox(window, content);
+        var root = TopLevel.GetTopLevel(checkbox)!;
+        var center = new Point(checkbox.Bounds.Width / 2, checkbox.Bounds.Height / 2);
+        var inRoot = checkbox.TranslatePoint(center, root)!.Value;
+        root.MouseDown(inRoot, MouseButton.Left);
+        root.MouseUp(inRoot, MouseButton.Left);
         await KeyboardTestHelpers.FlushDispatcherAsync();
         await KeyboardTestHelpers.FlushDispatcherAsync();
     }
