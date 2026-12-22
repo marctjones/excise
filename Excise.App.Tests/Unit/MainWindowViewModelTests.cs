@@ -187,7 +187,7 @@ public class MainWindowViewModelTests
 
         _viewModel.TypewriterTextOperations.Single().Text.Should().Be("Office note");
         _viewModel.FileState.TypewriterEditsCount.Should().Be(1);
-        _viewModel.SaveButtonText.Should().Be("Save a Copy");
+        _viewModel.SaveButtonText.Should().Be("Save");
 
         _viewModel.OnTypewriterTextEdited(operationId, string.Empty, 1);
 

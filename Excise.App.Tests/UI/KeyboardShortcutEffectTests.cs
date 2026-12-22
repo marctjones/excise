@@ -288,6 +288,46 @@ public class KeyboardShortcutEffectTests
         window.Close();
     }
 
+    /// <summary>#2600: Enter ran the search again, so it always went back to the first match.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task SearchBoxEnter_StepsThroughTheMatches_AndSearchesAgainOnlyForNewText()
+    {
+        var path = Temp("searchenter_next.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 3);
+
+        var vm = MainWindowViewModelTestFactory.Create();
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+        window.Show();
+        await vm.LoadDocumentAsync(path);
+        vm.ToggleSearchCommand?.Execute().Subscribe();
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+        var searchBox = window.FindControl<TextBox>("SearchTextBox")!;
+
+        vm.SearchText = "Content";
+        RaiseKeyDown(searchBox, Key.Enter);
+        await WaitForMatches(vm);
+        vm.SearchMatches.Count.Should().BeGreaterThanOrEqualTo(3, "fixture: one match on each page");
+        vm.CurrentSearchMatchIndex.Should().Be(0, "the first Enter searches");
+        var found = vm.SearchMatches;
+
+        RaiseKeyDown(searchBox, Key.Enter);
+        vm.CurrentSearchMatchIndex.Should().Be(1);
+        RaiseKeyDown(searchBox, Key.Enter);
+        vm.CurrentSearchMatchIndex.Should().Be(2);
+        RaiseKeyDown(searchBox, Key.Enter, KeyModifiers.Shift);
+        vm.CurrentSearchMatchIndex.Should().Be(1, "Shift+Enter goes back");
+        vm.SearchMatches.Should().BeSameAs(found, "stepping does not search again");
+
+        vm.SearchText = "Page";
+        RaiseKeyDown(searchBox, Key.Enter);
+        for (var i = 0; i < 100 && ReferenceEquals(vm.SearchMatches, found); i++)
+            await Task.Delay(50);
+        vm.SearchMatches.Should().NotBeSameAs(found, "Enter right after typing searches for the new text");
+        vm.CurrentSearchMatchIndex.Should().Be(0);
+
+        window.Close();
+    }
+
     [FixedAvaloniaFact(Timeout = 20000)]
     public async Task SearchBoxEscape_ClosesSearchBar()
     {

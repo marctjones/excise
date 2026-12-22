@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.Views;
 using Excise.Core.Document;
@@ -73,17 +74,70 @@ public sealed class SavePipelineTests : IDisposable
         }
     }
 
+    private sealed class ReplaceDialog(SaveOverOriginalDecision answer) : IUserDialogService
+    {
+        public List<string> Asked { get; } = [];
+
+        public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
+
+        public Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync(string title, string message)
+        {
+            Asked.Add(message);
+            return Task.FromResult(answer);
+        }
+    }
+
+    /// <summary>#2599: Save writes to the opened file, and only the first save of it asks.</summary>
     [FixedAvaloniaFact(Timeout = 60000)]
-    public async Task Save_OnAnOriginalWithEdits_AsksForANewFile_AndWritesNothingWhenCancelled()
+    public async Task Save_OnAnOriginal_ReplacesItAfterAskingOnce()
+    {
+        var source = Path.Combine(_dir, "original.pdf");
+        TestPdfGenerator.CreateSimpleTextPdf(source, "Body");
+        var dialog = new ReplaceDialog(SaveOverOriginalDecision.Replace);
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, thumbnailPrewarmEnabled: false);
+        var picked = 0;
+        vm.PickSavePdfPathOverride = () =>
+        {
+            picked++;
+            return Task.FromResult<string?>(null);
+        };
+        await vm.LoadDocumentAsync(source);
+        var rotation = vm.PdfCoreDocument!.GetPage(1).Rotation;
+
+        for (var save = 1; save <= 2; save++)
+        {
+            await vm.RotatePageRightCommand.Execute();
+            await vm.SaveFileCommand.Execute();
+
+            vm.HasUnsavedDocumentChanges.Should().BeFalse($"save {save} wrote the edit");
+            using var saved = PdfDocument.Open(File.ReadAllBytes(source));
+            saved.GetPage(1).Rotation.Should().Be((rotation + (90 * save)) % 360);
+        }
+
+        dialog.Asked.Should().ContainSingle("only the first save asks").Which.Should().Contain("original.pdf");
+        picked.Should().Be(0, "no file picker opens");
+        vm.FileState.CurrentFilePath.Should().Be(source);
+
+        await vm.LoadDocumentAsync(source);
+        await vm.RotatePageRightCommand.Execute();
+        await vm.SaveFileCommand.Execute();
+        dialog.Asked.Should().HaveCount(2, "opening the document again asks again");
+    }
+
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)] // Save a Copy opens the picker, which is cancelled here
+    public async Task Save_OnAnOriginal_WritesNothing_WhenTheQuestionOrThePickerIsCancelled(bool saveCopy, int pickers)
     {
         var source = Path.Combine(_dir, "original.pdf");
         TestPdfGenerator.CreateSimpleTextPdf(source, "Body");
         var originalBytes = File.ReadAllBytes(source);
-        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
-        var asked = 0;
+        var dialog = new ReplaceDialog(saveCopy ? SaveOverOriginalDecision.SaveCopy : SaveOverOriginalDecision.Cancel);
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, thumbnailPrewarmEnabled: false);
+        var picked = 0;
         vm.PickSavePdfPathOverride = () =>
         {
-            asked++;
+            picked++;
             return Task.FromResult<string?>(null);
         };
         await vm.LoadDocumentAsync(source);
@@ -92,9 +146,10 @@ public sealed class SavePipelineTests : IDisposable
 
         await vm.SaveFileCommand.Execute();
 
-        asked.Should().Be(1, "an original is never overwritten: Save becomes Save As");
+        picked.Should().Be(pickers);
         File.ReadAllBytes(source).Should().Equal(originalBytes);
-        vm.TypewriterTextOperations.Should().ContainSingle("a cancelled Save As keeps the edit pending");
+        vm.TypewriterTextOperations.Should().ContainSingle("a cancelled save keeps the edit pending");
         vm.HasUnsavedDocumentChanges.Should().BeTrue();
+        vm.FileState.MayReplaceOriginal.Should().BeFalse("the next save asks again");
     }
 }

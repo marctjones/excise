@@ -142,7 +142,7 @@ named below), not to this page.
     field, named by its XFA-SOM path (XFA 3.3 p72-74), with `/V` consistent with the XFA value
     and no `/A` or `/AA` on widgets whose actions the XFA specifies. A datasets-only design does not
     conform. Static forms: done (`XfaStaticDataSync`, called from `PdfField.SetValue`, the
-    setter behind `fill-form`, Save Filled Copy and the GUI overlay). Dynamic forms (#2028):
+    setter behind `fill-form`, Save and the GUI overlay). Dynamic forms (#2028):
     `ApplyXfaLayout` generates one field per field-map entry (`XfaWidgetWriter`): `/FT` by ui
     kind (text, numeric, date, password and barcode `Tx`; `choiceList` `Ch` with `/Opt [save
     display]`; `checkButton` a checkbox and a named `exclGroup` a radio field whose kids are the

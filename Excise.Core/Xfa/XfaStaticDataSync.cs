@@ -11,7 +11,7 @@ namespace Excise.Core.Xfa;
 /// Keeps the XFA datasets of a STATIC XFA form consistent with the AcroForm
 /// field values (#2013, slice S4 of #1547 Phase 3). Called by
 /// <see cref="PdfField.SetValue(string?)"/>, the one API every fill path uses
-/// (<c>excise fill-form</c>, Save Filled Copy, the GUI form overlay).
+/// (<c>excise fill-form</c>, Save, the GUI form overlay).
 /// </summary>
 /// <remarks>
 /// <para><b>Why.</b> ISO 32000-2 Annex K.2: a writer that modifies a PDF with

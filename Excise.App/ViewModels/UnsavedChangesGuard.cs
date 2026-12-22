@@ -23,7 +23,7 @@ namespace Excise.App.ViewModels;
 /// <para>
 /// The decision lives here rather than in <c>MainWindow.axaml.cs</c> because it
 /// is business logic (which edits count as dirty, how a save is routed so an
-/// original is never overwritten, what happens when the save fails). The
+/// original is not replaced without asking, what happens when the save fails). The
 /// code-behind keeps only the Avalonia-specific part it cannot delegate:
 /// cancelling the synchronous <c>Closing</c> event and re-issuing the close.
 /// </para>
@@ -134,12 +134,11 @@ internal sealed class UnsavedChangesGuard
                 return UnsavedChangesDecision.Discard;
 
             case UnsavedChangesDecision.Save:
-                // Reuse the ordinary Save routing verbatim. That is what makes
-                // "preserving originals by default" true here without
-                // restating the rule: SaveFileAsync sends an ORIGINAL with
-                // pending redactions through the redacted-copy workflow, an
-                // original with any other edit through Save As, and only ever
-                // writes in place when the open file is already a derived copy.
+                // Reuse the ordinary Save routing verbatim, so its protection of
+                // originals holds here without restating the rule: SaveFileAsync
+                // sends an ORIGINAL with pending redactions through the
+                // redacted-copy workflow, and asks before the first save that
+                // would replace an original with any other edit (#2599).
                 await _host.SaveFileAsync();
 
                 // Do not trust the save to have happened. The picker can be
@@ -201,13 +200,14 @@ internal sealed class UnsavedChangesGuard
         // zero-count fallback — sidestep it instead of computing a verb.
         var message = $"{name} has {summary} not yet saved.";
 
-        if (_fileState.IsOriginalFile)
+        // Say what Save does to the original. A user who believes it silently
+        // replaces their only copy will pick Don't Save to protect it, and lose the work.
+        message += _fileState.SaveRoute switch
         {
-            // Say this explicitly. A user who believes "Save" overwrites their
-            // only copy of an original will pick Discard to protect it — and
-            // lose the work for a reason that is not true.
-            message += " Saving writes a copy; the original file is never overwritten.";
-        }
+            SaveRoute.AskToReplaceOriginal => " Excise asks before it replaces the original file.",
+            SaveRoute.RedactedCopy or SaveRoute.SaveAsCopy => " Saving writes a new file; the original is not changed.",
+            _ => "",
+        };
 
         // #2486: no closing question; the buttons already say the choices.
         return message;

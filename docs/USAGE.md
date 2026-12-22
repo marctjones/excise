@@ -34,7 +34,8 @@ Fixed-size marker; the rest of the line then moves.
 
 ## Find in document
 
-`Ctrl+F` opens the search bar. **Options** at the end of the search box sets how the text is
+`Ctrl+F` opens the search bar. It searches as you type; `Enter` then goes to the next match and
+`Shift+Enter` to the previous one. **Options** at the end of the search box sets how the text is
 matched, and its label says when anything differs from the defaults:
 
 - **Case sensitive**, **Whole words**, **Regular expression**: as named.
@@ -113,7 +114,8 @@ none are selected; the menu item says which ("Remove Page 3", "Remove 4 Pages").
   before or after the current page, or at the end. Each picture becomes one page.
 - **Drop files on Thumbnails** to insert all their pages where the line shows.
 - **Drag thumbnails out** of the strip to copy those pages as a PDF: to a folder, another app, or the
-  Thumbnails of another Excise window. Drag them within the strip to move them.
+  Thumbnails of another Excise window. Drag them within the strip to move
+  them to the line; hold near the top or bottom edge to scroll, and press `Escape` to cancel.
 - **Insert Blank Page** adds an empty page before or after the current one, in its size.
 - **Crop Pages**: drag a box around the part to keep, then choose which pages to crop.
   Cropping only hides the margins. They stay in the file, and anyone can bring them back; use
@@ -130,7 +132,7 @@ file size and security. An edit is one undo step; save to keep it.
 1. Click **Type** in the toolbar's Tools group. Its text style (size, alignment, colour) is in the strip under the toolbar.
 2. Click or drag on the page to place a text box.
 3. Type, move, resize, or delete the pending box before saving.
-4. Save to flatten the text into the PDF page content. When the open file is still the original, excise routes the save through **Save a Copy** so the original is preserved.
+4. Save to flatten the text into the PDF page content. The first save of a file you opened asks whether to replace it or save a copy.
 
 If text does not fit its box, saving is refused and the pending text is retained.
 Enlarge the box with its resize grip or reduce the font size, then save again.
@@ -182,7 +184,7 @@ document is already open.
 
 1. Open a PDF with form fields. Each field becomes an inline editor on the page: text fields use text boxes, choice/radio fields use selectors, and checkboxes use checkboxes.
 2. Edit a value. Single-line text commits on Enter or focus loss; multiline text commits on Ctrl+Enter or focus loss; Escape restores the last committed value.
-3. Use **Save Filled Copy** / **Save As** to preserve interactive form fields and values.
+3. Use **Save** or **Save As** to preserve interactive form fields and values.
 4. Use **Flatten Form** to create a copy where form values are baked into static page content and widget annotations are removed.
 
 ## Form authoring (create new fields)

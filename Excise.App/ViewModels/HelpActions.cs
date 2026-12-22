@@ -50,6 +50,7 @@ internal sealed class HelpActions
                 R("Find", C(Excise.Core.Automation.PdfCommandIds.SearchOpen)),
                 R("Find Next", C(Excise.Core.Automation.PdfCommandIds.SearchNext)),
                 R("Find Previous", C(Excise.Core.Automation.PdfCommandIds.SearchPrevious)),
+                R("Next / Previous Match (in the search box)", $"Enter / {K("Shift+Enter")}"),
                 R("Use Selection for Find", C(Excise.Core.Automation.PdfCommandIds.SearchUseSelection))),
             G("View", null,
                 R("Zoom In", C(Excise.Core.Automation.PdfCommandIds.ZoomIn)),

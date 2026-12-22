@@ -1578,16 +1578,16 @@
                 <TextBlock Classes="status-text" Grid.Column="0" Text="Find:"/>
 
                 <!-- Search TextBox. KeyDown is wired in code-behind so
-                     Enter triggers search immediately (in addition to
-                     the type-and-pause debounce). -->
+                     Enter searches at once instead of waiting for the
+                     type-and-pause debounce, then steps through the matches. -->
                 <TextBox x:Name="SearchTextBox"
                          Grid.Column="1"
                          Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                         PlaceholderText="Search text… (auto-searches as you type, or press Enter)"
+                         PlaceholderText="Search text… (searches as you type; Enter for the next match)"
                          MinWidth="120"
                          KeyDown="OnSearchTextBoxKeyDown"
                          AutomationProperties.Name="Search Text"
-                         AutomationProperties.HelpText="Enter text to search for in the document"/>
+                         AutomationProperties.HelpText="Enter text to search for in the document. Enter goes to the next match, Shift+Enter to the previous one."/>
 
                 <!-- #2460: the match options, in a menu that stays open while several are changed.
                      The label says when any differs from its default. -->
@@ -1652,7 +1652,7 @@
                         Classes="compact"
                         access:CommandAccessibility.CommandId="search.find"
                         AutomationProperties.Name="Find"
-                        AutomationProperties.HelpText="Search for the entered text. Shortcut: Enter."/>
+                        AutomationProperties.HelpText="Search for the entered text again, from the first match."/>
 
                 <!-- Previous Button -->
                 <Button Grid.Column="4"
@@ -1863,7 +1863,6 @@
                     <Grid.KeyBindings>
                         <KeyBinding Gesture="Delete" Command="{Binding RemovePagesCommand}"/>
                         <KeyBinding Gesture="Back" Command="{Binding RemovePagesCommand}"/>
-                        <KeyBinding Gesture="Escape" Command="{Binding ClearSelectedPagesCommand}"/>
                     </Grid.KeyBindings>
                     <Border Grid.Row="0" Classes="pane-header">
                         <Grid RowDefinitions="Auto">
@@ -2014,7 +2013,7 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </toolbar:ViewModelSelectionListBox>
-                    <!-- #2462: where files dragged over the strip would go. -->
+                    <!-- #2462, #2596: where files or pages dragged over the strip would go. -->
                     <Border x:Name="ThumbnailDropLine"
                             Grid.Row="1"
                             Height="3"

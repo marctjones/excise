@@ -121,7 +121,22 @@ internal partial class MainWindowViewModel : IAnnotationHost
         set => AnnotationTools.MarkupAnnotationKind = value;
     }
 
-    private void ToggleMarkupMode(MarkupAnnotationKind kind) => AnnotationTools.ToggleMarkupMode(kind);
+    /// <summary>
+    /// A markup tool was chosen: with text already selected and no markup tool armed, mark that text
+    /// up and leave no tool armed (#2601), as the sticky-note tool does; else the tool toggles.
+    /// </summary>
+    private async Task ChooseMarkupToolAsync(MarkupAnnotationKind kind)
+    {
+        var applyNow = !IsMarkupAnnotationMode && HasTextSelection;
+        AnnotationTools.ToggleMarkupMode(kind);
+        if (!applyNow || !IsMarkupAnnotationMode)
+            return;
+
+        // Armed for the moment it takes to apply: the menu item checks itself when clicked, and
+        // disarming is what unchecks it.
+        await HandleTextSelectionFinishedForMarkupAsync();
+        IsMarkupAnnotationMode = false;
+    }
 
     /// <inheritdoc cref="AnnotationToolModes.IsAnnotationToolbarVisible"/>
     public bool IsAnnotationToolbarVisible
@@ -301,10 +316,13 @@ internal partial class MainWindowViewModel : IAnnotationHost
     /// /Contents or /Rect), the post-it card renders the note's text and
     /// is sized/positioned FROM /Rect — so a sticky-note text edit or a move
     /// changes what's on screen, and needs the same re-render request a
-    /// freshly-placed note sends.
+    /// freshly-placed note sends. That redraw drops the viewer's highlight of the
+    /// selected text, so the selection goes too: a markup tool chosen next must not
+    /// act on text that no longer looks selected (#2601).
     /// </remarks>
     private void MarkAnnotationEdited()
     {
+        ClearCurrentTextSelection();
         FileState.AnnotationEditsCount++;
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));

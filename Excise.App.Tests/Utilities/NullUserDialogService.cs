@@ -22,6 +22,10 @@ internal sealed class NullUserDialogService : IUserDialogService
         int defaultIndex, string actionText) =>
         Task.FromResult<int?>(defaultIndex);
 
+    /// <summary>Goes on to the save picker, so no test replaces its source file without saying so.</summary>
+    public Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync(string title, string message) =>
+        Task.FromResult(SaveOverOriginalDecision.SaveCopy);
+
     public Task<bool> ShowConfirmAsync(string title, string message) =>
         Task.FromResult(false);
 }

@@ -444,14 +444,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             || !_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Extracting pages"))
             return null;
 
-        _outgoing.FinishTyping();
-        if (_outgoing.CountMarks(pageIndices) > 0)
-        {
-            // #2561: a drag cannot stop to ask.
-            _toastService.ShowInfo(
-                "These pages have areas marked for redaction", "Apply the redactions, or use Extract Pages.");
+        if (!CanLeaveInADrag(pageIndices))
             return null;
-        }
 
         DraggedPages? pages = null;
         try
@@ -469,6 +463,20 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return null;
         }
 #pragma warning restore CA1031
+    }
+
+    /// <summary>
+    /// False, with the user told why, when the pages have areas marked for redaction: a drag out of
+    /// the window cannot stop to ask about them (#2561).
+    /// </summary>
+    public bool CanLeaveInADrag(IReadOnlyList<int> pageIndices)
+    {
+        _outgoing.FinishTyping();
+        if (_outgoing.CountMarks(pageIndices) == 0)
+            return true;
+        _toastService.ShowInfo(
+            "These pages have areas marked for redaction", "Apply the redactions, or use Extract Pages.");
+        return false;
     }
 
     private void WriteDraggedPages(string path, IReadOnlyList<int> pageIndices)

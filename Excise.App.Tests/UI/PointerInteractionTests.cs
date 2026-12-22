@@ -727,7 +727,7 @@ public class PointerInteractionTests : IDisposable
             new TextExtractor(vm.PdfCoreDocument!.GetPage(1)).ExtractText()
                 .Should().Contain("Page 1 Content", "dropping a thumbnail on itself is a no-op");
 
-            // Real reorder: drag page 1 (index 0) → page-2 slot (index 1).
+            // Real reorder: drag page 1 (index 0) past the middle of page 2 (index 1).
             await DragThumbnail(window, thumbs[0], thumbs[1]);
             var deadline = DateTime.UtcNow.AddSeconds(10);
             while (DateTime.UtcNow < deadline &&
@@ -1039,9 +1039,12 @@ public class PointerInteractionTests : IDisposable
         // position (SettleThumbs). Scrolling now would move each target into the
         // same viewport slot and collapse `from` and `to` onto one point.
         var pFrom = from.TranslatePoint(new Point(from.Bounds.Width / 2, from.Bounds.Height / 2), window) ?? default;
-        var pTo = to.TranslatePoint(new Point(to.Bounds.Width / 2, to.Bounds.Height / 2), window) ?? default;
+        // A drop on a page's lower half goes after it (#2596); the same thumbnail twice is a click.
+        var pTo = ReferenceEquals(from, to)
+            ? pFrom
+            : to.TranslatePoint(new Point(to.Bounds.Width / 2, to.Bounds.Height * 0.75), window) ?? default;
         window.MouseDown(pFrom, MouseButton.Left);
-        window.MouseMove(pTo);
+        window.MouseMove(pTo, RawInputModifiers.LeftMouseButton);
         window.MouseUp(pTo, MouseButton.Left);
         await KeyboardTestHelpers.FlushDispatcherAsync();
         await KeyboardTestHelpers.FlushDispatcherAsync();

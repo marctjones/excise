@@ -205,9 +205,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     /// reflexively can destroy work:
     /// </para>
     /// <list type="bullet">
-    /// <item><description><b>Enter</b> (<c>IsDefault</c>) is the SAVE button —
-    /// the issue requires Save-a-Copy to be the primary action for an original
-    /// source.</description></item>
+    /// <item><description><b>Enter</b> (<c>IsDefault</c>) is the SAVE button.</description></item>
     /// <item><description><b>Escape</b> (<c>IsCancel</c>) is Cancel, and
     /// closing the dialog by any other means also yields
     /// <see cref="UnsavedChangesDecision.Cancel"/> via the
@@ -242,8 +240,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         AutomationProperties.SetHelpText(messageText, message);
 
         var saveButton = FooterButton(
-            string.IsNullOrWhiteSpace(saveActionText) ? "Save a Copy" : saveActionText, title,
-            "Save the changes, then continue. The original file is not overwritten.",
+            string.IsNullOrWhiteSpace(saveActionText) ? "Save" : saveActionText, title,
+            "Save the changes, then continue.",
             DialogButtonRole.Primary, isDefault: true);
         var discardButton = FooterButton(
             "Don't Save", title, "Continue and permanently lose the unsaved changes.",
@@ -260,6 +258,42 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         cancelButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Cancel);
 
         return await dialog.ShowOwnedDialog<UnsavedChangesDecision>(mainWindow);
+    }
+
+    /// <summary>
+    /// Replace / Save a Copy / Cancel before the first Save over an opened file (#2599). Enter
+    /// replaces, as Save does in other readers, and Escape cancels.
+    /// </summary>
+    public async Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync(string title, string message)
+    {
+        var mainWindow = GetMainWindow();
+        if (mainWindow == null)
+        {
+            _logger.LogWarning("Could not show replace-original dialog: Main window not found. Message was: {Message}", message);
+            return SaveOverOriginalDecision.Cancel;
+        }
+
+        var messageText = Body(message);
+        AutomationProperties.SetName(messageText, title);
+        AutomationProperties.SetHelpText(messageText, message);
+
+        var replaceButton = FooterButton(
+            "Replace", title, "Save the changes over the file you opened.",
+            DialogButtonRole.Primary, isDefault: true);
+        var copyButton = FooterButton(
+            "Save a Copy…", title, "Choose a new file for the changes and leave the opened file as it was.",
+            DialogButtonRole.Extra, isDefault: false);
+        var cancelButton = FooterButton(
+            "Cancel", title, "Do not save.", DialogButtonRole.Cancel, isDefault: false);
+        cancelButton.IsCancel = true;
+
+        var dialog = CreateDialog(title, messageText, null, replaceButton, copyButton, cancelButton);
+        dialog.Width = 480;
+        replaceButton.Click += (_, _) => dialog.Close(SaveOverOriginalDecision.Replace);
+        copyButton.Click += (_, _) => dialog.Close(SaveOverOriginalDecision.SaveCopy);
+        cancelButton.Click += (_, _) => dialog.Close(SaveOverOriginalDecision.Cancel);
+
+        return await dialog.ShowOwnedDialog<SaveOverOriginalDecision>(mainWindow);
     }
 
     /// <summary>

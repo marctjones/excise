@@ -243,7 +243,7 @@ public class ContinuousFormFillTests
 
             await vm.SaveFileCommand.Execute();
 
-            File.ReadAllBytes(path).Should().Equal(original, "an original is never overwritten");
+            File.ReadAllBytes(path).Should().Equal(original, "Save a Copy leaves the original alone");
             MutoolTextExtractor.ExtractPage(copy, 1).Should().Contain("Echo5");
             window.Close();
         }

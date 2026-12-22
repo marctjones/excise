@@ -146,16 +146,24 @@ internal class DocumentStateManager : ReactiveObject
     internal bool IsConvertedImage { get; set; }
 
     /// <summary>
-    /// Where Save writes the open document. An original with unsaved changes is never
-    /// overwritten: pending redactions go through the redacted-copy workflow, any other edit
-    /// through Save As. Only a document that is already a copy, or has nothing unsaved, saves
-    /// in place; for an original with nothing unsaved, Save then writes nothing.
+    /// The user agreed that Save may write over the open file (#2599): they answered the first
+    /// save's question, or chose this file in Save As. Kept until another document is opened.
+    /// </summary>
+    internal bool MayReplaceOriginal { get; set; }
+
+    /// <summary>
+    /// Where Save writes the open document: over the open file, asking first when it is an
+    /// original not yet saved over (#2599). Redactions never go over an original: pending ones
+    /// take the redacted-copy workflow, applied ones Save As. For an original with nothing
+    /// unsaved, Save writes nothing.
     /// </summary>
     internal SaveRoute SaveRoute =>
         IsConvertedImage && PendingRedactionsCount == 0 ? SaveRoute.SaveAsCopy
         : !(IsOriginalFile && HasUnsavedChanges) ? SaveRoute.InPlace
         : PendingRedactionsCount > 0 ? SaveRoute.RedactedCopy
-        : SaveRoute.SaveAsCopy;
+        : AppliedRedactionsCount > 0 ? SaveRoute.SaveAsCopy
+        : MayReplaceOriginal ? SaveRoute.InPlace
+        : SaveRoute.AskToReplaceOriginal;
 
     /// <summary>
     /// True if current file is the same as original (not saved as different file)
@@ -238,6 +246,7 @@ internal class DocumentStateManager : ReactiveObject
         CurrentFilePath = filePath;
         OriginalFilePath = filePath;
         IsConvertedImage = false;
+        MayReplaceOriginal = false;
         PendingRedactionsCount = 0;
         RemovedPagesCount = 0;
         PageEditsCount = 0;
@@ -259,6 +268,7 @@ internal class DocumentStateManager : ReactiveObject
 
         CurrentFilePath = newPath;
         IsConvertedImage = false;
+        MayReplaceOriginal = true;
     }
 
     /// <summary>
@@ -269,6 +279,7 @@ internal class DocumentStateManager : ReactiveObject
         CurrentFilePath = string.Empty;
         OriginalFilePath = string.Empty;
         IsConvertedImage = false;
+        MayReplaceOriginal = false;
         MarkSaved();
     }
 
@@ -302,13 +313,7 @@ internal class DocumentStateManager : ReactiveObject
         if (IsOriginalFile && PendingRedactionsCount > 0)
             return "Save Redacted Version";
 
-        if (IsOriginalFile && FormFieldEditsCount > 0)
-            return "Save Filled Copy";
-
-        if (IsOriginalFile && AnnotationEditsCount > 0)
-            return "Save Annotated Copy";
-
-        if (IsOriginalFile)
+        if (IsOriginalFile && AppliedRedactionsCount > 0)
             return "Save a Copy";
 
         return "Save";
@@ -318,12 +323,15 @@ internal class DocumentStateManager : ReactiveObject
 /// <summary>Where Save writes the open document; see <see cref="DocumentStateManager.SaveRoute"/>.</summary>
 internal enum SaveRoute
 {
-    /// <summary>Write over the open file: it is already a copy, or nothing is unsaved.</summary>
+    /// <summary>Write over the open file: a copy, an original the user agreed to replace, or nothing is unsaved.</summary>
     InPlace,
+
+    /// <summary>An original with edits, not yet saved over: ask whether to replace it (#2599).</summary>
+    AskToReplaceOriginal,
 
     /// <summary>An original with pending redactions: the redacted-copy workflow.</summary>
     RedactedCopy,
 
-    /// <summary>An original with other edits: Save As, to a copy.</summary>
+    /// <summary>A picture shown as a PDF, or an original with applied redactions: Save As, to a new file.</summary>
     SaveAsCopy,
 }
