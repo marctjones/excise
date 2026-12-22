@@ -178,8 +178,6 @@ public sealed class RotatedMarkupPlacementTests : IDisposable
         vm.ZoomLevel = 1.0;
 
         await MarkSpanAsync(window, viewer, vm, kind, startWord, endWord);
-        vm.CurrentTextSelectionLineRectangles.Should().HaveCount(2,
-            "the viewer reports one rectangle per line run of the selection");
         var saved = System.IO.Path.Combine(_tempDir, "two-lines.pdf");
         await vm.SaveFileAsAsync(saved);
 

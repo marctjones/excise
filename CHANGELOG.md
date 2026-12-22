@@ -45,6 +45,7 @@ semantic versioning.
 ### Fixed
 
 - **Enter in the search box goes to the next match** (#2600), and Shift+Enter to the previous one. Enter used to search again and return to the first match.
+- **Highlight uses text you already selected** (#2601), and so do Underline, Strikethrough and Squiggly. Choosing one used to only turn the tool on, and the text had to be selected again. With nothing selected the tool still turns on.
 - **Adding a row to an XFA form shows the new row** (#2553). The page scrolls to it, where before the row could be added out of view, and the Form rows panel no longer covers it: the panel folds up when the window has no room for both. Clicking a row's name in the Form rows panel goes to that row.
 - **A page's thumbnail is no longer drawn twice** (#2552) after going to a page further down the document.
 - **Tooltips no longer stay on screen** (#2555). One hides when you press a key or switch windows, and after ten seconds.
