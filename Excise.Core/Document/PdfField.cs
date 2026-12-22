@@ -77,6 +77,48 @@ public sealed class PdfField
     internal string? XfaDisplayText => Excise.Core.Xfa.XfaDynamicFill.DisplayText(_document, this);
 
     /// <summary>
+    /// The text a page draws for this field, null when it draws none (#2537): <paramref name="shown"/> when
+    /// the widget's normal appearance shows text, or, with no appearance, the stored value the renderer draws
+    /// in its place.
+    /// </summary>
+    internal string? TextOnPage(string shown)
+    {
+        var widget = WidgetDictionaries.Count > 0 ? WidgetDictionaries[0] : RawDictionary;
+        const int hiddenOrNoView = 2 | 32;
+        if ((widget.GetInt("F", 0) & hiddenOrNoView) != 0)
+            return null;
+        if (Entry(widget, "AP") is not PdfDictionary appearances || Entry(appearances, "N") is not { } normal)
+            return widget.GetNameOrNull("FT") == "Tx" && widget.GetOptional("V") != null && !string.IsNullOrEmpty(Value)
+                ? Value
+                : null;
+        var page = WidgetPageNumbers.Count > 0 ? WidgetPageNumbers[0] : PageNumber;
+        if (normal is not PdfStream appearance || page is not { } number || number < 1 || number > _document.PageCount)
+            return null;
+        try
+        {
+            return ShowsText(new Content.ContentStreamParser(appearance.DecodedData, _document.GetPage(number),
+                Entry(appearance, "Resources") as PdfDictionary).Parse().Operators)
+                ? shown
+                : null;
+        }
+        catch (System.Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            return null;
+        }
+    }
+
+    private PdfObject? Entry(PdfDictionary dictionary, string key) =>
+        dictionary.GetOptional(key) is { } value ? _document.Resolve(value) : null;
+
+    private static bool ShowsText(IEnumerable<Content.ContentOperator> operators) => operators.Any(op => op.Name switch
+    {
+        "Do" => true,
+        "Tj" or "TJ" or "'" or "\"" => op.Operands.Any(o =>
+            o is PdfString { Bytes.Length: > 0 } || (o is PdfArray items && items.OfType<PdfString>().Any(i => i.Bytes.Length > 0))),
+        _ => false,
+    });
+
+    /// <summary>
     /// #2030: the entry of <see cref="Options"/> that shows <paramref name="value"/>. A choice whose
     /// <c>/Opt</c> holds [export, display] pairs (every field excise generates for an XFA choice list:
     /// "081" shown as "Albania") stores the export value in <c>/V</c>, which is not in

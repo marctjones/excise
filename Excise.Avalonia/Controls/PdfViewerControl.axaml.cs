@@ -901,12 +901,50 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     // #1842: the facade is the sink every form-field input reports to, in both views.
     bool IFormFieldEditSink.AdmitEdit() => FormFieldEditGate?.Invoke() != false;
 
-    void IFormFieldEditSink.EditStored(Excise.Core.Document.PdfField field, string? newValue, string? oldValue) =>
+    void IFormFieldEditSink.EditStored(Excise.Core.Document.PdfField field, string? newValue, string? oldValue)
+    {
+        // The host draws the pages again after a check box (#2286) or a fill of a dynamic XFA form (#2030).
+        if (field.FieldType != Excise.Core.Document.PdfFieldType.Button && field.XfaEditInfo == null)
+            RedrawPagesShowing(field);
         // The field's own page: in continuous view (#1807) several pages are
         // editable at once, so CurrentPage is only the scroll anchor. Read at
         // commit time, not when the input was built.
         FormFieldEdited?.Invoke(this,
             new FormFieldEditedEventArgs(field, newValue, field.PageNumber ?? CurrentPage, oldValue));
+    }
+
+    /// <summary>The page shows the form's own drawing of its fields.</summary>
+    internal bool DrawsFieldWidgets => ShowAnnotations && ShowFieldAndLinkAnnotations;
+
+    /// <summary>
+    /// Draw again the pages that show <paramref name="field"/> or a field that changed with it (#2537):
+    /// the page draws a field's text once the field is left.
+    /// </summary>
+    private void RedrawPagesShowing(Excise.Core.Document.PdfField field)
+    {
+        if (Document == null) return;
+        var pages = new HashSet<int>();
+        foreach (var changed in field.LinkedChanges.Select(c => c.Field).Append(field))
+        {
+            foreach (var page in changed.WidgetPageNumbers.Append(changed.PageNumber))
+            {
+                if (page is { } number) pages.Add(number);
+            }
+        }
+        if (ViewMode == PdfViewMode.Continuous)
+        {
+            // The hidden single-page view must not come back with the old value.
+            SinglePagePart.CancelRender();
+            SinglePagePart.InvalidateCache(pages);
+            ClearDisplay();
+            ContinuousPart.RedrawFieldPages(pages);
+        }
+        else
+        {
+            ContinuousPart.InvalidateContinuousCache();
+            SinglePagePart.RedrawFieldPages(pages);
+        }
+    }
 
     void IFormFieldEditSink.EditRejected(string fieldName, string message) =>
         FormFieldEditRejected?.Invoke(this, new FormFieldEditRejectedEventArgs(fieldName, message));

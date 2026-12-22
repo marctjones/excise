@@ -298,6 +298,28 @@ internal sealed partial class SinglePageView
         }
     }
 
+    private bool _fieldPageAwaitsDrawing;
+
+    /// <summary>
+    /// A field on <paramref name="pages"/> (null: any page) has a new value: draw the page again. Its
+    /// inputs keep showing the value themselves until it is on screen (#2537).
+    /// </summary>
+    internal void RedrawFieldPages(IReadOnlySet<int>? pages)
+    {
+        CancelRender();
+        InvalidateCache(pages);
+        _fieldPageAwaitsDrawing = true;
+        _ = RenderCurrentPageAsync();
+    }
+
+    private void OnFieldPageDrawn()
+    {
+        if (!_fieldPageAwaitsDrawing) return;
+        _fieldPageAwaitsDrawing = false;
+        if (FormFieldsLayer != null)
+            FormFieldInputFactory.PageDrawnAgain(FormFieldsLayer.Children);
+    }
+
     internal async Task RenderCurrentPageAsync()
     {
         if (Document == null || CurrentPage < 1 || CurrentPage > Document.PageCount)
@@ -358,6 +380,7 @@ internal sealed partial class SinglePageView
                 PdfImage.Width = cachedDip.Width;
                 PdfImage.Height = cachedDip.Height;
                 PdfImage.Source = cachedBitmap;
+                OnFieldPageDrawn();
                 _singlePagePublishCount++;
                 ReleaseSinglePagePlaceholder();
                 _singlePageRenderLifetime.EnforceBounds(b => ReferenceEquals(b, cachedBitmap));
@@ -434,6 +457,7 @@ internal sealed partial class SinglePageView
                         PdfImage.Width = dip.Width;
                         PdfImage.Height = dip.Height;
                         PdfImage.Source = bitmap;
+                        OnFieldPageDrawn();
                         _singlePagePublishCount++;
                         ReleaseSinglePagePlaceholder();
                         // The insert spared the page that was on screen until

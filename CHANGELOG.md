@@ -12,6 +12,7 @@ semantic versioning.
 
 - **Every package carries the licence notices of everything in it** (#2536). A `licenses` folder now ships in the macOS app, the Windows installer and zip, and the Linux packages. It holds the licence and notice texts for each library at the version shipped, and for the code inside Skia, HarfBuzz, Avalonia and the .NET runtime. Until now no package had those inner notices, and the macOS app and the Windows installer had none as files.
 - **Help > About lists everything Excise ships, with the real license texts** (#2536). It now covers the .NET runtime, the command-line tool's library, and the fonts and tables copied into Excise. Many packages showed a standard license with a guessed copyright line; each now shows the text from its own source.
+- **A filled form shows each value once** (#2537). Reopening a filled form drew every field's text twice, slightly offset: once by the page and once by the box over it. The page now draws it, in the form's own font, alignment and digit cells, and is drawn again after each edit; the box draws the text only while you type in it, or where the page draws none.
 
 ## [3.23.0] - 2026-12-21
 

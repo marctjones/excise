@@ -205,9 +205,8 @@ internal sealed class FormFieldActions : ViewModelBase
     /// already mutated the field value via PdfField.SetValue,
     /// so what remains is to mark the document dirty so the Save command
     /// activates and to record the edit for Undo (#1660). The form-fill overlay
-    /// reflects the new value already; the underlying bitmap is left as-is (the
-    /// user sees the text in the input box, not a rasterized appearance, until
-    /// they save and re-open). The field itself identifies the edit, never its
+    /// reflects the new value already, and the viewer draws the page again with it
+    /// (#2537). The field itself identifies the edit, never its
     /// name: a nameless field and two fields sharing one name are told apart
     /// only by their dictionaries (#1865).
     /// </summary>
@@ -590,14 +589,9 @@ internal sealed class FormFieldActions : ViewModelBase
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
         if (xfa)
-        {
             RefreshXfaRowSections();
-            await _host.RefreshAfterContentChangeAsync();
-        }
-        else if (field.FieldType == PdfFieldType.Button)
-            await _host.RefreshAfterContentChangeAsync(); // #2286: the page draws the box's state
-        else
-            await _host.RefreshKeepingReadingPositionAsync();
+        // The page draws a check box's state (#2286) and a field's text (#2537).
+        await _host.RefreshAfterContentChangeAsync();
     }
 
     /// <returns>Whether the field is one of a dynamic XFA form, whose fill lays the form out again.</returns>
