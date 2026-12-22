@@ -65,10 +65,17 @@ internal class ToUnicodeCMapParser
     /// <summary>Maximum source-code length declared by codespacerange (1, 2, 3, or 4).</summary>
     public int MaxCodeBytes => _codespaces.Count == 0 ? 1 : _codespaces.Max(r => r.Bytes);
 
+    /// <summary>
+    /// #2574: part of the map is damaged, so a code may mean something this parse
+    /// did not read. Redaction reports it.
+    /// </summary>
+    internal bool IsDamaged { get; private set; }
+
     private void ParseInternal(string content)
     {
         var tokens = Tokenize(content);
         int i = 0;
+        var isCMap = tokens.Count == 0;
 
         while (i < tokens.Count)
         {
@@ -77,10 +84,18 @@ internal class ToUnicodeCMapParser
             // Look for `N keyword` openers.
             if (t.Type == TokenType.Keyword)
             {
+                isCMap |= t.Text.StartsWith("begin", StringComparison.Ordinal);
                 switch (t.Text)
                 {
                     case "begincodespacerange":
-                        i = ParseCodespace(tokens, i + 1, _codespaces);
+                        var next = ParseCodespace(tokens, i + 1, _codespaces);
+                        // An unended range must not take the rest of the map with it.
+                        if (tokens[next - 1].Text != "endcodespacerange")
+                        {
+                            IsDamaged = true;
+                            next = i + 1;
+                        }
+                        i = next;
                         continue;
                     case "beginbfchar":
                         i = ParseBfChar(tokens, i + 1);
@@ -93,16 +108,42 @@ internal class ToUnicodeCMapParser
 
             i++;
         }
+
+        IsDamaged |= !isCMap;
+    }
+
+    // A damaged entry is stepped over at the entry's own size, as Poppler does, so the
+    // entries after it still pair up; a section ends only at a begin… or end… keyword.
+    private static bool IsSectionEdge(Token t) =>
+        t.Type == TokenType.Keyword
+        && (t.Text.StartsWith("end", StringComparison.Ordinal) || t.Text.StartsWith("begin", StringComparison.Ordinal));
+
+    private int StepOver(List<Token> tokens, int i, int size)
+    {
+        IsDamaged = true;
+        for (var end = Math.Min(i + size, tokens.Count); i < end && !IsSectionEdge(tokens[i]); i++) { }
+        return i;
+    }
+
+    private int EndSection(List<Token> tokens, int i, string keyword)
+    {
+        if (i < tokens.Count && tokens[i].Text == keyword) return i + 1;
+        IsDamaged = true;
+        return i;
     }
 
     private int ParseBfChar(List<Token> tokens, int i)
     {
-        while (i < tokens.Count && tokens[i].Type != TokenType.Keyword)
+        while (i < tokens.Count && !IsSectionEdge(tokens[i]))
         {
-            if (i + 1 >= tokens.Count) break;
+            if (i + 1 >= tokens.Count || tokens[i].Type != TokenType.HexString
+                || tokens[i + 1].Type is not (TokenType.HexString or TokenType.Name))
+            {
+                i = StepOver(tokens, i, 2);
+                continue;
+            }
             var src = tokens[i];
             var dst = tokens[i + 1];
-            if (src.Type != TokenType.HexString) break;
             // dst can be either a hex string (the common case) or a /name (rare).
             if (dst.Type == TokenType.HexString)
             {
@@ -111,20 +152,22 @@ internal class ToUnicodeCMapParser
             }
             i += 2;
         }
-        return SkipPast(tokens, i, "endbfchar");
+        return EndSection(tokens, i, "endbfchar");
     }
 
     private int ParseBfRange(List<Token> tokens, int i)
     {
-        while (i < tokens.Count && tokens[i].Type != TokenType.Keyword)
+        while (i < tokens.Count && !IsSectionEdge(tokens[i]))
         {
-            if (i + 2 >= tokens.Count) break;
+            if (i + 2 >= tokens.Count || tokens[i].Type != TokenType.HexString || tokens[i + 1].Type != TokenType.HexString
+                || tokens[i + 2].Type is not (TokenType.HexString or TokenType.ArrayStart))
+            {
+                i = StepOver(tokens, i, 3);
+                continue;
+            }
             var lo = tokens[i];
             var hi = tokens[i + 1];
             var dst = tokens[i + 2];
-
-            if (lo.Type != TokenType.HexString || hi.Type != TokenType.HexString)
-                break;
 
             int srcLo = HexToInt(lo.Text);
             int srcHi = HexToInt(hi.Text);
@@ -175,12 +218,12 @@ internal class ToUnicodeCMapParser
                 }
                 i += 3;
             }
-            else if (dst.Type == TokenType.ArrayStart)
+            else
             {
                 // <lo> <hi> [ <d1> <d2> ... ] — explicit list, one entry per code.
                 int j = i + 3;
                 int code = srcLo;
-                while (j < tokens.Count && tokens[j].Type != TokenType.ArrayEnd)
+                while (j < tokens.Count && tokens[j].Type != TokenType.ArrayEnd && !IsSectionEdge(tokens[j]))
                 {
                     if (tokens[j].Type == TokenType.HexString && code <= srcHi)
                     {
@@ -189,14 +232,10 @@ internal class ToUnicodeCMapParser
                     }
                     j++;
                 }
-                i = j + 1; // skip past ArrayEnd
-            }
-            else
-            {
-                break;
+                i = j < tokens.Count && tokens[j].Type == TokenType.ArrayEnd ? j + 1 : j;
             }
         }
-        return SkipPast(tokens, i, "endbfrange");
+        return EndSection(tokens, i, "endbfrange");
     }
 
     private static string HexToUnicodeString(string hex)
