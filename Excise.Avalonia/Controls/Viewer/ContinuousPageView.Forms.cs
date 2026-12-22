@@ -68,18 +68,18 @@ internal sealed partial class ContinuousPageView
         var focused = FormFieldInputFactory.CaptureFocus(slot.FormFieldControls) ?? _viewer.PendingFormFieldFocus;
         slot.FormFieldControls.Clear();
         var unitsPerPoint = PointsToDip * ZoomLevel;
-        var ordered = FormFieldInputFactory.OrderFormFieldsForTabbing(fields);
-        for (var tabIndex = 0; tabIndex < ordered.Count; tabIndex++)
+        var placements = FormFieldInputFactory.Placements(fields, slot.PageNumber);
+        for (var tabIndex = 0; tabIndex < placements.Count; tabIndex++)
         {
-            var field = ordered[tabIndex];
+            var placement = placements[tabIndex];
             var dips = PdfCoordinateMapper.ToContinuousDips(
-                page, PdfPageRect.FromContentPoints(page.PageNumber, FormFieldInputFactory.InputRect(field)!.Value), unitsPerPoint);
+                page, PdfPageRect.FromContentPoints(page.PageNumber, placement.Rect), unitsPerPoint);
 
             // Tab order runs through the whole document (#2280): a page numbering its inputs from 0
             // shared indexes with the pages around it, and Tab from page 2's first field went to page 1's
             // second, which focusing scrolled into view.
             var input = FormFieldInputFactory.Build(
-                field, Math.Max(dips.Width, 4), Math.Max(dips.Height, 4),
+                placement, Math.Max(dips.Width, 4), Math.Max(dips.Height, 4),
                 (slot.PageNumber - 1) * TabIndexesPerPage + tabIndex, _viewer);
             if (input == null) continue;
 
@@ -90,7 +90,7 @@ internal sealed partial class ContinuousPageView
         }
 
         slot.FormFieldsBuiltForZoom = ZoomLevel;
-        slot.FormFieldsSignature = FormFieldInputFactory.FormFieldSetSignature(ordered);
+        slot.FormFieldsSignature = FormFieldInputFactory.FormFieldSetSignature(FormFieldInputFactory.OrderFormFieldsForTabbing(fields));
         if (FormFieldInputFactory.RestoreFocus(slot.FormFieldControls, focused))
             _viewer.PendingFormFieldFocus = null;
     }

@@ -136,6 +136,15 @@ public sealed class XfaGuiFillTests : IDisposable
         await vm.FormFields.XfaRefresh;
     }
 
+    /// <summary>Choose one button of a radio group, whose buttons are separate inputs.</summary>
+    private static async Task Choose(MainWindowViewModel vm, IFormFieldEditSink sink, string name, string state, int page = 1)
+    {
+        var placement = FormFieldInputFactory.Placements(new[] { Overlay(vm, page, name) }, page).Single(p => p.Member?.State == state);
+        var button = (RadioButton)FormFieldInputFactory.Build(placement, 20, 20, 0, sink)!;
+        button.IsChecked = true;
+        await vm.FormFields.XfaRefresh;
+    }
+
     private static string? Value(PdfDocument document, string name) => document.GetAcroForm()!.FindField(name)!.Value;
 
     [FixedAvaloniaFact]
@@ -149,7 +158,7 @@ public sealed class XfaGuiFillTests : IDisposable
         await Type(vm, sink, FamilyName, "Hopper");
         // A second field after the first fill: the inputs are built on the replaced fields.
         await Type(vm, sink, GivenName, "Grace");
-        await Pick(vm, sink, AliasRadio, "N");
+        await Choose(vm, sink, AliasRadio, "N");
         await Pick(vm, sink, BirthCountry, "Albania");
         await Pick(vm, sink, Sex, "F Female");
         await Type(vm, sink, FromDate, "2020-01-31");
