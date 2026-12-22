@@ -217,9 +217,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Links = new LinkActions(_logger, _dialogService);
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
         Help = new HelpActions(_logger, _dialogs);
+        CopyHistory = new CopyHistoryViewModel(Lifecycle, entry => TextCopy!.CopyAgainAsync(entry));
         TextCopy = new TextCopyActions(
             _logger, _documentService, _textExtractionService,
-            clipboard ?? throw new ArgumentNullException(nameof(clipboard)), _toastService, Permissions, this);
+            clipboard ?? throw new ArgumentNullException(nameof(clipboard)), _toastService, Permissions, CopyHistory, this);
         CommentsPane = new CommentsPaneViewModel(
             _logger, _documentService, _annotationWorkflow, clipboard, _toastService, this, Lifecycle);
         CommentsPane.PropertyChanged += OnCommentsPanePropertyChanged;
@@ -931,6 +932,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>Copy, and the selection-drag copy, to the OS clipboard.</summary>
     internal TextCopyActions TextCopy { get; }
+
+    /// <summary>The Copy History pane (#2540); XAML binds to it directly.</summary>
+    public CopyHistoryViewModel CopyHistory { get; }
 
     string ITextCopyHost.SelectedText
     {

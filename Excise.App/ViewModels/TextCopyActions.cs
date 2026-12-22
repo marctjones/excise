@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Core.Encryption;
@@ -9,8 +10,8 @@ namespace Excise.App.ViewModels;
 
 /// <summary>
 /// Edit ▸ Copy and the copy that ends a selection drag. Putting text on the OS clipboard is
-/// gated on the document's /P extract bit (#642); the selection itself is not. Excise keeps no
-/// record of what was copied (#2469). Moved out of the main view-model (#2381).
+/// gated on the document's /P extract bit (#642); the selection itself is not. What was
+/// copied is listed in <see cref="CopyHistoryViewModel"/> (#2540). Moved out of the main view-model (#2381).
 /// </summary>
 internal sealed class TextCopyActions
 {
@@ -20,6 +21,7 @@ internal sealed class TextCopyActions
     private readonly ITextClipboard _clipboard;
     private readonly ToastService _toastService;
     private readonly DocumentPermissionGate _permissions;
+    private readonly CopyHistoryViewModel _history;
     private readonly ITextCopyHost _host;
 
     public TextCopyActions(
@@ -29,6 +31,7 @@ internal sealed class TextCopyActions
         ITextClipboard clipboard,
         ToastService toastService,
         DocumentPermissionGate permissions,
+        CopyHistoryViewModel history,
         ITextCopyHost host)
     {
         _logger = logger;
@@ -37,6 +40,7 @@ internal sealed class TextCopyActions
         _clipboard = clipboard;
         _toastService = toastService;
         _permissions = permissions;
+        _history = history;
         _host = host;
     }
 
@@ -59,7 +63,14 @@ internal sealed class TextCopyActions
             return;
         }
 
-        await PublishToClipboardAsync(text);
+        await PublishToClipboardAsync(text, _host.CurrentPageIndex + 1);
+    }
+
+    /// <summary>The Copy History pane's Copy Again (#2540): the entry's text, under the same permission as the first copy.</summary>
+    internal async Task CopyAgainAsync(CopyHistoryEntry entry)
+    {
+        if (_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Copying text"))
+            await PublishToClipboardAsync(entry.Text, entry.PageNumber);
     }
 
     internal async Task CopyTextAsync()
@@ -108,7 +119,7 @@ internal sealed class TextCopyActions
             }
 
             _host.SelectedText = textToCopy;
-            await PublishToClipboardAsync(textToCopy);
+            await PublishToClipboardAsync(textToCopy, _host.CurrentPageIndex + 1);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -120,10 +131,9 @@ internal sealed class TextCopyActions
     }
 
     /// <summary>
-    /// Copy the given text to the OS clipboard. Excise keeps no record of what was
-    /// copied: the text lives only on the system clipboard (#2469).
+    /// Copy the given text to the OS clipboard and, once it is there, list it in the copy history.
     /// </summary>
-    private async Task PublishToClipboardAsync(string text)
+    private async Task PublishToClipboardAsync(string text, int pageNumber)
     {
         if (string.IsNullOrEmpty(text)) return;
 
@@ -131,6 +141,7 @@ internal sealed class TextCopyActions
         {
             if (await _clipboard.SetTextAsync(text))
             {
+                _history.Record(text, pageNumber);
                 _logger.LogInformation("✓ Copied {Length} characters to clipboard", text.Length);
             }
             else

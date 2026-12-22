@@ -78,6 +78,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "View/Bookmarks|",
         "View/Comments|",
         "View/Attachments|",
+        "View/Copy History|",
         "View/Show Annotations|",
         "View/Highlight Form Fields|",
         "View/Annotation Types|",

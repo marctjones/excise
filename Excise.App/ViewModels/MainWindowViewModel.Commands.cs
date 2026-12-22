@@ -171,6 +171,9 @@ internal partial class MainWindowViewModel
     /// <summary>#1563 — View ▸ Attachments; the menu item is enabled when the document has attachments (#2452).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAttachmentsCommand { get; private set; } = null!;
 
+    /// <summary>#2540 — View ▸ Copy History.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCopyHistoryCommand { get; private set; } = null!;
+
     /// <summary>Show or hide the page's annotations (#1022).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAnnotationsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleCommentAnnotationsCommand { get; private set; } = null!;
@@ -397,6 +400,7 @@ internal partial class MainWindowViewModel
         ToggleBookmarksCommand = ReactiveCommand.Create(ToggleBookmarksSidebar);
         ToggleCommentsCommand = ReactiveCommand.Create(ToggleCommentsSidebar);
         ToggleAttachmentsCommand = ReactiveCommand.Create(ToggleAttachmentsSidebar);
+        ToggleCopyHistoryCommand = ReactiveCommand.Create(ToggleCopyHistorySidebar);
         ToggleAnnotationsCommand = ReactiveCommand.Create(ToggleAnnotationsVisible);
         ToggleCommentAnnotationsCommand = ReactiveCommand.Create(ToggleCommentAnnotationsVisible);
         ToggleFieldAndLinkAnnotationsCommand = ReactiveCommand.Create(ToggleFieldAndLinkAnnotationsVisible);

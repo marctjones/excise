@@ -398,6 +398,14 @@
                           Command="{Binding ToggleAttachmentsCommand}"
                           IsEnabled="{Binding HasAttachments}"
                           access:CommandAccessibility.CommandId="view.toggleAttachments"/>
+                <!-- #2540: off until chosen here; then the sidebar's switcher offers it too. -->
+                <MenuItem x:Name="ViewCopyHistoryMenuItem"
+                          Header="Copy Histor_y"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsCopyHistorySidebarVisible, Mode=OneWay}"
+                          Command="{Binding ToggleCopyHistoryCommand}"
+                          IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="view.toggleCopyHistory"/>
                 <Separator/>
                 <MenuItem x:Name="ViewAnnotationsMenuItem"
                           Header="Show _Annotations"
@@ -1726,7 +1734,7 @@
         <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto">
 
             <!-- The sidebar (#2452): one pane at a time, Thumbnails, Outline,
-                 Bookmarks, Comments or Attachments, like Preview, Okular, Evince and SumatraPDF. The
+                 Bookmarks, Comments, Attachments or Copy History, like Preview, Okular, Evince and SumatraPDF. The
                  switcher shows only the panes the document can fill, and only when
                  there is more than one; with no document the sidebar is hidden.
                  The right side is for transient task panels (search results,
@@ -1796,6 +1804,16 @@
                                 ToolTip.Tip="Attachments"
                                 AutomationProperties.Name="Attachments">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAttachment}"/>
+                        </toolbar:ToolbarToggleButton>
+                        <toolbar:ToolbarToggleButton x:Name="SidebarCopyHistoryButton"
+                                Command="{Binding SelectSidebarPaneCommand}"
+                                CommandParameter="{x:Static vm:SidebarPane.CopyHistory}"
+                                IsVisible="{Binding IsCopyHistoryOffered}"
+                                Classes="modern-button toggle toolbar-button"
+                                IsChecked="{Binding IsCopyHistorySidebarVisible, Mode=OneWay}"
+                                ToolTip.Tip="Copy History"
+                                AutomationProperties.Name="Copy History">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconClipboard}"/>
                         </toolbar:ToolbarToggleButton>
                     </StackPanel>
                 </Border>
@@ -2313,6 +2331,87 @@
                                 access:CommandAccessibility.CommandId="document.removeAllAttachments"
                                 ToolTip.Tip="Strip the document's embedded files. Undoable; save afterwards to keep the change."
                                 AutomationProperties.Name="Remove All Attachments"/>
+                    </WrapPanel>
+                </Grid>
+
+                <!-- #2540: Copy History pane, the text copied from this document, newest first.
+                     Kept in memory only; cleared when the document closes. -->
+                <Grid x:Name="CopyHistoryPanel"
+                      RowDefinitions="Auto,*,Auto"
+                      IsVisible="{Binding IsCopyHistorySidebarVisible}">
+                    <Border Grid.Row="0"
+                            Background="{DynamicResource SecondaryBackgroundBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="10,6"
+                            ToolTip.Tip="The last 20 texts copied from this document. Never saved to disk; cleared when the document closes.">
+                        <DockPanel>
+                            <TextBlock Text="Copy History"
+                                       FontWeight="SemiBold" FontSize="12"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Classes="caption" Text="{Binding CopyHistory.Entries.Count}"
+                                       IsVisible="{Binding CopyHistory.HasEntries}"
+                                       HorizontalAlignment="Right"/>
+                        </DockPanel>
+                    </Border>
+
+                    <TextBlock Grid.Row="1" Classes="caption" TextWrapping="Wrap" Margin="10,8"
+                               Text="Text you copy from this document is listed here until you close it. It is never saved to disk."
+                               IsVisible="{Binding !CopyHistory.HasEntries}"/>
+                    <ListBox x:Name="CopyHistoryList"
+                             Grid.Row="1"
+                             ItemsSource="{Binding CopyHistory.Entries}"
+                             SelectedItem="{Binding CopyHistory.Selected, Mode=TwoWay}"
+                             IsVisible="{Binding CopyHistory.HasEntries}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             AutomationProperties.Name="Copy History">
+                        <ListBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding CopyHistory.CopyAgainCommand}"/>
+                        </ListBox.KeyBindings>
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="models:CopyHistoryEntry">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+                                <Setter Property="Padding" Value="8,5"/>
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:CopyHistoryEntry">
+                                <StackPanel Spacing="1">
+                                    <DockPanel>
+                                        <TextBlock Classes="caption" DockPanel.Dock="Right" Text="{Binding PageText}"/>
+                                        <TextBlock Classes="caption" Text="{Binding TimeText}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding PreviewText}"
+                                               FontSize="12" TextWrapping="Wrap" MaxLines="4"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    <TextBlock Classes="warning" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Text="{Binding UnicodeNotice}"
+                                               IsVisible="{Binding HasUnicodeNotice}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="6,2,6,6"
+                               IsVisible="{Binding CopyHistory.HasEntries}">
+                        <Button x:Name="CopyAgainButton"
+                                Content="Copy Again"
+                                Command="{Binding CopyHistory.CopyAgainCommand}"
+                                IsEnabled="{Binding CopyHistory.Selected, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Classes="modern-button"
+                                Margin="0,0,4,4"
+                                ToolTip.Tip="Put the selected text back on the clipboard."
+                                AutomationProperties.Name="Copy Again"/>
+                        <Button x:Name="ClearCopyHistoryButton"
+                                Content="Clear"
+                                Command="{Binding CopyHistory.ClearCommand}"
+                                Classes="modern-button"
+                                Margin="0,0,4,4"
+                                ToolTip.Tip="Empty this list. The clipboard keeps what it holds."
+                                AutomationProperties.Name="Clear Copy History"/>
                     </WrapPanel>
                 </Grid>
                 </Grid>

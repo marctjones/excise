@@ -157,6 +157,7 @@ public static class PdfCommandRegistry
             disabledReason: "You have not bookmarked a page in this document."),
         View(PdfCommandIds.ToggleComments, "Comments", "Show the document's comments in the sidebar, or hide the sidebar.", null),
         View(PdfCommandIds.ToggleAttachments, "Attachments", "Show the files embedded in the document in the sidebar, or hide the sidebar.", null),
+        View(PdfCommandIds.ToggleCopyHistory, "Copy History", "Show the text copied from this document in the sidebar, or hide the sidebar.", null),
         View(PdfCommandIds.ToggleAnnotations, "Show Annotations",
             "Show or hide the page's annotations. Off renders the page content stream alone.", null),
         View(PdfCommandIds.ToggleCommentAnnotations, "Show Comments",

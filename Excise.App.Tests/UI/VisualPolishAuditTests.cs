@@ -137,6 +137,12 @@ public class VisualPolishAuditTests
             captures.Add(await CaptureWindow(window, output, "02c-sidebar-attachments.png",
                 "The same sidebar switched to Attachments.",
                 () => vm.IsAttachmentsSidebarVisible && PageIsDrawn(window)));
+            vm.CopyHistory.Record("The parties agree that this Agreement is governed by the laws of Virginia.", 1);
+            vm.CopyHistory.Record("Exhibit B, section 4.2", 3);
+            vm.SelectSidebarPane(SidebarPane.CopyHistory);
+            captures.Add(await CaptureWindow(window, output, "02d-sidebar-copy-history.png",
+                "The same sidebar switched to Copy History, which View > Copy History turns on.",
+                () => vm.IsCopyHistorySidebarVisible && PageIsDrawn(window)));
 
             window.Close();
 

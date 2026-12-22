@@ -211,6 +211,7 @@ public sealed class MainWindowChildActionsTests : IDisposable
 
         vm.SelectedText.Should().Be("Extract-forbidden text");
         clipboard.SetCount.Should().Be(0);
+        vm.CopyHistory.Entries.Should().BeEmpty();
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions"));
     }
 

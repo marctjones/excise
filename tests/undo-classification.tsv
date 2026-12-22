@@ -131,6 +131,7 @@ view.bookmarkPage	NotMutating	-
 view.toggleBookmarks	NotMutating	-
 view.toggleComments	NotMutating	-
 view.toggleAttachments	NotMutating	-
+view.toggleCopyHistory	NotMutating	-
 view.toggleAnnotations	NotMutating	-
 view.toggleCommentAnnotations	NotMutating	-
 view.toggleFieldAndLinkAnnotations	NotMutating	-

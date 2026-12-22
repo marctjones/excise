@@ -35,7 +35,7 @@ namespace Excise.App.Tests.UI;
 /// </summary>
 public class DocumentPermissionEnforcementTests : IDisposable
 {
-    // Copying writes only to the clipboard; Excise keeps no record of it (#2469).
+    // What a copy put on the clipboard.
     private readonly FakeTextClipboard _clipboard = new();
 
     private const string RestrictedFixtureRelativePath =
