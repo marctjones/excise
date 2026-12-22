@@ -149,6 +149,13 @@ public class PdfStream : PdfDictionary
     public bool IsFiltered => ContainsKey("Filter");
 
     /// <summary>
+    /// <see cref="DecodedData"/>, or no bytes when the stream cannot be decoded. For drawing only,
+    /// where one unreadable resource must not cost the page. Text extraction and redaction read
+    /// <see cref="DecodedData"/>, so content they cannot see is a failure, not an absence.
+    /// </summary>
+    internal byte[] DecodedDataOrEmpty => IsFiltered && !TryEnsureDecoded() ? [] : DecodedData;
+
+    /// <summary>
     /// Gets or sets the decoded (uncompressed) stream data.
     /// For unfiltered streams, returns the encoded data directly.
     /// Setting this replaces the stream's bytes and re-encodes them

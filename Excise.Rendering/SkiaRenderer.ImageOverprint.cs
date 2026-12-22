@@ -146,9 +146,7 @@ internal partial class RenderContext
             foreach (var resources in _resourcesStack.Reverse())
                 child._resourcesStack.Push(resources);
             child._imageOverprintReadsRootBitmap = true;
-            // The cycle guard and depth limit carry over (§8.10.1 forms may not
-            // invoke themselves; a fresh context would recurse without bound).
-            child._formXObjectStack.UnionWith(_formXObjectStack);
+            // The depth limit carries over, as the cycle guard does (ActiveContent).
             child._formXObjectDepth = _formXObjectDepth;
             child._imageOverprintGroupDepth = _formXObjectDepth + 1;
             try
@@ -367,7 +365,7 @@ internal partial class RenderContext
     private static SKBitmap? DecodeProcessColorantTints(
         PdfStream imageStream, int width, int height, int bitsPerComponent, int colorants)
     {
-        var data = imageStream.DecodedData;
+        var data = imageStream.DecodedDataOrEmpty;
         var rowBits = (long)width * colorants * bitsPerComponent;
         var rowBytes = (int)((rowBits + 7) / 8);
         if (data.Length < (long)rowBytes * height)

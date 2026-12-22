@@ -175,6 +175,30 @@ public class FuzzRegressionTests
     }
 
     /// <summary>
+    /// redact target: a damaged bookmark list whose /Next chain stops short. The last bookmark is
+    /// reached only by /Prev or /Last, was saved with its title, and was not reported.
+    /// </summary>
+    [Fact]
+    public void BookmarkTheNextChainDoesNotReach_IsScrubbed()
+    {
+        const string content = "BT /F1 12 Tf 72 700 Td (SECRETWORD) Tj ET";
+        var pdf = Document(rootObject: 1, danglingObject: false,
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 6 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Outlines /First 7 0 R /Last 8 0 R /Count 2 >>",
+            "<< /Title (One) /Parent 6 0 R >>",
+            "<< /Title (SECRETWORD) /Parent 6 0 R /Prev 7 0 R /A << /S /URI /URI (http://x/SECRETWORD) >> >>");
+
+        using var doc = PdfDocument.Open(pdf);
+        doc.RedactText("SECRETWORD", RedactionOptions.Default);
+
+        SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), "SECRETWORD").Should().BeEmpty();
+    }
+
+    /// <summary>
     /// redact target: an /XFA packet that cannot be decoded threw a raw InvalidOperationException
     /// from reading the AcroForm, which also stopped a redaction.
     /// </summary>
@@ -273,6 +297,22 @@ public class FuzzRegressionTests
         });
 
         page.GetAnnotations().Should().ContainSingle().Which.Rect.Should().Be(new PdfRectangle(0, 10, 300, 20));
+    }
+
+    /// <summary>
+    /// render target: an ICC profile stream that cannot be decoded threw a raw
+    /// InvalidOperationException. It is drawn as the device space with its /N, like any other
+    /// unreadable profile.
+    /// </summary>
+    [Fact]
+    public void UndecodableIccProfile_FallsBackToTheDeviceSpace()
+    {
+        var pdf = OnePageDocument("", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /N 4 /Length 4 /Filter /Unknown >>\nstream\nABCD\nendstream");
+        using var doc = PdfDocument.Open(pdf);
+
+        PdfColorSpace.Parse(new PdfArray(new PdfName("ICCBased"), new PdfReference(6, 0)), doc)
+            .Should().Be(PdfColorSpace.DeviceCMYK);
     }
 
     private static byte[] CMapWithFullTwoByteRanges(int ranges)

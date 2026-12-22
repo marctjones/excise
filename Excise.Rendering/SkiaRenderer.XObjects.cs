@@ -543,7 +543,7 @@ internal partial class RenderContext
     /// </summary>
     private bool FormContentStreamPaintsNothing(Excise.Core.Primitives.PdfStream formStream)
     {
-        var contentBytes = formStream.DecodedData;
+        var contentBytes = formStream.DecodedDataOrEmpty;
         if (contentBytes.Length == 0)
             return true;
 
@@ -1492,10 +1492,10 @@ internal partial class RenderContext
         // Cycle detection: a Form XObject that ends up invoking itself
         // (transitively) would otherwise recurse until the .NET stack
         // overflows, which is uncatchable and aborts the whole process.
-        if (!_formXObjectStack.Add(formStream)) return;
+        if (!_resourceScope.ActiveContent.Add(formStream)) return;
         if (_formXObjectDepth >= MaxFormXObjectDepth)
         {
-            _formXObjectStack.Remove(formStream);
+            _resourceScope.ActiveContent.Remove(formStream);
             return;
         }
         _formXObjectDepth++;
@@ -1506,7 +1506,7 @@ internal partial class RenderContext
         }
         finally
         {
-            _formXObjectStack.Remove(formStream);
+            _resourceScope.ActiveContent.Remove(formStream);
             _formXObjectDepth--;
         }
     }
@@ -1515,7 +1515,7 @@ internal partial class RenderContext
     {
         // Form XObjects contain their own content stream
         // Get the form's content and render it recursively
-        var formContent = formStream.DecodedData;
+        var formContent = formStream.DecodedDataOrEmpty;
         if (formContent.Length == 0)
             return;
 

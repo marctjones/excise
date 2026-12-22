@@ -723,40 +723,44 @@ public static class PdfDocumentSanitizer
     private static string? ResolveStringOrNull(PdfDocument document, PdfDictionary dict, string key) =>
         document.Resolve(dict.GetOptional(key) ?? PdfNull.Instance) is PdfString s ? s.Value : null;
 
+    /// <summary>
+    /// Every bookmark in the file: the /First and /Next tree a reader shows, plus any other
+    /// dictionary shaped like an outline item. In a damaged list an item can be reachable only
+    /// through its neighbour's /Prev, and it is saved all the same.
+    /// </summary>
+    private static List<PdfDictionary> OutlineItems(PdfDocument document)
+    {
+        var items = new List<PdfDictionary>();
+        var visited = new HashSet<PdfDictionary>();
+        var stack = new Stack<PdfObject>(
+            Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
+                .Where(d => d.ContainsKey("Title") && (d.ContainsKey("Parent") || d.ContainsKey("Prev") || d.ContainsKey("Next"))));
+        if (document.Resolve(document.Catalog?.GetOptional("Outlines") ?? PdfNull.Instance) is PdfDictionary outlines
+            && outlines.GetOptional("First") is { } first)
+            stack.Push(first);
+        while (stack.Count > 0)
+        {
+            if (document.Resolve(stack.Pop()) is not PdfDictionary item || !visited.Add(item)) continue;
+            items.Add(item);
+            if (item.GetOptional("Next") is { } next) stack.Push(next);
+            if (item.GetOptional("First") is { } child) stack.Push(child);
+        }
+        return items;
+    }
+
     private static bool ScrubOutlines(PdfDocument document, CarrierScrub scrub)
     {
-        if (document.Resolve(document.Catalog.GetOptional("Outlines") ?? PdfNull.Instance) is not PdfDictionary outlines)
-            return false;
-
         var changed = false;
-        var visited = new HashSet<PdfDictionary>();
-
-        void Walk(PdfObject? node)
+        foreach (var item in OutlineItems(document))
         {
-            while (node != null)
-            {
-                if (document.Resolve(node) is not PdfDictionary item) return;
-                if (!visited.Add(item)) return;   // guard against malformed cyclic /Next chains
-
-                var title = ResolveStringOrNull(document, item, "Title");
-                if (scrub.TryApply(title, out var scrubbed))
-                {
-                    // An emptied bookmark keeps its destination but loses its
-                    // label; removing the node entirely would renumber the
-                    // outline tree and orphan its children. RemoveWhole arrives
-                    // here with an empty replacement, so it lands on the same
-                    // "[redacted]" placeholder — the whole label is gone and no
-                    // residue is left to infer the term from.
-                    item["Title"] = new PdfString(scrubbed.Length == 0 ? "[redacted]" : scrubbed);
-                    changed = true;
-                }
-
-                Walk(item.GetOptional("First"));   // descend into children
-                node = item.GetOptional("Next");   // then continue along siblings
-            }
+            if (!scrub.TryApply(ResolveStringOrNull(document, item, "Title"), out var scrubbed)) continue;
+            // An emptied bookmark keeps its destination but loses its label; removing the node
+            // entirely would renumber the outline tree and orphan its children. RemoveWhole
+            // arrives here with an empty replacement, so it lands on the same "[redacted]"
+            // placeholder — the whole label is gone and no residue is left to infer the term from.
+            item["Title"] = new PdfString(scrubbed.Length == 0 ? "[redacted]" : scrubbed);
+            changed = true;
         }
-
-        Walk(outlines.GetOptional("First"));
         return changed;
     }
 
@@ -1237,22 +1241,9 @@ public static class PdfDocumentSanitizer
             }
         }
 
-        // Outline items — /A can be a URI action; ScrubOutlines only touches
-        // /Title. Walk the /First + /Next + /First(child) tree.
-        if (document.Resolve(catalog?.GetOptional("Outlines") ?? PdfNull.Instance) is PdfDictionary outlines)
-        {
-            var stack = new Stack<PdfObject>();
-            if (outlines.GetOptional("First") is { } first) stack.Push(first);
-            var visited = new HashSet<PdfDictionary>();
-            var guard = 0;
-            while (stack.Count > 0 && guard++ < 100_000)
-            {
-                if (document.Resolve(stack.Pop()) is not PdfDictionary item || !visited.Add(item)) continue;
-                changed |= ScrubUriAction(document, item.GetOptional("A"), scrub);
-                if (item.GetOptional("Next") is { } next) stack.Push(next);
-                if (item.GetOptional("First") is { } child) stack.Push(child);
-            }
-        }
+        // Outline items — /A can be a URI action; ScrubOutlines only touches /Title.
+        foreach (var item in OutlineItems(document))
+            changed |= ScrubUriAction(document, item.GetOptional("A"), scrub);
 
         return changed;
     }

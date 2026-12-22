@@ -31,6 +31,13 @@ internal sealed class RenderResourceScope : IDisposable
         _gradientColors = new(GradientColorsKeyComparer.Instance);
 
     /// <summary>
+    /// The forms and tiling patterns being drawn now, innermost included. One set
+    /// for the whole render: a group, soft mask or pattern cell drawn in its own context must see
+    /// what its parents are drawing, or content that invokes itself recurses until the process dies.
+    /// </summary>
+    internal HashSet<PdfStream> ActiveContent { get; } = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
     /// Font-derived state for the content-stream walker that positions page text (#2386):
     /// one decoder per font per render, however many walkers this render starts.
     /// </summary>

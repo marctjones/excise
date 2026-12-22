@@ -3074,7 +3074,7 @@ internal partial class RenderContext
             _canvas.Translate(cursorTextUnits, 0);
             _canvas.Concat(in fontMatrix);
 
-            ExecuteType3CharProc(charProc.DecodedData, cursorTextUnits * _textState.FontSize * horizontalScale);
+            ExecuteType3CharProc(charProc.DecodedDataOrEmpty, cursorTextUnits * _textState.FontSize * horizontalScale);
         }
         finally
         {

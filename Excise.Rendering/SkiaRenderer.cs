@@ -377,9 +377,8 @@ internal partial class RenderContext : IDisposable
     // observed on a pdf.js corpus fixture during the differential
     // run on 2026-05-01. The visited-set tracks the call stack so
     // a Do-cycle skips the recursive call; the depth counter is a
-    // backstop for pathologically deep but acyclic nests.
-    private readonly HashSet<Excise.Core.Primitives.PdfStream> _formXObjectStack =
-        new(ReferenceEqualityComparer.Instance);
+    // backstop for pathologically deep but acyclic nests. The set is
+    // RenderResourceScope.ActiveContent.
     private int _formXObjectDepth;
     // Form XObject nesting cap. Has to be high enough to satisfy PDF/A-1
     // §6.1.12's "implementation limits" conformance fixtures — those
@@ -387,7 +386,7 @@ internal partial class RenderContext : IDisposable
     // reader supports deep nesting (the spec says 28+ levels of graphic
     // state nesting must work). 64 is still well below any plausible
     // .NET stack overflow point and is the same neighbourhood that
-    // mutool / Poppler use; cycle detection via _formXObjectStack
+    // mutool / Poppler use; cycle detection via ActiveContent
     // catches genuine self-reference loops independently.
     private const int MaxFormXObjectDepth = 64;
     private const int ComplexGradientSampleCount = 384;
@@ -576,6 +575,8 @@ internal partial class RenderContext : IDisposable
     // context can borrow them without participating in disposal policy.
     private readonly RenderResourceScope _resourceScope;
     private int _tilingPatternDepth;
+    // Patterns inside patterns, none repeating: each level costs a dozen stack frames.
+    private const int MaxTilingPatternDepth = 16;
 
     private readonly CancellationToken _cancellationToken;
 

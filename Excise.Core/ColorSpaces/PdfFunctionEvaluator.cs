@@ -381,7 +381,7 @@ internal static partial class PdfFunctionEvaluator
             var bps = reader.GetInt(func, "BitsPerSample", 8);
             var rangeArr = reader.GetNumberArray(func, "Range");
             var decodeArr = reader.GetNumberArray(func, "Decode") ?? rangeArr ?? new[] { 0.0, 1.0 };
-            var streamData = (func as PdfStream)?.DecodedData;
+            var streamData = func is PdfStream program && (!program.IsFiltered || program.TryEnsureDecoded()) ? program.DecodedData : null;
             if (streamData == null)
             {
                 cached.SampledInitialized = true;

@@ -434,7 +434,7 @@ internal partial class RenderContext
             return other;
         }
 
-        var tints = operandSource.Operands.Where(o => o is not PdfName).Select(o => o.GetNumber()).ToArray();
+        var tints = operandSource.Operands.Where(o => o is not PdfName).Select(o => o.TryGetNumber(out var n) ? n : 0).ToArray();
         if (tints.Length != names.Length)
             return other;
 

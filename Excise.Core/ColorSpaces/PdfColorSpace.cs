@@ -249,7 +249,7 @@ public sealed class PdfColorSpace
     private static PdfColorSpace ParseICCBasedStream(PdfStream iccStream, PdfDocument doc)
     {
         var n = iccStream.GetInt("N", 3);
-        var iccProfile = PdfIccProfile.TryParse(iccStream.DecodedData ?? iccStream.EncodedData);
+        var iccProfile = PdfIccProfile.TryParse(iccStream.DecodedDataOrEmpty);
         if (iccProfile != null)
             return new PdfColorSpace(
                 PdfColorSpaceType.ICCBased,
@@ -279,7 +279,7 @@ public sealed class PdfColorSpace
         if (lookupObj is PdfString ps)
             lookup = ps.Bytes;
         else if (lookupObj is PdfStream ls)
-            lookup = ls.DecodedData ?? ls.EncodedData;
+            lookup = ls.DecodedDataOrEmpty;
         else
             lookup = Array.Empty<byte>();
 
@@ -563,7 +563,7 @@ public sealed class PdfColorSpace
                 if (profileObj == null || doc.Resolve(profileObj) is not PdfStream profileStream)
                     continue;
 
-                var profile = PdfIccProfile.TryParse(profileStream.DecodedData ?? profileStream.EncodedData);
+                var profile = PdfIccProfile.TryParse(profileStream.DecodedDataOrEmpty);
                 if (profile != null)
                     return new OutputIntentProfileBox(profile);
             }

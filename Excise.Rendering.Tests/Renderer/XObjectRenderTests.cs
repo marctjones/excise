@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using SkiaSharp;
 using Xunit;
 using static Excise.Rendering.Tests.Renderer.RendererTestHelpers;
@@ -113,4 +114,47 @@ public class XObjectRenderTests
     }
 
     #endregion
+
+    /// <summary>
+    /// render fuzz target: a tiling pattern painted with itself, and a soft mask whose group is
+    /// masked by itself, recursed until the stack overflowed, which ends the process.
+    /// </summary>
+    [Theory]
+    [InlineData("/Pattern cs /P1 scn 0 0 600 700 re f")]
+    [InlineData("/G1 gs 0 0 600 700 re f")]
+    public void ContentThatInvokesItself_FinishesTheRestOfThePage(string invokesItself)
+    {
+        using var doc = PdfDocument.Open(CreatePdfWithContent(invokesItself + " /None gs 0 g 0 720 600 60 re f"));
+        var resources = new PdfDictionary();
+        var bbox = new PdfArray(new PdfInteger(0), new PdfInteger(0), new PdfInteger(600), new PdfInteger(700));
+        var self = System.Text.Encoding.ASCII.GetBytes(invokesItself);
+        var pattern = new PdfStream(new PdfDictionary
+        {
+            ["PatternType"] = new PdfInteger(1),
+            ["PaintType"] = new PdfInteger(1),
+            ["TilingType"] = new PdfInteger(1),
+            ["BBox"] = bbox,
+            ["XStep"] = new PdfInteger(600),
+            ["YStep"] = new PdfInteger(700),
+            ["Resources"] = resources,
+        }, self);
+        var group = new PdfStream(new PdfDictionary
+        {
+            ["Subtype"] = new PdfName("Form"),
+            ["BBox"] = bbox,
+            ["Resources"] = resources,
+            ["Group"] = new PdfDictionary { ["S"] = new PdfName("Transparency"), ["CS"] = new PdfName("DeviceGray") },
+        }, self);
+        resources["Pattern"] = new PdfDictionary { ["P1"] = pattern };
+        resources["ExtGState"] = new PdfDictionary
+        {
+            ["G1"] = new PdfDictionary { ["SMask"] = new PdfDictionary { ["S"] = new PdfName("Luminosity"), ["G"] = group } },
+            ["None"] = new PdfDictionary { ["SMask"] = new PdfName("None") },
+        };
+        doc.GetPage(1).Dictionary["Resources"] = resources;
+
+        using var bitmap = new SkiaRenderer().RenderPage(doc.GetPage(1), new RenderOptions { Dpi = 72 });
+
+        bitmap.GetPixel(300, 40).Red.Should().BeLessThan(50, "what follows on the page is still drawn");
+    }
 }

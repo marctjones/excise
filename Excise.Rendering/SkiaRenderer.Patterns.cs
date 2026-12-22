@@ -152,7 +152,7 @@ internal partial class RenderContext
         if (pattern is not Excise.Core.Primitives.PdfStream stream)
             return false;
 
-        var content = stream.DecodedData;
+        var content = stream.DecodedDataOrEmpty;
         if (content.Length == 0)
             return false;
 
@@ -182,6 +182,10 @@ internal partial class RenderContext
         if (!inverseCtm.HasValue)
             return false;
 
+        // A cell painted with its own pattern, directly or through a form, would never end.
+        if (_tilingPatternDepth >= MaxTilingPatternDepth || _resourceScope.ActiveContent.Contains(stream))
+            return false;
+
         var strokePaint = _strokePatternPaint;
         var cell = new TilingCell(content, bbox, RequireWalker().PrepareTilingPatternCells(pattern, strokePaint != null));
         _canvas.Save();
@@ -192,6 +196,7 @@ internal partial class RenderContext
         try
         {
             _tilingPatternDepth++;
+            _resourceScope.ActiveContent.Add(stream);
             // Patterns inside the cell are selected there; a stroke among them sets its own.
             _strokePatternPaint = null;
             _canvas.ClipPath(clipPath, SKClipOperation.Intersect, _options.AntiAlias);
@@ -237,6 +242,7 @@ internal partial class RenderContext
         finally
         {
             _tilingPatternDepth--;
+            _resourceScope.ActiveContent.Remove(stream);
             _strokePatternPaint = strokePaint;
             _state = savedState;
             _textState = savedTextState;
@@ -583,7 +589,7 @@ internal partial class RenderContext
         var colorSpace = ResolveShadingColorSpace(stream);
         var componentCount = GetMeshComponentCount(stream, colorSpace, function);
 
-        var reader = new MeshBitReader(stream.DecodedData);
+        var reader = new MeshBitReader(stream.DecodedDataOrEmpty);
         var triangles = new List<MeshTriangle>();
         var pending = new List<MeshVertex>(3);
         MeshTriangle? previous = null;
@@ -662,7 +668,7 @@ internal partial class RenderContext
         var componentCount = GetMeshComponentCount(stream, colorSpace, function);
         var bitsPerVertex = (2 * bitsPerCoordinate) + (componentCount * bitsPerComponent);
 
-        var reader = new MeshBitReader(stream.DecodedData);
+        var reader = new MeshBitReader(stream.DecodedDataOrEmpty);
         var vertices = new List<MeshVertex>();
         while (reader.RemainingBits >= bitsPerVertex)
         {
@@ -719,7 +725,7 @@ internal partial class RenderContext
         var colorSpace = ResolveShadingColorSpace(stream);
         var componentCount = GetMeshComponentCount(stream, colorSpace, function);
 
-        var reader = new MeshBitReader(stream.DecodedData);
+        var reader = new MeshBitReader(stream.DecodedDataOrEmpty);
         var patches = new List<MeshPatch>();
         MeshPatch? previous = null;
 
@@ -1970,7 +1976,7 @@ internal partial class RenderContext
     {
         var values = operands
             .Where(o => o is not PdfName)
-            .Select(o => o.GetNumber())
+            .Select(o => o.TryGetNumber(out var n) ? n : 0)
             .ToArray();
 
         if (values.Length == 0)
@@ -2002,7 +2008,7 @@ internal partial class RenderContext
     {
         var values = operands
             .Where(o => o is not PdfName)
-            .Select(o => o.GetNumber())
+            .Select(o => o.TryGetNumber(out var n) ? n : 0)
             .ToArray();
 
         var cs = ResolveColorSpace(colorSpace);
@@ -2065,7 +2071,7 @@ internal partial class RenderContext
 
         var values = operands
             .Where(o => o is not PdfName)
-            .Select(o => o.GetNumber())
+            .Select(o => o.TryGetNumber(out var n) ? n : 0)
             .ToArray();
         if (values.Length == 0)
             return null;
