@@ -641,6 +641,100 @@ public class SignatureApplicationServiceTests : IDisposable
             .WithMessage("*at least 2048*");
     }
 
+    // ── a second signature is added to the end of the file (#2592) ──────────
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SignFile_AlreadySigned_KeepsTheFirstSignatureValid(bool existingFields)
+    {
+        var basePath = CreateBasePdf();
+        if (existingFields)
+        {
+            using var document = PdfDocument.Open(basePath);
+            document.AddSignatureField(1, new PdfRectangle(100, 100, 300, 160), "First");
+            document.AddSignatureField(1, new PdfRectangle(100, 200, 300, 260), "Second");
+            File.WriteAllBytes(basePath, document.SaveToBytes());
+        }
+
+        var (first, second) = SignTwice(basePath);
+
+        var firstBytes = File.ReadAllBytes(first);
+        File.ReadAllBytes(second).AsSpan(0, firstBytes.Length).SequenceEqual(firstBytes)
+            .Should().BeTrue("the signed file is only added to");
+        var results = CreateVerifier().VerifySignatures(second);
+        results.Should().HaveCount(2).And.OnlyContain(r => r.IsValid);
+        results.Should().ContainSingle(r => r.CoversWholeDocument)
+            .Which.SignedBy.Should().Contain("Second Signer");
+        results.Should().ContainSingle(r => !r.CoversWholeDocument)
+            .Which.SignedBy.Should().Contain("First Signer");
+    }
+
+    [Fact]
+    public void SignFile_AlreadySigned_OntoItself_Works()
+    {
+        var (_, second) = SignTwice(CreateBasePdf(), inPlace: true);
+
+        CreateVerifier().VerifySignatures(second).Should().HaveCount(2).And.OnlyContain(r => r.IsValid);
+    }
+
+    [Fact]
+    public void SignFile_ThatFails_LeavesNoFile()
+    {
+        var output = NewTempPath(".pdf");
+        using var certificate = TestSigningCertificates.CreateSelfSigned("First Signer");
+        using var withoutKey = X509CertificateLoader.LoadCertificate(certificate.RawData);
+
+        var act = () => _signer.SignFile(CreateBasePdf(), output, withoutKey);
+
+        act.Should().Throw<ArgumentException>();
+        File.Exists(output).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task SignFile_Twice_ExternalOracles_SeeTwoIntactSignatures()
+    {
+        var pdfsig = FindPdfsig();
+        Assert.SkipWhen(pdfsig == null, "poppler pdfsig not installed on this machine");
+        var (_, second) = SignTwice(CreateBasePdf());
+
+        var startInfo = new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = pdfsig,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+        startInfo.ArgumentList.Add(second);
+        using var process = System.Diagnostics.Process.Start(startInfo)!;
+        var stdoutTask = process.StandardOutput.ReadToEndAsync();
+        var stderrTask = process.StandardError.ReadToEndAsync();
+        process.WaitForExit(30_000).Should().BeTrue("pdfsig must terminate");
+        var output = await stdoutTask;
+        _ = await stderrTask;
+
+        Regex.Count(output, "Signature is Valid\\.").Should().Be(2, "pdfsig said: {0}", output);
+        Regex.Count(output, "Total document signed").Should().Be(1, "only the last signature covers the whole file");
+
+        Assert.SkipUnless(QpdfReferenceTool.IsAvailable, "qpdf not installed on this machine");
+        var check = QpdfReferenceTool.Check(second);
+        check.Should().NotBeNull();
+        check!.Value.Success.Should().BeTrue("qpdf said: {0}", check.Value.Output);
+    }
+
+    private (string First, string Second) SignTwice(string basePath, bool inPlace = false)
+    {
+        using var firstSigner = TestSigningCertificates.CreateSelfSigned("First Signer");
+        using var secondSigner = TestSigningCertificates.CreateSelfSigned("Second Signer");
+        var first = NewTempPath(".pdf");
+        _tempFiles.Add(first);
+        var second = inPlace ? first : NewTempPath(".pdf");
+        _tempFiles.Add(second);
+        _signer.SignFile(basePath, first, firstSigner, new SignatureApplicationOptions { FieldName = "First" });
+        _signer.SignFile(first, second, secondSigner, new SignatureApplicationOptions { FieldName = "Second" });
+        return (first, second);
+    }
+
     // ── helpers ─────────────────────────────────────────────────────────────
 
     private static SignatureVerificationService CreateVerifier(params X509Certificate2[] anchors)

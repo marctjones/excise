@@ -75,7 +75,7 @@ internal static class AtomicFileReplace
 
     /// <param name="path">The target file. A symlink is followed to its final
     /// target, which is what gets replaced.</param>
-    /// <param name="write">Writes the whole file to the stream it is given.</param>
+    /// <param name="write">Writes the whole file to the stream it is given, which can also be read back.</param>
     /// <param name="createDirectory">Create the target's directory when it is
     /// missing. Save(path) does not (a missing directory is a wrong path, and
     /// the GUI's close-with-unsaved-changes flow relies on that save FAILING);
@@ -98,7 +98,7 @@ internal static class AtomicFileReplace
             $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
         try
         {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
+            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite))
                 write(file);
             // Checked after the (possibly long) write, immediately before the
             // commit, so the window in which a replacement can slip past is

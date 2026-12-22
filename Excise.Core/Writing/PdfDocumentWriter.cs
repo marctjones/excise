@@ -775,7 +775,7 @@ public class PdfDocumentWriter
         return xrefOffset;
     }
 
-    private static int BytesNeeded(long value)
+    internal static int BytesNeeded(long value)
     {
         var bytes = 1;
         while (bytes < 8 && value >= 1L << (8 * bytes))
@@ -803,7 +803,7 @@ public class PdfDocumentWriter
         return output;
     }
 
-    private static void WriteXRefRow(Stream stream, int type, long field2, int field3, int w2, int w3)
+    internal static void WriteXRefRow(Stream stream, int type, long field2, int field3, int w2, int w3)
     {
         stream.WriteByte((byte)type);
         WriteBigEndian(stream, field2, w2);
