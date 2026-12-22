@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Threading;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
+using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Xunit;
@@ -412,6 +413,31 @@ public class UnsavedChangesOnCloseTests : IDisposable
     }
 
     // ------------------------------------------------------ opening another file
+
+    /// <summary>#2551: Don't Save, then cancelling the picker, replaces nothing.</summary>
+    [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task OpenFile_DontSave_ThenCancelledPicker_KeepsTheDocumentUnsaved()
+    {
+        var source = NewPdf("open-cancelled.pdf");
+        var dialog = new FakeUserDialogService { Decision = UnsavedChangesDecision.Discard };
+        var picker = new RecordingFilePicker();   // the user cancels it
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, filePicker: picker);
+        await vm.LoadDocumentAsync(source);
+        await MakeDirtyAsync(vm);
+
+        await vm.OpenFileCommand.Execute();
+
+        picker.OpenRequests.Should().ContainSingle();
+        vm.FileState.CurrentFilePath.Should().Be(source);
+        vm.HasUnsavedDocumentChanges.Should().BeTrue("the edits are still in the open document");
+
+        var second = NewPdf("open-chosen.pdf");
+        picker.WillOpen(second);
+        await vm.OpenFileCommand.Execute();
+
+        vm.FileState.CurrentFilePath.Should().Be(second);
+        vm.HasUnsavedDocumentChanges.Should().BeFalse("the new document has no edits");
+    }
 
     [FixedAvaloniaFact(Timeout = 30000)]
     public async Task LoadRecentFile_WithUnsavedChanges_Cancelled_KeepsTheCurrentDocument()
