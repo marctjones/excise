@@ -157,4 +157,27 @@ public class XObjectRenderTests
 
         bitmap.GetPixel(300, 40).Red.Should().BeLessThan(50, "what follows on the page is still drawn");
     }
+
+    /// <summary>dct fuzz target: an image whose first filter fails cost the whole page.</summary>
+    [Theory]
+    [InlineData("DCTDecode")]
+    [InlineData("JPXDecode")]
+    public void ImageBehindAnUndecodableFilter_LeavesTheRestOfThePage(string codec)
+    {
+        using var doc = PdfDocument.Open(CreatePdfWithContent("q 100 0 0 100 0 0 cm /Im1 Do Q 0 g 0 720 600 60 re f"));
+        var image = new PdfStream(new PdfDictionary
+        {
+            ["Subtype"] = new PdfName("Image"),
+            ["Width"] = new PdfInteger(8),
+            ["Height"] = new PdfInteger(8),
+            ["BitsPerComponent"] = new PdfInteger(8),
+            ["ColorSpace"] = new PdfName("DeviceGray"),
+            ["Filter"] = new PdfArray(new PdfName("Unknown"), new PdfName(codec)),
+        }, [1, 2, 3, 4]);
+        doc.GetPage(1).Dictionary["Resources"] = new PdfDictionary { ["XObject"] = new PdfDictionary { ["Im1"] = image } };
+
+        using var bitmap = new SkiaRenderer().RenderPage(doc.GetPage(1), new RenderOptions { Dpi = 72 });
+
+        bitmap.GetPixel(300, 40).Red.Should().BeLessThan(50);
+    }
 }

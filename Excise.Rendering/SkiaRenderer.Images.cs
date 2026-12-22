@@ -266,7 +266,7 @@ internal partial class RenderContext
         SKBitmap? stencil = null;
         try
         {
-            stencil = CreateImageMaskStencilBitmap(imageStream.DecodedData, width, height, imageStream);
+            stencil = CreateImageMaskStencilBitmap(imageStream.DecodedDataOrEmpty, width, height, imageStream);
             if (stencil == null)
                 return false;
 
@@ -2208,7 +2208,7 @@ internal partial class RenderContext
         var bitsPerComponent = maskStream.GetInt("BitsPerComponent", 8);
         if (bitsPerComponent == 8)
         {
-            var data = maskStream.DecodedData;
+            var data = maskStream.DecodedDataOrEmpty;
             if (data.LongLength < (long)width * height)
                 return null;
 
@@ -2218,7 +2218,10 @@ internal partial class RenderContext
 
         if (bitsPerComponent == 1)
         {
-            var data = maskStream.DecodedData;
+            var data = maskStream.DecodedDataOrEmpty;
+            if (data.Length == 0)
+                return null;
+
             var decodeTable = CreateSoftMaskDecodeTable(maskStream, bitsPerComponent);
             var columns = CreateTargetToSourceMap(targetWidth, width);
             var alpha = new byte[targetWidth * targetHeight];
@@ -2252,7 +2255,7 @@ internal partial class RenderContext
            || string.Equals(filter, "DCT", StringComparison.Ordinal);
 
     private static byte[] GetTerminalDctData(Excise.Core.Primitives.PdfStream stream, IReadOnlyList<string> filters)
-        => filters.Count == 1 ? stream.EncodedData : stream.DecodedData;
+        => filters.Count == 1 ? stream.EncodedData : stream.DecodedDataOrEmpty;
 
     // The JPX codestream a chained image presents to the codec is the bytes
     // AFTER the generalized filters (ASCIIHex/ASCII85/LZW/Flate/RunLength) but
@@ -2263,7 +2266,7 @@ internal partial class RenderContext
     // outer-encoded and feeding them to the codec decodes to nothing — a blank
     // image (jpx_lzw.pdf). Mirror of GetTerminalDctData; #1196.
     private static byte[] GetTerminalJpxData(Excise.Core.Primitives.PdfStream stream)
-        => stream.Filters.Count == 1 ? stream.EncodedData : stream.DecodedData;
+        => stream.Filters.Count == 1 ? stream.EncodedData : stream.DecodedDataOrEmpty;
 
     private int? GetTerminalDctDecodeParmsColorTransform(PdfStream stream, IReadOnlyList<string> filters)
     {
@@ -2804,7 +2807,10 @@ internal partial class RenderContext
         if (bitsPerComponent != 1)
             return null;
 
-        var data = stream.DecodedData;
+        var data = stream.DecodedDataOrEmpty;
+        if (data.Length == 0)
+            return null;
+
         var pixels = new byte[width * height * 4];
         var dst = 0;
 
