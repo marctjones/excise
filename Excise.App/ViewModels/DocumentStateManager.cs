@@ -21,6 +21,14 @@ internal class DocumentStateManager : ReactiveObject
     private int _appliedRedactionsCount;
     private int _flattenedTypewriterEditsCount;
 
+    public DocumentStateManager() => PropertyChanged += (_, _) => Revision++;
+
+    /// <summary>
+    /// Moves on every change to this state, so an answer about unsaved changes can be tied to the
+    /// changes it was given for. The counters alone cannot: an undo and a new edit leave them equal.
+    /// </summary>
+    internal int Revision { get; private set; }
+
     /// <summary>
     /// Path to the currently open file
     /// </summary>

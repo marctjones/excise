@@ -376,24 +376,14 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
 
     /// <summary>
     /// Review every session's unsaved changes, activating each dirty window
-    /// before asking. False as soon as one answer keeps its document.
+    /// before asking. False as soon as one answer keeps its document; then nothing is discarded.
     /// </summary>
-    internal async Task<bool> ReviewUnsavedChangesAsync(
+    internal Task<bool> ReviewUnsavedChangesAsync(
         string actionDescription,
         IEnumerable<DocumentSession>? sessions = null)
     {
         FinishTyping();
-        foreach (var session in (sessions ?? _sessions).ToArray())
-        {
-            if (session.IsDisposed || !session.ViewModel.HasUnsavedDocumentChanges)
-                continue;
-
-            Activate(session);
-            if (!await session.ViewModel.ConfirmDiscardUnsavedChangesAsync(actionDescription))
-                return false;
-        }
-
-        return true;
+        return UnsavedChangesReview.ConfirmDiscardAllAsync(sessions ?? _sessions, Activate, actionDescription);
     }
 
     /// <summary>

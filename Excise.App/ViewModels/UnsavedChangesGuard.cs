@@ -78,8 +78,37 @@ internal sealed class UnsavedChangesGuard
     /// </returns>
     public async Task<bool> ConfirmDiscardUnsavedChangesAsync(string actionDescription)
     {
+        var decision = await AskAsync(actionDescription);
+        if (decision == UnsavedChangesDecision.Discard)
+        {
+            // Clear the dirty state, don't just report "go ahead".
+            //
+            // Quit is the case that proves this is required rather than
+            // tidy: ExitAsync asks, the user picks Discard, TryShutdown
+            // then closes the window -- and OnWindowClosing would find the
+            // counters STILL non-zero and ask the identical question a
+            // second time. Any other guard that runs after this one (a
+            // second window, a queued file activation) would do the same.
+            // Discard means the edits are gone, so the state must say so.
+            _fileState.MarkSaved();
+        }
+
+        return decision != UnsavedChangesDecision.Cancel;
+    }
+
+    /// <summary>
+    /// Ask, and save if that is the answer, but leave a discarded document dirty. A transition over
+    /// several documents can still be cancelled at a later one, so
+    /// <see cref="Workspace.UnsavedChangesReview"/> clears them only once all are answered.
+    /// </summary>
+    /// <returns>
+    /// Save when nothing is left unsaved, Discard when the user gave the changes up, and Cancel when
+    /// the transition must be abandoned: the user cancelled, or the save did not happen.
+    /// </returns>
+    internal async Task<UnsavedChangesDecision> AskAsync(string actionDescription)
+    {
         if (!_host.IsDocumentLoaded || !_fileState.HasUnsavedChanges)
-            return true;
+            return UnsavedChangesDecision.Save;
 
         UnsavedChangesDecision decision;
         if (UnsavedChangesAnswer is { } automatedAnswer)
@@ -100,19 +129,9 @@ internal sealed class UnsavedChangesGuard
         switch (decision)
         {
             case UnsavedChangesDecision.Discard:
-                // Clear the dirty state, don't just report "go ahead".
-                //
-                // Quit is the case that proves this is required rather than
-                // tidy: ExitAsync asks, the user picks Discard, TryShutdown
-                // then closes the window -- and OnWindowClosing would find the
-                // counters STILL non-zero and ask the identical question a
-                // second time. Any other guard that runs after this one (a
-                // second window, a queued file activation) would do the same.
-                // Discard means the edits are gone, so the state must say so.
-                _fileState.MarkSaved();
                 _logger.LogInformation(
                     "Unsaved changes discarded by explicit user choice before {Action}", actionDescription);
-                return true;
+                return UnsavedChangesDecision.Discard;
 
             case UnsavedChangesDecision.Save:
                 // Reuse the ordinary Save routing verbatim. That is what makes
@@ -134,16 +153,16 @@ internal sealed class UnsavedChangesGuard
                     _logger.LogInformation(
                         "Save did not complete (cancelled, declined or failed) - {Action} abandoned, document left open and dirty",
                         actionDescription);
-                    return false;
+                    return UnsavedChangesDecision.Cancel;
                 }
 
                 _logger.LogInformation("Unsaved changes saved before {Action}", actionDescription);
-                return true;
+                return UnsavedChangesDecision.Save;
 
             case UnsavedChangesDecision.Cancel:
             default:
                 _logger.LogInformation("{Action} cancelled by the user at the unsaved-changes prompt", actionDescription);
-                return false;
+                return UnsavedChangesDecision.Cancel;
         }
     }
 

@@ -262,6 +262,7 @@ public sealed class MultiDocumentTabTests : IDisposable
 
         harness.Dialog.UnsavedPrompts.Should().HaveCount(2);
         harness.Workspace.Windows.Should().ContainSingle("the second answer kept the window");
+        tabs.Tabs.Should().OnlyContain(t => t.HasUnsavedChanges, "the window stayed open, so nothing was discarded");
         tabs.Tabs.Should().HaveCount(2);
     }
 
