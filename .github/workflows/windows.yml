@@ -1,11 +1,8 @@
 # Advisory: excise on Windows, which the macOS dev box never runs (printing,
-# named-pipe single instance, Windows dialogs). Not a required check.
+# named-pipe single instance, Windows dialogs). Runs only when started by hand.
 name: Windows (advisory)
 
 on:
-  push:
-    branches:
-      - develop
   workflow_dispatch:
 
 concurrency:

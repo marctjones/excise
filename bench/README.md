@@ -1,6 +1,6 @@
 # Benchmarks
 
-Benchmarks grade quality and speed. They are not tests: the push gate and `test-all.sh` never
+Benchmarks grade quality and speed. They are not tests: `test-all.sh` never
 run them, and a number from one machine never fails a build. Run one by name when you want
 the grade. Benchmark runs use the NativeAOT bundle unless a run says otherwise, and every
 reported number names its build shape (`bench_build_shape.py`).

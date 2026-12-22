@@ -1,12 +1,9 @@
-# Advisory: the same build and fast tests as the push gate (LOCAL_GATES.md), on a clean macOS runner,
+# Runs only when started by hand: the build and fast tests (LOCAL_GATES.md) on a clean macOS runner,
 # with the oracle tools those tests check excise against (mutool, qpdf, Poppler,
 # Ghostscript, pdfcpu).
 name: macOS (advisory)
 
 on:
-  push:
-    branches:
-      - develop
   workflow_dispatch:
 
 concurrency:

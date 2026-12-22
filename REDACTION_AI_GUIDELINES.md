@@ -302,6 +302,8 @@ Excise.Rendering.Tests/Differential/   <- tests against independent renderers an
 
 ### Running Critical Tests
 
+Run these when Marc asks, not before every commit or push.
+
 ```bash
 # Run ALL redaction tests (must all pass)
 dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8
@@ -408,9 +410,9 @@ Assert.DoesNotContain("REDACTED_TEXT", text);
 
 ## Regression Prevention Checklist
 
-Before committing ANY changes to redaction code:
+When Marc asks for redaction testing, check:
 
-- [ ] **Run all redaction tests**: `dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8`
+- [ ] **All redaction tests pass**: `dotnet test --solution excise.sln --filter-method "*Redaction*" --ignore-exit-code 8`
 - [ ] **Verify text extraction fails for redacted content**
 - [ ] **Confirm content stream is modified (not just black box added)**
 - [ ] **Check that unredacted content is preserved**
@@ -446,7 +448,7 @@ Before committing ANY changes to redaction code:
 
 ### Before/After Test Pattern
 
-Always test before AND after modifications:
+A redaction test asserts both sides:
 
 ```csharp
 // Before modification
@@ -470,10 +472,10 @@ When working on this codebase:
 1. **UNDERSTAND** that redaction means glyph removal from PDF structure
 2. **NEVER** simplify redaction to visual-only (drawing black boxes)
 3. **ALWAYS** maintain: parse → filter → rebuild → replace → draw
-4. **RUN** all redaction tests before and after changes
+4. **RUN** redaction tests only when Marc asks, and say when a change is untested
 5. **VERIFY** with independent tools (pdftotext, mutool)
 6. **PRESERVE** working glyph removal code - do not "improve" by simplifying
-7. **TEST** that redacted text cannot be extracted after redaction
+7. **WRITE** tests that redacted text cannot be extracted after redaction
 
 **The goal is SECURITY, not simplicity. Visual-only redaction is a security vulnerability.**
 

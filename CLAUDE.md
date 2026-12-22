@@ -32,9 +32,8 @@ visual confirmation.
    `OperationReconstructor`) and `Excise.Core/Content/` (`ContentStreamParser`,
    `ContentStreamWriter`). `Excise.App/Services/RedactionService.cs` only orchestrates.
 3. The redaction gates (`RedactionArchitectureTests` and `RedactionOracleTests` in
-   `Excise.Core.Tests/Repository/`, the `Redaction` test suites) run in the push gate and
-   `test-all.sh` and have no skip flag. A local build you redact
-   a real document with is a binary whose failure hurts someone, silently.
+   `Excise.Core.Tests/Repository/`, the `Redaction` test suites) run only when Marc asks, like
+   every other test. After changing redaction code, say plainly that it is untested.
 4. **A tool must not be its own oracle.** `ExtractAllText` reads only the content stream and
    has passed on leaking files three times (structure-tree `/ActualText`, XMP and outlines,
    a page our extractor cannot read). Every leak test must also assert one of:
@@ -117,10 +116,14 @@ registered in `tests/skia-rasterisation-register.json`; do not fix, compensate o
 
 ## Tests
 
-| Command | What | When |
-|---|---|---|
-| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"` | build (warnings are errors), Core/Cli/Avalonia/Redaction tests, redaction checks, the Rendering unit tests (`Kind=Unit`, ~20 s) (~3 min) | before every push |
-| `scripts/test-all.sh` | every test project, redaction floors, extraction parity (~30 min) | before merging a big change or a release; ask Marc first |
+**Commits, merges and pushes are plain git. Run no tests, scripts or CI before or after them.
+Run tests only when Marc asks**, and say plainly what is untested. Before shipping a release,
+ask Marc whether to do one full test run.
+
+| Command | What |
+|---|---|
+| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"` | build (warnings are errors), Core/Cli/Avalonia/Redaction tests, redaction checks, the Rendering unit tests (`Kind=Unit`, ~20 s) (~3 min) |
+| `scripts/test-all.sh` | every test project, redaction floors, extraction parity (~30 min) |
 
 Tests run on Microsoft.Testing.Platform (`global.json`). Select tests with xunit's options:
 `dotnet test --project Excise.Core.Tests --filter-class '*GlyphRemoverTests'` or
@@ -129,12 +132,9 @@ matches nothing exits 8, a failure. `--output Detailed` prints a line per test.
 
 Benchmarks are not tests: nothing runs them automatically. Run one by name when Marc asks
 (`bench/run-benchmarks.sh`, `bench/run-annotation-bench.sh`, `bench/reader_bench.py`, …).
-There is no CI gate on `develop`; running the checks is on you. Rules that keep the suite honest:
+The GitHub test workflows start only by hand. When writing or running tests:
 
-- **Pushing:** commit everything, run the push gate above (a few minutes; slower when the
-  machine is busy, so check `uptime` before blaming the tests), then
-  `git push origin HEAD:develop`. Report the result in one line. After two failed attempts
-  stop and report.- **Keep it small.** Do not add checks, gates, generated files, registries, selftests or
+- **Keep it small.** Do not add checks, gates, generated files, registries, selftests or
   push steps. A new check must test the product and replace something, not add a layer.
   Ask Marc before adding any testing or automation infrastructure.
 
@@ -144,7 +144,6 @@ There is no CI gate on `develop`; running the checks is on you. Rules that keep 
 - An oracle test guards its tool with `OracleTools.Require(...)`, which fails when the tool is
   missing; never `Assert.SkipUnless(tool.IsAvailable)`. Other skips carry their reason in code.
   Fixtures and corpora resolve only through `Excise.TestSupport/TestSupport/TestRepoLayout.cs`.
-- Never commit while the push gate or `test-all.sh` is running.
 - Test PDF corpora are gitignored under `test-pdfs/`. `scripts/check-test-prereqs.sh` reports
   what is present; fetch with `download-test-pdfs.sh`, `download-pdfjs-corpus.sh`,
   `download-pdfium-corpus.sh`. Never pin a corpus-scan result without
@@ -157,7 +156,7 @@ There is no CI gate on `develop`; running the checks is on you. Rules that keep 
 
 ```bash
 dotnet restore && dotnet build          # 0 warnings, 0 errors; fix warnings as they appear
-dotnet format whitespace excise.sln     # the build enforces formatting (IDE0055); this fixes it
+dotnet format whitespace excise.sln     # optional: formatting never fails the build
 cd Excise.App && dotnet run             # add -c Release for release mode
 ```
 
@@ -190,12 +189,12 @@ official one and breaks Native AOT publishing. `dotnet --info` must show a Base 
 For every release task, read and follow the project release skill at
 [`skills/excise-release/SKILL.md`](skills/excise-release/SKILL.md).
 
-- Optimize release work for catching **major regressions users would notice**, then ship. Before testing, agree on the candidate, previous release baseline, and a short list of critical user workflows; reuse current evidence for that exact candidate.
-- Run the smallest checks that cover those workflows, plus the required push gate and package/version checks. Do not run or wait on `test-all.sh` by default, or expand into benchmarks, corpus investigations, unrelated cleanup, or manual QA that cannot reveal a major regression in the agreed workflows.
-- Redaction is security-critical during redaction changes, but redaction suites are not a general release gate when the candidate does not change redaction behavior. Never change or waive redaction safeguards as part of release shortcuts.
+- Optimize release work for catching **major regressions users would notice**, then ship. Run no tests unless Marc asks: before shipping, ask whether to do one full run.
+- Package and version checks run in `release.yml` on the tag. Do not expand into benchmarks, corpus investigations, unrelated cleanup, or manual QA.
+- Never change or waive redaction safeguards as part of release shortcuts.
 - A benchmark slowdown alone is not a release blocker while the app remains responsive. Investigate evidence of hangs, input/render stalls, crashes, data loss, corruption, or broken core workflows.
 - Do not turn a test infrastructure or telemetry defect into a product blocker. Identify it once, use valid existing evidence or a focused alternative, record the limitation, and continue. Stop investigating when the result cannot change the ship decision.
-- Stop only for a reproducible major regression or concrete packaging, version, data-integrity, or relevant security failure. Track minor and unrelated findings in GitHub Issues. Once the agreed checks pass, finish the tag, packages, `main` update, publication, and authorized installation without reopening scope.
+- Stop only for a reproducible major regression or concrete packaging, version, data-integrity, or relevant security failure. Track minor and unrelated findings in GitHub Issues. Then finish the tag, packages, `main` update, publication, and authorized installation without reopening scope.
 
 - GitHub Issues track ALL work. Labels: `gh label list`. Reference issues in code comments
   and commits (`Fixes #17`). Ideas start as Discussions.
