@@ -113,44 +113,6 @@
     {
       "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
       "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
-      "id": "Avalonia.Controls.ColorPicker",
-      "licenseName": "MIT License",
-      "spdx": "MIT",
-      "texts": [
-        {
-          "file": "Avalonia-License.txt",
-          "title": "License"
-        },
-        {
-          "file": "Avalonia-Third-party-notices.txt",
-          "title": "Third-party notices"
-        }
-      ],
-      "url": "https://avaloniaui.net/",
-      "version": "12.1.0"
-    },
-    {
-      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
-      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
-      "id": "Avalonia.Controls.DataGrid",
-      "licenseName": "MIT License and Microsoft Public License",
-      "spdx": "MIT AND MS-PL",
-      "texts": [
-        {
-          "file": "Avalonia-License.txt",
-          "title": "License"
-        },
-        {
-          "file": "Avalonia-Third-party-notices.txt",
-          "title": "Avalonia notices, including the Silverlight Toolkit (Ms-PL)"
-        }
-      ],
-      "url": "https://avaloniaui.net/",
-      "version": "12.1.2"
-    },
-    {
-      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
-      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
       "id": "Avalonia.Desktop",
       "licenseName": "MIT License",
       "spdx": "MIT",
@@ -284,7 +246,7 @@
     {
       "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
       "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
-      "id": "Avalonia.Themes.Fluent",
+      "id": "Avalonia.Themes.Fluent2",
       "licenseName": "MIT License",
       "spdx": "MIT",
       "texts": [
@@ -420,25 +382,6 @@
       ],
       "url": "https://github.com/microsoft/fluentui-system-icons",
       "version": "1.1.348"
-    },
-    {
-      "copyright": "by FluentAvalonia",
-      "description": "Control library focused on fluent design and bringing more WinUI controls into Avalonia",
-      "id": "FluentAvaloniaUI",
-      "licenseName": "MIT License",
-      "spdx": "MIT",
-      "texts": [
-        {
-          "file": "FluentAvaloniaUI-License.txt",
-          "title": "License"
-        },
-        {
-          "file": "FluentAvaloniaUI-WinUI.txt",
-          "title": "WinUI"
-        }
-      ],
-      "url": "https://github.com/amwx/FluentAvalonia",
-      "version": "3.1.0"
     },
     {
       "copyright": "© Microsoft Corporation. All rights reserved.",

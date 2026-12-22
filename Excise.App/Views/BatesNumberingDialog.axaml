@@ -100,11 +100,11 @@
     <Border Grid.Row="1" Classes="dialog-footer">
         <ctl:DialogButtonPanel>
             <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="BatesCancelButton" Content="Cancel"
-                    Classes="modern-button dialog-button"
+                    Classes="dialog-button"
                     IsCancel="True" Command="{Binding CancelCommand}"
                     AutomationProperties.Name="Cancel Bates Numbering"/>
             <Button ctl:DialogButtonPanel.Role="Primary" x:Name="BatesApplyButton" Content="Apply"
-                    Classes="modern-button dialog-button accent"
+                    Classes="dialog-button accent"
                     IsDefault="True" Command="{Binding ConfirmCommand}"
                     AutomationProperties.Name="Apply Bates Numbering"/>
         </ctl:DialogButtonPanel>

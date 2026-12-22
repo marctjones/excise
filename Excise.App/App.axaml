@@ -1,6 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:sty="using:FluentAvalonia.Styling"
+             xmlns:fluent="using:Avalonia.Themes.Fluent2"
              xmlns:local="using:Excise.App"
              x:Class="Excise.App.App"
              Name="Excise"
@@ -12,6 +12,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <!-- Theme-aware chrome brushes (#1992) -->
                 <ResourceInclude Source="/Styles/Brushes.axaml"/>
+                <!-- Text sizes and corners -->
+                <ResourceInclude Source="/Styles/Sizes.axaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <!-- Fonts -->
@@ -24,10 +26,11 @@
 
     <!-- Application Styles -->
     <Application.Styles>
-        <!-- FluentAvalonia Theme - Modern Fluent Design System -->
-        <!-- The user's system accent colour (Marc, 2026-12-21): native apps use it. -->
-        <sty:FluentAvaloniaTheme PreferSystemTheme="True"
-                                  PreferUserAccentColor="True"/>
+        <!-- Avalonia's own Fluent 2 theme (#2392). It draws every standard control, and follows
+             the system's light or dark setting and accent colour. To change how a standard
+             control looks, change the theme's named colour or size once, in Brushes.axaml or
+             Sizes.axaml; do not restyle the control's template. -->
+        <fluent:Fluent2Theme/>
 
         <!-- Custom Control Styles -->
         <StyleInclude Source="/Styles/Controls.axaml"/>

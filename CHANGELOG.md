@@ -26,6 +26,7 @@ semantic versioning.
 
 ### Changed
 
+- **Excise uses Avalonia's own Fluent 2 theme** (#2392) in place of the FluentAvalonia library, so two fewer libraries ship with the app. Buttons, menus, lists and dialogs look much as before; ordinary buttons are now the theme's own, side-pane text is one size, and Keyboard Shortcuts opens in a normal dialog window.
 - **A cleaner toolbar with clearer icons** (#2535). Buttons have no box around them until you point at one or turn it on. Highlight, Annotate and Freehand no longer share a pencil, Undo and Rotate no longer look alike, Redact is a line of text with a word blacked out, and Type is now Add Text. A small arrow marks the buttons that open more controls. The icons are drawn the same on every computer; most come from Microsoft's Fluent System Icons (MIT, see `LICENSES.md`).
 - **Neutral grey window colours** (#2535) replace the beige in the light theme and the brown tint in the dark one.
 - **Document Security uses plain words** (#2461, #2490). The encryption algorithm list is gone: a protected copy is always AES-256, as it was by default. `excise encrypt --algorithm aes128` still writes AES-128 for very old readers. Messages say "password to open" instead of "user password".

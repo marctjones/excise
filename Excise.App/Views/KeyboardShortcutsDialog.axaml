@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:m="using:Excise.App.Models"
+        xmlns:ctl="using:Excise.App.Controls"
+        xmlns:views="using:Excise.App.Views"
+        x:Class="Excise.App.Views.KeyboardShortcutsDialog"
+        x:DataType="m:KeyboardShortcutSheet"
+        Title="Keyboard Shortcuts"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
+        CanResize="False">
+
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Classes="dialog-footer">
+            <ctl:DialogButtonPanel>
+                <Button ctl:DialogButtonPanel.Role="Primary"
+                        Content="Close" Click="OnCloseClicked"
+                        Classes="dialog-button accent"
+                        IsDefault="True" IsCancel="True"
+                        AutomationProperties.Name="Close Keyboard Shortcuts"/>
+            </ctl:DialogButtonPanel>
+        </Border>
+        <views:KeyboardShortcutsView Margin="24,20,12,8"/>
+    </DockPanel>
+</Window>

@@ -30,7 +30,7 @@
 
         <TextBlock x:Name="ReduceFileSizePresetDescription" Grid.Row="3"
                    Margin="0,10,0,0"
-                   TextWrapping="Wrap" FontSize="12"
+                   TextWrapping="Wrap"
                    Foreground="{DynamicResource TextPrimaryBrush}"
                    Text="{Binding Selected.Description}"/>
     </Grid>
@@ -38,11 +38,11 @@
     <Border Grid.Row="1" Classes="dialog-footer">
         <ctl:DialogButtonPanel>
             <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="ReduceFileSizeCancelButton" Content="Cancel"
-                    Classes="modern-button dialog-button"
+                    Classes="dialog-button"
                     IsCancel="True" Command="{Binding CancelCommand}"
                     AutomationProperties.Name="Cancel Reduce File Size"/>
             <Button ctl:DialogButtonPanel.Role="Primary" x:Name="ReduceFileSizeContinueButton" Content="Choose Location..."
-                    Classes="modern-button dialog-button accent"
+                    Classes="dialog-button accent"
                     IsDefault="True" Command="{Binding ConfirmCommand}"
                     AutomationProperties.Name="Choose where to save the smaller copy"/>
         </ctl:DialogButtonPanel>

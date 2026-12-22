@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Themes.Fluent2;
 using AwesomeAssertions;
-using FluentAvalonia.Styling;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -17,7 +17,7 @@ namespace Excise.App.Tests.UI;
 /// </summary>
 public sealed class NoticeContrastTests
 {
-    private static readonly string[] Severities = ["Informational", "Success", "Warning", "Error"];
+    private static readonly string[] Severities = ["", "Warning", "Error"];
 
     public static IEnumerable<object[]> Themes() => [["Light"], ["Dark"]];
 
@@ -29,7 +29,7 @@ public sealed class NoticeContrastTests
         // The app's order: Application.Resources (our brushes) before the theme's styles.
         var appBrushes = new global::Avalonia.Markup.Xaml.Styling.ResourceInclude(new Uri("avares://Excise.App/"))
         { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") };
-        var fluent = new FluentAvaloniaTheme();
+        var fluent = new Fluent2Theme();
 
         Color Resolve(string key)
         {
@@ -44,20 +44,15 @@ public sealed class NoticeContrastTests
             };
         }
 
-        Resolve("InfoBarSuccessSeverityBackgroundBrush").Should().Be(Resolve("InfoBarInformationalSeverityBackgroundBrush"),
-            "three grounds (Marc, 2026-12-21): success shares the neutral ground; only warnings and errors are coloured");
-
         foreach (var severity in Severities)
         {
-            var ground = Resolve($"InfoBar{severity}SeverityBackgroundBrush");
+            var ground = Resolve($"Notice{severity}GroundBrush");
             ground.A.Should().Be(255, $"the {severity} notice floats over the page in {themeName}, so page content must not show through");
 
-            foreach (var textKey in new[] { "InfoBarTitleForeground", "InfoBarMessageForeground" })
-            {
-                var text = Over(Resolve(textKey), ground);
-                ContrastRatio(text, ground).Should().BeGreaterThanOrEqualTo(4.5,
-                    $"{textKey} on the {severity} notice in {themeName} ({text} on {ground}) must meet WCAG AA");
-            }
+            // Styles/NoticeBar.axaml writes in TextPrimaryBrush, which is this colour of the theme.
+            var text = Over(Resolve("TextFillColorPrimary"), ground);
+            ContrastRatio(text, ground).Should().BeGreaterThanOrEqualTo(4.5,
+                $"text on the {severity} notice in {themeName} ({text} on {ground}) must meet WCAG AA");
         }
     }
 

@@ -7,7 +7,7 @@ using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
-using FluentAvalonia.Styling;
+using Avalonia.Themes.Fluent2;
 using AwesomeAssertions;
 using Excise.App.Services.Printing;
 using Excise.App.Tests.Utilities;
@@ -52,7 +52,7 @@ public class LinkedLabelTests
         // clickable, which the bare TestApp theme does not.
         var window = Create(name);
         window.RequestedThemeVariant = ThemeVariant.Light;
-        window.Styles.Add(new FluentAvaloniaTheme());
+        window.Styles.Add(new Fluent2Theme());
         var resources = new ResourceInclude(new Uri("avares://Excise.App/"))
         { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") };
         global::Avalonia.Application.Current!.Resources.MergedDictionaries.Add(resources);

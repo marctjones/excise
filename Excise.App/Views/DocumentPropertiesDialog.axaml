@@ -94,11 +94,11 @@
       <Border Grid.Row="1" Classes="dialog-footer">
           <ctl:DialogButtonPanel>
               <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="DocumentPropertiesCancelButton" Content="Cancel"
-                      Classes="modern-button dialog-button"
+                      Classes="dialog-button"
                       IsCancel="True" Command="{Binding CancelCommand}"
                       AutomationProperties.Name="Cancel Document Properties"/>
               <Button ctl:DialogButtonPanel.Role="Primary" x:Name="DocumentPropertiesOkButton" Content="OK"
-                      Classes="modern-button dialog-button accent"
+                      Classes="dialog-button accent"
                       IsDefault="True" Command="{Binding ConfirmCommand}"
                       AutomationProperties.Name="Keep these properties"/>
           </ctl:DialogButtonPanel>

@@ -528,7 +528,7 @@ place), `BuildUnsavedChangesMessage` (125–159). Callers: `MainWindow.axaml.cs:
 | `OnDataContextChanged` (281–359) | applies persisted preferences to the VM; subscribes to `PerformanceSettingsApplied`, `ToastRequested`, `CurrentPageSearchHighlights.CollectionChanged`, `PendingRedactions`/`AppliedRedactions.CollectionChanged`, `AnnotationsChanged`, `PreserveReadingPositionRequested`, `DocumentStructureChanged`, `PropertyChanged` (page index), `VisibleViewportChanged`; sets `ViewerTileCacheResidentBytesProvider`; **no unsubscription anywhere** | 12 members | split: settings store + behaviours |
 | `ConfigurePlatformMenu` (361–392), `SchedulePlatformMenuConfigure` (394–412) | macOS native menu attach with exporter retry | `MacNativeMenuBuilder.Create(MainMenuBar)` | keep (platform) |
 | `OnSearchHighlightsChanged` (414–417), `UpdateSearchHighlightsCanvas` (547–561) | collection → `ClearSearchHighlights`/`AddSearchHighlight` | `CurrentPageSearchHighlights` | behaviour |
-| `OnOutlineTreePointerPressed` (426–440) | walk up to `TreeViewItem`, call `JumpToOutline` (FluentAvalonia hit-test workaround) | `JumpToOutline` | behaviour |
+| `OnOutlineEntryTapped` (426–440) | walk up to `TreeViewItem`, call `JumpToOutline` again on a click on the selected entry | `JumpToOutline` | behaviour |
 | `OnThumbnailViewportChanged` (449–465) | `EffectiveViewportChanged` → `NotifyThumbnailViewport` + `EnsureThumbnailLoadedAsync` | 2 | behaviour |
 | `OnThumbnailPointerPressed` (467–480), `OnThumbnailPointerReleased` (482–508), `ThumbnailUnderPointer` (515–525) | drag-to-reorder by hit-testing the release point (#827) | `MovePageAsync` | behaviour |
 | `OnSearchTextBoxKeyDown` (531–545) | Enter → `FindCommand`, Esc → `CloseSearchCommand` | 2 | `KeyBinding`s on the TextBox |
@@ -540,7 +540,7 @@ place), `BuildUnsavedChangesMessage` (125–159). Callers: `MainWindow.axaml.cs:
 | `OnTextSelected` (1010–1039) | **builds `PdfPageRect.ViewerDips(...)` with `DefaultViewerRenderDpi`** then `SetSelectedTextAndCopyAsync` | 4 | VM method |
 | `OnFormFieldEdited` (1057), `OnFormFieldRectDrawn` (1066), `OnAnnotationPathDrawn` (1075, `async void`), `OnTypewriterText*` (1081–1103) | forward | 8 | thin adapters |
 | `OnFormFieldTypeChanged` (1109–1121) | **maps ComboBoxItem content strings ("Checkbox", "Choice", "Signature") to `PdfFieldType`** | `FormAuthoringFieldType` | VM-bound `SelectedItem` + converter/enum items |
-| `OnToastRequested` (1127–1165), `CreateToastTimer` (1172–1181) | `ToastService.ToastRequested` → `FAInfoBar` severity/title/message/`IsOpen`, 5 s `DispatcherTimer` | `ToastService` | toast VM + bindings |
+| `OnToastRequested` (1127–1165), `CreateToastTimer` (1172–1181) | `ToastService.ToastRequested` → `NoticeBar` severity/title/message/`IsOpen`, 5 s `DispatcherTimer` | `ToastService` | toast VM + bindings |
 
 ### 1.6 External consumers that address members by name
 
@@ -1261,7 +1261,7 @@ open decision).
 | `FocusOnVisibleBehavior` | when `IsSearchVisible` becomes true, focus + select-all the search box after layout | the Ctrl+F focus hop in `MainWindow_KeyDown:705-722` |
 | `DropToOpenBehavior` | `DragDrop.SetAllowDrop`, `DragOver` advertise, `Drop` → `IReadOnlyList<string>` local paths → `OpenDroppedFilesCommand` | ctor lines 134–136, `OnDragOver`, `OnDrop`, `OpenDroppedFilesSafeAsync`; the VM stops taking `IStorageItem` |
 | `MainWindowShortcuts` (*new* table) + `ShortcutRouter` | one `IReadOnlyList<Shortcut>` (gesture, command name, focus guard) consumed by (a) a `KeyDown` router that is unit-testable without a window, (b) the menu `InputGesture` text, (c) the shortcuts help dialog text, (d) `build-gui-interaction-registry.py` | `MainWindow_KeyDown`, the duplicated menu gestures, the hard-coded help text in `ShowKeyboardShortcuts`. Plain XAML `KeyBinding`s are insufficient alone: the unmodified `T`/`R`/`Enter` and Ctrl+Z branches must not fire while a `TextBox` is focused, which a `KeyBinding` cannot express |
-| `ToastHost` (`UserControl`) | `FAInfoBar` bound to `ToastViewModel` | `OnToastRequested`, `CreateToastTimer`, `_toastTimer` |
+| `ToastHost` (`UserControl`) | `NoticeBar` bound to `ToastViewModel` | `OnToastRequested`, `CreateToastTimer`, `_toastTimer` |
 | Converters | `PdfColorToBrushConverter`, `PdfFieldType` enum items | `TypewriterColorBrush`, `OnFormFieldTypeChanged` |
 | Phase B `UserControl`s (each with `x:DataType` of the child VM): `MainMenuView`, `ToolbarView` (after lane-A lands), `SearchBarView`, `OutlineSidebarView`, `ThumbnailsSidebarView`, `ViewerHostView`, `RightSidebarView`, `StatusBarView` | region views | the seven rows of `MainWindow.axaml:29` |
 

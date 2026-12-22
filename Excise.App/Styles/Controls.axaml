@@ -1,70 +1,34 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:sys="using:System"
-        xmlns:conv="using:Excise.App.Converters"
-        xmlns:ui="using:FluentAvalonia.UI.Controls">
+        xmlns:conv="using:Excise.App.Converters">
 
-    <!-- #2445: FluentAvalonia has no ContextMenu theme, only a MenuFlyoutPresenter one. Without a
-         template a context menu opens with zero size: nothing on macOS, a blank box on X11.
-         This is that presenter's look, so a right-click menu matches the other menus. -->
+    <!-- What the theme does not have: classes for text, dialogs, settings rows and icons. The
+         standard controls are the theme's (#2392); do not restyle their templates here. -->
     <Styles.Resources>
-        <ControlTheme x:Key="{x:Type ContextMenu}" TargetType="ContextMenu">
-            <Setter Property="Background" Value="{DynamicResource MenuFlyoutPresenterBackground}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource MenuFlyoutPresenterBorderBrush}"/>
-            <Setter Property="BorderThickness" Value="{DynamicResource MenuFlyoutPresenterBorderThemeThickness}"/>
-            <Setter Property="Padding" Value="{DynamicResource MenuFlyoutPresenterThemePadding}"/>
-            <Setter Property="MaxWidth" Value="{DynamicResource FlyoutThemeMaxWidth}"/>
-            <Setter Property="MinHeight" Value="{DynamicResource MenuFlyoutThemeMinHeight}"/>
-            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}"/>
-            <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
-            <Setter Property="FontFamily" Value="{DynamicResource ContentControlThemeFontFamily}"/>
-            <Setter Property="BackgroundSizing" Value="InnerBorderEdge"/>
-            <!-- The menu takes the keyboard when it opens; Escape and the arrows need it. -->
-            <Setter Property="Focusable" Value="True"/>
-            <Setter Property="WindowManagerAddShadowHint" Value="False"/>
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            BackgroundSizing="{TemplateBinding BackgroundSizing}"
-                            CornerRadius="{TemplateBinding CornerRadius}">
-                        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                                      VerticalScrollBarVisibility="Auto"
-                                      Margin="{TemplateBinding Padding}">
-                            <ItemsPresenter Name="PART_ItemsPresenter"
-                                            ItemsPanel="{TemplateBinding ItemsPanel}"
-                                            KeyboardNavigation.TabNavigation="Continue"
-                                            Grid.IsSharedSizeScope="True"/>
-                        </ScrollViewer>
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </ControlTheme>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Styles/Buttons.axaml"/>
+                <ResourceInclude Source="/Styles/NoticeBar.axaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </Styles.Resources>
 
-    <!-- Every window sits on the paper ground (#1992) unless it sets its own. -->
-    <Style Selector="Window">
-        <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/>
+    <!-- List rows use the list's whole width, so what a row docks right lines up. -->
+    <Style Selector="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     </Style>
 
-    <!-- Modern Button Styles -->
-    <Style Selector="Button.modern-button">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="10,6"/>
-        <Setter Property="Margin" Value="2"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="CornerRadius" Value="4"/>
-        <Setter Property="FontSize" Value="13"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.15"/>
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
-            </Transitions>
-        </Setter>
+    <Style Selector="Button.toolbar-button">
+        <Setter Property="Theme" Value="{StaticResource ToolbarButtonTheme}"/>
+    </Style>
+    <Style Selector="Button.danger">
+        <Setter Property="Theme" Value="{StaticResource DangerButtonTheme}"/>
+    </Style>
+
+    <!-- Every window sits on the app ground (#1992) unless it sets its own. -->
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/>
     </Style>
 
     <!-- #2545: with the translucent sidebar on, only the sidebar lets the desktop through. The
@@ -94,127 +58,6 @@
             </Animation>
         </Style.Animations>
     </Style>
-    <Style Selector="Window.reduce-motion Button.modern-button">
-        <Setter Property="Transitions">
-            <Transitions/>
-        </Setter>
-    </Style>
-
-    <!-- State styles target PART_ContentPresenter: FluentAvalonia's Button theme sets
-         Background/BorderBrush/Foreground on it directly in its :pointerover/:pressed
-         triggers, which outrank the TemplateBinding from the Button (#1801). -->
-    <Style Selector="Button.modern-button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BrandPrimaryBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-    </Style>
-
-    <Style Selector="Button.modern-button:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource PressedBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-    </Style>
-
-    <Style Selector="Button.modern-button:disabled">
-        <Setter Property="Opacity" Value="0.45"/>
-        <Setter Property="Cursor" Value="Arrow"/>
-    </Style>
-
-    <!-- Toggle Button Active State -->
-    <Style Selector="Button.modern-button.toggle.active">
-        <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BrandTextBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-    </Style>
-
-    <Style Selector="Button.modern-button.toggle.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource SelectedHoverBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BrandTextBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
-    </Style>
-
-    <!-- Toolbar buttons (#2535): no box at rest, a fill under the pointer or while on, as
-         Windows, macOS and GNOME toolbars draw them. "On" is told by the fill and by the
-         filled icon (MainWindow.axaml); the label keeps its weight, so turning a tool on
-         never moves its neighbours. -->
-    <Style Selector="Button.modern-button.toolbar-button, Button.modern-button.quiet">
-        <Setter Property="BorderBrush" Value="Transparent"/>
-        <Setter Property="CornerRadius" Value="6"/>
-        <Setter Property="Margin" Value="0"/>
-    </Style>
-    <Style Selector="Button.modern-button.toolbar-button.toggle.active">
-        <Setter Property="BorderBrush" Value="Transparent"/>
-        <Setter Property="FontWeight" Value="Normal"/>
-    </Style>
-    <Style Selector="Button.modern-button.toolbar-button:not(.primary):pointerover /template/ ContentPresenter#PART_ContentPresenter,
-                     Button.modern-button.quiet:pointerover /template/ ContentPresenter#PART_ContentPresenter,
-                     Button.modern-button.toolbar-button.toggle.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="BorderBrush" Value="Transparent"/>
-    </Style>
-    <Style Selector="Button.modern-button.toolbar-button:not(.primary):disabled /template/ ContentPresenter#PART_ContentPresenter,
-                     Button.modern-button.quiet:disabled /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="Transparent"/>
-        <!-- The button's opacity already dims it; the theme's disabled text colour would dim the label twice. -->
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-        <Setter Property="BorderBrush" Value="Transparent"/>
-    </Style>
-
-    <!-- Primary Button (Apply Redaction) -->
-    <Style Selector="Button.modern-button.primary">
-        <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-    </Style>
-
-    <Style Selector="Button.modern-button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource DangerHoverBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource DangerHoverBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
-    </Style>
-
-    <Style Selector="Button.modern-button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource DangerPressedBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource DangerPressedBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
-    </Style>
-
-    <Style Selector="Button.modern-button.primary:disabled">
-        <Setter Property="Background" Value="{DynamicResource DisabledFillBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource DisabledFillBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
-        <Setter Property="Opacity" Value="0.6"/>
-    </Style>
-
-    <!-- Default dialog action (Save, Apply, Print, Start): brand blue. Not .primary,
-         which is red and reserved for Apply Redaction (#1992). -->
-    <Style Selector="Button.modern-button.accent">
-        <Setter Property="Background" Value="{DynamicResource BrandPrimaryBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BrandPrimaryBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
-        <Setter Property="FontWeight" Value="Normal"/>
-    </Style>
-
-    <!-- FluentAvalonia's own Button.accent paints PART_ContentPresenter at rest,
-         which outranks the TemplateBinding above (seen in the dark render). -->
-    <Style Selector="Button.modern-button.accent /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource BrandPrimaryBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BrandPrimaryBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
-    </Style>
-
-    <Style Selector="Button.modern-button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource BrandPrimaryHoverBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BrandPrimaryHoverBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
-    </Style>
-
-    <Style Selector="Button.modern-button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource BrandPrimaryPressedBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BrandPrimaryPressedBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
-    </Style>
-
     <!-- Dialog chrome (#1992): one footer button size, one help-text size, one
          field-label weight, so dialogs stop each picking their own. -->
     <!-- Dialog footer (#1999): Windows puts the buttons on a tinted band under a
@@ -240,52 +83,37 @@
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
     </Style>
 
-
-    <!-- Type scale per platform (#2003): Windows uses the Fluent ramp (Body 14,
-         Caption 12, Subtitle 20); macOS and Linux the Apple HIG sizes (Body 13,
-         Subheadline 11, Headline 13, Title 3 15). -->
+    <!-- Text classes. The sizes per platform are in Sizes.axaml (#2003). -->
     <Style Selector="TextBlock.dialog-title">
-        <Setter Property="FontSize">
-            <OnPlatform x:TypeArguments="x:Double" Default="15" Windows="20"/>
-        </Setter>
+        <Setter Property="FontSize" Value="{DynamicResource TitleFontSize}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
     </Style>
 
     <Style Selector="TextBlock.field-label">
-        <Setter Property="FontSize">
-            <OnPlatform x:TypeArguments="x:Double" Default="13" Windows="14"/>
-        </Setter>
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
         <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
     </Style>
 
     <Style Selector="TextBlock.help">
-        <Setter Property="FontSize">
-            <OnPlatform x:TypeArguments="x:Double" Default="11.5" Windows="12"/>
-        </Setter>
+        <Setter Property="FontSize" Value="{DynamicResource HelpFontSize}"/>
         <Setter Property="LineHeight" Value="16"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
     </Style>
 
     <Style Selector="TextBlock.warning">
-        <Setter Property="FontSize">
-            <OnPlatform x:TypeArguments="x:Double" Default="11.5" Windows="12"/>
-        </Setter>
+        <Setter Property="FontSize" Value="{DynamicResource HelpFontSize}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}"/>
     </Style>
 
-
     <Style Selector="TextBlock.error">
-        <Setter Property="FontSize">
-            <OnPlatform x:TypeArguments="x:Double" Default="11.5" Windows="12"/>
-        </Setter>
+        <Setter Property="FontSize" Value="{DynamicResource HelpFontSize}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}"/>
     </Style>
-
 
     <!-- Compact form labels beside their field (#2003): right-aligned on macOS
          and Linux (HIG), left-aligned on Windows. Stacked forms put the label
@@ -295,9 +123,7 @@
         <Setter Property="HorizontalAlignment">
             <OnPlatform x:TypeArguments="HorizontalAlignment" Default="Right" Windows="Left"/>
         </Setter>
-        <Setter Property="FontSize">
-            <OnPlatform x:TypeArguments="x:Double" Default="13" Windows="14"/>
-        </Setter>
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
     </Style>
 
@@ -350,9 +176,7 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
         <Setter Property="Margin" Value="0,12,0,0"/>
-        <Setter Property="FontSize">
-            <OnPlatform x:TypeArguments="x:Double" Default="15" Windows="20"/>
-        </Setter>
+        <Setter Property="FontSize" Value="{DynamicResource TitleFontSize}"/>
     </Style>
 
     <Style Selector="Expander.settings-details">
@@ -366,28 +190,7 @@
     <!-- A text-weight "Details" toggle under a settings row (#2000): the long help
          shows only when asked for. -->
     <Style Selector="ToggleButton.details-toggle">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="0,2"/>
-        <Setter Property="MinHeight" Value="0"/>
-        <Setter Property="HorizontalAlignment" Value="Left"/>
-        <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FontSize">
-            <OnPlatform x:TypeArguments="x:Double" Default="11.5" Windows="12"/>
-        </Setter>
-    </Style>
-    <Style Selector="ToggleButton.details-toggle /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-    </Style>
-    <Style Selector="ToggleButton.details-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
-    </Style>
-    <Style Selector="ToggleButton.details-toggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        <Setter Property="Theme" Value="{StaticResource DetailsToggleTheme}"/>
     </Style>
 
     <Style Selector="ListBox.settings-nav">
@@ -396,19 +199,8 @@
     </Style>
     <Style Selector="ListBox.settings-nav ListBoxItem">
         <Setter Property="Padding" Value="12,8"/>
-        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
     </Style>
-    <!-- The selected category in the app's own selection colours, not the theme's
-         stock list blue, which matches nothing else in the window. -->
-    <Style Selector="ListBox.settings-nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
-    </Style>
-    <Style Selector="ListBox.settings-nav ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource SelectedHoverBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
-    </Style>
-
     <!-- Labels linked to their field (#2005): Label + Target, so clicking the
          label focuses the field (and, on Windows, Alt+the underlined letter
          does). Same look as the TextBlock label classes. -->
@@ -418,9 +210,7 @@
         <Setter Property="Padding" Value="0"/>
         <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-        <Setter Property="FontSize">
-            <OnPlatform x:TypeArguments="x:Double" Default="13" Windows="14"/>
-        </Setter>
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
     </Style>
     <Style Selector="Label.form-label">
         <Setter Property="FontWeight" Value="Normal"/>
@@ -445,15 +235,13 @@
         <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
         <Setter Property="Padding" Value="20,16"/>
     </Style>
 
     <Style Selector="TextBlock.settings-card-title">
         <Setter Property="Margin" Value="0,0,0,4"/>
-        <Setter Property="FontSize">
-            <OnPlatform x:TypeArguments="x:Double" Default="13" Windows="14"/>
-        </Setter>
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
     </Style>
@@ -484,7 +272,7 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
-    <Style Selector="Button.modern-button.toggle.active PathIcon.toolbar-icon">
+    <Style Selector="Button.toolbar-button.active PathIcon.toolbar-icon">
         <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
     </Style>
 
@@ -492,7 +280,7 @@
     <Style Selector="PathIcon.toolbar-icon.highlight-tip">
         <Setter Property="Foreground" Value="{DynamicResource HighlightTipBrush}"/>
     </Style>
-    <Style Selector="Button.modern-button.toggle.active PathIcon.toolbar-icon.highlight-tip">
+    <Style Selector="Button.toolbar-button.active PathIcon.toolbar-icon.highlight-tip">
         <Setter Property="Foreground" Value="Transparent"/>
     </Style>
 
@@ -500,11 +288,11 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
     </Style>
 
-    <Style Selector="Button.modern-button.primary PathIcon.toolbar-icon">
+    <Style Selector="Button.danger PathIcon.toolbar-icon">
         <Setter Property="Foreground" Value="{DynamicResource OnFillTextBrush}"/>
     </Style>
-    <Style Selector="Button.modern-button.primary:disabled PathIcon.toolbar-icon">
-        <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
+    <Style Selector="Button.danger:disabled PathIcon.toolbar-icon">
+        <Setter Property="Foreground" Value="{DynamicResource ButtonForegroundDisabled}"/>
     </Style>
 
     <Style Selector="PathIcon.menu-icon">
@@ -524,9 +312,7 @@
          (#2006). Platform scale like .help, but no wrapping, so trimming works. -->
     <Style Selector="TextBlock.caption">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
-        <Setter Property="FontSize">
-            <OnPlatform x:TypeArguments="x:Double" Default="11" Windows="12"/>
-        </Setter>
+        <Setter Property="FontSize" Value="{DynamicResource CaptionFontSize}"/>
     </Style>
 
     <!-- Border Styles -->
@@ -534,15 +320,8 @@
         <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
         <Setter Property="Padding" Value="12"/>
-    </Style>
-
-    <!-- Notices float over the page (#1646): a raised card with a shadow, so one stands
-         out from the page and, in dark mode, from the dark window around it (Marc,
-         2026-12-21). The grounds and border are in Brushes.axaml. -->
-    <Style Selector="ui|FAInfoBar /template/ Border#ContentRoot">
-        <Setter Property="BoxShadow" Value="{DynamicResource NoticeShadow}"/>
     </Style>
 
 </Styles>

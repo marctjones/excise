@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -1007,26 +1008,17 @@ internal partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Theme-independent click handler for the outline TreeView. Walks
-    /// up from the click target to find the nearest TreeViewItem and
-    /// invokes JumpToOutline on its OutlineNode DataContext. Avoids the
-    /// FluentAvalonia-specific chevron/content hit-test boundary that
-    /// makes the SelectedItem path silently swallow clicks.
+    /// A click on the outline entry that is already selected goes to its page again (the reader
+    /// scrolled away and wants to go back): the selection binding only sees changes. A click on
+    /// the arrow that opens an entry only opens it.
     /// </summary>
-    private void OnOutlineTreePointerPressed(object? sender, PointerPressedEventArgs e)
+    private void OnOutlineEntryTapped(object? sender, TappedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel vm) return;
-        var src = e.Source as Control;
-        while (src != null)
-        {
-            if (src is global::Avalonia.Controls.TreeViewItem tvi &&
-                tvi.DataContext is Excise.App.Models.OutlineNode node)
-            {
-                vm.JumpToOutline(node);
-                return;
-            }
-            src = src.Parent as Control;
-        }
+        var source = e.Source as Visual;
+        if (DataContext is MainWindowViewModel vm
+            && source?.FindAncestorOfType<ToggleButton>(includeSelf: true) == null
+            && source?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext is Excise.App.Models.OutlineNode node)
+            vm.JumpToOutline(node);
     }
 
     /// <summary>
@@ -1643,31 +1635,26 @@ internal partial class MainWindow : Window
 
     /// <summary>
     /// Handle toast notifications from the ViewModel.
-    /// Shows an InfoBar notification for 5 seconds, then auto-dismisses.
+    /// Shows a notice for 5 seconds, then auto-dismisses.
     /// </summary>
     private void OnToastRequested(object? sender, Excise.App.Services.ToastService.ToastEventArgs e)
     {
         try
         {
-            var infoBar = this.FindControl<FluentAvalonia.UI.Controls.FAInfoBar>("ToastInfoBar");
-            if (infoBar == null)
+            var notice = this.FindControl<Excise.App.Controls.NoticeBar>("ToastInfoBar");
+            if (notice == null)
                 return;
 
-            // Set severity based on toast severity level
-            infoBar.Severity = e.Severity switch
+            notice.Severity = e.Severity switch
             {
-                Excise.App.Services.ToastService.ToastSeverity.Error => FluentAvalonia.UI.Controls.FAInfoBarSeverity.Error,
-                Excise.App.Services.ToastService.ToastSeverity.Warning => FluentAvalonia.UI.Controls.FAInfoBarSeverity.Warning,
-                Excise.App.Services.ToastService.ToastSeverity.Success => FluentAvalonia.UI.Controls.FAInfoBarSeverity.Success,
-                _ => FluentAvalonia.UI.Controls.FAInfoBarSeverity.Informational
+                Excise.App.Services.ToastService.ToastSeverity.Error => Excise.App.Models.NoticeSeverity.Error,
+                Excise.App.Services.ToastService.ToastSeverity.Warning => Excise.App.Models.NoticeSeverity.Warning,
+                Excise.App.Services.ToastService.ToastSeverity.Success => Excise.App.Models.NoticeSeverity.Success,
+                _ => Excise.App.Models.NoticeSeverity.Informational
             };
-
-            // Set message and optional details
-            infoBar.Title = e.Message;
-            infoBar.Message = e.Details ?? string.Empty;
-
-            // Show the InfoBar
-            infoBar.IsOpen = true;
+            notice.Title = e.Message;
+            notice.Message = e.Details;
+            notice.IsOpen = true;
 
             // Auto-dismiss after 5 seconds using a single reusable UI-thread
             // timer. Restarting an existing timer (rather than spawning a new
@@ -1675,7 +1662,7 @@ internal partial class MainWindow : Window
             // exists, it runs on the dispatcher, and it cannot leak a callback
             // past the dispatcher's lifetime — which is what made headless GUI
             // tests flaky.
-            _toastTimer ??= CreateToastTimer(infoBar);
+            _toastTimer ??= CreateToastTimer(notice);
             _toastTimer.Stop();
             _toastTimer.Start();
         }
@@ -1691,8 +1678,8 @@ internal partial class MainWindow : Window
     private void CloseToast()
     {
         _toastTimer?.Stop();
-        if (this.FindControl<FluentAvalonia.UI.Controls.FAInfoBar>("ToastInfoBar") is { } infoBar)
-            infoBar.IsOpen = false;
+        if (this.FindControl<Excise.App.Controls.NoticeBar>("ToastInfoBar") is { } notice)
+            notice.IsOpen = false;
     }
 
     /// <summary>
@@ -1700,13 +1687,13 @@ internal partial class MainWindow : Window
     /// handler), on the UI thread, so it is inherently bound to the dispatcher's
     /// lifetime — no cross-thread marshaling, nothing left to drain at teardown.
     /// </summary>
-    private static DispatcherTimer CreateToastTimer(FluentAvalonia.UI.Controls.FAInfoBar infoBar)
+    private static DispatcherTimer CreateToastTimer(Excise.App.Controls.NoticeBar notice)
     {
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         timer.Tick += (s, args) =>
         {
             timer.Stop();
-            infoBar.IsOpen = false;
+            notice.IsOpen = false;
         };
         return timer;
     }

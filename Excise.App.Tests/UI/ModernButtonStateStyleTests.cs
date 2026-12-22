@@ -9,20 +9,20 @@ using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Themes.Fluent2;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.App.Tests.Utilities;
-using FluentAvalonia.Styling;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
 
 /// <summary>
-/// #1801: the modern-button hover/pressed styles must reach what is DRAWN. FluentAvalonia's
+/// #1801: our button themes' hover/pressed styles must reach what is DRAWN. The theme's
 /// Button theme sets Background/BorderBrush/Foreground on <c>PART_ContentPresenter</c> in its
 /// own :pointerover/:pressed triggers, which beat the presenter's TemplateBinding to the
 /// Button, so setters on the Button itself never show. The probe loads the real
-/// FluentAvaloniaTheme and the real Controls.axaml, disables the presenter's brush
+/// Fluent2Theme and the real Controls.axaml, disables the presenter's brush
 /// transitions and reads the presenter after a real headless pointer move and press.
 /// </summary>
 [Collection("AvaloniaTests")]
@@ -43,7 +43,7 @@ public class ModernButtonStateStyleTests
     private async Task<(Window window, Button button, ContentPresenter presenter)> ShowAsync(string classes)
     {
         var window = new Window { Width = 300, Height = 200, RequestedThemeVariant = ThemeVariant.Light };
-        window.Styles.Add(new FluentAvaloniaTheme());
+        window.Styles.Add(new Fluent2Theme());
         // Application level, exactly as App.axaml merges Brushes (its theme dictionaries
         // resolve against the window's ThemeVariant through the application's resource chain).
         var app = new ResourceDictionary();
@@ -77,9 +77,9 @@ public class ModernButtonStateStyleTests
         c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), window)!.Value;
 
     [FixedAvaloniaFact]
-    public async Task ModernButton_Hover_ReachesThePresenter()
+    public async Task ToolbarButton_Hover_ReachesThePresenter()
     {
-        var (window, button, presenter) = await ShowAsync("modern-button");
+        var (window, button, presenter) = await ShowAsync("toolbar-button");
         try
         {
             window.MouseMove(Center(window, button));
@@ -87,16 +87,16 @@ public class ModernButtonStateStyleTests
 
             button.IsPointerOver.Should().BeTrue();
             ColorOf(presenter.Background).Should().Be(ColorOf((IBrush)window.FindResource("HoverBrush")!));
-            ColorOf(presenter.BorderBrush).Should().Be(ColorOf((IBrush)window.FindResource("BrandPrimaryBrush")!));
+            ColorOf(presenter.BorderBrush).A.Should().Be(0, "a toolbar button never draws a box");
             ColorOf(presenter.Foreground).Should().Be(ColorOf((IBrush)window.FindResource("TextPrimaryBrush")!));
         }
         finally { Close(window); }
     }
 
     [FixedAvaloniaFact]
-    public async Task ModernButton_Pressed_ReachesThePresenter()
+    public async Task ToolbarButton_Pressed_ReachesThePresenter()
     {
-        var (window, button, presenter) = await ShowAsync("modern-button");
+        var (window, button, presenter) = await ShowAsync("toolbar-button");
         try
         {
             var p = Center(window, button);
@@ -112,9 +112,9 @@ public class ModernButtonStateStyleTests
     }
 
     [FixedAvaloniaFact]
-    public async Task PrimaryButton_Hover_KeepsWhiteTextOnRed()
+    public async Task DangerButton_Hover_KeepsWhiteTextOnRed()
     {
-        var (window, button, presenter) = await ShowAsync("modern-button primary");
+        var (window, button, presenter) = await ShowAsync("danger");
         try
         {
             window.MouseMove(Center(window, button));
@@ -122,7 +122,7 @@ public class ModernButtonStateStyleTests
 
             ColorOf(presenter.Background).Should().Be(Token(window, "DangerHoverBrush"));
             ColorOf(presenter.Foreground).Should().Be(Colors.White,
-                "FluentAvalonia's near-black hover foreground must not win over the primary button's white");
+                "the theme's near-black hover foreground must not win over the danger button's white");
         }
         finally { Close(window); }
     }
@@ -130,7 +130,7 @@ public class ModernButtonStateStyleTests
     [FixedAvaloniaFact]
     public async Task ActiveToggle_Hover_KeepsTheAccentForeground()
     {
-        var (window, button, presenter) = await ShowAsync("modern-button toggle active");
+        var (window, button, presenter) = await ShowAsync("toolbar-button toggle active");
         try
         {
             window.MouseMove(Center(window, button));

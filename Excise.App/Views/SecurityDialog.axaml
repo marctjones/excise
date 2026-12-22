@@ -2,7 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
-        xmlns:ui="using:FluentAvalonia.UI.Controls"
         xmlns:access="using:Excise.App.Automation"
         x:Class="Excise.App.Views.SecurityDialog"
         x:DataType="vm:SecurityDialogViewModel"
@@ -132,20 +131,16 @@
             </StackPanel>
 
             <!-- Outcome (#2004) -->
-            <ui:FAInfoBar Severity="Success"
-                        Title="Saved"
-                        IsClosable="False"
-                        IsOpen="{Binding ResultMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                        IsVisible="{Binding ResultMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                <TextBlock Text="{Binding ResultMessage}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-            </ui:FAInfoBar>
-            <ui:FAInfoBar Severity="Error"
-                        Title="Could not apply"
-                        IsClosable="False"
-                        IsOpen="{Binding FooterErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                        IsVisible="{Binding FooterErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                <TextBlock Text="{Binding FooterErrorMessage}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-            </ui:FAInfoBar>
+            <ctl:NoticeBar Severity="Success"
+                           Title="Saved"
+                           Message="{Binding ResultMessage}"
+                           IsClosable="False"
+                           IsOpen="{Binding ResultMessage, Mode=OneWay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <ctl:NoticeBar Severity="Error"
+                           Title="Could not apply"
+                           Message="{Binding FooterErrorMessage}"
+                           IsClosable="False"
+                           IsOpen="{Binding FooterErrorMessage, Mode=OneWay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
         </StackPanel>
 
@@ -158,21 +153,21 @@
                         Command="{Binding RemoveProtectionCommand}"
                         IsEnabled="{Binding CanRemove}"
                         IsVisible="{Binding IsEncrypted}"
-                        Classes="modern-button dialog-button"
+                        Classes="dialog-button"
                         AutomationProperties.Name="{Binding RemoveButtonAutomationName}"
                         AutomationProperties.HelpText="Explicitly save a copy without protection: with an open password, an unprotected copy; without one, a copy with every permission allowed. Leaving the password fields blank and clicking Apply never drops encryption."/>
 
                 <Button ctl:DialogButtonPanel.Role="Cancel" Content="{Binding CloseButtonText}"
                         Command="{Binding CloseCommand}"
                         IsCancel="True"
-                        Classes="modern-button dialog-button"
+                        Classes="dialog-button"
                         AutomationProperties.Name="Close Security Dialog"
                         AutomationProperties.HelpText="Close this dialog without further changes."/>
 
                 <Button ctl:DialogButtonPanel.Role="Primary" Content="Apply"
                         Command="{Binding ApplyCommand}"
                         IsEnabled="{Binding CanApply}"
-                        Classes="modern-button dialog-button accent"
+                        Classes="dialog-button accent"
                         IsDefault="True"
                         AutomationProperties.Name="Apply Security Settings"
                         AutomationProperties.HelpText="Save a copy of the document with the passwords and permissions above."/>

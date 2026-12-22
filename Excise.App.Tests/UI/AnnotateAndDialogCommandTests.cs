@@ -303,19 +303,16 @@ public class AnnotateAndDialogCommandTests
 
         vm.WindowHost.MainWindowResolver = () => window;
 
-        FluentAvalonia.UI.Controls.FAContentDialog? requested = null;
-        ((AvaloniaDialogPresenter)vm.Dialogs).KeyboardShortcutsDialogRequested = dialog => requested = dialog;
-
         await vm.ShowShortcutsCommand.Execute();
 
-        requested.Should().NotBeNull(
-            "executing ShowShortcutsCommand must actually construct and request the real shortcuts dialog, not just be wired to something");
-        requested!.Title.Should().Be("Keyboard Shortcuts");
+        var dialog = window.OwnedWindows.OfType<KeyboardShortcutsDialog>().Should().ContainSingle(
+            "executing ShowShortcutsCommand must actually open the real shortcuts dialog, not just be wired to something").Subject;
+        dialog.Title.Should().Be("Keyboard Shortcuts");
         // #2495: the sheet is a table of (action, keys) rows, not a block of text.
-        var sheet = requested.Content.Should().BeOfType<KeyboardShortcutsView>()
-            .Which.DataContext.Should().BeOfType<Excise.App.Models.KeyboardShortcutSheet>().Subject;
+        var sheet = dialog.DataContext.Should().BeOfType<Excise.App.Models.KeyboardShortcutSheet>().Subject;
         sheet.Groups.SelectMany(g => g.Rows).Select(r => r.Action).Should().Contain("Find");
 
+        dialog.Close();
         window.Close();
     }
 
