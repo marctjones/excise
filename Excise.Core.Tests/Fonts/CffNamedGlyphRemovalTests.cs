@@ -1,0 +1,134 @@
+using System.Text;
+using AwesomeAssertions;
+using Excise.Core.Document;
+using Excise.Core.Fonts;
+using Excise.Core.Primitives;
+using Excise.Core.Redaction;
+using Excise.TestSupport;
+using Xunit;
+
+namespace Excise.Core.Tests.Fonts;
+
+/// <summary>
+/// #2167: a Type 1 font's name-keyed CFF program (<c>/FontFile3 /Type1C</c>)
+/// built here from Technical Note #5176. A removed glyph leaves the charset,
+/// the encoding, the CharStrings and, when its name is its own, the String INDEX.
+/// </summary>
+public sealed class CffNamedGlyphRemovalTests
+{
+    private const int SidA = 34, SidB = 35, SidC = 36, FirstCustomSid = 391;
+
+    // 0 0 rmoveto, w hlineto, w vlineto, endchar: a different width per glyph tells them apart.
+    private static byte[] Shape(int w) => [139, 139, 21, (byte)(139 + w), 6, (byte)(139 + w), 7, 14];
+
+    private static readonly byte[] Notdef = [14];
+
+    [Fact]
+    public void RemovesTheGlyphItsNameAndItsCode_KeepsTheOthers()
+    {
+        var cff = Build([SidA, FirstCustomSid, SidC], [65, 66, 67], [Notdef, Shape(10), Shape(20), Shape(30)], "secretglyph", "keptstring");
+
+        var edit = CffGlyphEditor.RemoveNamedGlyphs(cff, new HashSet<int> { 2 }, out var refusal);
+
+        refusal.Should().BeNull();
+        edit!.RemovedNames.Should().Equal("secretglyph");
+        var font = CffParser.Parse(edit.Data)!;
+        font.GlyphNames.Should().Equal(".notdef", "A", "C");
+        font.BuiltInEncodingNames![65].Should().Be("A");
+        font.BuiltInEncodingNames[66].Should().BeNull();
+        font.BuiltInEncodingNames[67].Should().Be("C");
+        var bytes = Encoding.Latin1.GetString(edit.Data);
+        bytes.Should().NotContain("secretglyph").And.Contain("keptstring");
+        bytes.Should().NotContain(Encoding.Latin1.GetString(Shape(20)), "the removed outline is gone");
+        bytes.Should().Contain(Encoding.Latin1.GetString(Shape(10))).And.Contain(Encoding.Latin1.GetString(Shape(30)));
+    }
+
+    [Fact]
+    public void AnAccentedGlyphDrawnFromTwoOthers_IsRefused()
+    {
+        // endchar with adx ady bchar achar (Technical Note #5177, appendix C).
+        byte[] accented = [139, 139, 139 + 65, 139 + 66, 14];
+        var cff = Build([SidA, SidB, SidC], [65, 66, 67], [Notdef, Shape(10), Shape(20), accented]);
+
+        CffGlyphEditor.RemoveNamedGlyphs(cff, new HashSet<int> { 1 }, out var refusal).Should().BeNull();
+        refusal.Should().Contain("drawn from other glyphs");
+    }
+
+    [Fact]
+    public void RedactingAWord_EditsTheFontInsteadOfReportingIt()
+    {
+        var cff = Build([SidA, SidB, SidC], [65, 66, 67], [Notdef, Shape(10), Shape(20), Shape(30)]);
+        using var doc = PdfDocument.CreateNew();
+        var page = doc.Pages.AddBlank(300, 200);
+        var program = new PdfStream(cff);
+        program.SetName("Subtype", "Type1C");
+        var descriptor = new PdfDictionary();
+        descriptor.SetName("Type", "FontDescriptor");
+        descriptor.SetName("FontName", "ABCDEF+Test");
+        descriptor.SetInt("Flags", 32);
+        descriptor.Set("CharSet", new PdfString(Encoding.ASCII.GetBytes("/A/B/C")));
+        descriptor.Set("FontFile3", doc.AddIndirectObject(program));
+        var font = new PdfDictionary();
+        font.SetName("Type", "Font");
+        font.SetName("Subtype", "Type1");
+        font.SetName("BaseFont", "ABCDEF+Test");
+        font.SetInt("FirstChar", 65);
+        font.SetInt("LastChar", 67);
+        font.Set("Widths", new PdfArray { 600, 600, 600 });
+        font.Set("FontDescriptor", doc.AddIndirectObject(descriptor));
+        var fonts = new PdfDictionary();
+        fonts.Set("F1", doc.AddIndirectObject(font));
+        var resources = new PdfDictionary();
+        resources.Set("Font", fonts);
+        page.Dictionary.Set("Resources", resources);
+        page.Dictionary.Set("Contents", doc.AddIndirectObject(new PdfStream(
+            Encoding.ASCII.GetBytes("BT /F1 12 Tf 20 150 Td (BB) Tj 0 -40 Td (AC) Tj ET"))));
+
+        using var opened = PdfDocument.Open(doc.SaveToBytes());
+        var report = opened.RedactText("BB", RedactionOptions.Default with { DrawBox = false });
+
+        report.VerifiedRemovals.Should().Be(1);
+        report.Carriers.Should().NotContain(c => c.Carrier.StartsWith("font ", StringComparison.Ordinal));
+        using var saved = PdfDocument.Open(opened.SaveToBytes());
+        var savedFont = saved.GetPage(1).GetFonts().Single().Font;
+        var savedDescriptor = (PdfDictionary)saved.Resolve(savedFont.GetOptional("FontDescriptor")!);
+        var savedProgram = (PdfStream)saved.Resolve(savedDescriptor.GetOptional("FontFile3")!);
+        CffParser.Parse(savedProgram.DecodedData)!.GlyphNames.Should().Equal(".notdef", "A", "C");
+        Encoding.ASCII.GetString(((PdfString)saved.Resolve(savedDescriptor.GetOptional("CharSet")!)).Bytes).Should().Be("/A/C");
+    }
+
+    // ---- a CFF writer ----------------------------------------------------------
+
+    /// <summary>A program with a format 0 charset and encoding for glyphs 1.., and an empty Private DICT.</summary>
+    private static byte[] Build(int[] sids, byte[] codes, byte[][] charStrings, params string[] strings)
+    {
+        byte[] header = [1, 0, 4, 1];
+        var name = Index(Encoding.ASCII.GetBytes("ABCDEF+Test"));
+        var stringIndex = Index(strings.Select(Encoding.ASCII.GetBytes).ToArray());
+        byte[] globalSubrs = [0, 0];
+        byte[] charset = [0, .. sids.SelectMany(s => new[] { (byte)(s >> 8), (byte)s })];
+        byte[] encoding = [0, (byte)codes.Length, .. codes];
+        var glyphs = Index(charStrings);
+
+        byte[] Top(int charsetAt) => Index([
+            .. Int(charsetAt), 15,
+            .. Int(charsetAt + charset.Length), 16,
+            .. Int(charsetAt + charset.Length + encoding.Length), 17,
+            .. Int(0), .. Int(charsetAt + charset.Length + encoding.Length + glyphs.Length), 18]);
+        var at = header.Length + name.Length + Top(0).Length + stringIndex.Length + globalSubrs.Length;
+        return [.. header, .. name, .. Top(at), .. stringIndex, .. globalSubrs, .. charset, .. encoding, .. glyphs];
+
+        static byte[] Int(int v) => [29, (byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v];
+    }
+
+    private static byte[] Index(params byte[][] items)
+    {
+        if (items.Length == 0) return [0, 0];
+        var output = new List<byte> { (byte)(items.Length >> 8), (byte)items.Length, 1 };
+        var offset = 1;
+        output.Add((byte)offset);
+        foreach (var item in items) output.Add((byte)(offset += item.Length));
+        foreach (var item in items) output.AddRange(item);
+        return output.ToArray();
+    }
+}

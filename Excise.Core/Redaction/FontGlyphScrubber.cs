@@ -33,14 +33,14 @@ namespace Excise.Core.Redaction;
 /// glyphs the document never drew (a fully embedded font, a /ToUnicode for
 /// every code) does not single out the removed characters, and emptying their
 /// entries would: such a carrier is left as it is.</para>
-/// <para><b>Report, never skip.</b> A font this cannot edit safely (a Type1
-/// font's /FontFile3 CFF program, Type3, a CID font with a /CIDToGIDMap stream,
+/// <para><b>Report, never skip.</b> A font this cannot edit safely (Type3, a CID font with a /CIDToGIDMap stream,
 /// a CFF with subroutines, an unknown sfnt table, a font some unreadable stream
 /// may draw with...) is returned as a refused carrier and left entirely
 /// unedited.</para>
 /// <para><b>Type 1 (#2167).</b> A /FontFile program names its glyphs, so a
 /// removed glyph's /CharStrings entry, built-in encoding line, /CharSet name
-/// and /Differences entry are deleted (<see cref="Type1GlyphEditor"/>).</para>
+/// and /Differences entry are deleted (<see cref="Type1GlyphEditor"/>). So are
+/// those of a /FontFile3 /Type1C program (<see cref="CffGlyphEditor.RemoveNamedGlyphs"/>).</para>
 /// <para><b>CID-keyed CFF subsets (#2167).</b> A bare CIDFontType0C program
 /// whose charset lists only the drawn CIDs would still name a removed CID next
 /// to an emptied charstring, so there the glyph is deleted from the charset,
@@ -60,7 +60,7 @@ internal static class FontGlyphScrubber
         public PdfDictionary? CidFont;
         public PdfStream? Program;
         public bool ProgramIsBareCff;
-        public Type1GlyphEditor.Glyphs? Type1;            // a /FontFile Type1 program: glyphs by /CharStrings index
+        public Type1GlyphEditor.Glyphs? Type1;            // a Type1 font's /FontFile or /Type1C program: glyphs by /CharStrings index
         public int? Length1, Length2;
         public PdfStream? ToUnicode;
         public bool IsCid;
@@ -243,10 +243,13 @@ internal static class FontGlyphScrubber
                 plan.Program.DecodedData = program;
                 if (type1Edits.TryGetValue(plan.Program, out var type1))
                 {
-                    // A /FontFile's lengths are its three segments (§9.9 Table 125).
-                    plan.Program.SetInt("Length1", type1.Length1);
-                    plan.Program.SetInt("Length2", type1.Length2);
-                    plan.Program.SetInt("Length3", type1.Length3);
+                    if (!plan.ProgramIsBareCff)
+                    {
+                        // A /FontFile's lengths are its three segments (§9.9 Table 125).
+                        plan.Program.SetInt("Length1", type1.Length1);
+                        plan.Program.SetInt("Length2", type1.Length2);
+                        plan.Program.SetInt("Length3", type1.Length3);
+                    }
                     EditCharSet(document, plan, type1.RemovedNames);
                 }
                 else if (!plan.ProgramIsBareCff && plan.Program.ContainsKey("Length1"))
@@ -546,10 +549,16 @@ internal static class FontGlyphScrubber
                     var descriptor = document.Resolve(font.GetOptional("FontDescriptor") ?? PdfNull.Instance) as PdfDictionary;
                     if (descriptor == null) return info;
                     var fontFile = document.Resolve(descriptor.GetOptional("FontFile") ?? PdfNull.Instance) as PdfStream;
+                    if (fontFile == null && document.Resolve(descriptor.GetOptional("FontFile3") ?? PdfNull.Instance) is PdfStream fontFile3
+                        && fontFile3.GetNameOrNull("Subtype") == "Type1C")
+                    {
+                        fontFile = fontFile3;
+                        info.ProgramIsBareCff = true;
+                    }
                     if (fontFile == null)
                     {
                         if (HasOtherProgram(document, descriptor))
-                            info.Refusal = $"its embedded {subtype} program is a /FontFile3 (CFF) program, which the redaction does not edit";
+                            info.Refusal = $"its embedded {subtype} program is neither a /FontFile nor a /Type1C one";
                         return info;
                     }
                     if (subtype == "MMType1")
@@ -565,7 +574,19 @@ internal static class FontGlyphScrubber
                         info.Refusal = "its font program could not be decoded";
                         return info;
                     }
-                    var glyphs = Type1GlyphEditor.ReadGlyphs(program, info.Length1, info.Length2, out var why);
+                    string? why = null;
+                    string?[]? builtIn;
+                    Type1GlyphEditor.Glyphs? glyphs;
+                    if (info.ProgramIsBareCff)
+                    {
+                        glyphs = CffGlyphEditor.ReadNamedGlyphs(program, out builtIn);
+                        if (glyphs == null) why = "its CFF program is not name-keyed or could not be read";
+                    }
+                    else
+                    {
+                        glyphs = Type1GlyphEditor.ReadGlyphs(program, info.Length1, info.Length2, out why);
+                        builtIn = Type1BuiltInEncoding.Parse(program);
+                    }
                     var encoding = SimpleFontEncoding.Build(document.Resolve, font);
                     if (glyphs == null || encoding == null)
                     {
@@ -577,7 +598,6 @@ internal static class FontGlyphScrubber
                     for (var i = 0; i < glyphs.Names.Count; i++) index.TryAdd(glyphs.Names[i], i);
                     // A code's glyph is the one its effective encoding names; the
                     // program's own encoding is the other reading a viewer may use.
-                    var builtIn = Type1BuiltInEncoding.Parse(program);
                     info.GidsOf = (code, _) =>
                         new[] { encoding.GlyphName(code), code is >= 0 and < 256 ? builtIn?[code] : null }
                             .Where(n => n != null && index.ContainsKey(n)).Select(n => index[n!]).Distinct().ToArray();
@@ -654,7 +674,7 @@ internal static class FontGlyphScrubber
             u.IsCid ? Array.Empty<int>() : u.GidsOf!(code, code);
     }
 
-    /// <summary>#2167: a /FontFile Type1 program; glyphs are /CharStrings indices.</summary>
+    /// <summary>#2167: a /FontFile or /Type1C program; glyphs are /CharStrings indices.</summary>
     private static byte[]? EditType1Program(byte[] data, List<FontInfo> users, out IReadOnlySet<int>? blanked,
         out Type1GlyphEditor.Edit? type1Edit, out string? refusal)
     {
@@ -686,7 +706,9 @@ internal static class FontGlyphScrubber
         // A fully embedded font: the removed glyphs are among many never drawn.
         if (!SfntGlyphEditor.TracksUsage(outlines, drawnBefore)) return null;
 
-        var edit = Type1GlyphEditor.RemoveGlyphs(data, users[0].Length1, users[0].Length2, candidates, keep, drawnBefore, out refusal);
+        var edit = users[0].ProgramIsBareCff
+            ? CffGlyphEditor.RemoveNamedGlyphs(data, candidates, out refusal)
+            : Type1GlyphEditor.RemoveGlyphs(data, users[0].Length1, users[0].Length2, candidates, keep, drawnBefore, out refusal);
         if (edit == null) return null;
         blanked = edit.Removed;
         type1Edit = edit;
