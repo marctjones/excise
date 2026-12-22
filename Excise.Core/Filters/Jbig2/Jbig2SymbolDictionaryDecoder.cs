@@ -211,7 +211,7 @@ internal static class Jbig2SymbolDictionaryDecoder
         int contextCount = segment.UseRefinementAggregation
             ? AggregateContextCount
             : ArithmeticDirectContextCount;
-        var decoder = new Jbig2MqArithmeticDecoder(payload.ToArray(), contextCount);
+        var decoder = new Jbig2MqArithmeticDecoder(payload.ToArray(), contextCount, Jbig2MqArithmeticDecoder.SymbolSegmentFillBytes);
         return DecodeArithmetic(segment, decoder, importedSymbols);
     }
 
@@ -235,6 +235,7 @@ internal static class Jbig2SymbolDictionaryDecoder
             refinementDecoders = new ArithmeticSymbolRefinementDecoders(decoder, GetSymbolCodeLength(importedSymbols.Count + newSymbolCount));
         int decodedSymbols = 0;
         int heightClassHeight = 0;
+        long totalPixels = 0;
 
         while (decodedSymbols < newSymbolCount)
         {
@@ -256,6 +257,11 @@ internal static class Jbig2SymbolDictionaryDecoder
                 checked { symbolWidth += (int)deltaWidth.Value; }
                 if (symbolWidth <= 0)
                     throw new InvalidOperationException("Invalid JBIG2 symbol dictionary symbol width");
+
+                // One bitmap over the ceiling is refused where it is made. A dictionary keeps
+                // every symbol, so their total is held to the same ceiling.
+                totalPixels += (long)symbolWidth * heightClassHeight;
+                Jbig2Bitmap.ThrowIfOverPixelBudget(totalPixels, 1);
 
                 var symbol = segment.UseRefinementAggregation
                     ? DecodeArithmeticRefinedSymbol(segment, refinementDecoders!, allSymbols, symbolWidth, heightClassHeight)
@@ -485,12 +491,15 @@ internal static class Jbig2SymbolDictionaryDecoder
             refinementContextState);
     }
 
+    private const int MaxConsecutiveEmptyExportRuns = 1000;
+
     private static bool[] DecodeArithmeticExportFlags(IJbig2ArithmeticDecoder decoder, int totalSymbols)
     {
         var runLengthDecoder = new Jbig2ArithmeticIntegerDecoder(decoder, IaexContextBase);
         var flags = new bool[totalSymbols];
         int index = 0;
         bool currentFlag = false;
+        int emptyRuns = 0;
 
         while (index < totalSymbols)
         {
@@ -501,6 +510,12 @@ internal static class Jbig2SymbolDictionaryDecoder
                 throw new InvalidOperationException("Invalid JBIG2 symbol dictionary export run length");
 
             int runLength = (int)runLengthValue.Value;
+            // The decoder never reports the end of its data: past it a damaged stream
+            // can yield zero-length runs for ever.
+            emptyRuns = runLength == 0 ? emptyRuns + 1 : 0;
+            if (emptyRuns > MaxConsecutiveEmptyExportRuns)
+                throw new InvalidOperationException("JBIG2 symbol dictionary export runs make no progress");
+
             for (int i = 0; i < runLength; i++)
                 flags[index + i] = currentFlag;
 

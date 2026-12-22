@@ -4,8 +4,11 @@ using System.Linq;
 using AwesomeAssertions;
 using System.Text;
 using System.Threading.Tasks;
+using Excise.Core.ColorSpaces;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
+using Excise.Core.Primitives;
+using Excise.Core.Redaction;
 using Excise.Core.Text;
 using Xunit;
 
@@ -122,6 +125,137 @@ public class FuzzRegressionTests
         act.Should().Throw<Excise.Core.Parsing.PdfParseException>();
     }
 
+    /// <summary>
+    /// redact target, from pdfjs/issue20516.pdf as it ships: the table marks unused object
+    /// numbers in use at offset 0, where another object starts. Each reference to one resolved
+    /// to a second copy of that object, here the page content, and the copy kept the text a
+    /// redaction removed from the original.
+    /// </summary>
+    [Fact]
+    public void XrefEntryPointingAtAnotherObject_IsUndefined_NotACopyThatOutlivesRedaction()
+    {
+        const string content = "BT /F1 12 Tf 72 700 Td (SECRETWORD stays private) Tj ET";
+        var pdf = Document(rootObject: 2, danglingObject: true,
+            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            "<< /Type /Catalog /Pages 3 0 R /StructTreeRoot 6 0 R >>",
+            "<< /Type /Pages /Kids [4 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 3 0 R /MediaBox [0 0 612 792] /Contents 1 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /StructTreeRoot /IDTree 7 0 R >>");
+
+        using var doc = PdfDocument.Open(pdf);
+        doc.GetObject(7).Should().Be(PdfNull.Instance);
+        doc.RedactText("SECRETWORD", RedactionOptions.Default).IsCleanSuccess.Should().BeTrue();
+
+        SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), "SECRETWORD").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// redact target: a structure element whose tree root is missing, still reached from an
+    /// outline item's /SE, kept its /T title.
+    /// </summary>
+    [Fact]
+    public void StructureElementWithoutATreeRoot_IsScrubbed()
+    {
+        const string content = "BT /F1 12 Tf 72 700 Td (SECRETWORD) Tj ET";
+        var pdf = Document(rootObject: 1, danglingObject: false,
+            "<< /Type /Catalog /Pages 2 0 R /Outlines 6 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Type /Outlines /First 7 0 R /Last 7 0 R /Count 1 >>",
+            "<< /Title (Section) /Parent 6 0 R /SE 8 0 R >>",
+            "<< /Type /StructElem /S /Sect /T (SECRETWORD) >>");
+
+        using var doc = PdfDocument.Open(pdf);
+        doc.RedactText("SECRETWORD", RedactionOptions.Default);
+
+        SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), "SECRETWORD").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// redact target: an /XFA packet that cannot be decoded threw a raw InvalidOperationException
+    /// from reading the AcroForm, which also stopped a redaction.
+    /// </summary>
+    [Fact]
+    public void UndecodableXfaPacket_LeavesTheAcroFormReadable()
+    {
+        var pdf = OnePageDocument("", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            "<< /Length 4 /Filter /Unknown >>\nstream\nABCD\nendstream",
+            "<< /FT /Tx /T (name) /Subtype /Widget /Rect [10 10 90 30] >>");
+        using var doc = PdfDocument.Open(pdf);
+        doc.Catalog["AcroForm"] = new PdfDictionary
+        {
+            ["Fields"] = new PdfArray(new PdfReference(7, 0)),
+            ["XFA"] = new PdfReference(6, 0),
+        };
+
+        ((PdfStream)doc.GetObject(6)).TryEnsureDecoded().Should().BeFalse("the packet must be undecodable for this to test anything");
+        doc.GetAcroForm()!.Fields.Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// redact target: macOS Preview keeps a second copy of an annotation it edited under
+    /// /AAPL:AKExtras, as a dictionary and as a base64 keyed archive. Both kept the text.
+    /// </summary>
+    [Theory]
+    [InlineData("/AAPL:AKPDFAnnotationDictionary << /Type /Annot /Contents (SECRETWORD) >>")]
+    [InlineData("/AAPL:AKAnnotationObject (ascii)")]
+    [InlineData("/AAPL:AKAnnotationObject (utf16)")]
+    public void PreviewAnnotationCopy_IsRemovedWithTheTerm(string copy)
+    {
+        byte[] lead = [0x62, 0x70, 0x6C];
+        copy = copy
+            .Replace("(ascii)", $"({Convert.ToBase64String([.. lead, .. Encoding.ASCII.GetBytes("SECRETWORD")])})", StringComparison.Ordinal)
+            .Replace("(utf16)", $"({Convert.ToBase64String([.. lead, .. Encoding.BigEndianUnicode.GetBytes("SECRETWORD")])})", StringComparison.Ordinal);
+        const string content = "BT /F1 12 Tf 72 700 Td (SECRETWORD) Tj ET";
+        var pdf = Document(rootObject: 1, danglingObject: false,
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Annots [6 0 R] /Resources << /Font << /F1 5 0 R >> >> >>",
+            $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            $"<< /Type /Annot /Subtype /Highlight /Rect [300 300 340 320] /Contents (Note) /AAPL:AKExtras << {copy} >> >>");
+
+        using var doc = PdfDocument.Open(pdf);
+        doc.RedactText("SECRETWORD", RedactionOptions.Default);
+
+        var saved = doc.SaveToBytes();
+        SavedPdfLeakScanner.FindTerm(saved, "SECRETWORD").Should().BeEmpty();
+        var text = Encoding.Latin1.GetString(saved);
+        text.Should().NotContain("AKExtras").And.Contain("(Note)");
+    }
+
+    /// <summary>
+    /// render target (1082 bytes): a sampled function declaring 536,870,910 samples over a
+    /// 30-byte stream allocated 4 GB. A function nobody sampled is unusable.
+    /// </summary>
+    [Fact]
+    public void SampledFunctionFarLargerThanItsStream_IsUnusable()
+    {
+        var function = new PdfStream(new byte[30]);
+        function["FunctionType"] = new PdfInteger(0);
+        function["Domain"] = new PdfArray(new PdfInteger(0), new PdfInteger(1));
+        function["Range"] = new PdfArray(new PdfInteger(0), new PdfInteger(1));
+        function["Size"] = new PdfArray(new PdfInteger(536870910));
+        function["BitsPerSample"] = new PdfInteger(8);
+
+        PdfFunctionEvaluator.IsUsable(function, resolve: null).Should().BeFalse();
+    }
+
+    /// <summary>render target: a page box with a name for a side threw a raw InvalidCastException.</summary>
+    [Fact]
+    public void PageBoxWithANonNumericSide_IsIgnored()
+    {
+        var pdf = OnePageDocument("", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+        using var doc = PdfDocument.Open(pdf);
+        var page = doc.GetPage(1);
+        page.Dictionary["CropBox"] = new PdfArray(new PdfInteger(0), new PdfName("X"), new PdfInteger(9), new PdfInteger(9));
+
+        page.CropBox.Should().Be(page.MediaBox);
+    }
+
     private static byte[] CMapWithFullTwoByteRanges(int ranges)
     {
         var cmap = new StringBuilder("/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n")
@@ -138,28 +272,36 @@ public class FuzzRegressionTests
     }
 
     /// <summary>Objects 1-5 are catalog, pages, page, content and font; <paramref name="more"/> follow from 6.</summary>
-    private static byte[] OnePageDocument(string content, string font, params string[] more)
-    {
-        var bodies = new[]
-        {
+    private static byte[] OnePageDocument(string content, string font, params string[] more) =>
+        Document(rootObject: 1, danglingObject: false,
+        [
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
             $"<< /Length {content.Length} >>\nstream\n{content}\nendstream",
             font,
-        }.Concat(more).ToArray();
+            .. more,
+        ]);
+
+    /// <summary>
+    /// The bodies as objects 1, 2, …. <paramref name="danglingObject"/> adds one more number the
+    /// table marks in use at offset 0, where object 1 is the first thing to parse.
+    /// </summary>
+    private static byte[] Document(int rootObject, bool danglingObject, params string[] bodies)
+    {
         var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new long[bodies.Length + 1];
+        var offsets = new List<long>();
         for (int i = 0; i < bodies.Length; i++)
         {
-            offsets[i + 1] = sb.Length;
+            offsets.Add(sb.Length);
             sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
         }
+        if (danglingObject) offsets.Add(0);
         long xref = sb.Length;
-        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        foreach (var offset in offsets.Skip(1))
+        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets)
             sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"{offset:D10} 00000 n \n");
-        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"trailer\n<< /Size {bodies.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        sb.Append(System.Globalization.CultureInfo.InvariantCulture, $"trailer\n<< /Size {offsets.Count + 1} /Root {rootObject} 0 R >>\nstartxref\n{xref}\n%%EOF\n");
         return Encoding.ASCII.GetBytes(sb.ToString());
     }
 }

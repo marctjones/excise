@@ -470,14 +470,14 @@ public static class PdfDocumentSanitizer
     /// </summary>
     private static bool ScrubStructTree(PdfDocument document, CarrierScrub scrub)
     {
-        if (document.Resolve(document.Catalog?.GetOptional("StructTreeRoot") ?? PdfNull.Instance)
-            is not PdfDictionary root)
-            return false;
-
         var changed = false;
         var visited = new HashSet<PdfDictionary>();
-        var stack = new Stack<PdfObject>();
-        stack.Push(root);
+        // An element can outlive its tree: with a missing or damaged root it is still
+        // reached from its parent, its kids or an outline item's /SE, and is saved.
+        var stack = new Stack<PdfObject>(
+            Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
+                .Where(d => d.GetNameOrNull("Type") == "StructElem"));
+        if (document.Catalog?.GetOptional("StructTreeRoot") is { } root) stack.Push(root);
         while (stack.Count > 0)
         {
             if (document.Resolve(stack.Pop()) is not PdfDictionary node || !visited.Add(node))
@@ -1036,6 +1036,8 @@ public static class PdfDocumentSanitizer
                     changed = true;
                 }
 
+                changed |= RemoveMatchingPreviewCopy(document, annot, scrub);
+
                 // #1194: the widget's appearance-characteristics captions (/MK /CA
                 // normal, /AC down, /RC rollover — §12.5.6.19 / §12.7.4.3) are the
                 // button's visible LABEL, a separate string carrier. issue15053 kept
@@ -1103,6 +1105,34 @@ public static class PdfDocumentSanitizer
         }
 
         return changed;
+    }
+
+    /// <summary>
+    /// macOS Preview keeps a private second copy of an annotation it edited under
+    /// <c>/AAPL:AKExtras</c>: a plain annotation dictionary and a base64 keyed archive,
+    /// each able to restate <c>/Contents</c>. The copy goes whole when it holds the term;
+    /// the annotation itself, which every reader uses, stays.
+    /// </summary>
+    private static bool RemoveMatchingPreviewCopy(PdfDocument document, PdfDictionary annot, CarrierScrub scrub)
+    {
+        const string key = "AAPL:AKExtras";
+        if (document.Resolve(annot.GetOptional(key) ?? PdfNull.Instance) is not PdfDictionary extras) return false;
+
+        var copy = document.Resolve(extras.GetOptional("AAPL:AKPDFAnnotationDictionary") ?? PdfNull.Instance) as PdfDictionary;
+        var hit = false;
+        foreach (var entry in extras.Concat(copy ?? new PdfDictionary()))
+        {
+            if (document.Resolve(entry.Value) is not PdfString text) continue;
+            hit |= scrub.TryApply(text.Value, out _);
+
+            // Archive strings are ASCII or big-endian UTF-16 at any byte offset.
+            var archive = new byte[text.Value.Length];
+            if (!Convert.TryFromBase64String(text.Value, archive, out var length)) continue;
+            hit |= scrub.TryApply(System.Text.Encoding.Latin1.GetString(archive, 0, length), out _);
+            hit |= scrub.TryApply(System.Text.Encoding.BigEndianUnicode.GetString(archive, 0, length), out _);
+            hit |= length > 1 && scrub.TryApply(System.Text.Encoding.BigEndianUnicode.GetString(archive, 1, length - 1), out _);
+        }
+        return hit && annot.Remove(key);
     }
 
     /// <summary>

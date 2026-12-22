@@ -112,6 +112,11 @@ internal sealed class XfaPackets
         long total = 0;
         foreach (var stream in streams)
         {
+            if (stream.IsFiltered && !stream.TryEnsureDecoded())
+            {
+                reason = "An XFA packet stream cannot be decoded.";
+                return false;
+            }
             total += stream.DecodedData.LongLength;
             if (total > XfaBudget.MaxPacketBytes)
             {

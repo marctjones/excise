@@ -839,12 +839,16 @@ public partial class PdfPage
         if (resolved is not PdfArray arr || arr.Count != 4)
             return null;
 
-        return new PdfRectangle(
-            arr.GetNumber(0),
-            arr.GetNumber(1),
-            arr.GetNumber(2),
-            arr.GetNumber(3)
-        );
+        Span<double> sides = stackalloc double[4];
+        for (int i = 0; i < sides.Length; i++)
+        {
+            // A side may be an indirect reference. One that is not a number makes
+            // the box unusable, like an array of the wrong length.
+            if (!_document.Resolve(arr[i]).TryGetNumber(out sides[i]))
+                return null;
+        }
+
+        return new PdfRectangle(sides[0], sides[1], sides[2], sides[3]);
     }
 
     #endregion

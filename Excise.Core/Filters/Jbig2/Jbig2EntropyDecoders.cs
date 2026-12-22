@@ -92,15 +92,24 @@ internal sealed class Jbig2MqArithmeticDecoder : IJbig2ArithmeticDecoder
     private uint _a;
     private uint _c;
     private int _ct;
+    private readonly int _maxFillBytes;
+    private int _fillBytes;
 
-    public Jbig2MqArithmeticDecoder(byte[] data, int contextCount)
-        : this(data, new Jbig2ArithmeticContextState(contextCount))
+    /// <summary>
+    /// The <c>maxFillBytes</c> of a symbol or text segment. The coder feeds itself 1-bits after its
+    /// data, and these segments decode counts and sizes from them, so a damaged one never ends.
+    /// </summary>
+    public const int SymbolSegmentFillBytes = 256;
+
+    public Jbig2MqArithmeticDecoder(byte[] data, int contextCount, int maxFillBytes = int.MaxValue)
+        : this(data, new Jbig2ArithmeticContextState(contextCount), maxFillBytes)
     {
     }
 
-    public Jbig2MqArithmeticDecoder(byte[] data, Jbig2ArithmeticContextState contextState)
+    public Jbig2MqArithmeticDecoder(byte[] data, Jbig2ArithmeticContextState contextState, int maxFillBytes = int.MaxValue)
     {
         _data = data ?? throw new ArgumentNullException(nameof(data));
+        _maxFillBytes = maxFillBytes;
         ArgumentNullException.ThrowIfNull(contextState);
 
         _qeIndexByContext = contextState.QeIndexByContext;
@@ -210,6 +219,7 @@ internal sealed class Jbig2MqArithmeticDecoder : IJbig2ArithmeticDecoder
             int nextByte = ReadByte();
             if (nextByte > 0x8F)
             {
+                CountFillByte();
                 _c += 0xFF00u;
                 _ct = 8;
                 _byteIndex = Math.Max(0, _byteIndex - 2);
@@ -233,9 +243,19 @@ internal sealed class Jbig2MqArithmeticDecoder : IJbig2ArithmeticDecoder
     private int ReadByte()
     {
         if (_byteIndex >= _data.Length)
+        {
+            CountFillByte();
             return 0xFF;
+        }
 
         return _data[_byteIndex++];
+    }
+
+    private void CountFillByte()
+    {
+        if (_fillBytes >= _maxFillBytes)
+            throw new InvalidOperationException("JBIG2 arithmetic data ended before the segment did");
+        if (_fillBytes < int.MaxValue) _fillBytes++;
     }
 }
 

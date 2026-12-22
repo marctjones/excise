@@ -347,6 +347,8 @@ internal static partial class PdfFunctionEvaluator
         return index;
     }
 
+    private const int MaxMissingSamples = 1 << 20;
+
     private static SampledFunctionData? GetSampledFunctionData(PdfDictionary func, Reader reader)
     {
         var cached = s_functionData.GetOrCreateValue(func);
@@ -405,6 +407,14 @@ internal static partial class PdfFunctionEvaluator
             }
 
             int totalSamples = sampleCount * outComps;
+            // A few missing samples read as 0, but a table far larger than its stream
+            // is a /Size nobody sampled: 1 KB of file asked for 4 GB of doubles.
+            if (totalSamples > MaxMissingSamples && (long)totalSamples * Math.Max(1, bps) / 8 > streamData.Length + (long)MaxMissingSamples)
+            {
+                cached.SampledInitialized = true;
+                return null;
+            }
+
             cached.Sampled = new SampledFunctionData(
                 sizes,
                 outComps,

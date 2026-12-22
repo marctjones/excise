@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.Core.Filters.Jbig2;
 using Xunit;
@@ -459,6 +460,42 @@ public class Jbig2ArithmeticRegionTests
         }
 
         return bytes;
+    }
+
+    /// <summary>
+    /// render target: past the end of its data the arithmetic decoder returned export run
+    /// length 0 for ever, and drawing the page hung.
+    /// </summary>
+    [Fact(Timeout = 30_000)]
+    public Task SymbolDictionary_ArithmeticExportRunsWithoutProgress_Stops() => Task.Run(() =>
+    {
+        var segment = new Jbig2SymbolDictionarySegment(
+            IsHuffmanEncoded: false,
+            UseRefinementAggregation: false,
+            SdHuffDecodeHeightSelection: 0,
+            SdHuffDecodeWidthSelection: 0,
+            SdHuffBmSizeSelection: 0,
+            SdHuffAggInstanceSelection: 0,
+            IsCodingContextUsed: false,
+            IsCodingContextRetained: false,
+            SdTemplate: 0,
+            SdrTemplate: 0,
+            AdaptiveTemplatePixels: DefaultTemplate0AdaptivePixels(),
+            RefinementAdaptiveTemplatePixels: Array.Empty<Jbig2AdaptiveTemplatePixel>(),
+            ExportedSymbolCount: 0,
+            NewSymbolCount: 0,
+            PayloadDataOffset: 0,
+            PayloadDataLength: 0);
+
+        var decode = () => Jbig2SymbolDictionaryDecoder.DecodeArithmetic(
+            segment, new ZeroArithmeticDecoder(), new[] { new Jbig2Bitmap(1, 1) });
+
+        decode.Should().Throw<InvalidOperationException>().WithMessage("*no progress*");
+    }, TestContext.Current.CancellationToken);
+
+    private sealed class ZeroArithmeticDecoder : IJbig2ArithmeticDecoder
+    {
+        public bool Decode(ref int context) => false;
     }
 
     private sealed class ScriptedArithmeticDecoder : IJbig2ArithmeticDecoder

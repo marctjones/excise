@@ -9,6 +9,29 @@ public class Jbig2EntropyDecoderTests
     private static (int QeIndex, int Mps) ContextState(Jbig2ArithmeticContextState state, int context)
         => (state.QeIndexByContext[context], state.MpsByContext[context]);
 
+    /// <summary>
+    /// render target: symbol dictionaries decoded sizes and pixels from the 1-bits the coder feeds
+    /// itself after its data, for minutes. The second row ends at a marker inside the data.
+    /// </summary>
+    [Theory]
+    [InlineData(new byte[] { 0x00, 0x00 })]
+    [InlineData(new byte[] { 0x00, 0xFF, 0xAC, 0x00 })]
+    public void ArithmeticDecoder_WithAFillLimit_StopsPastTheEndOfItsData(byte[] data)
+    {
+        var decoder = new Jbig2MqArithmeticDecoder(data, contextCount: 512, maxFillBytes: 4);
+
+        var read = () =>
+        {
+            for (var i = 0; i < 1_000_000; i++)
+            {
+                int context = i % 512;
+                decoder.Decode(ref context);
+            }
+        };
+
+        read.Should().Throw<InvalidOperationException>().WithMessage("*data ended*");
+    }
+
     [Fact]
     public void MqArithmeticDecoder_MaintainsIndependentContextStates()
     {

@@ -278,6 +278,17 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                     return PdfNull.Instance;
                 }
 
+                // The table points at some other object: this one is undefined (§7.3.10),
+                // not a second copy of its neighbour. A copy survives a save that a
+                // redaction cleaned the original for (pdfjs/issue20516.pdf, whose
+                // table gives unused numbers offset 0).
+                if (indirectObject.ObjectNumber != objectNumber)
+                {
+                    _unparseableObjects.Add(objectNumber);
+                    _objectCache[objectNumber] = PdfNull.Instance;
+                    return PdfNull.Instance;
+                }
+
                 obj = indirectObject.Value;
                 if (SecurityHandler != null && !IsExemptFromEncryption(obj))
                 {

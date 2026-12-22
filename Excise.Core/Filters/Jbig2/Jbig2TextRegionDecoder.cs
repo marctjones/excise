@@ -157,7 +157,7 @@ internal static class Jbig2TextRegionDecoder
         int contextCount = segment.UseRefinement
             ? GenericRefinementContextBase + Jbig2GenericRefinementRegionDecoder.ContextCount
             : IaidContextBase + iaidContextCount;
-        var decoder = new Jbig2MqArithmeticDecoder(payload.ToArray(), contextCount);
+        var decoder = new Jbig2MqArithmeticDecoder(payload.ToArray(), contextCount, Jbig2MqArithmeticDecoder.SymbolSegmentFillBytes);
         return DecodeArithmetic(segment, decoder, symbols);
     }
 
