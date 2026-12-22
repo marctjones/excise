@@ -126,6 +126,16 @@ internal sealed class ReviewedRedaction
             : occurrences.Find(IsAt);
     }
 
+    /// <summary>
+    /// Something else changed the document since <see cref="Prepare"/>: find the kept matches again. One that
+    /// moved or went is reported as lost.
+    /// </summary>
+    public void Refresh()
+    {
+        foreach (var pageNumber in _seen.Keys.ToList())
+            Follow(_document.GetPage(pageNumber), []);
+    }
+
     /// <summary>The fields and comments any term kept, or null when nothing was kept.</summary>
     public KeptCarriers? AllKept()
     {
