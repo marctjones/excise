@@ -27,7 +27,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "File/Open in New Tab...|T+Meta",
         "File/Save|S+Meta",
         "File/Save As...|S+Shift, Meta",
-        "File/Save Flattened Form Copy...|",
+        "File/Save Flattened Copy...|",
         // #2473: generated from the one menu definition, so signing is no longer missing on macOS.
         "File/Sign with Certificate...|",
         "File/Export|",

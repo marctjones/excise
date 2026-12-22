@@ -669,12 +669,8 @@ internal sealed class FormFieldActions : ViewModelBase
 
     internal async Task SaveFlattenedFormCopyAsync()
     {
-        if (!_documentService.IsDocumentLoaded)
-            return;
-
-        // The button and menu item are disabled without form fields, and their tooltip says why (#2459).
-        // A form with no fields counts as none: a FreeText annotation alone creates /AcroForm /DR (#2504).
-        if (_documentService.GetCurrentDocument()?.GetAcroForm() is not { Fields.Count: > 0 })
+        // The button and menu item are disabled without anything to fix, and their tooltip says why (#2459).
+        if (!_documentService.IsDocumentLoaded || !_host.CanSaveFlattenedCopy)
             return;
 
         var marked = await _outgoing.AskAsync();
@@ -683,7 +679,7 @@ internal sealed class FormFieldActions : ViewModelBase
 
         var file = await _filePicker.SaveFileAsync(new SaveFileRequest
         {
-            Title = "Save Flattened Form Copy",
+            Title = "Save Flattened Copy",
             DefaultExtension = "pdf",
             SuggestedFileName = SuggestFlattenedFormFilename(_host.CurrentFilePath),
             SuggestedStartDirectory = SuggestedStartDirectoryOf(_host.CurrentFilePath),
@@ -711,6 +707,15 @@ internal sealed class FormFieldActions : ViewModelBase
 
     private async Task WriteFlattenedFormCopyAsync(string filePath, MarkedAreasDecision marked)
     {
+        // #2589: the open document keeps its form and signatures, so its own file must keep them too.
+        if (_host.CurrentFilePath is { Length: > 0 } openPath && EditingStateText.SamePath(filePath, openPath))
+        {
+            _toastService.ShowError(
+                "The copy was not saved",
+                "That is the open document's own file. Choose another name, so it keeps its fields and movable signatures.");
+            return;
+        }
+
         using var copy = await _outgoing.PrepareAsync(marked, alwaysCopy: true);
         if (copy == null)
             return;
@@ -720,27 +725,27 @@ internal sealed class FormFieldActions : ViewModelBase
         // #2028: fields excise generated for a dynamic XFA form are stamped from their own appearance
         // first. FlattenAcroForm redraws a field from /V, which would draw a hidden one's value as
         // clipped (invisible, still extractable) page text.
-        Excise.Core.Xfa.PdfXfaLayout.FlattenGeneratedXfaFields(flattenedCopy, forRedaction: false);
-        flattenedCopy.FlattenAcroForm();
+        // An /AcroForm without fields is not a form: a FreeText annotation keeps its /DR there (#2504).
+        var isForm = flattenedCopy.GetAcroForm() is { Fields.Count: > 0 };
+        isForm |= Excise.Core.Xfa.PdfXfaLayout.FlattenGeneratedXfaFields(flattenedCopy, forRedaction: false) != null;
+        if (isForm)
+            flattenedCopy.FlattenAcroForm();
+        // #2589: last, so a signature stays on top of the field it was put in.
+        PdfSignaturePictures.FixInPlace(flattenedCopy);
         // #643: an encrypted source's flattened copy stays encrypted with the
         // same parameters and password. (The in-memory round-trip above is
         // plaintext by design; encryption is re-applied on the final write.)
         flattenedCopy.Save(filePath, copy.Encryption);
-        var removals = copy.Original.CertificationRemovals?.ToArray();   // #2024: before the reload
-        if (marked == MarkedAreasDecision.Keep && _outgoing.CountMarks() > 0)
-        {
-            // #2566: opening the copy would drop the marks, so the marked document stays open.
-            _toastService.ShowSuccess(
-                "Flattened form copy saved",
-                "It still contains the marked content. This document stays open with its redaction marks.");
-            _host.ReportCertificationRemovals(removals);
-            return;
-        }
-
-        await _host.ReopenSavedCopyAsync(filePath);
-        _toastService.ShowSuccess("Flattened form copy saved");
-        _host.ReportCertificationRemovals(removals);
-        await _outgoing.ReportAsync(copy, filePath, opened: true);
+        _host.ReportCertificationRemovals(copy.Original.CertificationRemovals?.ToArray());   // #2024
+        // The report is a modal dialog; the message comes after it, so its button can be pressed.
+        await _outgoing.ReportAsync(copy, filePath);
+        // #2589: the document stays open, with its fields to fill and its signatures to move.
+        _toastService.ShowSuccess(
+            "Flattened copy saved",
+            marked == MarkedAreasDecision.Keep && _outgoing.CountMarks() > 0
+                ? "It still contains the marked content."
+                : $"Saved to {Path.GetFileName(filePath)}. This document is not changed.",
+            ToastService.ToastAction.Open(filePath, _host.OpenSavedFileAsync));
     }
 
     // #1973: a picker's SuggestedFileName is a bare name; the folder travels in

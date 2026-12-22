@@ -241,7 +241,6 @@ public sealed class OutgoingCopyTests : IDisposable
 
     // ------------------------------ Flattened copy, images, dragging, Combine
 
-    /// <summary>Opening the copy would drop the marks, so the marked document stays open.</summary>
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task FlattenedCopy_KeepMarkedContent_LeavesTheMarkedDocumentOpen()
     {
@@ -258,7 +257,7 @@ public sealed class OutgoingCopyTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
-    public async Task FlattenedCopy_RedactInTheNewFile_RemovesTheMarkedText_AndOpensIt()
+    public async Task FlattenedCopy_RedactInTheNewFile_RemovesTheMarkedText_AndTheDocumentStaysOpen()
     {
         var vm = await OpenAsync(markedPage: 2);
         _dialogs.Answer = MarkedAreasDecision.Redact;
@@ -268,7 +267,20 @@ public sealed class OutgoingCopyTests : IDisposable
 
         Holds(output, Secret(2)).Should().BeFalse();
         TextOf(output).Should().Contain(Secret(1));
-        vm.FileState.CurrentFilePath.Should().Be(output);
+        vm.FileState.CurrentFilePath.Should().Be(Target("source.pdf"));
+    }
+
+    /// <summary>#2589: the document stays open with its form, so its own file must keep it.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task FlattenedCopy_IsNotWrittenOverTheOpenFile()
+    {
+        var vm = await OpenAsync();
+        var source = Target("source.pdf");
+        var before = File.ReadAllBytes(source);
+
+        await vm.SaveFlattenedFormCopyAsAsync(source);
+
+        File.ReadAllBytes(source).Should().Equal(before);
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]

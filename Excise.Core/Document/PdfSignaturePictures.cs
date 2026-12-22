@@ -58,6 +58,27 @@ internal static class PdfSignaturePictures
         annotation.RawDictionary.SetString("M", PdfDate.Format(DateTimeOffset.UtcNow));
     }
 
+    /// <summary>
+    /// Draw every signature picture into its page, on top, and remove its annotation (#2589). It
+    /// looks the same and can no longer be picked up. A hidden one is removed undrawn. Other stamps
+    /// and comments stay.
+    /// </summary>
+    internal static void FixInPlace(PdfDocument document)
+    {
+        for (var number = 1; number <= document.PageCount; number++)
+        {
+            var page = document.GetPage(number);
+            var signatures = page.GetAnnotations().Where(IsSignaturePicture).ToList();
+            const int notShown = (int)(PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView);
+            AcroFormFlattener.StampWidgetAppearances(document, page, signatures
+                .Where(a => (a.RawDictionary.GetInt("F", 0) & notShown) == 0)
+                .Select(a => a.RawDictionary)
+                .ToList());
+            foreach (var signature in signatures)
+                document.RemoveAnnotation(number, signature);
+        }
+    }
+
     /// <summary>A placed picture's pixels, and the page rotation it was made upright for.</summary>
     internal sealed record Picture(byte[] Rgb, byte[]? Alpha, int Width, int Height, int UprightAt);
 

@@ -42,5 +42,6 @@ internal partial class MainWindowViewModel
     {
         this.RaisePropertyChanged(nameof(CurrentModeText));
         this.RaisePropertyChanged(nameof(IsViewModeShown));
+        this.RaisePropertyChanged(nameof(CanSaveFlattenedCopy));
     }
 }

@@ -30,8 +30,15 @@ internal partial class MainWindowViewModel : IFormFieldHost
     /// <inheritdoc cref="FormFieldActions.CurrentPageFormFields"/>
     public IReadOnlyList<PdfField> CurrentPageFormFields => FormFields.CurrentPageFormFields;
 
-    /// <summary>Save Flattened Form Copy is enabled only when there is a form to flatten (#2448).</summary>
+    /// <inheritdoc cref="FormFieldActions.HasFormFields"/>
     public bool HasFormFields => FormFields.HasFormFields;
+
+    /// <summary>
+    /// Save Flattened Copy has something to fix in place: a form (#2448) or a signature picture
+    /// (#2589), the one just put down included.
+    /// </summary>
+    public bool CanSaveFlattenedCopy =>
+        HasFormFields || AnnotationInventory.HasSignaturePictures || Placement is { IsPlaced: true, Request.IsSignature: true };
 
     /// <inheritdoc cref="FormFieldActions.FormFieldsForPage"/>
     public Func<int, IReadOnlyList<PdfField>> FormFieldsForPage => FormFields.FormFieldsForPage;
@@ -94,13 +101,6 @@ internal partial class MainWindowViewModel : IFormFieldHost
         RequestPreserveReadingPosition();
         await RefreshAfterDocumentMutationAsync();
         RequestViewerRenderRefresh();
-    }
-
-    Task IFormFieldHost.ReopenSavedCopyAsync(string filePath)
-    {
-        ClearPendingTypewriterText();
-        FileState.MarkSaved();
-        return LoadDocumentAsync(filePath);
     }
 
     void IFormFieldHost.ReportCertificationRemovals(IReadOnlyList<string>? removals) =>

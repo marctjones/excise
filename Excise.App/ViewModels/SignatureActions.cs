@@ -127,6 +127,7 @@ internal sealed class SignatureActions
             new PlacementRequest(name, SignaturePictures.ToPreview(picture), width, height,
                 (page, rect) => Add(picture, initials ? "Initials" : "Signature", page, rect))
             {
+                IsSignature = true,
                 StartAt = box is { } b ? (b.PageNumber, FitBox(picture, b.PageNumber, b.Rect)) : null,
                 // A form's box says nothing about the size wanted elsewhere.
                 SizeUsed = stored == null || box != null ? null : (used, _) =>
@@ -219,6 +220,7 @@ internal sealed class SignatureActions
         {
             StartAt = (pageNumber, before),
             StaysOnPage = true,
+            IsSignature = true,
             Cancelled = ShowAgain,
         };
         await _window.BeginPlacementAsync(request, pageNumber);

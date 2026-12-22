@@ -17,7 +17,7 @@ namespace Excise.App.Tests.UI;
 /// <summary>
 /// #2024 (decision 19): the GUI says, before and after, that saving a laid-out certified XFA form
 /// removes its certification. Before: a sentence in the XFA banner. After: a warning toast naming
-/// each removal, on Save As (Save, Save Flattened Form Copy and Reduce File Size share
+/// each removal, on Save As (Save, Save Flattened Copy and Reduce File Size share
 /// <c>ReportCertificationRemovals</c>). The saved bytes are read with the inflating byte scanner.
 /// </summary>
 [Collection("AvaloniaTests")]

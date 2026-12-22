@@ -32,6 +32,7 @@ semantic versioning.
 
 ### Changed
 
+- **Save Flattened Copy fixes signatures in place too** (#2589). File > Save Flattened Form Copy is now Save Flattened Copy, offered when the document has form fields or a placed signature. In the copy they are part of the page and can no longer be picked up and moved; other stamps and comments stay as they are. Your document stays open, unchanged, and a message offers to open the copy. Before, the copy replaced it in the window. The copy can still be edited, so this is not a protection. To sign it with a certificate as well, open the copy and do that last.
 - **Sign Document is now Sign with Certificate** (#2587), so it is not mistaken for placing a picture of a signature.
 - **Save writes to the file you opened** (#2599). It used to go to Save As every time, to protect the original. Now the first Save of a document asks whether to replace the original or save a copy, and later saves do not ask until you open it again. Redactions still go to a new file, and a picture opened as a PDF is never written over. The button reads Save instead of Save a Copy, Save Filled Copy or Save Annotated Copy.
 - **One kind of tab on macOS** (#2457). Excise no longer uses the system's window tabs as well as its own, and so no longer follows "Prefer tabs when opening documents" in System Settings; Preferences > Open documents in decides. Window > Show Previous/Next Window Tab are gone, and Move Tab to New Window and Merge All Windows now act on Excise's tabs, as on Windows and Linux.

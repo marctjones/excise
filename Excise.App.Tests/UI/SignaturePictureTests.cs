@@ -186,6 +186,42 @@ public sealed class SignaturePictureTests : IDisposable
         _store.Usual(initials: false)!.LastWidth.Should().Be(0, "a form's box says nothing about the usual size");
     }
 
+    [FixedAvaloniaTheory]
+    [InlineData(0)]
+    [InlineData(90)]
+    public async Task AFlattenedCopy_FixesTheSignatureInPlace_AndTheOpenDocumentKeepsItMovable(int rotation)
+    {
+        _store.Add(Picture(), "Mine", initials: false);
+        var vm = await OpenAsync(rotation: rotation);
+        vm.CanSaveFlattenedCopy.Should().BeFalse("there is nothing to fix in place");
+        await vm.PlaceSignatureCommand.Execute();
+        vm.Placing.ClickPage(1, 300, 400);
+        vm.CanSaveFlattenedCopy.Should().BeTrue("a signature just put down counts");
+        vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().BeEmpty();
+        vm.PdfCoreDocument.AddStampAnnotation(1, new PdfRectangle(50, 50, 150, 90), "Approved");
+        var output = Path.Combine(_dir, "flat.pdf");
+
+        await vm.SaveFlattenedFormCopyAsAsync(output);
+
+        SignatureOn(vm).Should().NotBeNull("the open document keeps it");
+        vm.CanSaveFlattenedCopy.Should().BeTrue();
+        vm.FileState.HasUnsavedChanges.Should().BeTrue();
+        using var copy = PdfDocument.Open(output);
+        var page = copy.GetPage(1);
+        page.GetAnnotations().Should().ContainSingle("the other stamp stays")
+            .Which.RawDictionary.GetStringOrNull("Subj").Should().NotBe(PdfSignaturePictures.Subject);
+        page.Text.Should().Contain("A page to sign");
+
+        using var shown = Draw(vm.PdfCoreDocument);
+        using var sent = Draw(copy);
+        shown.Pixels.Should().Contain(p => p.Blue > p.Red + 60, "the signature's ink is on the page");
+        // The placement is written with fewer digits in page content, so an edge may round differently.
+        shown.Pixels.Zip(sent.Pixels).Max(p => Math.Abs(p.First.Red - p.Second.Red)).Should().BeLessThan(8, "it looks the same");
+    }
+
+    private static SkiaSharp.SKBitmap Draw(PdfDocument document) =>
+        new Excise.Rendering.SkiaRenderer().RenderPage(document.GetPage(1));
+
     [FixedAvaloniaFact]
     public async Task TheDrawTab_TakesStrokesFromThePointer()
     {

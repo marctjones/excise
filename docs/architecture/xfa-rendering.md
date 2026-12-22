@@ -185,7 +185,7 @@ named below), not to this page.
     the same full name. Approval signatures that `/Perms` does not name are untouched, and the
     GUI still asks before a save that would invalidate a signed `/Sig` field (#1415, which walks the
     whole field tree since #2025). Each removal is reported: `fill-form` warnings on stderr, a
-    GUI warning toast after Save, Save As and Save Flattened Form Copy, and the Reduce File Size
+    GUI warning toast after Save, Save As and Save Flattened Copy, and the Reduce File Size
     summary. A static form opened and saved without a fill keeps `/Perms` as before.
 13. **User annotations survive a re-layout by page index.** A re-layout replaces the
     generated content and widgets of each page and carries every other `/Annots` entry on the
@@ -220,7 +220,7 @@ named below), not to this page.
     back, and tests pin the order. `FlattenGeneratedXfaFields` stamps each shown widget's
     appearance through the AcroForm flatten path, removes the widgets and their fields, and records
     the row with the XFA removals; the report row reaches the user through `report.Carriers` (CLI
-    and GUI notes). The two flattened-copy paths (GUI Save Flattened Form Copy, `fill-form
+    and GUI notes). The two flattened-copy paths (GUI Save Flattened Copy, `fill-form
     --flatten`) still call it themselves, without the report row, because they make a flattened
     copy and do not redact; without it `FlattenAcroForm` would redraw a hidden field's `/V` as
     clipped page text. Lower-level public scrubbers (`PdfDocumentSanitizer.ScrubTerms`,

@@ -238,6 +238,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         AnnotationInventory.PropertyChanged += (_, e) => this.RaisePropertyChanged(e.PropertyName switch
         {
             nameof(AnnotationInventory.RedactMarkCount) => nameof(RedactAnnotationCount),
+            nameof(AnnotationInventory.HasSignaturePictures) => nameof(CanSaveFlattenedCopy),
             _ => nameof(RedactAnnotationNotice),
         });
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
@@ -916,7 +917,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(TotalPages))
             this.RaisePropertyChanged(nameof(CanRemovePages));
         if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(PdfCoreDocument) or nameof(HasXfaRowSections))
+        {
             this.RaisePropertyChanged(nameof(HasFormFields));
+            this.RaisePropertyChanged(nameof(CanSaveFlattenedCopy));
+        }
         // #2316: with no page to show, the window needs its menu and start screen back.
         if (e.PropertyName is nameof(IsDocumentLoaded) && !IsDocumentLoaded)
             IsFullScreen = false;
