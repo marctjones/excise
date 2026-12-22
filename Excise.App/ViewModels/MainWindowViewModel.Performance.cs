@@ -148,6 +148,7 @@ internal partial class MainWindowViewModel
         ArgumentNullException.ThrowIfNull(settings);
         ApplyContinuousScrollPreference(settings.ContinuousScrollEnabled);
         ApplyPageSpreadPreference(settings.TwoPageView, settings.CoverPageAlone);
+        IsDarkPages = settings.DarkPages; // #2316
         ApplySidebarPreference(settings.SidebarOpen, settings.SidebarPane);
         if (Enum.TryParse<Excise.Core.Text.ReadingOrderStrategy>(
                 settings.ReadingOrderStrategy, out var strategy))
@@ -189,6 +190,7 @@ internal partial class MainWindowViewModel
         settings.ContinuousScrollEnabled = ContinuousScrollPreference;
         settings.TwoPageView = IsTwoPageView;
         settings.CoverPageAlone = ShowCoverPageAlone;
+        settings.DarkPages = IsDarkPages; // #2316
         settings.SidebarOpen = IsSidebarOpen;
         settings.SidebarPane = ChosenSidebarPaneName;
         settings.AnnotationToolbarVisible = IsAnnotationToolbarVisible;

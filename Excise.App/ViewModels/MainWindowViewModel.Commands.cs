@@ -403,6 +403,7 @@ internal partial class MainWindowViewModel
     private void InitializeViewAndNavigationCommands()
     {
         ToggleFullScreenCommand = ReactiveCommand.Create(ToggleFullScreen);
+        ToggleDarkPagesCommand = ReactiveCommand.Create(() => { IsDarkPages = !IsDarkPages; });
         ToggleSidebarCommand = ReactiveCommand.Create(ToggleSidebar);
         SelectSidebarPaneCommand = ReactiveCommand.Create<SidebarPane>(SelectSidebarPane);
         ToggleOutlineCommand = ReactiveCommand.Create(ToggleOutlineSidebar);

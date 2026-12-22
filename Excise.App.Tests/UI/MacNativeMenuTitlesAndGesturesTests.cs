@@ -73,6 +73,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "View/Two Pages|",
         "View/Show Cover Page Alone|",
         "View/Full Screen|F+Control, Meta",
+        "View/Dark Pages|",
         "View/Sidebar|",
         "View/Thumbnails|T+Shift, Meta",
         "View/Outline|O+Shift, Meta",

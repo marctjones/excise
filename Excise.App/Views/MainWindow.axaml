@@ -29,6 +29,12 @@
     </Window.Resources>
 
     <Window.Styles>
+        <Style Selector="Border#DocumentArea">
+            <Setter Property="Background" Value="{DynamicResource CanvasBrush}"/>
+        </Style>
+        <Style Selector="Border#DocumentArea.dark-pages">
+            <Setter Property="Background" Value="{DynamicResource DarkPagesCanvasBrush}"/>
+        </Style>
         <!-- #1989: status-bar editing-state indicators. Outlined, not filled, so a state
              is told by its glyph and words before its colour. -->
         <Style Selector="Border.state-indicator">
@@ -360,6 +366,12 @@
                           Command="{Binding ToggleFullScreenCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           InputGesture="F11"
                           access:CommandAccessibility.CommandId="view.toggleFullScreen"/>
+                <MenuItem x:Name="ViewDarkPagesMenuItem"
+                          Header="_Dark Pages"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsDarkPages, Mode=OneWay}"
+                          Command="{Binding ToggleDarkPagesCommand}"
+                          access:CommandAccessibility.CommandId="view.toggleDarkPages"/>
                 <Separator/>
                 <!-- #2452: one sidebar. Sidebar shows or hides it; the pane items choose what
                      it shows (choosing the pane already shown hides it). Outline, Bookmarks,
@@ -2466,7 +2478,7 @@
             <Border x:Name="DocumentArea"
                     Grid.Column="1"
                     ClipToBounds="True"
-                    Background="{DynamicResource CanvasBrush}">
+                    Classes.dark-pages="{Binding ShowsDarkPages}">
                 <Grid>
                     <!-- Empty State (shown when no document is loaded) -->
                     <Grid IsVisible="{Binding !IsDocumentLoaded}"
@@ -2512,6 +2524,7 @@
                                                RevealHiddenAnnotations="{Binding IsAnnotationAuditModeEnabled}"
                                                ShowExtendedOptionalContent="{Binding ShowsExtendedOptionalContent}"
                                                HighlightFormFields="{Binding AreFormFieldsHighlighted}"
+                                               InvertPages="{Binding ShowsDarkPages}"
                                                CurrentPage="{Binding CurrentPage}"
                                                ViewMode="{Binding ViewMode, Mode=TwoWay}"
                                                PageSpread="{Binding PageSpread}"
@@ -2562,6 +2575,10 @@
                                 <!-- #2316: with the menu bar hidden, the pointer's way out. -->
                                 <MenuItem access:CommandAccessibility.CommandId="view.toggleFullScreen"
                                           Header="Leave F_ull Screen" Command="{Binding ToggleFullScreenCommand}"
+                                          IsVisible="{Binding IsFullScreen}"/>
+                                <MenuItem access:CommandAccessibility.CommandId="view.toggleDarkPages"
+                                          Header="_Dark Pages" Command="{Binding ToggleDarkPagesCommand}"
+                                          ToggleType="CheckBox" IsChecked="{Binding IsDarkPages, Mode=OneWay}"
                                           IsVisible="{Binding IsFullScreen}"/>
                                 <Separator IsVisible="{Binding IsFullScreen}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.editNote"

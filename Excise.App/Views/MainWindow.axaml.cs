@@ -453,10 +453,13 @@ internal partial class MainWindow : Window
             OnPerformanceSettingsApplied(viewModel, viewModel.PerformanceSettings);
         }
 
-        // #2316: full screen is the window's, so the session it shows next takes it over.
+        // #2316: full screen and dark pages are the window's, so the session it shows next takes them over.
         viewModel.IsFullScreen = _isFullScreen;
-        viewModel.PropertyChanged += OnFullScreenChanged;
-        _viewModelUnsubscribers.Add(() => viewModel.PropertyChanged -= OnFullScreenChanged);
+        if (_isDarkPages is { } darkPages)
+            viewModel.IsDarkPages = darkPages;
+        _isDarkPages = viewModel.IsDarkPages;
+        viewModel.PropertyChanged += OnViewingModeChanged;
+        _viewModelUnsubscribers.Add(() => viewModel.PropertyChanged -= OnViewingModeChanged);
 
         // #1650: the page a "current page" command acts on, which is the page
         // filling the viewport rather than the one owning its top edge.
@@ -1334,14 +1337,17 @@ internal partial class MainWindow : Window
     }
 
     private bool _isFullScreen;
+    private bool? _isDarkPages; // null until the first session has restored it
     private WindowState _stateBeforeFullScreen;
 
     /// <summary>
     /// The window follows View ▸ Full Screen (#2316). Leaving puts back the state it had, which on
     /// macOS can be full screen too: the green button keeps the toolbar, this command hides it.
     /// </summary>
-    private void OnFullScreenChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnViewingModeChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainWindowViewModel.IsDarkPages))
+            _isDarkPages = (sender as MainWindowViewModel)?.IsDarkPages;
         if (e.PropertyName != nameof(MainWindowViewModel.IsFullScreen)
             || sender is not MainWindowViewModel viewModel || viewModel.IsFullScreen == _isFullScreen)
             return;

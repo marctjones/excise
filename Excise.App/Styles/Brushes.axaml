@@ -137,4 +137,7 @@
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
+    <!-- #2316: behind dark pages in either theme; lighter than the page (#121212), so its edges show. -->
+    <SolidColorBrush x:Key="DarkPagesCanvasBrush" Color="#2B2B2B"/>
+
 </ResourceDictionary>

@@ -31,7 +31,7 @@ public sealed class MenuDocumentGateTests
         // A session switch, not a document action: "stays on until you turn it off or quit".
         "document.enforceRestrictions",
         // Sidebar and overlay visibility are view preferences, untracked on macOS too.
-        "view.toggleSidebar", "view.toggleThumbnails", "view.toggleAnnotations",
+        "view.toggleSidebar", "view.toggleThumbnails", "view.toggleAnnotations", "view.toggleDarkPages",
         "view.toggleCommentAnnotations", "view.toggleFieldAndLinkAnnotations", "view.toggleFormFieldHighlighting",
         "view.toggleAnnotationAuditMode", "view.toggleExtendedContent", "view.toggleAnnotationToolbar",
         "view.toggleFormsToolbar",

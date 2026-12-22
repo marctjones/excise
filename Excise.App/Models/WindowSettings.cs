@@ -32,6 +32,9 @@ internal class WindowSettings
     /// <summary>In the two-page view, the first page alone as a cover (#2313).</summary>
     public bool CoverPageAlone { get; set; }
 
+    /// <summary>Light text on dark pages, on screen only (#2316).</summary>
+    public bool DarkPages { get; set; }
+
     /// <summary>Whether the left sidebar is open when a document is (#2452). Open by default.</summary>
     public bool SidebarOpen { get; set; } = true;
 

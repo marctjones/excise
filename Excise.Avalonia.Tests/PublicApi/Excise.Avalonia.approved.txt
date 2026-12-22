@@ -143,6 +143,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Avalonia.Controls.HiddenTextHighlight>?> HiddenTextHighlightsProperty;
         public static readonly Avalonia.StyledProperty<bool> HighlightFormFieldsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.InteractionMode> InteractionModeProperty;
+        public static readonly Avalonia.StyledProperty<bool> InvertPagesProperty;
         public static readonly Avalonia.StyledProperty<bool> IsLoadingProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> LinkClickedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> LinkHoveredCommandProperty;
@@ -199,6 +200,7 @@ namespace Excise.Avalonia.Controls
         public System.Collections.Generic.IEnumerable<Excise.Avalonia.Controls.HiddenTextHighlight>? HiddenTextHighlights { get; set; }
         public bool HighlightFormFields { get; set; }
         public Excise.Avalonia.Controls.InteractionMode InteractionMode { get; set; }
+        public bool InvertPages { get; set; }
         public bool IsLoading { get; }
         public System.Windows.Input.ICommand? LinkClickedCommand { get; set; }
         public System.Windows.Input.ICommand? LinkHoveredCommand { get; set; }

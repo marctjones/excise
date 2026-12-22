@@ -1627,6 +1627,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         this.RaisePropertyChanged(nameof(CurrentTextSelectionPageArea));
         this.RaisePropertyChanged(nameof(IsRedactionMode));
         this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
+        this.RaisePropertyChanged(nameof(ShowsDarkPages));
         this.RaisePropertyChanged(nameof(IsTypewriterMode));
         this.RaisePropertyChanged(nameof(SaveButtonText));
     }

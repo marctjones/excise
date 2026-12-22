@@ -134,6 +134,8 @@
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                     </ItemsControl>
+                                    <!-- Last: it inverts everything on the page (#2316). -->
+                                    <controls:PageInversionLayer />
                                 </Panel>
                             </Border>
                         </DataTemplate>
