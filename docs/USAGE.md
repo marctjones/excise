@@ -118,6 +118,7 @@ none are selected; the menu item says which ("Remove Page 3", "Remove 4 Pages").
   them to the line; hold near the top or bottom edge to scroll, and press `Escape` to cancel.
 - **Move Pages To…** moves pages further than is easy to drag: to the start, the end, or before or
   after the page whose number you type.
+- After pages are moved or added, a message says where they went, with an **Undo** button.
 - **Insert Blank Page** adds an empty page before or after the current one, in its size.
 - **Crop Pages**: drag a box around the part to keep, then choose which pages to crop.
   Cropping only hides the margins. They stay in the file, and anyone can bring them back; use

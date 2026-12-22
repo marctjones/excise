@@ -13,13 +13,16 @@ namespace Excise.App.Controls;
 
 /// <summary>
 /// A notice inside a window: an icon for how serious it is, a title, a message and, unless
-/// <see cref="IsClosable"/> is off, a close button. It takes no room while closed. Avalonia has no
+/// <see cref="IsClosable"/> is off, a close button. With an <see cref="ActionLabel"/> it also has a
+/// button that does something about the notice (#2598). It takes no room while closed. Avalonia has no
 /// control for this (#2392). The look is in <c>Styles/NoticeBar.axaml</c>.
 /// </summary>
 [TemplatePart(CloseButtonPart, typeof(Button))]
+[TemplatePart(ActionButtonPart, typeof(Button))]
 internal sealed class NoticeBar : TemplatedControl
 {
     internal const string CloseButtonPart = "PART_CloseButton";
+    internal const string ActionButtonPart = "PART_ActionButton";
 
     public static readonly StyledProperty<string?> TitleProperty =
         AvaloniaProperty.Register<NoticeBar, string?>(nameof(Title));
@@ -36,7 +39,11 @@ internal sealed class NoticeBar : TemplatedControl
     public static readonly StyledProperty<bool> IsClosableProperty =
         AvaloniaProperty.Register<NoticeBar, bool>(nameof(IsClosable), defaultValue: true);
 
+    public static readonly StyledProperty<string?> ActionLabelProperty =
+        AvaloniaProperty.Register<NoticeBar, string?>(nameof(ActionLabel));
+
     private Button? _closeButton;
+    private Button? _actionButton;
 
     static NoticeBar()
     {
@@ -77,6 +84,16 @@ internal sealed class NoticeBar : TemplatedControl
         set => SetValue(IsClosableProperty, value);
     }
 
+    /// <summary>The action button's text; without one there is no button.</summary>
+    public string? ActionLabel
+    {
+        get => GetValue(ActionLabelProperty);
+        set => SetValue(ActionLabelProperty, value);
+    }
+
+    /// <summary>The action button was pressed.</summary>
+    public event EventHandler? ActionRequested;
+
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
@@ -85,11 +102,18 @@ internal sealed class NoticeBar : TemplatedControl
         _closeButton = e.NameScope.Find<Button>(CloseButtonPart);
         if (_closeButton != null)
             _closeButton.Click += OnCloseClicked;
+        if (_actionButton != null)
+            _actionButton.Click -= OnActionClicked;
+        _actionButton = e.NameScope.Find<Button>(ActionButtonPart);
+        if (_actionButton != null)
+            _actionButton.Click += OnActionClicked;
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new NoticeBarAutomationPeer(this);
 
     private void OnCloseClicked(object? sender, RoutedEventArgs e) => SetCurrentValue(IsOpenProperty, false);
+
+    private void OnActionClicked(object? sender, RoutedEventArgs e) => ActionRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Text inside a template is not read on its own, so the notice's name is its title and message.</summary>
     private sealed class NoticeBarAutomationPeer(NoticeBar owner) : ControlAutomationPeer(owner)
