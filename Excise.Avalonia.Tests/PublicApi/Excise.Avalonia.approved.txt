@@ -171,6 +171,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> TypewriterTextEditedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Core.Editing.PdfTypewriterTextOperation>?> TypewriterTextOperationsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.PdfViewMode> ViewModeProperty;
+        public static readonly Avalonia.StyledProperty<int> ViewRotationProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Text.WhitespaceMode> WhitespaceModeProperty;
         public static readonly Avalonia.StyledProperty<double> ZoomLevelProperty;
         public PdfViewerControl() { }
@@ -232,6 +233,7 @@ namespace Excise.Avalonia.Controls
         public System.Windows.Input.ICommand? TypewriterTextEditedCommand { get; set; }
         public System.Collections.Generic.IEnumerable<Excise.Core.Editing.PdfTypewriterTextOperation>? TypewriterTextOperations { get; set; }
         public Excise.Avalonia.Controls.PdfViewMode ViewMode { get; set; }
+        public int ViewRotation { get; set; }
         public Excise.Core.Text.WhitespaceMode WhitespaceMode { get; set; }
         public double ZoomLevel { get; set; }
         public event System.EventHandler<Excise.Avalonia.Controls.AnnotationHoveredEventArgs>? AnnotationHovered;

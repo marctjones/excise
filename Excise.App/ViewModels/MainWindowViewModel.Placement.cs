@@ -28,6 +28,7 @@ internal partial class MainWindowViewModel
         if (_watchedPlacement != null)
             _watchedPlacement.PropertyChanged += OnPlacementPropertyChanged;
 
+        RefreshShownViewRotation(); // #2324: before the frame is laid over the page
         this.RaisePropertyChanged(e.PropertyName);
         RaisePlacementText();
     }

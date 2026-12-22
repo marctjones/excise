@@ -16,6 +16,9 @@ internal interface IPageNavigationHost
     /// <summary>Pages shown side by side (#2313): 2 in the two-page continuous view, else 1. Fit Width and Fit Page fit them all.</summary>
     int PagesAcross { get; }
 
+    /// <summary>Degrees the reader has turned the view (#2324); Fit Width and Fit Page fit the page as shown.</summary>
+    int ShownViewRotation { get; }
+
     /// <summary>Called before the current page changes.</summary>
     void OnCurrentPageIndexChanging();
 

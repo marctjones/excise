@@ -21,6 +21,18 @@ internal interface IViewerState
 
     double ZoomLevel { get; }
 
+    /// <summary>
+    /// The page as shown, with the reader's own rotation (#2324): for drawing it and for mapping points
+    /// and rectangles between it and the screen. Its text and annotations come from the document's page.
+    /// </summary>
+    PdfPage ShownPage(PdfDocument document, int pageNumber);
+
+    /// <summary>A rectangle in a space as seen, measured on the document's own page, as one that maps through <see cref="ShownPage"/> (#2324).</summary>
+    PdfPageRect FromDocumentPage(PdfPageRect rect);
+
+    /// <summary>A rectangle measured on the shown page, for a host that knows only the document's own page (#2324).</summary>
+    PdfPageRect ToDocumentPage(PdfPageRect rect);
+
     InteractionMode InteractionMode { get; }
 
     PdfViewMode ViewMode { get; }

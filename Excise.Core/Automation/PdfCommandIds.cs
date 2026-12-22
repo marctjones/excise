@@ -197,6 +197,12 @@ internal static class PdfCommandIds
     public const string ToggleFullScreen = "view.toggleFullScreen";
     /// <summary>#2316 — show pages as light text on dark.</summary>
     public const string ToggleDarkPages = "view.toggleDarkPages";
+    /// <summary>#2324 — show every page turned a quarter to the left; the document is not changed.</summary>
+    public const string RotateViewLeft = "view.rotateLeft";
+    /// <summary>#2324 — show every page turned a quarter to the right; the document is not changed.</summary>
+    public const string RotateViewRight = "view.rotateRight";
+    /// <summary>#2324 — show the pages the way up the document has them.</summary>
+    public const string ResetViewRotation = "view.resetRotation";
     /// <summary>#2452 — show or hide the one left sidebar.</summary>
     public const string ToggleSidebar = "view.toggleSidebar";
     public const string ToggleOutline = "view.toggleOutline";

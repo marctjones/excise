@@ -191,7 +191,7 @@ internal sealed partial class SinglePageView
             return new Rect(rect.X, rect.Y, fallbackWidth, fallbackHeight);
         }
 
-        var page = Document.GetPage(CurrentPage);
+        var page = _state.ShownPage(Document, CurrentPage);
         var pageWidth = page.VisualWidth * ViewerUnitsPerPoint;
         var pageHeight = page.VisualHeight * ViewerUnitsPerPoint;
 
@@ -212,7 +212,7 @@ internal sealed partial class SinglePageView
         if (Document == null || pageNumber < 1 || pageNumber > Document.PageCount)
             return new PdfRectangle(0, 0, 0, 0);
 
-        var page = Document.GetPage(pageNumber);
+        var page = _state.ShownPage(Document, pageNumber);
         return PdfCoordinateMapper
             .ToContentPoints(page, ViewerDipsRect(dipRect, pageNumber))
             .ToPdfRectangle()
@@ -224,7 +224,7 @@ internal sealed partial class SinglePageView
         if (Document == null || pageNumber < 1 || pageNumber > Document.PageCount)
             return default;
 
-        var page = Document.GetPage(pageNumber);
+        var page = _state.ShownPage(Document, pageNumber);
         var viewerRect = PdfCoordinateMapper.ToViewerDips(
             page,
             PdfPageRect.FromContentPoints(pageNumber, pdfRect),
