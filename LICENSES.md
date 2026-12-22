@@ -8,8 +8,10 @@ is available three ways:
    The About dialog reads the same manifest used to generate this file.
 2. **As JSON**: see [`Excise.App/Assets/third-party-licenses.json`](Excise.App/Assets/third-party-licenses.json).
    Regenerate via `scripts/generate-license-manifest.sh [--scancode]`.
-3. **In a published `.deb`**: `/usr/share/doc/excise/copyright` lists the
-   primary `excise` license; the manifest is embedded in the binary.
+3. **In every published package**: the `licenses/` folder (on macOS,
+   `excise.app/Contents/Resources/licenses/`). It holds this file, the JSON
+   manifest, the full license texts of the vendored data below, and the notices
+   that Skia, HarfBuzz and the .NET runtime ship for the code inside them.
 
 ## License summary
 
@@ -57,6 +59,8 @@ flagged in the JSON manifest as `scancodeMismatch: true` and surfaced
 in the About dialog with a warning banner.
 
 ## Vendored data files
+
+The license files linked below are in the repository; packages carry the same texts in `licenses/`.
 
 Beyond NuGet packages, excise embeds a bounded set of **Adobe CMap resource
 files** (registered CJK CMaps: `UniGB-UCS2-H/V`, `UniCNS-UCS2-H/V`,

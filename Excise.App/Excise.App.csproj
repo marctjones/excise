@@ -212,4 +212,37 @@
     <ProjectReference Include="..\Excise.Redaction\Excise.Redaction.csproj" />
   </ItemGroup>
 
+  <!-- #2536: every package is built from this project's publish output, so the notices go in here once, as
+       licenses/. Besides our own files it takes the notices that ship in the packages for the native libraries
+       (Skia and HarfBuzz contain libpng, FreeType and others) and in the .NET runtime pack. -->
+  <Target Name="AddLicenseNoticesToPublish" AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <_NativePackageId Include="@(NativeCopyLocalItems->'%(NuGetPackageId)')" Version="%(NativeCopyLocalItems.NuGetPackageVersion)" />
+      <_NativePackageDir Include="@(_NativePackageId->Distinct())">
+        <Folder>$([System.String]::Copy('%(Identity)').ToLowerInvariant())</Folder>
+      </_NativePackageDir>
+      <_NoticeSource Include="$(NuGetPackageRoot)%(_NativePackageDir.Folder)/%(_NativePackageDir.Version)/*NOTICES.txt" Name="%(_NativePackageDir.Identity)" />
+      <_RuntimePack Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+      <_RuntimeNotice Include="%(_RuntimePack.PackageDirectory)/*NOTICES.TXT;%(_RuntimePack.PackageDirectory)/LICENSE.TXT" />
+
+      <_LicenseFile Include="../LICENSE" To="LICENSE" />
+      <_LicenseFile Include="../LICENSES.md" To="LICENSES.md" />
+      <_LicenseFile Include="Assets/third-party-licenses.json" To="third-party-licenses.json" />
+      <_LicenseFile Include="../Excise.Core/Resources/CMaps/LICENSE.md" To="Adobe-CMaps.md" />
+      <_LicenseFile Include="../Excise.Core/Resources/AGL/LICENSE.md" To="Adobe-Glyph-List.md" />
+      <_LicenseFile Include="../Excise.Core/ColorSpaces/LICENSE-pdfium.md" To="PDFium.md" />
+      <_LicenseFile Include="../Excise.Rendering/Resources/StandardFonts/LICENSE.md" To="Liberation-Fonts.md" />
+      <_LicenseFile Include="../Excise.Rendering/Resources/StandardFonts/LICENSE-OFL.txt" To="LICENSE-OFL.txt" />
+      <_LicenseFile Include="@(_NoticeSource)" To="%(_NoticeSource.Name)-%(Filename)%(Extension)" />
+      <_LicenseFile Include="@(_RuntimeNotice)" To="DotNet-Runtime-%(Filename)%(Extension)" />
+    </ItemGroup>
+    <Error Condition="'@(_NoticeSource)' == '' or '@(_RuntimeNotice)' == ''"
+           Text="No third-party notices found for the native libraries or the .NET runtime pack (#2536)." />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(_LicenseFile->'%(FullPath)')" RelativePath="licenses/%(_LicenseFile.To)"
+                             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+
 </Project>

@@ -17,6 +17,10 @@ semantic versioning.
 - **Text still being typed in a form field is saved, and counted before closing** (#2284). Closing, quitting or saving while the caret was in a field left that text out: the question before quitting counted one edit too few, closing with only that edit asked nothing and lost it, and Save from the menu wrote the file without it.
 - **Screen readers hear the whole page when part of it has replacement text** (#2468). One tagged span with `/ActualText` (ISO 32000-2 §14.9.4), such as a repaired ligature or a word hyphenated over two lines, made the page's text read as that span alone. Each replacement now stands where its own glyphs are, and every other line is read. Replacement text for something drawn without text is still read on its own.
 
+### Fixed
+
+- **Every package carries its licence notices as files** (#2536). A `licenses` folder now ships in the macOS app, the Windows installer and zip, and the Linux packages. Until now the macOS app and the Windows installer had them only in the About window, and no package had the notices for the libraries inside Skia, HarfBuzz and the .NET runtime.
+
 ## [3.23.0] - 2026-12-21
 
 ### Added
