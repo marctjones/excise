@@ -71,6 +71,15 @@ public sealed class SignatureApplicationOptions
     /// to embed in the CMS bundle so verifiers can build the chain offline.
     /// </summary>
     public IReadOnlyList<X509Certificate2>? AdditionalCertificates { get; init; }
+
+    /// <summary>Where a new signature field shows, as a 1-based page and its rectangle; null for nowhere (#2557).</summary>
+    internal (int PageNumber, PdfRectangle Rect)? Place { get; init; }
+
+    /// <summary>
+    /// Draws the box for a width and height as the reader sees them; null from it draws nothing. Without
+    /// this the box has <see cref="SignatureAppearanceAuthoring"/>'s lines of text.
+    /// </summary>
+    internal Func<PdfDocument, double, double, PdfStream?>? DrawBox { get; init; }
 }
 
 /// <summary>
@@ -259,7 +268,7 @@ public class SignatureApplicationService
         var signingTime = options.SigningTime ?? DateTimeOffset.UtcNow;
         var signerName = ResolveSignerName(options, certificate);
 
-        var field = FindOrCreateSignatureField(document, options.FieldName, changed);
+        var field = FindOrCreateSignatureField(document, options, changed);
         field["V"] = document.AddIndirectObject(BuildSignatureDictionary(options, signerName, signingTime));
         changed(field);
         SetSigFlags(document, changed);
@@ -271,11 +280,16 @@ public class SignatureApplicationService
         // signature. See SignatureAppearanceAuthoring for the appearance
         // stream itself; it mirrors PdfAnnotationAuthoring's baked-appearance
         // pattern (#626) and does not touch the CMS/ByteRange machinery below.
+        var existing = document.GetAcroForm()?.FindField(options.FieldName);
         foreach (var widget in WidgetsOf(document, field))
         {
-            SignatureAppearanceAuthoring.ApplyVisibleAppearance(
-                document, widget, BuildAppearanceLines(options, signerName, signingTime));
-            changed(widget);
+            var index = existing?.WidgetDictionaries.ToList().IndexOf(widget) ?? -1;
+            var pageNumber = (index >= 0 ? existing!.WidgetPageNumbers[index] : null) ?? options.Place?.PageNumber ?? 1;
+            if (SignatureAppearanceAuthoring.ApplyVisibleAppearance(
+                document, widget, document.GetPage(pageNumber).Rotation,
+                options.DrawBox ?? ((d, width, height) => SignatureAppearanceAuthoring.BuildAppearanceStream(
+                    d, new PdfRectangle(0, 0, width, height), BuildAppearanceLines(options, signerName, signingTime)))))
+                changed(widget);
         }
 
         _diagnostics?.Invoke($"Signing document as {certificate.Subject} into field {options.FieldName}");
@@ -310,8 +324,9 @@ public class SignatureApplicationService
     }
 
     private static PdfDictionary FindOrCreateSignatureField(
-        PdfDocument document, string fieldName, Action<PdfObject> changed)
+        PdfDocument document, SignatureApplicationOptions options, Action<PdfObject> changed)
     {
+        var fieldName = options.FieldName;
         var existing = document.GetAcroForm()?.FindField(fieldName);
         if (existing != null)
         {
@@ -330,8 +345,9 @@ public class SignatureApplicationService
             return existing.RawDictionary;
         }
 
-        // No such field: author a new invisible signature field on page 1.
-        return AddField(document, fieldName, pageNumber: 1, new PdfRectangle(0, 0, 0, 0), changed);
+        // No such field: a new one, invisible on page 1 unless it has a place.
+        var (pageNumber, rect) = options.Place ?? (1, new PdfRectangle(0, 0, 0, 0));
+        return AddField(document, fieldName, pageNumber, rect.Normalize(), changed);
     }
 
     /// <summary>

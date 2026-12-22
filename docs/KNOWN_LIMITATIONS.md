@@ -83,6 +83,10 @@ release notes:
   signature is not used, so the date shown is the signer's own claim. When
   something was added after the last signature, excise says so but does not
   work out what: Open Signed Version shows the file as it was signed (#2558).
+  A signer's name in letters the standard PDF fonts lack, such as Greek, is
+  drawn as shapes in the signature's box, so it cannot be searched there; the
+  signature itself holds it as text (#2557). Password-protected files cannot
+  be signed, and Excise adds no timestamp, because that needs the network.
 - **Rendering fidelity** — contracted pages retain their raw differential
   observations. Remaining non-exact rows are issue-linked
   accepted-reference matches, malformed-input/refusal classifications, or named

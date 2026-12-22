@@ -122,6 +122,15 @@ internal class WindowSettings
     /// <summary>The author written into new comments (#2509). Empty, the default, writes none.</summary>
     public string CommentAuthorName { get; set; } = string.Empty;
 
+    /// <summary>The certificate file Sign with Certificate used last (#2557). Never its password.</summary>
+    public string? SigningCertificatePath { get; set; }
+
+    /// <summary>What a certificate signature shows on the page: a <c>SignatureShows</c> name.</summary>
+    public string SignatureShows { get; set; } = "NameAndDate";
+
+    /// <summary>The last text size of a certificate signature's box, in points, from which its size follows.</summary>
+    public double SignatureTextSize { get; set; } = 9;
+
     /// <summary>
     /// Refuse what a document's /P restrictions deny (#2409). Off by default: print, copy, export,
     /// annotations, forms and page edits work on a restricted document, and the status bar says so.

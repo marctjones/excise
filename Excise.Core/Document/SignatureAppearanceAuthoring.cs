@@ -54,22 +54,35 @@ public static class SignatureAppearanceAuthoring
 
         if (lines.Count == 0)
             return;
+        ApplyVisibleAppearance(document, widget, pageRotation: 0,
+            (d, width, height) => BuildAppearanceStream(d, new PdfRectangle(0, 0, width, height), lines));
+    }
 
+    /// <summary>
+    /// The same for a box drawn by <paramref name="draw"/>, upright on a page with <c>/Rotate</c>: it is
+    /// given the width and height as the reader sees them. False when the widget shows nothing.
+    /// </summary>
+    internal static bool ApplyVisibleAppearance(
+        PdfDocument document, PdfDictionary widget, int pageRotation, Func<PdfDocument, double, double, PdfStream?> draw)
+    {
         var rectObj = document.Resolve(widget.GetOptional("Rect") ?? PdfNull.Instance);
         if (rectObj is not PdfArray rectArr)
-            return;
+            return false;
 
         var rect = PdfRectangle.FromArray(rectArr).Normalize();
         if (rect.Width <= 0 || rect.Height <= 0)
-            return; // deliberate invisible signature — leave AP-less.
+            return false; // deliberate invisible signature — leave AP-less.
 
-        var apStream = BuildAppearanceStream(document, rect, lines);
-        var ap = new PdfDictionary();
-        ap["N"] = document.AddIndirectObject(apStream);
-        widget["AP"] = ap;
+        var sideways = pageRotation is 90 or 270;
+        var appearance = draw(document, sideways ? rect.Height : rect.Width, sideways ? rect.Width : rect.Height);
+        if (appearance == null)
+            return false;
+        PdfSignaturePictures.KeepUpright(appearance, pageRotation);
+        widget["AP"] = new PdfDictionary { ["N"] = document.AddIndirectObject(appearance) };
+        return true;
     }
 
-    private static PdfStream BuildAppearanceStream(
+    internal static PdfStream BuildAppearanceStream(
         PdfDocument document,
         PdfRectangle rect,
         IReadOnlyList<string> lines)

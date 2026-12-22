@@ -33,6 +33,9 @@ internal sealed record PlacementRequest(
     /// <summary>A signature picture, which a flattened copy fixes in place (#2589).</summary>
     public bool IsSignature { get; init; }
 
+    /// <summary>Saving the document drops the item instead of writing it: it is not part of the document (#2557).</summary>
+    public bool IsDroppedBySaving { get; init; }
+
     /// <summary>Told the item's size, in points, when it is written, so the next one starts at it.</summary>
     public Action<double, double>? SizeUsed { get; init; }
 }

@@ -1,41 +1,34 @@
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Core.Signatures;
 using Excise.Core.Writing;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// #1308 — the production entry point for applying a digital signature.
-///
-/// <para><see cref="SignatureApplicationService"/> and
-/// <see cref="SigningCertificateFactory"/> existed and were tested, but nothing
-/// outside the test project called them: deterministic reachability found them
-/// reachable from Excise.App.Tests and from no production code. A capability
-/// that only its own tests can reach is not shipped, it is shelved.</para>
+/// Signing with a certificate (#1308, #2557).
 ///
 /// <para><b>It signs the file on disk</b>, not the document in memory: a file that is already signed
 /// is only added to, so its signatures stay valid (#2560). Edits that are not saved are not in that
-/// file, so signing over them is refused, or asked about when saving them would break a signature.</para>
+/// file, so the user is asked about them first.</para>
 /// </summary>
 internal partial class MainWindowViewModel
 {
     /// <summary>
-    /// Pick a PKCS#12 certificate, pick an output path, sign. The certificate
-    /// password is requested through the same prompt an encrypted document
-    /// uses, and is never logged or retained.
+    /// File > Sign with Certificate: the window, then a click where the signature goes, then where to
+    /// save the signed copy (#2557). Escape or Cancel on the way ends it with nothing written.
     /// </summary>
     /// <param name="fieldName">The empty signature field to sign; null for the document's usual one.</param>
     public async Task SignDocumentAsync(string? fieldName = null)
     {
-        var document = _documentService.GetCurrentDocument();
-        if (document == null)
+        if (_documentService.GetCurrentDocument() == null)
         {
             _toastService.ShowWarning("Open a document before signing");
             return;
@@ -49,45 +42,208 @@ internal partial class MainWindowViewModel
         }
 
         FinishTypingOnPage();
-        if (await ReadyToSignAsync(fieldName) is not var (field, answers))
+        if (await ReadyToSignAsync(fieldName) is not var (field, answers, signers))
             return;
 
-        var certFiles = await _filePicker.OpenFilesAsync(new OpenFilesRequest
+        var box = BoxOf(field);
+        var isNew = _documentService.GetCurrentDocument()?.GetAcroForm()?.FindField(field) == null;
+        var settings = _settingsStore.Load();
+        var picture = _signatureStore.Usual(initials: false) is { } usual ? _signatureStore.LoadPicture(usual.Id) : null;
+        var dialog = new SignWithCertificateDialogViewModel(_filePicker, new SigningChoices(
+            File.Exists(settings.SigningCertificatePath) ? settings.SigningCertificatePath : null,
+            Enum.TryParse<SignatureShows>(settings.SignatureShows, out var shows) ? shows : SignatureShows.NameAndDate,
+            picture, isNew, HasBox: isNew || box != null,
+            signers.Count == 0 ? null : signers.Count == 1
+                ? $"{signers[0]}'s signature will stay valid."
+                : "The signatures in this file will stay valid."));
+        await _dialogs.ShowDialogAsync(dialog);
+        if (dialog.Result is not { } certificate)
+            return;
+
+        _settingsStore.Update(s =>
         {
-            Title = "Choose a signing certificate (PKCS#12)",
-            AllowMultiple = false,
-            Filters = new[] { FilePickerFilters.Pkcs12Certificate },
+            s.SigningCertificatePath = dialog.CertificatePath;
+            // A field without a box chose Nothing for the user.
+            if (dialog.HasBox)
+                s.SignatureShows = dialog.Shows.ToString();
         });
 
-        if (certFiles is not { Count: > 0 } || certFiles[0] is not { Length: > 0 } certPath)
-            return;
-
-        // Cancel returns null; an empty string is a legitimate empty password.
-        var password = await _dialogService.PromptPasswordAsync(
-            "Certificate Password",
-            $"Password for {Path.GetFileName(certPath)}");
-        if (password == null)
-            return;
-
-        var outFile = await _filePicker.SaveFileAsync(new SaveFileRequest
+        if (dialog.NeedsPicture)
         {
-            Title = "Save Signed Copy",
-            DefaultExtension = "pdf",
-            SuggestedFileName = SuggestSignedFilename(SuggestionPath),
-            Filters = new[] { FilePickerFilters.Pdf },
-        });
+            picture = await Signatures.MakePictureAsync();
+            if (picture == null)
+            {
+                certificate.Dispose();
+                return;
+            }
+        }
 
-        if (outFile is not { Length: > 0 } outputPath)
-            return;
+        var plan = new SigningPlan(
+            _currentFilePath, field, answers, certificate, dialog.Shows, dialog.ShowsPicture ? picture : null,
+            dialog.Reason.Trim(), dialog.Location.Trim(), FileState.UnsavedEditCount);
+        if (isNew && plan.Shows != SignatureShows.Nothing)
+            await PlaceCertificateSignatureAsync(plan, settings.SignatureTextSize, startAt: null);
+        else
+            await FinishSigningAsync(plan, place: null, box);
+    }
 
-        await SignDocumentAsAsync(certPath, password, outputPath, field, answers);
+    /// <summary>Everything decided before the signature is placed and saved.</summary>
+    /// <param name="UnsavedEdits">How many edits were unsaved when the user was asked about them.</param>
+    private sealed record SigningPlan(
+        string InputPath, string Field, FormAnswers? Answers, SigningCertificate Certificate, SignatureShows Shows,
+        DecodedStampImage? Picture, string Reason, string Location, int UnsavedEdits)
+    {
+        internal SignatureBox Box(DateTimeOffset time) => new(Certificate.Name, time, Reason, Location, Picture);
+    }
+
+    /// <summary>The place and size, as seen, of a form's own box; null when the field is new or shows nothing.</summary>
+    private (int PageNumber, PdfRectangle Rect)? BoxOf(string fieldName) =>
+        _documentService.GetCurrentDocument()?.GetAcroForm()?.FindField(fieldName) is { Rect: { } rect } field
+        && rect.Normalize() is { Width: > 0, Height: > 0 } box
+            ? (field.WidgetPageNumbers is [{ } page, ..] ? page : field.PageNumber ?? 1, box)
+            : null;
+
+    /// <summary>The signing that a click on the page started. Completed when none is running.</summary>
+    internal Task Signing { get; private set; } = Task.CompletedTask;
+
+    private Task PlaceCertificateSignatureAsync(
+        SigningPlan plan, double textSize, (int PageNumber, PdfRectangle Rect)? startAt)
+    {
+        var box = plan.Box(DateTimeOffset.Now);
+        var (width, height) = box.SizeFor(Math.Clamp(textSize, SignatureBox.ReadableTextSize, 72));
+        return BeginPlacementAsync(
+            new PlacementRequest("certificate signature", box.Preview(), width, height,
+                (page, rect) => Signing = FinishSigningAsync(plan, (page, rect), (page, rect)))
+            {
+                StartAt = startAt,
+                IsDroppedBySaving = true,
+                Cancelled = plan.Certificate.Dispose,
+                SizeUsed = (w, h) => _settingsStore.Update(s => s.SignatureTextSize = Math.Round(box.TextSizeIn(w, h), 2)),
+            },
+            startAt?.PageNumber);
+    }
+
+    /// <summary>Ask where to save, sign, and open the signed copy.</summary>
+    /// <param name="place">Where a new field goes; null for a form's own, or one that shows nothing.</param>
+    /// <param name="box">The box that will show, if any.</param>
+    private async Task FinishSigningAsync(
+        SigningPlan plan, (int PageNumber, PdfRectangle Rect)? place, (int PageNumber, PdfRectangle Rect)? box)
+    {
+        var isPlacedAgain = false;
+        try
+        {
+            if (_currentFilePath != plan.InputPath || FileState.UnsavedEditCount != plan.UnsavedEdits
+                || FileState.PendingRedactionsCount > 0)
+            {
+                _toastService.ShowWarning("The document changed while you were signing",
+                    "Choose Sign with Certificate again, so that your signature covers what you see.");
+                return;
+            }
+
+            if (plan.Shows != SignatureShows.Nothing && box is { } shown
+                && _documentService.GetCurrentDocument()?.GetPage(shown.PageNumber) is { } page)
+            {
+                var (width, height) = page.Rotation is 90 or 270
+                    ? (shown.Rect.Height, shown.Rect.Width) : (shown.Rect.Width, shown.Rect.Height);
+                var size = plan.Box(DateTimeOffset.Now).TextSizeIn(width, height);
+                if (size < SignatureBox.ReadableTextSize && !await _dialogService.ShowConfirmAsync("Too Small to Read",
+                        "The text in this signature box will be too small to read. The signature is valid all the same. Sign anyway?"))
+                {
+                    if (place != null)
+                    {
+                        isPlacedAgain = true;
+                        await PlaceCertificateSignatureAsync(plan, size, place);
+                    }
+                    return;
+                }
+            }
+
+            if (await SignedCopyPathAsync(plan.InputPath) is { } outputPath)
+                await SignToAsync(plan, place, outputPath);
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Signing failed for {Input}", plan.InputPath);
+            _toastService.ShowError("Signing failed", ex.Message);
+        }
+#pragma warning restore CA1031
+        finally
+        {
+            if (!isPlacedAgain)
+                plan.Certificate.Dispose();
+        }
+    }
+
+    /// <summary>Where the signed copy goes: never over the file being signed. Null when cancelled.</summary>
+    private async Task<string?> SignedCopyPathAsync(string inputPath)
+    {
+        while (true)
+        {
+            var path = await _filePicker.SaveFileAsync(new SaveFileRequest
+            {
+                Title = "Save Signed Copy",
+                DefaultExtension = "pdf",
+                SuggestedFileName = SuggestSignedFilename(SuggestionPath),
+                Filters = [FilePickerFilters.Pdf],
+            });
+            if (path is not { Length: > 0 })
+                return null;
+            if (!PdfDocumentLifetime.PathsReferToSameFile(path, inputPath))
+                return path;
+            await _dialogService.ShowMessageAsync("Choose Another Name",
+                "The signed copy is a new file, so that you keep the unsigned one. Give it another name or folder.");
+        }
+    }
+
+    private async Task SignToAsync(SigningPlan plan, (int PageNumber, PdfRectangle Rect)? place, string outputPath)
+    {
+        try
+        {
+            var signedBy = await Task.Run(() =>
+            {
+                var time = DateTimeOffset.Now;
+                var box = plan.Shows == SignatureShows.Nothing ? null : plan.Box(time);
+                new SignatureApplicationService(message => _logger.LogInformation("{Message}", message)).SignFile(
+                    plan.InputPath, outputPath, plan.Certificate.Certificate, new SignatureApplicationOptions
+                    {
+                        FieldName = plan.Field,
+                        SignerName = plan.Certificate.Name,
+                        Reason = plan.Reason,
+                        Location = plan.Location,
+                        SigningTime = time,
+                        AdditionalCertificates = plan.Certificate.Issuers,
+                        Place = place,
+                        DrawBox = (document, width, height) => box?.Draw(document, width, height),
+                    }, plan.Answers);
+                using var signed = PdfDocument.Open(outputPath);
+                return SigningRules.For(signed).Signers;
+            });
+
+            _logger.LogInformation("Signed {Input} to {Output}", plan.InputPath, outputPath);
+            // Edits left on screen would raise the question about unsaved changes, so opening waits for a click.
+            var opens = !FileState.HasUnsavedChanges;
+            _toastService.ShowSuccess(
+                signedBy.Count > 1 ? $"{SignatureText.SignedBy(signedBy)}. The last signature covers the whole file" : "Document signed",
+                $"Signed copy written to {Path.GetFileName(outputPath)}",
+                opens ? null : ToastService.ToastAction.Open(outputPath, OpenSavedFileAsync));
+            if (opens)
+                await OpenSavedFileAsync(outputPath);
+        }
+        catch (CannotAppendException ex)
+        {
+            // Rewriting the file would break the signatures in it, so there is nothing else to offer.
+            _logger.LogWarning(ex, "Could not add a signature to {Input}", plan.InputPath);
+            _toastService.ShowError("Excise can't add a signature to this file without rewriting it", ex.Message);
+        }
     }
 
     /// <summary>
     /// Everything that can stop a signature, asked before the certificate is (#2560). Returns the field
-    /// to sign and the unsaved answers to add with the signature, or null when the user was told why not.
+    /// to sign, the unsaved answers to add with the signature, and who signed before; null when the user was
+    /// told why not.
     /// </summary>
-    private async Task<(string Field, FormAnswers? Answers)?> ReadyToSignAsync(string? fieldName)
+    private async Task<(string Field, FormAnswers? Answers, IReadOnlyList<string> Signers)?> ReadyToSignAsync(string? fieldName)
     {
         if (FileState.PendingRedactionsCount > 0 || FileState.AppliedRedactionsCount > 0)
         {
@@ -142,76 +298,42 @@ internal partial class MainWindowViewModel
         {
             if (rules.Signers.Count == 0)
             {
-                _toastService.ShowWarning("Save your changes before signing",
-                    "A signature would cover the last saved file, not the edits on screen.");
-                return null;
+                switch (await _dialogService.ShowUnsavedChangesAsync("Unsaved Changes",
+                    "A certificate signature covers the saved file. Without saving, your changes are not in the signed copy.",
+                    "Save and Continue"))
+                {
+                    case UnsavedChangesDecision.Save:
+                        await SaveFileAsync();
+                        // A save that was cancelled or failed has said so. Saved under a new name, that file is signed.
+                        return FileState.HasUnsavedChanges ? null : await ReadyToSignAsync(fieldName);
+                    case UnsavedChangesDecision.Discard:
+                        break;
+                    default:
+                        return null;
+                }
             }
-            (answers, _) = AnswersForSignedFile();
-            if (answers == null && !await _dialogService.ShowConfirmAsync("Unsaved Changes",
+            else
+            {
+                (answers, _) = AnswersForSignedFile();
+            }
+            if (rules.Signers.Count > 0 && answers == null && !await _dialogService.ShowConfirmAsync("Unsaved Changes",
                     $"Saving these edits would break {SignatureText.SignatureOf(rules.Signers)}. Sign without them?"))
                 return null;
         }
 
-        if (isBroken && !await _dialogService.ShowConfirmAsync("A Signature Does Not Match",
-                "The file changed after it was signed, or a signature in it is damaged. "
-                + "Your signature would not repair that. Add it anyway?"))
-            return null;
+        if (isBroken)
+        {
+            var choice = await _dialogService.ChooseAsync("A Signature Does Not Match",
+                "The file changed after it was signed, or a signature in it is damaged. Your signature would not repair that.",
+                ["Show the details first", "Sign anyway"], defaultIndex: 0, "Continue");
+            if (choice == 0)
+                await ShowSignatureDetailsAsync();
+            if (choice != 1)
+                return null;
+        }
 
-        return (field, answers);
+        return (field, answers, rules.Signers);
     }
-
-    /// <summary>
-    /// The headless half, so the workflow is reachable and testable without a
-    /// file picker. Reports through the toast surface and never throws.
-    /// </summary>
-    public async Task SignDocumentAsAsync(
-        string certificatePath, string? password, string outputPath, string? fieldName = null, FormAnswers? answers = null)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(certificatePath);
-        ArgumentException.ThrowIfNullOrEmpty(outputPath);
-
-        var inputPath = _currentFilePath;
-        try
-        {
-            var signedBy = await Task.Run(() =>
-            {
-                using var certificate = SigningCertificateFactory.LoadFromPkcs12(certificatePath, password);
-                var service = new SignatureApplicationService(
-                    msg => (_signingLogger ??= NullLogger<SignatureApplicationService>.Instance)
-                        .LogInformation("{Message}", msg));
-                service.SignFile(inputPath, outputPath, certificate, new SignatureApplicationOptions
-                {
-                    FieldName = fieldName ?? SignatureApplicationOptions.DefaultFieldName,
-                    Reason = "Approved in excise",
-                    SigningTime = DateTimeOffset.Now,
-                }, answers);
-                using var signed = PdfDocument.Open(outputPath);
-                return SigningRules.For(signed).Signers;
-            });
-
-            _logger.LogInformation("Signed {Input} to {Output}", inputPath, outputPath);
-            _toastService.ShowSuccess(
-                signedBy.Count > 1 ? $"{SignatureText.SignedBy(signedBy)}. The last signature covers the whole file" : "Document signed",
-                $"Signed copy written to {Path.GetFileName(outputPath)}",
-                ToastService.ToastAction.Open(outputPath, OpenSavedFileAsync));
-        }
-        catch (CannotAppendException ex)
-        {
-            // Rewriting the file would break the signatures in it, so there is nothing else to offer.
-            _logger.LogWarning(ex, "Could not add a signature to {Input}", inputPath);
-            _toastService.ShowError("Excise can't add a signature to this file without rewriting it", ex.Message);
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            // The common failure is a wrong certificate password, which is the user's to act on.
-            _logger.LogWarning(ex, "Signing failed for {Input}", inputPath);
-            _toastService.ShowError("Signing failed", ex.Message);
-        }
-#pragma warning restore CA1031
-    }
-
-    private ILogger<SignatureApplicationService>? _signingLogger;
 
     /// <summary>
     /// Why a signature keeps this field as it is, or null when it may be filled in (#2593). A signature

@@ -1,0 +1,439 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reactive.Linq;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Threading.Tasks;
+using AwesomeAssertions;
+using Avalonia;
+using Excise.App.Models;
+using Excise.App.Services;
+using Excise.App.Services.Host;
+using Excise.App.Tests.Utilities;
+using Excise.App.Tests.Utilities.Fakes;
+using Excise.App.ViewModels;
+using Excise.App.Views;
+using Excise.Core.Document;
+using Excise.Core.Primitives;
+using Excise.Core.Signatures;
+using Xunit;
+
+namespace Excise.App.Tests.UI;
+
+/// <summary>Sign with Certificate from the menu to the signed file (#2557).</summary>
+[Collection("AvaloniaTests")]
+public sealed class CertificateSigningTests : IDisposable
+{
+    private const string Password = "test only";
+
+    private readonly string _dir = Directory.CreateTempSubdirectory("excise-signing-").FullName;
+    private readonly ShownWindowTracker _windows = new();
+    private readonly Presenter _dialogs = new();
+    private readonly Asker _asker = new();
+    private readonly RecordingFilePicker _picker = new();
+    private readonly InMemorySettingsStore _settings = new();
+
+    private string Output => Path.Combine(_dir, "signed.pdf");
+
+    public CertificateSigningTests() => ClearSignatureStore();
+
+    public void Dispose()
+    {
+        _windows.Dispose();
+        ClearSignatureStore();
+        try { Directory.Delete(_dir, recursive: true); } catch { /* best effort */ }
+    }
+
+    private static void ClearSignatureStore()
+    {
+        if (Directory.Exists(AppPaths.SignaturesDir))
+            Directory.Delete(AppPaths.SignaturesDir, recursive: true);
+    }
+
+    private string Contract(int rotation = 0, bool signatureField = false)
+    {
+        var path = Path.Combine(_dir, "contract.pdf");
+        TestPdfGenerator.CreateSimpleTextPdf(path, "A contract");
+        using var document = PdfDocument.Open(File.ReadAllBytes(path));
+        document.GetPage(1).Rotation = rotation;
+        if (signatureField)
+            document.AddSignatureField(1, new PdfRectangle(100, 100, 300, 140), "Buyer");
+        File.WriteAllBytes(path, document.SaveToBytes());
+        return path;
+    }
+
+    private string CertificateFile(string name)
+    {
+        var path = Path.Combine(_dir, $"{Guid.NewGuid():N}.pfx");
+        using var certificate = TestSigningCertificates.CreateSelfSigned(name);
+        File.WriteAllBytes(path, certificate.Export(X509ContentType.Pkcs12, Password));
+        return path;
+    }
+
+    private async Task<MainWindowViewModel> OpenAsync(string path)
+    {
+        var vm = MainWindowViewModelTestFactory.Create(
+            dialogPresenter: _dialogs, dialogService: _asker, filePicker: _picker, settingsStore: _settings,
+            thumbnailPrewarmEnabled: false);
+        await vm.LoadDocumentAsync(path);
+        return vm;
+    }
+
+    /// <summary>Answer the window with a certificate and the given choices.</summary>
+    private void WillChoose(string certificateFile, Action<SignWithCertificateDialogViewModel>? choices = null)
+    {
+        _picker.WillOpen(certificateFile);
+        _dialogs.WillAnswer(async dialog =>
+        {
+            var window = (SignWithCertificateDialogViewModel)dialog;
+            await window.ChooseFileCommand.Execute();
+            window.Password = Password;
+            choices?.Invoke(window);
+            await window.ConfirmCommand.Execute();
+            window.Problem.Should().BeNull();
+        });
+    }
+
+    private static PdfField OnlySignature(PdfDocument document) =>
+        document.GetAcroForm()!.Fields.Single(f => f.FieldType == PdfFieldType.Signature);
+
+    private static PdfStream? Appearance(PdfDocument document, PdfField field) =>
+        field.RawDictionary.GetOptional("AP") is { } ap && document.Resolve(ap) is PdfDictionary dictionary
+            ? (PdfStream)document.Resolve(dictionary.GetOptional("N")!)
+            : null;
+
+    private static string Content(PdfStream stream) => Encoding.ASCII.GetString(stream.DecodedData);
+
+    private static void MustBeValid(string path) =>
+        new SignatureVerificationService(null).VerifySignatures(path).Should().OnlyContain(r => r.IsValid);
+
+    [FixedAvaloniaTheory]
+    [InlineData(0)]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(270)]
+    public async Task AClick_PlacesTheSignature_UprightWhereItWasClicked_AndTheSignedCopyOpens(int rotation)
+    {
+        var contract = Contract(rotation);
+        var before = File.ReadAllBytes(contract);
+        var vm = await OpenAsync(contract);
+        WillChoose(CertificateFile("Ann Lee"), w => w.Reason = "I agree");
+        _picker.WillSave(Output);
+
+        await vm.SignDocumentAsync();
+        vm.Placement.Should().NotBeNull();
+        vm.Placing.ClickPage(1, 300, 400);
+        vm.Placing.Finish();
+        await vm.Signing;
+
+        MustBeValid(Output);
+        File.ReadAllBytes(contract).Should().Equal(before, "the unsigned file is kept");
+        vm.DocumentPath.Should().Be(Output);
+        _picker.LastSaveRequest!.SuggestedFileName.Should().Be("contract_signed.pdf");
+
+        using var signed = PdfDocument.Open(Output);
+        var field = OnlySignature(signed);
+        var rect = field.Rect!.Value.Normalize();
+        ((rect.Left + rect.Right) / 2).Should().BeApproximately(300, 0.1);
+        ((rect.Bottom + rect.Top) / 2).Should().BeApproximately(400, 0.1);
+        var signature = (PdfDictionary)signed.Resolve(field.RawDictionary.GetOptional("V")!);
+        signature.GetStringOrNull("Reason").Should().Be("I agree");
+        signature.ContainsKey("Location").Should().BeFalse("none was given");
+
+        var appearance = Appearance(signed, field)!;
+        Content(appearance).Should().Contain("Digitally signed by Ann Lee").And.Contain("Reason: I agree");
+        var bbox = (PdfArray)appearance["BBox"];
+        var sideways = rotation is 90 or 270;
+        bbox.GetNumber(2).Should().BeApproximately(sideways ? rect.Height : rect.Width, 0.01);
+        appearance.ContainsKey("Matrix").Should().Be(rotation != 0);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task WithNothingGiven_NoReasonIsWritten()
+    {
+        var vm = await OpenAsync(Contract());
+        WillChoose(CertificateFile("Ann Lee"), w => w.Shows = SignatureShows.Nothing);
+        _picker.WillSave(Output);
+
+        await vm.SignDocumentAsync();
+
+        vm.Placement.Should().BeNull("an invisible signature is not placed");
+        MustBeValid(Output);
+        using var signed = PdfDocument.Open(Output);
+        var field = OnlySignature(signed);
+        Appearance(signed, field).Should().BeNull();
+        ((PdfDictionary)signed.Resolve(field.RawDictionary.GetOptional("V")!)).ContainsKey("Reason").Should().BeFalse();
+    }
+
+    [FixedAvaloniaFact]
+    public async Task AFormsBox_IsSignedWhereItIs_WithThePicture()
+    {
+        new SignatureStore(Microsoft.Extensions.Logging.Abstractions.NullLogger<SignatureStore>.Instance).Add(
+            SignaturePictures.FromStrokes([[new Point(10, 10), new Point(60, 30), new Point(110, 10)]], NewSignatureDialogViewModel.BlueInk)!,
+            "Mine", initials: false);
+        var vm = await OpenAsync(Contract(signatureField: true));
+        WillChoose(CertificateFile("Ann Lee"), w =>
+        {
+            w.Shows = SignatureShows.PictureNameAndDate;
+            w.ConfirmText.Should().Be("Sign...", "a form's box needs no placing");
+        });
+        _picker.WillSave(Output);
+
+        await vm.SignDocumentAsync("Buyer");
+
+        vm.Placement.Should().BeNull();
+        MustBeValid(Output);
+        using var signed = PdfDocument.Open(Output);
+        var field = OnlySignature(signed);
+        field.FullName.Should().Be("Buyer");
+        field.Rect!.Value.Normalize().Should().Be(new PdfRectangle(100, 100, 300, 140));
+        Content(Appearance(signed, field)!).Should().Contain("/Pic Do").And.Contain("Ann Lee");
+    }
+
+    [FixedAvaloniaFact]
+    public async Task ASecondSigner_AddsABox_AndTheFirstSignatureStaysValid()
+    {
+        var first = Path.Combine(_dir, "first.pdf");
+        using (var ann = TestSigningCertificates.CreateSelfSigned("Ann Lee"))
+            new SignatureApplicationService(null).SignFile(Contract(), first, ann);
+        var vm = await OpenAsync(first);
+        WillChoose(CertificateFile("Bo Chen"), w => w.Note.Should().Be("Ann Lee's signature will stay valid."));
+        _picker.WillSave(Output);
+
+        await vm.SignDocumentAsync();
+        vm.Placing.ClickPage(1, 300, 200);
+        vm.Placing.Finish();
+        await vm.Signing;
+
+        new SignatureVerificationService(null).VerifySignatures(Output).Should().HaveCount(2).And.OnlyContain(r => r.IsValid);
+        File.ReadAllBytes(Output).Take((int)new FileInfo(first).Length).Should().Equal(File.ReadAllBytes(first));
+    }
+
+    [FixedAvaloniaTheory]
+    [InlineData("window")]
+    [InlineData("placing")]
+    [InlineData("saving")]
+    public async Task Cancelling_WritesNothing(string step)
+    {
+        var vm = await OpenAsync(Contract());
+        if (step == "window")
+            _dialogs.Answer = dialog => ((SignWithCertificateDialogViewModel)dialog).CancelCommand.Execute().Subscribe();
+        else
+            WillChoose(CertificateFile("Ann Lee"));
+        _picker.WillSave(null);
+
+        await vm.SignDocumentAsync();
+        if (step == "placing")
+        {
+            vm.Placing.ClickPage(1, 300, 400);
+            vm.Placing.Escape();
+        }
+        else if (step == "saving")
+        {
+            vm.Placing.ClickPage(1, 300, 400);
+            vm.Placing.Finish();
+        }
+        await vm.Signing;
+
+        vm.Placement.Should().BeNull();
+        Directory.GetFiles(_dir, "*.pdf").Should().ContainSingle();
+        _picker.SaveRequests.Should().HaveCount(step == "saving" ? 1 : 0);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task TheFileBeingSigned_IsNeverOverwritten()
+    {
+        var contract = Contract();
+        var before = File.ReadAllBytes(contract);
+        var vm = await OpenAsync(contract);
+        WillChoose(CertificateFile("Ann Lee"), w => w.Shows = SignatureShows.Nothing);
+        _picker.WillSave(contract).WillSave(Output);
+
+        await vm.SignDocumentAsync();
+
+        File.ReadAllBytes(contract).Should().Equal(before);
+        _asker.Messages.Should().Equal("Choose Another Name");
+        MustBeValid(Output);
+    }
+
+    [FixedAvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnsavedChanges_AreAskedAboutFirst(bool signsWithoutThem)
+    {
+        var vm = await OpenAsync(Contract());
+        vm.FileState.AnnotationEditsCount = 1;
+        _asker.Unsaved = signsWithoutThem ? UnsavedChangesDecision.Discard : UnsavedChangesDecision.Cancel;
+
+        await vm.SignDocumentAsync();
+
+        _asker.SaveActions.Should().Equal("Save and Continue");
+        _dialogs.Shown.Should().HaveCount(signsWithoutThem ? 1 : 0);
+    }
+
+    [FixedAvaloniaFact]
+    public async Task ASaveWhilePlacing_DropsTheFrame_AndDoesNotSign()
+    {
+        var vm = await OpenAsync(Contract());
+        WillChoose(CertificateFile("Ann Lee"));
+        await vm.SignDocumentAsync();
+        vm.Placing.ClickPage(1, 300, 400);
+
+        ((ISaveParticipant)vm.Placing).PrepareForSave(vm.PdfCoreDocument!).Should().BeFalse();
+
+        vm.Placement.Should().BeNull();
+        await vm.Signing;
+        _picker.SaveRequests.Should().BeEmpty();
+    }
+
+    [FixedAvaloniaFact]
+    public async Task ABoxTooSmallToRead_IsAskedAbout_AndNoPutsTheFrameBack()
+    {
+        var vm = await OpenAsync(Contract());
+        WillChoose(CertificateFile("Ann Lee"));
+        await vm.SignDocumentAsync();
+        vm.Placing.ClickPage(1, 300, 400);
+        vm.Placement!.ScaleBy(0.2);
+
+        vm.Placing.Finish();
+        await vm.Signing;
+
+        _asker.Confirmations.Should().Equal("Too Small to Read");
+        vm.Placement.Should().NotBeNull();
+        _picker.SaveRequests.Should().BeEmpty();
+        vm.Placing.Cancel();
+    }
+
+    [FixedAvaloniaFact]
+    public async Task TheNextTime_RemembersTheFileAndTheChoice_ButNoSecretsOrReason()
+    {
+        var file = CertificateFile("Ann Lee");
+        var vm = await OpenAsync(Contract());
+        WillChoose(file, w =>
+        {
+            w.Shows = SignatureShows.Nothing;
+            w.Reason = "Private reason";
+        });
+        await vm.SignDocumentAsync();
+
+        _settings.Current.SigningCertificatePath.Should().Be(file);
+        var json = System.Text.Json.JsonSerializer.Serialize(_settings.Current, ExciseJsonContext.Default.WindowSettings);
+        json.Should().NotContain(Password).And.NotContain("Private reason");
+
+        SignWithCertificateDialogViewModel? again = null;
+        _dialogs.Answer = dialog => again = (SignWithCertificateDialogViewModel)dialog;
+        await vm.SignDocumentAsync();
+        again!.CertificatePath.Should().Be(file);
+        again.Shows.Should().Be(SignatureShows.Nothing);
+        again.Password.Should().BeEmpty();
+        again.Reason.Should().BeEmpty();
+    }
+
+    [FixedAvaloniaFact]
+    public async Task TheWindow_SaysWhenThePasswordIsWrong_AndStaysOpen()
+    {
+        _picker.WillOpen(CertificateFile("Ann Lee"));
+        var vm = new SignWithCertificateDialogViewModel(_picker,
+            new SigningChoices(null, SignatureShows.PictureNameAndDate, Picture: null, IsNewField: true, HasBox: true, Note: null));
+        var window = _windows.Show(new SignWithCertificateDialog { DataContext = vm });
+        vm.CanConfirm.Should().BeFalse("no certificate is chosen");
+        vm.ShowsExplanation.Should().Contain("next step");
+        await vm.ChooseFileCommand.Execute();
+
+        vm.Password = "wrong";
+        await vm.ConfirmCommand.Execute();
+
+        vm.Problem.Should().StartWith("The password is wrong");
+        vm.Result.Should().BeNull();
+        window.IsVisible.Should().BeTrue();
+
+        vm.Password = Password;
+        await vm.ConfirmCommand.Execute();
+        vm.Result!.Name.Should().Be("Ann Lee");
+        window.IsVisible.Should().BeFalse();
+        vm.Result.Dispose();
+    }
+
+    [FixedAvaloniaTheory]
+    [InlineData("Ελένη Παπαδοπούλου")]
+    [InlineData("Іван Петренко")]
+    public void ANameTheStandardFontsLack_IsDrawnAsItsOwnLetters(string name)
+    {
+        using var document = PdfDocument.CreateNew();
+        var content = Content(new SignatureBox(name, DateTimeOffset.Now, null, null, null).Draw(document, 200, 40));
+
+        content.Should().NotContain("?");
+        content.Should().Contain(" c\n").And.Contain("f Q", "the letters are outlines");
+        content.Should().Contain("(Date: ", "a line the font has stays text");
+    }
+
+    [Fact]
+    public void TheText_FitsTheBox_WhateverItsShape()
+    {
+        var box = new SignatureBox("Ann Lee", DateTimeOffset.Now, "I have read this contract and agree to all of its terms", "Hartford", null);
+        var (width, height) = box.SizeFor(9);
+        box.TextSizeIn(width, height).Should().BeGreaterThanOrEqualTo(8.99);
+        box.TextSizeIn(width, height / 3).Should().BeLessThan(9);
+        // A narrow box breaks the lines rather than shrink them to its width.
+        box.TextSizeIn(100, 200).Should().BeGreaterThan(box.TextSizeIn(100, 20));
+    }
+
+    private sealed class Asker : IUserDialogService
+    {
+        public UnsavedChangesDecision Unsaved { get; set; }
+        public List<string> SaveActions { get; } = [];
+        public List<string> Messages { get; } = [];
+        public List<string> Confirmations { get; } = [];
+
+        public Task ShowMessageAsync(string title, string message)
+        {
+            Messages.Add(title);
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> ShowConfirmAsync(string title, string message)
+        {
+            Confirmations.Add(title);
+            return Task.FromResult(false);
+        }
+
+        public Task<UnsavedChangesDecision> ShowUnsavedChangesAsync(string title, string message, string saveActionText)
+        {
+            SaveActions.Add(saveActionText);
+            return Task.FromResult(Unsaved);
+        }
+    }
+
+    private sealed class Presenter : IDialogPresenter
+    {
+        public List<object> Shown { get; } = [];
+        public Func<object, Task>? AnswerAsync { get; private set; }
+
+        public Action<object>? Answer
+        {
+            set => AnswerAsync = dialog =>
+            {
+                value?.Invoke(dialog);
+                return Task.CompletedTask;
+            };
+        }
+
+        public void WillAnswer(Func<object, Task> answer) => AnswerAsync = answer;
+
+        public bool HasOwner => true;
+
+        public Task ShowDialogAsync(object dialogViewModel)
+        {
+            Shown.Add(dialogViewModel);
+            return AnswerAsync?.Invoke(dialogViewModel) ?? Task.CompletedTask;
+        }
+
+        public void ShowAbout() { }
+
+        public void ShowKeyboardShortcuts(KeyboardShortcutSheet sheet) { }
+
+        public void ShowUserGuide(UserGuide guide) { }
+    }
+}
