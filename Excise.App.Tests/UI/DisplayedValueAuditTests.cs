@@ -12,6 +12,7 @@ using Avalonia.Headless;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
+using Excise.App.Automation;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
@@ -531,7 +532,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
     // so their effective state is only recomputed when the menu opens.
     private static MenuItem FlattenMenuItem(Window window) =>
         window.GetVisualDescendants().OfType<Menu>().SelectMany(m => m.GetLogicalDescendants().OfType<MenuItem>())
-            .Single(i => i.Header is string h && h.StartsWith("Save Flattened", StringComparison.Ordinal));
+            .Single(i => CommandAccessibility.GetCommandId(i) == "form.saveFlattenedCopy");
 
     private static async Task<(MainWindowViewModel Vm, MainWindow Window, PdfViewerControl Viewer)> OpenAsync(string pdf)
     {
