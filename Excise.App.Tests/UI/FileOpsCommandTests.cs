@@ -301,7 +301,8 @@ public class FileOpsCommandTests
 
         for (int i = 1; i <= 3; i++)
         {
-            var expected = Path.Combine(exportDir, $"page_{i:D3}.png");
+            // #2602: named after the document.
+            var expected = Path.Combine(exportDir, $"{Path.GetFileNameWithoutExtension(sourcePath)}_page{i:D3}.png");
             File.Exists(expected).Should().BeTrue($"page {i} must be exported to the dialog's chosen folder");
             new FileInfo(expected).Length.Should().BeGreaterThan(0);
         }
