@@ -43,21 +43,16 @@ internal static class Jbig2BitmapCompositor
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(source);
 
-        for (int sourceY = 0; sourceY < source.Height; sourceY++)
+        // Only the overlap is visited: a pattern can be far larger than the region it falls in.
+        int firstRow = (int)Math.Max(0, -(long)y), endRow = (int)Math.Min(source.Height, (long)destination.Height - y);
+        int firstColumn = (int)Math.Max(0, -(long)x), endColumn = (int)Math.Min(source.Width, (long)destination.Width - x);
+        for (int sourceY = firstRow; sourceY < endRow; sourceY++)
         {
-            int destinationY = y + sourceY;
-            if (destinationY < 0 || destinationY >= destination.Height)
-                continue;
-
-            for (int sourceX = 0; sourceX < source.Width; sourceX++)
+            for (int sourceX = firstColumn; sourceX < endColumn; sourceX++)
             {
-                int destinationX = x + sourceX;
-                if (destinationX < 0 || destinationX >= destination.Width)
-                    continue;
-
                 bool sourcePixel = source.GetPixel(sourceX, sourceY);
-                bool destinationPixel = destination.GetPixel(destinationX, destinationY);
-                destination.SetPixel(destinationX, destinationY,
+                bool destinationPixel = destination.GetPixel(x + sourceX, y + sourceY);
+                destination.SetPixel(x + sourceX, y + sourceY,
                     Combine(destinationPixel, sourcePixel, combinationOperator));
             }
         }

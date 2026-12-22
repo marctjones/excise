@@ -265,5 +265,12 @@ internal static class Jbig2HalftoneRegionDecoder
             throw new InvalidOperationException("Invalid JBIG2 halftone region dimensions");
         if (segment.GridWidth == 0 || segment.GridHeight == 0)
             throw new InvalidOperationException("Invalid JBIG2 halftone grid dimensions");
+
+        // A real grid paints its region a few times over at most. Twenty bytes can declare a
+        // grid of a billion cells, each painting the whole region again.
+        double regionArea = (double)segment.Region.BitmapWidth * segment.Region.BitmapHeight;
+        double cellArea = Math.Min((double)patterns[0].Width * patterns[0].Height, regionArea);
+        if ((double)segment.GridWidth * segment.GridHeight * cellArea > (256 * regionArea) + (1 << 26))
+            throw new InvalidOperationException("JBIG2 halftone grid is too large for its region");
     }
 }

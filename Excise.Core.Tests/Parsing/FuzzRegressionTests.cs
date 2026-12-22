@@ -222,6 +222,30 @@ public class FuzzRegressionTests
     }
 
     /// <summary>
+    /// render target: a cross-reference stream that puts an object stream inside itself recursed
+    /// until the stack overflowed, which ends the process.
+    /// </summary>
+    [Fact]
+    public void ObjectStreamListedInsideItself_IsAParseError()
+    {
+        const string objects = "%PDF-1.5\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
+            + "2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n";
+        const string table = "4 0 obj\n<< /Type /XRef /Size 5 /Root 1 0 R /W [1 2 1] /Length 20 >>\nstream\n";
+        int catalog = objects.IndexOf("1 0 obj", StringComparison.Ordinal), pages = objects.IndexOf("2 0 obj", StringComparison.Ordinal);
+        byte[] entries = [0, 0, 0, 0, 1, 0, (byte)catalog, 0, 1, 0, (byte)pages, 0, 2, 0, 3, 0, 1, 0, (byte)objects.Length, 0];
+        byte[] pdf =
+        [
+            .. Encoding.ASCII.GetBytes(objects + table), .. entries,
+            .. Encoding.ASCII.GetBytes($"\nendstream\nendobj\nstartxref\n{objects.Length}\n%%EOF\n"),
+        ];
+        using var doc = PdfDocument.Open(pdf);
+
+        var read = () => doc.GetObject(3);
+
+        read.Should().Throw<Excise.Core.Parsing.PdfParseException>();
+    }
+
+    /// <summary>
     /// redact target: an /XFA packet that cannot be decoded threw a raw InvalidOperationException
     /// from reading the AcroForm, which also stopped a redaction.
     /// </summary>

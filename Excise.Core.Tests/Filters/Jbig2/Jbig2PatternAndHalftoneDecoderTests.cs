@@ -67,6 +67,32 @@ public class Jbig2PatternAndHalftoneDecoderTests
         decoder.Contexts.Should().HaveCount(1);
     }
 
+    /// <summary>render fuzz target: a grid of a billion cells kept one 1.6 KB file decoding without end.</summary>
+    [Fact(Timeout = 20000)]
+    public void HalftoneRegion_GridFarLargerThanItsRegion_IsRefused()
+    {
+        var segment = new Jbig2HalftoneRegionSegment(
+            Region: new Jbig2RegionSegmentInformation(100, 100, 0, 0, Jbig2CombinationOperator.Replace),
+            DefaultPixel: 0,
+            CombinationOperator: Jbig2CombinationOperator.Replace,
+            SkipEnabled: false,
+            Template: 0,
+            IsMmrEncoded: false,
+            GridWidth: 32768,
+            GridHeight: 32768,
+            GridX: 0,
+            GridY: 0,
+            RegionX: 0,
+            RegionY: 0,
+            BitmapDataOffset: 0,
+            BitmapDataLength: 0);
+
+        var decode = () => Jbig2HalftoneRegionDecoder.DecodeArithmetic(
+            segment, new ScriptedArithmeticDecoder(), [new Jbig2Bitmap(100, 100)]);
+
+        decode.Should().Throw<InvalidOperationException>().WithMessage("*too large for its region*");
+    }
+
     [Fact]
     public void HalftoneRegion_Mmr_DecodesGrayScalePlanesAndRendersPatterns()
     {

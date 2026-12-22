@@ -611,7 +611,10 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     private PdfObject GetObjectFromStream(int streamNumber, int objectNumber)
     {
-        var stream = GetObject(streamNumber) as PdfStream
+        // An object stream is never stored in an object stream (§7.5.7). A damaged table can say
+        // it is, even in itself, and following that has no end.
+        var isCompressedItself = _xref.TryGetValue(streamNumber, out var own) && own.IsCompressed;
+        var stream = (isCompressedItself ? null : GetObject(streamNumber)) as PdfStream
             ?? throw new PdfParseException($"Object stream {streamNumber} not found");
 
         var cached = GetObjectStreamIndex(streamNumber, stream);
