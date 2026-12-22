@@ -91,7 +91,7 @@ internal static class Jpeg2000Codec
     }
 
     /// <summary>A JP2 file starts with the signature box, or (some producers) with <c>ftyp</c>.</summary>
-    private static bool IsJp2(byte[] data)
+    internal static bool IsJp2(byte[] data)
         => data.Length >= 12 &&
            ((data[4] == (byte)'j' && data[5] == (byte)'P' && data[6] == (byte)' ' && data[7] == (byte)' ') ||
             (data[4] == (byte)'f' && data[5] == (byte)'t' && data[6] == (byte)'y' && data[7] == (byte)'p'));

@@ -146,6 +146,8 @@ internal static class JpxDecoder
     {
         try
         {
+            if (Jpeg2000Codec.IsJp2(jpxData) && HasOversizedHeaderBox(jpxData, 0, jpxData.Length))
+                throw new InvalidDataException("A JP2 header box is longer than the file.");
             return Jpeg2000Codec.Decode(jpxData, decompositionLevels, reduceFactor, maxComponents, maxDecodedBytes, cancellationToken);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex) &&
@@ -357,6 +359,27 @@ internal static class JpxDecoder
             yield return new Jp2Box(type, pos, payloadLength);
             pos = start + (int)size;
         }
+    }
+
+    /// <summary>
+    /// True when a box before the codestream declares more bytes than there are. The codec allocates
+    /// that length before it reads: 2 GB for a 60-byte file.
+    /// </summary>
+    private static bool HasOversizedHeaderBox(byte[] data, int offset, int length)
+    {
+        var next = offset;
+        foreach (var box in EnumerateBoxes(data, offset, length))
+        {
+            if (box.Type == "jp2c") return false;
+            if (box.Type == "jp2h" && HasOversizedHeaderBox(data, box.PayloadOffset, box.PayloadLength)) return true;
+            next = box.PayloadOffset + box.PayloadLength;
+        }
+
+        // The walk stops at the first box that does not fit.
+        var left = offset + length - next;
+        return left >= 8
+            && ReadUInt32BigEndian(data, next) > (ulong)left
+            && System.Text.Encoding.ASCII.GetString(data, next + 4, 4) != "jp2c";
     }
 
     private static int ReadUInt16BigEndian(byte[] data, int offset)

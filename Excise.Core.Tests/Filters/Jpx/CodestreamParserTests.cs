@@ -148,6 +148,19 @@ public class CodestreamParserTests
             definition.ComponentIndex == 2 && definition.Type == 0 && definition.Association == 3);
     }
 
+    /// <summary>jpx fuzz target: the codec allocated a header box's declared 2 GB for a 60-byte file.</summary>
+    [Fact]
+    public void Jp2HeaderBoxLongerThanTheFile_IsRefusedWithoutAllocatingIt()
+    {
+        var data = Convert.FromHexString(
+            "0000000c6a5020200d0a870a7f000014667479706a70322000000000" + "6a0000044040ff9000c3c7d404057fcfb4080069ffd9");
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        JpxDecoder.TryDecodeManaged(data).Should().BeNull();
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(50_000_000);
+    }
+
     [Fact(Timeout = 20000)]
     public void TryDecodeManaged_ReduceFactorDecodesAtReducedResolution()
     {
