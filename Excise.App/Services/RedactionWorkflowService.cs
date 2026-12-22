@@ -65,6 +65,8 @@ internal sealed class RedactionWorkflowService
 
         var skippedCount = 0;
         var marks = new List<RedactionServiceMark>();
+        var areas = new List<RedactedCopySafetyArea>();
+        var matches = new List<RedactionAreaTransaction>();
         foreach (var redaction in request.Redactions)
         {
             if (redaction.PageNumber < 1 || redaction.PageNumber > request.Document.PageCount)
@@ -77,26 +79,49 @@ internal sealed class RedactionWorkflowService
                 continue;
             }
 
+            if (redaction.Match != null)
+            {
+                matches.Add(redaction);
+                continue;
+            }
+
+            areas.Add(ToSafetyArea(redaction));
             marks.Add(new RedactionServiceMark(
                 request.Document.Pages[redaction.PageNumber - 1],
                 redaction.PageArea,
                 redaction.FromTextSelection));
         }
 
+        // #2569: search matches go by term. An area is only a place on the page, so where closing a gap moves the
+        // rest of the line, the areas go first, and a match that one of them cuts into goes whole with it.
+        var searched = matches.Count > 0
+            ? SearchedTermRedaction.Find(request.Document, matches, request.Redaction)
+            : null;
+        var areasFirst = request.Redaction.CloseWidth;
+        if (!areasFirst)
+            searched?.Redact(areasRedacted: []);
+        else if (searched != null)
+            marks.AddRange(searched.MarkedUnder(marks.ConvertAll(m => m.Area))
+                .Select(box => new RedactionServiceMark(request.Document.Pages[box.PageNumber - 1], box, true)).ToList());
         // One engine batch: every mark, then one font edit for all of them (#2066).
         _redactionService.RedactMarks(request.Document, marks, request.Redaction);
+        if (areasFirst)
+            searched?.Redact(marks.ConvertAll(m => m.Area));
 
+        searched?.BeforeTypedText(request.TypewriterOperations);
         var appliedTypewriterOperations = PdfTypewriterTextApplier.Apply(
             request.Document,
             request.TypewriterOperations);
+        searched?.AfterTypedText();
         var safetyReport = RedactedCopySafetyPolicy.Evaluate(
             request.Document,
             RedactedCopySafetyRequest.ForAreas(
-                request.Redactions.Where(r => r.PageNumber >= 1 && r.PageNumber <= request.Document.PageCount)
-                    .Select(ToSafetyArea).ToArray(),
+                areas,
                 request.Redaction,
                 skippedCount) with
-            { SourceLoadWarnings = request.SourceLoadWarnings });
+            { SourceLoadWarnings = request.SourceLoadWarnings, Reviewed = searched?.Reviewed });
+        if (searched != null)
+            safetyReport = searched.Complete(safetyReport, request.PagesGoingOut);
 
         foreach (var failedStage in safetyReport.FailedStages)
         {
@@ -118,12 +143,14 @@ internal sealed class RedactionWorkflowService
     /// password, permissions and other protection from the open document. The caller disposes it.
     /// </summary>
     /// <param name="sourceLoadWarnings">The open document's own: the copy re-reads as undamaged (#2276).</param>
+    /// <param name="pagesGoingOut">The 0-based pages the new file takes from the copy; null for all.</param>
     public (PdfDocument Copy, RedactedCopySafetyReport? Report) PrepareCopy(
         byte[] documentBytes,
         IReadOnlyList<RedactionAreaTransaction> marks,
         IReadOnlyList<PdfTypewriterTextOperation> typedText,
         RedactionOptions redaction,
-        IReadOnlyList<string>? sourceLoadWarnings)
+        IReadOnlyList<string>? sourceLoadWarnings,
+        IReadOnlyCollection<int>? pagesGoingOut = null)
     {
         var copy = PdfDocument.Open(documentBytes);
         try
@@ -137,7 +164,7 @@ internal sealed class RedactionWorkflowService
 
             // Draws the typed text too.
             var application = ApplyToDocument(
-                new RedactionApplicationRequest(copy, marks, typedText, redaction, sourceLoadWarnings));
+                new RedactionApplicationRequest(copy, marks, typedText, redaction, sourceLoadWarnings, pagesGoingOut));
             _logger.LogInformation(
                 "Prepared copy: applied {Applied} pending redaction(s), skipped {Skipped}, drew {Typed} text box(es)",
                 application.AppliedRedactionCount,
@@ -182,18 +209,20 @@ internal readonly record struct RedactionMarkRequest(
 internal sealed record RedactionMarkResult(PdfPageRect PageArea, string PreviewText);
 
 /// <param name="FromTextSelection">The mark is a text selection, so its runs are words (#1905).</param>
+/// <param name="Match">The search match the mark stands for (#2569): applied by its term, not its rectangle.</param>
 internal sealed record RedactionAreaTransaction(
     int PageNumber,
     PdfPageRect PageArea,
     string PreviewText,
-    bool FromTextSelection = false)
+    bool FromTextSelection = false,
+    SearchMark? Match = null)
 {
     public static RedactionAreaTransaction FromPending(PendingRedaction pending)
     {
         ArgumentNullException.ThrowIfNull(pending);
         // Page 0: the marked page was deleted. Apply skips such a mark and says so.
         return new(pending.IsOnRemovedPage ? 0 : pending.PageNumber, pending.PageArea, pending.PreviewText,
-            pending.FromTextSelection);
+            pending.FromTextSelection, pending.Match);
     }
 }
 
@@ -202,12 +231,14 @@ internal sealed record RedactionAreaTransaction(
 /// copy re-read from its saved bytes, which has none of its own (#2276). Null: read
 /// <paramref name="Document"/>'s own.
 /// </param>
+/// <param name="PagesGoingOut">The 0-based pages the result is for, when not all: a match left on another page is not reported.</param>
 internal sealed record RedactionApplicationRequest(
     PdfDocument Document,
     IReadOnlyList<RedactionAreaTransaction> Redactions,
     IReadOnlyList<PdfTypewriterTextOperation> TypewriterOperations,
     RedactionOptions Redaction,
-    IReadOnlyList<string>? SourceLoadWarnings = null)
+    IReadOnlyList<string>? SourceLoadWarnings = null,
+    IReadOnlyCollection<int>? PagesGoingOut = null)
 {
     public static RedactionApplicationRequest Capture(
         PdfDocument document,

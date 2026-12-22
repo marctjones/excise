@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System;
 using System.Reactive;
+using Excise.App.Models;
 using Excise.Core.Encryption;
 using Excise.App.Services.Input;
 using Excise.Avalonia.Controls;
@@ -115,6 +116,9 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<Unit, Unit> ToggleRedactionModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ApplyRedactionCommand { get; private set; } = null!;
     public ReactiveCommand<Guid, Unit> RemovePendingRedactionCommand { get; private set; } = null!;
+
+    /// <summary>Remove every mark made from one search (#2568).</summary>
+    public ReactiveCommand<PendingRedactionGroup, Unit> RemovePendingRedactionGroupCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ClearAllRedactionsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ApplyAllRedactionsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleTextSelectionModeCommand { get; private set; } = null!;
@@ -353,6 +357,7 @@ internal partial class MainWindowViewModel
         ToggleRedactionModeCommand = ReactiveCommand.Create(ToggleRedactionMode);
         ApplyRedactionCommand = ReactiveCommand.CreateFromTask(MarkCurrentRedactionAsync);
         RemovePendingRedactionCommand = ReactiveCommand.Create<Guid>(RemovePendingRedaction);
+        RemovePendingRedactionGroupCommand = ReactiveCommand.Create<PendingRedactionGroup>(RemovePendingRedactionGroup);
         ClearAllRedactionsCommand = ReactiveCommand.Create(ClearAllRedactions);
         ApplyAllRedactionsCommand = ReactiveCommand.CreateFromTask(ApplyAllRedactionsAsync);
 

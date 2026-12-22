@@ -1210,6 +1210,7 @@ internal sealed partial class ContinuousPageView
             if (slot.PageNumber < 1 || slot.PageNumber > doc.PageCount) continue;
             SyncContinuousSlotFormFields(slot);
             SyncContinuousSlotSearchHighlights(slot);
+            SyncContinuousSlotRedactionMarks(slot);
 
             var cells = RequiredTileCells(
                 slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,

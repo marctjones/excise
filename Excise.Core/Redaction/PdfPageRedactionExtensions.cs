@@ -747,7 +747,7 @@ public static class PdfPageRedactionExtensions
 /// </summary>
 internal readonly record struct AreaRedactionMark(PdfPage Page, PdfRectangle Area, bool IsTextSelection);
 
-/// <summary>What a batch of area marks did: each mark's report, and the fonts the one font edit could not touch.</summary>
+/// <summary>What a batch of area marks did: each pass's report (one mark, or marks that overlap on a line that closes), and the fonts the one font edit could not touch.</summary>
 internal sealed record AreaRedactionBatchReport(
     IReadOnlyList<RedactionReport> Marks, IReadOnlyList<CarrierResult> FontRefusals);
 
@@ -763,6 +763,10 @@ internal static class AreaRedactionBatch
     /// same set N per-mark comparisons would remove, for two document walks
     /// instead of 2N. A later batch takes its own snapshot.
     /// </summary>
+    /// <remarks>
+    /// Where the width policy closes gaps, removing one mark moves the text to its right from under the marks
+    /// there. So the marks then go from right to left, and those that overlap go in one pass (#2569).
+    /// </remarks>
     internal static AreaRedactionBatchReport Apply(
         PdfDocument document, IReadOnlyList<AreaRedactionMark> marks, RedactionOptions options)
     {
@@ -778,13 +782,33 @@ internal static class AreaRedactionBatch
         var fontUsageBefore = options.ScrubFontGlyphs ? FontGlyphUsage.Collect(document) : null;
         var perMark = options with { ScrubFontGlyphs = false };
         var reports = new List<RedactionReport>(marks.Count);
-        foreach (var mark in marks)
-            reports.Add(mark.IsTextSelection
-                ? mark.Page.RedactTextRunsWithReport(new[] { mark.Area }, perMark)
-                : mark.Page.RedactAreaWithReport(mark.Area, perMark));
+        foreach (var pass in options.CloseWidth ? RightToLeft(marks) : marks.Select(m => new List<AreaRedactionMark> { m }))
+        {
+            var mark = pass[0];
+            reports.Add(pass.Exists(m => m.IsTextSelection)
+                ? mark.Page.RedactTextRunsWithReport(pass.Select(m => m.Area), perMark)
+                : pass.Count == 1
+                    ? mark.Page.RedactAreaWithReport(mark.Area, perMark)
+                    : mark.Page.RedactAreasWithReport(pass.Select(m => m.Area), perMark));
+        }
         var fontRefusals = fontUsageBefore != null
             ? PdfPageRedactionExtensions.ScrubFontGlyphs(document, fontUsageBefore)
             : System.Array.Empty<CarrierResult>();
         return new AreaRedactionBatchReport(reports, fontRefusals);
+    }
+
+    /// <summary>The marks in sets that overlap, the rightmost set first.</summary>
+    private static List<List<AreaRedactionMark>> RightToLeft(IReadOnlyList<AreaRedactionMark> marks)
+    {
+        var passes = new List<List<AreaRedactionMark>>();
+        foreach (var mark in marks)
+        {
+            var area = mark.Area.Normalize();
+            var touching = passes.FindAll(pass => pass.Exists(m =>
+                ReferenceEquals(m.Page, mark.Page) && m.Area.Normalize().IntersectsWith(area)));
+            passes.RemoveAll(touching.Contains);
+            passes.Add([.. touching.SelectMany(pass => pass), mark]);
+        }
+        return passes.OrderByDescending(pass => pass.Min(m => m.Area.Normalize().Left)).ToList();
     }
 }

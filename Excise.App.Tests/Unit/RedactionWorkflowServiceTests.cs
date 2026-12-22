@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
+using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Core.Editing;
 using Excise.Core.Primitives;
@@ -260,6 +261,146 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
         var transaction = request.Redactions.Single();
         transaction.PageNumber.Should().Be(1);
         Assert.Equal("original", transaction.PreviewText);
+    }
+
+    /// <summary>#2569: three "Smith" on one line, with two other names between them.</summary>
+    private static readonly string SearchedLine = "Alpha Smith beta Jones gamma Smith delta Brown omega Smith end";
+
+    private static PdfDocument OpenSearchedLine() =>
+        PdfDocument.Open(TestPdfGenerator.CreatePdfWithTextAtPosition(SearchedLine, 72, 700));
+
+    private static RedactionWorkflowManager MarksOf(PdfDocument document, RedactionOptions options, string[] areas, params int[] matches)
+    {
+        var marks = new RedactionWorkflowManager();
+        foreach (var text in areas)
+            marks.MarkArea(
+                PdfPageRect.FromContentPoints(1, document.FindTextMatches(text, options).Matches[0].Boxes[0]), text);
+        var found = document.FindTextMatches("Smith", options).Matches;
+        marks.MarkMatches(new Excise.App.Models.SearchTerm("Smith"), matches.Select(i => found[i]));
+        return marks;
+    }
+
+    private static RedactionApplicationResult Apply(
+        PdfDocument document, RedactionWorkflowManager marks, RedactionOptions options, params PdfTypewriterTextOperation[] typed) =>
+        CreateWorkflow().ApplyToDocument(
+            RedactionApplicationRequest.Capture(document, marks.PendingRedactions, typed, options));
+
+    [Fact]
+    public void ApplyToDocument_AMatchNotMarked_StaysAndIsReportedAsLeft()
+    {
+        using var document = OpenSearchedLine();
+        var marks = MarksOf(document, RedactionOptions.Default, ["Jones"], 0, 2);
+
+        var result = Apply(document, marks, RedactionOptions.Default);
+
+        using var saved = PdfDocument.Open(document.SaveToBytes());
+        var text = saved.GetPage(1).Text;
+        text.Should().Contain("gamma Smith delta").And.NotContain("Alpha Smith").And.NotContain("omega Smith").And.NotContain("Jones");
+        var outcome = result.SafetyReport.ReviewedTerms.Should().ContainSingle().Subject;
+        outcome.Removed.Should().Be(2);
+        outcome.LeftPages.Should().Equal(1);
+        outcome.FailedPages.Should().BeEmpty();
+
+        var report = new RedactedCopyDialogFormatter().Format("/tmp/a.pdf", result.SafetyReport, "/tmp/b.pdf");
+        report.Should().Contain("Removed 2 matches of “Smith”.")
+            .And.Contain("You left 1 match, on page 1.")
+            .And.Contain("still contains everything")
+            .And.NotContain("Could not remove")
+            .And.NotContain("no longer finds");
+    }
+
+    [Fact]
+    public void ApplyToDocument_RemovingOneMarkOfAGroup_LeavesThatMatch()
+    {
+        using var document = OpenSearchedLine();
+        var marks = MarksOf(document, RedactionOptions.Default, [], 0, 1, 2);
+        marks.RemovePending(marks.PendingRedactions[1].Id);
+
+        Apply(document, marks, RedactionOptions.Default);
+
+        document.GetPage(1).Text.Should().Contain("gamma Smith delta").And.NotContain("Alpha Smith");
+    }
+
+    [Theory]
+    [InlineData(WidthPolicy.CloseGap)]
+    [InlineData(WidthPolicy.FixedMarker)]
+    [InlineData(WidthPolicy.QuantizeGap)]
+    public void ApplyToDocument_AreasAndMatchesOnALineThatCloses_AllGo(WidthPolicy width)
+    {
+        using var document = OpenSearchedLine();
+        var options = RedactionOptions.Default with { Width = width };
+        var marks = MarksOf(document, options, ["Jones", "Brown"], 0, 1, 2);
+
+        var result = Apply(document, marks, options);
+
+        var text = document.GetPage(1).Text;
+        foreach (var gone in new[] { "Smith", "Jones", "Brown" }) text.Should().NotContain(gone);
+        foreach (var kept in new[] { "Alpha", "beta", "gamma", "delta", "omega", "end" }) text.Should().Contain(kept);
+        result.SafetyReport.ReviewedTerms.Single().Removed.Should().Be(3);
+    }
+
+    [Theory]
+    [InlineData(WidthPolicy.CloseGap)]
+    [InlineData(WidthPolicy.FixedMarker)]
+    [InlineData(WidthPolicy.QuantizeGap)]
+    public void ApplyToDocument_AMatchLeftOnALineThatAnAreaCloses_Stays(WidthPolicy width)
+    {
+        using var document = OpenSearchedLine();
+        var options = RedactionOptions.Default with { Width = width };
+        var marks = MarksOf(document, options, ["Jones", "Brown"], 0, 2);
+
+        var result = Apply(document, marks, options);
+
+        var text = document.GetPage(1).Text;
+        text.Split("Smith").Should().HaveCount(2, "only the match that was left stays");
+        text.IndexOf("Smith", StringComparison.Ordinal).Should().BeInRange(
+            text.IndexOf("gamma", StringComparison.Ordinal), text.IndexOf("delta", StringComparison.Ordinal));
+        var outcome = result.SafetyReport.ReviewedTerms.Single();
+        outcome.LeftPages.Should().Equal(1);
+        outcome.LostPages.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ApplyToDocument_AnAreaOverPartOfAMarkedMatch_CutsNothingBeyondTheTwo()
+    {
+        using var document = OpenSearchedLine();
+        var options = RedactionOptions.Default with { Width = WidthPolicy.CloseGap };
+        var marks = MarksOf(document, options, [], 0, 2);
+        var last = document.FindTextMatches("Smith", options).Matches[2].Boxes[0];
+        marks.MarkArea(PdfPageRect.FromContentPoints(
+            1, new PdfRectangle(last.Left - 20, last.Bottom, last.Left + 8, last.Top)), "ga S");
+
+        Apply(document, marks, options);
+
+        document.GetPage(1).Text.Should().Contain("end").And.Contain("gamma Smith delta").And.NotContain("omega");
+    }
+
+    [Fact]
+    public void ApplyToDocument_TypedTextThatHoldsTheTerm_IsNamed_NotCountedAsAFailedRemoval()
+    {
+        using var document = OpenSearchedLine();
+        var marks = MarksOf(document, RedactionOptions.Default, [], 0, 1, 2);
+        var typed = PdfTypewriterTextOperation.Create(1, new PdfRectangle(72, 500, 300, 520), "Smith agreed");
+
+        var result = Apply(document, marks, RedactionOptions.Default, typed);
+
+        var outcome = result.SafetyReport.ReviewedTerms.Single();
+        outcome.Removed.Should().Be(3);
+        outcome.FailedPages.Should().BeEmpty();
+        result.SafetyReport.Warnings.Should().Contain(w => w.Contains("Text you added on page 1 holds “Smith”"));
+    }
+
+    [Fact]
+    public void ApplyToDocument_AMarkWhoseMatchIsGone_IsReported_AndNothingElseIsCut()
+    {
+        using var reviewed = OpenSearchedLine();
+        var marks = MarksOf(reviewed, RedactionOptions.Default, [], 0);
+        using var changed = PdfDocument.Open(TestPdfGenerator.CreatePdfWithTextAtPosition("Now Smith is here", 72, 300));
+
+        var result = Apply(changed, marks, RedactionOptions.Default);
+
+        changed.GetPage(1).Text.Should().Contain("Smith", "nobody marked this one");
+        result.SafetyReport.Warnings.Should().Contain(w => w.Contains("1 marked match of “Smith”"));
     }
 
     [Fact]

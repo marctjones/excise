@@ -132,7 +132,7 @@ internal sealed class OutgoingCopyActions
         {
             var bytes = original.SaveToBytes();
             var (copy, report) = await Task.Run(
-                () => _redactionWorkflow.PrepareCopy(bytes, marks, typed, options, loadWarnings));
+                () => _redactionWorkflow.PrepareCopy(bytes, marks, typed, options, loadWarnings, pageIndices));
             return new OutgoingCopy(original, copy, path, encryption, report);
         }
 #pragma warning disable CA1031 // UI boundary: a failed redaction is logged and shown, and the caller writes nothing (#2385)

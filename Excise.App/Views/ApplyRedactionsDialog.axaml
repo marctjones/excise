@@ -26,8 +26,8 @@
 
         <!-- #2492: the common choices up front; the rest folded away, their header counting
              those that are on. Each option's explanation is its tooltip and help text. -->
-        <StackPanel Spacing="4">
-          <TextBlock Text="Match the marked text" Classes="field-label"/>
+        <StackPanel Spacing="4" IsVisible="{Binding HasAreas}">
+          <TextBlock Text="{Binding MatchingLabel}" Classes="field-label"/>
           <CheckBox x:Name="ApplyRedactionsWholeWordCheckBox"
                     AutomationProperties.Name="Whole Words Only"
                     Content="Whole words only"

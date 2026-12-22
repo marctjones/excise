@@ -21,7 +21,7 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
     private bool _matchWordForms;
     private bool _keepAttachments;
 
-    public ApplyRedactionsDialogViewModel(RedactionPreferences preferences, int pendingCount)
+    public ApplyRedactionsDialogViewModel(RedactionPreferences preferences, int pendingCount, int searchMatchCount = 0)
     {
         ArgumentNullException.ThrowIfNull(preferences);
         _wholeWord = preferences.WholeWord;
@@ -31,6 +31,7 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
         _matchWordForms = preferences.MatchWordForms;
         _keepAttachments = preferences.KeepAttachments;
         PendingCount = pendingCount;
+        SearchMatchCount = searchMatchCount;
 
         ConfirmCommand = ReactiveCommand.Create(() =>
         {
@@ -42,6 +43,14 @@ internal sealed class ApplyRedactionsDialogViewModel : ReactiveObject
 
     /// <summary>How many marked areas the copy removes.</summary>
     public int PendingCount { get; }
+
+    /// <summary>How many of them were marked from a search (#2569). Those keep the search's own matching choices.</summary>
+    public int SearchMatchCount { get; }
+
+    /// <summary>The matching choices apply to the text under drawn areas, so they are offered when there are any.</summary>
+    public bool HasAreas => PendingCount > SearchMatchCount;
+
+    public string MatchingLabel => SearchMatchCount > 0 ? "Match the text under the areas you drew" : "Match the marked text";
 
     /// <summary>The dialog's heading.</summary>
     public string Heading => PendingCount == 1

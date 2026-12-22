@@ -47,6 +47,71 @@ public static class ImageTextCoverage
         return false;
     }
 
+    /// <summary>
+    /// The 1-based pages that show an image, so may hold text excise cannot read (#2568). Errs toward yes,
+    /// as <see cref="MayHoldImageText"/> does. An image the file holds and no page shows is not here.
+    /// </summary>
+    internal static IReadOnlyList<int> PagesThatMayHoldImageText(
+        PdfDocument document, CancellationToken cancellationToken = default)
+    {
+        var pages = new List<int>();
+        // A form drawn on many pages (a letterhead) is read once.
+        var known = new Dictionary<PdfDictionary, bool>(ReferenceEqualityComparer.Instance);
+        for (var i = 1; i <= document.PageCount; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                var page = document.GetPage(i);
+                if (HasInlineImage(page.GetContentStreamBytes)
+                    || HoldsImage(document, page.Resources, known)
+                    || AppearancesOf(document, page).Any(form => IsOrHoldsImage(document, form, known)))
+                    pages.Add(i);
+            }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { pages.Add(i); }
+        }
+        return pages;
+    }
+
+    private static bool HoldsImage(PdfDocument document, PdfDictionary? resources, Dictionary<PdfDictionary, bool> known)
+    {
+        if (resources == null) return false;
+        foreach (var kind in new[] { "XObject", "Pattern" })
+            if (document.Resolve(resources.GetOptional(kind) ?? PdfNull.Instance) is PdfDictionary entries)
+                foreach (var (_, entry) in entries)
+                    if (document.Resolve(entry) is PdfStream stream && IsOrHoldsImage(document, stream, known))
+                        return true;
+        return false;
+    }
+
+    private static bool IsOrHoldsImage(PdfDocument document, PdfStream stream, Dictionary<PdfDictionary, bool> known)
+    {
+        if (stream.GetNameOrNull("Subtype") == "Image") return true;
+        if (known.TryGetValue(stream, out var answer)) return answer;
+        known[stream] = false; // a form that draws itself
+        return known[stream] = HasInlineImage(() => stream.DecodedData)
+            || HoldsImage(document, document.Resolve(stream.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary, known);
+    }
+
+    /// <summary>The normal appearances of a page's annotations: a stamp can be a picture.</summary>
+    private static IEnumerable<PdfStream> AppearancesOf(PdfDocument document, PdfPage page)
+    {
+        if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annotations)
+            yield break;
+        foreach (var item in annotations)
+        {
+            if (document.Resolve(item) is not PdfDictionary annotation
+                || document.Resolve(annotation.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary appearances)
+                continue;
+            var normal = document.Resolve(appearances.GetOptional("N") ?? PdfNull.Instance);
+            if (normal is PdfStream form)
+                yield return form;
+            else if (normal is PdfDictionary states)
+                foreach (var (_, state) in states)
+                    if (document.Resolve(state) is PdfStream stateForm) yield return stateForm;
+        }
+    }
+
     /// <summary>A <c>BI</c> token in content bytes (§8.9.7); true when the bytes will not decode.</summary>
     private static bool HasInlineImage(Func<byte[]> read)
     {

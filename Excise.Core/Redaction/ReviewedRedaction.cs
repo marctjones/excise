@@ -126,6 +126,23 @@ internal sealed class ReviewedRedaction
             : occurrences.Find(IsAt);
     }
 
+    /// <summary>
+    /// Areas were redacted since <see cref="Prepare"/>: find the kept matches again, also where the rest of a
+    /// line moved. One that an area cut into is reported as lost.
+    /// </summary>
+    /// <param name="areas">Each area's page and rectangle, in content points of the page as it was then.</param>
+    /// <param name="strategy">How the areas chose their letters.</param>
+    public void FollowAreas(ILookup<int, PdfRectangle> areas, GlyphRemovalStrategy strategy)
+    {
+        foreach (var pageNumber in _seen.Keys.ToList())
+        {
+            var onPage = GlyphArea.Of(areas[pageNumber].Select(a => a.Normalize()).ToList());
+            Follow(
+                _document.GetPage(pageNumber),
+                _seen[pageNumber].Where(l => onPage.Any(area => strategy.Selects(l, area))).ToList());
+        }
+    }
+
     /// <summary>The fields and comments any term kept, or null when nothing was kept.</summary>
     public KeptCarriers? AllKept()
     {
