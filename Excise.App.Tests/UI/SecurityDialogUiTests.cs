@@ -34,7 +34,7 @@ public class SecurityDialogUiTests
         var vm = new SecurityDialogViewModel(
             isEncrypted: false,
             verifyCurrentPassword: _ => true,
-            applyAsync: (user, _, _) =>
+            applyAsync: (user, _) =>
             {
                 applied = true;
                 user.Should().Be("secret");
@@ -73,7 +73,7 @@ public class SecurityDialogUiTests
         var vm = new SecurityDialogViewModel(
             isEncrypted: false,
             verifyCurrentPassword: _ => true,
-            applyAsync: (_, _, _) => Task.FromResult<string?>(null),
+            applyAsync: (_, _) => Task.FromResult<string?>(null),
             removeProtectionAsync: () => Task.FromResult<string?>(null));
 
         var window = new SecurityDialog { DataContext = vm };
@@ -98,7 +98,7 @@ public class SecurityDialogUiTests
         var vm = new SecurityDialogViewModel(
             isEncrypted: true,
             verifyCurrentPassword: _ => true,
-            applyAsync: (user, owner, _) =>
+            applyAsync: (user, owner) =>
             {
                 applied = true;
                 user.Should().BeNull("blank field means empty password, still encrypted");
@@ -130,7 +130,7 @@ public class SecurityDialogUiTests
         var vm = new SecurityDialogViewModel(
             isEncrypted: true,
             verifyCurrentPassword: _ => true,
-            applyAsync: (_, _, _) => { applied = true; return Task.FromResult<string?>("/tmp/x.pdf"); },
+            applyAsync: (_, _) => { applied = true; return Task.FromResult<string?>("/tmp/x.pdf"); },
             removeProtectionAsync: () => { removed = true; return Task.FromResult<string?>("/tmp/unprotected.pdf"); });
 
         var window = new SecurityDialog { DataContext = vm };
@@ -156,7 +156,7 @@ public class SecurityDialogUiTests
         var vm = new SecurityDialogViewModel(
             isEncrypted: true,
             verifyCurrentPassword: candidate => candidate == "right",
-            applyAsync: (_, _, _) => Task.FromResult<string?>("/tmp/x.pdf"),
+            applyAsync: (_, _) => Task.FromResult<string?>("/tmp/x.pdf"),
             removeProtectionAsync: () => Task.FromResult<string?>(null));
 
         var window = new SecurityDialog { DataContext = vm };
@@ -184,7 +184,7 @@ public class SecurityDialogUiTests
         var vm = new SecurityDialogViewModel(
             isEncrypted: false,
             verifyCurrentPassword: _ => true,
-            applyAsync: (_, _, _) => Task.FromResult<string?>(null),
+            applyAsync: (_, _) => Task.FromResult<string?>(null),
             removeProtectionAsync: () => Task.FromResult<string?>(null));
 
         var window = new SecurityDialog { DataContext = vm };
@@ -216,7 +216,7 @@ public class SecurityDialogUiTests
             hasOpenPassword: false,
             new PdfPermissions(-3392),
             verifyCurrentPassword: _ => true,
-            applyAsync: (_, _, _, _) => Task.FromResult<string?>(null),
+            applyAsync: (_, _, _) => Task.FromResult<string?>(null),
             removeProtectionAsync: () => { protectionRemoved = true; return Task.FromResult<string?>("/tmp/a.pdf"); },
             removeRestrictionsAsync: () => { restrictionsRemoved = true; return Task.FromResult<string?>("/tmp/b.pdf"); });
 
@@ -252,7 +252,7 @@ public class SecurityDialogUiTests
             hasOpenPassword: true,
             new PdfPermissions(-4 & ~16L), // copy denied
             verifyCurrentPassword: _ => true,
-            applyAsync: (_, _, _, p) => { written = p; return Task.FromResult<string?>("/tmp/x.pdf"); },
+            applyAsync: (_, _, p) => { written = p; return Task.FromResult<string?>("/tmp/x.pdf"); },
             removeProtectionAsync: () => Task.FromResult<string?>(null),
             removeRestrictionsAsync: () => Task.FromResult<string?>(null));
 

@@ -19,7 +19,7 @@ namespace Excise.App.ViewModels;
 ///
 /// Two distinct commands, deliberately not one "Apply" that infers intent
 /// from blank fields: <see cref="ApplyCommand"/> always writes an encrypted
-/// copy (with whatever passwords/algorithm are set, including blank
+/// copy (AES-256, with whatever passwords are set, including blank
 /// passwords — a valid "encrypted, no open prompt" configuration), and
 /// <see cref="RemoveProtectionCommand"/> is the only path that writes an
 /// unprotected copy. Clearing the password fields and clicking Apply on an
@@ -38,14 +38,8 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDisposable
 {
-    public static IReadOnlyList<PdfEncryptionAlgorithm> Algorithms { get; } = new[]
-    {
-        PdfEncryptionAlgorithm.Aes256,
-        PdfEncryptionAlgorithm.Aes128,
-    };
-
     private readonly Func<string?, bool> _verifyCurrentPassword;
-    private readonly Func<string?, string?, PdfEncryptionAlgorithm, int, Task<string?>> _applyAsync;
+    private readonly Func<string?, string?, int, Task<string?>> _applyAsync;
     private readonly Func<Task<string?>> _removeProtectionAsync;
     private readonly Func<Task<string?>>? _removeRestrictionsAsync;
     private readonly PdfPermissions _documentPermissions;
@@ -138,7 +132,7 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
     /// <summary>Shown once the confirmation has been typed and differs; null otherwise.</summary>
     public string? PasswordMismatchMessage =>
         !string.IsNullOrEmpty(ConfirmNewUserPassword) && !UserPasswordsMatch
-            ? "The two new user passwords do not match."
+            ? "The two passwords to open do not match."
             : null;
 
     private bool _revealPasswords;
@@ -165,13 +159,6 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
             this.RaiseAndSetIfChanged(ref _newOwnerPassword, value);
             UpdateCanExecute();
         }
-    }
-
-    private PdfEncryptionAlgorithm _algorithm = PdfEncryptionAlgorithm.Aes256;
-    public PdfEncryptionAlgorithm Algorithm
-    {
-        get => _algorithm;
-        set => this.RaiseAndSetIfChanged(ref _algorithm, value);
     }
 
     private bool _allowPrint;
@@ -347,14 +334,14 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
     public SecurityDialogViewModel(
         bool isEncrypted,
         Func<string?, bool> verifyCurrentPassword,
-        Func<string?, string?, PdfEncryptionAlgorithm, Task<string?>> applyAsync,
+        Func<string?, string?, Task<string?>> applyAsync,
         Func<Task<string?>> removeProtectionAsync)
         : this(
             isEncrypted,
             hasOpenPassword: isEncrypted,
             PdfPermissions.AllAllowed,
             verifyCurrentPassword,
-            applyAsync is null ? null! : (user, owner, algorithm, _) => applyAsync(user, owner, algorithm),
+            applyAsync is null ? null! : (user, owner, _) => applyAsync(user, owner),
             removeProtectionAsync,
             removeRestrictionsAsync: null)
     {
@@ -364,7 +351,7 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
     /// <param name="hasOpenPassword">Whether it needs a non-empty user password to open.</param>
     /// <param name="documentPermissions">Its own <c>/P</c>, which seeds the permission boxes.</param>
     /// <param name="verifyCurrentPassword">Checks the Current password field against the open password.</param>
-    /// <param name="applyAsync">Writes a protected copy: user password, owner password, algorithm, <c>/P</c>.</param>
+    /// <param name="applyAsync">Writes a protected copy: user password, owner password, <c>/P</c>.</param>
     /// <param name="removeProtectionAsync">Writes an unprotected copy.</param>
     /// <param name="removeRestrictionsAsync">Writes a copy with every permission allowed (#2086); null for none.</param>
     public SecurityDialogViewModel(
@@ -372,7 +359,7 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
         bool hasOpenPassword,
         PdfPermissions documentPermissions,
         Func<string?, bool> verifyCurrentPassword,
-        Func<string?, string?, PdfEncryptionAlgorithm, int, Task<string?>> applyAsync,
+        Func<string?, string?, int, Task<string?>> applyAsync,
         Func<Task<string?>> removeProtectionAsync,
         Func<Task<string?>>? removeRestrictionsAsync)
     {
@@ -452,8 +439,8 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
         // encrypt with a password the user did not type twice.
         if (!UserPasswordsMatch)
         {
-            SetFieldError(nameof(ConfirmNewUserPassword), "The two new user passwords do not match.");
-            ErrorMessage = "The two new user passwords do not match.";
+            SetFieldError(nameof(ConfirmNewUserPassword), "The two passwords to open do not match.");
+            ErrorMessage = "The two passwords to open do not match.";
             return;
         }
 
@@ -461,7 +448,7 @@ internal sealed class SecurityDialogViewModel : FieldValidatingViewModel, IDispo
         try
         {
             var outputPath = await _applyAsync(
-                NullIfEmpty(NewUserPassword), NullIfEmpty(NewOwnerPassword), Algorithm, SelectedPermissions).ConfigureAwait(true);
+                NullIfEmpty(NewUserPassword), NullIfEmpty(NewOwnerPassword), SelectedPermissions).ConfigureAwait(true);
 
             if (outputPath == null)
             {

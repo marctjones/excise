@@ -150,7 +150,7 @@ public class VisualPolishAuditTests
             await CaptureDialog(captures, output, new SecurityDialog
             {
                 DataContext = new SecurityDialogViewModel(
-                    true, _ => true, (_, _, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
+                    true, _ => true, (_, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
             }, "08-security.png", "Document Security: password confirmation, Show passwords, footer order.");
             await CaptureDialog(captures, output, new BatesNumberingDialog { DataContext = new BatesNumberingDialogViewModel() },
                 "10-bates.png", "Bates Numbering: label column, readable position names.");

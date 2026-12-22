@@ -152,7 +152,7 @@ internal sealed class PageOrganizationWorkflowService
                 PdfPasswordPrompt.IsPasswordVerificationFailure(ex))
             {
                 password = await _dialogService.PromptPasswordAsync(
-                    "Password Required", $"Enter the user password for {Path.GetFileName(sourcePath)}.");
+                    "Password Required", $"Enter the password to open {Path.GetFileName(sourcePath)}.");
                 if (password is null)
                     return false;
 

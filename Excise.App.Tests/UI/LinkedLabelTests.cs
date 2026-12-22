@@ -34,7 +34,7 @@ public class LinkedLabelTests
         "Security" => new SecurityDialog
         {
             DataContext = new SecurityDialogViewModel(
-                true, _ => true, (_, _, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
+                true, _ => true, (_, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
         },
         "LinuxPrint" => new LinuxPrintDialog
         {

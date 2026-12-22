@@ -75,13 +75,13 @@ public class DialogFieldValidationTests
         var vm = new SecurityDialogViewModel(
             isEncrypted: false,
             verifyCurrentPassword: _ => true,
-            applyAsync: (_, _, _) => Task.FromResult<string?>(null),
+            applyAsync: (_, _) => Task.FromResult<string?>(null),
             removeProtectionAsync: () => Task.FromResult<string?>(null));
 
         vm.NewUserPassword = "abc";
         vm.ConfirmNewUserPassword = "abd";
         vm.GetErrors(nameof(vm.ConfirmNewUserPassword)).Cast<string>().Should().ContainSingle()
-            .Which.Should().Be("The two new user passwords do not match.");
+            .Which.Should().Be("The two passwords to open do not match.");
         vm.ConfirmNewUserPassword = "abc";
         vm.HasErrors.Should().BeFalse();
     }
@@ -92,7 +92,7 @@ public class DialogFieldValidationTests
         var vm = new SecurityDialogViewModel(
             isEncrypted: true,
             verifyCurrentPassword: candidate => candidate == "right",
-            applyAsync: (_, _, _) => Task.FromResult<string?>("/tmp/x.pdf"),
+            applyAsync: (_, _) => Task.FromResult<string?>("/tmp/x.pdf"),
             removeProtectionAsync: () => Task.FromResult<string?>(null));
         var window = new SecurityDialog { DataContext = vm };
         window.Show();

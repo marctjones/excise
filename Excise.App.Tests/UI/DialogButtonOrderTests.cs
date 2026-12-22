@@ -48,7 +48,7 @@ public class DialogButtonOrderTests
     private static SecurityDialog Security() => new()
     {
         DataContext = new SecurityDialogViewModel(
-            true, _ => true, (_, _, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
+            true, _ => true, (_, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
     };
 
     [FixedAvaloniaFact]

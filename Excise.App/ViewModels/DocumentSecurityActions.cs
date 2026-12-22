@@ -83,8 +83,7 @@ internal sealed class DocumentSecurityActions
             hasOpenPassword: HasOpenPassword,
             documentPermissions: document?.Permissions ?? PdfPermissions.AllAllowed,
             verifyCurrentPassword: _documentService.VerifyPassword,
-            applyAsync: (user, owner, algorithm, permissions) =>
-                ApplySecurityWithPickerAsync(user, owner, algorithm, permissions),
+            applyAsync: ApplySecurityWithPickerAsync,
             removeProtectionAsync: RemoveProtectionWithPickerAsync,
             removeRestrictionsAsync: RemoveRestrictionsWithPickerAsync);
         dialogViewModel.Completed += (_, path) =>
@@ -94,25 +93,19 @@ internal sealed class DocumentSecurityActions
     }
 
     /// <summary>
-    /// Prompts for a save target, then applies password protection there.
+    /// Prompts for a save target, then writes a protected copy there with
+    /// <paramref name="permissions"/> as its <c>/P</c> (the dialog's checkboxes, #2086). Always
+    /// AES-256 (#2461); <c>excise encrypt --algorithm</c> writes AES-128 for older readers.
     /// Returns the output path, or null if the user cancelled the picker.
     /// </summary>
-    internal Task<string?> ApplySecurityWithPickerAsync(
-        string? userPassword, string? ownerPassword, PdfEncryptionAlgorithm algorithm) =>
-        ApplySecurityWithPickerAsync(userPassword, ownerPassword, algorithm, permissions: null);
-
-    /// <summary>
-    /// As above, writing <paramref name="permissions"/> as the copy's <c>/P</c> (the dialog's
-    /// checkboxes, #2086); null keeps the document's own.
-    /// </summary>
     internal async Task<string?> ApplySecurityWithPickerAsync(
-        string? userPassword, string? ownerPassword, PdfEncryptionAlgorithm algorithm, int? permissions)
+        string? userPassword, string? ownerPassword, int permissions)
     {
         var outputPath = await PickSecuredSavePathAsync("Save Protected PDF As");
         if (outputPath == null)
             return null;
 
-        ApplySecurity(outputPath, userPassword, ownerPassword, algorithm, permissions);
+        ApplySecurity(outputPath, userPassword, ownerPassword, PdfEncryptionAlgorithm.Aes256, permissions);
         return outputPath;
     }
 

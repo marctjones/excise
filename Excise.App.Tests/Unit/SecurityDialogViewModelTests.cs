@@ -25,12 +25,12 @@ public class SecurityDialogViewModelTests
     private static SecurityDialogViewModel Make(
         bool isEncrypted,
         Func<string?, bool>? verify = null,
-        Func<string?, string?, PdfEncryptionAlgorithm, Task<string?>>? apply = null,
+        Func<string?, string?, Task<string?>>? apply = null,
         Func<Task<string?>>? remove = null)
         => new(
             isEncrypted,
             verify ?? (_ => true),
-            apply ?? ((_, _, _) => Task.FromResult<string?>("/tmp/out.pdf")),
+            apply ?? ((_, _) => Task.FromResult<string?>("/tmp/out.pdf")),
             remove ?? (() => Task.FromResult<string?>("/tmp/out.pdf")));
 
     [Fact]
@@ -73,7 +73,7 @@ public class SecurityDialogViewModelTests
         var removeCalled = false;
         var vm = Make(
             isEncrypted: true,
-            apply: (user, owner, _) =>
+            apply: (user, owner) =>
             {
                 applyCalled = true;
                 user.Should().BeNull();
@@ -98,7 +98,7 @@ public class SecurityDialogViewModelTests
         var vm = Make(
             isEncrypted: true,
             verify: candidate => candidate == "right",
-            apply: (_, _, _) => { applyCalled = true; return Task.FromResult<string?>("/tmp/out.pdf"); });
+            apply: (_, _) => { applyCalled = true; return Task.FromResult<string?>("/tmp/out.pdf"); });
 
         vm.CurrentPassword = "wrong";
         await vm.ApplyCommand.Execute();
@@ -125,14 +125,14 @@ public class SecurityDialogViewModelTests
     }
 
     [Fact]
-    public async Task Apply_PassesFieldValuesAndAlgorithmThrough()
+    public async Task Apply_PassesFieldValuesThrough()
     {
-        (string? User, string? Owner, PdfEncryptionAlgorithm Algorithm)? received = null;
+        (string? User, string? Owner)? received = null;
         var vm = Make(
             isEncrypted: false,
-            apply: (user, owner, algorithm) =>
+            apply: (user, owner) =>
             {
-                received = (user, owner, algorithm);
+                received = (user, owner);
                 return Task.FromResult<string?>("/tmp/protected.pdf");
             });
 
@@ -140,21 +140,19 @@ public class SecurityDialogViewModelTests
 
         vm.ConfirmNewUserPassword = "u-pass";
         vm.NewOwnerPassword = "o-pass";
-        vm.Algorithm = PdfEncryptionAlgorithm.Aes128;
 
         await vm.ApplyCommand.Execute();
 
         received.Should().NotBeNull();
         received!.Value.User.Should().Be("u-pass");
         received.Value.Owner.Should().Be("o-pass");
-        received.Value.Algorithm.Should().Be(PdfEncryptionAlgorithm.Aes128);
         vm.ResultMessage.Should().Contain("/tmp/protected.pdf");
     }
 
     [Fact]
     public async Task Apply_UserCancelledPicker_IsNotAnErrorAndNotDone()
     {
-        var vm = Make(isEncrypted: false, apply: (_, _, _) => Task.FromResult<string?>(null));
+        var vm = Make(isEncrypted: false, apply: (_, _) => Task.FromResult<string?>(null));
         vm.NewUserPassword = "secret";
         vm.ConfirmNewUserPassword = "secret";
 
@@ -171,7 +169,7 @@ public class SecurityDialogViewModelTests
     {
         var vm = Make(
             isEncrypted: false,
-            apply: (_, _, _) => Task.FromException<string?>(new InvalidOperationException("disk full")));
+            apply: (_, _) => Task.FromException<string?>(new InvalidOperationException("disk full")));
         vm.NewUserPassword = "secret";
         vm.ConfirmNewUserPassword = "secret";
 
@@ -194,14 +192,6 @@ public class SecurityDialogViewModelTests
         completedPath.Should().Be("/tmp/out.pdf");
         vm.CanApply.Should().BeFalse("the operation is done; re-running against a stale dialog state is not offered");
         vm.CanRemove.Should().BeFalse();
-    }
-
-    [Fact]
-    public void DefaultAlgorithm_IsAes256()
-    {
-        Make(isEncrypted: false).Algorithm.Should().Be(
-            PdfEncryptionAlgorithm.Aes256,
-            "AES-256 (PDF 2.0 native) is the modern default; AES-128 exists only for older-reader compatibility");
     }
 
     // ── #2001: the new open password is typed twice ─────────────────────────
@@ -230,7 +220,7 @@ public class SecurityDialogViewModelTests
     public async Task Apply_RefusesMismatchedPasswords_EvenIfInvokedDirectly()
     {
         var called = false;
-        var vm = Make(isEncrypted: true, apply: (_, _, _) => { called = true; return Task.FromResult<string?>("/tmp/x.pdf"); });
+        var vm = Make(isEncrypted: true, apply: (_, _) => { called = true; return Task.FromResult<string?>("/tmp/x.pdf"); });
         vm.CurrentPassword = "right";
         vm.NewUserPassword = "one";
         vm.ConfirmNewUserPassword = "two";
@@ -256,7 +246,7 @@ public class SecurityDialogViewModelTests
 
     private static SecurityDialogViewModel MakeWithPermissions(
         bool isEncrypted, bool hasOpenPassword, long permissions,
-        Func<string?, string?, PdfEncryptionAlgorithm, int, Task<string?>>? apply = null,
+        Func<string?, string?, int, Task<string?>>? apply = null,
         Func<Task<string?>>? removeProtection = null,
         Func<Task<string?>>? removeRestrictions = null)
         => new(
@@ -264,7 +254,7 @@ public class SecurityDialogViewModelTests
             hasOpenPassword,
             new PdfPermissions(permissions),
             _ => true,
-            apply ?? ((_, _, _, _) => Task.FromResult<string?>("/tmp/out.pdf")),
+            apply ?? ((_, _, _) => Task.FromResult<string?>("/tmp/out.pdf")),
             removeProtection ?? (() => Task.FromResult<string?>("/tmp/out.pdf")),
             removeRestrictions ?? (() => Task.FromResult<string?>("/tmp/out.pdf")));
 
@@ -277,7 +267,7 @@ public class SecurityDialogViewModelTests
     {
         int? written = null;
         var vm = MakeWithPermissions(true, true, permissions,
-            apply: (_, _, _, p) => { written = p; return Task.FromResult<string?>("/tmp/out.pdf"); });
+            apply: (_, _, p) => { written = p; return Task.FromResult<string?>("/tmp/out.pdf"); });
 
         vm.PermissionsChanged.Should().BeFalse();
         await vm.ApplyCommand.Execute();
@@ -306,7 +296,7 @@ public class SecurityDialogViewModelTests
     {
         int? written = null;
         var vm = MakeWithPermissions(true, true, -4,
-            apply: (_, _, _, p) => { written = p; return Task.FromResult<string?>("/tmp/out.pdf"); });
+            apply: (_, _, p) => { written = p; return Task.FromResult<string?>("/tmp/out.pdf"); });
 
         vm.AllowCopy = false;
         vm.AllowAssemble = false;
@@ -351,7 +341,7 @@ public class SecurityDialogViewModelTests
             hasOpenPassword: false,
             new PdfPermissions(-3392),
             _ => { verified = true; return true; },
-            (_, _, _, _) => Task.FromResult<string?>(null),
+            (_, _, _) => Task.FromResult<string?>(null),
             () => { protectionRemoved = true; return Task.FromResult<string?>("/tmp/a.pdf"); },
             () => { restrictionsRemoved = true; return Task.FromResult<string?>("/tmp/b.pdf"); });
 

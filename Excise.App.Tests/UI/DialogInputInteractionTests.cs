@@ -31,20 +31,18 @@ namespace Excise.App.Tests.UI;
 public class DialogInputInteractionTests
 {
     [FixedAvaloniaFact]
-    public async Task SecurityDialog_TypedPasswordsAndChosenAlgorithm_AreCarriedToTheApplyDelegate()
+    public async Task SecurityDialog_TypedPasswords_AreCarriedToTheApplyDelegate()
     {
         string? appliedUser = null;
         string? appliedOwner = null;
-        PdfEncryptionAlgorithm appliedAlgo = PdfEncryptionAlgorithm.Aes256;
 
         var vm = new SecurityDialogViewModel(
             isEncrypted: false,
             verifyCurrentPassword: _ => true,
-            applyAsync: (user, owner, algo) =>
+            applyAsync: (user, owner) =>
             {
                 appliedUser = user;
                 appliedOwner = owner;
-                appliedAlgo = algo;
                 return Task.FromResult<string?>("/tmp/protected.pdf");
             },
             removeProtectionAsync: () => Task.FromResult<string?>(null));
@@ -64,25 +62,15 @@ public class DialogInputInteractionTests
         await TypeInto(window, "NewOwnerPasswordBox", "owner-key");
         vm.NewOwnerPassword.Should().Be("owner-key");
 
-        // Move the algorithm combo off its default with a real Down keypress.
-        var combo = FindByName<ComboBox>(window, "AlgorithmComboBox");
-        vm.Algorithm.Should().Be(PdfEncryptionAlgorithm.Aes256, "default before any input");
-        RaiseKeyDown(combo, Key.Down);
-        await KeyboardTestHelpers.FlushDispatcherAsync();
-        vm.Algorithm.Should().Be(PdfEncryptionAlgorithm.Aes128,
-            "a real Down keypress on the algorithm combo must move the selection to the next algorithm");
-
         var applyButton = FindByAutomationName<Button>(window, "Apply Security Settings")!;
         await Click(window, applyButton);
 
         appliedUser.Should().Be("open-sesame", "the typed user password must reach the encrypt delegate");
         appliedOwner.Should().Be("owner-key", "the typed owner password must reach the encrypt delegate");
-        appliedAlgo.Should().Be(PdfEncryptionAlgorithm.Aes128, "the chosen algorithm must reach the encrypt delegate");
 
         AssertRecorded("SecurityDialog/TextBox:NewUserPasswordBox");
         AssertRecorded("SecurityDialog/TextBox:ConfirmNewUserPasswordBox");
         AssertRecorded("SecurityDialog/TextBox:NewOwnerPasswordBox");
-        AssertRecorded("SecurityDialog/ComboBox:AlgorithmComboBox");
 
         window.Close();
     }
@@ -94,7 +82,7 @@ public class DialogInputInteractionTests
         var vm = new SecurityDialogViewModel(
             isEncrypted: true,
             verifyCurrentPassword: candidate => { verified = candidate; return candidate == "the-current-one"; },
-            applyAsync: (_, _, _) => Task.FromResult<string?>("/tmp/x.pdf"),
+            applyAsync: (_, _) => Task.FromResult<string?>("/tmp/x.pdf"),
             removeProtectionAsync: () => Task.FromResult<string?>(null));
 
         var window = new SecurityDialog { DataContext = vm };
@@ -147,14 +135,6 @@ public class DialogInputInteractionTests
         await KeyboardTestHelpers.FlushDispatcherAsync();
         await KeyboardTestHelpers.FlushDispatcherAsync();
     }
-
-    private static void RaiseKeyDown(Control target, Key key) =>
-        target.RaiseEvent(new KeyEventArgs
-        {
-            RoutedEvent = InputElement.KeyDownEvent,
-            Route = RoutingStrategies.Bubble,
-            Key = key,
-        });
 
     private static T FindByName<T>(ILogical root, string name) where T : Control =>
         root.GetLogicalDescendants().OfType<T>().First(c => c.Name == name);

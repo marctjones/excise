@@ -90,19 +90,6 @@
                           IsChecked="{Binding RevealPasswords}"
                           AutomationProperties.Name="Show Passwords"
                           AutomationProperties.HelpText="Show the typed passwords instead of bullets."/>
-                <StackPanel Spacing="4">
-                    <Label Target="{Binding #AlgorithmComboBox}" Classes="field-label">
-                        <Label.Content>
-                            <OnPlatform x:TypeArguments="x:String" Default="Algorithm" Windows="_Algorithm"/>
-                        </Label.Content>
-                    </Label>
-                    <ComboBox x:Name="AlgorithmComboBox" Classes="enum-labels"
-                              ItemsSource="{Binding Algorithms}"
-                              SelectedItem="{Binding Algorithm}"
-                              AutomationProperties.Name="Encryption Algorithm"
-                              AutomationProperties.HelpText="AES-256 (PDF 2.0, default) or AES-128 for older readers."
-                              HorizontalAlignment="Stretch"/>
-                </StackPanel>
 
                 <!-- Permissions (#2086): start at the document's own /P; Apply keeps it bit for bit
                      unless a box is changed. -->
@@ -188,7 +175,7 @@
                         Classes="modern-button dialog-button accent"
                         IsDefault="True"
                         AutomationProperties.Name="Apply Security Settings"
-                        AutomationProperties.HelpText="Save a copy of the document with the password/algorithm settings above."/>
+                        AutomationProperties.HelpText="Save a copy of the document with the passwords and permissions above."/>
             </ctl:DialogButtonPanel>
         </Border>
     </Grid>

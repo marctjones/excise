@@ -82,7 +82,7 @@ public sealed class DocumentSecurityActionsTests
         var picker = new RecordingPicker();
         var actions = Create(host, picker, new ConfirmDialog(true));
 
-        var result = await actions.ApplySecurityWithPickerAsync("u", "o", Excise.Core.Encryption.PdfEncryptionAlgorithm.Aes256);
+        var result = await actions.ApplySecurityWithPickerAsync("u", "o", permissions: -4);
 
         result.Should().BeNull();
         var request = picker.SaveRequests.Should().ContainSingle().Subject;

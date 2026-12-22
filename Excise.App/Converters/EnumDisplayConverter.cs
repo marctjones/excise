@@ -117,12 +117,6 @@ internal sealed class EnumDisplayConverter : IValueConverter
             BatesPosition.BottomRight => "Bottom right",
             _ => null,
         },
-        PdfEncryptionAlgorithm v => v switch
-        {
-            PdfEncryptionAlgorithm.Aes256 => "AES-256 (recommended)",
-            PdfEncryptionAlgorithm.Aes128 => "AES-128 (older readers)",
-            _ => null,
-        },
         _ => null,
     };
 }

@@ -9,7 +9,6 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Editing;
 using Excise.Core.Operations;
-using Excise.Core.Encryption;
 using Excise.Core.Text;
 using Excise.Core.Redaction;
 using Xunit;
@@ -36,7 +35,6 @@ public class EnumDisplayLabelTests
         Add<WidthPolicy>();
         Add<PrintScalingMode>();
         Add<BatesPosition>();
-        Add<PdfEncryptionAlgorithm>();
         foreach (var v in Excise.App.ViewModels.FormFieldActions.AuthorableFieldTypes) data.Add(v);
         return data;
     }
@@ -56,11 +54,6 @@ public class EnumDisplayLabelTests
         var windows = new Window[]
         {
             new PreferencesWindow { DataContext = new PreferencesViewModel() },
-            new SecurityDialog
-            {
-                DataContext = new SecurityDialogViewModel(
-                    true, _ => true, (_, _, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
-            },
             new BatesNumberingDialog { DataContext = new BatesNumberingDialogViewModel() },
         };
 
@@ -81,6 +74,6 @@ public class EnumDisplayLabelTests
             window.Close();
         }
 
-        checkedCount.Should().Be(12, "ten Preferences lists, the encryption algorithm and the Bates position");
+        checkedCount.Should().Be(11, "ten Preferences lists and the Bates position");
     }
 }

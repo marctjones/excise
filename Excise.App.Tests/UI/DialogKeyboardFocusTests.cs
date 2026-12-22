@@ -46,7 +46,7 @@ public class DialogKeyboardFocusTests
         "Security" => new SecurityDialog
         {
             DataContext = new SecurityDialogViewModel(
-                true, _ => true, (_, _, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
+                true, _ => true, (_, _) => Task.FromResult<string?>(null), () => Task.FromResult<string?>(null)),
         },
         "ReduceFileSize" => new ReduceFileSizeDialog { DataContext = new ReduceFileSizeDialogViewModel() },
         "LinuxPrint" => new LinuxPrintDialog
