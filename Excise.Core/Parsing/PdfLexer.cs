@@ -249,7 +249,8 @@ internal class PdfLexer : IDisposable
 
     /// <inheritdoc cref="ReadStreamDataUntilEndstream(int)"/>
     /// <param name="foundEndstream">
-    /// False when EOF was reached without a marker, i.e. the returned extent is a
+    /// False when EOF was reached without a marker, or the first marker belongs to a
+    /// later object (#2572), i.e. the returned extent is a
     /// resynchronisation guess rather than a delimiter. Callers that also have a
     /// declared /Length use this to decide which of the two guesses to trust.
     /// </param>
@@ -317,6 +318,14 @@ internal class PdfLexer : IDisposable
 
                     var data = new byte[dataLength];
                     Array.Copy(bytes, data, dataLength);
+
+                    // #2572: a damaged 'endstream' sends the scan on to a later
+                    // object's. That marker does not delimit this stream.
+                    if (SwallowedObjectAt(data) >= 0)
+                    {
+                        foundEndstream = false;
+                        return TrimAtObjectBoundary(data);
+                    }
                     return data;
                 }
             }
@@ -364,6 +373,27 @@ internal class PdfLexer : IDisposable
         }
 
         return bytes;
+    }
+
+    /// <summary>
+    /// #2572: where <paramref name="bytes"/> run past the end of their own object into
+    /// the next one: an <c>endobj</c> followed by an <c>N M obj</c> header, or -1. Both
+    /// are needed, since binary data can hold either by chance.
+    /// </summary>
+    internal static int SwallowedObjectAt(byte[] bytes)
+    {
+        for (var from = 0; ;)
+        {
+            var found = bytes.AsSpan(from).IndexOf("endobj"u8);
+            if (found < 0) return -1;
+            var at = from + found;
+            from = at + "endobj"u8.Length;
+            if ((at > 0 && !IsTokenBoundaryByte(bytes[at - 1])) || !MatchesKeywordAt(bytes, at, "endobj"u8))
+                continue;
+            var next = from;
+            while (next < bytes.Length && Whitespace.Contains(bytes[next])) next++;
+            if (IsIndirectObjectHeaderAt(bytes, next)) return at;
+        }
     }
 
     private static bool IsTokenBoundaryByte(byte b)

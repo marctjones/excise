@@ -216,7 +216,7 @@ internal static class TermMatch
         // match, since a lam-alef ligature is one raw char but two needle chars.
         // A flexible needle needs room for a separator run in the text longer
         // than its own.
-        var window = Math.Min(needle.Length * 4 + (flexible ? 64 : 0), text.Length - start);
+        var window = Math.Min(flexible ? LongestSpan(needle) : needle.Length * 4, text.Length - start);
         var folded = MatchSpace(text.Substring(start, window), caseSensitive, separators);
         var first = MatchSpace(text.Substring(start, UnicodeCaseFolding.CodePointWidth(text, start)), caseSensitive, separators).Length;
         for (var offset = 0; offset < Math.Max(first, 1) && offset < folded.Length; offset++)
@@ -229,6 +229,9 @@ internal static class TermMatch
         }
         return -1;
     }
+
+    /// <summary>The most raw characters <see cref="MatchEnd"/> reads for <paramref name="needle"/>, before any combining marks that continue the last one.</summary>
+    internal static int LongestSpan(string needle) => needle.Length * 4 + 64;
 
     /// <summary>
     /// The last raw index of the shortest span of <paramref name="text"/> from

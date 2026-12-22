@@ -56,6 +56,8 @@ search.close	NotMutating	-
 search.useSelection	NotMutating	-
 edit.selectTextMode	NotMutating	-
 edit.copyText	NotMutating	-
+edit.copyPageImage	NotMutating	-
+edit.copyAreaImage	NotMutating	-
 edit.selectAll	NotMutating	-
 edit.cut	NotMutating	-
 edit.paste	NotMutating	-
@@ -135,6 +137,9 @@ view.toggleContinuous	NotMutating	-
 view.toggleTwoPages	NotMutating	-
 view.toggleCoverPage	NotMutating	-
 view.toggleDarkPages	NotMutating	-
+view.rotateLeft	NotMutating	-
+view.rotateRight	NotMutating	-
+view.resetRotation	NotMutating	-
 view.toggleFullScreen	NotMutating	-
 view.toggleSidebar	NotMutating	-
 view.toggleOutline	NotMutating	-
@@ -155,6 +160,8 @@ view.toggleFormsToolbar	NotMutating	-
 redaction.toggleMode	NotMutating	-
 redaction.apply	OwnUndoSurface	-
 redaction.markSelection	OwnUndoSurface	-
+redaction.markAllMatches	NotMutating	-
+redaction.markMatch	OwnUndoSurface	-
 redaction.applyAll	WritesCopy	-
 redaction.clearAll	OwnUndoSurface	-
 redaction.removePending	OwnUndoSurface	-

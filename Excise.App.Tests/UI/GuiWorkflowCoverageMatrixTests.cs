@@ -296,9 +296,9 @@ public class GuiWorkflowCoverageMatrixTests
         new("Audit signatures with clear user-facing states",
             Modality.Menu,
             [
-                Capability.Covered("no-document-loaded state", typeof(SignatureVerificationWorkflowServiceTests), nameof(SignatureVerificationWorkflowServiceTests.VerifyAsync_WhenNoDocumentLoaded_ShowsNothing)),
-                Capability.Covered("no-signatures-present state", typeof(SignatureVerificationWorkflowServiceTests), nameof(SignatureVerificationWorkflowServiceTests.VerifyAsync_WhenDocumentHasNoSignatures_ShowsNoSignaturesMessage)),
-                Capability.Covered("verification-error state", typeof(SignatureVerificationWorkflowServiceTests), nameof(SignatureVerificationWorkflowServiceTests.VerifyAsync_WhenVerificationReturnsError_ShowsFormattedFailureSummary)),
+                Capability.Covered("no-document-loaded state", typeof(SignatureNoticeTests), nameof(SignatureNoticeTests.TheCommand_WithNoDocument_ShowsNothing)),
+                Capability.Covered("no-signatures-present state", typeof(SignatureNoticeTests), nameof(SignatureNoticeTests.AnUnsignedFile_ShowsNoNotice_AndTheCommandSaysSo)),
+                Capability.Covered("verification-error state", typeof(SignatureVerificationWorkflowServiceTests), nameof(SignatureVerificationWorkflowServiceTests.CheckAsync_OnAFileItCannotRead_ReportsThatItCouldNotCheck)),
             ]),
         new("Toolbar and menu command bindings",
             Modality.Mouse | Modality.Menu | Modality.Toolbar,

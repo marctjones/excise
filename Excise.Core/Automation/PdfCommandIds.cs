@@ -28,6 +28,10 @@ internal static class PdfCommandIds
     public const string SelectTextMode = "edit.selectTextMode";
     public const string CopyText = "edit.copyText";
 
+    /// <summary>#2327 — put a picture of the page on the clipboard.</summary>
+    public const string CopyPageImage = "edit.copyPageImage";
+    /// <summary>#2327 — drag over part of the page to put a picture of it on the clipboard.</summary>
+    public const string CopyAreaImage = "edit.copyAreaImage";
     /// <summary>Select all text on the current page (or the right-clicked page), #1814.</summary>
     public const string SelectAll = "edit.selectAll";
 
@@ -197,6 +201,12 @@ internal static class PdfCommandIds
     public const string ToggleFullScreen = "view.toggleFullScreen";
     /// <summary>#2316 — show pages as light text on dark.</summary>
     public const string ToggleDarkPages = "view.toggleDarkPages";
+    /// <summary>#2324 — show every page turned a quarter to the left; the document is not changed.</summary>
+    public const string RotateViewLeft = "view.rotateLeft";
+    /// <summary>#2324 — show every page turned a quarter to the right; the document is not changed.</summary>
+    public const string RotateViewRight = "view.rotateRight";
+    /// <summary>#2324 — show the pages the way up the document has them.</summary>
+    public const string ResetViewRotation = "view.resetRotation";
     /// <summary>#2452 — show or hide the one left sidebar.</summary>
     public const string ToggleSidebar = "view.toggleSidebar";
     public const string ToggleOutline = "view.toggleOutline";

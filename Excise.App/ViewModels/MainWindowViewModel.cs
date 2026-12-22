@@ -17,10 +17,11 @@ using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 using Excise.Core.Text;
 using Excise.Core.Encryption;
+using Excise.Core.Signatures;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost, ITextCopyHost
+internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageImageExportHost, IPageImageCopyHost, ITextCopyHost
 {
     internal const int DefaultViewerRenderDpi = 120;
 
@@ -126,6 +127,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         IFilePicker filePicker,
         IWindowHost windowHost,
         ITextClipboard clipboard,
+        IImageClipboard imageClipboard,
         ISettingsStore settingsStore,
         RecentFilesList recentFilesList,
         BookmarkStore bookmarkStore,
@@ -154,6 +156,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         {
             RedactionWorkflow.Reset();
             _history.Clear();
+            ClearSignatureNotice(); // #2558
         };
         Typewriter = new TypewriterActions(_logger, _toastService, _history, FileState, TypewriterStyle, this, Lifecycle);
         Typewriter.PropertyChanged += OnTypewriterPropertyChanged;
@@ -230,6 +233,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PageImageExport = new PageImageExportActions(
             _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, OutgoingCopies,
             _dialogService, _toastService, this);
+        PageImageCopy = new PageImageCopyActions(
+            _logger, _documentService, imageClipboard ?? throw new ArgumentNullException(nameof(imageClipboard)),
+            Permissions, OutgoingCopies, _toastService, this);
         Links = new LinkActions(_logger, _dialogService);
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
         Help = new HelpActions(_logger, _dialogs);
@@ -1133,23 +1139,53 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>
     /// Ask the user to confirm before a save that would invalidate an
-    /// existing digital signature (#1415). Returns true when it's safe to
-    /// proceed: the document isn't signed, the user already confirmed once
-    /// this document-session, or they confirm now. Fail-closed like
+    /// existing digital signature (#1415). It is safe to proceed when the
+    /// document isn't signed, when form answers are the only edits, because
+    /// those are added to the file (#2593), when the user already confirmed
+    /// once this document-session, or when they confirm now. Fail-closed like
     /// <see cref="IUserDialogService.ShowConfirmAsync"/> itself: declining
-    /// blocks the save.
+    /// blocks the save. Call it after <see cref="FinishTypingOnPage"/>.
     /// </summary>
-    private async Task<bool> ConfirmProceedIfDocumentSignedAsync()
+    private async Task<(bool Proceed, FormAnswers? Answers)> ConfirmProceedIfDocumentSignedAsync()
     {
-        if (!_documentService.HasSignatures || _hasWarnedAboutSignedDocumentThisSession)
-            return true;
+        if (!_documentService.HasSignatures)
+            return (true, null);
+        var (answers, reason) = AnswersForSignedFile();
+        if (answers != null || _hasWarnedAboutSignedDocumentThisSession)
+            return (true, answers);
 
+        var signers = SigningRules.For(_documentService.GetCurrentDocument()!).Signers;
         var confirmed = await _dialogService.ShowConfirmAsync(
             "Document Is Digitally Signed",
-            "This document contains a digital signature. Saving your changes will invalidate that signature. Continue?");
+            $"{reason} Saving will break {SignatureText.SignatureOf(signers)}. Save anyway?".TrimStart());
         if (confirmed)
             _hasWarnedAboutSignedDocumentThisSession = true;
-        return confirmed;
+        return (confirmed, null);
+    }
+
+    /// <summary>What a save can add to the signed file on disk, or why it would break the signatures in it.</summary>
+    private (FormAnswers? Answers, string? Reason) AnswersForSignedFile()
+    {
+        var others = new System.Collections.Generic.List<string>();
+        if (FileState.RemovedPagesCount + FileState.PageEditsCount > 0)
+            others.Add("pages");
+        if (FileState.AnnotationEditsCount > 0)
+            others.Add("comments");
+        if (FileState.TypewriterEditsCount + FileState.FlattenedTypewriterEditsCount > 0)
+            others.Add("text on the page");
+        if (FileState.PendingRedactionsCount + FileState.AppliedRedactionsCount > 0)
+            others.Add("redactions");
+        if (others.Count > 0)
+            return (null, $"Only answers in a form can be added to a signed file, and you changed {string.Join(" and ", others)}.");
+        try
+        {
+            return _documentService.AnswersForSignedFile();
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogWarning(ex, "Could not read the signed file again");
+            return (null, null);
+        }
     }
 
     private async Task SaveFileAsync()
@@ -1176,7 +1212,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return;
         }
 
-        if (!await ConfirmProceedIfDocumentSignedAsync())
+        var (proceed, answers) = await ConfirmProceedIfDocumentSignedAsync();
+        if (!proceed)
         {
             _logger.LogInformation("Save cancelled: user declined the signed-document warning");
             return;
@@ -1210,7 +1247,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
                 break;
         }
 
-        await SaveToAsync(null);
+        await SaveToAsync(null, answers);
     }
 
     private Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync() =>
@@ -1536,14 +1573,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         _logger.LogInformation("Saving document to: {FilePath}", filePath);
 
-        if (!await ConfirmProceedIfDocumentSignedAsync())
+        FinishTypingOnPage();
+        var (proceed, answers) = await ConfirmProceedIfDocumentSignedAsync();
+        if (!proceed)
         {
             _logger.LogInformation("Save cancelled: user declined the signed-document warning");
             return;
         }
 
-        FinishTypingOnPage();
-        await SaveToAsync(filePath);
+        await SaveToAsync(filePath, answers);
     }
 
     /// <summary>
@@ -1551,12 +1589,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <see cref="DocumentSaver"/>, then show the result. <paramref name="filePath"/> null
     /// writes over the open file.
     /// </summary>
-    private async Task SaveToAsync(string? filePath)
+    private async Task SaveToAsync(string? filePath, FormAnswers? answers)
     {
         var target = filePath ?? _currentFilePath;
         try
         {
-            var outcome = _saver.Save(filePath);
+            var outcome = _saver.Save(filePath, answers);
             if (!outcome.Succeeded)
             {
                 // #1803: a failed save was silent. #1989: say why and what to do next.
@@ -1620,6 +1658,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         CurrentPageIndex = pageIndex;
         StartThumbnailSession(_currentFilePath, saved);
         _textIndexSession.Start(saved);
+        StartSignatureCheck(); // #2558: the file on disk is another one now
         this.RaisePropertyChanged(nameof(TotalPages));
         RefreshCurrentPageBindings();
     }
@@ -1816,6 +1855,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     int IPageImageExportHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
+    /// <summary>Copy Page as Image and Copy Area as Image (#2327).</summary>
+    internal PageImageCopyActions PageImageCopy { get; }
+
+    int IPageImageCopyHost.CommandTargetPageIndex => CommandTargetPageIndex;
+
     string IPageImageExportHost.CurrentFilePath => SuggestionPath;
 
     /// <summary>External and dangerous link clicks, and the hovered link or annotation.</summary>
@@ -1928,12 +1972,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>Removes a file from the recent files list (Issue #25: handles deleted files).</summary>
     private void RemoveFromRecentFiles(string filePath) => _recentFilesList.Remove(filePath);
-
-    // Signature Verification Command
-    private async Task VerifySignaturesAsync()
-    {
-        await _signatureWorkflowService.VerifyAsync(_documentService.IsDocumentLoaded, _currentFilePath);
-    }
 
     // Preferences Command
     private void ShowPreferences()

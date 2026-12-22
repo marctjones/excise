@@ -227,16 +227,47 @@ internal sealed class GlyphUnicodeDecoder
         if (resolved is not PdfStream stream)
             return null;
 
+        // If CMap parsing fails, fall back to encoding
+        return ReadToUnicode(stream, out _);
+    }
+
+    /// <summary>
+    /// The map of a <c>/ToUnicode</c> stream, or null when nothing of it can be read.
+    /// <paramref name="damaged"/> when the stream or the map is broken, so the text of
+    /// the font may not be fully read (#2574): of a broken Flate stream, the part before
+    /// the damage is read, as Poppler does.
+    /// </summary>
+    internal static Dictionary<int, string>? ReadToUnicode(PdfStream stream, out bool damaged)
+    {
+        damaged = false;
+        byte[]? data;
         try
         {
-            return ToUnicodeCMapParser.Parse(stream.DecodedData);
+            data = stream.DecodedData;
         }
-        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex))
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            // If CMap parsing fails, fall back to encoding
+            damaged = true;
+            data = stream.Filters is ["FlateDecode" or "Fl"] && stream.DecodeParams.Count == 0
+                ? Filters.FlateFilterDecoder.DecodeUntilDamage(stream.EncodedData, MaxDamagedToUnicodeBytes)
+                : null;
+            if (data is not { Length: > 0 }) return null;
+        }
+
+        try
+        {
+            var parser = ToUnicodeCMapParser.ParseDetailed(data);
+            damaged |= parser.IsDamaged;
+            return damaged && parser.Mapping.Count == 0 ? null : (Dictionary<int, string>)parser.Mapping;
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            damaged = true;
             return null;
         }
     }
+
+    private const int MaxDamagedToUnicodeBytes = 4 * 1024 * 1024;
 
 
     /// <summary>

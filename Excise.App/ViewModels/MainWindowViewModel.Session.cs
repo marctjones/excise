@@ -302,6 +302,7 @@ internal partial class MainWindowViewModel
         _documentService.DocumentReleased -= OnDocumentReleased;
         ObserveRecentFiles(null);
         _thumbnailSession.Dispose();
+        _signatureCheckCancellation?.Dispose();
         PerformanceSettingsApplied = null;
         _logger.LogInformation("Document session released");
     }

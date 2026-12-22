@@ -509,7 +509,7 @@ internal sealed class PageNavigationViewModel : ViewModelBase
         if (doc == null || doc.PageCount < 1) return false;
         for (int pageNumber = 1; pageNumber <= doc.PageCount; pageNumber++)
         {
-            var page = doc.GetPage(pageNumber);
+            var page = doc.GetPage(pageNumber).TurnedForView(_host.ShownViewRotation);
             var viewerRect = PdfCoordinateMapper.ToViewerDips(
                 page,
                 PdfPageRect.VisualPoints(pageNumber, 0, 0, page.VisualWidth, page.VisualHeight),

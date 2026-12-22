@@ -45,7 +45,8 @@ internal static class MainWindowViewModelTestFactory
         IRecentFilesStore? recentFilesStore = null,
         IDocumentPrinter? printer = null,
         DocumentPrintWorkflowService? printWorkflow = null,
-        IDialogPresenter? dialogPresenter = null)
+        IDialogPresenter? dialogPresenter = null,
+        IImageClipboard? imageClipboard = null)
     {
         // #1481: the default collects nothing, so the serial suite's many
         // close/replace calls do not each run a blocking, compacting gen2 GC.
@@ -75,9 +76,7 @@ internal static class MainWindowViewModelTestFactory
         signatureSummaryFormatter ??= new SignatureVerificationSummaryFormatter();
         signatureWorkflowService ??= new SignatureVerificationWorkflowService(
             signatureService,
-            signatureSummaryFormatter,
-            dialogService,
-            NullLogger<SignatureVerificationWorkflowService>.Instance);
+            signatureSummaryFormatter);
         pageOrganizationWorkflow ??= new PageOrganizationWorkflowService(
             documentService,
             dialogService,
@@ -142,6 +141,7 @@ internal static class MainWindowViewModelTestFactory
             filePicker,
             windowHost,
             clipboard,
+            imageClipboard ?? new AvaloniaImageClipboard(),
             settingsStore,
             new RecentFilesList(recentFilesStore, NullLogger<RecentFilesList>.Instance),
             new BookmarkStore(NullLogger<BookmarkStore>.Instance),

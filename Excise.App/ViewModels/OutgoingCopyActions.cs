@@ -88,7 +88,8 @@ internal sealed class OutgoingCopyActions
     /// <summary>The marks on the given 0-based pages, or on every page.</summary>
     internal int CountMarks(IReadOnlyCollection<int>? pageIndices = null) => MarksOn(pageIndices).Length;
 
-    private PendingRedaction[] MarksOn(IReadOnlyCollection<int>? pageIndices)
+    /// <summary>The marks on the given 0-based pages as they are now.</summary>
+    internal PendingRedaction[] MarksOn(IReadOnlyCollection<int>? pageIndices)
     {
         if (_marks.PendingCount == 0)
             return [];

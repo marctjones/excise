@@ -296,6 +296,12 @@
                         <Binding Path="CanCopyText"/>
                     </MenuItem.IsEnabled>
                 </MenuItem>
+                <!-- #2327: pictures of the page, so with no hidden text behind them. -->
+                <MenuItem Header="Copy Page as _Image" Command="{Binding CopyPageImageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="edit.copyPageImage"/>
+                <MenuItem Header="Copy A_rea as Image" Command="{Binding ToggleCopyAreaModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          ToggleType="CheckBox" IsChecked="{Binding IsCopyAreaMode, Mode=OneWay}"
+                          access:CommandAccessibility.CommandId="edit.copyAreaImage"/>
                 <MenuItem Header="Select _All" Command="{Binding SelectAllTextCommand}" InputGesture="Ctrl+A"
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="edit.selectAll"/>
@@ -397,6 +403,15 @@
                           IsChecked="{Binding IsDarkPages, Mode=OneWay}"
                           Command="{Binding ToggleDarkPagesCommand}"
                           access:CommandAccessibility.CommandId="view.toggleDarkPages"/>
+                <!-- #2324: turns what is shown; the Document menu's Rotate Page changes the file. -->
+                <MenuItem Header="_Rotate View (Not Saved)" IsEnabled="{Binding IsDocumentLoaded}">
+                    <MenuItem Header="_Left 90°" Command="{Binding RotateViewLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+L"
+                              access:CommandAccessibility.CommandId="view.rotateLeft"/>
+                    <MenuItem Header="_Right 90°" Command="{Binding RotateViewRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+R"
+                              access:CommandAccessibility.CommandId="view.rotateRight"/>
+                    <MenuItem Header="_As in the Document" Command="{Binding ResetViewRotationCommand}" IsEnabled="{Binding IsViewRotated}"
+                              access:CommandAccessibility.CommandId="view.resetRotation"/>
+                </MenuItem>
                 <Separator/>
                 <!-- #2452: one sidebar. Sidebar shows or hides it; the pane items choose what
                      it shows (choosing the pane already shown hides it). Outline, Bookmarks,
@@ -660,11 +675,11 @@
                 <MenuItem Header="{Binding PageCommandTarget, StringFormat='Move {0} _To...'}" Command="{Binding MovePagesToCommand}"
                           IsEnabled="{Binding CanMovePagesTo}"
                           access:CommandAccessibility.CommandId="document.movePagesTo"/>
-                <MenuItem Header="Rotate _Left 90°" Command="{Binding RotatePageLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+L"
+                <MenuItem Header="Rotate Page _Left 90°" Command="{Binding RotatePageLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+L"
                           access:CommandAccessibility.CommandId="document.rotateLeft"/>
-                <MenuItem Header="Rotate _Right 90°" Command="{Binding RotatePageRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+R"
+                <MenuItem Header="Rotate Page _Right 90°" Command="{Binding RotatePageRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+R"
                           access:CommandAccessibility.CommandId="document.rotateRight"/>
-                <MenuItem Header="Rotate _180°" Command="{Binding RotatePage180Command}" IsEnabled="{Binding IsDocumentLoaded}"
+                <MenuItem Header="Rotate Page _180°" Command="{Binding RotatePage180Command}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.rotate180"/>
                 <MenuItem Header="Cro_p Pages" Command="{Binding ToggleCropModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           ToggleType="CheckBox" IsChecked="{Binding IsCropMode, Mode=OneWay}"
@@ -733,7 +748,7 @@
 
             <!-- TOOLS MENU -->
             <MenuItem Header="_Tools">
-                <MenuItem Header="_Verify Digital Signatures..." Command="{Binding VerifySignaturesCommand}"
+                <MenuItem Header="Check Certificate _Signatures..." Command="{Binding VerifySignaturesCommand}"
                           IsEnabled="{Binding HasSignatures}"
                           access:CommandAccessibility.CommandId="tools.verifySignatures">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLock}"/></MenuItem.Icon>
@@ -790,7 +805,7 @@
             <!-- HELP MENU -->
             <MenuItem Header="_Help">
                 <!-- #2456: F1 is Help on Windows and GNOME. -->
-                <MenuItem Header="_Documentation" Command="{Binding ShowDocumentationCommand}" InputGesture="F1"
+                <MenuItem Header="_Excise Help" Command="{Binding ShowDocumentationCommand}" InputGesture="F1"
                           access:CommandAccessibility.CommandId="app.documentation"/>
                 <MenuItem Header="_Keyboard Shortcuts" Command="{Binding ShowShortcutsCommand}" InputGesture="Ctrl+OemQuestion"
                           access:CommandAccessibility.CommandId="app.keyboardShortcuts"/>
@@ -838,7 +853,9 @@
         <!-- #2554: in Mac full screen these rows move down over the page, clear of the system
              title bar (MacFullScreenTitleBar), hence the ZIndex. -->
         <StackPanel x:Name="ToolbarRows" Grid.Row="1" ZIndex="1" IsVisible="{Binding !IsFullScreen}">
+        <!-- #2465: each row is one Tab stop, with the arrow keys inside it. -->
         <Border x:Name="ToolbarBorder"
+                toolbar:ToolStrip.IsOneTabStop="True"
                 Classes="tool-strip">
             <Grid ColumnDefinitions="*,Auto">
                 <toolbar:PriorityToolbarPanel x:Name="ToolbarActionsPanel"
@@ -1049,7 +1066,7 @@
                             Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="document.rotateLeft"
-                            ToolTip.Tip="Rotate Left (Ctrl+L)"
+                            ToolTip.Tip="Rotate Page Left (Ctrl+L)"
                             AutomationProperties.Name="Rotate Page Left"
                             AutomationProperties.HelpText="Rotate the current page 90 degrees counter-clockwise">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRotateLeft}"/>
@@ -1059,7 +1076,7 @@
                             Classes="toolbar-button"
                             IsEnabled="{Binding IsDocumentLoaded}"
                             access:CommandAccessibility.CommandId="document.rotateRight"
-                            ToolTip.Tip="Rotate Right (Ctrl+R)"
+                            ToolTip.Tip="Rotate Page Right (Ctrl+R)"
                             AutomationProperties.Name="Rotate Page Right"
                             AutomationProperties.HelpText="Rotate the current page 90 degrees clockwise">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRotateRight}"/>
@@ -1161,6 +1178,7 @@
              control in the main row moves. Its few items fit at any window width the
              main toolbar supports; the hint gives way first (it trims). -->
         <Border x:Name="ToolContextStrip"
+                toolbar:ToolStrip.IsOneTabStop="True"
                 Classes="tool-strip fade-in"
                 IsVisible="{Binding IsToolContextStripVisible}"
                 AutomationProperties.Name="Tool options">
@@ -1340,6 +1358,7 @@
              since the Annotate menu is always the fallback for anything this
              row overflows. -->
         <Border x:Name="AnnotationToolbarBorder"
+                toolbar:ToolStrip.IsOneTabStop="True"
                 Classes="tool-strip fade-in"
                 IsVisible="{Binding IsAnnotationToolbarVisible}">
             <toolbar:PriorityToolbarPanel x:Name="AnnotationToolbarPanel"
@@ -1564,6 +1583,7 @@
              Authoring and Auto-detect Fields left the main toolbar for it; both are also in
              the Edit and Tools menus. Flatten followed in #2453. -->
         <Border x:Name="FormsToolbarBorder"
+                toolbar:ToolStrip.IsOneTabStop="True"
                 Classes="tool-strip fade-in"
                 IsVisible="{Binding IsFormsToolbarVisible}"
                 AutomationProperties.Name="Forms toolbar">
@@ -1614,7 +1634,8 @@
         </StackPanel>
 
         <!-- Search Bar -->
-        <Border Grid.Row="2"
+        <Border x:Name="SearchBar"
+                Grid.Row="2"
                 Classes="tool-strip fade-in"
                 IsVisible="{Binding IsSearchVisible}">
           <StackPanel Orientation="Vertical" Spacing="4">
@@ -1791,6 +1812,7 @@
               <Grid RowDefinitions="Auto,*">
 
                 <Border x:Name="SidebarPaneSwitcher"
+                        toolbar:ToolStrip.IsOneTabStop="True"
                         Grid.Row="0"
                         IsVisible="{Binding HasSidebarPaneChoice}"
                         BorderBrush="{DynamicResource BorderBrush}"
@@ -2019,13 +2041,13 @@
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).MovePagesToCommand}"
                                                       IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CanMovePagesTo}"
                                                       access:CommandAccessibility.CommandId="document.movePagesTo"/>
-                                            <MenuItem Header="Rotate _Left 90°"
+                                            <MenuItem Header="Rotate Page _Left 90°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePageLeftCommand}"
                                                       access:CommandAccessibility.CommandId="document.rotateLeft"/>
-                                            <MenuItem Header="Rotate _Right 90°"
+                                            <MenuItem Header="Rotate Page _Right 90°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePageRightCommand}"
                                                       access:CommandAccessibility.CommandId="document.rotateRight"/>
-                                            <MenuItem Header="Rotate _180°"
+                                            <MenuItem Header="Rotate Page _180°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePage180Command}"
                                                       access:CommandAccessibility.CommandId="document.rotate180"/>
                                             <MenuItem Header="Cro_p Pages"
@@ -2518,6 +2540,7 @@
                                                CurrentPage="{Binding CurrentPage}"
                                                ViewMode="{Binding ViewMode, Mode=TwoWay}"
                                                PageSpread="{Binding PageSpread}"
+                                               ViewRotation="{Binding ShownViewRotation, Mode=OneWay}"
                                                ReadingOrderStrategy="{Binding ReadingOrderStrategy, Mode=TwoWay}"
                                                WhitespaceMode="{Binding WhitespaceMode, Mode=TwoWay}"
                                                RenderVersion="{Binding RenderVersion}"
@@ -2654,11 +2677,21 @@
                                           ToolTip.Tip="{Binding AnnotateDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.rotateLeft"
-                                          Header="Rotate _Left 90°" Command="{Binding RotatePageLeftCommand}"/>
+                                          Header="Rotate Page _Left 90°" Command="{Binding RotatePageLeftCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.rotateRight"
-                                          Header="Rotate _Right 90°" Command="{Binding RotatePageRightCommand}"/>
+                                          Header="Rotate Page _Right 90°" Command="{Binding RotatePageRightCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.extractPages"
                                           Header="{Binding PageCommandTarget, StringFormat='_Extract {0}...'}" Command="{Binding ExtractPagesCommand}"/>
+                                <MenuItem access:CommandAccessibility.CommandId="edit.copyPageImage"
+                                          Header="Copy Page as _Image" Command="{Binding CopyPageImageCommand}"
+                                          IsEnabled="{Binding CanCopyContent}"
+                                          ToolTip.Tip="{Binding CopyDisabledReason}"
+                                          access:CommandAccessibility.KeepToolTip="True"/>
+                                <MenuItem access:CommandAccessibility.CommandId="edit.copyAreaImage"
+                                          Header="Copy A_rea as Image" Command="{Binding ToggleCopyAreaModeCommand}"
+                                          IsEnabled="{Binding CanCopyContent}"
+                                          ToolTip.Tip="{Binding CopyDisabledReason}"
+                                          access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="document.exportCurrentPage"
                                           Header="E_xport This Page..." Command="{Binding ExportCurrentPageCommand}"
                                           IsEnabled="{Binding CanCopyContent}"
@@ -2857,6 +2890,15 @@
                                    Severity="Warning"
                                    Title="{Binding AttachmentsNoticeTitle}"
                                    Message="{Binding AttachmentsNoticeMessage}"/>
+
+                <!-- #2558: what the certificate signatures in the file come to, for as long as it is open. -->
+                <toolbar:NoticeBar x:Name="SignatureInfoBar" Classes="fade-in"
+                                   IsOpen="{Binding IsSignatureNoticeOpen, Mode=TwoWay}"
+                                   Severity="{Binding SignatureNoticeSeverity}"
+                                   Title="{Binding SignatureNoticeTitle}"
+                                   Message="{Binding SignatureNoticeMessage}"
+                                   ActionLabel="{Binding SignatureNoticeActionLabel}"
+                                   ActionRequested="OnSignatureDetailsRequested"/>
 
                 <!-- #2276: the parser repaired a damaged file to open it. What is
                      shown is its reconstruction for as long as the document is

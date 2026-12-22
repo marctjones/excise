@@ -133,6 +133,7 @@ internal partial class MainWindowViewModel
 
         PdfCoreDocument = null;
 
+        ViewRotation = 0; // #2324
         IsRedactionMode = false;
         IsTypewriterMode = false;
         _hasWarnedAboutSignedDocumentThisSession = false;
@@ -140,6 +141,7 @@ internal partial class MainWindowViewModel
         _logger.LogInformation(">>> STEP 3: Setting current file and document state");
         _currentFilePath = filePath;
         FileState.SetDocument(filePath);
+        FileState.IsTemporaryCopy = PrivateTempFile.Owns(filePath);
         ResetEditingStateForNewDocument(); // #1989
         this.RaisePropertyChanged(nameof(DocumentName));
         this.RaisePropertyChanged(nameof(StatusBarText));
@@ -253,7 +255,8 @@ internal partial class MainWindowViewModel
         var redactCountTask = AnnotationInventory.RefreshAsync();
         this.RaisePropertyChanged(nameof(IsDocumentLoaded));
 
-        AddToRecentFiles(filePath);
+        if (!FileState.IsTemporaryCopy || _openedImage != null)
+            AddToRecentFiles(filePath);
 
         // #1414: attachments are invisible in the page view, so a document can
         // carry a full XML copy of itself (ZUGFeRD/Factur-X) with nothing on
@@ -273,6 +276,9 @@ internal partial class MainWindowViewModel
 
         // #2369: totals and formats only a script would work out.
         ShowFormScriptsNoticeOnOpen();
+
+        // #2558: what the certificate signatures in the file come to, once the page is on screen.
+        StartSignatureCheck();
 
         await RestoreDocumentStateAsync(filePath);
         await redactCountTask;

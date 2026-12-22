@@ -15,6 +15,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Threading;
 
 namespace Excise.Core.Signatures;
 
@@ -163,7 +164,16 @@ public class SignatureApplicationService
         string inputPath,
         string outputPath,
         X509Certificate2 certificate,
-        SignatureApplicationOptions? options = null)
+        SignatureApplicationOptions? options = null) =>
+        SignFile(inputPath, outputPath, certificate, options, answers: null);
+
+    /// <param name="answers">Answers typed into a signed form and not saved: added together with the signature (#2593).</param>
+    internal void SignFile(
+        string inputPath,
+        string outputPath,
+        X509Certificate2 certificate,
+        SignatureApplicationOptions? options,
+        FormAnswers? answers)
     {
         ArgumentException.ThrowIfNullOrEmpty(inputPath);
         ArgumentException.ThrowIfNullOrEmpty(outputPath);
@@ -183,6 +193,7 @@ public class SignatureApplicationService
         using var update = PdfIncrementalUpdate.Open(OpenShared(inputPath));
         if (SigningRules.For(update.Document).RefusalToSign(options.FieldName) is { } refusal)
             throw new InvalidOperationException(refusal);
+        answers?.AddTo(update);
         AtomicFileReplace.Write(outputPath, file => AddSignature(update, file, certificate, options));
     }
 
@@ -277,7 +288,7 @@ public class SignatureApplicationService
         var (holeStart, holeEnd) = LocateHole(file, searchFrom, options.SignatureCapacityBytes);
         PatchByteRange(file, holeStart, holeEnd);
 
-        var signed = new SignedByteRanges(file, (0, holeStart), (holeEnd, file.Length - holeEnd));
+        var signed = new SignedByteRanges(file, CancellationToken.None, (0, holeStart), (holeEnd, file.Length - holeEnd));
         var cmsSignature = CreateDetachedCmsSignature(signed, identity, options.AdditionalCertificates);
         BackfillContents(file, holeStart, holeEnd, cmsSignature);
         file.Position = file.Length;

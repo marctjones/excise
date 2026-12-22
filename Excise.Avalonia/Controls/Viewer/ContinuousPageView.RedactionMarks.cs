@@ -45,7 +45,7 @@ internal sealed partial class ContinuousPageView
             var areas = provider(slot.PageNumber);
             if (areas.Count == 0)
                 return [];
-            var page = doc.GetPage(slot.PageNumber);
+            var page = _state.ShownPage(doc, slot.PageNumber);
             var rects = new Rect[areas.Count];
             for (var i = 0; i < rects.Length; i++)
                 rects[i] = PageRectToSlot(page, areas[i]);

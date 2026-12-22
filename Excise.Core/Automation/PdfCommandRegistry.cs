@@ -52,7 +52,7 @@ public static class PdfCommandRegistry
         App(PdfCommandIds.Preferences, "Preferences", "Open application preferences.", "Ctrl+,"),
         // #2456: F1 is Help on Windows and GNOME; Ctrl+/ (also Ctrl+?, GNOME's key) lists the shortcuts.
         App(PdfCommandIds.KeyboardShortcuts, "Keyboard Shortcuts", "Show keyboard shortcuts.", "Ctrl+/"),
-        App(PdfCommandIds.Documentation, "Documentation", "Open excise documentation.", "F1"),
+        App(PdfCommandIds.Documentation, "Excise Help", "Show the user guide, task by task. It is part of the app and needs no internet.", "F1"),
         App(PdfCommandIds.About, "About excise", "Show excise version and license information."),
 
         Search(PdfCommandIds.SearchOpen, "Find Text", "Open the search bar to find text in the document.", "Ctrl+F"),
@@ -64,6 +64,8 @@ public static class PdfCommandRegistry
 
         Edit(PdfCommandIds.SelectTextMode, "Select Text Mode", "Toggle select-text mode."),
         Edit(PdfCommandIds.CopyText, "Copy", "Copy the selected text to the clipboard.", "Ctrl+C"),
+        Edit(PdfCommandIds.CopyPageImage, "Copy Page as Image", "Copy the page to the clipboard as a picture, with no text behind it."),
+        Edit(PdfCommandIds.CopyAreaImage, "Copy Area as Image", "Drag over part of the page to copy it to the clipboard as a picture, with no text behind it."),
         Edit(PdfCommandIds.SelectAll, "Select All", "Select all text on the current page.", "Ctrl+A"),
         // Not document-gated, unlike other Edit commands: Cut acts on whatever text box
         // is focused (e.g. Find), which works with no PDF open.
@@ -116,9 +118,9 @@ public static class PdfCommandRegistry
         Document(PdfCommandIds.MovePagesLater, "Move Pages Later", "Move the selected pages, or the current page, one position later."),
         Document(PdfCommandIds.MovePagesTo, "Move Pages To", "Move the selected pages, or the current page, to the start, the end, or before or after a page you name."),
         Document(PdfCommandIds.RemovePages, "Remove Pages", "Remove the selected pages, or the current page, from the document.", isDestructive: true),
-        Document(PdfCommandIds.RotateLeft, "Rotate Page Left", "Rotate the selected pages, or the current page, 90 degrees counter-clockwise.", "Ctrl+L"),
-        Document(PdfCommandIds.RotateRight, "Rotate Page Right", "Rotate the selected pages, or the current page, 90 degrees clockwise.", "Ctrl+R"),
-        Document(PdfCommandIds.Rotate180, "Rotate Page 180 Degrees", "Rotate the selected pages, or the current page, 180 degrees."),
+        Document(PdfCommandIds.RotateLeft, "Rotate Page Left", "Rotate the selected pages, or the current page, 90 degrees counter-clockwise. This changes the document; Rotate View does not.", "Ctrl+L"),
+        Document(PdfCommandIds.RotateRight, "Rotate Page Right", "Rotate the selected pages, or the current page, 90 degrees clockwise. This changes the document; Rotate View does not.", "Ctrl+R"),
+        Document(PdfCommandIds.Rotate180, "Rotate Page 180 Degrees", "Rotate the selected pages, or the current page, 180 degrees. This changes the document; Rotate View does not."),
         Document(PdfCommandIds.ExportCurrentPage, "Export Current Page", "Export the current page as an image."),
         Document(PdfCommandIds.ExportAllPages, "Export All Pages as Images", "Export every page as images."),
         Document(PdfCommandIds.DocumentProperties, "Document Properties", "Show the title, author, PDF version, page size, security and other properties; edit the title, author, subject and keywords."),
@@ -162,6 +164,9 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.ToggleCoverPage, "Show Cover Page Alone", "In the two-page view, show the first page by itself, as a book's cover.", null),
         View(PdfCommandIds.ToggleFullScreen, "Full Screen", "Show only the page, filling the screen. Esc leaves it.", "F11"),
         View(PdfCommandIds.ToggleDarkPages, "Dark Pages", "Show pages as light text on dark. Pictures are inverted too; printing and the file are not changed.", null),
+        View(PdfCommandIds.RotateViewLeft, "Rotate View Left", "Show every page turned 90 degrees to the left. Only the view turns; the document is not changed.", "Ctrl+Shift+L"),
+        View(PdfCommandIds.RotateViewRight, "Rotate View Right", "Show every page turned 90 degrees to the right. Only the view turns; the document is not changed.", "Ctrl+Shift+R"),
+        View(PdfCommandIds.ResetViewRotation, "Reset View Rotation", "Show the pages the way up the document has them.", null),
         View(PdfCommandIds.ToggleSidebar, "Sidebar", "Show or hide the sidebar.", null),
         View(PdfCommandIds.ToggleThumbnails, "Thumbnails", "Show page thumbnails in the sidebar, or hide the sidebar.", "Ctrl+Shift+T"),
         View(PdfCommandIds.ToggleOutline, "Outline", "Show the document's outline in the sidebar, or hide the sidebar.", "Ctrl+Shift+O"),
@@ -231,7 +236,7 @@ public static class PdfCommandRegistry
         Redaction(PdfCommandIds.AuditHiddenText, "Audit Hidden Text", "Find hidden or covered text that can indicate failed visual-only redaction.", cliCommand: "audit", isSecuritySensitive: true),
 
         Tool(PdfCommandIds.RevealHiddenText, "Reveal Hidden Text", "Show text that is present in the PDF but visually covered.", isSecuritySensitive: true),
-        Tool(PdfCommandIds.VerifySignatures, "Verify Digital Signatures", "Verify digital signatures in the current document.", isSecuritySensitive: true,
+        Tool(PdfCommandIds.VerifySignatures, "Check Certificate Signatures", "Check the certificate signatures in the current document.", isSecuritySensitive: true,
             disabledReason: "There are no digital signatures to verify."),
     ];
 

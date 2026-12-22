@@ -345,7 +345,7 @@ public static partial class CarrierTextRecovery
             _ => null,
         };
 
-    private static byte[]? SafeDecoded(PdfStream stream)
+    internal static byte[]? SafeDecoded(PdfStream stream)
     {
         try { return stream.DecodedData; }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
@@ -653,7 +653,7 @@ public static partial class CarrierTextRecovery
     private static string AppearanceScope(PdfDocument doc, PdfDictionary annot) =>
         IsViewable(doc, annot) ? "shown" : "";
 
-    private static string? StreamPaintedText(
+    internal static string? StreamPaintedText(
         PdfDocument doc, PdfPage page, PdfStream stream, PdfDictionary? fallbackResources, CancellationToken ct)
     {
         var content = SafeDecoded(stream);

@@ -80,12 +80,25 @@ internal class PdfDocumentService
 
     /// <summary>
     /// Whether the currently-loaded document already has a signed /Sig field.
-    /// A cheap in-memory check, not cryptographic verification -- editing and
-    /// saving invalidates any existing signature (excise saves are full
-    /// rewrites), so this is what the GUI's edit/save flow uses to decide
-    /// whether to warn the user first (#1415).
+    /// A cheap in-memory check, not cryptographic verification -- an ordinary
+    /// save rewrites the file and invalidates any signature in it, so this is
+    /// what the GUI's edit/save flow uses to decide whether to warn the user
+    /// first (#1415).
     /// </summary>
     public bool HasSignatures => _currentDocument != null && SignedFieldDetector.HasSignedField(_currentDocument);
+
+    /// <summary>
+    /// The form answers a save can add to the signed file on disk, or why it would have to rewrite the
+    /// file and break its signatures (#2593). For a document whose only edits are answers.
+    /// </summary>
+    public (FormAnswers? Answers, string? Refusal) AnswersForSignedFile()
+    {
+        if (_currentDocument is not { } document || _currentFilePath is not { } path)
+            return (null, null);
+        var answers = FormAnswers.Of(document);
+        using var onDisk = OpenCurrent(path, _currentUserPassword);
+        return answers.RefusalToAddTo(onDisk) is { } refusal ? (null, refusal) : (answers, null);
+    }
 
     /// <summary>
     /// The password the current document was successfully opened with
@@ -246,7 +259,8 @@ internal class PdfDocumentService
     /// saved instance is disposed and <see cref="GetCurrentDocument"/> is a new
     /// one, which the caller must show from then on (#1877).
     /// </summary>
-    public void SaveDocument(string? filePath = null)
+    /// <param name="answers">The only changes to a signed form: added to the file, which keeps its signatures valid (#2593).</param>
+    public void SaveDocument(string? filePath = null, FormAnswers? answers = null)
     {
         if (_currentDocument == null)
             throw new InvalidOperationException("No document loaded");
@@ -254,7 +268,10 @@ internal class PdfDocumentService
         var savePath = filePath ?? _currentFilePath
             ?? throw new ArgumentException("File path is required");
 
-        _currentDocument.Save(savePath, GetReEncryptionOptions());
+        if (answers != null)
+            answers.Save(_currentFilePath!, savePath, _currentDocument.SourceFileState);
+        else
+            _currentDocument.Save(savePath, GetReEncryptionOptions());
         _logger.LogInformation("PDF saved to: {FilePath}", savePath);
         // #2024: read before the reload; the reopened copy no longer carries what was removed.
         LastSaveCertificationRemovals = _currentDocument.CertificationRemovals?.ToArray() ?? Array.Empty<string>();
