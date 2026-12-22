@@ -181,6 +181,10 @@ internal partial class MainWindow : Window
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => _thumbnailDrop?.Hide());
+        if (this.FindControl<ListBox>("ThumbnailsItemsControl") is { } dropStrip
+            && this.FindControl<Control>("ThumbnailDropLine") is { } dropLine)
+            _thumbnailDrop = new ThumbnailDropTarget(dropStrip, dropLine);
 
         // Add keyboard handler for Ctrl+C
         this.KeyDown += MainWindow_KeyDown;
@@ -349,8 +353,12 @@ internal partial class MainWindow : Window
         e.DragEffects = e.DataTransfer.Contains(DataFormat.File)
             ? DragDropEffects.Copy
             : DragDropEffects.None;
+        if (e.DragEffects == DragDropEffects.Copy)
+            _thumbnailDrop?.DragOver(e);
         e.Handled = true;
     }
+
+    private ThumbnailDropTarget? _thumbnailDrop;
 
     /// <summary>
     /// Adapter only: turn the drag payload into storage items and hand them to
@@ -359,6 +367,7 @@ internal partial class MainWindow : Window
     private void OnDrop(object? sender, DragEventArgs e)
     {
         e.Handled = true;
+        var insertAt = _thumbnailDrop?.Drop(e);
 
         if (DataContext is not MainWindowViewModel viewModel)
             return;
@@ -367,23 +376,30 @@ internal partial class MainWindow : Window
         if (files == null)
             return;
 
-        _ = OpenDroppedFilesSafeAsync(viewModel, [.. files]);
+        _ = AcceptDroppedFilesAsync(viewModel, [.. files], insertAt);
     }
 
-    private static async System.Threading.Tasks.Task OpenDroppedFilesSafeAsync(
+    private static async System.Threading.Tasks.Task AcceptDroppedFilesAsync(
         MainWindowViewModel viewModel,
-        System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageItem> files)
+        System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageItem> files,
+        int? insertAt)
     {
         try
         {
-            await viewModel.OpenDroppedFilesAsync(Services.DroppedPdfResolver.ResolveAllPdfs(files), files.Count);
+            if (insertAt is { } index)
+            {
+                await viewModel.InsertDroppedFilesAsync(Services.DroppedPdfResolver.ResolvePageFiles(files), index);
+                return;
+            }
+
+            await viewModel.OpenDroppedFilesAsync(Services.DroppedPdfResolver.ResolvePageFiles(files), files.Count);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             // Drop delivers no place to await, so an escaping exception would
             // be an unobserved task and the drop would look ignored.
-            System.Diagnostics.Debug.WriteLine($"Drop-to-open failed: {ex}");
+            System.Diagnostics.Debug.WriteLine($"Drop failed: {ex}");
         }
 #pragma warning restore CA1031
     }

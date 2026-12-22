@@ -2038,6 +2038,15 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </toolbar:ViewModelSelectionListBox>
+                    <!-- #2462: where files dragged over the strip would go. -->
+                    <Border x:Name="ThumbnailDropLine"
+                            Grid.Row="1"
+                            Height="3"
+                            CornerRadius="1.5"
+                            VerticalAlignment="Top"
+                            Background="{DynamicResource BrandPrimaryBrush}"
+                            IsHitTestVisible="False"
+                            IsVisible="False"/>
                 </Grid>
 
                 <!-- #2379: the reader's bookmarks, offered once there is one. Choosing a row goes to
