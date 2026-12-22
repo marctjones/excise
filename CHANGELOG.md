@@ -43,6 +43,10 @@ semantic versioning.
 
 ### Fixed
 
+- **Damaged JPEG images can no longer hold Excise up** (#2579, #2582). An image with more than 100 scans is refused and reported, a long decode stops when the page or document is closed, and the memory estimate for progressive images counts what the decoder really uses.
+- **No more wrong pictures from two rare kinds of JPEG** (#2580). Progressive JPEGs with restart markers, and unusual chroma subsampling, decoded to a garbled picture for some colour spaces. They are now drawn correctly where possible, otherwise as a reported placeholder, and Reduce File Size leaves them, and any damaged JPEG, as they are.
+- **Incomplete progressive JPEGs show the part they have** (#2581) in CMYK, Separation and DeviceN images, instead of nothing.
+- **Tiny damaged images no longer cost seconds or a gigabyte** (#2577, #2578). A JBIG2 region stops where its data ends, and a huge JPEG 2000 image with almost no data is refused before memory is reserved.
 - **Redaction reaches text it missed in damaged or merged files.** A redacted word could stay in a form field that the document's form list does not name, which merging or extracting pages leaves behind; in the choices or button caption of a field that no page shows; in a bookmark or structure element that only a damaged link reaches; in the preview copy macOS Preview stores with an annotation; in hidden document metadata that a damaged file files under the wrong name; and in an object whose number the file's own table gets wrong. All were saved without a warning. Found by fuzzing (#2120).
 - **Damaged files no longer crash or hang Excise in the ways fuzzing found** (#2117, #2118, #2119, #2297). A pattern, soft mask or object stream that contains itself ended the program. Damaged JBIG2 and JPEG 2000 images, fonts, character maps and sampled functions could decode without end or ask for gigabytes of memory. One bad number, colour profile or form packet could cost the page or stop a redaction.
 - **Older encrypted files that declare a key longer than 128 bits open** (#2119), instead of failing with an internal error.
