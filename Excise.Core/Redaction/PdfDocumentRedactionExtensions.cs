@@ -32,7 +32,7 @@ namespace Excise.Core.Redaction;
 /// no visual marker can set <see cref="RedactionOptions.DrawBox"/> to false.
 /// </para>
 /// </remarks>
-public static class PdfDocumentRedactionExtensions
+public static partial class PdfDocumentRedactionExtensions
 {
     /// <summary>
     /// Redact every occurrence of <paramref name="text"/> in
@@ -79,12 +79,19 @@ public static class PdfDocumentRedactionExtensions
         return RedactTextCore(document, text, options, progress, depth: 0);
     }
 
+    /// <summary>#2567: <c>RedactText</c> for one reviewed term, leaving the matches <paramref name="kept"/> follows.</summary>
+    internal static RedactionReport RedactReviewedTerm(
+        PdfDocument document, string text, RedactionOptions options, Action<int, int>? progress,
+        ReviewedRedaction.Tracker kept) =>
+        RedactTextCore(document, text, options, progress, depth: 0, kept);
+
     private static RedactionReport RedactTextCore(
         PdfDocument document,
         string text,
         RedactionOptions options,
         Action<int, int>? progress,
-        int depth)
+        int depth,
+        ReviewedRedaction.Tracker? kept = null)
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -192,6 +199,8 @@ public static class PdfDocumentRedactionExtensions
             // through — sees 9 times.
             var cropWindow = page.CropBox.Normalize();
             string? previousSearchText = null;
+            // The removals above this loop, or another term's, may have changed the page.
+            kept?.Follow(page, []);
 
             for (var pass = 0; pass < 10; pass++)
             {
@@ -207,6 +216,11 @@ public static class PdfDocumentRedactionExtensions
 
                 var searchTextSnapshot = string.Concat(searchLetters.Select(l => l.Value));
                 var matches = FindTextMatchLines(searchLetters, text, options.CaseSensitive, options.WholeWord, options.Separators);
+                if (kept != null)
+                {
+                    var owners = new InteractiveOwners(page, text, options);
+                    matches.RemoveAll(m => kept.Keeps(pageNum, m.Letters, owners));
+                }
                 if (matches.Count == 0) break;
 
                 // #1090: a stalled page STOPS. It used to fall back to
@@ -386,6 +400,7 @@ public static class PdfDocumentRedactionExtensions
                     // counted each survivor once per pass and the headline
                     // claimed removals that never landed. Pass 0 sees them all.
                     pageLocated = Math.Max(pageLocated, pageVisibleMatches);
+                    kept?.Follow(page, matches.SelectMany(m => m.Letters).ToList());
                 }
             }
 
@@ -400,8 +415,7 @@ public static class PdfDocumentRedactionExtensions
             FindWrappedCandidates(page.Letters, text, options.CaseSensitive, options.WholeWord, pageNum,
                 hyphenCandidates, wordWrapCandidates, options.Separators);
 
-            var remaining = CountOccurrences(page, text, options.CaseSensitive, options.IncludeHiddenLayers, options.WholeWord,
-                options.Separators);
+            var remaining = CountOccurrences(page, text, options, kept);
             undecodableForms.AddRange(page.UndecodableForms.Select(form => (form, pageNum)));
             nestedTextCarriers.AddRange(page.NestedTextCarriers.Select(c => (c, pageNum)));
             pageResults.Add(new PageRedactionResult(
@@ -833,19 +847,22 @@ public static class PdfDocumentRedactionExtensions
     /// needs an independent extractor -- #1094.</para>
     /// </summary>
     private static int CountOccurrences(
-        PdfPage page, string text, bool caseSensitive, bool includeHiddenLayers,
-        bool wholeWord = false, Excise.Core.Text.SeparatorMatching separators = default)
+        PdfPage page, string text, RedactionOptions options, ReviewedRedaction.Tracker? kept)
     {
         try
         {
             var letters = page.Letters;
-            var searchLetters = includeHiddenLayers
+            var searchLetters = options.IncludeHiddenLayers
                 ? letters
                 : letters.Where(l => !l.IsInHiddenOptionalContent).ToList();
             // #1052: the verification pass MUST use the same match rule as the
             // removal pass. A stricter re-read would report "gone" for a match
             // the removal never made.
-            return FindTextMatches(searchLetters, text, caseSensitive, wholeWord, separators).Count;
+            var matches = FindTextMatches(searchLetters, text, options.CaseSensitive, options.WholeWord, options.Separators);
+            if (kept == null) return matches.Count;
+            // #2567: a match the reviewer kept is not a failed removal.
+            var owners = new InteractiveOwners(page, text, options);
+            return matches.Count(m => !kept.Keeps(page.PageNumber, m, owners));
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {

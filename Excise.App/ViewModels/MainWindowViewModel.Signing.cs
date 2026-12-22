@@ -1,6 +1,4 @@
-using Excise.Core.Document;
 using Excise.Core.Signatures;
-using Excise.Core.Writing;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -20,9 +18,13 @@ namespace Excise.App.ViewModels;
 /// reachable from Excise.App.Tests and from no production code. A capability
 /// that only its own tests can reach is not shipped, it is shelved.</para>
 ///
-/// <para><b>It signs the file on disk</b>, not the document in memory: a file that is already signed
-/// is only added to, so its signatures stay valid (#2560). Edits that are not saved are not in that
-/// file, so signing over them is refused, or asked about when saving them would break a signature.</para>
+/// <para><b>Signing is deliberately the last operation on a file.</b> excise
+/// saves by full rewrite, and a full rewrite invalidates any signature already
+/// present (the service guards this, and adding a second signature needs
+/// incremental update — #623). So this signs the file ON DISK rather than the
+/// in-memory document, and refuses while edits are unsaved: signing a stale
+/// file would hand back a valid signature over the wrong bytes, which is worse
+/// than refusing.</para>
 /// </summary>
 internal partial class MainWindowViewModel
 {
@@ -48,8 +50,12 @@ internal partial class MainWindowViewModel
             return;
         }
 
-        if (await ReadyToSignAsync(fieldName) is not { } field)
+        if (FileState.HasUnsavedChanges)
+        {
+            _toastService.ShowWarning("Save your changes before signing",
+                "A signature would cover the last saved file, not the edits on screen.");
             return;
+        }
 
         var certFiles = await _filePicker.OpenFilesAsync(new OpenFilesRequest
         {
@@ -79,82 +85,7 @@ internal partial class MainWindowViewModel
         if (outFile is not { Length: > 0 } outputPath)
             return;
 
-        await SignDocumentAsAsync(certPath, password, outputPath, field);
-    }
-
-    /// <summary>
-    /// Everything that can stop a signature, asked before the certificate is (#2560). Returns the field
-    /// to sign, or null when the user was told why there is none.
-    /// </summary>
-    private async Task<string?> ReadyToSignAsync(string? fieldName)
-    {
-        if (FileState.PendingRedactionsCount > 0 || FileState.AppliedRedactionsCount > 0)
-        {
-            _toastService.ShowWarning("Finish redacting before signing",
-                "Save the redacted copy, then sign that one. A signature on this file would cover the text you marked.");
-            return null;
-        }
-
-        if (_documentService.GetCurrentDocument() is { IsEncrypted: true })
-        {
-            _toastService.ShowWarning("Excise can't sign a password-protected file",
-                "Save an unprotected copy first, then sign that one.");
-            return null;
-        }
-
-        SigningRules rules;
-        bool isBroken;
-        try
-        {
-            var path = _currentFilePath;
-            (rules, isBroken) = await Task.Run(() => _signatureWorkflowService.CheckBeforeSigning(path));
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Could not read the signatures of {Input}", _currentFilePath);
-            _toastService.ShowError("Excise can't sign this file", ex.Message);
-            return null;
-        }
-#pragma warning restore CA1031
-
-        if (rules.Refusal is { } refusal)
-        {
-            _toastService.ShowWarning("This file can't be signed again", refusal);
-            return null;
-        }
-        // A form's only empty box is the one to sign; with several, the user says which by clicking it.
-        var field = fieldName ?? (rules.EmptyFields is [var only] ? only : rules.NewFieldName);
-        if (field == null)
-        {
-            _toastService.ShowInfo("Click the signature box to sign in", "This file has several, and allows no new ones.");
-            return null;
-        }
-        if (rules.RefusalToSign(field) is { } fieldRefusal)
-        {
-            _toastService.ShowWarning("This box can't be signed", fieldRefusal);
-            return null;
-        }
-
-        if (FileState.HasUnsavedChanges)
-        {
-            if (rules.Signers.Count == 0)
-            {
-                _toastService.ShowWarning("Save your changes before signing",
-                    "A signature would cover the last saved file, not the edits on screen.");
-                return null;
-            }
-            if (!await _dialogService.ShowConfirmAsync("Unsaved Changes",
-                    $"Saving these edits would break {SignatureText.SignatureOf(rules.Signers)}. Sign without them?"))
-                return null;
-        }
-
-        if (isBroken && !await _dialogService.ShowConfirmAsync("A Signature Does Not Match",
-                "The file changed after it was signed, or a signature in it is damaged. "
-                + "Your signature would not repair that. Add it anyway?"))
-            return null;
-
-        return field;
+        await SignDocumentAsAsync(certPath, password, outputPath, fieldName);
     }
 
     /// <summary>
@@ -170,7 +101,7 @@ internal partial class MainWindowViewModel
         var inputPath = _currentFilePath;
         try
         {
-            var signedBy = await Task.Run(() =>
+            await Task.Run(() =>
             {
                 using var certificate = SigningCertificateFactory.LoadFromPkcs12(certificatePath, password);
                 var service = new SignatureApplicationService(
@@ -182,26 +113,18 @@ internal partial class MainWindowViewModel
                     Reason = "Approved in excise",
                     SigningTime = DateTimeOffset.Now,
                 });
-                using var signed = PdfDocument.Open(outputPath);
-                return SigningRules.For(signed).Signers;
             });
 
             _logger.LogInformation("Signed {Input} to {Output}", inputPath, outputPath);
-            _toastService.ShowSuccess(
-                signedBy.Count > 1 ? $"{SignatureText.SignedBy(signedBy)}. The last signature covers the whole file" : "Document signed",
-                $"Signed copy written to {Path.GetFileName(outputPath)}",
-                ToastService.ToastAction.Open(outputPath, OpenSavedFileAsync));
-        }
-        catch (CannotAppendException ex)
-        {
-            // Rewriting the file would break the signatures in it, so there is nothing else to offer.
-            _logger.LogWarning(ex, "Could not add a signature to {Input}", inputPath);
-            _toastService.ShowError("Excise can't add a signature to this file without rewriting it", ex.Message);
+            _toastService.ShowSuccess("Document signed",
+                $"Signed copy written to {Path.GetFileName(outputPath)}");
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            // The common failure is a wrong certificate password, which is the user's to act on.
+            // The common failures are a wrong certificate password and a file
+            // that already carries a signature (#623). Both are the user's to
+            // act on, so they are surfaced rather than swallowed.
             _logger.LogWarning(ex, "Signing failed for {Input}", inputPath);
             _toastService.ShowError("Signing failed", ex.Message);
         }

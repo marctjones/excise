@@ -679,29 +679,6 @@ public class SignatureApplicationServiceTests : IDisposable
     }
 
     [Fact]
-    public void SignFile_LockedByAnEarlierSignature_IsRefusedAndWritesNothing()
-    {
-        var basePath = CreateBasePdf();
-        using (var document = PdfDocument.Open(File.ReadAllBytes(basePath)))
-        {
-            var field = document.AddSignatureField(1, new PdfRectangle(100, 100, 300, 160), "First");
-            field.RawDictionary["Lock"] = new PdfDictionary
-            {
-                ["Type"] = new PdfName("SigFieldLock"),
-                ["Action"] = new PdfName("All"),
-                ["P"] = new PdfInteger(1),
-            };
-            File.WriteAllBytes(basePath, document.SaveToBytes());
-        }
-
-        var act = () => SignTwice(basePath);
-
-        act.Should().Throw<InvalidOperationException>()
-            .WithMessage("First Signer locked this file when signing. Nobody can add a signature.");
-        File.Exists(_tempFiles[^1]).Should().BeFalse();
-    }
-
-    [Fact]
     public void SignFile_ThatFails_LeavesNoFile()
     {
         var output = NewTempPath(".pdf");
