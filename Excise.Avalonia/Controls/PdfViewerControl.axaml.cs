@@ -855,9 +855,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == TopContentInsetProperty)
-            ApplyTopContentInset(change.GetOldValue<double>(), change.GetNewValue<double>());
-
         // #2346: the viewer is hidden until a document loads, and Avalonia 12.2 can
         // arrange it while hidden. That records the slot and marks the arrange valid
         // without setting Bounds. When IsVisible turns true while the measure is
@@ -1129,9 +1126,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// Use this — not the outer control's Bounds — for fit-zoom math, so
     /// the answer doesn't include the strip a vertical scrollbar steals.
     /// </summary>
-    public Size GetVisibleViewportSize() => InsetViewport(ScrollerViewportSize());
-
-    private Size ScrollerViewportSize()
+    public Size GetVisibleViewportSize()
     {
         if (ViewMode == PdfViewMode.Continuous && ContinuousPart.ContinuousScrollViewer != null)
         {
@@ -1153,10 +1148,9 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     private Size _lastReportedViewport;
     private IDisposable? _viewportSubscription;
 
-    private void OnScrollViewerViewportChanged(Size scrollerViewport)
+    private void OnScrollViewerViewportChanged(Size newViewport)
     {
-        if (scrollerViewport.Width <= 0 || scrollerViewport.Height <= 0) return;
-        var newViewport = InsetViewport(scrollerViewport);
+        if (newViewport.Width <= 0 || newViewport.Height <= 0) return;
         if (Math.Abs(newViewport.Width - _lastReportedViewport.Width) < 0.5 &&
             Math.Abs(newViewport.Height - _lastReportedViewport.Height) < 0.5) return;
         _lastReportedViewport = newViewport;
@@ -1165,7 +1159,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
     private void ReportActiveViewport()
     {
-        var viewport = ScrollerViewportSize();
+        var viewport = GetVisibleViewportSize();
         if (viewport.Width > 0 && viewport.Height > 0)
         {
             OnScrollViewerViewportChanged(viewport);

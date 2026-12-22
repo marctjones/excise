@@ -416,8 +416,8 @@
                 </Border>
 
                 <!-- Always visible, never behind Details: a data-leak warning. -->
-                <TextBlock Text="⚠ If you choose “Leave it and report it”, the redacted text stays in the document. The redaction report lists where; deal with those places before you share the file."
-                           Classes="warning"/>
+                <ctl:NoticeBar Severity="Warning" IsClosable="False" IsOpen="True"
+                               Message="If you choose “Leave it and report it”, the redacted text stays in the document. The redaction report lists where; deal with those places before you share the file."/>
 
                 <!-- ── Printing (#1545) ────────────────────────────────────── -->
                 <TextBlock x:Name="SectionPrinting" Text="Printing" Classes="settings-section"/>

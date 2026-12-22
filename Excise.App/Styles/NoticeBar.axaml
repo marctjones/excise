@@ -9,6 +9,8 @@
     <!-- Notices float over the page (#1646): a raised, opaque card with a shadow, so one stands
          out from the page and, in dark mode, from the dark window around it (Marc, 2026-12-21).
          Its colours are the Notice… brushes in Brushes.axaml. -->
+    <!-- The first line of text, the icon and the close button are each 30 high with their margin,
+         so they share one centre line. -->
     <ControlTheme x:Key="{x:Type ctl:NoticeBar}" TargetType="ctl:NoticeBar">
         <Setter Property="Background" Value="{DynamicResource NoticeGroundBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource NoticeBorderBrush}"/>
@@ -28,16 +30,14 @@
                         <PathIcon Name="PART_Icon"
                                   Width="18" Height="18"
                                   Margin="0,6"
-                                  VerticalAlignment="Top"
-                                  Foreground="{TemplateBinding Foreground}"
-                                  Data="{StaticResource IconInfo}"/>
+                                  VerticalAlignment="Top"/>
                         <!-- Title and message share a line while they fit, and stack when they do not. -->
-                        <WrapPanel Grid.Column="1" Margin="0,6" ItemSpacing="12" LineSpacing="2">
+                        <WrapPanel Grid.Column="1" Margin="0,5" ItemSpacing="12">
                             <TextBlock Text="{TemplateBinding Title}"
-                                       FontWeight="SemiBold" TextWrapping="Wrap"
+                                       FontWeight="SemiBold" LineHeight="20" TextWrapping="Wrap"
                                        IsVisible="{TemplateBinding Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                             <TextBlock Text="{TemplateBinding Message}"
-                                       TextWrapping="Wrap"
+                                       LineHeight="20" TextWrapping="Wrap"
                                        IsVisible="{TemplateBinding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         </WrapPanel>
                         <Button Name="PART_CloseButton"
@@ -56,19 +56,26 @@
             </ControlTemplate>
         </Setter>
 
+        <Style Selector="^ /template/ PathIcon#PART_Icon">
+            <Setter Property="Data" Value="{StaticResource IconInfo}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
         <Style Selector="^[Severity=Success] /template/ PathIcon#PART_Icon">
             <Setter Property="Data" Value="{StaticResource IconSuccess}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}"/>
         </Style>
         <Style Selector="^[Severity=Warning]">
             <Setter Property="Background" Value="{DynamicResource NoticeWarningGroundBrush}"/>
             <Style Selector="^ /template/ PathIcon#PART_Icon">
                 <Setter Property="Data" Value="{StaticResource IconWarning}"/>
+                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}"/>
             </Style>
         </Style>
         <Style Selector="^[Severity=Error]">
             <Setter Property="Background" Value="{DynamicResource NoticeErrorGroundBrush}"/>
             <Style Selector="^ /template/ PathIcon#PART_Icon">
                 <Setter Property="Data" Value="{StaticResource IconError}"/>
+                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
             </Style>
         </Style>
     </ControlTheme>

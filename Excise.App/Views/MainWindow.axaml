@@ -2622,6 +2622,7 @@
                 </Grid>
             </Border>
 
+            <!-- Notices pop over the page and never push it down (Marc, 2026-12-22). -->
             <StackPanel x:Name="NoticeOverlay"
                         Grid.Column="1"
                         VerticalAlignment="Top"
@@ -2739,8 +2740,7 @@
                                    Message="{Binding RepairNoticeMessage}"/>
 
                 <!-- Toast Notification InfoBar. Last, so a passing toast never moves the lasting
-                     notices above it; it floats over the page and is not counted in the
-                     room the viewer leaves above the first page (#2524). -->
+                     notices above it. -->
                 <toolbar:NoticeBar x:Name="ToastInfoBar"/>
             </StackPanel>
 

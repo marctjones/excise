@@ -170,11 +170,6 @@ internal partial class MainWindow : Window
         documentArea?.AddHandler(PointerPressedEvent, OnDocumentAreaPointerPressedTunnel,
             RoutingStrategies.Tunnel);
 
-        // #2524: the lasting notices float over the page; the viewer leaves room for them above
-        // the first page so they never cover its top.
-        if (this.FindControl<StackPanel>("NoticeOverlay") is { } notices)
-            notices.SizeChanged += (_, _) => UpdateViewerTopInsetForNotices();
-
         if (OperatingSystem.IsMacOS())
         {
             MainMenuBar.IsVisible = false;
@@ -1634,31 +1629,6 @@ internal partial class MainWindow : Window
         host.Margin = new Thickness(Math.Max(0, inDocumentArea.X), top, 0, 0);
         popup.CardWidthDips = Math.Max(1, dips.Value.Width);
         popup.CardHeightDips = Math.Max(1, dips.Value.Height);
-    }
-
-    /// <summary>
-    /// The room the viewer keeps above the first page (#2524): down to the bottom of the last
-    /// lasting notice (XFA, attachments, repair, the XFA rows panel), so the top of the page,
-    /// its note icons and its title-line search matches are never under one. The toast is
-    /// left out: it passes, and making room for it would move the page each time it shows.
-    /// </summary>
-    private void UpdateViewerTopInsetForNotices()
-    {
-        _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
-        if (_pdfViewerControl == null || this.FindControl<StackPanel>("NoticeOverlay") is not { } notices)
-            return;
-
-        double inset = 0;
-        foreach (var child in notices.Children)
-        {
-            if (child.Name == "ToastInfoBar" || !child.IsVisible || child.Bounds.Height < 1)
-                continue;
-            if (child.TranslatePoint(new Point(0, child.Bounds.Height), _pdfViewerControl) is { } bottom)
-                inset = Math.Max(inset, bottom.Y + 4);
-        }
-
-        if (Math.Abs(_pdfViewerControl.TopContentInset - inset) >= 0.5)
-            _pdfViewerControl.TopContentInset = Math.Max(0, inset);
     }
 
     /// <summary>How far to move a span starting at <paramref name="start"/> so it lies within [0, <paramref name="limit"/>]; the start wins when it cannot fit.</summary>

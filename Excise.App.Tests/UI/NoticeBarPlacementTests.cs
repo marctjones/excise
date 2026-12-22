@@ -132,11 +132,10 @@ public class NoticeBarPlacementTests
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
-    public async Task ALastingNotice_LeavesRoomAboveThePage_AndDoesNotMoveAPageBeingRead()
+    public async Task ALastingNotice_PopsOverThePage_AndNeverMovesIt()
     {
-        // #2524 (and #2404): the XFA notice floated over the top of the page, hiding a note icon
-        // and the title line that held search match 1 until it was closed.
-        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"excise-2524-inset-{System.Guid.NewGuid():N}.pdf");
+        // Marc, 2026-12-22: a notice pops over the page instead of pushing it down.
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"excise-notice-over-page-{System.Guid.NewGuid():N}.pdf");
         TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 3);
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         // The app's theme and styles: a notice only templates, and so takes room, with them.
@@ -161,6 +160,8 @@ public class NoticeBarPlacementTests
                 .OfType<Border>().First(b => b.DataContext is PdfPageSlot slot && slot.PageNumber == page);
             double TopInWindow(Visual v) => v.TranslatePoint(new Point(0, 0), window)!.Value.Y;
 
+            var page1Top = TopInWindow(PageBorder(1));
+            var viewport = viewer.GetVisibleViewportSize();
             xfa.Title = "This form also contains XFA data";
             xfa.Message = "something worth saying about this document";
             xfa.IsOpen = true;
@@ -169,11 +170,9 @@ public class NoticeBarPlacementTests
 
             xfa.Bounds.Height.Should().BeGreaterThan(20, "the notice is drawn");
             var noticeBottom = TopInWindow(xfa) + xfa.Bounds.Height;
-            TopInWindow(PageBorder(1)).Should().BeGreaterThanOrEqualTo(noticeBottom,
-                "at the top of the document the page starts below the notice, not under it");
-            viewer.GetVisibleViewportSize().Height.Should().BeLessThan(
-                viewer.ContinuousPart.ContinuousScrollViewer!.Viewport.Height,
-                "the fit zooms fit the page into the room below the notice (#2404)");
+            page1Top.Should().BeLessThan(noticeBottom, "precondition: the notice is over the page");
+            TopInWindow(PageBorder(1)).Should().BeApproximately(page1Top, 1, "the notice does not push the page down");
+            viewer.GetVisibleViewportSize().Should().Be(viewport, "the fit zooms do not change with a notice");
 
             // Reading further down: closing the notice leaves the page where it is.
             var scroller = viewer.ContinuousPart.ContinuousScrollViewer!;
@@ -183,7 +182,6 @@ public class NoticeBarPlacementTests
             xfa.IsOpen = false;
             await Settle(window);
             await Settle(window);
-            viewer.TopContentInset.Should().Be(0, "no lasting notice, no room");
             TopInWindow(PageBorder(2)).Should().BeApproximately(page2Top, 1,
                 "closing a notice must not move the page under the reader (#1619)");
         }
