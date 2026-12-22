@@ -342,6 +342,10 @@ public partial class PdfDocument : IDisposable
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
             if (obj is not PdfDictionary dict) continue;
 
+            // A damaged file can reach a packet through another key only.
+            if (dict is PdfStream packet && packet.GetNameOrNull("Type") == "Metadata" && seen.Add(objNum))
+                yield return packet;
+
             var mdRef = dict.GetOptional("Metadata");
             if (mdRef == null) continue;
             if (mdRef is PdfReference r && !seen.Add(r.ObjectNum)) continue;

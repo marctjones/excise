@@ -364,6 +364,10 @@ public static class PdfDocumentSanitizer
             // parsing it: a redacted name can appear in dc:title, dc:description,
             // pdf:Keywords, or a custom schema we have never heard of, and a
             // text-level excision catches all of them.
+            // A NUL means it is not UTF-8 text (UTF-16, or bytes of other objects), which this
+            // search cannot read through.
+            if (stream.DecodedData.AsSpan().Contains((byte)0))
+                scrub.Unexamined = "an XMP packet is not UTF-8 text, so it was not fully examined and may still hold the term";
             var xmp = Encoding.UTF8.GetString(stream.DecodedData);
             // RemoveWhole empties the packet rather than cutting the term out of
             // it: an XMP packet is one value, and a shredded packet's surviving

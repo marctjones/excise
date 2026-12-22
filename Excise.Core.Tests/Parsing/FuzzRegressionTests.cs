@@ -299,6 +299,35 @@ public class FuzzRegressionTests
     }
 
     /// <summary>
+    /// redact target: two spliced files left an XMP packet reachable only as a page's font, and it
+    /// kept the text. A packet that is not UTF-8 cannot be searched, and passed as clean.
+    /// </summary>
+    [Fact]
+    public void XmpPacketReachedThroughAnotherKey_IsScrubbed()
+    {
+        const string packet = "<x:xmpmeta>SECRETWORD</x:xmpmeta>";
+        using var doc = PdfDocument.Open(OnePageDocument(
+            "BT /F1 12 Tf 72 700 Td (SECRETWORD) Tj ET",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Other 6 0 R >>",
+            $"<< /Type /Metadata /Subtype /XML /Length {packet.Length} >>\nstream\n{packet}\nendstream"));
+
+        doc.RedactText("SECRETWORD", RedactionOptions.Default).IsCleanSuccess.Should().BeTrue();
+
+        SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), "SECRETWORD").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void XmpPacketThatIsNotUtf8_IsReported()
+    {
+        using var doc = PdfDocument.Open(OnePageDocument(
+            "BT /F1 12 Tf 72 700 Td (SECRETWORD) Tj ET", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"));
+        ((PdfDictionary)doc.GetPage(1).Dictionary)["Metadata"] =
+            new PdfStream(Encoding.Unicode.GetBytes("<x:xmpmeta>SECRETWORD</x:xmpmeta>"));
+
+        doc.RedactText("SECRETWORD", RedactionOptions.Default).IsCleanSuccess.Should().BeFalse();
+    }
+
+    /// <summary>
     /// render target (1082 bytes): a sampled function declaring 536,870,910 samples over a
     /// 30-byte stream allocated 4 GB. A function nobody sampled is unusable.
     /// </summary>
