@@ -926,6 +926,11 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     // #1842: the facade is the sink every form-field input reports to, in both views.
     bool IFormFieldEditSink.AdmitEdit() => FormFieldEditGate?.Invoke() != false;
 
+    /// <summary>Asked for one field after <see cref="FormFieldEditGate"/>: why it may not change, or null (#2593).</summary>
+    public Func<Excise.Core.Document.PdfField, string?>? FormFieldRefusal { get; set; }
+
+    string? IFormFieldEditSink.RefusalFor(Excise.Core.Document.PdfField field) => FormFieldRefusal?.Invoke(field);
+
     void IFormFieldEditSink.EditStored(Excise.Core.Document.PdfField field, string? newValue, string? oldValue)
     {
         // #2369: the totals the form calculated from this value show in their inputs at once.

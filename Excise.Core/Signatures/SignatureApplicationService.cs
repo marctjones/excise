@@ -163,7 +163,16 @@ public class SignatureApplicationService
         string inputPath,
         string outputPath,
         X509Certificate2 certificate,
-        SignatureApplicationOptions? options = null)
+        SignatureApplicationOptions? options = null) =>
+        SignFile(inputPath, outputPath, certificate, options, answers: null);
+
+    /// <param name="answers">Answers typed into a signed form and not saved: added together with the signature (#2593).</param>
+    internal void SignFile(
+        string inputPath,
+        string outputPath,
+        X509Certificate2 certificate,
+        SignatureApplicationOptions? options,
+        FormAnswers? answers)
     {
         ArgumentException.ThrowIfNullOrEmpty(inputPath);
         ArgumentException.ThrowIfNullOrEmpty(outputPath);
@@ -183,6 +192,7 @@ public class SignatureApplicationService
         using var update = PdfIncrementalUpdate.Open(OpenShared(inputPath));
         if (SigningRules.For(update.Document).RefusalToSign(options.FieldName) is { } refusal)
             throw new InvalidOperationException(refusal);
+        answers?.AddTo(update);
         AtomicFileReplace.Write(outputPath, file => AddSignature(update, file, certificate, options));
     }
 

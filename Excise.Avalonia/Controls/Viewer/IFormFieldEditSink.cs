@@ -13,6 +13,9 @@ internal interface IFormFieldEditSink
     /// <summary>The host's pre-store permission check (#1874): false refuses the edit.</summary>
     bool AdmitEdit();
 
+    /// <summary>Why this field may not change, such as a signature that locks it (#2593); null when it may.</summary>
+    string? RefusalFor(PdfField field) => null;
+
     /// <summary>
     /// The value was stored. The sink resolves the page it reports (the field's
     /// own, else the viewer's current page) when this is called, never when the
