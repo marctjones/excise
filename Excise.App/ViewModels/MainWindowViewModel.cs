@@ -909,6 +909,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             IsFullScreen = false;
         // #2451: the status line was last computed mid-open, before the document counted as
         // loaded, and kept the file-state word "Original" for the whole session.
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(DocumentName))
+            this.RaisePropertyChanged(nameof(IsStartScreenVisible));
         if (e.PropertyName is nameof(IsDocumentLoaded))
             this.RaisePropertyChanged(nameof(StatusBarText));
         if (e.PropertyName is nameof(CurrentModeText))
@@ -993,6 +995,28 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return items;
         }
     }
+
+    private bool _isStartScreenAllowed;
+
+    /// <summary>
+    /// No document is open and none is on its way (#2547). False until the window allows it, so
+    /// launching with a PDF never spends time building a screen the page would replace.
+    /// </summary>
+    public bool IsStartScreenVisible =>
+        _isStartScreenAllowed && !IsDocumentLoaded && string.IsNullOrEmpty(_currentFilePath);
+
+    internal void AllowStartScreen()
+    {
+        _isStartScreenAllowed = true;
+        this.RaisePropertyChanged(nameof(IsStartScreenVisible));
+    }
+
+    /// <summary>
+    /// The start screen's recent files (#2547): the newest few, so the list fits a small window.
+    /// Names and folders only; a preview would open every file at launch.
+    /// </summary>
+    public IReadOnlyList<RecentDocument> StartScreenFiles =>
+        RecentFiles.Take(6).Select(RecentDocument.FromPath).ToList();
 
     // Viewport dimensions (set by the view for accurate zoom calculations); see PageNavigationViewModel.
     public double ViewportWidth

@@ -168,6 +168,12 @@ internal partial class MainWindow : Window
             MainMenuBar.IsVisible = false;
         }
 
+        this.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ActualTransparencyLevelProperty)
+                AppearanceService.FollowGrantedTranslucency(this);
+        };
+
         // Load and apply window settings (Issue #23)
         _windowSettings = _settingsStore.Load();
         _windowSettings.ApplyTo(this);
@@ -221,6 +227,10 @@ internal partial class MainWindow : Window
         {
             _isNativeWindowOpened = true;
             SchedulePlatformMenuConfigure();
+            // After Background, where a document given at launch starts to open (#2547).
+            Dispatcher.UIThread.Post(
+                () => (DataContext as MainWindowViewModel)?.AllowStartScreen(),
+                DispatcherPriority.ContextIdle);
         };
     }
 
@@ -501,13 +511,19 @@ internal partial class MainWindow : Window
 
     private void Subscribe(MainWindowViewModel viewModel)
     {
+        if (_isNativeWindowOpened)
+            viewModel.AllowStartScreen(); // #2547: another tab's session; the first waits for Opened
+
         // #2002: the Appearance preference applies app-wide, now and on change.
         AppearanceService.Apply(Application.Current, viewModel.Appearance);
         System.ComponentModel.PropertyChangedEventHandler appearanceChanged = (_, e) =>
         {
             if (e.PropertyName == nameof(MainWindowViewModel.Appearance))
                 AppearanceService.Apply(Application.Current, viewModel.Appearance);
+            else if (e.PropertyName == nameof(MainWindowViewModel.TranslucentSidebar))
+                AppearanceService.RequestTranslucency(this, viewModel.TranslucentSidebar);
         };
+        AppearanceService.RequestTranslucency(this, viewModel.TranslucentSidebar);
         viewModel.PropertyChanged += appearanceChanged;
         _viewModelUnsubscribers.Add(() => viewModel.PropertyChanged -= appearanceChanged);
 

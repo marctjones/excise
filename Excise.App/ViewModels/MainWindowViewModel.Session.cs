@@ -226,6 +226,24 @@ internal partial class MainWindowViewModel
         set => this.RaiseAndSetIfChanged(ref _appearance, value);
     }
 
+    private bool _reduceMotion;
+
+    /// <summary>Preferences ▸ Reduce motion (#2546): the window drops its fades.</summary>
+    public bool ReduceMotion
+    {
+        get => _reduceMotion;
+        set => this.RaiseAndSetIfChanged(ref _reduceMotion, value);
+    }
+
+    private bool _translucentSidebar;
+
+    /// <summary>Preferences ▸ Translucent sidebar (#2545). The view asks the system for the effect.</summary>
+    public bool TranslucentSidebar
+    {
+        get => _translucentSidebar;
+        set => this.RaiseAndSetIfChanged(ref _translucentSidebar, value);
+    }
+
     internal void ApplyAppearancePreference(string? mode)
     {
         if (Enum.TryParse<AppearanceMode>(mode, out var parsed) && Enum.IsDefined(parsed))
@@ -254,6 +272,7 @@ internal partial class MainWindowViewModel
         {
             this.RaisePropertyChanged(nameof(HasRecentFiles));
             this.RaisePropertyChanged(nameof(RecentFileMenuItems));
+            this.RaisePropertyChanged(nameof(StartScreenFiles));
         };
         collection.CollectionChanged += _recentFilesChangedHandler;
     }

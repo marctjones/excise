@@ -74,6 +74,36 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Motion (#2546) -->
+                        <Border Classes="settings-row">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <Label Content="Reduce motion" Target="{Binding #ReduceMotionCheckBox}" Classes="field-label"/>
+                                    <TextBlock Text="Show panels and button changes at once, without fading." Classes="help"/>
+                                </StackPanel>
+                                <CheckBox x:Name="ReduceMotionCheckBox" Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          IsChecked="{Binding ReduceMotion}"
+                                          AutomationProperties.Name="Reduce Motion"
+                                          AutomationProperties.HelpText="Show panels and button changes at once, without fading."/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Translucency (#2545) -->
+                        <Border Classes="settings-row" IsVisible="{Binding IsTranslucentSidebarSupported}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <Label Content="Translucent sidebar" Target="{Binding #TranslucentSidebarCheckBox}" Classes="field-label"/>
+                                    <TextBlock Text="Let the desktop show softly through the sidebar." Classes="help"/>
+                                </StackPanel>
+                                <CheckBox x:Name="TranslucentSidebarCheckBox" Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          IsChecked="{Binding TranslucentSidebar}"
+                                          AutomationProperties.Name="Translucent Sidebar"
+                                          AutomationProperties.HelpText="Let the desktop show softly through the sidebar."/>
+                            </Grid>
+                        </Border>
+
                         <!-- Documents (#1463) -->
                         <Border Classes="settings-row">
                             <StackPanel Spacing="4">

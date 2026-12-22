@@ -162,6 +162,8 @@ internal partial class MainWindowViewModel
         ApplyAppearancePreference(settings.Appearance); // #2002
         RunFormCalc = settings.RunFormCalc;
         OpenNotesOnHover = settings.OpenNotesOnHover; // #2455
+        ReduceMotion = settings.ReduceMotion; // #2546
+        TranslucentSidebar = settings.TranslucentSidebar; // #2545
         CommentAuthorName = settings.CommentAuthorName; // #2509
         EnforceDocumentRestrictionsPreference = settings.EnforceDocumentRestrictions; // #2409
         FasterPageTurns = settings.FasterPageTurns; // #2526
@@ -216,6 +218,8 @@ internal partial class MainWindowViewModel
         settings.Appearance = Appearance.ToString(); // #2002
         settings.RunFormCalc = RunFormCalc; // #1570
         settings.OpenNotesOnHover = OpenNotesOnHover; // #2455
+        settings.ReduceMotion = ReduceMotion; // #2546
+        settings.TranslucentSidebar = TranslucentSidebar; // #2545
         settings.CommentAuthorName = CommentAuthorName; // #2509
         settings.EnforceDocumentRestrictions = EnforceDocumentRestrictionsPreference; // #2409
         settings.FasterPageTurns = FasterPageTurns; // #2526

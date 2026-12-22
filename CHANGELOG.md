@@ -20,6 +20,9 @@ semantic versioning.
 - **Copy History is back, as a sidebar pane** (#2540). View > Copy History, off by default, lists the last 20 texts you copied from the open document, newest first, with their page and time. Copy Again puts one back on the clipboard and Clear empties the list. The list is kept in memory only: it is never saved to disk, and it is cleared when the document closes. Once opened, the pane also has a button above the sidebar.
 - **Your name on comments** (#2509). Preferences has "Author name for comments". It is empty by default, and then no author is written; Excise never fills it in from the computer's user name.
 - **Forms add up and format their numbers, dates and phone numbers** (#2369). Filling a field now updates the form's totals at once (sum, product, average, smallest, largest), shows amounts, percentages, dates, times, ZIP codes, phone and Social Security numbers in the form's format, and refuses a value outside the range the form allows. Undo and Redo carry the totals along, and the saved page shows the formatted text. `excise fill-form` does the same. Excise reads Acrobat's standard form functions and works them out itself; no JavaScript runs. A form that uses any other script opens with a banner naming the totals that won't update by themselves. Totals written in Acrobat's simplified field notation (`Subtotal * 0.08 - Discount`) are calculated too (#2538).
+- **A start screen with your recent files** (#2547). With no document open, the window offers Open File and your last six files, each with its folder. It shows names only and reads none of the files.
+- **Reduce motion** (#2546). Tool strips, toolbars and the find bar now fade in over 0.15 seconds. Preferences > Reduce motion turns every fade off.
+- **Translucent sidebar** (#2545), a preference that is off by default, on macOS and Windows 11. The desktop shows softly through the sidebar; the rest of the window stays solid.
 
 ### Changed
 

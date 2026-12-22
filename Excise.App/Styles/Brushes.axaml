@@ -26,6 +26,8 @@
             <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="#F9F9F9"/>
             <SolidColorBrush x:Key="TertiaryBackgroundBrush" Color="#FAFAFA"/>
             <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#F3F3F3"/>
+            <!-- Over the system blur (#2545): dense enough to keep the pane's text legible -->
+            <SolidColorBrush x:Key="SidebarTranslucentBrush" Color="#B3F3F3F3"/>
             <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#F9F9F9"/>
             <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF"/>
             <!-- Behind the pages: neutral, so page edges stay visible and artwork is judged on grey -->
@@ -91,6 +93,8 @@
             <SolidColorBrush x:Key="SecondaryBackgroundBrush" Color="#2B2B2B"/>
             <SolidColorBrush x:Key="TertiaryBackgroundBrush" Color="#272727"/>
             <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#252525"/>
+            <!-- Over the system blur (#2545): dense enough to keep the pane's text legible -->
+            <SolidColorBrush x:Key="SidebarTranslucentBrush" Color="#B3252525"/>
             <SolidColorBrush x:Key="ToolbarBackgroundBrush" Color="#2B2B2B"/>
             <SolidColorBrush x:Key="CardBrush" Color="#2E2E2E"/>
             <SolidColorBrush x:Key="CanvasBrush" Color="#1B1B1B"/>

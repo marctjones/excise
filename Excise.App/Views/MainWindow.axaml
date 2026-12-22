@@ -18,7 +18,8 @@
         Title="{Binding WindowTitle, FallbackValue=Excise}"
         Icon="/Assets/excise_logo_256.png"
         Width="1200" Height="800"
-        Background="{DynamicResource AppBackgroundBrush}">
+        Classes="document-window"
+        Classes.reduce-motion="{Binding ReduceMotion}">
 
     <Window.Resources>
         <ResourceDictionary>
@@ -1109,6 +1110,7 @@
              control in the main row moves. Its few items fit at any window width the
              main toolbar supports; the hint gives way first (it trims). -->
         <Border x:Name="ToolContextStrip"
+                Classes="fade-in"
                 IsVisible="{Binding IsToolContextStripVisible}"
                 Background="{DynamicResource SecondaryBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
@@ -1308,6 +1310,7 @@
              since the Annotate menu is always the fallback for anything this
              row overflows. -->
         <Border x:Name="AnnotationToolbarBorder"
+                Classes="fade-in"
                 IsVisible="{Binding IsAnnotationToolbarVisible}"
                 Background="{DynamicResource SecondaryBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
@@ -1526,6 +1529,7 @@
              Authoring and Auto-detect Fields left the main toolbar for it; both are also in
              the Edit and Tools menus. Flatten followed in #2453. -->
         <Border x:Name="FormsToolbarBorder"
+                Classes="fade-in"
                 IsVisible="{Binding IsFormsToolbarVisible}"
                 Background="{DynamicResource SecondaryBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
@@ -1584,6 +1588,7 @@
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,0,1"
                 Padding="8,6"
+                Classes="fade-in"
                 IsVisible="{Binding IsSearchVisible}">
           <StackPanel Orientation="Vertical" Spacing="4">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto">
@@ -1772,7 +1777,7 @@
                     Grid.Column="0"
                     Width="220"
                     IsVisible="{Binding IsSidebarVisible}"
-                    Background="{DynamicResource SidebarBackgroundBrush}"
+                    Classes="sidebar"
                     BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="0,0,1,0">
               <Grid RowDefinitions="Auto,*">
@@ -2480,39 +2485,85 @@
                     ClipToBounds="True"
                     Classes.dark-pages="{Binding ShowsDarkPages}">
                 <Grid>
-                    <!-- Empty State (shown when no document is loaded) -->
-                    <Grid IsVisible="{Binding !IsDocumentLoaded}"
-                          HorizontalAlignment="Center"
-                          VerticalAlignment="Center">
-                        <StackPanel Spacing="16" HorizontalAlignment="Center">
-                            <PathIcon Data="{StaticResource IconPage}"
-                                      Width="64"
-                                      Height="64"
-                                      Foreground="{DynamicResource TextTertiaryBrush}"
-                                      HorizontalAlignment="Center"
-                                      Opacity="0.45"/>
-                            <TextBlock Text="No document open"
-                                       FontSize="18"
-                                       FontWeight="SemiBold"
-                                       HorizontalAlignment="Center"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
-                            <TextBlock Text="Open a PDF file to get started"
-                                       FontSize="13"
-                                       HorizontalAlignment="Center"
-                                       Foreground="{DynamicResource TextTertiaryBrush}"/>
-                            <Button Command="{Binding OpenFileCommand}"
+                    <!-- Start screen (#2547), shown while no document is open: open a file, or
+                         go back to a recent one. A template, so nothing is built until it shows. -->
+                    <ContentControl x:Name="StartScreen"
+                                    Content="{Binding}"
+                                    IsVisible="{Binding IsStartScreenVisible}"
                                     HorizontalAlignment="Center"
-                                    Padding="20,10"
-                                    FontSize="14"
-                                    Margin="0,8,0,0"
-                                    access:CommandAccessibility.CommandId="app.open">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <PathIcon Classes="toolbar-icon" Data="{StaticResource IconFolderOpen}"/>
-                                    <TextBlock Text="Open File"/>
+                                    VerticalAlignment="Center">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="vm:MainWindowViewModel">
+                                <StackPanel Width="520" Spacing="20">
+                                    <Border CornerRadius="8"
+                                            Background="{DynamicResource CardBrush}"
+                                            BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1"
+                                            Padding="20,16">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="Open a PDF"
+                                                           FontSize="16"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Text="Or drop one anywhere in this window"
+                                                           FontSize="13"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1"
+                                                    Classes="accent"
+                                                    Command="{Binding OpenFileCommand}"
+                                                    VerticalAlignment="Center"
+                                                    Padding="16,7"
+                                                    access:CommandAccessibility.CommandId="app.open">
+                                                <TextBlock Text="Open File"/>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <StackPanel Spacing="4" IsVisible="{Binding HasRecentFiles}">
+                                        <TextBlock Text="Recent files"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   Margin="12,0,0,2"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <ItemsControl x:Name="StartScreenRecentFiles"
+                                                      ItemsSource="{Binding StartScreenFiles}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RecentDocument">
+                                                    <Button Classes="modern-button quiet"
+                                                            HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Stretch"
+                                                            Padding="12,7"
+                                                            Margin="0"
+                                                            Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).LoadRecentFileCommand}"
+                                                            CommandParameter="{Binding Path}"
+                                                            ToolTip.Tip="{Binding Path}"
+                                                            AutomationProperties.Name="{Binding AccessibleName}">
+                                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                            <PathIcon Data="{StaticResource IconPage}"
+                                                                      Width="20"
+                                                                      Height="20"
+                                                                      Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                            <StackPanel Grid.Column="1">
+                                                                <TextBlock Text="{Binding Name}"
+                                                                           FontSize="14"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                                <TextBlock Text="{Binding Folder}"
+                                                                           FontSize="12"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
                                 </StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </Grid>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
 
                     <!-- Document Viewer (shown when document is loaded) -->
                     <controls:PdfViewerControl x:Name="PdfViewerControl"
@@ -2749,6 +2800,7 @@
                      while this session can fill the form; collapsed by default so it
                      covers little of the page. -->
                 <Border x:Name="XfaRowsPanel"
+                        Classes="fade-in"
                         IsVisible="{Binding HasXfaRowSections}"
                         HorizontalAlignment="Right"
                         Width="340"
