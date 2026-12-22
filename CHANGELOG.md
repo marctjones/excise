@@ -39,7 +39,6 @@ semantic versioning.
 
 - **Packages bundle .NET 10.0.16**, Microsoft's December 2026 security release, instead of 10.0.15. None of its fixes is known to be reachable from a PDF.
 - **Inserting pages from a password-protected PDF asks for its password** (#2462), as Combine Files does. It failed with an error before.
-- **Right-click menus open again** (#2445). Right-clicking a page, a thumbnail, a document tab or a sidebar list showed no menu, or an empty box on Linux.
 - **Fields a form hides no longer show a box** (#2539). A form can keep helper values in hidden fields; Excise put an input box over the page for each. The fields still take part in the form's totals.
 - **Group 3 fax images draw when their data starts with an end-of-line code** (#2380), as most Group 3 data does, and when each row starts on a byte (`/EncodedByteAlign`), as ISO 32000-2 §7.4.6 describes. The one-dimensional decoder stopped at the first and shifted the rows of the second.
 - **Redacting a formatted form value removes the stored one too** (#2369). A form can show `(202) 555-0143` and store `2025550143`. Redacting the text on the page left the stored number in the file, and the report did not say so; it is now removed and reported.
