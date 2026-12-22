@@ -45,6 +45,10 @@ semantic versioning.
 
 - **Redaction cleans Type 1C embedded fonts** (#2167). When a redacted word used a letter nothing else on the pages draws, the letter's shape and name stayed in a Type 1C font such as the IRS W-9's, and the report said so. They are now deleted from the font. Fonts with shared outline fragments (subroutines) are still left whole and reported.
 - **Redaction no longer copies text when two parts of a page draw each other** (#2272). Forms that draw each other in a loop were copied up to 16 times and the originals stayed in the file with the text. The loop now ends where PDF readers end it, and the originals are removed.
+- **Shrunken pictures are sharper** (#2529). A picture drawn smaller than its own size was resampled twice, which softened its edges and could shift it by half a pixel. It is now shrunk once, to the exact pixels it covers.
+- **CMYK overprint stays inside its clip** (#2273). Overprinted or blended CMYK colour could paint outside the area a page limits it to.
+- **Form boxes follow a zoom at once** in continuous view (#2309). They stayed at the old zoom for a moment.
+- **Embedded fonts with damaged hint data are used on macOS** (#1937), instead of a substitute font with different letter shapes.
 - **Answers in an XFA form stay with their question** (#2030). When several questions of a form share a name, as four yes/no choices on page 3 of an HSBC form do, answering the third alone saved the answer under the first, and answering the first then replaced it.
 - **Every radio button in a form can be clicked** (#2030). A group had one drop-down, over its first button, and the others did nothing. Each button now takes the mouse, Tab and Space where the page draws it, and screen readers hear its label.
 - **Save no longer rewrites an original that has no changes** (#2030). It replaced the file, and took off its signature or certification, when a form had refused the only value typed. Excise now says there are no changes to save.

@@ -36,7 +36,8 @@ not enable a background GUI automation listener.
 `render` reports embedded CFF font rejection or empty-outline fallback as notes
 on stderr, including with `--json`. A substituted font can have different glyph
 shapes even when export succeeds. This remains a known macOS limitation for some
-malformed Type1C fonts, including the small capitals in pdf.js `bug1308536.pdf`
+malformed Type1C fonts. A font with only its hint data malformed, as in pdf.js
+`bug1308536.pdf`, is drawn as itself
 ([#1937](https://github.com/marctjones/excise/issues/1937)).
 
 

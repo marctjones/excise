@@ -168,6 +168,11 @@ public class SkiaRenderer
             rootBitmapIsTransparencyGroupBitmap: false)
         {
             DrawsOnPageBitmap = true,
+            PageGridPhase = options.ClipRect.HasValue
+                ? new SKPoint(
+                    deviceBounds.Left - MathF.Round(deviceBounds.Left),
+                    deviceBounds.Top - MathF.Round(deviceBounds.Top))
+                : default,
         };
         try
         {
