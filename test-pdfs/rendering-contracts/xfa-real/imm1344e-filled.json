@@ -1,0 +1,23 @@
+{
+  "Path": "xfa-real/imm1344e-filled.pdf",
+  "Source": "xfa-real corpus",
+  "Owner": "rendering:quality",
+  "RootCause": "FULL_CORPUS_BASELINE",
+  "ImprovementPriority": "NONE",
+  "Confidence": "MEDIUM",
+  "Notes": "Baseline contract inferred from a five-reference all-pages scan of 2026-12-22 on macOS arm64 (#1824).",
+  "Pages": {
+    "1": {
+      "ExpectedRawStatus": "PASS",
+      "ReleaseStatus": "PASS",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_AGREE",
+      "RootCause": "UNKNOWN",
+      "Target": { "Mode": "REFERENCE_CONSENSUS", "Reason": "Baseline contract inferred from the five-reference all-pages scan of 2026-12-22." },
+      "ImprovementPriority": "NONE",
+      "Confidence": "HIGH",
+      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+    }
+  }
+}
