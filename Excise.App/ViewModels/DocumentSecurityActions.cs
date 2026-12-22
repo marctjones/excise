@@ -90,11 +90,19 @@ internal sealed class DocumentSecurityActions
             applyAsync: ApplySecurityWithPickerAsync,
             removeProtectionAsync: RemoveProtectionWithPickerAsync,
             removeRestrictionsAsync: RemoveRestrictionsWithPickerAsync);
-        dialogViewModel.Completed += (_, path) =>
-            _toastService.ShowSuccess("Document Security", $"Saved to {Path.GetFileName(path)}");
+        string? savedPath = null;
+        dialogViewModel.Completed += (_, path) => savedPath = path;
 
+        // The dialog stays open with its result, over the window: the message waits until its
+        // Open button can be pressed.
         await _host.ShowSecurityDialogAsync(dialogViewModel);
+        if (savedPath != null)
+            ShowSaved("Document Security", savedPath);
     }
+
+    private void ShowSaved(string title, string path) =>
+        _toastService.ShowSuccess(title, $"Saved to {Path.GetFileName(path)}",
+            ToastService.ToastAction.Open(path, _host.OpenSavedFileAsync));
 
     /// <summary>
     /// Prompts for a save target, then writes a protected copy there with
@@ -194,7 +202,7 @@ internal sealed class DocumentSecurityActions
 
         var outputPath = await RemoveRestrictionsWithPickerAsync();
         if (outputPath != null)
-            _toastService.ShowSuccess("Restrictions removed", $"Saved to {Path.GetFileName(outputPath)}");
+            ShowSaved("Restrictions removed", outputPath);
     }
 
     /// <summary>

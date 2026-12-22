@@ -56,7 +56,9 @@ public sealed class CombinePasswordTests : IDisposable
         dialog.Messages.Should().HaveCount(2);
         dialog.Messages[0].Should().Contain(Path.GetFileName(first));
         dialog.Messages[1].Should().Contain(Path.GetFileName(second));
-        notifications.Should().ContainSingle().Which.Severity.Should().Be(ToastService.ToastSeverity.Success);
+        var notification = notifications.Should().ContainSingle().Subject;
+        notification.Severity.Should().Be(ToastService.ToastSeverity.Success);
+        notification.Action!.Label.Should().Be("Open", "#2603");
         _service.GetCurrentDocument().Should().BeSameAs(loaded);
         loaded.GetPage(1).Rotation.Should().Be(90, "Combine must preserve unsaved edits");
         var unprotectedOpen = () => PdfDocument.Open(output);
