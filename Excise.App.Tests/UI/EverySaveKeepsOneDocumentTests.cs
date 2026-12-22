@@ -85,7 +85,7 @@ public class EverySaveKeepsOneDocumentTests
             File.ReadAllBytes(source).Should().Equal(opened);
 
             Fill("Alpha");
-            await Save("a Save of the edited original, which goes through Save As", async () => await vm.SaveFileCommand.Execute());
+            await Save("a Save of the edited original, answered with Save a Copy", async () => await vm.SaveFileCommand.Execute());
             Saved(output).Should().Be("Alpha");
 
             Fill("Bravo");

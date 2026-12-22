@@ -27,10 +27,9 @@ internal enum UnsavedChangesDecision
     Cancel = 0,
 
     /// <summary>
-    /// Persist the edits before proceeding. For an original source this means
-    /// a COPY — the routing in
-    /// <c>MainWindowViewModel.SaveFileAsync</c> is reused verbatim so the
-    /// source file is never overwritten.
+    /// Persist the edits before proceeding. The routing in
+    /// <c>MainWindowViewModel.SaveFileAsync</c> is reused verbatim, so an
+    /// original is not replaced without asking.
     /// </summary>
     Save = 1,
 

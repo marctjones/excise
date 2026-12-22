@@ -60,6 +60,9 @@ public class UnsavedChangesOnCloseTests : IDisposable
 
         public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(true);
 
+        public Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync(string title, string message) =>
+            Task.FromResult(SaveOverOriginalDecision.SaveCopy);
+
         public Task<UnsavedChangesDecision> ShowUnsavedChangesAsync(
             string title, string message, string saveActionText)
         {
@@ -231,7 +234,7 @@ public class UnsavedChangesOnCloseTests : IDisposable
         dialog.UnsavedPromptCount.Should().Be(1);
         File.Exists(copyPath).Should().BeTrue("Save must actually write the copy");
         (await File.ReadAllBytesAsync(source)).Should().Equal(originalBytes,
-            "the ORIGINAL source must never be overwritten by the close-prompt save (#1233)");
+            "the user chose Save a Copy, so the close-prompt save must not touch the original (#1233)");
         vm.HasUnsavedDocumentChanges.Should().BeFalse("a completed save clears the dirty state");
         window.IsVisible.Should().BeFalse("a successful save must let the close proceed");
     }
@@ -289,7 +292,7 @@ public class UnsavedChangesOnCloseTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
-    public async Task ClosePrompt_OnAnOriginalSource_OffersACopyWording_AndSaysTheOriginalIsSafe()
+    public async Task ClosePrompt_OnAnOriginalSource_SaysSaveAsksBeforeReplacingIt()
     {
         var source = NewPdf("wording.pdf");
         var (vm, dialog) = CreateViewModel();
@@ -302,10 +305,9 @@ public class UnsavedChangesOnCloseTests : IDisposable
         window.Close();
         await FlushAsync();
 
-        dialog.LastSaveActionText.Should().Contain("Copy",
-            "on an unmodified original the affirmative button must not read as an in-place overwrite");
-        dialog.LastMessage.Should().Contain("never overwritten",
-            "a user who fears losing the original will pick Discard — so the prompt must say the original is safe");
+        dialog.LastSaveActionText.Should().Be("Save");
+        dialog.LastMessage.Should().Contain("asks before it replaces the original",
+            "a user who fears losing the original will pick Don't Save, so the prompt must say Save asks first");
         dialog.LastMessage.Should().Contain("annotation edit",
             "the prompt must name what is at risk rather than saying 'unsaved changes'");
 

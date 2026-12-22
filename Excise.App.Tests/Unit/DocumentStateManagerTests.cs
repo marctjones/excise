@@ -41,14 +41,21 @@ public class DocumentStateManagerTests
     }
 
     [Fact]
-    public void SaveRoute_NeverWritesOverAnOriginalWithUnsavedChanges()
+    public void SaveRoute_AsksBeforeReplacingAnOriginal_AndNeverRedactsOverIt()
     {
         var manager = new DocumentStateManager();
         manager.SetDocument("/test/original.pdf");
         manager.SaveRoute.Should().Be(SaveRoute.InPlace, "nothing is unsaved");
 
         manager.PageEditsCount = 1;
-        manager.SaveRoute.Should().Be(SaveRoute.SaveAsCopy, "an edited original goes to a copy");
+        manager.SaveRoute.Should().Be(SaveRoute.AskToReplaceOriginal, "the first save over an original asks (#2599)");
+
+        manager.MayReplaceOriginal = true;
+        manager.SaveRoute.Should().Be(SaveRoute.InPlace, "the user already agreed");
+
+        manager.AppliedRedactionsCount = 1;
+        manager.SaveRoute.Should().Be(SaveRoute.SaveAsCopy, "agreeing to save edits is not agreeing to redact the original");
+        manager.AppliedRedactionsCount = 0;
 
         manager.PendingRedactionsCount = 1;
         manager.SaveRoute.Should().Be(SaveRoute.RedactedCopy,
@@ -56,6 +63,10 @@ public class DocumentStateManagerTests
 
         manager.UpdateCurrentPath("/test/original_redacted.pdf");
         manager.SaveRoute.Should().Be(SaveRoute.InPlace, "the open file is already a copy");
+
+        manager.SetDocument("/test/another.pdf");
+        manager.PageEditsCount = 1;
+        manager.SaveRoute.Should().Be(SaveRoute.AskToReplaceOriginal, "the answer was for the other document");
     }
 
     [Fact]
@@ -238,12 +249,12 @@ public class DocumentStateManagerTests
         // Original with non-redaction changes
         manager.PendingRedactionsCount = 0;
         manager.TypewriterEditsCount = 1;
-        manager.GetSaveButtonText().Should().Be("Save a Copy");
+        manager.GetSaveButtonText().Should().Be("Save");
 
         // Original with form changes
         manager.TypewriterEditsCount = 0;
         manager.FormFieldEditsCount = 1;
-        manager.GetSaveButtonText().Should().Be("Save Filled Copy");
+        manager.GetSaveButtonText().Should().Be("Save");
 
         // Redacted version with changes
         manager.FormFieldEditsCount = 0; // Reset first
