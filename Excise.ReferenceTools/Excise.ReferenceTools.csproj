@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Excise.RenderTools" />
+    <InternalsVisibleTo Include="Excise.Fuzz" />
     <InternalsVisibleTo Include="Excise.Rendering.Tests" />
     <InternalsVisibleTo Include="Excise.Redaction.Tests" />
     <InternalsVisibleTo Include="Excise.Cli.Tests" />

@@ -55,6 +55,7 @@
          development-only reference tools on its process launcher. -->
     <InternalsVisibleTo Include="Excise.Redaction" />
     <InternalsVisibleTo Include="Excise.ReferenceTools" />
+    <InternalsVisibleTo Include="Excise.Fuzz" />
     <InternalsVisibleTo Include="Excise.Redaction.Tests" />
     <InternalsVisibleTo Include="Excise.Cli.Tests" />
     <InternalsVisibleTo Include="Excise.App.Tests" />

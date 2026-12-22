@@ -2,7 +2,7 @@
 # Coverage-guided fuzzing (SharpFuzz + libFuzzer), #2115-#2117, #2121, #2122.
 # How to run: Excise.Fuzz/README.md.
 #
-#   scripts/fuzz.sh build                      publish, instrument Excise.Core, build the driver
+#   scripts/fuzz.sh build                      publish, instrument, build the driver
 #   scripts/fuzz.sh seed [target|all]          seed and minimise the corpus from test-pdfs/
 #   scripts/fuzz.sh <target> [minutes]         fuzz (default 20 minutes); findings in .fuzz/findings/<target>/
 #   scripts/fuzz.sh repro <target> <file>...   classify inputs (ok, graceful, exception, oom, hang)
@@ -21,7 +21,7 @@ DRIVER="$HOME_DIR/libfuzzer-dotnet"
 DICT="$ROOT/Excise.Fuzz/pdf.dict"
 SHARPFUZZ_VERSION=2.3.0
 CLANG="${EXCISE_FUZZ_CLANG:-$(brew --prefix llvm 2>/dev/null || echo /usr/lib/llvm)/bin/clang++}"
-TARGETS=(parser xref content text)
+TARGETS=(parser xref content text filters ccitt jbig2 dct jpx font encrypt interactive xfa render redact)
 
 # Corpora live in the main checkout (a worktree holds only the tracked subset).
 MAIN_ROOT="$(cd "$(git -C "$ROOT" rev-parse --git-common-dir)/.." && pwd)"
@@ -44,8 +44,9 @@ build() {
   if [[ ! -x "$HOME_DIR/tools/sharpfuzz" ]]; then
     dotnet tool install SharpFuzz.CommandLine --version "$SHARPFUZZ_VERSION" --tool-path "$HOME_DIR/tools"
   fi
-  echo "== instrument Excise.Core.dll (the published copy only; never the build output)"
+  echo "== instrument Excise.Core.dll and Excise.Rendering.dll (the published copies only; never the build output)"
   "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Core.dll"
+  "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Rendering.dll"
   echo "== build the libFuzzer driver with $CLANG"
   [[ -x "$CLANG" ]] || die "no clang++ with libFuzzer at $CLANG (brew install llvm, or set EXCISE_FUZZ_CLANG)"
   "$CLANG" -O2 -fsanitize=fuzzer "$ROOT/Excise.Fuzz/native/libfuzzer-dotnet.cc" -o "$DRIVER"
@@ -93,17 +94,19 @@ apply_limits() {
   DOTNET_GCHeapHardLimit=$(printf '0x%x' $((MEM_MB * 1024 * 1024)))
 }
 
-driver() {
+# The .NET child gets a pool thread's 1.5 MB stack, as in the app (ProductStackBytes in Program.cs).
+driver() (
   local target=$1; shift
+  ulimit -s 1536
   "$DRIVER" --target_path="$HARNESS" --target_arg="fuzz,$target" \
     -timeout="$TIMEOUT" -max_len="$MAX_LEN" -rss_limit_mb=0 -dict="$DICT" "$@"
-}
+)
 
 seed() {
   local which=${1:-all} t
   need_build
   local raw="$HOME_DIR/seeds-raw"
-  rm -rf "$raw"; mkdir -p "$raw/pdf" "$raw/content"
+  rm -rf "$raw"; mkdir -p "$raw/pdf" "$raw/payload" "$raw/encrypt"
   [[ -d "$TEST_PDFS" ]] || die "no corpora at $TEST_PDFS (scripts/download-test-pdfs.sh)"
   echo "== copy seed PDFs from $TEST_PDFS (<= 256 KiB; verapdf capped at 600 so it does not dominate)"
   {
@@ -113,10 +116,13 @@ seed() {
     cp "$f" "$raw/pdf/${sum:0:16}.pdf"
   done
   echo "$(ls "$raw/pdf" | wc -l | tr -d ' ') distinct seed PDFs"
-  "$PLAIN" extract-content "$raw/content" "$raw"/pdf/*.pdf | tail -1
+  "$PLAIN" extract "$raw/payload" "$raw"/pdf/*.pdf 2>/dev/null | tail -1
+  grep -la '/Encrypt' "$raw"/pdf/*.pdf | while read -r f; do cp "$f" "$raw/encrypt/"; done
   for t in "${TARGETS[@]}"; do
     [[ "$which" == all || "$which" == "$t" ]] || continue
-    local src="$raw/pdf"; [[ "$t" == content ]] && src="$raw/content"
+    local src="$raw/pdf"
+    [[ -d "$raw/payload/$t" ]] && src="$raw/payload/$t"
+    [[ "$t" == encrypt ]] && src="$raw/encrypt"
     local corpus="$HOME_DIR/corpus/$t"
     rm -rf "$corpus"; mkdir -p "$corpus"
     apply_limits "$t"

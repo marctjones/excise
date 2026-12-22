@@ -4,7 +4,7 @@
     Coverage-guided fuzz harness (#2115, #2117). In excise.sln so it always compiles,
     but not in excise.fast.slnf and not a test project: nothing runs it automatically.
     scripts/fuzz.sh publishes it to a gitignored directory, instruments the published
-    Excise.Core.dll with SharpFuzz, and drives it from libFuzzer. See README.md.
+    Excise.Core.dll and Excise.Rendering.dll with SharpFuzz, and drives it from libFuzzer. See README.md.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -19,12 +19,16 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Redaction\Excise.Redaction.csproj" />
+    <ProjectReference Include="..\Excise.ReferenceTools\Excise.ReferenceTools.csproj" />
+    <ProjectReference Include="..\Excise.Rendering\Excise.Rendering.csproj" />
   </ItemGroup>
 
   <!-- The graceful-exception contract the regression tests assert; one copy, so the fuzzer
        and the tests cannot disagree about what a finding is. -->
   <ItemGroup>
     <Compile Include="..\Excise.Core.Tests\Parsing\AdversarialInputContract.Graceful.cs" Link="AdversarialInputContract.Graceful.cs" />
+    <Compile Include="..\Excise.TestSupport\TestSupport\SavedPdfLeakScanner.cs" Link="SavedPdfLeakScanner.cs" />
   </ItemGroup>
 
 </Project>

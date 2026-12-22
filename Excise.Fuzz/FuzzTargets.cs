@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using Excise.Core.Content;
 using Excise.Core.Document;
@@ -20,7 +19,7 @@ internal sealed record FuzzTarget(
     int MaxInputBytes,
     Action<byte[]> Run);
 
-internal static class FuzzTargets
+internal static partial class FuzzTargets
 {
     // Hostile /Count and object numbers are legal fuzz output; these caps keep a target from
     // being talked into a billion-iteration loop by its own input (same rule as
@@ -43,6 +42,29 @@ internal static class FuzzTargets
             TimeoutSeconds: 10, MemoryMegabytes: 1024, MaxInputBytes: 64 * 1024, ContentStream),
         new("text", "Text extraction (letters, text, words) of the first pages of a document",
             TimeoutSeconds: 30, MemoryMegabytes: 1024, MaxInputBytes: 256 * 1024, ExtractText),
+        // Round 2 (#2118): one image XObject drawn through the product's own decode path. The five
+        // targets differ only in their seeds, so each decoder keeps a corpus and a run of its own.
+        // The decode ceiling is 512 MiB and a decoded image is copied once, hence 2 GB.
+        new("filters", "Flate, LZW, ASCII, RunLength and Brotli images, predictors, colour conversion",
+            TimeoutSeconds: 20, MemoryMegabytes: 2048, MaxInputBytes: 64 * 1024, DrawImage),
+        new("ccitt", "CCITTFaxDecode images", 20, 2048, 64 * 1024, DrawImage),
+        new("jbig2", "JBIG2Decode images", 20, 2048, 64 * 1024, DrawImage),
+        new("dct", "DCTDecode images", 20, 2048, 64 * 1024, DrawImage),
+        new("jpx", "JPXDecode images", 20, 2048, 64 * 1024, DrawImage),
+        // Round 3 (#2119) and page rendering (#2297).
+        new("font", "TrueType, CFF, Type1 and CMap programs: extract, draw, redact, save",
+            TimeoutSeconds: 20, MemoryMegabytes: 1024, MaxInputBytes: 128 * 1024, FontProgram),
+        new("encrypt", "Encrypted documents: open, decrypt every object, save re-encrypted",
+            TimeoutSeconds: 20, MemoryMegabytes: 1024, MaxInputBytes: 256 * 1024, Encrypted),
+        new("interactive", "Annotations, links, actions, outlines, form filling, signatures, save",
+            TimeoutSeconds: 30, MemoryMegabytes: 1024, MaxInputBytes: 256 * 1024, Interactive),
+        new("xfa", "XFA packets: template, FormCalc scripts, layout, page output",
+            TimeoutSeconds: 30, MemoryMegabytes: 1024, MaxInputBytes: 128 * 1024, XfaForm),
+        new("render", "The first pages of a document through SkiaRenderer at a small size",
+            TimeoutSeconds: 60, MemoryMegabytes: 2048, MaxInputBytes: 256 * 1024, Render),
+        // #2120: a redaction reported clean that mutool or pdftotext can still read is a finding.
+        new("redact", "Redact a word, save, and look for it with independent extractors",
+            TimeoutSeconds: 60, MemoryMegabytes: 1024, MaxInputBytes: 256 * 1024, Redact),
     ];
 
     public static FuzzTarget? Find(string name) =>
@@ -117,18 +139,32 @@ internal static class FuzzTargets
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
             "<< /Type /Font /Subtype /TrueType /BaseFont /CourierNew /Encoding /MacRomanEncoding >>",
         };
-        var sb = new StringBuilder("%PDF-1.7\n");
-        var offsets = new long[bodies.Length + 1];
+        return BuildPdf(bodies.Select(Encoding.ASCII.GetBytes).ToArray());
+    }
+
+    /// <summary>A PDF whose objects 1, 2, ... have the given bodies; object 1 is the catalog.</summary>
+    private static byte[] BuildPdf(params byte[][] bodies)
+    {
+        using var pdf = new MemoryStream();
+        void Write(FormattableString text) => pdf.Write(Encoding.Latin1.GetBytes(FormattableString.Invariant(text)));
+        Write($"%PDF-1.7\n");
+        var offsets = new long[bodies.Length];
         for (int i = 0; i < bodies.Length; i++)
         {
-            offsets[i + 1] = sb.Length;
-            sb.Append(CultureInfo.InvariantCulture, $"{i + 1} 0 obj\n{bodies[i]}\nendobj\n");
+            offsets[i] = pdf.Position;
+            Write($"{i + 1} 0 obj\n");
+            pdf.Write(bodies[i]);
+            Write($"\nendobj\n");
         }
-        long xref = sb.Length;
-        sb.Append(CultureInfo.InvariantCulture, $"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
-        for (int i = 1; i <= bodies.Length; i++)
-            sb.Append(CultureInfo.InvariantCulture, $"{offsets[i]:D10} 00000 n \n");
-        sb.Append(CultureInfo.InvariantCulture, $"trailer\n<< /Size {bodies.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-        return Encoding.ASCII.GetBytes(sb.ToString());
+        long xref = pdf.Position;
+        Write($"xref\n0 {bodies.Length + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets) Write($"{offset:D10} 00000 n \n");
+        Write($"trailer\n<< /Size {bodies.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return pdf.ToArray();
     }
+
+    private static byte[] Ascii(string text) => Encoding.ASCII.GetBytes(text);
+
+    private static byte[] StreamBody(string entries, byte[] data) =>
+        [.. Encoding.Latin1.GetBytes(FormattableString.Invariant($"<< {entries} /Length {data.Length} >>\nstream\n")), .. data, .. "\nendstream"u8];
 }

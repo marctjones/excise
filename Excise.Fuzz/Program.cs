@@ -14,11 +14,18 @@ namespace Excise.Fuzz;
 ///   Excise.Fuzz limits &lt;target&gt;                    "timeoutSeconds memoryMegabytes maxInputBytes"
 ///   Excise.Fuzz fuzz &lt;target&gt;                      run under libFuzzer (started by libfuzzer-dotnet)
 ///   Excise.Fuzz repro &lt;target&gt; &lt;file&gt;...          classify inputs; exit 1 if any is a finding
-///   Excise.Fuzz extract-content &lt;outdir&gt; &lt;pdf&gt;... decoded page content streams, as content seeds
+///   Excise.Fuzz extract &lt;outdir&gt; &lt;pdf&gt;...         payload seeds, one directory per target
 /// </code>
 /// </summary>
 internal static class Program
 {
+    /// <summary>
+    /// The stack .NET gives a pool thread on macOS, which is where the product opens, draws and
+    /// redacts. A main thread has 8 MB and hides a recursion that kills the app; scripts/fuzz.sh
+    /// sets the same size with ulimit for the fuzzing process.
+    /// </summary>
+    private const int ProductStackBytes = 1536 * 1024;
+
     private static int Main(string[] args)
     {
         if (args.Length == 0) return Usage();
@@ -26,7 +33,7 @@ internal static class Program
         {
             case "list":
                 foreach (var t in FuzzTargets.All)
-                    Console.WriteLine($"{t.Name,-8} {t.TimeoutSeconds,3}s {t.MemoryMegabytes,5} MB  {t.Description}");
+                    Console.WriteLine($"{t.Name,-11} {t.TimeoutSeconds,3}s {t.MemoryMegabytes,5} MB  {t.Description}");
                 return 0;
             case "limits" when args.Length == 2 && FuzzTargets.Find(args[1]) is { } lt:
                 Console.WriteLine($"{lt.TimeoutSeconds} {lt.MemoryMegabytes} {lt.MaxInputBytes}");
@@ -35,8 +42,8 @@ internal static class Program
                 return Fuzz(ft);
             case "repro" when args.Length >= 3 && FuzzTargets.Find(args[1]) is { } rt:
                 return Repro(rt, args[2..]);
-            case "extract-content" when args.Length >= 3:
-                return ExtractContent(args[1], args[2..]);
+            case "extract" when args.Length >= 3:
+                return SeedExtractor.Run(args[1], args[2..]);
             default:
                 return Usage();
         }
@@ -44,7 +51,7 @@ internal static class Program
 
     private static int Usage()
     {
-        Console.Error.WriteLine("usage: Excise.Fuzz list | limits <target> | fuzz <target> | repro <target> <file>... | extract-content <outdir> <pdf>...");
+        Console.Error.WriteLine("usage: Excise.Fuzz list | limits <target> | fuzz <target> | repro <target> <file>... | extract <outdir> <pdf>...");
         Console.Error.WriteLine("targets: " + string.Join(", ", FuzzTargets.All.Select(t => t.Name)));
         return 2;
     }
@@ -73,10 +80,21 @@ internal static class Program
         var findings = Environment.GetEnvironmentVariable("EXCISE_FUZZ_FINDINGS");
         var strictHash = Environment.GetEnvironmentVariable("EXCISE_FUZZ_STRICT_HASH");
 
+        byte[] data = [];
+        // The heap cap does not see native memory (Skia, zlib). Stop before the machine swaps; the
+        // driver keeps the input as a crash.
+        long residentCap = capBytes + 2L * 1024 * 1024 * 1024;
+        using var watchdog = new Timer(_ =>
+        {
+            if (Environment.WorkingSet <= residentCap) return;
+            if (findings != null) Save(findings, target, new Finding("resident", "memory", $"working set over {residentCap >> 20} MB"), data);
+            Environment.FailFast("excise-fuzz: resident memory over budget");
+        }, null, 250, 250);
+
         Fuzzer.LibFuzzer.Run(span =>
         {
             if (span.Length > target.MaxInputBytes) return;
-            var data = span.ToArray();
+            data = span.ToArray();
             try
             {
                 target.Run(data);
@@ -107,13 +125,11 @@ internal static class Program
             var data = File.ReadAllBytes(file);
             string verdict;
             Exception? error = null;
-            // A dedicated thread with the main thread's 8 MB stack, so a recursion depth that
-            // survives under libFuzzer also survives here.
             var worker = new Thread(() =>
             {
                 try { target.Run(data); }
                 catch (Exception ex) { error = ex; }
-            }, maxStackSize: 8 * 1024 * 1024)
+            }, maxStackSize: ProductStackBytes)
             { IsBackground = true };
             var clock = Stopwatch.StartNew();
             worker.Start();
@@ -143,33 +159,6 @@ internal static class Program
         return worst;
     }
 
-    private static int ExtractContent(string outDir, string[] pdfs)
-    {
-        Directory.CreateDirectory(outDir);
-        int written = 0;
-        foreach (var path in pdfs)
-        {
-            try
-            {
-                using var doc = PdfDocument.Open(File.ReadAllBytes(path));
-                for (int p = 1; p <= Math.Min(doc.PageCount, 3); p++)
-                {
-                    var bytes = doc.GetPage(p).GetContentStreamBytes();
-                    if (bytes.Length == 0 || bytes.Length > 64 * 1024) continue;
-                    var name = Convert.ToHexString(SHA256.HashData(bytes))[..16].ToLowerInvariant();
-                    File.WriteAllBytes(Path.Combine(outDir, name), bytes);
-                    written++;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"skip {path}: {ex.GetType().Name}");
-            }
-        }
-        Console.WriteLine($"{written} content streams written to {outDir}");
-        return 0;
-    }
-
     internal readonly record struct Finding(string Kind, string Hash, string Signature);
 
     /// <summary>
@@ -182,6 +171,7 @@ internal static class Program
         string kind = ex switch
         {
             OutOfMemoryException => "oom",
+            RedactionLeakException => "leak",
             InsufficientExecutionStackException => "stack",
             _ => "exception",
         };
@@ -190,7 +180,8 @@ internal static class Program
             .Where(m => m?.DeclaringType != null)
             .ToList();
         // The top excise frames; the top frames of any assembly when excise is not on the stack.
-        var core = methods.Where(m => m!.DeclaringType!.FullName?.StartsWith("Excise.Core", StringComparison.Ordinal) == true).ToList();
+        var core = methods.Where(m => m!.DeclaringType!.FullName?.StartsWith("Excise.", StringComparison.Ordinal) == true
+            && !m.DeclaringType.FullName.StartsWith("Excise.Fuzz", StringComparison.Ordinal)).ToList();
         var frames = (core.Count > 0 ? core : methods)
             .Take(4)
             .Select(m => $"{m!.DeclaringType!.FullName}.{m.Name}")
@@ -199,7 +190,8 @@ internal static class Program
         // The hash keys on the type and the innermost frame only: Release inlining drops caller
         // frames differently in the instrumented and plain builds, and the same missing guard
         // reached through two callers is one bug.
-        var key = ex.GetType().FullName + " | " + frames.FirstOrDefault();
+        // A leak has no telling frame: its message names the reader and the term.
+        var key = ex.GetType().FullName + " | " + (ex is RedactionLeakException ? ex.Message : frames.FirstOrDefault());
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..12].ToLowerInvariant();
         return new Finding(kind, hash, signature);
     }

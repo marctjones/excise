@@ -1,0 +1,165 @@
+using Excise.Core.Document;
+using Excise.Core.IO;
+using Excise.Core.Parsing;
+using Excise.Core.Redaction;
+using Excise.Core.Signatures;
+using Excise.Core.Text;
+using Excise.Redaction;
+using Excise.ReferenceTools;
+using Excise.Rendering;
+using Excise.Rendering.Verification;
+using Excise.TestSupport;
+
+namespace Excise.Fuzz;
+
+// Targets that take a whole document and do what a person does with it.
+internal static partial class FuzzTargets
+{
+    // The passwords of the encrypted fixtures under test-pdfs/ that are not empty and not odd.
+    private static readonly string[] Passwords = ["", "user", "test", "password", "Hello"];
+
+    private static void RenderPages(PdfDocument doc)
+    {
+        var options = new RenderOptions { Dpi = 36, MaxPixelCount = 4 * 1024 * 1024 };
+        for (int p = 1; p <= Math.Min(doc.PageCount, MaxPages); p++)
+        {
+            try
+            {
+                using var bitmap = new SkiaRenderer().RenderPage(doc.GetPage(p), options);
+            }
+            catch (Exception ex) when (ex is InvalidPageGeometryException or RenderResourceLimitException)
+            {
+                // The renderer's typed refusals.
+            }
+        }
+    }
+
+    private static void Render(byte[] data)
+    {
+        using var doc = PdfDocument.Open(data);
+        RenderPages(doc);
+    }
+
+    private static void Encrypted(byte[] data)
+    {
+        foreach (var password in Passwords)
+        {
+            PdfDocument doc;
+            try
+            {
+                doc = PdfDocument.Open(data, new PdfOpenOptions { UserPassword = password });
+            }
+            catch (PdfEncryptionNotSupportedException)
+            {
+                continue;
+            }
+            using (doc)
+            {
+                foreach (var number in doc.SnapshotInUseObjectNumbers().Take(MaxObjects))
+                    _ = doc.GetObject(number);
+                _ = doc.SaveToBytes(doc.GetReEncryptionOptions(password));
+            }
+            return;
+        }
+    }
+
+    private static void Interactive(byte[] data)
+    {
+        using var doc = PdfDocument.Open(data);
+        _ = PdfOutlineParser.Parse(doc);
+        _ = doc.GetNamedDestinations();
+        _ = doc.OpenAction;
+        _ = doc.GetOptionalContentGroupConfig();
+        _ = doc.GetStructureTree();
+        _ = doc.GetEmbeddedFiles();
+        for (int p = 1; p <= Math.Min(doc.PageCount, MaxPages); p++)
+        {
+            var page = doc.GetPage(p);
+            _ = doc.GetPageLabel(p);
+            _ = page.GetAnnotations();
+            _ = page.GetLinks();
+            _ = page.GetFormFields();
+        }
+        if (data.AsSpan().IndexOf("/ByteRange"u8) >= 0) VerifySignatures(data);
+        FillFields(doc);
+        _ = doc.SaveToBytes();
+    }
+
+    private static void VerifySignatures(byte[] data)
+    {
+        var path = Path.Combine(PrivateTemp.Root, "signed.pdf");
+        File.WriteAllBytes(path, data);
+        _ = new SignatureVerificationService(trustEvaluator: new SignatureTrustEvaluator([])).VerifySignatures(path);
+    }
+
+    private static void FillFields(PdfDocument doc)
+    {
+        foreach (var field in (doc.GetAcroForm()?.Fields ?? []).Take(20))
+        {
+            _ = field.DisplayText;
+            _ = field.Widgets;
+            _ = field.DefaultAppearanceFontSize;
+            try
+            {
+                field.Fill(field.Options is [var first, ..] ? first : "12");
+            }
+            catch (Exception ex) when (ex.GetType() == typeof(ArgumentException) || ex.GetType() == typeof(InvalidOperationException))
+            {
+                // Fill documents exactly these two refusals; a subclass of either is a missing guard.
+            }
+        }
+    }
+
+    /// <summary>
+    /// The one property of #2120: excise located the word, removed it and called the result clean,
+    /// so no independent extractor may still read it. Blind to a word excise's own extraction never
+    /// saw; the product's answer to that is the confidence check, which excuses a finding here too.
+    /// </summary>
+    private static void Redact(byte[] data)
+    {
+        using var doc = PdfDocument.Open(data);
+        int pages = doc.PageCount;
+        if (pages is < 1 or > 20) return;
+        string? term = null;
+        for (int p = 1; p <= Math.Min(pages, MaxPages) && term == null; p++)
+        {
+            term = doc.GetPage(p).Text
+                .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+                .FirstOrDefault(w => w.Length is >= 5 and <= 20 && w.All(char.IsAsciiLetter));
+        }
+        if (term == null) return;
+
+        RedactionReport report;
+        try
+        {
+            report = doc.RedactText(term, RedactionOptions.Default);
+        }
+        catch (Exception ex) when (ex is PdfPortfolioRedactionException or AttachmentRedactionRefusedException or UnresolvedRedactAnnotationsException)
+        {
+            return;
+        }
+        var saved = doc.SaveToBytes(); // an ungraceful save is a finding whatever the report says
+        if (!report.IsCleanSuccess || report.VerifiedRemovals == 0) return;
+
+        var path = Path.Combine(PrivateTemp.Root, "redacted.pdf");
+        File.WriteAllBytes(path, saved);
+        string? reader = Reads(MutoolTextExtractor.ExtractAllPages(path, pages, 20_000), term) ? "mutool"
+            : Reads(PdftotextTextExtractor.ExtractAllPages(path, pages, 20_000), term) ? "pdftotext"
+            // The raw-byte hits match PDF syntax too ("Pages"); a decoded string is content.
+            : SavedPdfLeakScanner.FindTerm(saved, term).FirstOrDefault(hit => hit.Contains("text string", StringComparison.Ordinal)
+                || hit.Contains("shown text", StringComparison.Ordinal));
+        if (reader == null) return;
+
+        File.WriteAllBytes(path, data);
+        using var original = PdfDocument.Open(data);
+        if (new RedactionConfidenceChecker().CheckDocument(original, path).ShouldRefuse) return;
+        throw new RedactionLeakException(reader, term);
+    }
+
+    private static bool Reads(string[]? pages, string term) =>
+        pages?.Any(text => text.Contains(term, StringComparison.OrdinalIgnoreCase)) == true;
+}
+
+/// <summary>A clean redaction something else can still read; one finding per reader and term.</summary>
+internal sealed class RedactionLeakException(string reader, string term)
+    : Exception($"'{term}' was reported cleanly redacted and is still read by {reader}");
