@@ -291,6 +291,31 @@ public class SignatureVerificationServiceTests
         }
     }
 
+    /// <summary>#2590: Adobe's form designer files signature fields under subforms.</summary>
+    [Theory]
+    [InlineData("", "/FT /Sig ")]
+    [InlineData("/FT /Sig ", "")]
+    public void VerifySignatures_SignatureInsideAFieldGroup_IsCheckedUnderItsFullName(string groupType, string fieldType)
+    {
+        var pdf = MakePdfWithSignaturePlaceholder(
+            field: $"<< {fieldType}/T (TestSig) /Parent 7 0 R /V 6 0 R >>",
+            group: $"<< {groupType}/T (form1) /Kids [5 0 R] >>");
+        var pdfPath = WriteTempPdf(SignPlaceholder(pdf, TestCertificateFactory.CreateSelfSigned()));
+
+        try
+        {
+            var results = _service.VerifySignatures(pdfPath);
+
+            results.Should().ContainSingle();
+            results[0].SignatureName.Should().Be("form1.TestSig");
+            results[0].IsValid.Should().BeTrue(results[0].StatusMessage);
+        }
+        finally
+        {
+            File.Delete(pdfPath);
+        }
+    }
+
     [Fact]
     public void VerifySignatures_PdfWithTamperedSignedBytes_ReturnsDigestMismatch()
     {
@@ -1099,9 +1124,13 @@ public class SignatureVerificationServiceTests
         MakePdfWithValidDetachedCmsSignature(TestCertificateFactory.CreateSelfSigned());
 
     private static byte[] MakePdfWithValidDetachedCmsSignature(
-        TestSigningIdentity identity, bool definiteLength = true, char padCharacter = '0')
+        TestSigningIdentity identity, bool definiteLength = true, char padCharacter = '0') =>
+        SignPlaceholder(MakePdfWithSignaturePlaceholder(), identity, definiteLength, padCharacter);
+
+    private static byte[] SignPlaceholder(
+        string pdf, TestSigningIdentity identity, bool definiteLength = true, char padCharacter = '0')
     {
-        var pdfWithByteRange = FillByteRange(MakePdfWithSignaturePlaceholder());
+        var pdfWithByteRange = FillByteRange(pdf);
         var signedContent = ExtractSignedContent(Encoding.Latin1.GetBytes(pdfWithByteRange));
         var cmsSignature = CreateDetachedCmsSignature(signedContent, identity, definiteLength);
         var signatureHex = Convert.ToHexString(cmsSignature);
@@ -1123,7 +1152,10 @@ public class SignatureVerificationServiceTests
         replacementBytes.CopyTo(bytes.AsSpan(index, replacementBytes.Length));
     }
 
-    private static string MakePdfWithSignaturePlaceholder()
+    /// <param name="field">Object 5, the signature field.</param>
+    /// <param name="group">Object 7, a field group that then is the form's only root field; null for none.</param>
+    private static string MakePdfWithSignaturePlaceholder(
+        string field = "<< /FT /Sig /T (TestSig) /V 6 0 R >>", string? group = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine("%PDF-1.7");
@@ -1147,12 +1179,12 @@ public class SignatureVerificationServiceTests
 
         obj4Pos = sb.Length;
         sb.AppendLine("4 0 obj");
-        sb.AppendLine("<< /Fields [5 0 R] >>");
+        sb.AppendLine(group == null ? "<< /Fields [5 0 R] >>" : "<< /Fields [7 0 R] >>");
         sb.AppendLine("endobj");
 
         obj5Pos = sb.Length;
         sb.AppendLine("5 0 obj");
-        sb.AppendLine("<< /FT /Sig /T (TestSig) /V 6 0 R >>");
+        sb.AppendLine(field);
         sb.AppendLine("endobj");
 
         obj6Pos = sb.Length;
@@ -1160,9 +1192,18 @@ public class SignatureVerificationServiceTests
         sb.AppendLine($"<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached /ByteRange [0 AAAAAAAAAA BBBBBBBBBB CCCCCCCCCC] /Contents <{SignaturePlaceholderHex}> >>");
         sb.AppendLine("endobj");
 
+        long obj7Pos = sb.Length;
+        if (group != null)
+        {
+            sb.AppendLine("7 0 obj");
+            sb.AppendLine(group);
+            sb.AppendLine("endobj");
+        }
+
+        var size = group == null ? 7 : 8;
         long xrefPos = sb.Length;
         sb.AppendLine("xref");
-        sb.AppendLine("0 7");
+        sb.AppendLine($"0 {size}");
         sb.AppendLine("0000000000 65535 f ");
         sb.AppendLine($"{obj1Pos:D10} 00000 n ");
         sb.AppendLine($"{obj2Pos:D10} 00000 n ");
@@ -1170,8 +1211,10 @@ public class SignatureVerificationServiceTests
         sb.AppendLine($"{obj4Pos:D10} 00000 n ");
         sb.AppendLine($"{obj5Pos:D10} 00000 n ");
         sb.AppendLine($"{obj6Pos:D10} 00000 n ");
+        if (group != null)
+            sb.AppendLine($"{obj7Pos:D10} 00000 n ");
         sb.AppendLine("trailer");
-        sb.AppendLine("<< /Size 7 /Root 1 0 R >>");
+        sb.AppendLine($"<< /Size {size} /Root 1 0 R >>");
         sb.AppendLine("startxref");
         sb.AppendLine(xrefPos.ToString());
         sb.AppendLine("%%EOF");

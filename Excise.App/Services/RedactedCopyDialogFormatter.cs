@@ -8,24 +8,33 @@ namespace Excise.App.Services;
 /// </summary>
 internal sealed class RedactedCopyDialogFormatter
 {
+    /// <summary>The report for a new file another command redacted (#2561): the open document stays as it was.</summary>
+    public string FormatNewFile(string savedPath, RedactedCopySafetyReport report) =>
+        Format(savedPath, report, "Redacted file saved to:",
+            "The open document is not changed, and its marked areas are still pending.");
+
     /// <param name="sourcePath">The file the redactions were applied to. Null keeps the
     /// sentence callers relied on before #1989, which assumed a separate output.</param>
-    public string Format(string savedPath, RedactedCopySafetyReport report, string? sourcePath = null)
+    public string Format(string savedPath, RedactedCopySafetyReport report, string? sourcePath = null) =>
+        Format(savedPath, report, "Redacted PDF saved to:",
+            // #1989: say what became of the original, from the paths, not by assumption.
+            sourcePath is not null && Excise.App.ViewModels.EditingStateText.SamePath(savedPath, sourcePath)
+                ? "The redacted copy replaced the original file. Document reloaded."
+                : sourcePath is not null
+                    ? $"Original file not changed: {sourcePath}. Document reloaded."
+                    : "Original file preserved. Document reloaded.");
+
+    private static string Format(string savedPath, RedactedCopySafetyReport report, string heading, string original)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(savedPath);
         ArgumentNullException.ThrowIfNull(report);
 
         var lines = new List<string>
         {
-            "Redacted PDF saved to:",
+            heading,
             savedPath,
             string.Empty,
-            // #1989: say what became of the original, from the paths, not by assumption.
-            sourcePath is not null && Excise.App.ViewModels.EditingStateText.SamePath(savedPath, sourcePath)
-                ? "The redacted copy replaced the original file. Document reloaded."
-                : sourcePath is not null
-                    ? $"Original file not changed: {sourcePath}. Document reloaded."
-                    : "Original file preserved. Document reloaded.",
+            original,
             string.Empty,
             "Verification report:",
             $"- Content removal: {FormatContentVerification(report)}",

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Excise.App.Services;
 using Excise.App.Services.Host;
+using Excise.Core.Document;
 using Excise.Core.Encryption;
 using Excise.Core.Writing;
 using System;
@@ -44,6 +45,7 @@ internal sealed class DocumentSecurityActions
     private readonly IFilePicker _filePicker;
     private readonly IUserDialogService _dialogService;
     private readonly ToastService _toastService;
+    private readonly OutgoingCopyActions _outgoing;
     private readonly IDocumentSecurityHost _host;
 
     public DocumentSecurityActions(
@@ -52,6 +54,7 @@ internal sealed class DocumentSecurityActions
         IFilePicker filePicker,
         IUserDialogService dialogService,
         ToastService toastService,
+        OutgoingCopyActions outgoing,
         IDocumentSecurityHost host)
     {
         _logger = logger;
@@ -59,6 +62,7 @@ internal sealed class DocumentSecurityActions
         _filePicker = filePicker;
         _dialogService = dialogService;
         _toastService = toastService;
+        _outgoing = outgoing;
         _host = host;
     }
 
@@ -101,26 +105,42 @@ internal sealed class DocumentSecurityActions
     internal async Task<string?> ApplySecurityWithPickerAsync(
         string? userPassword, string? ownerPassword, int permissions)
     {
-        var outputPath = await PickSecuredSavePathAsync("Save Protected PDF As");
+        return await PickAndWriteAsync("Save Protected PDF As", "_protected", (outputPath, source) =>
+            ApplySecurity(outputPath, userPassword, ownerPassword, PdfEncryptionAlgorithm.Aes256, permissions, source));
+    }
+
+    /// <summary>
+    /// Ask about marked areas, then for a save target, then write the new file from a copy that
+    /// includes typed text (#2565). Returns the path, or null when nothing was written.
+    /// </summary>
+    private async Task<string?> PickAndWriteAsync(string title, string suffix, Action<string, PdfDocument> write)
+    {
+        var marked = await _outgoing.AskAsync();
+        if (marked == MarkedAreasDecision.Cancel)
+            return null;
+
+        var outputPath = await PickSecuredSavePathAsync(title, suffix);
         if (outputPath == null)
             return null;
 
-        ApplySecurity(outputPath, userPassword, ownerPassword, PdfEncryptionAlgorithm.Aes256, permissions);
+        using var copy = await _outgoing.PrepareAsync(marked);
+        if (copy == null)
+            return null;
+        write(outputPath, copy.Document);
+        await _outgoing.ReportAsync(copy, outputPath);
         return outputPath;
     }
 
     /// <summary>
-    /// The save picker shared by Apply Protection and Remove Protection. These
-    /// were two byte-identical blocks differing only in title before #1500
-    /// step 1; the suggested name comes from
-    /// <see cref="SuggestSecuredFileName"/> either way.
+    /// The save picker shared by Apply Protection, Remove Protection and Remove Restrictions. The
+    /// suggested name is the document's with <paramref name="suffix"/>, not its own (#2565).
     /// </summary>
-    private Task<string?> PickSecuredSavePathAsync(string title) =>
+    private Task<string?> PickSecuredSavePathAsync(string title, string suffix) =>
         _filePicker.SaveFileAsync(new SaveFileRequest
         {
             Title = title,
             DefaultExtension = "pdf",
-            SuggestedFileName = SuggestSecuredFileName(),
+            SuggestedFileName = SuggestSecuredFileName(suffix),
             Filters = new[] { FilePickerFilters.Pdf },
         });
 
@@ -139,12 +159,7 @@ internal sealed class DocumentSecurityActions
         if (!confirmed)
             return null;
 
-        var outputPath = await PickSecuredSavePathAsync("Save Unprotected PDF As");
-        if (outputPath == null)
-            return null;
-
-        RemoveProtection(outputPath);
-        return outputPath;
+        return await PickAndWriteAsync("Save Unprotected PDF As", "_unprotected", RemoveProtection);
     }
 
     /// <summary>
@@ -197,12 +212,7 @@ internal sealed class DocumentSecurityActions
         if (!confirmed)
             return null;
 
-        var outputPath = await PickSecuredSavePathAsync("Save Unrestricted PDF As");
-        if (outputPath == null)
-            return null;
-
-        RemoveRestrictions(outputPath);
-        return outputPath;
+        return await PickAndWriteAsync("Save Unrestricted PDF As", "_unrestricted", RemoveRestrictions);
     }
 
     /// <summary>The confirmation: what stops being enforced, and that the copy has no password.</summary>
@@ -219,11 +229,11 @@ internal sealed class DocumentSecurityActions
                "Only do this with documents you are entitled to print, copy and edit, such as your own. Continue?";
     }
 
-    internal string SuggestSecuredFileName()
+    internal string SuggestSecuredFileName(string suffix)
     {
         var documentName = _host.DocumentName;
         var baseName = string.IsNullOrWhiteSpace(documentName) ? "document" : Path.GetFileNameWithoutExtension(documentName);
-        return $"{baseName}.pdf";
+        return $"{baseName}{suffix}.pdf";
     }
 
     /// <summary>
@@ -243,9 +253,10 @@ internal sealed class DocumentSecurityActions
     /// The copy's <c>/P</c> when the user changed the dialog's permission boxes (#2086); null keeps
     /// the document's own.
     /// </param>
+    /// <param name="source">What to write (#2565); the protection is always the open document's. Null: the open document.</param>
     internal void ApplySecurity(
         string outputPath, string? userPassword, string? ownerPassword, PdfEncryptionAlgorithm algorithm,
-        int? permissions = null)
+        int? permissions = null, PdfDocument? source = null)
     {
         var document = _documentService.GetCurrentDocument()
             ?? throw new InvalidOperationException("No document loaded.");
@@ -259,7 +270,7 @@ internal sealed class DocumentSecurityActions
             Algorithm = algorithm,
         };
 
-        document.Save(outputPath, options);
+        (source ?? document).Save(outputPath, options);
         _logger.LogInformation("Document Security: wrote protected copy to {OutputPath}", outputPath);
     }
 
@@ -268,12 +279,13 @@ internal sealed class DocumentSecurityActions
     /// with no encryption at all. With <see cref="RemoveRestrictions"/> on a document that has no
     /// open password, the only paths that drop encryption. Internal so tests can drive this directly.
     /// </summary>
-    internal void RemoveProtection(string outputPath)
+    /// <param name="source">What to write (#2565); null for the open document.</param>
+    internal void RemoveProtection(string outputPath, PdfDocument? source = null)
     {
         var document = _documentService.GetCurrentDocument()
             ?? throw new InvalidOperationException("No document loaded.");
 
-        document.Save(outputPath, encryptionOptions: null);
+        (source ?? document).Save(outputPath, encryptionOptions: null);
         _logger.LogInformation("Document Security: wrote unprotected copy to {OutputPath}", outputPath);
     }
 
@@ -283,12 +295,13 @@ internal sealed class DocumentSecurityActions
     /// copy drops the open password too; the document is open, so that password was already given.
     /// Internal so tests can drive it directly.
     /// </summary>
-    internal void RemoveRestrictions(string outputPath)
+    /// <param name="source">What to write (#2565); null for the open document.</param>
+    internal void RemoveRestrictions(string outputPath, PdfDocument? source = null)
     {
         var document = _documentService.GetCurrentDocument()
             ?? throw new InvalidOperationException("No document loaded.");
 
-        document.Save(outputPath, null);
+        (source ?? document).Save(outputPath, null);
         _logger.LogWarning(
             "Document Security: wrote an unencrypted copy without the document's restrictions ({Permissions}) to {OutputPath}",
             document.Permissions, outputPath);

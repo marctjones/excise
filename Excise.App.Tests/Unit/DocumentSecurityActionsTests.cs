@@ -60,9 +60,12 @@ public sealed class DocumentSecurityActionsTests
         }
     }
 
-    private static DocumentSecurityActions Create(FakeHost host, RecordingPicker picker, ConfirmDialog dialog) =>
-        new(NullLogger.Instance, new PdfDocumentService(NullLogger<PdfDocumentService>.Instance),
-            picker, dialog, new ToastService(), host);
+    private static DocumentSecurityActions Create(FakeHost host, RecordingPicker picker, ConfirmDialog dialog)
+    {
+        var documents = new PdfDocumentService(NullLogger<PdfDocumentService>.Instance);
+        return new(NullLogger.Instance, documents, picker, dialog, new ToastService(),
+            OutgoingCopyTestFactory.Create(documents, dialog), host);
+    }
 
     [FixedAvaloniaFact]
     public async Task TheDialog_IsNotShown_WithoutADocument()
@@ -87,7 +90,7 @@ public sealed class DocumentSecurityActionsTests
         result.Should().BeNull();
         var request = picker.SaveRequests.Should().ContainSingle().Subject;
         request.Title.Should().Be("Save Protected PDF As");
-        request.SuggestedFileName.Should().Be("quarterly report.pdf");
+        request.SuggestedFileName.Should().Be("quarterly report_protected.pdf");
         request.DefaultExtension.Should().Be("pdf");
     }
 
@@ -96,7 +99,7 @@ public sealed class DocumentSecurityActionsTests
     {
         var actions = Create(new FakeHost { DocumentName = " " }, new RecordingPicker(), new ConfirmDialog(true));
 
-        actions.SuggestSecuredFileName().Should().Be("document.pdf");
+        actions.SuggestSecuredFileName("_protected").Should().Be("document_protected.pdf");
     }
 
     [FixedAvaloniaFact]

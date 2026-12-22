@@ -126,44 +126,12 @@ public class SignatureVerificationService
             // We use Excise.Core to open the document and find signature dictionaries
             using var document = PdfDocument.Open(pdfPath);
 
-            // 1. Find the AcroForm dictionary
-            var acroFormObj = document.Catalog.GetOptional("AcroForm");
-            if (acroFormObj == null)
+            // #2590: the whole field tree, with /FT inherited, so this checks every field
+            // SignedFieldDetector.HasSignedField counts.
+            foreach (var (field, fullName, _) in SignedFieldDetector.Fields(document))
             {
-                _diagnostics?.Invoke("No AcroForm found, document has no signatures.");
-                return results;
-            }
-
-            var acroForm = document.Resolve(acroFormObj) as PdfDictionary;
-            if (acroForm == null)
-            {
-                _diagnostics?.Invoke("AcroForm is not a dictionary.");
-                return results;
-            }
-
-            // 2. Get Fields array
-            var fieldsObj = acroForm.GetOptional("Fields");
-            if (fieldsObj == null)
-            {
-                _diagnostics?.Invoke("No fields found in AcroForm.");
-                return results;
-            }
-
-            var fields = document.Resolve(fieldsObj) as PdfArray;
-            if (fields == null)
-            {
-                _diagnostics?.Invoke("Fields is not an array.");
-                return results;
-            }
-
-            // 3. Iterate fields to find signatures
-            foreach (var item in fields)
-            {
-                var fieldDict = document.Resolve(item) as PdfDictionary;
-                if (fieldDict != null)
-                {
-                    CheckFieldForSignature(document, fieldDict, pdfPath, results);
-                }
+                if (SignedFieldDetector.IsSignatureField(document, field))
+                    CheckSignatureField(document, field, fullName, pdfPath, results);
             }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
@@ -179,13 +147,11 @@ public class SignatureVerificationService
         return results;
     }
 
-    private void CheckFieldForSignature(PdfDocument document, PdfDictionary fieldDict, string pdfPath, List<SignatureVerificationResult> results)
+    private void CheckSignatureField(
+        PdfDocument document, PdfDictionary fieldDict, string fullName, string pdfPath,
+        List<SignatureVerificationResult> results)
     {
-        // Check if it's a signature field (FT = Sig)
-        var type = fieldDict.GetNameOrNull("FT");
-        if (type != "Sig") return;
-
-        var name = fieldDict.GetStringOrNull("T") ?? "Unknown";
+        var name = fullName.Length == 0 ? "Unknown" : fullName;
         _diagnostics?.Invoke($"Found signature field: {name}");
 
         // Get the signature value dictionary (V)

@@ -54,4 +54,11 @@ internal interface IUserDialogService
     Task<UnsavedChangesDecision> ShowUnsavedChangesAsync(
         string title, string message, string saveActionText) =>
         Task.FromResult(UnsavedChangesDecision.Cancel);
+
+    /// <summary>
+    /// Ask what a new file does with areas marked for redaction but not removed (#2561). The
+    /// default cancels, so a context that cannot ask writes no file.
+    /// </summary>
+    Task<MarkedAreasDecision> AskAboutMarkedAreasAsync(string title, string message) =>
+        Task.FromResult(MarkedAreasDecision.Cancel);
 }

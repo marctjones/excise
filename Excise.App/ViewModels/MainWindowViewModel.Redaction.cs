@@ -62,7 +62,7 @@ internal partial class MainWindowViewModel
         // been applied (#2074): refuse it and say why.
         if (RejectEditWhileApplyingRedactions()) return;
         var mark = _redactionWorkflowService.CaptureMark(
-            new RedactionMarkRequest(_currentFilePath, pageArea));
+            new RedactionMarkRequest(_documentService.GetCurrentDocument(), pageArea));
         // #1205: extracted page text echoed into a log line.
         _logger.LogInformation("Preview text extracted: '{Text}'",
             Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(mark.PreviewText));
@@ -213,10 +213,7 @@ internal partial class MainWindowViewModel
             // engine worked on a private copy, so nothing was removed and nothing was written.
             var count = RedactionWorkflow.PendingCount;
             await _dialogService.ShowMessageAsync(
-                "Redactions Not Applied",
-                $"Could not create the redacted copy: {ex.Message}\n\n" +
-                $"Nothing was removed and no file was written. Your {count} marked {(count == 1 ? "area is" : "areas are")} " +
-                "still pending; fix the problem and choose Apply Redactions again.");
+                RedactionsNotApplied.Title, RedactionsNotApplied.Message(ex, count));
         }
 #pragma warning restore CA1031
     }

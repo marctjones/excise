@@ -44,7 +44,10 @@ internal partial class MainWindowViewModel
         // as surely as closing the window does. Ask BEFORE the picker, so a
         // user who decides to keep the current document isn't made to choose a
         // file first and then be told it was pointless.
-        if (!opensElsewhere && !await ConfirmDiscardUnsavedChangesAsync("open a different document"))
+        // #2551: Don't Save leaves the document marked unsaved until the new file replaces it,
+        // because the picker can still be cancelled. Loading a file resets the count.
+        if (!opensElsewhere &&
+            await AskAboutUnsavedChangesAsync("open a different document") == UnsavedChangesDecision.Cancel)
             return;
 
         var files = await PickPdfFilesAsync(allowMultiple: opensElsewhere);
