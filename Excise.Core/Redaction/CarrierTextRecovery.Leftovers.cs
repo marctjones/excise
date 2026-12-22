@@ -464,7 +464,7 @@ public static partial class CarrierTextRecovery
 
     private static long SafeDecodedLength(PdfStream stream) => SafeDecoded(stream)?.LongLength ?? stream.EncodedData.LongLength;
 
-    private static bool LooksLikeContentStream(byte[] bytes)
+    internal static bool LooksLikeContentStream(byte[] bytes)
     {
         var span = bytes.AsSpan(0, Math.Min(bytes.Length, 64 * 1024));
         return span.IndexOf("BT"u8) >= 0 && (span.IndexOf("Tj"u8) >= 0 || span.IndexOf("TJ"u8) >= 0);

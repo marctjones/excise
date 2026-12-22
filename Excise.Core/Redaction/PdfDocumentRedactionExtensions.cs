@@ -102,6 +102,7 @@ public static partial class PdfDocumentRedactionExtensions
         var imageCounts = default(ImageRedactionCounts);   // #1187/#1195 surfacing
         var undecodableForms = new List<(Excise.Core.Primitives.PdfStream Form, int Page)>();   // #1863
         var nestedTextCarriers = new List<(Excise.Core.Text.NestedTextCarrier Carrier, int Page)>();
+        var unreadText = new UnreadTextAudit.Search([text], options.CaseSensitive, options.WholeWord, options.Separators);
 
         if (string.IsNullOrEmpty(text))
             return new RedactionReport
@@ -414,6 +415,8 @@ public static partial class PdfDocumentRedactionExtensions
             // it describes what is still in the output, and reported.
             FindWrappedCandidates(page.Letters, text, options.CaseSensitive, options.WholeWord, pageNum,
                 hyphenCandidates, wordWrapCandidates, options.Separators);
+            if (UnreadTextAudit.SplitTerm(page.Letters, pageNum, unreadText) is { } split)
+                carrierResults.Add(split);
 
             var remaining = CountOccurrences(page, text, options, kept);
             undecodableForms.AddRange(page.UndecodableForms.Select(form => (form, pageNum)));
@@ -580,6 +583,7 @@ public static partial class PdfDocumentRedactionExtensions
         // every page, so a page this call also redacted is not named.
         carrierResults.AddRange(SharedImageCarrierResults(document, imageCounts.TouchedImages));
         carrierResults.AddRange(UndecodableFormResults(undecodableForms));
+        carrierResults.AddRange(UnreadTextAudit.Inspect(document, unreadText));
         carrierResults.AddRange(RestatedFieldValues.StillShown(document, document.RedactionLedger.RestatedXfaValues, text, options));
         // #1599: a NAMED marked-content property list (/Span /P1 BDC) this
         // redaction could not scrub because a span that SURVIVES it still

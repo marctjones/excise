@@ -101,6 +101,27 @@ internal sealed class FlateFilterDecoder : AliasedFilterDecoder
         }
     }
 
+    /// <summary>
+    /// #2574: what a damaged Flate stream holds before the damage, at most
+    /// <paramref name="maxBytes"/>. Read a byte at a time: a read that meets the
+    /// damage gives back nothing of what it had inflated.
+    /// </summary>
+    internal static byte[] DecodeUntilDamage(byte[] data, int maxBytes)
+    {
+        var output = new MemoryStream();
+        try
+        {
+            using var inflate = OpenDecodeStream(data);
+            for (int b; output.Length < maxBytes && (b = inflate.ReadByte()) >= 0;)
+                output.WriteByte((byte)b);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException)
+        {
+            // The damage: keep what came before it.
+        }
+        return output.ToArray();
+    }
+
     private static bool IsGzip(byte[] data) => data.Length >= 2 && data[0] == 0x1F && data[1] == 0x8B;
 
     private static IReadOnlyList<Func<byte[], byte[]>> GetAttemptOrder(byte[] data, long maxDecodedBytes, long expected)
