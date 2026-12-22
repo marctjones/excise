@@ -17,9 +17,10 @@ namespace Excise.App.Services;
 /// over the page, and goes back up with the bar.
 /// </summary>
 /// <remarks>
-/// AppKit moves the title bar's container view frame by frame and posts
-/// <c>NSViewFrameDidChangeNotification</c> for each step, so nothing polls. The view is reached
-/// from the close button, because AppKit moves it to a window of its own in full screen.
+/// AppKit moves the title bar's container view step by step inside a window of its own. On a
+/// display without a notch it also moves that window, to make room for the menu bar, and either
+/// one can take the last step. Both post a notification for each step, so nothing polls. The view
+/// is reached from the close button.
 /// </remarks>
 internal sealed unsafe class MacFullScreenTitleBar
 {
@@ -91,7 +92,10 @@ internal sealed unsafe class MacFullScreenTitleBar
         _self = GCHandle.Alloc(this);
         Native.SendWithInteger(_titleBar, "setPostsFrameChangedNotifications:", 1);
         Native.CFNotificationCenterAddObserver(Native.CFNotificationCenterGetLocalCenter(),
-            GCHandle.ToIntPtr(_self), &OnFrameChanged, Native.FrameDidChange, _titleBar, Native.DeliverImmediately);
+            GCHandle.ToIntPtr(_self), &OnMoved, Native.FrameDidChange, _titleBar, Native.DeliverImmediately);
+        // Any window: the title bar may not be in its own one yet.
+        Native.CFNotificationCenterAddObserver(Native.CFNotificationCenterGetLocalCenter(),
+            GCHandle.ToIntPtr(_self), &OnMoved, Native.WindowDidMove, 0, Native.DeliverImmediately);
     }
 
     private void StopObserving()
@@ -100,6 +104,8 @@ internal sealed unsafe class MacFullScreenTitleBar
         {
             Native.CFNotificationCenterRemoveObserver(Native.CFNotificationCenterGetLocalCenter(),
                 GCHandle.ToIntPtr(_self), Native.FrameDidChange, _titleBar);
+            Native.CFNotificationCenterRemoveObserver(Native.CFNotificationCenterGetLocalCenter(),
+                GCHandle.ToIntPtr(_self), Native.WindowDidMove, 0);
             _self.Free();
             Native.Send(_titleBar, "release");
             _titleBar = 0;
@@ -109,7 +115,7 @@ internal sealed unsafe class MacFullScreenTitleBar
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void OnFrameChanged(nint center, nint observer, nint name, nint obj, nint userInfo)
+    private static void OnMoved(nint center, nint observer, nint name, nint obj, nint userInfo)
     {
         // An exception must not reach AppKit's animation code.
         try
@@ -155,6 +161,8 @@ internal sealed unsafe class MacFullScreenTitleBar
 
         internal static readonly nint FrameDidChange =
             CFStringCreateWithCString(0, Encoding.UTF8.GetBytes("NSViewFrameDidChangeNotification\0"), 0x08000100);
+        internal static readonly nint WindowDidMove =
+            CFStringCreateWithCString(0, Encoding.UTF8.GetBytes("NSWindowDidMoveNotification\0"), 0x08000100);
 
         internal static nint Send(nint receiver, string selector) => objc_msgSend(receiver, Selector(selector));
 
