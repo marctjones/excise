@@ -1,0 +1,46 @@
+using ReactiveUI;
+using System.ComponentModel;
+
+namespace Excise.App.ViewModels;
+
+internal partial class MainWindowViewModel
+{
+    /// <summary>The click-to-place frame (#2586).</summary>
+    internal PlacementActions Placing { get; }
+
+    /// <inheritdoc cref="PlacementActions.Placement"/>
+    public PagePlacementViewModel? Placement => Placing.Placement;
+
+    /// <summary>Finish anything being typed on the page, then open the frame on the page shown.</summary>
+    internal async System.Threading.Tasks.Task BeginPlacementAsync(PlacementRequest request, int? pageNumber = null)
+    {
+        await CommitOpenOnPageEditorsAsync();
+        Placing.Begin(request, pageNumber ?? CommandTargetPageIndex + 1);
+    }
+
+    private PagePlacementViewModel? _watchedPlacement;
+
+    private void OnPlacingPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_watchedPlacement != null)
+            _watchedPlacement.PropertyChanged -= OnPlacementPropertyChanged;
+        _watchedPlacement = Placing.Placement;
+        if (_watchedPlacement != null)
+            _watchedPlacement.PropertyChanged += OnPlacementPropertyChanged;
+
+        this.RaisePropertyChanged(e.PropertyName);
+        RaisePlacementText();
+    }
+
+    private void OnPlacementPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PagePlacementViewModel.Instructions))
+            RaisePlacementText();
+    }
+
+    private void RaisePlacementText()
+    {
+        this.RaisePropertyChanged(nameof(CurrentModeText));
+        this.RaisePropertyChanged(nameof(IsViewModeShown));
+    }
+}

@@ -273,13 +273,25 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     }
 
     /// <summary>The overlay canvas, at the logical render DPI.</summary>
-    public bool TryMapPointToPage(PointerEventArgs e, out int pageNumber, out PdfPageRect point)
+    public bool TryMapPointToPage(PointerEventArgs e, out int pageNumber, out PdfPageRect point) =>
+        TryMapDipPointToPage(GetPressPoint(e), out pageNumber, out point);
+
+    public bool TryMapPointToPage(Point viewerPoint, out int pageNumber, out PdfPageRect point)
+    {
+        // The overlay canvas is inside the zoom transform, as for GetPressPoint.
+        if (OverlayCanvas is { } layer && _viewer.TranslatePoint(viewerPoint, layer) is { } dipPoint)
+            return TryMapDipPointToPage(dipPoint, out pageNumber, out point);
+        pageNumber = 0;
+        point = default;
+        return false;
+    }
+
+    private bool TryMapDipPointToPage(Point dipPoint, out int pageNumber, out PdfPageRect point)
     {
         point = default;
         pageNumber = CurrentPage;
         if (Document is not { } doc || pageNumber < 1 || pageNumber > doc.PageCount) return false;
 
-        var dipPoint = GetPressPoint(e);
         point = PdfPageRect.ViewerDips(pageNumber, dipPoint.X, dipPoint.Y, 0, 0,
             _currentSinglePageRenderDpi);
         return true;
