@@ -18,6 +18,7 @@
         Icon="/Assets/excise_logo_256.png"
         Width="1200" Height="800"
         Classes="document-window"
+        ExtendClientAreaToDecorationsHint="{OnPlatform False, macOS=True}"
         Classes.reduce-motion="{Binding ReduceMotion}">
 
     <Window.Resources>
@@ -177,6 +178,30 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <!-- Stage 4, hiding by priority, is the panel's own IsVisible handling. -->
+
+        <!-- #2544: on macOS the toolbar is the title bar, so the page gets that row. The system
+             still draws the window buttons, 9 to 69 px from the left and centred 16 px down;
+             the padding clears them and brings the row close to their centre line. Avalonia
+             moves and zooms the window from whatever has the TitleBar role, which is the
+             toolbar's empty space and the document name. In full screen the buttons are gone,
+             and with them the padding and the role. -->
+        <Style Selector="TextBlock.window-title">
+            <Setter Property="toolbar:PriorityToolbarPanel.IsAvailable" Value="False"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Window[IsExtendedIntoWindowDecorations=True] TextBlock.window-title">
+            <Setter Property="toolbar:PriorityToolbarPanel.IsAvailable" Value="True"/>
+        </Style>
+        <Style Selector="Window[IsExtendedIntoWindowDecorations=True]:not(Window[WindowState=FullScreen]) Border#ToolbarBorder">
+            <Setter Property="Padding" Value="80,2,8,4"/>
+            <Setter Property="WindowDecorationProperties.ElementRole" Value="TitleBar"/>
+        </Style>
+        <Style Selector="Window[IsExtendedIntoWindowDecorations=True]:not(Window[WindowState=FullScreen]) TextBlock.window-title">
+            <Setter Property="WindowDecorationProperties.ElementRole" Value="TitleBar"/>
+        </Style>
     </Window.Styles>
 
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
@@ -1006,6 +1031,13 @@
                             AutomationProperties.HelpText="Rotate the current page 90 degrees clockwise">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRotateRight}"/>
                     </Button>
+
+                    <!-- #2544: the document name, where the toolbar is the title bar (macOS). -->
+                    <TextBlock x:Name="ToolbarTitle"
+                               toolbar:PriorityToolbarPanel.IsFiller="True"
+                               Classes="window-title"
+                               Text="{Binding WindowTitle}"
+                               ToolTip.Tip="{Binding WindowTitle}"/>
 
                     <!-- Trailing group (#1988), flush right: Find and More. Find is a magnifier, as in
                          every reader, so its width goes to the tool labels (#2453). -->

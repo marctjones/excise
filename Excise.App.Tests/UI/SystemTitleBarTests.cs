@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -16,16 +17,17 @@ using Xunit;
 namespace Excise.App.Tests.UI;
 
 /// <summary>
-/// The window uses the operating system's title bar (#1664) instead of drawing
-/// its own. What can be asserted headlessly is the absence of the old
-/// machinery and the binding that feeds the system bar; how each OS draws it
-/// is a live check on the real window.
+/// The operating system draws the title bar and its buttons (#1664). On macOS the toolbar
+/// lies in it (#2544), which Avalonia moves and zooms the window by; elsewhere nothing does.
+/// What can be asserted headlessly is what the window asks for, the absence of the old
+/// hand-drawn row, and the binding that feeds the title; how each OS draws it is a live
+/// check on the real window.
 /// </summary>
 [Collection("AvaloniaTests")]
 public class SystemTitleBarTests
 {
     [FixedAvaloniaFact(Timeout = 30000)]
-    public async Task TheWindow_DoesNotExtendItsClientAreaIntoTheDecorations()
+    public async Task TheWindow_ExtendsIntoTheTitleBar_OnMacOSOnly()
     {
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
         var window = new MainWindow { DataContext = vm, Width = 1000, Height = 700 };
@@ -33,7 +35,7 @@ public class SystemTitleBarTests
         try
         {
             await Settle(window);
-            window.ExtendClientAreaToDecorationsHint.Should().BeFalse();
+            window.ExtendClientAreaToDecorationsHint.Should().Be(OperatingSystem.IsMacOS());
             window.ExtendClientAreaTitleBarHeightHint.Should().BeLessThanOrEqualTo(0,
                 "no height is reserved for a title bar the app draws");
             window.FindControl<Control>("TitleBarArea").Should().BeNull("the custom title row is gone");
