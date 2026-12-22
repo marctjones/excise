@@ -278,7 +278,7 @@ internal sealed partial class ContinuousPageView
         var slots = new List<PdfPageSlot>(doc.PageCount);
         for (int i = 1; i <= doc.PageCount; i++)
         {
-            var page = doc.GetPage(i);
+            var page = _state.ShownPage(doc, i);
             slots.Add(new PdfPageSlot(i, page.VisualWidth, page.VisualHeight, ZoomLevel) { Rotation = page.Rotation });
         }
         var rows = PageSpread == PdfPageSpread.Single
@@ -701,7 +701,7 @@ internal sealed partial class ContinuousPageView
             return false;
         for (int i = 0; i < slots.Count; i++)
         {
-            var page = doc.GetPage(i + 1);
+            var page = _state.ShownPage(doc, i + 1);
             if (slots[i].WidthPt != page.VisualWidth || slots[i].HeightPt != page.VisualHeight
                 || slots[i].Rotation != page.Rotation)
                 return false;
@@ -1429,7 +1429,7 @@ internal sealed partial class ContinuousPageView
                 bandBottom = Math.Max(bandBottom, cell.YDip + cell.HeightDip);
             }
 
-            page = doc.GetPage(pageNumber);
+            page = _state.ShownPage(doc, pageNumber);
             // The band is mapped to a content-space clip by the same
             // (rotation-aware) helper a single cell uses — a batch of one is
             // byte-for-byte the render the per-cell path used to issue.

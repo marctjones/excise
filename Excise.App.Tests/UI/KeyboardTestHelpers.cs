@@ -143,6 +143,7 @@ public static class KeyboardTestHelpers
         Key.Escape => PhysicalKey.Escape,
         Key.F1 => PhysicalKey.F1,
         Key.F3 => PhysicalKey.F3,
+        Key.F6 => PhysicalKey.F6,
         _ => PhysicalKey.None,
     };
 

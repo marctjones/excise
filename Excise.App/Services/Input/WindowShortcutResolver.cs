@@ -34,6 +34,8 @@ internal enum WindowShortcut
     ToggleFullScreen,
     ApplyRedaction,
     RotatePageLeft,
+    RotateViewLeft,
+    RotateViewRight,
     ToggleRedactionMode,
     RotatePageRight,
     ZoomActualSize,
@@ -51,7 +53,10 @@ internal enum WindowShortcut
     SelectAllText,
     ToggleContinuousView,
     CopyText,
-    OpenInNewTab
+    OpenInNewTab,
+    // The focus is the window's, so MainWindow runs these two itself (#2465).
+    NextArea,
+    PreviousArea
 }
 
 internal static class WindowShortcutResolver
@@ -81,6 +86,9 @@ internal static class WindowShortcutResolver
         new(Key.OemComma, Control, 0, WindowShortcut.ShowPreferences),
         // #2456: F1 is Help; Ctrl+/ lists the shortcuts, and Ctrl+? (GNOME's key) does too.
         new(Key.F1, 0, 0, WindowShortcut.ShowDocumentation),
+        // #2465: the Windows and GNOME key for moving between a window's areas.
+        new(Key.F6, 0, Unmodified, WindowShortcut.NextArea),
+        new(Key.F6, Shift, Control | KeyModifiers.Alt | KeyModifiers.Meta, WindowShortcut.PreviousArea),
         new(Key.F11, 0, Unmodified, WindowShortcut.ToggleFullScreen),
         new(Key.OemQuestion, Control, KeyModifiers.Alt, WindowShortcut.ShowShortcuts),
         new(Key.Q, Control, Shift | KeyModifiers.Alt, WindowShortcut.Quit),
@@ -99,6 +107,9 @@ internal static class WindowShortcutResolver
         new(Key.Escape, 0, 0, WindowShortcut.CloseSearch, Guard.SearchVisible),
         new(Key.Enter, 0, Unmodified, WindowShortcut.ApplyRedaction, Guard.ApplyRedaction),
         new(Key.Return, 0, Unmodified, WindowShortcut.ApplyRedaction, Guard.ApplyRedaction),
+        // #2324: with Shift only the view turns, not the page in the file.
+        new(Key.L, Control | Shift, 0, WindowShortcut.RotateViewLeft),
+        new(Key.R, Control | Shift, 0, WindowShortcut.RotateViewRight),
         new(Key.L, Control, 0, WindowShortcut.RotatePageLeft),
         new(Key.R, Control, 0, WindowShortcut.RotatePageRight),
         // #2458: Acrobat Reader's and SumatraPDF's zoom keys. macOS maps its own in Resolve.

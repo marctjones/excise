@@ -577,7 +577,10 @@ internal partial class MainWindow : Window
         // #2384: the viewer's renders report to the reclaimer that waits for them.
         _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
         if (_pdfViewerControl != null)
+        {
             _pdfViewerControl.DocumentWorkTracker = viewModel.DocumentWork;
+            _pdfViewerControl.FormFieldRefusal = viewModel.RefusalToFill;
+        }
 
         // Subscribe to search highlights collection changes
         var highlights = viewModel.CurrentPageSearchHighlights;
@@ -694,6 +697,9 @@ internal partial class MainWindow : Window
                 UpdateRedactionOverlays();
                 KeepThumbnailInView(viewModel.CurrentPageIndex);
             }
+
+            if (args.PropertyName == nameof(viewModel.IsSearchVisible) && !viewModel.IsSearchVisible)
+                ReturnFocusToPageAfterSearch();
 
             // #1794: the card's overlay must track the note's on-screen
             // rect exactly, not just appear/disappear — a zoom change (or the
@@ -1524,6 +1530,15 @@ internal partial class MainWindow : Window
     {
         if (e.PropertyName == nameof(MainWindowViewModel.IsDarkPages))
             _isDarkPages = (sender as MainWindowViewModel)?.IsDarkPages;
+        if (e.PropertyName == nameof(MainWindowViewModel.ShownViewRotation))
+        {
+            // #2324: these are laid out once, where the page was; the viewer turns it in this same turn.
+            Dispatcher.UIThread.Post(() =>
+            {
+                UpdateSearchHighlightsCanvas();
+                UpdateRedactionOverlays();
+            });
+        }
         if (e.PropertyName != nameof(MainWindowViewModel.IsFullScreen)
             || sender is not MainWindowViewModel viewModel || viewModel.IsFullScreen == _isFullScreen)
             return;
@@ -1563,7 +1578,8 @@ internal partial class MainWindow : Window
         if (action == Excise.App.Services.Input.WindowShortcut.None)
             return;
 
-        viewModel.ExecuteWindowShortcut(action);
+        if (!TryMoveBetweenAreas(action))
+            viewModel.ExecuteWindowShortcut(action);
 
         e.Handled = true;
     }

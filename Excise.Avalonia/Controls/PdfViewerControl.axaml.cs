@@ -698,6 +698,13 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             control.OnViewModeChanged());
         PageSpreadProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
             control.ContinuousPart.OnPageSpreadChanged());
+        ViewRotationProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
+        {
+            // The highlight is drawn where the page was. An editing mode keeps it, for Redact Selection.
+            if (!IsEditingMode(control.InteractionMode))
+                control.ClearTextSelectionAfterClick();
+            control.UpdateShownRotation();
+        });
         RenderVersionProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
             control.OnRenderVersionChanged());
         ReadingOrderStrategyProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
@@ -728,6 +735,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             if (e.NewValue is not InteractionMode.Typewriter)
                 control.SinglePagePart.ClearTypewriterFocus();
 
+            control.UpdateShownRotation(); // #2324
             control.SinglePagePart.RedrawTypewriterLayer();
         });
     }
@@ -917,6 +925,11 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
     // #1842: the facade is the sink every form-field input reports to, in both views.
     bool IFormFieldEditSink.AdmitEdit() => FormFieldEditGate?.Invoke() != false;
+
+    /// <summary>Asked for one field after <see cref="FormFieldEditGate"/>: why it may not change, or null (#2593).</summary>
+    public Func<Excise.Core.Document.PdfField, string?>? FormFieldRefusal { get; set; }
+
+    string? IFormFieldEditSink.RefusalFor(Excise.Core.Document.PdfField field) => FormFieldRefusal?.Invoke(field);
 
     void IFormFieldEditSink.EditStored(Excise.Core.Document.PdfField field, string? newValue, string? oldValue)
     {
@@ -1539,7 +1552,17 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         if (Document == null)
             return;
         RememberFocusedFormField();
+        ShowPagesAgain();
 
+        // A RenderVersion bump means the page content was rewritten (e.g. a
+        // redaction was applied) — the accessible page text must follow
+        // (issue #631).
+        NotifyAutomationPageTextChangedIfNeeded();
+    }
+
+    /// <summary>Drop every drawn page and what was measured on it, and draw the pages on screen again.</summary>
+    private void ShowPagesAgain()
+    {
         InvalidatePageCache();
         ContinuousPart.InvalidateContinuousCache();
         SinglePagePart.ForgetPageLetters();
@@ -1564,11 +1587,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         {
             _ = RenderCurrentPageAsync();
         }
-
-        // A RenderVersion bump means the page content was rewritten (e.g. a
-        // redaction was applied) — the accessible page text must follow
-        // (issue #631).
-        NotifyAutomationPageTextChangedIfNeeded();
     }
 
     private void RefreshPageAnnotations()

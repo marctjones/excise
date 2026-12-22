@@ -410,6 +410,9 @@ internal partial class MainWindowViewModel
     {
         ToggleFullScreenCommand = ReactiveCommand.Create(ToggleFullScreen);
         ToggleDarkPagesCommand = ReactiveCommand.Create(() => { IsDarkPages = !IsDarkPages; });
+        RotateViewLeftCommand = ReactiveCommand.Create(() => RotateView(-90));
+        RotateViewRightCommand = ReactiveCommand.Create(() => RotateView(90));
+        ResetViewRotationCommand = ReactiveCommand.Create(() => { ViewRotation = 0; });
         ToggleSidebarCommand = ReactiveCommand.Create(ToggleSidebar);
         SelectSidebarPaneCommand = ReactiveCommand.Create<SidebarPane>(SelectSidebarPane);
         ToggleOutlineCommand = ReactiveCommand.Create(ToggleOutlineSidebar);
@@ -599,6 +602,12 @@ internal partial class MainWindowViewModel
                 break;
             case WindowShortcut.RotatePageLeft:
                 RotatePageLeftCommand?.Execute().Subscribe();
+                break;
+            case WindowShortcut.RotateViewLeft:
+                RotateViewLeftCommand.Execute().Subscribe();
+                break;
+            case WindowShortcut.RotateViewRight:
+                RotateViewRightCommand.Execute().Subscribe();
                 break;
             case WindowShortcut.ToggleRedactionMode:
                 ToggleRedactionModeCommand?.Execute().Subscribe();

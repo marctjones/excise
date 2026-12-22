@@ -402,7 +402,7 @@ public partial class PdfViewerControl
             // Convert from viewer DIPs to PDF points (Y-flipped).
             if (Document != null && dipRect.Width > 4 && dipRect.Height > 4)
             {
-                var page = Document.GetPage(CurrentPage);
+                var page = ShownPage(Document, CurrentPage);
                 var pdfRect = PdfCoordinateMapper
                     .ToContentPoints(page, ViewerDipsRect(dipRect, CurrentPage))
                     .ToPdfRectangle()
@@ -418,7 +418,7 @@ public partial class PdfViewerControl
             ClearTemporaryDrawings();
             if (Document != null && dipRect.Width > 4 && dipRect.Height > 4)
             {
-                var page = Document.GetPage(CurrentPage);
+                var page = ShownPage(Document, CurrentPage);
                 var pdfRect = PdfCoordinateMapper
                     .ToContentPoints(page, ViewerDipsRect(dipRect, CurrentPage))
                     .ToPdfRectangle()
@@ -433,7 +433,7 @@ public partial class PdfViewerControl
             ClearTemporaryDrawings();
             if (Document != null && dipRect.Width > 4 && dipRect.Height > 4)
             {
-                var page = Document.GetPage(CurrentPage);
+                var page = ShownPage(Document, CurrentPage);
                 var pdfRect = PdfCoordinateMapper
                     .ToContentPoints(page, ViewerDipsRect(dipRect, CurrentPage))
                     .ToPdfRectangle()
@@ -520,7 +520,7 @@ public partial class PdfViewerControl
         if (doc == null) return false;
         if (!surface.TryMapPointToPage(e, out pageNumber, out var pagePoint)) return false;
 
-        var point = PdfCoordinateMapper.ToContentPoints(doc.GetPage(pageNumber), pagePoint);
+        var point = PdfCoordinateMapper.ToContentPoints(ShownPage(doc, pageNumber), pagePoint);
         pdfX = point.X; pdfY = point.Y;
         return true;
     }
@@ -656,7 +656,7 @@ public partial class PdfViewerControl
         pageNumber = 0;
         if (Document is not { } document || !ActiveHitSurface.TryMapPointToPage(point, out pageNumber, out var pagePoint))
             return false;
-        var content = PdfCoordinateMapper.ToContentPoints(document.GetPage(pageNumber), pagePoint);
+        var content = PdfCoordinateMapper.ToContentPoints(ShownPage(document, pageNumber), pagePoint);
         pdfX = content.X;
         pdfY = content.Y;
         return true;
@@ -753,7 +753,7 @@ public partial class PdfViewerControl
     private bool ContainsPoint(PdfAnnotation a, int pageNumber, double x, double y)
     {
         var rotation = Document is { } doc && pageNumber >= 1 && pageNumber <= doc.PageCount
-            ? doc.GetPage(pageNumber).Rotation
+            ? ShownPage(doc, pageNumber).Rotation
             : 0;
         var r = a.DisplayBox(rotation, ZoomLevel).Normalize();
         return x >= r.Left && x <= r.Right && y >= r.Bottom && y <= r.Top;
@@ -1156,7 +1156,7 @@ public partial class PdfViewerControl
         if (pageNumber < 1 || pageNumber > Document.PageCount)
             return;
 
-        var page = Document.GetPage(pageNumber);
+        var page = ShownPage(Document, pageNumber);
         var stroke = dips.Select(d => ToContentPoint(page, d, pageNumber)).ToList();
 
         AnnotationPathDrawn?.Invoke(this, new AnnotationPathDrawnEventArgs(
@@ -1262,7 +1262,7 @@ public partial class PdfViewerControl
         if (pageNumber < 1 || pageNumber > Document.PageCount)
             return;
 
-        var page = Document.GetPage(pageNumber);
+        var page = ShownPage(Document, pageNumber);
         var vertices = dips.Select(d => ToContentPoint(page, d, pageNumber)).ToList();
 
         AnnotationPathDrawn?.Invoke(this, new AnnotationPathDrawnEventArgs(

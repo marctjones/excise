@@ -57,7 +57,7 @@ internal sealed partial class ContinuousPageView
         try
         {
             fields = provider(slot.PageNumber);
-            page = doc.GetPage(slot.PageNumber);
+            page = _state.ShownPage(doc, slot.PageNumber);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {

@@ -135,6 +135,9 @@ view.toggleContinuous	NotMutating	-
 view.toggleTwoPages	NotMutating	-
 view.toggleCoverPage	NotMutating	-
 view.toggleDarkPages	NotMutating	-
+view.rotateLeft	NotMutating	-
+view.rotateRight	NotMutating	-
+view.resetRotation	NotMutating	-
 view.toggleFullScreen	NotMutating	-
 view.toggleSidebar	NotMutating	-
 view.toggleOutline	NotMutating	-

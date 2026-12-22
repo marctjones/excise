@@ -118,8 +118,8 @@ internal sealed partial class SinglePageView
     /// <summary>Whether (page, device DPI) is in the single-page cache, without touching LRU order (tests).</summary>
     internal bool SinglePageCacheContainsForTests(int page) =>
         Document is { } doc && page >= 1 && page <= doc.PageCount
-        && _singlePageRenderLifetime.Contains(page, ComputeSinglePageRenderSpec(doc.GetPage(page)).DeviceDpi,
-            doc.GetPage(page).Rotation);
+        && _singlePageRenderLifetime.Contains(page, ComputeSinglePageRenderSpec(_state.ShownPage(doc, page)).DeviceDpi,
+            _state.ShownPage(doc, page).Rotation);
 
     private void ScheduleSinglePageLookAhead()
     {
@@ -160,7 +160,7 @@ internal sealed partial class SinglePageView
         {
             if (target < 1 || target > doc.PageCount)
                 continue;
-            var page = doc.GetPage(target);
+            var page = _state.ShownPage(doc, target);
             var spec = ComputeSinglePageRenderSpec(page);
             if (!_singlePageLookAheadAttempted.Add((target, spec.DeviceDpi)))
                 continue;

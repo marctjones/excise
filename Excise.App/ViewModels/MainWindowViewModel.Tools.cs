@@ -115,6 +115,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         RaiseToolChanged(next);
         this.RaisePropertyChanged(nameof(ActiveTool));
         this.RaisePropertyChanged(nameof(InteractionMode));
+        RefreshShownViewRotation(); // #2324
         this.RaisePropertyChanged(nameof(CurrentModeText));
         this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
         this.RaisePropertyChanged(nameof(IsTypewriterStyleInspectorVisible));

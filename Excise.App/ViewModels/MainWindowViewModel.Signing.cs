@@ -48,7 +48,8 @@ internal partial class MainWindowViewModel
             return;
         }
 
-        if (await ReadyToSignAsync(fieldName) is not { } field)
+        FinishTypingOnPage();
+        if (await ReadyToSignAsync(fieldName) is not var (field, answers))
             return;
 
         var certFiles = await _filePicker.OpenFilesAsync(new OpenFilesRequest
@@ -79,14 +80,14 @@ internal partial class MainWindowViewModel
         if (outFile is not { Length: > 0 } outputPath)
             return;
 
-        await SignDocumentAsAsync(certPath, password, outputPath, field);
+        await SignDocumentAsAsync(certPath, password, outputPath, field, answers);
     }
 
     /// <summary>
     /// Everything that can stop a signature, asked before the certificate is (#2560). Returns the field
-    /// to sign, or null when the user was told why there is none.
+    /// to sign and the unsaved answers to add with the signature, or null when the user was told why not.
     /// </summary>
-    private async Task<string?> ReadyToSignAsync(string? fieldName)
+    private async Task<(string Field, FormAnswers? Answers)?> ReadyToSignAsync(string? fieldName)
     {
         if (FileState.PendingRedactionsCount > 0 || FileState.AppliedRedactionsCount > 0)
         {
@@ -136,6 +137,7 @@ internal partial class MainWindowViewModel
             return null;
         }
 
+        FormAnswers? answers = null;
         if (FileState.HasUnsavedChanges)
         {
             if (rules.Signers.Count == 0)
@@ -144,7 +146,8 @@ internal partial class MainWindowViewModel
                     "A signature would cover the last saved file, not the edits on screen.");
                 return null;
             }
-            if (!await _dialogService.ShowConfirmAsync("Unsaved Changes",
+            (answers, _) = AnswersForSignedFile();
+            if (answers == null && !await _dialogService.ShowConfirmAsync("Unsaved Changes",
                     $"Saving these edits would break {SignatureText.SignatureOf(rules.Signers)}. Sign without them?"))
                 return null;
         }
@@ -154,7 +157,7 @@ internal partial class MainWindowViewModel
                 + "Your signature would not repair that. Add it anyway?"))
             return null;
 
-        return field;
+        return (field, answers);
     }
 
     /// <summary>
@@ -162,7 +165,7 @@ internal partial class MainWindowViewModel
     /// file picker. Reports through the toast surface and never throws.
     /// </summary>
     public async Task SignDocumentAsAsync(
-        string certificatePath, string? password, string outputPath, string? fieldName = null)
+        string certificatePath, string? password, string outputPath, string? fieldName = null, FormAnswers? answers = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(certificatePath);
         ArgumentException.ThrowIfNullOrEmpty(outputPath);
@@ -181,7 +184,7 @@ internal partial class MainWindowViewModel
                     FieldName = fieldName ?? SignatureApplicationOptions.DefaultFieldName,
                     Reason = "Approved in excise",
                     SigningTime = DateTimeOffset.Now,
-                });
+                }, answers);
                 using var signed = PdfDocument.Open(outputPath);
                 return SigningRules.For(signed).Signers;
             });
@@ -209,6 +212,15 @@ internal partial class MainWindowViewModel
     }
 
     private ILogger<SignatureApplicationService>? _signingLogger;
+
+    /// <summary>
+    /// Why a signature keeps this field as it is, or null when it may be filled in (#2593). A signature
+    /// under a lock is broken by the new answer even when it is added to the file.
+    /// </summary>
+    internal string? RefusalToFill(PdfField field) =>
+        _documentService.HasSignatures && _documentService.GetCurrentDocument() is { } document
+            ? SigningRules.For(document).RefusalToFill(field.FullName)
+            : null;
 
     internal static string SuggestSignedFilename(string currentFilePath)
     {

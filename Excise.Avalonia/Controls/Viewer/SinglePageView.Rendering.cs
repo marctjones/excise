@@ -115,6 +115,7 @@ internal sealed partial class SinglePageView
 
     private PdfPageRect ToViewerDips(PdfPageRect rect)
     {
+        rect = _state.FromDocumentPage(rect);
         if (rect.Space == PdfCoordinateSpace.ViewerDips &&
             Math.Abs(rect.UnitsPerPoint - ViewerUnitsPerPoint) < 0.000001)
         {
@@ -124,7 +125,7 @@ internal sealed partial class SinglePageView
         if (Document == null || rect.PageNumber < 1 || rect.PageNumber > Document.PageCount)
             return rect;
 
-        return PdfCoordinateMapper.ToViewerDips(Document.GetPage(rect.PageNumber), rect, _currentSinglePageRenderDpi);
+        return PdfCoordinateMapper.ToViewerDips(_state.ShownPage(Document, rect.PageNumber), rect, _currentSinglePageRenderDpi);
     }
 
     /// <summary>
@@ -133,7 +134,7 @@ internal sealed partial class SinglePageView
     /// </summary>
     internal Rect PageRectToOverlay(PdfPage page, PdfPageRect rect)
     {
-        var dips = PdfCoordinateMapper.ToViewerDips(page, rect, _currentSinglePageRenderDpi);
+        var dips = PdfCoordinateMapper.ToViewerDips(page, _state.FromDocumentPage(rect), _currentSinglePageRenderDpi);
         return new Rect(dips.X, dips.Y, dips.Width, dips.Height);
     }
 
@@ -331,7 +332,7 @@ internal sealed partial class SinglePageView
         var doc = Document;
         var pageNumber = CurrentPage;
         long requestSequence = ++_singlePageRequestSequence;
-        var page = doc.GetPage(pageNumber);
+        var page = _state.ShownPage(doc, pageNumber);
         // Logical DPI drives layout and coordinate mapping (unchanged); the
         // raster is produced at the on-screen magnification (device-pixel-ratio ×
         // zoom) so text is crisp on HiDPI (#682) AND when zoomed in (#683),
