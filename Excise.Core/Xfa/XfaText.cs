@@ -18,6 +18,13 @@ internal sealed record XfaTextBlock(IReadOnlyList<XfaTextLine> Lines, double Hei
 /// </summary>
 internal static class XfaText
 {
+    /// <summary>
+    /// How far a word may overhang the line, in points. Forms size a box to its text to the last
+    /// decimal: IMM 1344's "*Language preference for correspondence" is 0.1pt wider than its caption,
+    /// whose reserve holds one line, so wrapping it hid its first half (#1824).
+    /// </summary>
+    private const double WrapTolerance = 0.25;
+
     /// <summary>Plain text as paragraphs of one run each (hard breaks kept).</summary>
     public static List<XfaParagraph> PlainParagraphs(string? text, XfaFontSpec font)
     {
@@ -98,12 +105,12 @@ internal static class XfaText
                         continue;
 
                     var width = font.Width(token);
-                    if (wrap && available > 0 && !isSpace && runs.Count > 0 && x + width > available + 0.01)
+                    if (wrap && available > 0 && !isSpace && runs.Count > 0 && x + width > available + WrapTolerance)
                     {
                         EndLine();
                     }
 
-                    if (wrap && available > 0 && !isSpace && runs.Count == 0 && width > available + 0.01 && token.Length > 1)
+                    if (wrap && available > 0 && !isSpace && runs.Count == 0 && width > available + WrapTolerance && token.Length > 1)
                     {
                         // A word wider than the line: break it by characters.
                         foreach (var piece in BreakWord(token, font, Math.Max(available - x, 1)))

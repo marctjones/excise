@@ -51,6 +51,7 @@ internal static class XfaRichText
         var runs = new List<XfaTextRun>();
         string? align = null;
         double spaceBefore = 0, spaceAfter = 0;
+        bool afterLineBreak = false;
 
         void Flush()
         {
@@ -58,6 +59,31 @@ internal static class XfaRichText
             runs.Clear();
             align = null;
             spaceBefore = spaceAfter = 0;
+            afterLineBreak = false;
+        }
+
+        // A <br> ends a line of its paragraph, so the lines after it keep the paragraph's alignment.
+        // The space after the paragraph belongs to its last line.
+        void LineBreak()
+        {
+            paragraphs.Add(new XfaParagraph(runs.ToList(), align, spaceBefore, 0));
+            runs.Clear();
+            spaceBefore = 0;
+            afterLineBreak = true;
+        }
+
+        // A <br> just before the end of its block opens no further line, as in HTML (#1824).
+        void EndBlock()
+        {
+            if (runs.Count > 0 || !afterLineBreak)
+            {
+                Flush();
+                return;
+            }
+            paragraphs[^1] = paragraphs[^1] with { SpaceAfter = spaceAfter };
+            align = null;
+            spaceAfter = 0;
+            afterLineBreak = false;
         }
 
         void Walk(XElement element, XfaFontSpec font, int depth)
@@ -80,6 +106,7 @@ internal static class XfaRichText
             {
                 if (runs.Count > 0)
                     Flush();
+                afterLineBreak = false;
                 if (style.TryGetValue("text-align", out var ta))
                     align = ta;
                 spaceBefore = Length(style, "margin-top") ?? Length(style, "space-before") ?? 0;
@@ -98,7 +125,7 @@ internal static class XfaRichText
                             runs.Add(new XfaTextRun(value, font));
                         break;
                     case XElement child when child.Name.LocalName == "br":
-                        Flush();
+                        LineBreak();
                         break;
                     case XElement child:
                         Walk(child, font, depth + 1);
@@ -107,7 +134,7 @@ internal static class XfaRichText
             }
 
             if (block)
-                Flush();
+                EndBlock();
         }
 
         Walk(body, ApplyStyle(baseFont, ParseStyle(body.Attribute("style")?.Value)), 0);
