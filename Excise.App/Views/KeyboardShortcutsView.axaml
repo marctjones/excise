@@ -6,19 +6,25 @@
     <!-- #2495: a two-column table, actions on the left and keys aligned on the right, as in a menu. -->
     <ScrollViewer MaxHeight="520" Width="440" HorizontalScrollBarVisibility="Disabled">
         <ItemsControl ItemsSource="{Binding Groups}" Grid.IsSharedSizeScope="True" Margin="0,0,12,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="16"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="m:KeyboardShortcutGroup">
-                    <StackPanel Spacing="4" Margin="0,0,0,16">
-                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
                         <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="2"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="m:KeyboardShortcutRow">
-                                    <Grid Margin="0,1">
+                                    <Grid ColumnSpacing="16">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto" SharedSizeGroup="Keys"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Action}" TextWrapping="Wrap" Margin="0,0,16,0"/>
+                                        <TextBlock Text="{Binding Action}" TextWrapping="Wrap"/>
                                         <TextBlock Grid.Column="1" Text="{Binding Keys}" HorizontalAlignment="Right"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
                                     </Grid>

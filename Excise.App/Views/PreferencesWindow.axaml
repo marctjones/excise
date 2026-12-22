@@ -31,7 +31,6 @@
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,1,0"
                 Padding="12,16">
-            <StackPanel Spacing="12">
                 <ListBox x:Name="SettingsNav"
                          Classes="settings-nav"
                          SelectionMode="Single"
@@ -44,7 +43,6 @@
                     <ListBoxItem Tag="SectionRedaction" Content="Redaction"/>
                     <ListBoxItem Tag="SectionPrinting" Content="Printing"/>
                 </ListBox>
-            </StackPanel>
         </Border>
 
         <!-- Settings -->
@@ -58,9 +56,9 @@
                     <StackPanel Classes="settings-group-rows">
                         <!-- Appearance (#2002) -->
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Appearance" Target="{Binding #AppearanceComboBox}" Classes="field-label"/>
                                         <TextBlock Text="Light or dark window chrome. Pages always show as the PDF draws them." Classes="help"/>
                                     </StackPanel>
@@ -76,8 +74,8 @@
 
                         <!-- Motion (#2546) -->
                         <Border Classes="settings-row">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel VerticalAlignment="Center">
                                     <Label Content="Reduce motion" Target="{Binding #ReduceMotionCheckBox}" Classes="field-label"/>
                                     <TextBlock Text="Show panels and button changes at once, without fading." Classes="help"/>
                                 </StackPanel>
@@ -91,8 +89,8 @@
 
                         <!-- Translucency (#2545) -->
                         <Border Classes="settings-row" IsVisible="{Binding IsTranslucentSidebarSupported}">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel VerticalAlignment="Center">
                                     <Label Content="Translucent sidebar" Target="{Binding #TranslucentSidebarCheckBox}" Classes="field-label"/>
                                     <TextBlock Text="Let the desktop show softly through the sidebar." Classes="help"/>
                                 </StackPanel>
@@ -106,9 +104,9 @@
 
                         <!-- Documents (#1463) -->
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Open documents in" Target="{Binding #DocumentOpenModeComboBox}" Classes="field-label"/>
                                         <TextBlock Text="Where a document opens when the window already shows one." Classes="help"/>
                                     </StackPanel>
@@ -129,9 +127,9 @@
 
                         <!-- Forms (#1570) -->
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Run form calculations (FormCalc)" Target="{Binding #RunFormCalcCheckBox}" Classes="field-label"/>
                                         <TextBlock Text="Dynamic XFA forms compute their totals and show the fields their author meant. JavaScript never runs." Classes="help"/>
                                     </StackPanel>
@@ -151,9 +149,9 @@
 
                         <!-- Notes (#2455) -->
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Open notes on hover" Target="{Binding #OpenNotesOnHoverCheckBox}" Classes="field-label"/>
                                         <TextBlock Text="Show a note while the pointer rests on its icon." Classes="help"/>
                                     </StackPanel>
@@ -173,8 +171,8 @@
 
                         <!-- Comments (#2509) -->
                         <Border Classes="settings-row">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel VerticalAlignment="Center">
                                     <Label Content="Author name for comments" Target="{Binding #CommentAuthorNameBox}" Classes="field-label"/>
                                     <TextBlock Text="Saved in the PDF with each note, highlight or reply you add. Leave it blank to add no name." Classes="help"/>
                                 </StackPanel>
@@ -191,9 +189,9 @@
                         <!-- ── Performance ─────────────────────────────────────────── -->
                         <!-- Document restrictions (#2409) -->
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Enforce document restrictions" Target="{Binding #EnforceDocumentRestrictionsCheckBox}" Classes="field-label"/>
                                         <TextBlock Text="Refuse printing, copying or editing when a document's author restricted it." Classes="help"/>
                                     </StackPanel>
@@ -213,9 +211,9 @@
 
                         <!-- macOS present without waiting for the refresh (#2526) -->
                         <Border Classes="settings-row" IsVisible="{Binding ShowFasterPageTurns}">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Faster page turns" Target="{Binding #FasterPageTurnsCheckBox}" Classes="field-label"/>
                                         <TextBlock Text="Show the next page without waiting for the screen's next refresh." Classes="help"/>
                                     </StackPanel>
@@ -244,9 +242,9 @@
                 <Border Classes="settings-group">
                     <StackPanel Classes="settings-group-rows">
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Resource use" Target="{Binding #PerformancePresetComboBox}" Classes="field-label"/>
                                         <TextBlock x:Name="PerformancePresetDescriptionText"
                                                    Text="{Binding PerformancePresetDescription}"
@@ -273,9 +271,9 @@
                 <Border Classes="settings-group">
                     <StackPanel Classes="settings-group-rows">
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Reading order" Target="{Binding #ReadingOrderStrategyComboBox}" Classes="field-label"/>
                                         <TextBlock Text="The order selected text is copied in." Classes="help"/>
                                     </StackPanel>
@@ -295,9 +293,9 @@
                         </Border>
 
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Whitespace" Target="{Binding #WhitespaceModeComboBox}" Classes="field-label"/>
                                         <TextBlock Text="Blank lines and list indentation in copied text." Classes="help"/>
                                     </StackPanel>
@@ -328,9 +326,9 @@
                 <Border Classes="settings-group">
                     <StackPanel Classes="settings-group-rows">
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Output profile" Target="{Binding #RedactionProfileComboBox}" Classes="field-label"/>
                                         <TextBlock Text="How much of the PDF's hidden machinery a redaction removes. Maximum is no longer accessible or interactive." Classes="help"/>
                                     </StackPanel>
@@ -350,9 +348,9 @@
                         </Border>
 
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Covering box width" Target="{Binding #RedactionWidthPolicyComboBox}" Classes="field-label"/>
                                         <TextBlock Text="Whether the removed text's width can be measured from what is left." Classes="help"/>
                                     </StackPanel>
@@ -372,9 +370,9 @@
                         </Border>
 
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Link URLs" Target="{Binding #LinkUriCarrierPolicyComboBox}" Classes="field-label"/>
                                         <TextBlock Text="A link target that contains the redacted text." Classes="help"/>
                                     </StackPanel>
@@ -394,9 +392,9 @@
                         </Border>
 
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Document metadata" Target="{Binding #MetadataCarrierPolicyComboBox}" Classes="field-label"/>
                                         <TextBlock Text="The /Info fields (Title, Author, Subject…) and the XMP packet." Classes="help"/>
                                     </StackPanel>
@@ -429,9 +427,9 @@
                 <Border Classes="settings-group">
                     <StackPanel Classes="settings-group-rows">
                         <Border Classes="settings-row">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
                                         <Label Content="Page scaling" Target="{Binding #PrintScalingComboBox}" Classes="field-label"/>
                                         <TextBlock Text="How printed pages are scaled onto the paper." Classes="help"/>
                                     </StackPanel>

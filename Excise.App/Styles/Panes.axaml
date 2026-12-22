@@ -10,9 +10,41 @@
         <Setter Property="Background" Value="{DynamicResource SecondaryBackgroundBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
-        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="Padding" Value="12,8"/>
     </Style>
 
+    <!-- A toolbar row, the find bar and the tool options: one strip under another. -->
+    <Style Selector="Border.tool-strip">
+        <Setter Property="Background" Value="{DynamicResource SecondaryBackgroundBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="Padding" Value="8,4"/>
+    </Style>
+    <Style Selector="Border.tool-separator">
+        <Setter Property="Width" Value="1"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Margin" Value="2,0"/>
+        <Setter Property="Background" Value="{DynamicResource DividerBrush}"/>
+    </Style>
+    <!-- An icon beside its words, in a button or an indicator. -->
+    <Style Selector="StackPanel.icon-label">
+        <Setter Property="Spacing" Value="4"/>
+    </Style>
+
+    <!-- The rows, cards and bottom buttons of a pane. -->
+    <Style Selector="ListBox.pane-list > ListBoxItem">
+        <Setter Property="Padding" Value="8,4"/>
+    </Style>
+    <Style Selector="Border.pane-card">
+        <Setter Property="Margin" Value="8,4"/>
+        <Setter Property="Padding" Value="8"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
+    </Style>
+    <Style Selector="WrapPanel.pane-actions">
+        <Setter Property="Margin" Value="8,4,8,8"/>
+        <Setter Property="ItemSpacing" Value="4"/>
+        <Setter Property="LineSpacing" Value="4"/>
+    </Style>
     <Style Selector="TextBlock.pane-title, TextBlock.pane-text, TextBlock.status-text, SelectableTextBlock.pane-text">
         <Setter Property="FontSize" Value="12"/>
     </Style>
@@ -36,6 +68,17 @@
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Padding" Value="8,4"/>
         <Setter Property="MinHeight" Value="0"/>
+    </Style>
+    <Style Selector="Button.toolbar-button.small">
+        <Setter Property="Padding" Value="4"/>
+    </Style>
+    <Style Selector="Button.color-swatch">
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="Padding" Value="2"/>
+        <Style Selector="^ > Border">
+            <Setter Property="CornerRadius" Value="2"/>
+        </Style>
     </Style>
     <Style Selector="TextBox.compact">
         <Setter Property="FontSize" Value="12"/>

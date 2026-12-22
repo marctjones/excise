@@ -32,17 +32,15 @@
             </ctl:DialogButtonPanel>
         </Border>
 
-        <DockPanel Margin="24,20,24,16">
+        <DockPanel Classes="dialog-body" VerticalSpacing="12">
 
         <!-- Header: logo + name + version + tagline -->
-        <Grid DockPanel.Dock="Top" Margin="0,0,0,12"
-              ColumnDefinitions="Auto,*">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="16">
             <Image Grid.Column="0"
                    Width="64" Height="64"
                    Source="/Assets/excise_logo_64.png"
-                   VerticalAlignment="Top"
-                   Margin="0,0,16,0"/>
-            <StackPanel Grid.Column="1" Spacing="2">
+                   VerticalAlignment="Top"/>
+            <StackPanel Grid.Column="1" Spacing="4">
                 <!-- The product name in the design system's mono "name" voice -->
                 <TextBlock Text="{Binding AppName}"
                            FontFamily="{DynamicResource MonospaceFontFamily}"
@@ -51,11 +49,11 @@
                 <TextBlock Text="{Binding AppVersion, StringFormat='version {0}'}"
                            Classes="help"/>
                 <TextBlock Text="{Binding Tagline}"
-                           TextWrapping="Wrap" Margin="0,6,0,0"
+                           TextWrapping="Wrap"
                            Foreground="{DynamicResource TextPrimaryBrush}"/>
                 <TextBlock Text="{Binding Copyright}"
-                           Classes="help" Margin="0,4,0,0"/>
-                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
+                           Classes="help"/>
+                <StackPanel Orientation="Horizontal">
                     <Button Content="Visit GitHub"
                             Click="OnVisitGitHubClicked"
                             Classes="dialog-button"
@@ -65,16 +63,17 @@
             </StackPanel>
         </Grid>
 
-        <Separator DockPanel.Dock="Top" Margin="0,0,0,8"/>
+        <Separator DockPanel.Dock="Top"/>
 
-        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" Text="Third-party components"
-                   Classes="settings-card-title"/>
-        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8"
-                   Text="{Binding Packages.Count, StringFormat='{}{0} components, each with its full license text'}"
-                   Classes="help"/>
+        <StackPanel DockPanel.Dock="Top" Spacing="4">
+          <TextBlock Text="Third-party components"
+                     Classes="settings-card-title"/>
+          <TextBlock Text="{Binding Packages.Count, StringFormat='{}{0} components, each with its full license text'}"
+                     Classes="help"/>
+        </StackPanel>
 
         <!-- Master/detail: package list on the left, full text on the right. -->
-        <Grid ColumnDefinitions="280,*">
+        <Grid ColumnDefinitions="280,*" ColumnSpacing="12">
             <ListBox Grid.Column="0"
                      Name="PackagesList"
                      ItemsSource="{Binding Packages}"
@@ -84,7 +83,7 @@
                      SelectionChanged="OnSelectionChanged">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ThirdPartyPackage">
-                        <StackPanel Spacing="0" Margin="2">
+                        <StackPanel>
                             <TextBlock Text="{Binding Id}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
                             <!-- One trimmed line: a long licence name ends in an ellipsis instead of being cut off. -->
                             <TextBlock Classes="help" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
@@ -98,11 +97,11 @@
             </ListBox>
 
             <!-- Detail pane -->
-            <Border Grid.Column="1" Margin="12,0,0,0"
+            <Border Grid.Column="1"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                    CornerRadius="4" Padding="10">
+                    CornerRadius="{DynamicResource ControlCornerRadius}" Padding="12">
                 <ScrollViewer>
-                    <StackPanel Name="DetailPanel" Spacing="6">
+                    <StackPanel Name="DetailPanel" Spacing="8">
                         <TextBlock Text="Select a component to view its license."
                                    Classes="help" FontStyle="Italic"/>
                     </StackPanel>

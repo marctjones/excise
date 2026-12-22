@@ -60,6 +60,11 @@
     </Style>
     <!-- Dialog chrome (#1992): one footer button size, one help-text size, one
          field-label weight, so dialogs stop each picking their own. -->
+    <!-- The space around a dialog's content. -->
+    <Style Selector=":is(Control).dialog-body">
+        <Setter Property="Margin" Value="24,24,24,16"/>
+    </Style>
+
     <!-- Dialog footer (#1999): Windows puts the buttons on a tinted band under a
          divider, as Fluent ContentDialog and the Windows 11 Settings dialogs do;
          macOS (Apple HIG) and GNOME put them on the window ground, no band. -->
@@ -79,7 +84,6 @@
     <Style Selector="Button.dialog-button">
         <Setter Property="MinWidth" Value="88"/>
         <Setter Property="Padding" Value="16,6"/>
-        <Setter Property="Margin" Value="0"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
     </Style>
 
@@ -148,6 +152,16 @@
         </Setter>
         <Setter Property="Padding" Value="16,12"/>
     </Style>
+    <!-- Inside a row: the label and description, then the control; long help below. -->
+    <Style Selector="Border.settings-row > StackPanel">
+        <Setter Property="Spacing" Value="4"/>
+    </Style>
+    <Style Selector="Border.settings-row > Grid, Border.settings-row > StackPanel > Grid">
+        <Setter Property="ColumnSpacing" Value="16"/>
+    </Style>
+    <Style Selector="Border.settings-row > Grid > StackPanel, Border.settings-row > StackPanel > Grid > StackPanel">
+        <Setter Property="Spacing" Value="2"/>
+    </Style>
     <Style Selector="StackPanel.settings-group-rows > Border.settings-row:nth-last-child(1)">
         <Setter Property="BorderThickness">
             <OnPlatform x:TypeArguments="Thickness" Default="0" Windows="1"/>
@@ -179,14 +193,6 @@
         <Setter Property="FontSize" Value="{DynamicResource TitleFontSize}"/>
     </Style>
 
-    <Style Selector="Expander.settings-details">
-        <Setter Property="Padding" Value="0,4,0,0"/>
-        <Setter Property="HorizontalAlignment" Value="Stretch"/>
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="MinHeight" Value="0"/>
-    </Style>
-
     <!-- A text-weight "Details" toggle under a settings row (#2000): the long help
          shows only when asked for. -->
     <Style Selector="ToggleButton.details-toggle">
@@ -196,10 +202,6 @@
     <Style Selector="ListBox.settings-nav">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
-    </Style>
-    <Style Selector="ListBox.settings-nav ListBoxItem">
-        <Setter Property="Padding" Value="12,8"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
     </Style>
     <!-- Labels linked to their field (#2005): Label + Target, so clicking the
          label focuses the field (and, on Windows, Alt+the underlined letter
@@ -231,16 +233,7 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
-    <Style Selector="Border.settings-card">
-        <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
-        <Setter Property="Padding" Value="20,16"/>
-    </Style>
-
     <Style Selector="TextBlock.settings-card-title">
-        <Setter Property="Margin" Value="0,0,0,4"/>
         <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
@@ -301,27 +294,11 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
     </Style>
 
-    <!-- TextBlock Styles -->
-    <Style Selector="TextBlock.heading">
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="FontSize" Value="14"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-    </Style>
-
     <!-- Single-line secondary text in lists and panels: sizes, counts, details
          (#2006). Platform scale like .help, but no wrapping, so trimming works. -->
     <Style Selector="TextBlock.caption">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         <Setter Property="FontSize" Value="{DynamicResource CaptionFontSize}"/>
-    </Style>
-
-    <!-- Border Styles -->
-    <Style Selector="Border.card">
-        <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
-        <Setter Property="Padding" Value="12"/>
     </Style>
 
 </Styles>

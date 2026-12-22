@@ -176,6 +176,8 @@ official one and breaks Native AOT publishing. `dotnet --info` must show a Base 
 - Strict MVVM: XAML in `Views/`, state and commands in `ViewModels/` (ReactiveUI), logic in
   `Services/`. **No business logic in code-behind.** UI changes edit the XAML and bind to
   ViewModel properties.
+- Spacing and corners: use the scale at the top of `Excise.App/Styles/Sizes.axaml`. A panel sets one
+  gap; items carry no margin, padding or corner numbers.
 - Services orchestrate `Excise.Core`; they own no engine logic.
 - SkiaSharp and HarfBuzz ship native libraries: `Excise.Rendering` and `Excise.Avalonia` are
   not "pure managed". `Excise.Core` is.

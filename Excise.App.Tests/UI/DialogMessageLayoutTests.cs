@@ -133,7 +133,8 @@ Warnings:
             // opens as a compact alert sized to its heading, text and button,
             // as native alerts do; it used to open 200 px
             // tall with the button stranded under empty space.
-            dialog.Bounds.Height.Should().BeInRange(90, 200,
+            // The floor allows for this app having no app styles, so no dialog margins.
+            dialog.Bounds.Height.Should().BeInRange(60, 200,
                 "a one-line message must open as a compact alert — "
                 + "neither collapsed nor grown to the report's height");
             var buttonBottom = button.TranslatePoint(new Point(0, button.Bounds.Height), dialog)!.Value.Y;

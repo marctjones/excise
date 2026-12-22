@@ -14,7 +14,7 @@
         Background="{DynamicResource AppBackgroundBrush}">
 
     <Grid RowDefinitions="*,Auto">
-        <StackPanel Grid.Row="0" Margin="24,20,24,16" Spacing="12">
+        <StackPanel Grid.Row="0" Classes="dialog-body" Spacing="16">
 
             <!-- Header -->
             <StackPanel Spacing="4">
@@ -44,7 +44,7 @@
             </StackPanel>
 
             <!-- New passwords -->
-            <StackPanel Spacing="12" IsEnabled="{Binding CanEditOptions}">
+            <StackPanel Spacing="16" IsEnabled="{Binding CanEditOptions}">
                 <StackPanel Spacing="4">
                     <Label Target="{Binding #NewUserPasswordBox}" Classes="field-label">
                         <Label.Content>

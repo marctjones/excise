@@ -21,6 +21,6 @@
                         AutomationProperties.Name="Close Keyboard Shortcuts"/>
             </ctl:DialogButtonPanel>
         </Border>
-        <views:KeyboardShortcutsView Margin="24,20,12,8"/>
+        <views:KeyboardShortcutsView Margin="24,24,12,16"/>
     </DockPanel>
 </Window>

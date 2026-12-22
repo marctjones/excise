@@ -30,7 +30,7 @@
     <Border Background="#FFF59D"
             BorderBrush="#E6D866"
             BorderThickness="1.5"
-            CornerRadius="10"
+            CornerRadius="{DynamicResource OverlayCornerRadius}"
             Padding="12"
             Width="{Binding CardWidthDips}"
             Height="{Binding CardHeightDips}"

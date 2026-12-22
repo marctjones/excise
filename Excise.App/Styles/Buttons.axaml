@@ -13,8 +13,7 @@
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-        <Setter Property="CornerRadius" Value="6"/>
-        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="Padding" Value="8,4"/>
         <!-- One size on every platform: the main toolbar's width stages are measured with it. -->
         <Setter Property="FontSize" Value="13"/>
 

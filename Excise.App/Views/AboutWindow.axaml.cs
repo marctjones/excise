@@ -59,7 +59,6 @@ internal partial class AboutWindow : Window
             {
                 Text = pkg.Description,
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 6, 0, 4),
             });
 
         if (!string.IsNullOrEmpty(pkg.Url))
@@ -67,8 +66,6 @@ internal partial class AboutWindow : Window
             var btn = new Button
             {
                 Content = pkg.Url,
-                Padding = new Thickness(6, 2),
-                Margin = new Thickness(0, 4, 0, 6),
                 FontSize = 11,
                 HorizontalAlignment = HorizontalAlignment.Left,
             };
@@ -84,7 +81,6 @@ internal partial class AboutWindow : Window
                 Text = text.Title,
                 FontWeight = FontWeight.SemiBold,
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 6, 0, 0),
             });
             detail.Children.Add(new TextBox
             {

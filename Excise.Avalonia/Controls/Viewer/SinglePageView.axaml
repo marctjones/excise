@@ -95,7 +95,6 @@
                                  VerticalAlignment="Top"
                                  HorizontalAlignment="Stretch"
                                  Height="3"
-                                 Margin="0"
                                  ShowProgressText="False" />
 
                     <!-- Kept for back-compat with code-behind that toggles it. Hidden
