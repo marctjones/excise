@@ -114,6 +114,8 @@ echo "▶ Assembling $BUNDLE"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
 cp -R "$PUBLISH_DIR/." "$BUNDLE/Contents/MacOS/"
 chmod +x "$BUNDLE/Contents/MacOS/Excise.App" || true
+# The notices (#2536) are data, and codesign treats a folder under MacOS as nested code.
+mv "$BUNDLE/Contents/MacOS/licenses" "$BUNDLE/Contents/Resources/licenses"
 if [ "$AOT" = "1" ]; then
     dll_count="$(find "$BUNDLE/Contents/MacOS" -maxdepth 1 -name '*.dll' -print | wc -l | tr -d ' ')"
     echo "▶ Managed dll sidecars in AOT bundle: $dll_count (expect 0)"
