@@ -48,7 +48,7 @@ internal sealed partial class SinglePageView
             ? UnionRects(letterDips)
             : null;
         TextSelected?.Invoke(this, new TextSelectedEventArgs(
-            text, bbox is { Width: > 0, Height: > 0 } b ? ViewerDipsRect(b, CurrentPage) : null,
+            text, bbox is { Width: > 0, Height: > 0 } b ? _state.ToDocumentPage(ViewerDipsRect(b, CurrentPage)) : null,
             TextSelectionEngine.LineRectangles(selection.VisualRange)));
     }
 
@@ -116,7 +116,7 @@ internal sealed partial class SinglePageView
     {
         if (_currentPageLetters == null || _currentPageLetters.Count == 0) return null;
         if (Document == null) return null;
-        var page = Document.GetPage(CurrentPage);
+        var page = _state.ShownPage(Document, CurrentPage);
         // Pointer coords are in pre-zoom DIPs of the InteractionLayer.
         // Route through the tagged mapper so scale, Y direction, and page
         // rotation stay consistent with overlays and redaction.

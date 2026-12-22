@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Text;
 using AwesomeAssertions;
@@ -19,6 +20,26 @@ public class PageRotationCoordinateTests
 {
     // Visual box: x ∈ [0,10], y ∈ [0,20] (y measured downward from the top).
     private static PdfRectangle VisualTopLeftBox() => new(0, 0, 10, 20);
+
+    /// <summary>#2324: a page turned for viewing maps exactly as one rotated in the file, and the file keeps its own /Rotate.</summary>
+    [Theory]
+    [InlineData(0, 90)]
+    [InlineData(90, 180)]
+    [InlineData(270, 90)]
+    [InlineData(0, -90)]
+    public void TurnedForView_MapsLikeARotatedPage_AndWritesNothing(int rotate, int turn)
+    {
+        var page = PageWith(rotate);
+        var turned = page.TurnedForView(turn);
+        var rotated = PageWith(((rotate + turn) % 360 + 360) % 360);
+
+        turned.Rotation.Should().Be(rotated.Rotation);
+        turned.VisualWidth.Should().Be(rotated.VisualWidth);
+        turned.ToContentStreamCoordinates(VisualTopLeftBox())
+            .Should().Be(rotated.ToContentStreamCoordinates(VisualTopLeftBox()));
+        page.Rotation.Should().Be(rotate);
+        turned.Invoking(p => p.Rotation = 0).Should().Throw<InvalidOperationException>();
+    }
 
     [Fact]
     public void Rotate0_IsPlainYFlip()

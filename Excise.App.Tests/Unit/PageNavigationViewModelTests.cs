@@ -18,6 +18,7 @@ public class PageNavigationViewModelTests
         public PdfCoreDocument? PdfCoreDocument { get; set; }
         public int TotalPages { get; set; }
         public int PagesAcross { get; set; } = 1;
+        public int ShownViewRotation { get; set; }
         public List<string> Calls { get; } = new();
         public void OnCurrentPageIndexChanging() => Calls.Add("changing");
         public void OnCurrentPageIndexChanged() => Calls.Add("changed");
