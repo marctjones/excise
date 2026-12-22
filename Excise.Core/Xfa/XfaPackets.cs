@@ -20,14 +20,22 @@ internal sealed class XfaPackets
 
     private const string XmlDsigNamespace = "http://www.w3.org/2000/09/xmldsig#";
 
-    private XfaPackets(XElement template, XElement? dataRoot, XElement? datasets, bool hasXmlSignature, XElement? localeSet)
+    private XfaPackets(XElement template, XElement? dataRoot, XElement? datasets, bool hasXmlSignature, XElement? localeSet,
+        bool dataUnreadable)
     {
         Template = template;
         LocaleSet = localeSet;
         DataRoot = dataRoot;
         Datasets = datasets;
         HasXmlSignature = hasXmlSignature;
+        DataUnreadable = dataUnreadable;
     }
+
+    /// <summary>
+    /// The form has a datasets packet that is not readable XML, so its saved values are missing from
+    /// what is laid out (#1824).
+    /// </summary>
+    public bool DataUnreadable { get; }
 
     /// <summary>
     /// The <c>&lt;xfa:datasets&gt;</c> element, whose children other than <c>xfa:data</c> (IRCC's
@@ -117,6 +125,7 @@ internal sealed class XfaPackets
         XElement? datasets = null;
         XElement? localeSet = null;
         bool signed = false;
+        bool dataUnreadable = false;
 
         // The usual shape: one XDP document split over the streams.
         if (XfaXmlCarrier.TryLoadXml(XfaXmlCarrier.Concatenate(streams), out var combined, out _)
@@ -134,6 +143,10 @@ internal sealed class XfaPackets
                 {
                     Collect(packetRoot, ref template, ref dataRoot, ref datasets, ref localeSet, ref signed);
                 }
+                else if (OpensDatasets(stream.DecodedData))
+                {
+                    dataUnreadable = true;
+                }
             }
         }
 
@@ -143,9 +156,12 @@ internal sealed class XfaPackets
             return false;
         }
 
-        packets = new XfaPackets(template, dataRoot, datasets, signed, localeSet);
+        packets = new XfaPackets(template, dataRoot, datasets, signed, localeSet, dataUnreadable && datasets == null);
         return true;
     }
+
+    private static bool OpensDatasets(ReadOnlySpan<byte> packet)
+        => packet.IndexOf("<xfa:datasets"u8) >= 0 || packet.IndexOf("<datasets"u8) >= 0;
 
     private static void Collect(
         XElement root, ref XElement? template, ref XElement? dataRoot, ref XElement? datasets, ref XElement? localeSet,

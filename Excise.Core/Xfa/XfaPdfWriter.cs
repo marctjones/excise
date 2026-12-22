@@ -161,10 +161,11 @@ internal sealed class XfaPdfWriter
 
         var regions = leaf.Regions(rect, _budget);
 
-        content.SaveAndClip(rect);
+        var clip = ClipFor(leaf, rect);
+        content.SaveAndClip(clip);
         // The value: on the page, or in its own drawing clipped the same way (#2028).
         var value = separateValue ?? content;
-        separateValue?.SaveAndClip(rect);
+        separateValue?.SaveAndClip(clip);
 
         if (leaf.Caption is { } caption && regions.Caption is { } captionRect && !caption.Invisible)
         {
@@ -239,6 +240,20 @@ internal sealed class XfaPdfWriter
                 content.StrokeRect(outline, RequiredWidth, PdfColor.Red, null);
         }
     }
+
+    /// <summary>
+    /// The area a leaf may draw in: its box, widened for a <c>line</c> by half its stroke. A rule is a
+    /// draw with <c>h="0in"</c> (IMM 1344's heading rules), which its own box would clip away (#1824).
+    /// </summary>
+    private static XfaRect ClipFor(XfaLeaf leaf, XfaRect rect)
+    {
+        if (leaf.Shape is not { } shape || shape.Name.LocalName != "line")
+            return rect;
+        double half = LineThickness(shape.ChildrenNamed("edge").FirstOrDefault()) / 2;
+        return new XfaRect(rect.X - half, rect.Y - half, rect.W + 2 * half, rect.H + 2 * half);
+    }
+
+    private static double LineThickness(XElement? edge) => Math.Clamp(edge.Measure("thickness") ?? 0.5, 0, 100);
 
     /// <summary>
     /// pdf.js's unfocused-field background, rgba(0, 54, 255, 0.13). It is viewer chrome, not
@@ -417,7 +432,7 @@ internal sealed class XfaPdfWriter
     {
         var edge = shape.ChildrenNamed("edge").FirstOrDefault();
         bool visible = edge == null || edge.Presence() == "visible";
-        double thickness = Math.Clamp(edge.Measure("thickness") ?? 0.5, 0, 100);
+        double thickness = LineThickness(edge);
         var color = XfaColor.Of(edge, PdfColor.Black);
         string? dash = DashFor(edge.AttrOr("stroke", "solid"), thickness);
 
@@ -569,7 +584,7 @@ internal sealed class XfaPdfWriter
             var font = spec.ToPdfFont();
             if (font.CanEncodeFully(text))
             {
-                Run(text, font, spec.Size, spec.WidthScale, spec.Color, x, baseline);
+                Run(text, font, spec.Size, spec.DrawnScale(text, font), spec.Color, x, baseline);
                 return;
             }
 
@@ -586,8 +601,8 @@ internal sealed class XfaPdfWriter
                 {
                     if (!font.CanEncodeFully(segment))
                         report.Note("text outside the WinAnsi character set shown as '?'");
-                    Run(segment, font, spec.Size, spec.WidthScale, spec.Color, x, baseline);
-                    x += font.MeasureWidth(segment) * spec.WidthScale;
+                    Run(segment, font, spec.Size, spec.DrawnScale(segment, font), spec.Color, x, baseline);
+                    x += spec.BaseWidth(segment, font);
                 }
             }
         }
