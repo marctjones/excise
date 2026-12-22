@@ -197,6 +197,22 @@ public class DocumentPrintingTests : IDisposable
         h.Dialog.Messages.Should().BeEmpty("a cancelled print sheet needs no dialog");
     }
 
+    /// <summary>#2561: text still being typed on the page is on the screen, so it prints.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Print_IncludesTextStillBeingTyped()
+    {
+        var h = Create();
+        await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("typing.pdf"));
+        // As the viewer does with an open form field: it stores the text when asked to.
+        h.Vm.CommitFormFieldTypingRequested += (_, _) => h.Vm.TypewriterTextOperations.Add(
+            PdfTypewriterTextOperation.Create(1, new PdfRectangle(100, 400, 400, 430), "STILLTYPING2561"));
+
+        await h.Vm.PrintCommand.Execute();
+
+        using var copy = PdfDocument.Open(h.Printer.CopyBytes.Should().ContainSingle().Subject);
+        copy.GetPage(1).Text.Should().Contain("STILLTYPING2561");
+    }
+
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task Print_UsesTheScalingPreference()
     {

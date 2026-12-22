@@ -20,6 +20,9 @@ internal interface IPrintHost
     /// <summary>The redaction options pending marks are applied with on the printed copy.</summary>
     RedactionOptions PrintRedactionOptions { get; }
 
+    /// <summary>Put a form field, text box or note still being typed into the document.</summary>
+    void FinishTypingOnPage();
+
     /// <summary>Bring the pending marks' page numbers up to date before they are read.</summary>
     void SyncPendingRedactionPages();
 }
