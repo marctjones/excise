@@ -833,7 +833,9 @@
         <!-- #2554: in Mac full screen these rows move down over the page, clear of the system
              title bar (MacFullScreenTitleBar), hence the ZIndex. -->
         <StackPanel x:Name="ToolbarRows" Grid.Row="1" ZIndex="1" IsVisible="{Binding !IsFullScreen}">
+        <!-- #2465: each row is one Tab stop, with the arrow keys inside it. -->
         <Border x:Name="ToolbarBorder"
+                toolbar:ToolStrip.IsOneTabStop="True"
                 Classes="tool-strip">
             <Grid ColumnDefinitions="*,Auto">
                 <toolbar:PriorityToolbarPanel x:Name="ToolbarActionsPanel"
@@ -1156,6 +1158,7 @@
              control in the main row moves. Its few items fit at any window width the
              main toolbar supports; the hint gives way first (it trims). -->
         <Border x:Name="ToolContextStrip"
+                toolbar:ToolStrip.IsOneTabStop="True"
                 Classes="tool-strip fade-in"
                 IsVisible="{Binding IsToolContextStripVisible}"
                 AutomationProperties.Name="Tool options">
@@ -1335,6 +1338,7 @@
              since the Annotate menu is always the fallback for anything this
              row overflows. -->
         <Border x:Name="AnnotationToolbarBorder"
+                toolbar:ToolStrip.IsOneTabStop="True"
                 Classes="tool-strip fade-in"
                 IsVisible="{Binding IsAnnotationToolbarVisible}">
             <toolbar:PriorityToolbarPanel x:Name="AnnotationToolbarPanel"
@@ -1559,6 +1563,7 @@
              Authoring and Auto-detect Fields left the main toolbar for it; both are also in
              the Edit and Tools menus. Flatten followed in #2453. -->
         <Border x:Name="FormsToolbarBorder"
+                toolbar:ToolStrip.IsOneTabStop="True"
                 Classes="tool-strip fade-in"
                 IsVisible="{Binding IsFormsToolbarVisible}"
                 AutomationProperties.Name="Forms toolbar">
@@ -1609,7 +1614,8 @@
         </StackPanel>
 
         <!-- Search Bar -->
-        <Border Grid.Row="2"
+        <Border x:Name="SearchBar"
+                Grid.Row="2"
                 Classes="tool-strip fade-in"
                 IsVisible="{Binding IsSearchVisible}">
           <StackPanel Orientation="Vertical" Spacing="4">
@@ -1786,6 +1792,7 @@
               <Grid RowDefinitions="Auto,*">
 
                 <Border x:Name="SidebarPaneSwitcher"
+                        toolbar:ToolStrip.IsOneTabStop="True"
                         Grid.Row="0"
                         IsVisible="{Binding HasSidebarPaneChoice}"
                         BorderBrush="{DynamicResource BorderBrush}"

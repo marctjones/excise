@@ -695,6 +695,9 @@ internal partial class MainWindow : Window
                 KeepThumbnailInView(viewModel.CurrentPageIndex);
             }
 
+            if (args.PropertyName == nameof(viewModel.IsSearchVisible) && !viewModel.IsSearchVisible)
+                ReturnFocusToPageAfterSearch();
+
             // #1794: the card's overlay must track the note's on-screen
             // rect exactly, not just appear/disappear — a zoom change (or the
             // page navigation already covered by the unconditional `null`
@@ -1563,7 +1566,8 @@ internal partial class MainWindow : Window
         if (action == Excise.App.Services.Input.WindowShortcut.None)
             return;
 
-        viewModel.ExecuteWindowShortcut(action);
+        if (!TryMoveBetweenAreas(action))
+            viewModel.ExecuteWindowShortcut(action);
 
         e.Handled = true;
     }

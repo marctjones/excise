@@ -51,7 +51,10 @@ internal enum WindowShortcut
     SelectAllText,
     ToggleContinuousView,
     CopyText,
-    OpenInNewTab
+    OpenInNewTab,
+    // The focus is the window's, so MainWindow runs these two itself (#2465).
+    NextArea,
+    PreviousArea
 }
 
 internal static class WindowShortcutResolver
@@ -81,6 +84,9 @@ internal static class WindowShortcutResolver
         new(Key.OemComma, Control, 0, WindowShortcut.ShowPreferences),
         // #2456: F1 is Help; Ctrl+/ lists the shortcuts, and Ctrl+? (GNOME's key) does too.
         new(Key.F1, 0, 0, WindowShortcut.ShowDocumentation),
+        // #2465: the Windows and GNOME key for moving between a window's areas.
+        new(Key.F6, 0, Unmodified, WindowShortcut.NextArea),
+        new(Key.F6, Shift, Control | KeyModifiers.Alt | KeyModifiers.Meta, WindowShortcut.PreviousArea),
         new(Key.F11, 0, Unmodified, WindowShortcut.ToggleFullScreen),
         new(Key.OemQuestion, Control, KeyModifiers.Alt, WindowShortcut.ShowShortcuts),
         new(Key.Q, Control, Shift | KeyModifiers.Alt, WindowShortcut.Quit),

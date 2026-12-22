@@ -10,6 +10,7 @@ What excise does, by area. For the short version see the [README](../README.md).
 - Zoom modes: fit width, fit page, actual size, free zoom
 - One sidebar with Thumbnails, Outline, Bookmarks, Comments and Attachments panes (#2452); a pane is offered only when the document has something to show in it, and a document whose /PageMode asks for its outline or attachments opens on that pane
 - The reader's own bookmarks (#2379): Ctrl+D marks the current page; the Bookmarks pane lists, names, deletes and goes to them. Kept by file path in the app's data (`bookmarks.json`), never written into the PDF
+- Keyboard areas (#2465): F6 and Shift+F6 move between toolbar, sidebar, page, results and find bar; each toolbar row is one Tab stop
 - Full screen (#2316): F11 (⌃⌘F on macOS) hides everything but the page; arrows turn pages, Esc leaves
 - Dark pages (#2316): View > Dark Pages inverts the page on screen only, pictures included; off in Redaction Mode. Drawn over the finished page, so no page is rendered again
 - **Typewriter text** — place editable text boxes on flat PDFs, then save them as normal page content instead of annotations
