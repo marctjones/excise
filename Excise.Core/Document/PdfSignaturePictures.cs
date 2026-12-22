@@ -20,10 +20,21 @@ internal static class PdfSignaturePictures
         this PdfDocument document, int pageNumber, PdfRectangle rect,
         byte[] rgb, int pixelWidth, int pixelHeight, byte[]? alpha, string contents)
     {
+        var rotation = document.GetPage(pageNumber).Rotation;
+        var box = rect.Normalize();
+        // The appearance is drawn at the size the reader sees, which on a page turned sideways has
+        // width and height swapped. Turned, it then fits /Rect without stretching. Apple's PDFKit
+        // (Preview) draws a turned appearance that has to be stretched to fit in the wrong shape.
+        var sideways = rotation is 90 or 270;
+        var upright = sideways
+            ? new PdfRectangle(box.Left, box.Bottom, box.Left + box.Height, box.Bottom + box.Width)
+            : box;
         var annotation = document.AddImageStampAnnotation(
-            pageNumber, rect, rgb, pixelWidth, pixelHeight, contents, author: null, alphaPixels: alpha);
+            pageNumber, upright, rgb, pixelWidth, pixelHeight, contents, author: null, alphaPixels: alpha);
+        if (sideways)
+            MoveTo(annotation, box);
         annotation.RawDictionary.SetString("Subj", Subject);
-        KeepUpright(document, annotation, document.GetPage(pageNumber).Rotation);
+        KeepUpright(document, annotation, rotation);
         return annotation;
     }
 

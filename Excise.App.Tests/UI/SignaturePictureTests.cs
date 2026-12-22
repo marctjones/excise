@@ -89,6 +89,13 @@ public sealed class SignaturePictureTests : IDisposable
         var aspect = rotation is 90 or 270 ? rect.Height / rect.Width : rect.Width / rect.Height;
         aspect.Should().BeApproximately((double)picture.Width / picture.Height, 0.01);
         PdfSignaturePictures.ReadPicture(vm.PdfCoreDocument!, placed)!.UprightAt.Should().Be(rotation);
+        // The appearance, once turned, is the size of /Rect. Preview draws a stretched turned one wrongly.
+        var appearance = (PdfStream)vm.PdfCoreDocument!.Resolve(
+            ((PdfDictionary)vm.PdfCoreDocument.Resolve(placed.RawDictionary.GetOptional("AP")!)).GetOptional("N")!);
+        var bbox = (PdfArray)appearance["BBox"];
+        var sideways = rotation is 90 or 270;
+        bbox.GetNumber(2).Should().BeApproximately(sideways ? rect.Height : rect.Width, 0.001);
+        bbox.GetNumber(3).Should().BeApproximately(sideways ? rect.Width : rect.Height, 0.001);
         _store.Usual(initials: false)!.LastWidth.Should().BeGreaterThan(0);
 
         await vm.UndoCommand.Execute();
