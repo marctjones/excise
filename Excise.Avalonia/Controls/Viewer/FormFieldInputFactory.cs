@@ -918,6 +918,11 @@ internal static partial class FormFieldInputFactory
             return true;
         }
         if (!sink.AdmitEdit()) return false;
+        if (sink.RefusalFor(field) is { } refusal)
+        {
+            sink.EditRejected(field.FullName, refusal);
+            return false;
+        }
         var oldValue = field.Value;
         var xfa = field.XfaEditInfo != null;
         try

@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
@@ -37,6 +38,7 @@ public class SignedDocumentEditWarningTests : IDisposable
         public int ConfirmCallCount { get; private set; }
         public bool ConfirmResult { get; set; }
         public string? LastTitle { get; private set; }
+        public string? LastMessage { get; private set; }
 
         public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
 
@@ -44,6 +46,7 @@ public class SignedDocumentEditWarningTests : IDisposable
         {
             ConfirmCallCount++;
             LastTitle = title;
+            LastMessage = message;
             return Task.FromResult(ConfirmResult);
         }
     }
@@ -91,6 +94,7 @@ public class SignedDocumentEditWarningTests : IDisposable
 
         var (vm, dialog) = CreateViewModel(documentService);
         dialog.ConfirmResult = true;
+        vm.FileState.PageEditsCount = 1;
 
         var outputPath = Path.Combine(_tempDir, "saved.pdf");
         await vm.SaveFileAsAsync(outputPath);
@@ -108,6 +112,7 @@ public class SignedDocumentEditWarningTests : IDisposable
 
         var (vm, dialog) = CreateViewModel(documentService);
         dialog.ConfirmResult = false;
+        vm.FileState.PageEditsCount = 1;
 
         var outputPath = Path.Combine(_tempDir, "declined.pdf");
         await vm.SaveFileAsAsync(outputPath);
@@ -125,7 +130,9 @@ public class SignedDocumentEditWarningTests : IDisposable
         var (vm, dialog) = CreateViewModel(documentService);
         dialog.ConfirmResult = true;
 
+        vm.FileState.PageEditsCount = 1;
         await vm.SaveFileAsAsync(Path.Combine(_tempDir, "first.pdf"));
+        vm.FileState.PageEditsCount = 1;
         await vm.SaveFileAsAsync(Path.Combine(_tempDir, "second.pdf"));
 
         dialog.ConfirmCallCount.Should().Be(1,
@@ -154,5 +161,128 @@ public class SignedDocumentEditWarningTests : IDisposable
 
         dialog.ConfirmCallCount.Should().Be(0, "an unsigned document must never trigger the signature warning");
         File.Exists(outputPath).Should().BeTrue();
+    }
+
+    // ── a signed form (#2593) ───────────────────────────────────────────────
+
+    [Fact]
+    public async Task ASignedFileWithoutEdits_IsCopiedByteForByte()
+    {
+        var signedPath = CreateSignedPdf();
+        var (vm, dialog) = Open(signedPath);
+
+        var copy = Path.Combine(_tempDir, "copy.pdf");
+        await vm.SaveFileAsAsync(copy);
+
+        dialog.ConfirmCallCount.Should().Be(0, "a copy keeps the signature");
+        File.ReadAllBytes(copy).Should().Equal(File.ReadAllBytes(signedPath));
+    }
+
+    [Fact]
+    public async Task AnswersInASignedForm_AreAddedAndKeepTheSignature()
+    {
+        var signedPath = CreateSignedForm();
+        var original = File.ReadAllBytes(signedPath);
+        var (vm, dialog) = Open(signedPath);
+        FillIn(vm, "Name", "Bo Ek");
+
+        var output = Path.Combine(_tempDir, "filled.pdf");
+        await vm.SaveFileAsAsync(output);
+
+        dialog.ConfirmCallCount.Should().Be(0);
+        var saved = File.ReadAllBytes(output);
+        saved.AsSpan(0, original.Length).SequenceEqual(original).Should().BeTrue("the signed bytes stay as they were");
+        new SignatureVerificationService().VerifySignatures(output).Should().ContainSingle().Which.IsValid.Should().BeTrue();
+        using var reopened = PdfDocument.Open(output);
+        reopened.GetAcroForm()!.FindField("Name")!.Value.Should().Be("Bo Ek");
+        vm.FileState.HasUnsavedChanges.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AnswersAndMyOwnSignature_AreAddedTogether()
+    {
+        var signedPath = CreateSignedForm();
+        var (vm, dialog) = Open(signedPath);
+        FillIn(vm, "Name", "Bo Ek");
+        var output = Path.Combine(_tempDir, "both.pdf");
+        using var certificate = TestSigningCertificates.CreateSelfSigned("Bo Ek");
+
+        new SignatureApplicationService().SignFile(signedPath, output, certificate,
+            new SignatureApplicationOptions { FieldName = "Second" }, FormAnswers.Of(vm.PdfCoreDocument!));
+
+        dialog.ConfirmCallCount.Should().Be(0);
+        new SignatureVerificationService().VerifySignatures(output).Should().HaveCount(2).And.OnlyContain(r => r.IsValid);
+        using var reopened = PdfDocument.Open(output);
+        reopened.GetAcroForm()!.FindField("Name")!.Value.Should().Be("Bo Ek");
+    }
+
+    [Fact]
+    public async Task ACommentInASignedForm_StillWarns_AndSaysWhy()
+    {
+        var (vm, dialog) = Open(CreateSignedForm());
+        FillIn(vm, "Name", "Bo Ek");
+        vm.FileState.AnnotationEditsCount = 1;
+
+        await vm.SaveFileAsAsync(Path.Combine(_tempDir, "commented.pdf"));
+
+        dialog.ConfirmCallCount.Should().Be(1);
+        dialog.LastMessage.Should().Contain("you changed comments").And.Contain("Ann Lee's signature");
+    }
+
+    [Fact]
+    public async Task AnAnswerTheSignerLocked_IsRefused()
+    {
+        var (vm, dialog) = Open(CreateSignedForm(locked: "Name"));
+
+        var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField("Name")!;
+        vm.RefusalToFill(field).Should().Be("Ann Lee locked this field when signing.");
+
+        // An answer that got there some other way still warns before it breaks the signature.
+        FillIn(vm, "Name", "Bo Ek");
+        await vm.SaveFileAsAsync(Path.Combine(_tempDir, "locked.pdf"));
+        dialog.LastMessage.Should().StartWith("Ann Lee locked this field when signing. Saving will break Ann Lee's signature.");
+    }
+
+    private static (MainWindowViewModel vm, FakeUserDialogService dialog) Open(string path)
+    {
+        var documentService = new PdfDocumentService(NullLogger<PdfDocumentService>.Instance);
+        documentService.LoadDocument(path);
+        var (vm, dialog) = CreateViewModel(documentService);
+        vm.PdfCoreDocument = documentService.GetCurrentDocument();
+        vm.FileState.SetDocument(path);
+        return (vm, dialog);
+    }
+
+    private static void FillIn(MainWindowViewModel vm, string name, string value)
+    {
+        var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField(name)!;
+        var before = field.Value;
+        field.Fill(value);
+        vm.OnFormFieldEdited(field, value, before);
+    }
+
+    private string CreateSignedForm(string? locked = null)
+    {
+        var unsigned = Path.Combine(_tempDir, "form.pdf");
+        using (var document = PdfDocument.CreateNew())
+        {
+            document.Pages.AddBlank();
+            document.AddTextField(1, new PdfRectangle(100, 500, 300, 520), "Name");
+            var signature = document.AddSignatureField(1, new PdfRectangle(100, 100, 300, 160), "First");
+            document.AddSignatureField(1, new PdfRectangle(100, 200, 300, 260), "Second");
+            if (locked != null)
+            {
+                signature.RawDictionary["Lock"] = new PdfDictionary
+                {
+                    ["Action"] = new PdfName("Include"),
+                    ["Fields"] = new PdfArray(new PdfString(locked)),
+                };
+            }
+            document.Save(unsigned);
+        }
+        var signed = Path.Combine(_tempDir, "form_signed.pdf");
+        using var certificate = TestSigningCertificates.CreateSelfSigned("Ann Lee");
+        new SignatureApplicationService().SignFile(unsigned, signed, certificate, new SignatureApplicationOptions { FieldName = "First" });
+        return signed;
     }
 }

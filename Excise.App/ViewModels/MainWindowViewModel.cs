@@ -17,6 +17,7 @@ using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 using Excise.Core.Text;
 using Excise.Core.Encryption;
+using Excise.Core.Signatures;
 
 namespace Excise.App.ViewModels;
 
@@ -1129,23 +1130,53 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>
     /// Ask the user to confirm before a save that would invalidate an
-    /// existing digital signature (#1415). Returns true when it's safe to
-    /// proceed: the document isn't signed, the user already confirmed once
-    /// this document-session, or they confirm now. Fail-closed like
+    /// existing digital signature (#1415). It is safe to proceed when the
+    /// document isn't signed, when form answers are the only edits, because
+    /// those are added to the file (#2593), when the user already confirmed
+    /// once this document-session, or when they confirm now. Fail-closed like
     /// <see cref="IUserDialogService.ShowConfirmAsync"/> itself: declining
-    /// blocks the save.
+    /// blocks the save. Call it after <see cref="FinishTypingOnPage"/>.
     /// </summary>
-    private async Task<bool> ConfirmProceedIfDocumentSignedAsync()
+    private async Task<(bool Proceed, FormAnswers? Answers)> ConfirmProceedIfDocumentSignedAsync()
     {
-        if (!_documentService.HasSignatures || _hasWarnedAboutSignedDocumentThisSession)
-            return true;
+        if (!_documentService.HasSignatures)
+            return (true, null);
+        var (answers, reason) = AnswersForSignedFile();
+        if (answers != null || _hasWarnedAboutSignedDocumentThisSession)
+            return (true, answers);
 
+        var signers = SigningRules.For(_documentService.GetCurrentDocument()!).Signers;
         var confirmed = await _dialogService.ShowConfirmAsync(
             "Document Is Digitally Signed",
-            "This document contains a digital signature. Saving your changes will invalidate that signature. Continue?");
+            $"{reason} Saving will break {SignatureText.SignatureOf(signers)}. Save anyway?".TrimStart());
         if (confirmed)
             _hasWarnedAboutSignedDocumentThisSession = true;
-        return confirmed;
+        return (confirmed, null);
+    }
+
+    /// <summary>What a save can add to the signed file on disk, or why it would break the signatures in it.</summary>
+    private (FormAnswers? Answers, string? Reason) AnswersForSignedFile()
+    {
+        var others = new System.Collections.Generic.List<string>();
+        if (FileState.RemovedPagesCount + FileState.PageEditsCount > 0)
+            others.Add("pages");
+        if (FileState.AnnotationEditsCount > 0)
+            others.Add("comments");
+        if (FileState.TypewriterEditsCount + FileState.FlattenedTypewriterEditsCount > 0)
+            others.Add("text on the page");
+        if (FileState.PendingRedactionsCount + FileState.AppliedRedactionsCount > 0)
+            others.Add("redactions");
+        if (others.Count > 0)
+            return (null, $"Only answers in a form can be added to a signed file, and you changed {string.Join(" and ", others)}.");
+        try
+        {
+            return _documentService.AnswersForSignedFile();
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogWarning(ex, "Could not read the signed file again");
+            return (null, null);
+        }
     }
 
     private async Task SaveFileAsync()
@@ -1172,7 +1203,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return;
         }
 
-        if (!await ConfirmProceedIfDocumentSignedAsync())
+        var (proceed, answers) = await ConfirmProceedIfDocumentSignedAsync();
+        if (!proceed)
         {
             _logger.LogInformation("Save cancelled: user declined the signed-document warning");
             return;
@@ -1206,7 +1238,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
                 break;
         }
 
-        await SaveToAsync(null);
+        await SaveToAsync(null, answers);
     }
 
     private Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync() =>
@@ -1531,14 +1563,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         _logger.LogInformation("Saving document to: {FilePath}", filePath);
 
-        if (!await ConfirmProceedIfDocumentSignedAsync())
+        FinishTypingOnPage();
+        var (proceed, answers) = await ConfirmProceedIfDocumentSignedAsync();
+        if (!proceed)
         {
             _logger.LogInformation("Save cancelled: user declined the signed-document warning");
             return;
         }
 
-        FinishTypingOnPage();
-        await SaveToAsync(filePath);
+        await SaveToAsync(filePath, answers);
     }
 
     /// <summary>
@@ -1546,12 +1579,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <see cref="DocumentSaver"/>, then show the result. <paramref name="filePath"/> null
     /// writes over the open file.
     /// </summary>
-    private async Task SaveToAsync(string? filePath)
+    private async Task SaveToAsync(string? filePath, FormAnswers? answers)
     {
         var target = filePath ?? _currentFilePath;
         try
         {
-            var outcome = _saver.Save(filePath);
+            var outcome = _saver.Save(filePath, answers);
             if (!outcome.Succeeded)
             {
                 // #1803: a failed save was silent. #1989: say why and what to do next.

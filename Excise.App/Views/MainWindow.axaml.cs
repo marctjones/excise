@@ -577,7 +577,10 @@ internal partial class MainWindow : Window
         // #2384: the viewer's renders report to the reclaimer that waits for them.
         _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
         if (_pdfViewerControl != null)
+        {
             _pdfViewerControl.DocumentWorkTracker = viewModel.DocumentWork;
+            _pdfViewerControl.FormFieldRefusal = viewModel.RefusalToFill;
+        }
 
         // Subscribe to search highlights collection changes
         var highlights = viewModel.CurrentPageSearchHighlights;

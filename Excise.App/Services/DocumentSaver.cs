@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Excise.Core.Document;
+using Excise.Core.Signatures;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services;
@@ -71,7 +72,8 @@ internal sealed class DocumentSaver
     /// Write the open document to <paramref name="filePath"/>, or over its own file when null.
     /// A recoverable failure comes back in the outcome; the edits stay pending and counted.
     /// </summary>
-    public SaveOutcome Save(string? filePath)
+    /// <param name="answers">See <see cref="PdfDocumentService.SaveDocument"/>.</param>
+    public SaveOutcome Save(string? filePath, FormAnswers? answers = null)
     {
         var document = _documentService.GetCurrentDocument()
             ?? throw new InvalidOperationException("No document loaded");
@@ -85,7 +87,7 @@ internal sealed class DocumentSaver
                 changed |= participant.PrepareForSave(document);
                 prepared.Add(participant);
             }
-            _documentService.SaveDocument(filePath);
+            _documentService.SaveDocument(filePath, answers);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
