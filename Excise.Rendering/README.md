@@ -11,7 +11,8 @@ The rendering code is managed; the native libraries it stands on are SkiaSharp's
 [HarfBuzz](https://github.com/harfbuzz/harfbuzz)'s `libHarfBuzzSharp` via
 `SkiaSharp.HarfBuzz`. Both are MIT and both arrive as NuGet runtime assets — there
 is nothing to install separately, and no PDF engine is embedded. JPEG 2000 (JPX)
-images decode in process through the managed CoreJ2K codec.
+images decode in process through the managed CoreJ2K codec, and CMYK and other special JPEG
+images through `Excise.LibJpeg`, a modified copy of LibJpeg.NET (BSD 3-Clause).
 
 For an Avalonia UI control built on this, see
 [`Excise.Avalonia`](https://www.nuget.org/packages/Excise.Avalonia). This package is the

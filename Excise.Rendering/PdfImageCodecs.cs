@@ -56,12 +56,9 @@ internal sealed class LibJpegCodec : IPdfJpegCodec
             StreamDecodeLimits.ThrowIfImageExceeds(
                 "DCTDecode image", width, height, components, StreamDecodeLimits.MaxDecompressedBytes);
 
-            // #2580: what comes back is re-encoded and saved into the file, so an
-            // image this library decodes wrongly must stay as it is. #2582: so must
-            // one whose coefficient buffers are past the same ceiling.
-            if (LibJpegGuard.UnsupportedReason(decompressor, jpeg) != null ||
-                (decompressor.jpeg_has_multiple_scans() &&
-                 DctImageDecoder.CoefficientBufferBytes(decompressor) > StreamDecodeLimits.MaxDecompressedBytes))
+            // #2582: so is one whose coefficient buffers are past the same ceiling.
+            if (decompressor.jpeg_has_multiple_scans() &&
+                DctImageDecoder.CoefficientBufferBytes(decompressor) > StreamDecodeLimits.MaxDecompressedBytes)
                 return null;
 
             if (components == 1)

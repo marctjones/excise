@@ -5,37 +5,64 @@ using Xunit;
 
 namespace Excise.Rendering.Tests.Images;
 
-/// <summary>The limits around LibJpeg.NET: <see cref="LibJpegGuard"/> (#2579-#2582).</summary>
+/// <summary>The limits in <see cref="LibJpegGuard"/> and the decoding bugs fixed in Excise.LibJpeg (#2579-#2582, #2585).</summary>
 public sealed class LibJpegGuardTests
 {
     private const int Size = 64;
 
     [Fact]
-    public void ProgressiveWithRestartInterval_IsDeclinedOnBothPaths()
+    public void ProgressiveWithRestartMarkers_DecodesLikeTheSameImageWithoutThem()
     {
-        var jpeg = Encode();
-        // A DRI segment (interval 4) right after SOI.
-        byte[] restart = [.. jpeg[..2], 0xFF, 0xDD, 0x00, 0x04, 0x00, 0x04, .. jpeg[2..]];
+        var restarts = Encode(compressor => compressor.Restart_interval = 1);
+        restarts.AsSpan().IndexOf([(byte)0xFF, (byte)0xD0]).Should().BePositive("precondition: it has restart markers");
 
-        DctImageDecoder.Decode(Request(restart), out var failure).Should().BeNull();
-        failure.Should().Be(DctImageDecoder.DctDecodeFailure.UnsupportedByLibrary);
-        Reduce(restart).Should().BeNull();
-        Reduce(jpeg).Should().NotBeNull("precondition: only the restart interval is unsupported");
+        var expected = Reduce(Encode());
+        expected.Should().NotBeNull();
+        Reduce(restarts).Should().Equal(expected);
+
+        using var bitmap = DctImageDecoder.Decode(Request(restarts), out _);
+        using var plain = DctImageDecoder.Decode(Request(Encode()), out _);
+        bitmap!.Bytes.Should().Equal(plain!.Bytes);
     }
 
     [Theory]
-    [InlineData(0x13)]
-    [InlineData(0x14)]
-    [InlineData(0x31)]
-    public void SamplingRatioTheLibraryGetsWrong_IsDeclined(byte lumaSampling)
+    [InlineData(1, 3)]
+    [InlineData(1, 4)]
+    [InlineData(3, 1)]
+    public void ChromaSubsampledByThreeOrFour_KeepsItsColours(int h, int v)
     {
-        var jpeg = Encode();
-        var frame = jpeg.AsSpan().IndexOf([(byte)0xFF, (byte)0xC2]);
-        jpeg[frame + 11] = lumaSampling; // FF C2, Lf, P, Y, X, Nf, C1, then H1V1
+        (byte R, byte G, byte B)[] quadrants = [(200, 40, 40), (40, 160, 40), (40, 40, 200), (180, 180, 40)];
+        var jpeg = Encode(
+            compressor =>
+            {
+                compressor.Component_info[0].H_samp_factor = h;
+                compressor.Component_info[0].V_samp_factor = v;
+            },
+            (x, y) => quadrants[(y < Size / 2 ? 0 : 2) + (x < Size / 2 ? 0 : 1)]);
 
-        DctImageDecoder.Decode(Request(jpeg), out var failure).Should().BeNull();
-        failure.Should().Be(DctImageDecoder.DctDecodeFailure.UnsupportedByLibrary);
-        Reduce(jpeg).Should().BeNull();
+        var samples = Reduce(jpeg);
+
+        samples.Should().NotBeNull();
+        for (var q = 0; q < 4; q++)
+        {
+            // Well away from the edges between the colours.
+            var offset = (((q < 2 ? 8 : 56) * Size) + (q % 2 == 0 ? 8 : 56)) * 3;
+            ((int)samples![offset]).Should().BeCloseTo(quadrants[q].R, 12);
+            ((int)samples[offset + 1]).Should().BeCloseTo(quadrants[q].G, 12);
+            ((int)samples[offset + 2]).Should().BeCloseTo(quadrants[q].B, 12);
+        }
+    }
+
+    [Fact]
+    public void SamplesPastWhite_StayWhite()
+    {
+        var jpeg = Encode(pixel: (_, _) => (255, 255, 255));
+        // Raise the luma table's first step from 8 to 24: white becomes 509, which clamps to 255.
+        var table = jpeg.AsSpan().IndexOf([(byte)0xFF, (byte)0xDB]) + 5; // FF DB, length, table number
+        jpeg[table].Should().Be(8, "precondition: quality 75");
+        jpeg[table] = 24;
+
+        Reduce(jpeg).Should().OnlyContain(sample => sample == 255);
     }
 
     [Fact]
@@ -74,8 +101,9 @@ public sealed class LibJpegGuardTests
     private static byte[]? Reduce(byte[] jpeg)
         => PdfImageCodecs.CreateJpegCodec().Decode(jpeg, Size, Size, 3, colorTransform: null);
 
-    /// <summary>A progressive 4:2:0 YCbCr gradient.</summary>
-    private static byte[] Encode()
+    /// <summary>A progressive YCbCr JPEG: a 4:2:0 gradient unless told otherwise.</summary>
+    private static byte[] Encode(
+        Action<jpeg_compress_struct>? configure = null, Func<int, int, (byte R, byte G, byte B)>? pixel = null)
     {
         using var output = new MemoryStream();
         var compressor = new jpeg_compress_struct();
@@ -86,12 +114,15 @@ public sealed class LibJpegGuardTests
         compressor.In_color_space = J_COLOR_SPACE.JCS_RGB;
         compressor.jpeg_set_defaults();
         compressor.jpeg_simple_progression();
+        configure?.Invoke(compressor);
         compressor.jpeg_start_compress(true);
         var row = new[] { new byte[Size * 3] };
         for (var y = 0; y < Size; y++)
         {
             for (var x = 0; x < row[0].Length; x++)
                 row[0][x] = (byte)((x * 5) ^ (y * 7));
+            for (var x = 0; pixel != null && x < Size; x++)
+                (row[0][x * 3], row[0][(x * 3) + 1], row[0][(x * 3) + 2]) = pixel(x, y);
             compressor.jpeg_write_scanlines(row, 1);
         }
 

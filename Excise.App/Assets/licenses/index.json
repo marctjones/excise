@@ -301,21 +301,6 @@
       "version": "12.2.2"
     },
     {
-      "copyright": "Copyright (C) 2008-2020, Bit Miracle",
-      "description": ".NET version of LibJpeg library made by Bit Miracle",
-      "id": "BitMiracle.LibJpeg.NET",
-      "licenseName": "BSD 3-Clause License",
-      "spdx": "BSD-3-Clause",
-      "texts": [
-        {
-          "file": "BitMiracle.LibJpeg.NET-License.txt",
-          "title": "License"
-        }
-      ],
-      "url": "https://bitmiracle.com/libjpeg/",
-      "version": "1.5.324"
-    },
-    {
       "copyright": "Copyright © Legion of the Bouncy Castle Inc. 2000-2026",
       "description": "BouncyCastle.NET is a popular cryptography library for .NET",
       "id": "BouncyCastle.Cryptography",
@@ -473,6 +458,21 @@
       ],
       "url": "https://github.com/liberationfonts/liberation-fonts",
       "version": "2.1.5"
+    },
+    {
+      "copyright": "Copyright (c) 2008-2026, Bit Miracle. Based in part on the Independent JPEG Group's JPEG software.",
+      "description": "Decodes and encodes JPEG images. A copy modified for Excise, with bug and security fixes.",
+      "id": "LibJpeg.NET",
+      "licenseName": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "LibJpeg.NET-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/BitMiracle/libjpeg.net",
+      "version": "1.5, commit 5dae2716d027"
     },
     {
       "copyright": "Copyright 2021 © Nikita Tsukanov",

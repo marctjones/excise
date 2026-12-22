@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Excise's modified copy of LibJpeg.NET. See README.md. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Upstream's switch for making the libjpeg-style classes public. -->
+    <DefineConstants>TRACE;EXPOSE_LIBJPEG</DefineConstants>
+    <!-- As the NuGet package was in every build: optimised, and without DEBUG, whose
+         assertions would end the process on a damaged JPEG. -->
+    <Optimize>true</Optimize>
+    <!-- CS8981: a class named "box". CA2022: Stream.Read on memory streams, in classes Excise
+         does not use (BitStream, SampleRow). -->
+    <NoWarn>$(NoWarn);CS8981;CA2022</NoWarn>
+  </PropertyGroup>
+
+  <!-- For the Excise.Rendering package, which depends on this one. -->
+  <PropertyGroup>
+    <PackageId>Excise.LibJpeg</PackageId>
+    <Authors>Marc Jones; based on LibJpeg.NET by Bit Miracle</Authors>
+    <Company>Marc Jones</Company>
+    <Copyright>Copyright (c) 2008-2026, Bit Miracle. Modified for Excise.</Copyright>
+    <Description>Excise's modified copy of LibJpeg.NET, with bug and security fixes. Not published or endorsed by Bit Miracle.</Description>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/marctjones/excise</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md;LICENSE.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
