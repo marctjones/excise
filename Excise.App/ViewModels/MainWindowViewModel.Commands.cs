@@ -527,6 +527,9 @@ internal partial class MainWindowViewModel
             case WindowShortcut.OpenFile:
                 OpenFileCommand?.Execute().Subscribe();
                 break;
+            case WindowShortcut.OpenInNewTab:
+                OpenInNewTabCommand.Execute().Subscribe();
+                break;
             case WindowShortcut.SaveFile:
                 SaveFileCommand?.Execute().Subscribe();
                 break;

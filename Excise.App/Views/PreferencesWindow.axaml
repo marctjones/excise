@@ -120,7 +120,7 @@
                                 <ToggleButton x:Name="DetailsToggle1" Content="Details" Classes="details-toggle"
                                               AutomationProperties.Name="Details"
                                               AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle1.IsChecked}" Text="Automatic opens a new window; on macOS, the Prefer tabs setting in Desktop &amp; Dock can make it a tab. A window with no document always takes the file, and a file that is already open comes to the front."
+                                <TextBlock IsVisible="{Binding #DetailsToggle1.IsChecked}" Text="Automatic opens a new window. A window with no document always takes the file, and a file that is already open comes to the front."
                                                Classes="help"/>
                             </StackPanel>
                         </Border>

@@ -91,7 +91,7 @@
     "speedDocuments": ["scan", "irs"],
     "switches": 10,
     "switchGapSeconds": 2.0,
-    "systemTabbing": "macOS 'Prefer tabs when opening documents' (defaults -g AppleWindowTabbingMode; absent means fullscreen). The bench READS it and never changes it. Under 'always' a window-mode app turns its new windows into native tabs, so the expected layout becomes tabs. The observed window count decides, and a mismatch fails the run.",
+    "systemTabbing": "macOS 'Prefer tabs when opening documents' (defaults -g AppleWindowTabbingMode; absent means fullscreen). The bench READS it and never changes it. Under 'always' Preview turns its new windows into native tabs, so its expected layout becomes tabs; excise ignores the setting (#2457). The observed window count decides, and a mismatch fails the run.",
     "switchKeys": {
       "windows": { "keyCode": 50, "modifiers": ["command"],
                    "why": "Cmd+` cycles an app's windows (system shortcut)" },

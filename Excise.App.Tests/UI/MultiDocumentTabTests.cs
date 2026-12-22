@@ -667,6 +667,34 @@ public sealed class MultiDocumentTabTests : IDisposable
     }
 
     /// <summary>
+    /// #2457: the macOS Move Tab to New Window and Merge All Windows act on
+    /// excise's own tabs, like the in-window menu's, and are enabled when they can.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TheNativeWindowMenu_MovesATabOut_AndMergesTheWindowsBack()
+    {
+        using var harness = new Harness();
+        var (_, window, tabs) = await OpenTabsAsync(harness, NewPdf("w1.pdf", "W1"), NewPdf("w2.pdf", "W2"));
+        var windowMenu = MacNativeMenuTestHost.Create(window).Items.OfType<NativeMenuItem>().Single(i => i.Header == "Window").Menu!;
+        var move = windowMenu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Move Tab to New Window");
+        var merge = windowMenu.Items.OfType<NativeMenuItem>().Single(i => i.Header == "Merge All Windows");
+        move.IsEnabled.Should().BeTrue("the window has two tabs");
+        merge.IsEnabled.Should().BeFalse("there is one window");
+
+        move.Command!.Execute(null);
+        await FlushAsync();
+        harness.Workspace.Windows.Should().HaveCount(2);
+        tabs.Tabs.Should().ContainSingle();
+        move.IsEnabled.Should().BeFalse("a window's only tab stays where it is");
+        merge.IsEnabled.Should().BeTrue("two windows are open");
+
+        merge.Command!.Execute(null);
+        await FlushAsync();
+        harness.Workspace.Windows.Should().ContainSingle();
+        tabs.Tabs.Should().HaveCount(2);
+    }
+
+    /// <summary>
     /// With one tab there is nothing to switch to, so the items are DISABLED —
     /// which on macOS also deactivates their key equivalents, leaving Tab to
     /// move focus as it does everywhere else.

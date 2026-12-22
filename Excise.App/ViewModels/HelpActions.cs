@@ -39,6 +39,7 @@ internal sealed class HelpActions
         [
             G("File", null,
                 R("Open PDF", C(Excise.Core.Automation.PdfCommandIds.Open)),
+                R("Open in New Tab", C(Excise.Core.Automation.PdfCommandIds.OpenInNewTab)),
                 R("Save", C(Excise.Core.Automation.PdfCommandIds.Save)),
                 R("Save As", C(Excise.Core.Automation.PdfCommandIds.SaveAs)),
                 R("Close Document", C(Excise.Core.Automation.PdfCommandIds.CloseDocument)),

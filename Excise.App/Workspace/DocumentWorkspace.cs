@@ -97,7 +97,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     /// <paramref name="origin"/>, the window takes the origin's size and is
     /// offset from it.
     /// </summary>
-    internal MainWindow ShowInNewWindow(DocumentSession session, Window? origin = null, bool joinNativeTabs = true)
+    internal MainWindow ShowInNewWindow(DocumentSession session, Window? origin = null)
     {
         ArgumentNullException.ThrowIfNull(session);
 
@@ -129,19 +129,11 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         window.Closed += (_, _) => OnWindowClosed(window);
         _windows.Add(window);
         _activeSession = session;
+        // The other windows can now offer Merge All Windows.
+        NotifyOpenDocumentsChanged();
 
         WindowCreated?.Invoke(window);
         window.Show();
-
-        // #1552: Avalonia disables native tabbing on every window; turn it back
-        // on, and honour "Prefer tabs when opening documents" for a window
-        // opened from another one. No-ops off macOS and in a headless host.
-        if (OperatingSystem.IsMacOS())
-        {
-            MacWindowTabbing.Prepare(window, _logger);
-            if (joinNativeTabs && origin != null && !ReferenceEquals(origin, window))
-                MacWindowTabbing.JoinTabGroupIfPreferred(window, origin, _logger);
-        }
 
         return window;
     }
@@ -521,8 +513,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
             return null;
 
         tabs.Remove(session);
-        // Moving a tab OUT must not put it straight back into a native tab group.
-        return ShowInNewWindow(session, origin, joinNativeTabs: false);
+        return ShowInNewWindow(session, origin);
     }
 
     /// <summary>

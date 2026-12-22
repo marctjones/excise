@@ -8,6 +8,7 @@ semantic versioning.
 
 ### Added
 
+- **Open in New Tab** (#2457). File > Open in New Tab (Ctrl+T, ⌘T) opens a document as a tab of the current window, whatever Preferences says. Before, a window with one document had no button or menu item for that.
 - **Your own bookmarks** (#2379). View > Bookmark This Page (Ctrl+D, ⌘D) marks the current page, and again removes the mark. Bookmarks appear in a sidebar pane of their own once there is one: click to go there (Go Back returns), F2 or a double click to name it, Delete to remove it. Excise keeps them on your computer for each file and never writes them into the PDF, so a signed or read-only document can be bookmarked. They follow their pages when pages are moved or removed, and a saved copy takes them along. The document's own table of contents is still the Outline pane, which has a new icon because the bookmark one now means this.
 - **Full screen** (#2316). View > Full Screen (F11, ⌃⌘F on macOS) shows only the page. The left and right arrows turn pages there too, and Esc leaves. Zoom and page layout stay as they were, so Fit Page fits the whole screen. Closing Excise in full screen no longer saves the screen's size as the window's.
 - **Dark pages** (#2316). View > Dark Pages shows pages as light text on dark, for reading at night, in either theme. Pictures are inverted too. Only the screen changes: printing, exports and the file keep the document's colours, and Redaction Mode shows the page as it will be saved. Excise remembers the choice.
@@ -27,6 +28,7 @@ semantic versioning.
 
 ### Changed
 
+- **One kind of tab on macOS** (#2457). Excise no longer uses the system's window tabs as well as its own, and so no longer follows "Prefer tabs when opening documents" in System Settings; Preferences > Open documents in decides. Window > Show Previous/Next Window Tab are gone, and Move Tab to New Window and Merge All Windows now act on Excise's tabs, as on Windows and Linux.
 - **Banners pop over the page and no longer push it down.** The form, XFA, attachments and repair banners cover the top of the page until closed. Their icons are coloured again (green, yellow or red), the text lines up with the icon, and long messages have room between lines. The redaction warning in Preferences is the same kind of banner.
 - **Excise uses Avalonia's own Fluent 2 theme** (#2392) in place of the FluentAvalonia library, so two fewer libraries ship with the app. Buttons, menus, lists and dialogs look much as before; ordinary buttons are now the theme's own, side-pane text is one size, and Keyboard Shortcuts opens in a normal dialog window.
 - **A cleaner toolbar with clearer icons** (#2535). Buttons have no box around them until you point at one or turn it on. Highlight, Annotate and Freehand no longer share a pencil, Undo and Rotate no longer look alike, Redact is a line of text with a word blacked out, and Type is now Add Text. A small arrow marks the buttons that open more controls. The icons are drawn the same on every computer; most come from Microsoft's Fluent System Icons (MIT, see `LICENSES.md`).

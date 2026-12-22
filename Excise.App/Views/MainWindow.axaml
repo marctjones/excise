@@ -194,6 +194,9 @@
                           access:CommandAccessibility.CommandId="app.open">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconFolderOpen}"/></MenuItem.Icon>
                 </MenuItem>
+                <!-- #2457: the strip's "+" needs two tabs to show; this opens the second one. -->
+                <MenuItem Header="Open in New _Tab..." Command="{Binding OpenInNewTabCommand}" InputGesture="Ctrl+T"
+                          access:CommandAccessibility.CommandId="app.openInNewTab"/>
                 <MenuItem Header="{Binding SaveButtonText, StringFormat='_{0}'}" Command="{Binding SaveFileCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+S"
                           access:CommandAccessibility.CommandId="app.save">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconSave}"/></MenuItem.Icon>
