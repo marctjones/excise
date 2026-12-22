@@ -324,6 +324,14 @@
                           access:CommandAccessibility.CommandId="view.goBack"/>
                 <MenuItem Header="Go _Forward" Command="{Binding GoForwardCommand}" IsEnabled="{Binding Navigation.CanGoForward}" InputGesture="Alt+Right"
                           access:CommandAccessibility.CommandId="view.goForward"/>
+                <!-- #2379: the reader's own bookmarks, kept by Excise and not in the PDF. -->
+                <MenuItem x:Name="ViewBookmarkPageMenuItem"
+                          Header="Bookmar_k This Page"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding BookmarksPane.IsCurrentPageBookmarked, Mode=OneWay}"
+                          Command="{Binding BookmarksPane.ToggleCurrentPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          InputGesture="Ctrl+D"
+                          access:CommandAccessibility.CommandId="view.bookmarkPage"/>
                 <Separator/>
                 <MenuItem x:Name="ViewContinuousMenuItem"
                           Header="_Continuous Scroll"
@@ -346,8 +354,8 @@
                           access:CommandAccessibility.CommandId="view.toggleCoverPage"/>
                 <Separator/>
                 <!-- #2452: one sidebar. Sidebar shows or hides it; the pane items choose what
-                     it shows (choosing the pane already shown hides it). Outline, Comments
-                     and Attachments are enabled only when the document has them. -->
+                     it shows (choosing the pane already shown hides it). Outline, Bookmarks,
+                     Comments and Attachments are enabled only when the document has them. -->
                 <MenuItem x:Name="ViewSidebarMenuItem"
                           Header="_Sidebar"
                           ToggleType="CheckBox"
@@ -369,6 +377,13 @@
                           IsEnabled="{Binding HasOutline}"
                           InputGesture="Ctrl+Shift+O"
                           access:CommandAccessibility.CommandId="view.toggleOutline"/>
+                <MenuItem x:Name="ViewBookmarksMenuItem"
+                          Header="Boo_kmarks"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding IsBookmarksSidebarVisible, Mode=OneWay}"
+                          Command="{Binding ToggleBookmarksCommand}"
+                          IsEnabled="{Binding HasBookmarks}"
+                          access:CommandAccessibility.CommandId="view.toggleBookmarks"/>
                 <MenuItem x:Name="ViewCommentsMenuItem"
                           Header="Co_mments"
                           ToggleType="CheckBox"
@@ -753,7 +768,7 @@
                             access:CommandAccessibility.CommandId="view.toggleSidebar"
                             ToolTip.Tip="Show or hide the sidebar"
                             AutomationProperties.Name="Sidebar"
-                            AutomationProperties.HelpText="Show or hide the sidebar with the page thumbnails, outline, comments and attachments">
+                            AutomationProperties.HelpText="Show or hide the sidebar with the page thumbnails, outline, bookmarks, comments and attachments">
                         <PathIcon Classes="toolbar-icon icon-sidebar"/>
                     </toolbar:ToolbarToggleButton>
 
@@ -1711,7 +1726,7 @@
         <Grid Grid.Row="4" ColumnDefinitions="Auto,*,Auto">
 
             <!-- The sidebar (#2452): one pane at a time, Thumbnails, Outline,
-                 Comments or Attachments, like Preview, Okular, Evince and SumatraPDF. The
+                 Bookmarks, Comments or Attachments, like Preview, Okular, Evince and SumatraPDF. The
                  switcher shows only the panes the document can fill, and only when
                  there is more than one; with no document the sidebar is hidden.
                  The right side is for transient task panels (search results,
@@ -1751,6 +1766,16 @@
                                 ToolTip.Tip="Outline"
                                 AutomationProperties.Name="Outline">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconOutline}"/>
+                        </toolbar:ToolbarToggleButton>
+                        <toolbar:ToolbarToggleButton x:Name="SidebarBookmarksButton"
+                                Command="{Binding SelectSidebarPaneCommand}"
+                                CommandParameter="{x:Static vm:SidebarPane.Bookmarks}"
+                                IsVisible="{Binding HasBookmarks}"
+                                Classes="modern-button toggle toolbar-button"
+                                IsChecked="{Binding IsBookmarksSidebarVisible, Mode=OneWay}"
+                                ToolTip.Tip="Bookmarks"
+                                AutomationProperties.Name="Bookmarks">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconBookmarks}"/>
                         </toolbar:ToolbarToggleButton>
                         <toolbar:ToolbarToggleButton x:Name="SidebarCommentsButton"
                                 Command="{Binding SelectSidebarPaneCommand}"
@@ -1975,6 +2000,70 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </toolbar:ViewModelSelectionListBox>
+                </Grid>
+
+                <!-- #2379: the reader's bookmarks, offered once there is one. Choosing a row goes to
+                     its page; the name is edited in the row (F2, a double click or Rename). -->
+                <Grid x:Name="BookmarksPanel"
+                      RowDefinitions="Auto,*"
+                      IsVisible="{Binding IsBookmarksSidebarVisible}">
+                    <Border Grid.Row="0"
+                            Background="{DynamicResource SecondaryBackgroundBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            Padding="10,6">
+                        <TextBlock Text="Bookmarks"
+                                   FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </Border>
+                    <ListBox x:Name="BookmarksList"
+                             Grid.Row="1"
+                             ItemsSource="{Binding BookmarksPane.Rows}"
+                             SelectedItem="{Binding BookmarksPane.Selected, Mode=TwoWay}"
+                             Tapped="OnBookmarkTapped"
+                             DoubleTapped="OnBookmarkDoubleTapped"
+                             KeyDown="OnBookmarksListKeyDown"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             AutomationProperties.Name="Bookmarks">
+                        <ListBox.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="_Rename" InputGesture="F2" Command="{Binding BookmarksPane.RenameCommand}"
+                                          IsEnabled="{Binding BookmarksPane.HasSelection}"/>
+                                <MenuItem Header="_Delete Bookmark" InputGesture="Delete" Command="{Binding BookmarksPane.DeleteCommand}"
+                                          IsEnabled="{Binding BookmarksPane.HasSelection}"/>
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="models:ReaderBookmark">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+                                <Setter Property="Padding" Value="8,5"/>
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:ReaderBookmark">
+                                <Panel>
+                                    <DockPanel IsVisible="{Binding !IsRenaming}">
+                                        <TextBlock Classes="caption" DockPanel.Dock="Right"
+                                                   Margin="6,0,0,0" VerticalAlignment="Center"
+                                                   Text="{Binding PageText}" IsVisible="{Binding HasName}"/>
+                                        <TextBlock Text="{Binding Heading}" ToolTip.Tip="{Binding Heading}"
+                                                   FontSize="12" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    </DockPanel>
+                                    <TextBox IsVisible="{Binding IsRenaming}"
+                                             Text="{Binding EditedName}"
+                                             PlaceholderText="Name"
+                                             FontSize="12"
+                                             PropertyChanged="OnBookmarkNameBoxPropertyChanged"
+                                             LostFocus="OnBookmarkNameBoxLostFocus"
+                                             AutomationProperties.Name="Bookmark name"/>
+                                </Panel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                 </Grid>
 
                 <!-- #2372: Comments pane, offered only when the document has comments. Choosing a

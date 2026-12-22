@@ -8,7 +8,8 @@ What excise does, by area. For the short version see the [README](../README.md).
 - Text selection and copy with letter-level positions
 - Find with highlights and navigation
 - Zoom modes: fit width, fit page, actual size, free zoom
-- One sidebar with Thumbnails, Outline and Attachments panes (#2452); a pane is offered only when the document has something to show in it, and a document whose /PageMode asks for its outline or attachments opens on that pane
+- One sidebar with Thumbnails, Outline, Bookmarks, Comments and Attachments panes (#2452); a pane is offered only when the document has something to show in it, and a document whose /PageMode asks for its outline or attachments opens on that pane
+- The reader's own bookmarks (#2379): Ctrl+D marks the current page; the Bookmarks pane lists, names, deletes and goes to them. Kept by file path in the app's data (`bookmarks.json`), never written into the PDF
 - **Typewriter text** — place editable text boxes on flat PDFs, then save them as normal page content instead of annotations
 - **AcroForm editing** — click text, checkbox, radio, or dropdown widgets and edit inline; save filled forms as interactive copies or create a flattened form copy
 - **Form totals and formats** — sums, products, averages, minimum and maximum, and number, percent, date, time, ZIP, phone and SSN formats that use Acrobat's standard form functions are worked out as you fill, without running JavaScript; a form that uses other scripts says which totals will not update

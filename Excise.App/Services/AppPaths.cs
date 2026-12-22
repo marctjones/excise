@@ -96,6 +96,11 @@ internal static class AppPaths
     public static string RecentFilesPath => Path.Combine(DataDir, "recent.txt");
 
     /// <summary>
+    /// Gets the path for the reader's own bookmarks (#2379).
+    /// </summary>
+    public static string BookmarksPath => Path.Combine(DataDir, "bookmarks.json");
+
+    /// <summary>
     /// Gets the path for zoom level persistence.
     /// </summary>
     public static string ZoomSettingsPath => Path.Combine(ConfigDir, "zoom.txt");

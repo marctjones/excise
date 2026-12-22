@@ -155,6 +155,8 @@ internal static class PdfCommandIds
     public const string GoToPage = "view.goToPage";
     public const string GoBack = "view.goBack";
     public const string GoForward = "view.goForward";
+    /// <summary>#2379 — add or remove the reader's own bookmark on the current page.</summary>
+    public const string BookmarkPage = "view.bookmarkPage";
     public const string ZoomIn = "view.zoomIn";
     public const string ZoomOut = "view.zoomOut";
     public const string ZoomActualSize = "view.zoomActualSize";
@@ -169,6 +171,8 @@ internal static class PdfCommandIds
     public const string ToggleSidebar = "view.toggleSidebar";
     public const string ToggleOutline = "view.toggleOutline";
     public const string ToggleThumbnails = "view.toggleThumbnails";
+    /// <summary>#2379 — show the sidebar's Bookmarks pane, or hide the sidebar.</summary>
+    public const string ToggleBookmarks = "view.toggleBookmarks";
     /// <summary>#2372 — show the sidebar's Comments pane, or hide the sidebar.</summary>
     public const string ToggleComments = "view.toggleComments";
     /// <summary>#1563 — show the sidebar's Attachments pane, or hide the sidebar.</summary>
