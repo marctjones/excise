@@ -41,3 +41,8 @@
 # Shell scripts must keep LF even on Windows checkouts — a CRLF shebang line
 # makes the interpreter fail with a confusing "bad interpreter" error.
 *.sh    text eol=lf
+
+# LibJpeg.NET's source, byte for byte as upstream has it (CRLF), so `diff` against upstream
+# shows only our changes. cr-at-eol keeps `git diff` from marking every line.
+Excise.LibJpeg/**/*.cs -text whitespace=cr-at-eol
+Excise.LibJpeg/LICENSE.md -text whitespace=cr-at-eol
