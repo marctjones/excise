@@ -83,7 +83,8 @@ internal sealed record RedactionCarrierAudit(
     internal static RedactionCarrierAudit Inspect(
         PdfDocument document,
         IEnumerable<string>? requestedTerms,
-        SeparatorMatching separators)
+        SeparatorMatching separators,
+        KeptCarriers? kept = null)   // #2567: comments and fields left on purpose are no finding
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -107,7 +108,7 @@ internal sealed record RedactionCarrierAudit(
 
         return new RedactionCarrierAudit(
             CountOutlineTitles(document, termsToFind, separators),
-            CountAnnotationsWithText(document, termsToFind, separators),
+            CountAnnotationsWithText(document, termsToFind, separators, kept),
             CountUnexaminedXfaPackets(document, termsToFind, separators),
             CountPageLabelPrefixes(document, termsToFind, separators),
             CountNameTreeKeys(document, termsToFind, separators),
@@ -224,7 +225,8 @@ internal sealed record RedactionCarrierAudit(
         return n;
     }
 
-    private static int CountAnnotationsWithText(PdfDocument document, IReadOnlyList<string>? terms, SeparatorMatching separators)
+    private static int CountAnnotationsWithText(
+        PdfDocument document, IReadOnlyList<string>? terms, SeparatorMatching separators, KeptCarriers? kept)
     {
         var n = 0;
         for (var p = 1; p <= document.PageCount; p++)
@@ -241,6 +243,7 @@ internal sealed record RedactionCarrierAudit(
                 foreach (var item in annotations)
                 {
                     if (document.Resolve(item) is not PdfDictionary annotation) continue;
+                    if (kept?.Holds(annotation) == true) continue;
                     var contents = annotation.GetStringOrNull("Contents");
                     var title = annotation.GetStringOrNull("T");
                     if ((!string.IsNullOrWhiteSpace(contents) && Matches(contents, terms, separators)) ||

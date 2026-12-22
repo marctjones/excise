@@ -161,9 +161,23 @@ internal static class UnexecutedOperandScrubber
     /// does not reach (a resource name, a marked-content tag, a malformed hex
     /// string, a number) is then reported, never reported clean.
     /// </summary>
-    internal static int CountStreamsHolding(PdfDocument document, System.Func<string, bool> holds)
+    /// <param name="document">The document.</param>
+    /// <param name="holds">Whether a text holds the term.</param>
+    /// <param name="ignoreDrawnText">#2567: the reviewer kept matches, so the drawn strings hold the term on
+    /// purpose; count a stream only when something else in it does.</param>
+    internal static int CountStreamsHolding(
+        PdfDocument document, System.Func<string, bool> holds, bool ignoreDrawnText = false)
     {
         var count = 0;
+        if (ignoreDrawnText)
+        {
+            MarkedContentCarrierScrubber.RewriteEveryContentStream(document, bytes => TextHolds(bytes, holds), content =>
+            {
+                if (TextHolds(new ContentStreamWriter().Write(WithoutDrawnText(content)), holds)) count++;
+                return null;
+            }, out var unreadable);
+            return count + unreadable;
+        }
         MarkedContentCarrierScrubber.RewriteEveryContentStream(document, bytes =>
         {
             if (TextHolds(bytes, holds)) count++;
@@ -171,6 +185,21 @@ internal static class UnexecutedOperandScrubber
         }, _ => null, out _);
         return count;
     }
+
+    /// <summary><paramref name="content"/> with every string a show draws emptied.</summary>
+    private static ContentStream WithoutDrawnText(ContentStream content) =>
+        new(content.Operators.Select(op =>
+        {
+            if (op.Name is not ("Tj" or "TJ" or "'" or "\"") || op.Operands.Count == 0) return op;
+            var operands = op.Operands.ToArray();
+            operands[^1] = operands[^1] switch
+            {
+                PdfString => new PdfString(""),
+                PdfArray shown => new PdfArray(shown.Select(e => e is PdfString ? new PdfString("") : e)),
+                var other => other,
+            };
+            return new ContentOperator(op.Name, operands);
+        }).ToList());
 
     private static PdfObject[] MaskDeadOperands(ContentOperator op, System.Func<string?, string?> apply, out bool changed)
     {

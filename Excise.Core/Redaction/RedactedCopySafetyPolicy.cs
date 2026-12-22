@@ -70,6 +70,9 @@ public static class RedactedCopySafetyPolicy
         var capturedTerms = CleanTerms(request.RedactionAreas.Select(area => area.CapturedText));
         var requestedTerms = CleanTerms(request.RequestedTerms);
         var terms = capturedTerms.Concat(requestedTerms).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        // #2567: these were redacted, and are verified, one by one under their own options.
+        var reviewedTerms = CleanTerms(request.Reviewed?.Terms.Select(t => t.Term) ?? []);
+        var allTerms = terms.Concat(reviewedTerms).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         // #2246: an area mark's captured text has the spaces of the selection's
         // word breaks, so a tracked word reads 'K E S T R E L' while the carriers
         // spell it 'KESTREL'. Carriers are scrubbed for it with separators left
@@ -109,7 +112,7 @@ public static class RedactedCopySafetyPolicy
             // text in the request its names are read with separators left out
             // (#2246); no caller sends captured text and typed terms together.
             keptAttachments = AttachmentCarrierScrubber.RedactKept(
-                document, terms, caseSensitive: false, redaction.WholeWord,
+                document, allTerms, caseSensitive: false, redaction.WholeWord,
                 capturedTerms.Length > 0 ? redaction.Separators.IgnoringSeparators : redaction.Separators, depth: 0,
                 (nested, term) => nested.RedactText(term, redaction));
         }
@@ -188,6 +191,7 @@ public static class RedactedCopySafetyPolicy
         // explicit terms for surgical positionless-carrier cleanup (#916/#943).
         if (options.ScrubRequestedTerms && terms.Length > 0)
         {
+            document.RedactionLedger.Kept = request.Reviewed?.AllKept();
             try
             {
                 foreach (var group in termGroups)
@@ -216,6 +220,10 @@ public static class RedactedCopySafetyPolicy
                     "Requested text could not be scrubbed from every document carrier.",
                     warnings,
                     failedStages);
+            }
+            finally
+            {
+                document.RedactionLedger.Kept = null;
             }
         }
 
@@ -275,14 +283,16 @@ public static class RedactedCopySafetyPolicy
         {
             // Runs after any surgical scrub so it reports what survived, not
             // what was present before the requested policy executed.
-            var carrierAudit = RedactionCarrierAudit.Inspect(document, terms, redaction.Separators);
+            var carrierAudit = RedactionCarrierAudit.Inspect(
+                document, allTerms, redaction.Separators, request.Reviewed?.AllKept());
             if (carrierAudit.HasUnexaminedCarriers)
                 warnings.AddRange(carrierAudit.Describe());
         }
 
+        // A hand-drawn mark over a reviewed word captured that word; the reviewed check covers it.
         var contentStatus = VerifyRequestedTerms(
             document,
-            terms,
+            terms.Except(reviewedTerms, StringComparer.OrdinalIgnoreCase).ToArray(),
             options,
             redaction.Separators,
             out var checkedTermCount,
@@ -290,6 +300,11 @@ public static class RedactedCopySafetyPolicy
             out var skippedShortTermCount,
             warnings,
             failedStages);
+        var reviewed = CheckReviewedTerms(
+            request.Reviewed, warnings, failedStages, ref contentStatus, ref checkedTermCount, ref remainingTermCount);
+        if (reviewed.Count > 0)
+            profileRemovals = profileRemovals.Concat(reviewed.SelectMany(RemovalsOf))
+                .GroupBy(r => (r.Feature, r.Detail)).Select(g => g.First() with { Count = g.Sum(r => r.Count) }).ToList();
         var hiddenTextStatus = RunHiddenTextAudit(
             document,
             options,
@@ -322,7 +337,8 @@ public static class RedactedCopySafetyPolicy
         {
             RedactionAreaCount = request.RedactionAreas.Count,
             SkippedRedactionAreaCount = request.SkippedRedactionAreaCount,
-            RequestedTermCount = terms.Length,
+            RequestedTermCount = allTerms.Length,
+            ReviewedTerms = reviewed,
             CheckedTermCount = checkedTermCount,
             RemainingTermCount = remainingTermCount,
             SkippedShortTermCount = skippedShortTermCount,
@@ -337,7 +353,7 @@ public static class RedactedCopySafetyPolicy
             RasterRedactionAuditStatus = rasterAuditStatus,
             RemainingRasterOverlapCount = remainingRasterOverlapCount,
             FailedStages = failedStages,
-            Warnings = warnings,
+            Warnings = request.Reviewed == null ? warnings : warnings.Distinct().ToList(),
             UnresolvedRedactAnnotationCount = unresolvedRedactMarks,
             PdfAIdentificationPreserved = pdfAIdentificationPreserved,   // #1507
             Attachments = attachmentResults,                             // #1572
@@ -446,6 +462,56 @@ public static class RedactedCopySafetyPolicy
             return RedactedContentVerificationStatus.Warning;
         }
     }
+
+    /// <summary>
+    /// #2567: read the copy again for each reviewed term. A match left on purpose is no warning; one that was
+    /// to go and is still there is, and so is one that was to stay and is gone.
+    /// </summary>
+    private static IReadOnlyList<ReviewedTermOutcome> CheckReviewedTerms(
+        ReviewedRedaction? reviewed,
+        List<string> warnings,
+        List<RedactedCopySafetyFailureStage> failedStages,
+        ref RedactedContentVerificationStatus status,
+        ref int checkedTermCount,
+        ref int remainingTermCount)
+    {
+        if (reviewed == null) return [];
+        try
+        {
+            var outcomes = reviewed.Verify();
+            foreach (var outcome in outcomes)
+            {
+                foreach (var row in outcome.Report.Carriers.Where(c => c.RefusedReason != null))
+                    warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
+                if (outcome.RestatedCount > 0)
+                    warnings.Add($"{outcome.RestatedCount} marked-content value(s) still read '{outcome.Term}' to other programs.");
+            }
+
+            var unclean = outcomes.Count(o => o.FailedPages.Count > 0 || o.LostPages.Count > 0 || o.RestatedCount > 0
+                || o.Report.HyphenatedCandidates.Count > 0 || o.Report.WordWrapCandidates.Count > 0);
+            checkedTermCount += outcomes.Count;
+            remainingTermCount += outcomes.Count(o => o.FailedPages.Count > 0);
+            if (unclean > 0) status = RedactedContentVerificationStatus.Warning;
+            else if (status == RedactedContentVerificationStatus.NotChecked && outcomes.Count > 0)
+                status = RedactedContentVerificationStatus.Verified;
+            return outcomes;
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            AddFailure(
+                RedactedCopySafetyFailureStage.ContentVerification,
+                "Removed-text verification could not be completed.",
+                warnings,
+                failedStages);
+            status = RedactedContentVerificationStatus.Warning;
+            return [];
+        }
+    }
+
+    private static IEnumerable<RedactedFeatureRemoval> RemovalsOf(ReviewedTermOutcome outcome) =>
+        outcome.Report.ImagesDroppedWhole > 0
+            ? outcome.Report.Removals.Append(RedactionReport.WholeImageRemovalRow(outcome.Report.ImagesDroppedWhole))
+            : outcome.Report.Removals;
 
     private static RedactedContentVerificationStatus RunHiddenTextAudit(
         PdfDocument document,
