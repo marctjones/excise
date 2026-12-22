@@ -122,17 +122,32 @@ public sealed class MainWindowChildActionsTests : IDisposable
     }
 
     [FixedAvaloniaFact]
-    public async Task Export_WriteFailure_IsContained()
+    public async Task Export_SaysWhatWasWritten()
     {
-        var (vm, _) = Create();
+        var (vm, toasts) = Create();
+        await vm.LoadDocumentHeadlessAsync(TextPdf("report.pdf", "Hello"));
+
+        await vm.PageImageExport.ExportCurrentPageToImageAsync(Path.Combine(_dir, "one.png"));
+        await vm.PageImageExport.ExportPagesToImagesAsync(_dir);
+
+        toasts.Select(t => t.Message).Should().Equal(
+            "Exported page 1 to one.png", $"Exported 1 page to {Path.GetFileName(_dir)}");
+        File.Exists(Path.Combine(_dir, "report_page001.png")).Should().BeTrue();
+    }
+
+    [FixedAvaloniaFact]
+    public async Task Export_WriteFailure_IsContained_AndShown()
+    {
+        var (vm, toasts) = Create();
         await vm.LoadDocumentHeadlessAsync(TextPdf("fails.pdf", "Hello"));
         var notAFolder = TextPdf("not-a-folder.pdf", "x");
 
         var page = () => vm.PageImageExport.ExportCurrentPageToImageAsync(Path.Combine(notAFolder, "p.png"));
         var pages = () => vm.PageImageExport.ExportPagesToImagesAsync(notAFolder);
 
-        await page.Should().NotThrowAsync("a failed export is logged, not thrown into the menu command");
+        await page.Should().NotThrowAsync("a failed export is shown, not thrown into the menu command");
         await pages.Should().NotThrowAsync();
+        toasts.Select(t => t.Message).Should().Equal("Failed to export the page", "Failed to export the pages");
     }
 
     // ── Text copy ───────────────────────────────────────────────────────────

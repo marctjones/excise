@@ -216,7 +216,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             Permissions, RedactionWorkflow, this);
         Printing.PropertyChanged += OnPrintingPropertyChanged;
         PageImageExport = new PageImageExportActions(
-            _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, OutgoingCopies, this);
+            _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, OutgoingCopies,
+            _dialogService, _toastService, this);
         Links = new LinkActions(_logger, _dialogService);
         Links.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(StatusBarText));
         Help = new HelpActions(_logger, _dialogs);

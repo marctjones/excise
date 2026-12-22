@@ -57,22 +57,28 @@ internal sealed class DocumentImageExportWorkflowService
         ArgumentException.ThrowIfNullOrWhiteSpace(request.OutputFolder);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.Dpi);
 
-        var format = ImageExportFormat.Parse(request.Format);
         var pageCount = request.Document.PageCount;
+        var outputPaths = PagePaths(request.OutputFolder, request.BaseName, request.Format, pageCount);
         var writtenPaths = new List<string>(pageCount);
         for (var pageIndex = 0; pageIndex < pageCount; pageIndex++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var outputPath = Path.Combine(
-                request.OutputFolder,
-                $"page_{pageIndex + 1:D3}.{format.Extension}");
-            var result = await ExportPageAsync(
-                new PageImageExportRequest(
-                    request.Document,
-                    pageIndex,
-                    outputPath,
-                    request.Dpi),
-                cancellationToken);
+            PageImageExportResult result;
+            try
+            {
+                result = await ExportPageAsync(
+                    new PageImageExportRequest(
+                        request.Document,
+                        pageIndex,
+                        outputPaths[pageIndex],
+                        request.Dpi),
+                    cancellationToken);
+            }
+            catch (Exception ex) when (writtenPaths.Count > 0 && ex is not OperationCanceledException)
+            {
+                throw new IOException($"{writtenPaths.Count} of {pageCount} pages were exported before this: {ex.Message}", ex);
+            }
+
             if (result.WasWritten)
                 writtenPaths.Add(result.OutputPath);
         }
@@ -83,6 +89,15 @@ internal sealed class DocumentImageExportWorkflowService
             pageCount,
             request.OutputFolder);
         return new DocumentImageExportResult(pageCount, writtenPaths);
+    }
+
+    /// <summary>The file each page goes to, named after the document (#2602): report_page001.png.</summary>
+    public static IReadOnlyList<string> PagePaths(string folder, string baseName, string format, int pageCount)
+    {
+        var extension = ImageExportFormat.Parse(format).Extension;
+        return Enumerable.Range(1, pageCount)
+            .Select(page => Path.Combine(folder, $"{baseName}_page{page:D3}.{extension}"))
+            .ToArray();
     }
 
     private static void WriteBitmap(SKBitmap bitmap, string outputPath, ImageExportFormat format)
@@ -151,6 +166,7 @@ internal sealed record PageImageExportResult(bool WasWritten, string OutputPath)
 internal readonly record struct DocumentImageExportRequest(
     Excise.Core.Document.PdfDocument Document,
     string OutputFolder,
+    string BaseName,
     string Format,
     int Dpi);
 
