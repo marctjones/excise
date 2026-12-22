@@ -43,6 +43,45 @@ public class ContinuousNavigationRegressionTests
         return Path.Combine(dir, name);
     }
 
+    /// <summary>
+    /// The items panel sized the pages of a newly opened document from the previous one's, so the
+    /// scroll bar's end came before the document's: the last page drew white under an earlier
+    /// page's number.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task OpeningADocumentOfTallerPages_MeasuresItsOwnPages_SoTheEndIsItsLastPage()
+    {
+        var small = TempPdf("small.pdf");
+        WriteBlankPages(small, 3, 400);
+        var tall = TempPdf("tall.pdf");
+        WriteBlankPages(tall, 9, 1200);
+
+        var vm = MainWindowViewModelTestFactory.Create();
+        var window = new MainWindow { DataContext = vm, Width = 900, Height = 600 };
+        window.Show();
+        await vm.LoadDocumentAsync(small);
+        await Task.Delay(500);
+        await vm.LoadDocumentAsync(tall);
+        await Task.Delay(800);
+        window.UpdateLayout();
+
+        var scroller = window.FindControl<PdfViewerControl>("PdfViewerControl")!.ContinuousPart.ContinuousScrollViewer!;
+        scroller.Extent.Height.Should().BeGreaterThan(9 * 1200 * vm.ZoomLevel, "nine pages of 1200 points are in it");
+        scroller.Offset = new global::Avalonia.Vector(0, scroller.Extent.Height);
+        await Task.Delay(800);
+
+        vm.CurrentPageIndex.Should().Be(8);
+        window.Close();
+
+        static void WriteBlankPages(string path, int count, double height)
+        {
+            using var document = Excise.Core.Document.PdfDocument.CreateNew();
+            for (int i = 0; i < count; i++)
+                document.Pages.AddBlank(612, height);
+            document.Save(path);
+        }
+    }
+
     [FixedAvaloniaFact(Timeout = 20000)]
     public async Task NavigatingImmediatelyAfterOpen_IsNotSwallowedByTheScrollSync()
     {
