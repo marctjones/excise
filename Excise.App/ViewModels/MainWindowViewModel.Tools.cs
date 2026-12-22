@@ -20,6 +20,7 @@ internal enum ActiveTool
     PathAnnotation,
     StickyNote,
     ShapeAnnotation,
+    Crop,
 }
 
 internal partial class MainWindowViewModel : IAnnotationToolHost
@@ -38,6 +39,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         ActiveTool.PathAnnotation => InteractionMode.PathAnnotation,
         ActiveTool.StickyNote => InteractionMode.StickyNote,
         ActiveTool.ShapeAnnotation => InteractionMode.ShapeAnnotation,
+        ActiveTool.Crop => InteractionMode.Crop,
         _ => InteractionMode.None,
     };
 
@@ -49,6 +51,25 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
     {
         get => _activeTool == ActiveTool.FormAuthoring;
         set => SetTool(ActiveTool.FormAuthoring, value);
+    }
+
+    /// <summary>When true, a drag on the page marks the part to keep; the rest is cropped away (#2375).</summary>
+    public bool IsCropMode => _activeTool == ActiveTool.Crop;
+
+    private void ToggleCropMode()
+    {
+        if (IsCropMode)
+            SetTool(ActiveTool.Crop, on: false);
+        else if (IsDocumentLoaded && PageCrop.EnsureAllowed())
+            SetActiveTool(ActiveTool.Crop);
+    }
+
+    /// <summary>The Crop tool is put down once pages are cropped, and stays for another try after Cancel.</summary>
+    internal async System.Threading.Tasks.Task OnCropRectDrawnAsync(
+        Excise.Core.Primitives.PdfRectangle keep, int pageNumber)
+    {
+        if (await PageCrop.CropAsync(keep, pageNumber))
+            SetTool(ActiveTool.Crop, on: false);
     }
 
     /// <summary>
@@ -119,6 +140,7 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
             case ActiveTool.PathAnnotation: this.RaisePropertyChanged(nameof(IsPathAnnotationMode)); break;
             case ActiveTool.StickyNote: this.RaisePropertyChanged(nameof(IsStickyNoteToolActive)); break;
             case ActiveTool.ShapeAnnotation: this.RaisePropertyChanged(nameof(IsShapeAnnotationMode)); break;
+            case ActiveTool.Crop: this.RaisePropertyChanged(nameof(IsCropMode)); break;
         }
     }
 

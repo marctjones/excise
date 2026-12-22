@@ -62,21 +62,42 @@ internal sealed class PageOrganizationWorkflowService
         return PageOrganizationResult.Changed(newPageIndex);
     }
 
-    public async Task<PageOrganizationResult> InsertPagesFromFileAsync(
-        string sourcePdfPath, int insertAtIndex, bool ignorePermissions, IReadOnlyList<int>? sourcePageIndices = null)
+    /// <summary>
+    /// Insert the pages of <paramref name="sourcePaths"/>, PDFs and images (#2375), one file after
+    /// the other. Every file is opened first, so one that cannot be read leaves the document as it was.
+    /// </summary>
+    public async Task<PageOrganizationResult> InsertPagesFromFilesAsync(
+        IReadOnlyList<string> sourcePaths, int insertAtIndex, bool ignorePermissions,
+        IReadOnlyList<int>? sourcePageIndices = null)
     {
-        if (!_documentService.IsDocumentLoaded)
+        if (!_documentService.IsDocumentLoaded || sourcePaths.Count == 0)
             return PageOrganizationResult.NoChange();
 
-        _documentService.InsertPagesFromPdf(sourcePdfPath, insertAtIndex, sourcePageIndices, ignorePermissions);
+        var sources = new List<(PdfDocument Document, string Name)>();
+        try
+        {
+            foreach (var path in sourcePaths)
+                sources.Add((await Task.Run(() => OpenPageSource(path)), Path.GetFileName(path)));
+            _documentService.InsertPages(sources, insertAtIndex, sourcePageIndices, ignorePermissions);
+        }
+        finally
+        {
+            foreach (var (document, _) in sources)
+                document.Dispose();
+        }
 
-        _logger.LogInformation("Inserted pages from {SourcePdfPath} at {InsertAtIndex}", sourcePdfPath, insertAtIndex);
+        _logger.LogInformation("Inserted pages from {Count} file(s) at {InsertAtIndex}", sourcePaths.Count, insertAtIndex);
         return PageOrganizationResult.Changed();
     }
 
-    /// <summary>The number of pages in the PDF at <paramref name="path"/>, for Insert Pages' page choice (#2488).</summary>
+    private static PdfDocument OpenPageSource(string path) =>
+        ImagePages.IsImage(path) ? ImagePages.ToDocument(path) : PdfDocument.Open(path);
+
+    /// <summary>The number of pages in the PDF or image at <paramref name="path"/>, for Insert Pages' page choice (#2488).</summary>
     public Task<int> CountPagesAsync(string path) => Task.Run(() =>
     {
+        if (ImagePages.IsImage(path))
+            return ImagePages.CountPages(path);
         using var document = PdfDocument.Open(path);
         return document.PageCount;
     });
@@ -131,7 +152,7 @@ internal sealed class PageOrganizationWorkflowService
     }
 
     /// <summary>
-    /// Merge every page of each source PDF into a new document saved at
+    /// Merge every page of each source PDF, and a page for each image, into a new document saved at
     /// <paramref name="outputPath"/>. Does not affect the currently-loaded
     /// document, so it does not report a <see cref="PageOrganizationResult"/>
     /// change (there is nothing on screen to refresh).
@@ -143,6 +164,8 @@ internal sealed class PageOrganizationWorkflowService
         var passwords = new Dictionary<string, string?>();
         foreach (var sourcePath in sourcePaths.Distinct())
         {
+            if (ImagePages.IsImage(sourcePath))
+                continue;
             string? password = null;
             try
             {

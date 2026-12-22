@@ -21,6 +21,7 @@ internal partial class MainWindowViewModel
             if (IsTypewriterMode) return "✎ Add Text Mode";
             if (IsStickyNoteToolActive) return "\U0001F4CC Note Mode — click to place a note";
             if (IsFormAuthoringMode) return "Form Mode — drag to add a field";
+            if (IsCropMode) return "Crop Mode";
             if (IsShapeAnnotationMode)
             {
                 // #2494: say what the drag will place, and how to stop.
@@ -61,7 +62,7 @@ internal partial class MainWindowViewModel
     /// </summary>
     public bool IsViewModeShown =>
         !(IsRedactionMode || IsTypewriterMode || IsStickyNoteToolActive || IsFormAuthoringMode
-          || IsShapeAnnotationMode || IsMarkupAnnotationMode || IsPathAnnotationMode);
+          || IsCropMode || IsShapeAnnotationMode || IsMarkupAnnotationMode || IsPathAnnotationMode);
 
     /// <summary>Tooltip of the status bar's view-mode button.</summary>
     public string ViewModeToolTip => IsContinuousView
@@ -91,6 +92,10 @@ internal partial class MainWindowViewModel
     // current page when none are selected.
     public ReactiveCommand<Unit, Unit> RemovePagesCommand => PageOrganization.RemovePagesCommand;
     public ReactiveCommand<Unit, Unit> InsertPagesCommand => PageOrganization.InsertPagesCommand;
+    public ReactiveCommand<Unit, Unit> InsertBlankPageBeforeCommand => PageOrganization.InsertBlankPageBeforeCommand;
+    public ReactiveCommand<Unit, Unit> InsertBlankPageAfterCommand => PageOrganization.InsertBlankPageAfterCommand;
+    /// <summary>Document > Crop Pages (#2375): arm or put down the Crop tool.</summary>
+    public ReactiveCommand<Unit, Unit> ToggleCropModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ExtractPagesCommand => PageOrganization.ExtractPagesCommand;
     public ReactiveCommand<Unit, Unit> CombineDocumentsCommand => PageOrganization.CombineDocumentsCommand;
     public ReactiveCommand<Unit, Unit> SplitDocumentCommand => PageOrganization.SplitDocumentCommand;
@@ -297,6 +302,7 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<AnnotationHoveredEventArgs, Unit> AnnotationHoveredCommand { get; private set; } = null!;
     public ReactiveCommand<AnnotationPathDrawnEventArgs, Unit> AnnotationPathDrawnCommand { get; private set; } = null!;
     public ReactiveCommand<ShapeAnnotationRectDrawnEventArgs, Unit> ShapeAnnotationRectDrawnCommand { get; private set; } = null!;
+    public ReactiveCommand<CropRectDrawnEventArgs, Unit> CropRectDrawnCommand { get; private set; } = null!;
 
     private void InitializeViewerEventCommands()
     {
@@ -313,6 +319,8 @@ internal partial class MainWindowViewModel
             e => Links.SetHoveredAnnotationInfo(e.DisplayText));
         AnnotationPathDrawnCommand = ViewerEventCommand.CreateFromTask<AnnotationPathDrawnEventArgs>(
             _toastService, "Adding the annotation", e => OnAnnotationPathDrawnAsync(e.Strokes, e.PageNumber));
+        CropRectDrawnCommand = ViewerEventCommand.CreateFromTask<CropRectDrawnEventArgs>(
+            _toastService, "Cropping", e => OnCropRectDrawnAsync(e.Rect, e.PageNumber));
         ShapeAnnotationRectDrawnCommand = ViewerEventCommand.CreateFromTask<ShapeAnnotationRectDrawnEventArgs>(
             _toastService, "Adding the annotation", e => OnShapeAnnotationRectDrawnAsync(e.Rect, e.PageNumber));
     }
@@ -323,6 +331,7 @@ internal partial class MainWindowViewModel
         SaveFileCommand = ReactiveCommand.CreateFromTask(SaveFileAsync);
 
         ClearSelectedPagesCommand = ReactiveCommand.Create(ClearSelectedPages);
+        ToggleCropModeCommand = ReactiveCommand.Create(ToggleCropMode);
     }
 
     private void InitializeRedactionCommands()

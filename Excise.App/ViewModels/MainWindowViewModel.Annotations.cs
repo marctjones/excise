@@ -84,9 +84,10 @@ internal partial class MainWindowViewModel : IAnnotationHost
         this.RaisePropertyChanged(nameof(CurrentModeText));
     }
 
-    /// <summary>#2494: Escape puts down the armed annotation tool, as in other editors.</summary>
+    /// <summary>#2494: Escape puts down the armed annotation tool, as in other editors, and the Crop tool.</summary>
     internal void DisarmAnnotationTool()
     {
+        SetTool(ActiveTool.Crop, on: false);
         if (IsMarkupAnnotationMode)
             IsMarkupAnnotationMode = false;
         else if (IsShapeAnnotationMode)

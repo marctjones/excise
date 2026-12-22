@@ -48,6 +48,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         RemovePagesCommand = ReactiveCommand.CreateFromTask(
             () => HasSelection ? RemoveSelectedPagesAsync() : RemoveCurrentPageAsync());
         InsertPagesCommand = ReactiveCommand.CreateFromTask(InsertPagesAsync);
+        InsertBlankPageBeforeCommand = ReactiveCommand.CreateFromTask(() => InsertBlankPageAsync(before: true));
+        InsertBlankPageAfterCommand = ReactiveCommand.CreateFromTask(() => InsertBlankPageAsync(before: false));
         ExtractPagesCommand = ReactiveCommand.CreateFromTask(
             () => HasSelection ? ExtractSelectedPagesAsync() : ExtractCurrentPageAsync());
         CombineDocumentsCommand = ReactiveCommand.CreateFromTask(CombineDocumentsAsync);
@@ -67,6 +69,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
     public ReactiveCommand<Unit, Unit> RemovePagesCommand { get; }
     public ReactiveCommand<Unit, Unit> InsertPagesCommand { get; }
+    public ReactiveCommand<Unit, Unit> InsertBlankPageBeforeCommand { get; }
+    public ReactiveCommand<Unit, Unit> InsertBlankPageAfterCommand { get; }
     public ReactiveCommand<Unit, Unit> ExtractPagesCommand { get; }
     public ReactiveCommand<Unit, Unit> CombineDocumentsCommand { get; }
     public ReactiveCommand<Unit, Unit> SplitDocumentCommand { get; }
@@ -128,8 +132,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Insert Pages… (#2410, #2488): one command that picks a PDF, then asks which of its pages
-    /// come in and where they go: before or after the current page, or at the end.
+    /// Insert Pages… (#2410, #2488): one command that picks PDFs or images, then asks where their
+    /// pages go: before or after the current page, or at the end. For one file it also asks which pages.
     /// </summary>
     private async Task InsertPagesAsync()
     {
@@ -138,40 +142,80 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Inserting pages"))
             return;
 
-        var path = await PickPdfForPageInsertionAsync("Select PDF to Insert Pages From");
-        if (string.IsNullOrWhiteSpace(path))
+        var paths = await _host.PickPageFilesAsync("Select PDFs or Images to Insert", allowMultiple: true);
+        if (paths.Count == 0)
         {
             _logger.LogInformation("Insert pages dialog cancelled");
             return;
         }
 
-        int sourcePageCount;
+        var sourcePageCount = 0;
         try
         {
-            sourcePageCount = await _pageOrganizationWorkflow.CountPagesAsync(path);
+            foreach (var path in paths)
+                sourcePageCount += await _pageOrganizationWorkflow.CountPagesAsync(path);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Could not read {Path} for Insert Pages", path);
+            _logger.LogError(ex, "Could not read the files for Insert Pages");
             _toastService.ShowError("Failed to insert pages", ex.Message);
             return;
         }
 #pragma warning restore CA1031
 
         var target = _host.CommandTargetPageIndex; // #1650
-        var dialog = new InsertPagesDialogViewModel(Path.GetFileName(path), sourcePageCount, target + 1);
+        var dialog = new InsertPagesDialogViewModel(
+            paths.Select(p => Path.GetFileName(p)).ToArray(), sourcePageCount, target + 1);
         if (!await _host.ShowDialogAsync(dialog) || !dialog.Confirmed)
             return;
 
-        await InsertPagesFromFileAsync(path, dialog.InsertIndex(target, _host.TotalPages), dialog.SelectedPageIndices);
+        await InsertPagesFromFilesAsync(paths, dialog.InsertIndex(target, _host.TotalPages), dialog.SelectedPageIndices);
+    }
+
+    /// <summary>
+    /// Insert Blank Page (#2375): a page the size of the one beside it, before the first or after
+    /// the last selected page, or beside the current page when none are selected. The new page is
+    /// then the current one, ready to be typed on or signed.
+    /// </summary>
+    private async Task InsertBlankPageAsync(bool before)
+    {
+        if (!_documentService.IsDocumentLoaded)
+            return;
+        if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Inserting a page"))
+            return;
+
+        try
+        {
+            var selected = _host.GetSelectedPageIndices();
+            var beside = selected.Count == 0 ? _host.CommandTargetPageIndex : before ? selected[0] : selected[^1];
+            var index = before ? beside : beside + 1;
+            _documentService.InsertBlankPage(index, beside, _host.IgnoreDocumentPermissions);
+
+            var captured = CapturePages([index]);
+            _history.Push("Insert blank page",
+                () => RemovePagesInternalAsync([index], new PageChangeMark(RemovedPage: false, 1, Undo)),
+                () => ReinsertPagesAsync(captured, new PageChangeMark(RemovedPage: false, 1, Redo)));
+
+            _host.CurrentPageIndex = index;
+            _host.MarkPageOrganizationChanged();
+            await _host.RefreshAfterDocumentMutationAsync();
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error inserting a blank page");
+            _toastService.ShowError("Failed to insert a blank page", ex.Message);
+        }
+#pragma warning restore CA1031
     }
 
     public async Task AddPagesFromFileAsync(string sourcePdfPath)
-        => await InsertPagesFromFileAsync(sourcePdfPath, _host.TotalPages);
+        => await InsertPagesFromFilesAsync([sourcePdfPath], _host.TotalPages);
 
-    public async Task InsertPagesFromFileAsync(
-        string sourcePdfPath, int insertAtIndex, IReadOnlyList<int>? sourcePageIndices = null)
+    /// <param name="sourcePaths">PDFs and images, inserted one after the other as one undo step.</param>
+    public async Task InsertPagesFromFilesAsync(
+        IReadOnlyList<string> sourcePaths, int insertAtIndex, IReadOnlyList<int>? sourcePageIndices = null)
     {
         if (!_documentService.IsDocumentLoaded)
             return;
@@ -181,8 +225,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         try
         {
             var pagesBefore = _documentService.PageCount;
-            var result = await _pageOrganizationWorkflow.InsertPagesFromFileAsync(
-                sourcePdfPath, insertAtIndex, _host.IgnoreDocumentPermissions, sourcePageIndices);
+            var result = await _pageOrganizationWorkflow.InsertPagesFromFilesAsync(
+                sourcePaths, insertAtIndex, _host.IgnoreDocumentPermissions, sourcePageIndices);
             if (!result.DidChange)
                 return;
 
@@ -217,30 +261,32 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     {
         _logger.LogInformation("Combine documents command triggered");
 
-        IReadOnlyList<string> sourcePaths = await _host.PickPdfFilesAsync("Select PDFs to Combine", allowMultiple: true);
+        IReadOnlyList<string> sourcePaths = await _host.PickPageFilesAsync("Select PDFs and Images to Combine", allowMultiple: true);
         if (sourcePaths.Count == 0)
         {
-            _logger.LogInformation("Combine Documents dialog cancelled");
+            _logger.LogInformation("Combine Files dialog cancelled");
             return;
         }
 
         // #2489: see and order the files, and add the open document, before choosing where to save.
         var review = new CombineDocumentsDialogViewModel(
             sourcePaths,
-            () => _host.PickPdfFilesAsync("Add PDFs to Combine", allowMultiple: true),
+            () => _host.PickPageFilesAsync("Add PDFs and Images", allowMultiple: true),
             _documentService.IsDocumentLoaded ? _host.CurrentFilePath : null,
             _host.HasUnsavedChanges);
         if (await _host.ShowDialogAsync(review))
         {
             if (!review.Confirmed)
             {
-                _logger.LogInformation("Combine Documents review cancelled");
+                _logger.LogInformation("Combine Files review cancelled");
                 return;
             }
             sourcePaths = review.Paths;
         }
 
-        var outputPath = await _host.PickSavePdfPathAsync("Save Combined PDF", "combined.pdf");
+        var outputPath = await _host.PickSavePdfPathAsync(
+            "Save Combined PDF",
+            sourcePaths.Count == 1 ? Path.GetFileNameWithoutExtension(sourcePaths[0]) + ".pdf" : "combined.pdf");
         if (string.IsNullOrWhiteSpace(outputPath))
             return;
 
@@ -251,13 +297,15 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 _toastService.ShowInfo("Combine cancelled", "No combined PDF was saved.");
                 return;
             }
-            _toastService.ShowSuccess($"Combined {sourcePaths.Count} document(s) into {Path.GetFileName(outputPath)}");
+            _toastService.ShowSuccess(sourcePaths.Count == 1
+                ? $"Saved {Path.GetFileName(outputPath)}"
+                : $"Combined {sourcePaths.Count} files into {Path.GetFileName(outputPath)}");
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error combining documents");
-            _toastService.ShowError("Failed to combine documents", ex.Message);
+            _toastService.ShowError("Failed to combine files", ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -500,12 +548,6 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 #pragma warning restore CA1031
     }
 
-    private async Task<string?> PickPdfForPageInsertionAsync(string title)
-    {
-        var files = await _host.PickPdfFilesAsync(title, allowMultiple: false);
-        return files.Count == 0 ? null : files[0];
-    }
-
     /// <summary>
     /// Rotate the selected pages, or the command-target page when none are selected (#2411),
     /// clockwise by <paramref name="degrees"/>, as one undo step.
@@ -529,7 +571,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
                 : [_host.CommandTargetPageIndex]; // #1650
             foreach (var pageIndex in rotated)
             {
-                _host.FreezePendingMarksBeforeRotation(pageIndex);
+                _host.FreezePendingMarksOnPage(pageIndex);
                 _documentService.RotatePage(pageIndex, degrees, _host.IgnoreDocumentPermissions);
             }
             _host.MarkPageOrganizationChanged();
@@ -571,7 +613,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     {
         foreach (var pageIndex in pageIndices)
         {
-            _host.FreezePendingMarksBeforeRotation(pageIndex);
+            _host.FreezePendingMarksOnPage(pageIndex);
             _documentService.RotatePage(pageIndex, degrees, ignorePermissions: true);
         }
         _host.MarkPageOrganizationChanged(direction: direction);

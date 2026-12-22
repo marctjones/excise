@@ -236,6 +236,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         BookmarksPane.PropertyChanged += OnBookmarksPanePropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
             _logger, _documentService, pageOrganizationWorkflow, _toastService, _history, this);
+        PageCrop = new PageCropActions(_logger, _documentService, _toastService, _history, this);
         FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);
         PropertyChanged += RefreshPageBoxWithDocumentState; // #2315
         _documentService.DocumentReleased += OnDocumentReleased;
@@ -1142,7 +1143,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             RedactionWorkflow.SyncPages(document);
     }
 
-    private void FreezePendingMarksBeforeRotation(int pageIndex)
+    private void FreezePendingMarksOnPage(int pageIndex)
     {
         if (_documentService.GetCurrentDocument() is { } document)
             RedactionWorkflow.FreezeToPageCoordinates(document, pageIndex + 1);
@@ -1725,11 +1726,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal Func<Task<string?>>? PickFolderOverride { get; set; }
 
     /// <summary>
-    /// Shows the "open PDF(s)" picker and returns the selected local paths, or
+    /// Shows the picker for PDFs and images whose pages are wanted (#2375) and returns the selected local paths, or
     /// an empty list if cancelled / unavailable. Honors
     /// <see cref="PickPdfFilesOverride"/> in tests.
     /// </summary>
-    private async Task<IReadOnlyList<string>> PickPdfFilesAsync(string title, bool allowMultiple)
+    private async Task<IReadOnlyList<string>> PickPageFilesAsync(string title, bool allowMultiple)
     {
         if (PickPdfFilesOverride != null)
             return await PickPdfFilesOverride(allowMultiple);
@@ -1738,7 +1739,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         {
             Title = title,
             AllowMultiple = allowMultiple,
-            Filters = new[] { FilePickerFilters.Pdf },
+            Filters = new[] { FilePickerFilters.PdfsAndImages },
         });
     }
 

@@ -1,6 +1,7 @@
 using Excise.Core.Signatures;
 using Microsoft.Extensions.Logging;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Core.Operations;
 using Excise.Core.Encryption;
 using Excise.Core.Xfa;
@@ -338,31 +339,100 @@ internal class PdfDocumentService
     }
 
     /// <summary>
-    /// Insert pages from another PDF at a specific 0-based position. Like merge, /P bit 11
-    /// gates both this document and the source.
+    /// Insert a blank page at a 0-based position, the size and orientation the page at
+    /// <paramref name="likePageIndex"/> is shown at (#2375).
     /// </summary>
-    public void InsertPagesFromPdf(
-        string sourcePdfPath, int insertAtIndex, IEnumerable<int>? pageIndices = null, bool ignorePermissions = false)
+    public void InsertBlankPage(int insertAtIndex, int likePageIndex, bool ignorePermissions = false)
+    {
+        var document = RequireAssemble(ignorePermissions, "inserting a page");
+        if (insertAtIndex < 0 || insertAtIndex > PageCount)
+            throw new ArgumentOutOfRangeException(nameof(insertAtIndex));
+
+        var like = document.GetPage(likePageIndex + 1);
+        var (width, height, userUnit) = (like.VisualWidth, like.VisualHeight, like.UserUnit);
+        document.Pages.InsertBlank(insertAtIndex, width, height).UserUnit = userUnit;
+        _logger.LogInformation("Inserted a blank {Width}x{Height} pt page at {Index}", width, height, insertAtIndex);
+    }
+
+    /// <summary>
+    /// Crop pages (#2375): the margins that <paramref name="keep"/> trims from
+    /// <paramref name="drawnOnPageIndex"/>, as that page is shown, are trimmed from every page of
+    /// <paramref name="pageIndices"/>. Only /CropBox changes, so nothing is removed from the file.
+    /// A page smaller than the margins is left alone.
+    /// </summary>
+    /// <returns>The pages cropped, each with the /CropBox it had, for <see cref="RestoreCropBoxes"/>.</returns>
+    public IReadOnlyList<PageCropBox> CropPages(
+        PdfRectangle keep, int drawnOnPageIndex, IEnumerable<int> pageIndices, bool ignorePermissions = false)
+    {
+        var document = _currentDocument ?? throw new InvalidOperationException("No document loaded");
+        PermissionGate(DocumentAction.ModifyContents, ignorePermissions)(document, "cropping pages");
+
+        var drawnOn = document.GetPage(drawnOnPageIndex + 1);
+        var margins = PageCropMargins.FromKeptArea(drawnOn, keep);
+        var previous = new List<PageCropBox>();
+        foreach (var index in pageIndices.Distinct().OrderBy(i => i))
+        {
+            var page = document.GetPage(index + 1);
+            if (margins.KeptArea(page) is not { } box)
+                continue;
+            previous.Add(new PageCropBox(index, page.Dictionary.GetOptional("CropBox")));
+            page.CropBox = box;
+        }
+
+        _logger.LogInformation("Cropped {Count} page(s)", previous.Count);
+        return previous;
+    }
+
+    /// <summary>
+    /// Put back the /CropBox each page had and return the ones replaced, so undo and redo are the
+    /// same call.
+    /// </summary>
+    public IReadOnlyList<PageCropBox> RestoreCropBoxes(IReadOnlyList<PageCropBox> boxes)
+    {
+        var document = _currentDocument ?? throw new InvalidOperationException("No document loaded");
+        var replaced = new List<PageCropBox>(boxes.Count);
+        foreach (var (index, box) in boxes)
+        {
+            var dictionary = document.GetPage(index + 1).Dictionary;
+            replaced.Add(new PageCropBox(index, dictionary.GetOptional("CropBox")));
+            if (box == null)
+                dictionary.Remove("CropBox");
+            else
+                dictionary["CropBox"] = box;
+        }
+        return replaced;
+    }
+
+    /// <summary>
+    /// Insert the pages of open documents, one after the other, at a 0-based position. Like
+    /// merge, /P bit 11 gates this document and every source, before any page goes in.
+    /// </summary>
+    /// <param name="pageIndices">The pages to take from each source; null for all of them.</param>
+    public void InsertPages(
+        IReadOnlyList<(PdfDocument Document, string Name)> sources, int insertAtIndex,
+        IEnumerable<int>? pageIndices = null, bool ignorePermissions = false)
     {
         var document = RequireAssemble(ignorePermissions, "inserting pages");
         if (insertAtIndex < 0 || insertAtIndex > PageCount)
             throw new ArgumentOutOfRangeException(nameof(insertAtIndex));
+        foreach (var (source, name) in sources)
+            AssembleGate(ignorePermissions)(source, $"inserting pages from '{name}'");
 
-        using var sourceDocument = PdfDocument.Open(sourcePdfPath);
-        AssembleGate(ignorePermissions)(sourceDocument, $"inserting pages from '{Path.GetFileName(sourcePdfPath)}'");
-        var indices = pageIndices?.ToList() ?? Enumerable.Range(0, sourceDocument.PageCount).ToList();
-
+        var chosen = pageIndices?.ToList();
         var cursor = insertAtIndex;
-        foreach (var index in indices)
+        foreach (var (source, _) in sources)
         {
-            if (index < 0 || index >= sourceDocument.PageCount) continue;
-            document.Pages.Insert(cursor, sourceDocument.GetPage(index + 1));
-            cursor++;
+            foreach (var index in chosen ?? Enumerable.Range(0, source.PageCount).ToList())
+            {
+                if (index < 0 || index >= source.PageCount) continue;
+                document.Pages.Insert(cursor, source.GetPage(index + 1));
+                cursor++;
+            }
         }
 
         _logger.LogInformation(
-            "Inserted {Count} source page(s) at {Index}; total now: {Total}",
-            indices.Count, insertAtIndex, PageCount);
+            "Inserted {Count} page(s) from {Sources} source(s) at {Index}; total now: {Total}",
+            cursor - insertAtIndex, sources.Count, insertAtIndex, PageCount);
     }
 
     /// <summary>
@@ -392,15 +462,16 @@ internal class PdfDocumentService
     }
 
     /// <summary>
-    /// Merge every page of each source PDF, in order, into a new file (see
-    /// <see cref="PdfDocumentAssembly.Merge"/>). Does not touch the currently-loaded document.
+    /// Merge every page of each source, in order, into a new file (see
+    /// <see cref="PdfDocumentAssembly"/>). An image becomes a page (<see cref="ImagePages"/>). Does not touch the currently-loaded document.
     /// </summary>
     public MergeDocumentsResult MergeDocumentsToPdf(
         IReadOnlyList<string> sourcePaths, string outputPath, bool ignorePermissions = false,
         Func<string, string?>? userPasswordForSource = null)
     {
         var result = PdfDocumentAssembly.Merge(
-            sourcePaths, outputPath, AssembleGate(ignorePermissions), userPasswordForSource ?? (static _ => null));
+            sourcePaths, outputPath, AssembleGate(ignorePermissions), userPasswordForSource ?? (static _ => null),
+            static path => ImagePages.IsImage(path) ? ImagePages.ToDocument(path) : null);
         _logger.LogInformation(
             "Merged {Count} source document(s) into {OutputPath}; catalog entries not conserved: [{Dropped}]",
             sourcePaths.Count, result.OutputPath, string.Join(", ", result.DroppedCatalogEntries));
@@ -440,16 +511,19 @@ internal class PdfDocumentService
     /// extract, merge and split. <paramref name="ignorePermissions"/> is
     /// <c>MainWindowViewModel.IgnoreDocumentPermissions</c>; an override is logged.
     /// </summary>
-    private Action<PdfDocument, string> AssembleGate(bool ignorePermissions) => (document, operation) =>
+    private Action<PdfDocument, string> AssembleGate(bool ignorePermissions) =>
+        PermissionGate(DocumentAction.AssembleDocument, ignorePermissions);
+
+    private Action<PdfDocument, string> PermissionGate(DocumentAction action, bool ignorePermissions) => (document, operation) =>
     {
         var permissions = document.EffectivePermissions;
-        if (permissions.Allows(DocumentAction.AssembleDocument))
+        if (permissions.Allows(action))
             return;
         if (!ignorePermissions)
         {
             throw new InvalidOperationException(
                 $"Blocked by document permissions: {operation} requires " +
-                $"{DocumentAction.AssembleDocument.Requirement()}, which this document denies ({permissions}).");
+                $"{action.Requirement()}, which this document denies ({permissions}).");
         }
         _logger.LogWarning(
             "Overriding document permissions ({Permissions}): {Action} proceeds because " +

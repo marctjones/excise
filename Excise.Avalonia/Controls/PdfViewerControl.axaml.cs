@@ -536,6 +536,13 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     public event EventHandler<ShapeAnnotationRectDrawnEventArgs>? ShapeAnnotationRectDrawn;
 
     /// <summary>
+    /// Fired when the user finishes dragging the part of the page to keep in
+    /// <see cref="InteractionMode.Crop"/> mode (#2375). Carries the rect in PDF
+    /// points (bottom-left origin) plus the host page number.
+    /// </summary>
+    public event EventHandler<CropRectDrawnEventArgs>? CropRectDrawn;
+
+    /// <summary>
     /// Raised when the user finishes a free-form drawing gesture in
     /// <see cref="InteractionMode.PathAnnotation"/> mode. Points are already in
     /// PDF content coordinates (#934 D).

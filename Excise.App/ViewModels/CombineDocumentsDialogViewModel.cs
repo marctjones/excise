@@ -6,18 +6,19 @@ using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using Excise.App.Services;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
-/// <summary>One file in the Combine Documents list.</summary>
+/// <summary>One file in the Combine Files list.</summary>
 internal sealed record CombineDocumentsFile(string Path, string Detail)
 {
     public string Name => System.IO.Path.GetFileName(Path);
 }
 
 /// <summary>
-/// The Combine Documents dialog (#2489): the chosen files in the order they will be combined,
+/// The Combine Files dialog (#2489): the chosen files in the order they will be combined,
 /// with Add Files, Move Up, Move Down and Remove, and the open document offered by name.
 /// </summary>
 internal sealed class CombineDocumentsDialogViewModel : ReactiveObject
@@ -77,14 +78,18 @@ internal sealed class CombineDocumentsDialogViewModel : ReactiveObject
     /// <summary>The paths, in the order they will be combined.</summary>
     public IReadOnlyList<string> Paths => Files.Select(f => f.Path).ToArray();
 
-    /// <summary>Combine needs two files at least; one file is a copy, not a combination.</summary>
-    public bool CanCombine => Files.Count >= 2;
+    /// <summary>
+    /// Combine needs two files at least, since one PDF is a copy, not a combination. One image is
+    /// enough: it becomes a PDF (#2375).
+    /// </summary>
+    public bool CanCombine => Files.Count >= 2 || (Files.Count == 1 && ImagePages.IsImage(Files[0].Path));
 
     /// <summary>The line under the list: how many files, or what is still missing.</summary>
     public string Summary => Files.Count switch
     {
-        0 => "Add the PDFs to combine.",
-        1 => "Add at least one more PDF.",
+        0 => "Add the PDFs and images to combine.",
+        1 when CanCombine => "1 image, saved as a PDF with one page.",
+        1 => "Add at least one more file.",
         _ => $"{Files.Count} files, combined from top to bottom.",
     };
 

@@ -118,6 +118,15 @@ internal static class PdfCommandIds
     // #2411: one command per page operation; each acts on the selected pages, or the current page.
     public const string InsertPages = "document.insertPages";
 
+    /// <summary>Insert a blank page before the current page (#2375).</summary>
+    public const string InsertBlankPageBefore = "document.insertBlankPageBefore";
+
+    /// <summary>Insert a blank page after the current page (#2375).</summary>
+    public const string InsertBlankPageAfter = "document.insertBlankPageAfter";
+
+    /// <summary>Arm or put down the Crop tool (#2375).</summary>
+    public const string CropPages = "document.crop";
+
     /// <summary>Show the document's title, author and other properties; the description can be edited (#2498).</summary>
     public const string DocumentProperties = "document.properties";
     public const string ExtractPages = "document.extractPages";

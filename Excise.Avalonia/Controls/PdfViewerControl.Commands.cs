@@ -163,6 +163,16 @@ public partial class PdfViewerControl
         set => SetValue(ShapeAnnotationRectDrawnCommandProperty, value);
     }
 
+    public static readonly StyledProperty<ICommand?> CropRectDrawnCommandProperty =
+        AvaloniaProperty.Register<PdfViewerControl, ICommand?>(nameof(CropRectDrawnCommand));
+
+    /// <summary>Runs when a crop rectangle is drawn, with <see cref="CropRectDrawnEventArgs"/> as its parameter.</summary>
+    public ICommand? CropRectDrawnCommand
+    {
+        get => GetValue(CropRectDrawnCommandProperty);
+        set => SetValue(CropRectDrawnCommandProperty, value);
+    }
+
     public static readonly StyledProperty<ICommand?> AnnotationPathDrawnCommandProperty =
         AvaloniaProperty.Register<PdfViewerControl, ICommand?>(nameof(AnnotationPathDrawnCommand));
 
@@ -230,6 +240,7 @@ public partial class PdfViewerControl
         FormFieldEditRejected += (_, e) => ExecuteEventCommand(FormFieldEditRejectedCommand, e);
         FormFieldRectDrawn += (_, e) => ExecuteEventCommand(FormFieldRectDrawnCommand, e);
         ShapeAnnotationRectDrawn += (_, e) => ExecuteEventCommand(ShapeAnnotationRectDrawnCommand, e);
+        CropRectDrawn += (_, e) => ExecuteEventCommand(CropRectDrawnCommand, e);
         AnnotationPathDrawn += (_, e) => ExecuteEventCommand(AnnotationPathDrawnCommand, e);
         TypewriterTextCreated += (_, e) => ExecuteEventCommand(TypewriterTextCreatedCommand, e);
         TypewriterTextEdited += (_, e) => ExecuteEventCommand(TypewriterTextEditedCommand, e);

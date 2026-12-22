@@ -89,6 +89,9 @@ annotation.lock	Recorded	UI/AnnotationLockTests.cs
 annotation.unlock	Recorded	UI/AnnotationLockTests.cs
 annotation.toggleStickyNoteTool	NotMutating	-
 document.insertPages	Recorded	UI/InsertPagesUndoTests.cs
+document.insertBlankPageBefore	Recorded	UI/PageToolsTests.cs
+document.insertBlankPageAfter	Recorded	UI/PageToolsTests.cs
+document.crop	Recorded	UI/PageToolsTests.cs
 document.extractPages	WritesCopy	-
 document.enforceRestrictions	NotMutating	-
 document.movePagesEarlier	Recorded	UI/UndoRedoWorkflowTests.cs

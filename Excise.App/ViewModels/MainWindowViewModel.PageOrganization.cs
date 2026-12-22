@@ -15,11 +15,14 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
 {
     internal PageOrganizationViewModel PageOrganization { get; }
 
+    /// <summary>What the Crop tool's drag does (#2375).</summary>
+    internal PageCropActions PageCrop { get; }
+
     public Task AddPagesFromFileAsync(string sourcePdfPath) =>
         PageOrganization.AddPagesFromFileAsync(sourcePdfPath);
 
     public Task InsertPagesFromFileAsync(string sourcePdfPath, int insertAtIndex) =>
-        PageOrganization.InsertPagesFromFileAsync(sourcePdfPath, insertAtIndex);
+        PageOrganization.InsertPagesFromFilesAsync([sourcePdfPath], insertAtIndex);
 
     public Task ExtractPagesToFileAsync(string outputPath, IEnumerable<int> pageIndices) =>
         PageOrganization.ExtractPagesToFileAsync(outputPath, pageIndices);
@@ -44,15 +47,15 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
     void IPageOrganizationHost.MarkPageOrganizationChanged(bool removedPage, int removedPageCount, int direction) =>
         MarkPageOrganizationChanged(removedPage, removedPageCount, direction);
 
-    void IPageOrganizationHost.FreezePendingMarksBeforeRotation(int pageIndex) =>
-        FreezePendingMarksBeforeRotation(pageIndex);
+    void IPageOrganizationHost.FreezePendingMarksOnPage(int pageIndex) =>
+        FreezePendingMarksOnPage(pageIndex);
 
     void IPageOrganizationHost.RefreshAnnotationInventory() => RefreshAnnotationInventory();
 
     void IPageOrganizationHost.RaiseTotalPagesChanged() => this.RaisePropertyChanged(nameof(TotalPages));
 
-    Task<IReadOnlyList<string>> IPageOrganizationHost.PickPdfFilesAsync(string title, bool allowMultiple) =>
-        PickPdfFilesAsync(title, allowMultiple);
+    Task<IReadOnlyList<string>> IPageOrganizationHost.PickPageFilesAsync(string title, bool allowMultiple) =>
+        PickPageFilesAsync(title, allowMultiple);
 
     Task<string?> IPageOrganizationHost.PickSavePdfPathAsync(string title, string suggestedName) =>
         PickSavePdfPathAsync(title, suggestedName);
@@ -60,7 +63,7 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
     Task<string?> IPageOrganizationHost.PickFolderAsync(string title) => PickFolderAsync(title);
 
     /// <summary>
-    /// Test seam for the app's own dialogs (Insert Pages, Combine Documents, Document Properties),
+    /// Test seam for the app's own dialogs (Insert Pages, Combine Files, Document Properties),
     /// like <see cref="PickPdfFilesOverride"/>: it receives the dialog view-model, answers it by
     /// setting its fields and running its Confirm or Cancel command, and returns true.
     /// </summary>

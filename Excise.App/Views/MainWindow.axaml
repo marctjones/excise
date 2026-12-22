@@ -576,6 +576,12 @@
                           access:CommandAccessibility.CommandId="document.insertPages">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconAdd}"/></MenuItem.Icon>
                 </MenuItem>
+                <MenuItem Header="Insert _Blank Page" IsEnabled="{Binding IsDocumentLoaded}">
+                    <MenuItem Header="_Before This Page" Command="{Binding InsertBlankPageBeforeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="document.insertBlankPageBefore"/>
+                    <MenuItem Header="_After This Page" Command="{Binding InsertBlankPageAfterCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="document.insertBlankPageAfter"/>
+                </MenuItem>
                 <MenuItem Header="{Binding PageCommandTarget, StringFormat='_Extract {0}...'}" Command="{Binding ExtractPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.extractPages"/>
                 <Separator/>
@@ -591,6 +597,9 @@
                           access:CommandAccessibility.CommandId="document.rotateRight"/>
                 <MenuItem Header="Rotate _180°" Command="{Binding RotatePage180Command}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.rotate180"/>
+                <MenuItem Header="Cro_p Pages" Command="{Binding ToggleCropModeCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          ToggleType="CheckBox" IsChecked="{Binding IsCropMode, Mode=OneWay}"
+                          access:CommandAccessibility.CommandId="document.crop"/>
                 <Separator/>
                 <MenuItem Header="{Binding PageCommandTarget, StringFormat='Re_move {0}'}" Command="{Binding RemovePagesCommand}"
                           IsEnabled="{Binding CanRemovePages}"
@@ -598,7 +607,7 @@
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconDelete}"/></MenuItem.Icon>
                 </MenuItem>
                 <Separator/>
-                <MenuItem Header="_Combine Documents..." Command="{Binding CombineDocumentsCommand}"
+                <MenuItem Header="_Combine Files into PDF..." Command="{Binding CombineDocumentsCommand}"
                           access:CommandAccessibility.CommandId="document.combine"/>
                 <MenuItem Header="S_plit Document..." Command="{Binding SplitDocumentCommand}"
                           IsEnabled="{Binding IsDocumentLoaded}"
@@ -1966,6 +1975,14 @@
                                             Name="ThumbnailBorder">
                                     <Border.ContextMenu>
                                         <ContextMenu x:Name="ThumbnailContextMenu">
+                                            <MenuItem Header="Insert _Blank Page">
+                                                <MenuItem Header="_Before This Page"
+                                                          Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).InsertBlankPageBeforeCommand}"
+                                                          access:CommandAccessibility.CommandId="document.insertBlankPageBefore"/>
+                                                <MenuItem Header="_After This Page"
+                                                          Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).InsertBlankPageAfterCommand}"
+                                                          access:CommandAccessibility.CommandId="document.insertBlankPageAfter"/>
+                                            </MenuItem>
                                             <MenuItem Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat='_Extract {0}...'}"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ExtractPagesCommand}"
                                                       access:CommandAccessibility.CommandId="document.extractPages"/>
@@ -1987,6 +2004,9 @@
                                             <MenuItem Header="Rotate _180°"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RotatePage180Command}"
                                                       access:CommandAccessibility.CommandId="document.rotate180"/>
+                                            <MenuItem Header="Cro_p Pages"
+                                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleCropModeCommand}"
+                                                      access:CommandAccessibility.CommandId="document.crop"/>
                                             <Separator/>
                                             <MenuItem Header="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PageCommandTarget, StringFormat='Re_move {0}'}" InputGesture="Delete"
                                                       Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemovePagesCommand}"
@@ -2508,6 +2528,7 @@
                                                FormFieldRectDrawnCommand="{Binding FormFields.RectDrawnCommand}"
                                                AnnotationPathDrawnCommand="{Binding AnnotationPathDrawnCommand}"
                                                ShapeAnnotationRectDrawnCommand="{Binding ShapeAnnotationRectDrawnCommand}"
+                                               CropRectDrawnCommand="{Binding CropRectDrawnCommand}"
                                                PathCaptureKind="{Binding PathCaptureKind}"
                                                TypewriterTextCreatedCommand="{Binding Typewriter.TextCreatedCommand}"
                                                TypewriterTextEditedCommand="{Binding Typewriter.TextEditedCommand}"

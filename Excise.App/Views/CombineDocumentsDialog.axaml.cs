@@ -4,7 +4,7 @@ using Excise.App.ViewModels;
 namespace Excise.App.Views;
 
 /// <summary>
-/// "Combine Documents" dialog (#2489): the files to combine, in order. The caller reads
+/// "Combine Files" dialog (#2489): the files to combine, in order. The caller reads
 /// <see cref="CombineDocumentsDialogViewModel.Confirmed"/> after it closes.
 /// </summary>
 internal partial class CombineDocumentsDialog : Window

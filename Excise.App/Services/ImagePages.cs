@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Excise.Core.Document;
+using Excise.Core.Graphics;
+using SkiaSharp;
+
+namespace Excise.App.Services;
+
+/// <summary>
+/// Image files as PDF pages (#2375): one page per image, the image filling it. A JPEG goes in as it
+/// is, without recompressing, but without its metadata: a phone photo carries the place it was taken.
+/// </summary>
+internal static class ImagePages
+{
+    /// <summary>The largest image decoded, in pixels. A JPEG is embedded without decoding, so it has no limit.</summary>
+    internal const long MaxDecodedPixels = 100_000_000;
+
+    /// <summary>US Letter: a page made from an image with no usable resolution is no larger than this.</summary>
+    private const double LetterShortSide = 612, LetterLongSide = 792;
+
+    /// <summary>
+    /// The resolutions taken at their word. Phones and screenshots state 72 or 96, which says
+    /// nothing about size: a 12-megapixel photo would be a page 56 inches wide.
+    /// </summary>
+    private const double LowestStatedDpi = 100, HighestStatedDpi = 4800;
+
+    /// <summary>Extensions offered in the file pickers and accepted as pages.</summary>
+    public static IReadOnlyList<string> Extensions { get; } =
+        [".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp"];
+
+    public static bool IsImage(string path) =>
+        Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>How many pages <see cref="ToDocument"/> makes, without decoding the image.</summary>
+    public static int CountPages(string path)
+    {
+        using var stream = File.OpenRead(path);
+        using var codec = SKCodec.Create(stream) ?? throw Unreadable(path);
+        return 1;
+    }
+
+    /// <summary>A new document with a page for the image at <paramref name="path"/>.</summary>
+    /// <exception cref="InvalidDataException">The file is not an image Excise can read, or is too large.</exception>
+    public static PdfDocument ToDocument(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        SKEncodedOrigin origin;
+        PdfImage image;
+        using (var codec = SKCodec.Create(new MemoryStream(bytes, writable: false)) ?? throw Unreadable(path))
+        {
+            origin = codec.EncodedOrigin;
+            image = (codec.EncodedFormat == SKEncodedImageFormat.Jpeg ? TryEmbedJpeg(bytes) : null)
+                ?? Decode(codec, path);
+        }
+
+        var turned = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
+            or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        var (width, height) = PageSize(
+            turned ? image.Height : image.Width, turned ? image.Width : image.Height, ImageFileDensity.Read(bytes));
+
+        var document = PdfDocument.CreateNew();
+        try
+        {
+            var page = document.Pages.AddBlank(width, height);
+            using var graphics = page.GetGraphics();
+            var (a, b, c, d, e, f) = Placement(origin, width, height);
+            graphics.Transform(a, b, c, d, e, f);
+            graphics.DrawImage(image, 0, 0, 1, 1);
+            graphics.Flush();
+            return document;
+        }
+        catch
+        {
+            document.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// The page for an image shown at <paramref name="pixelWidth"/> x <paramref name="pixelHeight"/>:
+    /// its true size when the file states a real resolution, as scanners do; otherwise 96 pixels to
+    /// the inch, shrunk to fit a Letter page the same way up.
+    /// </summary>
+    internal static (double Width, double Height) PageSize(int pixelWidth, int pixelHeight, (double X, double Y)? dpi)
+    {
+        if (dpi is { X: >= LowestStatedDpi and <= HighestStatedDpi, Y: >= LowestStatedDpi and <= HighestStatedDpi } stated)
+            return (pixelWidth * 72 / stated.X, pixelHeight * 72 / stated.Y);
+
+        double width = pixelWidth * 0.75, height = pixelHeight * 0.75;
+        var scale = Math.Min(1, Math.Min(
+            LetterShortSide / Math.Min(width, height), LetterLongSide / Math.Max(width, height)));
+        return (width * scale, height * scale);
+    }
+
+    /// <summary>
+    /// The matrix that lays the stored image (the unit square, §8.9.5) on the page the way its
+    /// EXIF orientation says to show it. The names give where the first row and column are shown.
+    /// </summary>
+    private static (double A, double B, double C, double D, double E, double F) Placement(
+        SKEncodedOrigin origin, double w, double h) => origin switch
+        {
+            SKEncodedOrigin.TopRight => (-w, 0, 0, h, w, 0),
+            SKEncodedOrigin.BottomRight => (-w, 0, 0, -h, w, h),
+            SKEncodedOrigin.BottomLeft => (w, 0, 0, -h, 0, h),
+            SKEncodedOrigin.LeftTop => (0, -h, -w, 0, w, h),
+            SKEncodedOrigin.RightTop => (0, -h, w, 0, 0, h),
+            SKEncodedOrigin.RightBottom => (0, h, w, 0, 0, 0),
+            SKEncodedOrigin.LeftBottom => (0, h, -w, 0, w, 0),
+            _ => (w, 0, 0, h, 0, 0),
+        };
+
+    /// <summary>The JPEG as it is; null for a kind PDF readers do not decode (CMYK, 12-bit, lossless), which Skia decodes instead.</summary>
+    private static PdfImage? TryEmbedJpeg(byte[] bytes)
+    {
+        try
+        {
+            return PdfImage.FromJpeg(JpegMetadata.Strip(bytes));
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private static PdfImage Decode(SKCodec codec, string path)
+    {
+        if ((long)codec.Info.Width * codec.Info.Height > MaxDecodedPixels)
+            throw new InvalidDataException(
+                $"{Path.GetFileName(path)} is too large: {codec.Info.Width} x {codec.Info.Height} pixels.");
+        using var bitmap = SKBitmap.Decode(codec) ?? throw Unreadable(path);
+        var (rgb, alpha) = PdfImagePixelConverter.Extract(bitmap);
+        return PdfImage.FromRgb(bitmap.Width, bitmap.Height, rgb, alpha);
+    }
+
+    private static InvalidDataException Unreadable(string path) =>
+        new($"{Path.GetFileName(path)} is not an image Excise can read.");
+}
