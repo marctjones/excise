@@ -184,7 +184,7 @@ internal sealed class OutgoingCopyActions
     /// <summary>Tell the user what redacting the new file did, as Apply Redactions does. Nothing when it was not redacted.</summary>
     internal Task ReportAsync(OutgoingCopy copy, string savedPath) =>
         copy.SafetyReport is { } report
-            ? _dialogService.ShowMessageAsync("Success", _reportFormatter.FormatNewFile(savedPath, report))
+            ? _dialogService.ShowMessageAsync(RedactedCopyDialogFormatter.Title(report), _reportFormatter.FormatNewFile(savedPath, report))
             : Task.CompletedTask;
 
     /// <summary>

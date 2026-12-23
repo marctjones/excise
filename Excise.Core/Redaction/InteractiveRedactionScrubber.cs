@@ -195,9 +195,19 @@ internal static class InteractiveRedactionScrubber
     {
         var raw = dictionary.GetOptional(key);
         if (raw == null) return false;
-        if (document.Resolve(raw) is not PdfString str) return false;
+        // #2658: a list with several choices has an array, and a long value may be a stream.
+        if (document.Resolve(raw) is PdfArray values)
+        {
+            var cuts = values.Select(v => MarkupText.StringOrStream(document, v, out _) is { } text
+                ? TermMatch.Mask(text, [term], caseSensitive, wholeWord, separators) : null).ToList();
+            if (cuts.TrueForAll(c => c == null)) return false;
+            CaptureObjectGraph(document, raw, pruneCandidates);
+            dictionary[key] = new PdfArray(values.Select((v, i) => cuts[i] is { } cut ? new PdfString(cut) : v).ToArray());
+            return true;
+        }
+        if (MarkupText.StringOrStream(document, raw, out _) is not { } value) return false;
 
-        var redacted = TermMatch.Mask(str.Value, [term], caseSensitive, wholeWord, separators);
+        var redacted = TermMatch.Mask(value, [term], caseSensitive, wholeWord, separators);
         if (redacted == null) return false;
 
         // The old value may be its own indirect object still holding the term.
@@ -430,8 +440,14 @@ internal static class InteractiveRedactionScrubber
                     // all — and mutool DRAWS it, so the term stayed both in
                     // the file and on the page while every /V assertion read
                     // clean.
-                    valueCut |= RedactStringEntry(
-                        page.Document, field.RawDictionary, "RV", term, caseSensitive, pruneCandidates, wholeWord, separators);
+                    // #2658: dropped, not cut, when it or the plain value holds the term.
+                    if (field.RawDictionary.GetOptional("RV") is { } rich
+                        && (valueCut || (MarkupText.StringOrStream(page.Document, rich, out _) is { } richText
+                            && MarkupText.Readings(richText).Any(r => TermMatch.Holds(r, [term], caseSensitive, wholeWord, separators)))))
+                    {
+                        CaptureObjectGraph(page.Document, rich, pruneCandidates);
+                        valueCut |= field.RawDictionary.Remove("RV");
+                    }
                     changed |= valueCut;
                     // A producer may hang /AA on each widget rather than the field.
                     var formats = HasFormatAction(page.Document, field.RawDictionary)

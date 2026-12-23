@@ -17,7 +17,7 @@ namespace Excise.Core.Redaction;
 /// <summary>How many images a redaction pass region-edited vs dropped wholesale
 /// (#1187 surfacing of #1195). A wholesale drop on a term redaction is
 /// destructive collateral the report must not hide.</summary>
-/// <param name="TouchedImages">Every image stream the pass region-edited or
+/// <param name="TouchedOriginals">Every image stream the pass region-edited or
 /// dropped (#1493), so <c>RedactText</c> can report the pages that still draw
 /// the unredacted original. Null when there were none.</param>
 /// <param name="UnscrubbedSharedMarkedContentCarriers">
@@ -33,13 +33,13 @@ namespace Excise.Core.Redaction;
 internal readonly record struct ImageRedactionCounts(
     int RegionEdited,
     int RemovedWhole,
-    IReadOnlyList<Excise.Core.Primitives.PdfStream>? TouchedImages = null,
+    IReadOnlyList<Excise.Core.Primitives.PdfStream>? TouchedOriginals = null,
     IReadOnlyList<string>? UnscrubbedSharedMarkedContentCarriers = null,
     int DecorationsRemoved = 0)
 {
     public static ImageRedactionCounts operator +(ImageRedactionCounts a, ImageRedactionCounts b)
         => new(a.RegionEdited + b.RegionEdited, a.RemovedWhole + b.RemovedWhole,
-            Concat(a.TouchedImages, b.TouchedImages),
+            Concat(a.TouchedOriginals, b.TouchedOriginals),
             ConcatNames(a.UnscrubbedSharedMarkedContentCarriers, b.UnscrubbedSharedMarkedContentCarriers),
             a.DecorationsRemoved + b.DecorationsRemoved);
 
@@ -188,6 +188,10 @@ public static class PdfPageRedactionExtensions
         this PdfPage page, PdfRectangle area, RedactionOptions options)
         => page.RedactAreasWithReport(new[] { area }, options);
 
+    internal static RedactionReport RedactAreaWithReport(
+        this PdfPage page, PdfRectangle area, RedactionOptions options, bool listUnexamined)
+        => page.RedactAreasWithReport(new[] { area }, options, listUnexamined);
+
     /// <summary>
     /// Core single-area redaction. <paramref name="area"/> drives the text /
     /// carrier / glyph passes; <paramref name="imageArea"/> drives the image
@@ -229,6 +233,7 @@ public static class PdfPageRedactionExtensions
         // ordinary page content the glyph pass removes, and no hidden or
         // duplicate widget elsewhere keeps a copy of it. The rows go on the
         // redaction ledger; RedactAreasWithReport reports them.
+        var originals = RetainedOriginals.XfaPackets(page.Document);   // #2656
         Excise.Core.Xfa.PdfXfaLayout.RemoveXfaFormForRedaction(page.Document);
 
         // #1572: an area has no term to test an attachment with, so every
@@ -265,7 +270,7 @@ public static class PdfPageRedactionExtensions
         // Short-circuit on empty pages — no ops means no work, and building
         // an empty content stream would overwrite any (legal-but-empty)
         // stream that was there.
-        if (content.Operators.Count == 0) return default;
+        if (content.Operators.Count == 0) return new ImageRedactionCounts(0, 0, originals);
 
         // Pass 0: flatten Form XObjects overlapping the area (#355). Form
         // content streams are invisible to the text/image passes below, so a
@@ -274,7 +279,7 @@ public static class PdfPageRedactionExtensions
         // letters from it — is what lets the glyph pass find and delete that
         // text. Idempotent: a second RedactArea call sees no forms left.
         if (FormXObjectFlattener.FlattenOverlapping(
-                page, content.Operators, area, out var flattened, out var inlinedForms))
+                page, content.Operators, area, out var flattened, out var inlinedForms, originals))
         {
             page.SetContentStream(new ContentStream(flattened) { SourceBytes = content.SourceBytes, SourceArrayBoundaries = content.SourceArrayBoundaries });
             content = page.GetContentStream(trackSourceSpans: true); // re-parse: bounds + letters now in page space
@@ -282,7 +287,7 @@ public static class PdfPageRedactionExtensions
             // their content — flattening alone would leak the redacted text,
             // since the writer serializes every in-use object (no GC).
             FormXObjectFlattener.PruneInlinedForms(page, content.Operators, inlinedForms);
-            if (content.Operators.Count == 0) return default;
+            if (content.Operators.Count == 0) return new ImageRedactionCounts(0, 0, originals);
         }
 
         // Pass 0.5: inline marked-content carriers (#1182/#1185). /ActualText,
@@ -327,7 +332,8 @@ public static class PdfPageRedactionExtensions
         ImageRedactor.PruneUnusedImageXObjects(page, working);
 
         page.SetContentStream(new ContentStream(working) { SourceBytes = content.SourceBytes, SourceArrayBoundaries = content.SourceArrayBoundaries });
-        return new ImageRedactionCounts(imgRegionEdited, imgRemoved, touchedImages, unscrubbedSharedCarriers, decorations);
+        originals.AddRange(touchedImages);
+        return new ImageRedactionCounts(imgRegionEdited, imgRemoved, originals, unscrubbedSharedCarriers, decorations);
     }
 
     /// <summary>
@@ -354,7 +360,16 @@ public static class PdfPageRedactionExtensions
         this PdfPage page,
         System.Collections.Generic.IEnumerable<PdfRectangle> areas,
         RedactionOptions options)
-        => page.RedactAreasWithReportCore(areas, options, areasAreTextRuns: false);
+        => page.RedactAreasWithReport(areas, options, listUnexamined: true);
+
+    /// <param name="listUnexamined">Whether the report lists what was not searched. The walk reads every content
+    /// stream, so a batch, whose safety report lists it once at the end, leaves it out of each mark's.</param>
+    internal static RedactionReport RedactAreasWithReport(
+        this PdfPage page,
+        System.Collections.Generic.IEnumerable<PdfRectangle> areas,
+        RedactionOptions options,
+        bool listUnexamined)
+        => page.RedactAreasWithReportCore(areas, options, areasAreTextRuns: false, listUnexamined);
 
     /// <summary>
     /// #1905: <see cref="RedactAreasWithReport"/> for areas that are a text
@@ -368,14 +383,16 @@ public static class PdfPageRedactionExtensions
     internal static RedactionReport RedactTextRunsWithReport(
         this PdfPage page,
         System.Collections.Generic.IEnumerable<PdfRectangle> areas,
-        RedactionOptions options)
-        => page.RedactAreasWithReportCore(areas, options, areasAreTextRuns: true);
+        RedactionOptions options,
+        bool listUnexamined = true)
+        => page.RedactAreasWithReportCore(areas, options, areasAreTextRuns: true, listUnexamined);
 
     private static RedactionReport RedactAreasWithReportCore(
         this PdfPage page,
         System.Collections.Generic.IEnumerable<PdfRectangle> areas,
         RedactionOptions options,
-        bool areasAreTextRuns)
+        bool areasAreTextRuns,
+        bool listUnexamined)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(options);
@@ -427,7 +444,8 @@ public static class PdfPageRedactionExtensions
                 term: null, caseSensitive: false, page.Document.ComputeReachableObjects()));
         if (fontUsageBefore != null)
             carriers.AddRange(ScrubFontGlyphs(page.Document, fontUsageBefore));
-        return AreaReport(page.Document, options, metadataRow, removals, carriers, imageCounts);
+        page.Document.ReplaceFileId();   // #2662
+        return AreaReport(page.Document, options, metadataRow, removals, carriers, imageCounts, listUnexamined);
     }
 
     /// <summary>
@@ -486,7 +504,8 @@ public static class PdfPageRedactionExtensions
         RedactedFeatureRemoval? metadataRow,
         System.Collections.Generic.IReadOnlyList<RedactedFeatureRemoval> removals,
         System.Collections.Generic.List<CarrierResult> carriers,
-        ImageRedactionCounts imageCounts)
+        ImageRedactionCounts imageCounts,
+        bool listUnexamined)
     {
         var all = metadataRow == null
             ? removals.ToList()
@@ -514,7 +533,7 @@ public static class PdfPageRedactionExtensions
         // redaction removes none. So it is reported (Standard) or removed
         // whole (Maximum), never silently left behind while IsCleanSuccess
         // says the redaction was clean.
-        if (imageCounts.RegionEdited > 0 || imageCounts.RemovedWhole > 0)
+        // #2659: any area, not only one over an image: the words it removed find only text that restates them.
         {
             var (refused, removed) =
                 RedactionFeatureStripper.ResolveUnlinkedAlternateText(document, options);
@@ -528,9 +547,19 @@ public static class PdfPageRedactionExtensions
             if (refused > 0)
                 carriers.Add(new CarrierResult("structure-tree /Alt", false,
                     $"{refused} alternate-text element(s) have no content link, so they could "
-                    + "not be checked against the redacted image(s) — review them by hand, or "
+                    + "not be checked against the redacted content — review them by hand, or "
                     + "use the maximum profile to drop them"));
         }
+
+        // #2656: after the profile pass, which frees what nothing draws any more. The ledger holds the
+        // originals, not these rows, because a later mark of the batch may cut the other use too.
+        document.RedactionLedger.RecordOriginals(imageCounts.TouchedOriginals);
+        carriers.AddRange(RetainedOriginals.Report(document, imageCounts.TouchedOriginals));
+
+        // #2661: an area has no term to search the rest of the file for, so what was not searched is listed.
+        if (listUnexamined)
+            carriers.AddRange(RedactionCarrierAudit.Inspect(document).Findings()
+                .Select(f => new CarrierResult(f.Carrier, false, f.Text)));
 
         // #1599: same reporting as RedactText — a shared NAMED marked-content
         // property list this area redaction could not scrub, because a span
@@ -602,6 +631,7 @@ public static class PdfPageRedactionExtensions
         // #1572/#1547/#1574/#2037 — see RedactAreaInternal.
         if (removeAttachments)
             Excise.Core.Document.PdfAttachmentGraph.ThrowIfPortfolio(page.Document);
+        var originals = RetainedOriginals.XfaPackets(page.Document);   // #2656
         Excise.Core.Xfa.PdfXfaLayout.RemoveXfaFormForRedaction(page.Document);
         if (removeAttachments)
             RemoveAttachmentsForRedaction(page.Document);
@@ -614,18 +644,18 @@ public static class PdfPageRedactionExtensions
         }
 
         var content = page.GetContentStream(trackSourceSpans: true);
-        if (content.Operators.Count == 0) return default;
+        if (content.Operators.Count == 0) return new ImageRedactionCounts(0, 0, originals);
 
         foreach (var area in list)
         {
             if (!FormXObjectFlattener.FlattenOverlapping(
-                    page, content.Operators, area, out var flattened, out var inlinedForms))
+                    page, content.Operators, area, out var flattened, out var inlinedForms, originals))
                 continue;
 
             page.SetContentStream(new ContentStream(flattened) { SourceBytes = content.SourceBytes, SourceArrayBoundaries = content.SourceArrayBoundaries });
             content = page.GetContentStream(trackSourceSpans: true);
             FormXObjectFlattener.PruneInlinedForms(page, content.Operators, inlinedForms);
-            if (content.Operators.Count == 0) return default;
+            if (content.Operators.Count == 0) return new ImageRedactionCounts(0, 0, originals);
         }
 
         // Pass 0.5: inline marked-content carriers (#1182/#1185), per area, BEFORE
@@ -664,7 +694,7 @@ public static class PdfPageRedactionExtensions
                 working, page, imageArea, strategy, out var removed, out var regionEdited, touchedImages);
             imageCounts += new ImageRedactionCounts(regionEdited, removed, touchedImages);
         }
-        imageCounts += new ImageRedactionCounts(0, 0, null,
+        imageCounts += new ImageRedactionCounts(0, 0, originals,
             unscrubbedSharedCarriers.Count > 0 ? unscrubbedSharedCarriers.Distinct().ToList() : null,
             decorations);
 
@@ -785,11 +815,12 @@ internal static class AreaRedactionBatch
         foreach (var pass in options.CloseWidth ? RightToLeft(marks) : marks.Select(m => new List<AreaRedactionMark> { m }))
         {
             var mark = pass[0];
+            // The safety report of the finished copy lists what was not searched, once (#2661).
             reports.Add(pass.Exists(m => m.IsTextSelection)
-                ? mark.Page.RedactTextRunsWithReport(pass.Select(m => m.Area), perMark)
+                ? mark.Page.RedactTextRunsWithReport(pass.Select(m => m.Area), perMark, listUnexamined: false)
                 : pass.Count == 1
-                    ? mark.Page.RedactAreaWithReport(mark.Area, perMark)
-                    : mark.Page.RedactAreasWithReport(pass.Select(m => m.Area), perMark));
+                    ? mark.Page.RedactAreaWithReport(mark.Area, perMark, listUnexamined: false)
+                    : mark.Page.RedactAreasWithReport(pass.Select(m => m.Area), perMark, listUnexamined: false));
         }
         var fontRefusals = fontUsageBefore != null
             ? PdfPageRedactionExtensions.ScrubFontGlyphs(document, fontUsageBefore)

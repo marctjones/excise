@@ -68,6 +68,8 @@ semantic versioning.
 
 ### Fixed
 
+- **Redaction reaches more places in the file** (#2655, #2657, #2658, #2659, #2660, #2662). Attached files listed more than once, details stored with single pages and pictures, form lists with several choices, formatted text in forms and comments, more kinds of accessibility text, and attachments you keep are now cleaned or reported. A redacted copy also gets a file ID of its own.
+- **Redaction says more about what it did not check** (#2656, #2661). The report names the pages that still use a picture or form you redacted elsewhere, and lists bookmarks, comments and layer names that an area cannot be compared with. When a marked area was not redacted, the window after Apply Redactions starts with that and is no longer titled "Success".
 - **Hindi words in LibreOffice and Typst files are found, copied and redacted whole** (#2607). These files give the word's real spelling as `/ActualText` beside glyphs that spell it differently, and Excise read only the glyphs. Search, copy and redaction now use both.
 - **Hebrew and Arabic phrases are found and redacted in files that draw no spaces** (#2607), such as those LaTeX makes. A single word was found, but a term of two or more words, such as a full name, gave no match. The space after a comma or semicolon is no longer lost in these files, and commas and full stops are read where they stand on the page in LibreOffice and Typst files, not at the end or the start of the line.
 - **Hebrew and Arabic phrases that run over to the next line are removed** (#2608). Only a next line that starts at the left was recognised, so such a phrase stayed in the file, with a warning.

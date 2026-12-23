@@ -70,7 +70,8 @@ internal static class FormXObjectFlattener
         IReadOnlyList<ContentOperator> operations,
         PdfRectangle redactionArea,
         out List<ContentOperator> output,
-        out HashSet<int> inlinedFormObjects)
+        out HashSet<int> inlinedFormObjects,
+        List<Excise.Core.Primitives.PdfStream>? cutForms = null)
     {
         // Fast path: no Form XObjects referenced anywhere → nothing to do.
         if (!ReferencesAnyForm(page, operations))
@@ -86,7 +87,23 @@ internal static class FormXObjectFlattener
         var pageResources = ctx.PageResources;
         output = Flatten(ctx, operations, pageResources, redactionArea, applyOverlapGate: true, depth: 0);
         inlinedFormObjects = ctx.InlinedFormObjects;
+        if (cutForms != null)
+            foreach (var (forms, drawn) in ctx.Inlined)
+                if (DrawsTextOrInlineImageIn(page, drawn, redactionArea))
+                    cutForms.AddRange(forms);
         return ctx.Changed;
+    }
+
+    /// <summary>
+    /// #2656: whether an inlined form draws something in the area that the redaction removes, so that its
+    /// original still holds it. A letterhead that only spans the area does not. An image XObject is
+    /// recorded by the image pass itself.
+    /// </summary>
+    private static bool DrawsTextOrInlineImageIn(PdfPage page, List<ContentOperator> drawn, PdfRectangle area)
+    {
+        var bytes = new ContentStreamWriter().Write(new ContentStream(drawn));
+        return new ContentStreamParser(bytes, page).Parse().Operators.Any(op =>
+            op.Name is "Tj" or "TJ" or "'" or "\"" or "BI" && (op.BoundingBox is not { } box || box.IntersectsWith(area)));
     }
 
     /// <summary>
@@ -279,6 +296,9 @@ internal static class FormXObjectFlattener
         var formResources = ctx.Resolve(form.GetOptional("Resources")) as PdfDictionary
                             ?? new PdfDictionary();
 
+        if (depth == 0) ctx.TopLevelForms.Clear();
+        ctx.TopLevelForms.Add(form);
+
         // Recurse: nested forms are always inlined (no overlap gate below the
         // top level). The result is already fully in page space.
         ctx.ActiveForms.Add(form);
@@ -286,6 +306,7 @@ internal static class FormXObjectFlattener
                               applyOverlapGate: false, depth: depth + 1);
         ctx.ActiveForms.Remove(form);
 
+        var start = output.Count;
         output.Add(ContentOperator.SaveState());
         if (formMatrix != ContentTransform.Identity)
             output.Add(ContentOperator.Transform(
@@ -293,6 +314,12 @@ internal static class FormXObjectFlattener
         EmitBBoxClip(form, ctx.Doc, output);
         AddBalanced(inlined, output);
         output.Add(ContentOperator.RestoreState());
+
+        if (depth > 0) return;
+        var placed = output.GetRange(start, output.Count - start);
+        if (op.GraphicsTransform is { } at)
+            placed.Insert(0, ContentOperator.Transform(at.A, at.B, at.C, at.D, at.E, at.F));
+        ctx.Inlined.Add((ctx.TopLevelForms.ToList(), placed));
     }
 
     /// <summary>
@@ -480,6 +507,12 @@ internal static class FormXObjectFlattener
 
         /// <summary>Object numbers of every inlined form (top-level + nested).</summary>
         public readonly HashSet<int> InlinedFormObjects = new();
+
+        /// <summary>Each top-level inlined form with the forms inside it, and what they draw, placed on the page.</summary>
+        public readonly List<(List<PdfStream> Forms, List<ContentOperator> Drawn)> Inlined = new();
+
+        /// <summary>The top-level form being inlined and the forms inside it so far.</summary>
+        public readonly List<PdfStream> TopLevelForms = new();
 
         /// <summary>The forms being inlined right now, outermost to innermost.</summary>
         public readonly HashSet<PdfStream> ActiveForms = new(ReferenceEqualityComparer.Instance);

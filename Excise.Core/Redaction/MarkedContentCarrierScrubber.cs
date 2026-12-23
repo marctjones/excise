@@ -182,10 +182,11 @@ internal static class MarkedContentCarrierScrubber
     /// Give each text carrier of <paramref name="props"/> what <paramref name="apply"/>
     /// returns for its value: empty drops it, null leaves it.
     /// </summary>
-    private static bool Mask(PdfDocument document, PdfDictionary props, System.Func<string?, string?> apply)
+    private static bool Mask(
+        PdfDocument document, PdfDictionary props, System.Func<string?, string?> apply, System.Func<PdfReference, bool>? follow = null)
     {
         var changed = false;
-        foreach (var (_, value, set) in TextEntries(document, props))
+        foreach (var (_, value, set) in TextEntries(document, props, follow))
         {
             if (apply(value) is not { } replacement) continue;
             set(replacement);
@@ -199,35 +200,50 @@ internal static class MarkedContentCarrierScrubber
     /// naming them (#1892): every string, under a key no spec names too, and
     /// one nested in a direct array or dictionary, each with the top-level key
     /// it sits under and a setter (empty drops it). A string may be indirect
-    /// (#1155); a container reached by reference is not the property list's.
+    /// (#1155), and so may a container (#2659): <paramref name="follow"/> decides, or every one is read.
+    /// Not one with a <c>/Type</c> or <c>/Subtype</c>, which is an object of its own that another pass owns.
     /// Not <c>/Lang</c>, a language tag (§14.9.2), and nothing of an
     /// optional-content group or membership dictionary (§8.11.3.2): its
     /// <c>/Name</c> is the <see cref="Excise.Core.Redaction.RedactionCarriers.OptionalContent"/>
     /// carrier's (#1862), which a caller may have switched off.
     /// </summary>
     internal static List<(string Key, string Value, System.Action<string> Set)> TextEntries(
-        PdfDocument document, PdfDictionary props)
+        PdfDocument document, PdfDictionary props, System.Func<PdfReference, bool>? follow = null)
     {
         var found = new List<(string, string, System.Action<string>)>();
+        var visited = new HashSet<PdfObject>(System.Collections.Generic.ReferenceEqualityComparer.Instance) { props };
         if (props.GetNameOrNull("Type") is "OCG" or "OCMD") return found;
         foreach (var key in props.Keys.Select(k => k.Value).Where(k => k != "Lang").ToList())
-            Walk(key, props.GetOptional(key)!, Setter(props, key));
+            Walk(key, props.GetOptional(key)!, Setter(props, key), 0);
         return found;
 
-        void Walk(string key, PdfObject value, System.Action<string> set)
+        void Walk(string key, PdfObject value, System.Action<string> set, int depth)
         {
+            if (depth > 32) return;
+            if (value is PdfReference reference)
+            {
+                var target = document.Resolve(reference);
+                if (target is PdfArray || (target is PdfDictionary own and not PdfStream
+                                           && own.GetOptional("Type") == null && own.GetOptional("Subtype") == null))
+                {
+                    if (follow?.Invoke(reference) == false) return;
+                    value = target;
+                }
+            }
+            if (value is PdfArray or PdfDictionary && !visited.Add(value)) return;
             switch (value)
             {
                 case PdfArray array:
                     for (var i = 0; i < array.Count; i++)
                     {
                         var at = i;
-                        Walk(key, array[i], r => { array[at] = new PdfString(r); Touch(key); });
+                        Walk(key, array[i], r => { array[at] = new PdfString(r); Touch(key); }, depth + 1);
                     }
                     break;
                 case PdfDictionary dict:
-                    foreach (var k in dict.Keys.Select(n => n.Value).ToList())
-                        Walk(key, dict.GetOptional(k)!, r => { Setter(dict, k)(r); Touch(key); });
+                    // Links back to a structure element or a page are not its content.
+                    foreach (var k in dict.Keys.Select(n => n.Value).Where(n => n is not ("P" or "Parent" or "Pg")).ToList())
+                        Walk(key, dict.GetOptional(k)!, r => { Setter(dict, k)(r); Touch(key); }, depth + 1);
                     break;
                 default:
                     if (document.Resolve(value) is PdfString s) found.Add((key, s.Value, set));
@@ -328,13 +344,35 @@ internal static class MarkedContentCarrierScrubber
             // #1880: a removed word is matched in the fold the page matcher reads it in.
             removedAny |= Mask(doc, props, value =>
                 enclosesRemovedGlyphs || TermMatch.Holds(value, removedText, caseSensitive: true, wholeWord: false)
-                    ? "" : null);
+                    ? "" : null,
+                reference =>
+                {
+                    // #2659: a container something else uses too may describe content that stays, as #1599's shared list may.
+                    if (!SharedByOthers(doc, reference.ObjectNum)) return true;
+                    if (enclosesRemovedGlyphs)
+                        (shared ??= new HashSet<string>(System.StringComparer.Ordinal)).Add(propertyName?.Value ?? "(inline)");
+                    return false;
+                });
         }
 
         unscrubbedSharedCarriers = shared is { Count: > 0 }
             ? shared.ToList()
             : System.Array.Empty<string>();
         return removedAny;
+    }
+
+    /// <summary>Whether more than one entry of the saved file refers to object <paramref name="number"/>.</summary>
+    private static bool SharedByOthers(PdfDocument document, int number)
+    {
+        var uses = 0;
+        void Count(PdfObject value)
+        {
+            if (value is PdfReference r && r.ObjectNum == number) uses++;
+            else if (value is PdfArray array) foreach (var item in array) Count(item);
+        }
+        foreach (var dict in RedactionFeatureStripper.ReachableDictionaries(document))
+            foreach (var (_, value) in dict) Count(value);
+        return uses > 1;
     }
 
     /// <summary>

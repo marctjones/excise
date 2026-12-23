@@ -126,6 +126,16 @@ internal sealed class PdfDocumentRedactionLedger
 
     internal void RecordImagesDroppedWhole(int count) => ImagesDroppedWhole += count;
 
+    private readonly HashSet<PdfStream> _originals = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// #2656: the pictures, forms and XFA packets area redactions replaced or removed. The redacted-copy
+    /// report reads which of them the file still holds when it runs, after the last mark.
+    /// </summary>
+    internal IReadOnlyCollection<PdfStream> Originals => _originals;
+
+    internal void RecordOriginals(IEnumerable<PdfStream>? originals) => _originals.UnionWith(originals ?? []);
+
     private readonly HashSet<PdfDictionary> _formattedFields = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
@@ -148,4 +158,15 @@ internal sealed class PdfDocumentRedactionLedger
 public partial class PdfDocument
 {
     internal PdfDocumentRedactionLedger RedactionLedger { get; } = new();
+
+    /// <summary>
+    /// #2662: give a redacted document an identifier of its own (§14.4). The source's links the copy to the
+    /// original, and a program can have put readable text in it. A save derives any encryption key from
+    /// the identifier it writes, so an encrypted copy still opens.
+    /// </summary>
+    internal void ReplaceFileId()
+    {
+        var id = new PdfString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16), isHex: true);
+        Trailer["ID"] = new PdfArray(id, id);
+    }
 }

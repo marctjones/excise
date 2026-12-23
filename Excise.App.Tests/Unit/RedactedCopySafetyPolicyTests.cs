@@ -321,6 +321,21 @@ public class RedactedCopySafetyPolicyTests : IDisposable
             "a partial failure must never be presented as an intentional opt-out");
     }
 
+    [Theory]
+    [InlineData(0, "Success", "Redacted PDF saved to:")]
+    [InlineData(1, "Some Areas Were Not Redacted", "1 marked area was not redacted.")]
+    [InlineData(2, "Some Areas Were Not Redacted", "2 marked areas were not redacted.")]
+    public void DialogFormatter_LeadsWithAreasThatWereNotRedacted(int skipped, string title, string start)
+    {
+        var inputPath = Path.Combine(_tempDir, "input.pdf");
+        TestPdfGenerator.CreateSimpleTextPdf(inputPath, "PLAIN CONTENT");
+        using var document = PdfDocument.Open(inputPath);
+        var report = PrepareRedactedCopy(document, []) with { SkippedRedactionAreaCount = skipped };
+
+        RedactedCopyDialogFormatter.Title(report).Should().Be(title);
+        _formatter.Format("out.pdf", report).Should().StartWith(start);
+    }
+
     [Fact]
     public void DialogFormatter_RollsUpWidthNotes_KeepsSurvivorWarningsFirst_AndLeavesTheReportIntact()
     {

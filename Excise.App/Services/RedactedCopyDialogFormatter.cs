@@ -9,6 +9,10 @@ namespace Excise.App.Services;
 internal sealed class RedactedCopyDialogFormatter
 {
     /// <summary>The report for a new file another command redacted (#2561): the open document stays as it was.</summary>
+    /// <summary>The window's title: never "Success" when a marked area was left as it was (#2661).</summary>
+    public static string Title(RedactedCopySafetyReport report) =>
+        report.SkippedRedactionAreaCount > 0 ? "Some Areas Were Not Redacted" : "Success";
+
     public string FormatNewFile(string savedPath, RedactedCopySafetyReport report) =>
         Format(savedPath, report, "Redacted file saved to:",
             "The open document is not changed, and its marked areas are still pending.");
@@ -29,14 +33,22 @@ internal sealed class RedactedCopyDialogFormatter
         ArgumentException.ThrowIfNullOrWhiteSpace(savedPath);
         ArgumentNullException.ThrowIfNull(report);
 
-        var lines = new List<string>
+        var lines = new List<string>();
+        if (report.SkippedRedactionAreaCount is > 0 and var skipped)
         {
+            lines.Add(skipped == 1
+                ? "1 marked area was not redacted. Its content is still in this file."
+                : $"{skipped} marked areas were not redacted. Their content is still in this file.");
+            lines.Add(string.Empty);
+        }
+        lines.AddRange(
+        [
             heading,
             savedPath,
             string.Empty,
             original,
             string.Empty,
-        };
+        ]);
         AddSearchedTerms(lines, report);
         lines.AddRange(
         [
@@ -180,9 +192,11 @@ internal sealed class RedactedCopyDialogFormatter
                    ": " + string.Join("; ", files);
         }
 
+        var stillThere = files.Count(f => !f.IsClean);
         return files.Count == 0
             ? "none found"
-            : $"{files.Count} removed: " + string.Join("; ", files.Select(f =>
+            : (stillThere > 0 ? $"{files.Count} found, {stillThere} NOT fully removed — see warnings: " : $"{files.Count} removed: ")
+              + string.Join("; ", files.Select(f =>
                 f.SizeBytes is { } size ? $"{f.Name} ({size:N0} bytes)" : f.Name));
     }
 
