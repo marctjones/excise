@@ -203,8 +203,9 @@ internal sealed class DocumentTextIndex
 /// </summary>
 /// <remarks>
 /// Both values are copied from the <see cref="Word"/> as they are — the same
-/// string instance and the same four doubles — so a search over these returns
-/// the same matches, boxes and order as a search over the words themselves.
+/// string instance and the same four doubles — except that U+FFFF is left out and
+/// the words of a right-to-left line are in reading order (#2613,
+/// <see cref="RightToLeftWordOrder"/>).
 /// <para>#2242: <paramref name="Parts"/> is the word cut at every
 /// <see cref="Excise.Core.Text.TextSelectionEngine.IsLooseWordGap"/> (pdfTeX's kerned
 /// word space), or null when there is no such gap. Only the second, term-with-a-space
@@ -214,11 +215,19 @@ internal readonly record struct IndexedWord(string Text, PdfRectangle BoundingBo
 {
     internal static IndexedWord[] FromWords(IReadOnlyList<Word> words)
     {
+        words = RightToLeftWordOrder.Apply(words);
         var result = new IndexedWord[words.Count];
         for (int i = 0; i < result.Length; i++)
-            result[i] = new IndexedWord(words[i].Text, words[i].BoundingBox, PartsOf(words[i]));
+            result[i] = new IndexedWord(TextOf(words[i]), words[i].BoundingBox, PartsOf(words[i]));
         return result;
     }
+
+    /// <summary>
+    /// The word without U+FFFF, which is not a character (#2613). XeLaTeX writes it for a glyph
+    /// its font lacks. Nobody can type it, and redaction does not let it part a phrase over a line break.
+    /// </summary>
+    private static string TextOf(Word word) =>
+        word.Text.Contains('\uFFFF') ? word.Text.Replace("\uFFFF", "", StringComparison.Ordinal) : word.Text;
 
     private static IndexedWord[]? PartsOf(Word word)
     {
@@ -230,7 +239,7 @@ internal readonly record struct IndexedWord(string Text, PdfRectangle BoundingBo
         {
             var to = p < breaks.Count ? breaks[p] : word.Letters.Count;
             var part = new Word(word.Letters.Skip(from).Take(to - from).ToArray());
-            parts[p] = new IndexedWord(part.Text, part.BoundingBox);
+            parts[p] = new IndexedWord(TextOf(part), part.BoundingBox);
             from = to;
         }
         return parts;

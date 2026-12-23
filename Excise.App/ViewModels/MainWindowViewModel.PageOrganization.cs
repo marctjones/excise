@@ -57,8 +57,9 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
     Task<IReadOnlyList<string>> IPageOrganizationHost.PickPageFilesAsync(string title, bool allowMultiple) =>
         PickPageFilesAsync(title, allowMultiple);
 
-    Task<string?> IPageOrganizationHost.PickSavePdfPathAsync(string title, string suggestedName) =>
-        PickSavePdfPathAsync(title, suggestedName);
+    Task<string?> IPageOrganizationHost.PickSavePdfPathAsync(
+        string title, string suggestedName, IReadOnlyList<string>? sources) =>
+        OutgoingCopies.PickNewFileAsync(() => PickSavePdfPathAsync(title, suggestedName), sources);
 
     Task<string?> IPageOrganizationHost.PickFolderAsync(string title) => PickFolderAsync(title);
 

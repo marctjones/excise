@@ -102,7 +102,8 @@ internal sealed class UnsavedChangesGuard
     /// <see cref="Workspace.UnsavedChangesReview"/> clears them only once all are answered.
     /// </summary>
     /// <returns>
-    /// Save when nothing is left unsaved, Discard when the user gave the changes up, and Cancel when
+    /// Save when nothing is left unsaved, Discard when the user gave the changes up (or saved and gave
+    /// only redaction marks up), and Cancel when
     /// the transition must be abandoned: the user cancelled, or the save did not happen.
     /// </returns>
     internal async Task<UnsavedChangesDecision> AskAsync(string actionDescription)
@@ -120,12 +121,16 @@ internal sealed class UnsavedChangesGuard
         }
         else
         {
-            decision = _fileState.SaveRoute == SaveRoute.AskToReplaceOriginal
-                ? await _dialogService.AskToSaveOriginalAsync("Unsaved Changes", BuildUnsavedChangesMessage())
-                : await _dialogService.ShowUnsavedChangesAsync(
-                    "Unsaved Changes",
-                    BuildUnsavedChangesMessage(),
-                    _fileState.GetSaveButtonText());
+            decision = _fileState.SaveRoute switch
+            {
+                SaveRoute.AskToReplaceOriginal =>
+                    await _dialogService.AskToSaveOriginalAsync("Unsaved Changes", BuildUnsavedChangesMessage()),
+                SaveRoute.InPlace when _host.CountMarkedAreas() > 0 => // #2617
+                    await _dialogService.AskToSaveMarkedOnCloseAsync("Unsaved Changes", BuildUnsavedChangesMessage()
+                        + " Save Anyway leaves what is under the marked areas in the file."),
+                _ => await _dialogService.ShowUnsavedChangesAsync(
+                    "Unsaved Changes", BuildUnsavedChangesMessage(), _fileState.GetSaveButtonText()),
+            };
         }
 
         switch (decision)
@@ -138,18 +143,35 @@ internal sealed class UnsavedChangesGuard
             case UnsavedChangesDecision.Save:
             case UnsavedChangesDecision.ReplaceOriginal:
             case UnsavedChangesDecision.SaveCopy:
+            case UnsavedChangesDecision.ApplyRedactions:
+            case UnsavedChangesDecision.SaveWithMarks:
                 // Reuse the ordinary Save routing verbatim, so its protection of
                 // originals holds here without restating the rule: SaveFileAsync
                 // sends an ORIGINAL with pending redactions through the
                 // redacted-copy workflow, and asks before the first save that
                 // would replace an original with any other edit (#2599),
                 // unless this prompt's own button was the answer (#2614).
-                await _host.SaveFileAsync(decision switch
+                var written = await _host.SaveFileAsync(
+                    decision switch
+                    {
+                        UnsavedChangesDecision.ReplaceOriginal => SaveOverOriginalDecision.Replace,
+                        UnsavedChangesDecision.SaveCopy => SaveOverOriginalDecision.SaveCopy,
+                        _ => null,
+                    },
+                    decision switch
+                    {
+                        UnsavedChangesDecision.ApplyRedactions => MarkedAreasDecision.Redact,
+                        UnsavedChangesDecision.SaveWithMarks => MarkedAreasDecision.Keep,
+                        _ => null,
+                    });
+
+                // #2617: the file is written, and all that still counts as unsaved is the marks the user
+                // chose not to apply. They go with the document, so the transition must not stop on them.
+                if (written && _fileState.HasUnsavedChanges)
                 {
-                    UnsavedChangesDecision.ReplaceOriginal => SaveOverOriginalDecision.Replace,
-                    UnsavedChangesDecision.SaveCopy => SaveOverOriginalDecision.SaveCopy,
-                    _ => null,
-                });
+                    _logger.LogInformation("Saved before {Action} without applying the marked areas", actionDescription);
+                    return UnsavedChangesDecision.Discard;
+                }
 
                 // Do not trust the save to have happened. The picker can be
                 // cancelled, the signed-document warning can be declined, and

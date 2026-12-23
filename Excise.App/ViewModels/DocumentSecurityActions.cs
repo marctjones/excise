@@ -144,13 +144,13 @@ internal sealed class DocumentSecurityActions
     /// suggested name is the document's with <paramref name="suffix"/>, not its own (#2565).
     /// </summary>
     private Task<string?> PickSecuredSavePathAsync(string title, string suffix) =>
-        _filePicker.SaveFileAsync(new SaveFileRequest
+        _outgoing.PickNewFileAsync(() => _filePicker.SaveFileAsync(new SaveFileRequest
         {
             Title = title,
             DefaultExtension = "pdf",
             SuggestedFileName = SuggestSecuredFileName(suffix),
             Filters = new[] { FilePickerFilters.Pdf },
-        });
+        }));
 
     /// <summary>
     /// Confirms the (consequential, irreversible-in-the-output-file) intent
