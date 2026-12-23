@@ -230,6 +230,28 @@ public sealed class MainWindowChildActionsTests : IDisposable
         toasts.Should().ContainSingle(t => t.Message.Contains("Blocked by document permissions"));
     }
 
+    [FixedAvaloniaFact]
+    public async Task SelectionAcrossTwoPages_CanBeCopied_ButNotMarked()
+    {
+        var clipboard = new FakeTextClipboard();
+        var (vm, _) = Create(clipboard: clipboard);
+        await vm.LoadDocumentHeadlessAsync(TextPdf("two.pdf", "Hello"));
+        var raised = new List<string?>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        // The viewer gives no area for a selection that runs over pages (#832).
+        await vm.OnTextSelectedAsync(null, [], "end of one\nstart of two");
+
+        vm.CanCopyText.Should().BeTrue();
+        raised.Should().Contain(nameof(vm.CanCopyText), "the menu and shortcut follow it");
+        vm.HasTextSelection.Should().BeFalse("markup and redaction need one page's area");
+        await vm.TextCopy.CopyTextAsync();
+        clipboard.Text.Should().Be("end of one\nstart of two");
+
+        await vm.OnTextSelectedAsync(null, [], null);
+        vm.CanCopyText.Should().BeFalse("a click off the text clears the selection");
+    }
+
     // ── Links, Help ─────────────────────────────────────────────────────────
 
     [FixedAvaloniaFact]

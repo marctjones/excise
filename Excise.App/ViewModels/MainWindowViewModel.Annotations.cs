@@ -405,6 +405,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
         CurrentTextSelectionPageArea = pageArea;
         // #2009: after the area, which resets them; markup writes one quad per line.
         CurrentTextSelectionLineRectangles = lineRectangles;
+        _selectionSpansPages = pageArea is null; // #2618; empty text below still means no selection
         // #1645: selecting text does NOT copy it. This used to call
         // SetSelectedTextAndCopyAsync, which put every selection on the OS
         // clipboard and into the in-app copy history — so an ordinary click, which is

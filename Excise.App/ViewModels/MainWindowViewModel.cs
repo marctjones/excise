@@ -897,7 +897,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             // The line rectangles describe the area they arrived with (#2009); a new area
             // starts without them until the viewer supplies its own.
             CurrentTextSelectionLineRectangles = Array.Empty<PdfRectangle>();
+            _selectionSpansPages = false;
             this.RaisePropertyChanged(nameof(HasTextSelection));
+            this.RaisePropertyChanged(nameof(HasCopyableSelection));
         }
     }
 
@@ -915,19 +917,30 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         {
             this.RaiseAndSetIfChanged(ref _selectedText, value);
             this.RaisePropertyChanged(nameof(HasTextSelection));
+            this.RaisePropertyChanged(nameof(HasCopyableSelection));
         }
     }
+
+    /// <summary>
+    /// The viewer's selection runs over more than one page (#2618), so it has text but no area:
+    /// Copy works on it, and markup and redaction, which need one page's area, do not.
+    /// </summary>
+    private bool _selectionSpansPages;
 
     public bool HasTextSelection =>
         CurrentTextSelectionPageArea is { Width: > 0, Height: > 0 } &&
         !string.IsNullOrWhiteSpace(SelectedText);
+
+    /// <summary>Selected text that Copy can take: on one page, or across several (#2618).</summary>
+    public bool HasCopyableSelection =>
+        HasTextSelection || (_selectionSpansPages && !string.IsNullOrWhiteSpace(SelectedText));
 
     /// <summary>
     /// Copy is available when text is selected, whichever tool selected it (#2320: a drag over
     /// text selects it with no tool active), or in the text-selection tool, where Copy with
     /// nothing selected copies the page's text.
     /// </summary>
-    public bool CanCopyText => IsDocumentLoaded && (IsTextSelectionMode || HasTextSelection);
+    public bool CanCopyText => IsDocumentLoaded && (IsTextSelectionMode || HasCopyableSelection);
 
     private void RaisePageCommandStateWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -967,7 +980,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     private void RaiseCanCopyTextWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(IsTextSelectionMode) or nameof(HasTextSelection))
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(IsTextSelectionMode) or nameof(HasCopyableSelection))
             this.RaisePropertyChanged(nameof(CanCopyText));
     }
 

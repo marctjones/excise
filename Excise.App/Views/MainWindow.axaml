@@ -2631,7 +2631,7 @@
                                 <Separator IsVisible="{Binding HasContextMenuAnnotation}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.copyText"
                                           Header="_Copy" Command="{Binding CopyTextCommand}"
-                                          IsVisible="{Binding HasTextSelection}"
+                                          IsVisible="{Binding HasCopyableSelection}"
                                           IsEnabled="{Binding CanCopyContent}"
                                           ToolTip.Tip="{Binding CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
@@ -2668,7 +2668,7 @@
                                 <MenuItem access:CommandAccessibility.CommandId="redaction.markSelection"
                                           Header="_Redact Selection" Command="{Binding RedactSelectionCommand}"
                                           IsVisible="{Binding HasTextSelection}"/>
-                                <Separator IsVisible="{Binding HasTextSelection}"/>
+                                <Separator IsVisible="{Binding HasCopyableSelection}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.selectAll"
                                           Header="Select _All Text" Command="{Binding SelectAllTextCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.placeSignature"
