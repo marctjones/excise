@@ -127,6 +127,14 @@ internal class LetterFinder
             }
         }
 
+        // #2609: where it is known where the operator drew its text, its place decides
+        // which reading of right-to-left text is the right one. Typst draws the word لا
+        // as alef, lam, which read as it stands is the article found all over the page,
+        // so glyphs of another word were taken for it: they went and the word stayed.
+        if (preferredBounds is { } place && BidiReorderer.ContainsStrongRtl(operationText)
+            && FindRightToLeft(operationText, page, place) is { } placed)
+            return placed;
+
         // RTL bridge (#632): the extractor reorders visual-order Arabic/Hebrew
         // runs into LOGICAL order, while the operator's decoded text stays in
         // raw content-stream (visual) order. When the raw text contains
@@ -186,11 +194,42 @@ internal class LetterFinder
             ? foundIndices[0]
             : preferredBounds is { } bounds
                 ? FindBestMatchByBounds(
-                    foundIndices, allLetters, characterToLetter, operationText.Length, bounds)
+                    foundIndices, allLetters, characterToLetter, operationText.Length, bounds, out _)
                 : FindBestMatchByCoherence(
                     foundIndices, allLetters, characterToLetter, operationText.Length);
 
-        int count = Math.Min(operationText.Length, fullPageText.Length - matchIndex);
+        return MatchesAt(operationText, page, matchIndex, rtlPermutation);
+    }
+
+    /// <summary>
+    /// Of every reading of an operator's right-to-left text and every place it occurs, the one
+    /// that lies nearest to where the operator drew it (#2609); null when there is none.
+    /// </summary>
+    private static List<LetterMatch>? FindRightToLeft(string operationText, PageText page, PdfRectangle place)
+    {
+        (double Score, PageText Page, int Index, int[]? Permutation)? best = null;
+        void Try(string text, PageText inPage, int[]? permutation)
+        {
+            var found = FindAllTextOccurrences(inPage.Text, text);
+            if (found.Count == 0) return;
+            var index = FindBestMatchByBounds(found, inPage.Letters, inPage.CharacterToLetter, text.Length, place, out var score);
+            if (best is not { } held || score < held.Score - 1e-6) best = (score, inPage, index, permutation);
+        }
+
+        Try(operationText, page, null);
+        Try(BidiReorderer.ReverseRtlRunsInString(operationText), page, BidiReorderer.BuildRtlRunPermutation(operationText));
+        Try(BidiReorderer.ReverseRtlRunsInStringWithoutDigitJoining(operationText), page,
+            BidiReorderer.BuildRtlRunPermutationWithoutDigitJoining(operationText));
+        Try(operationText, page.InVisualOrder, null);
+        return best is { } b ? MatchesAt(operationText, b.Page, b.Index, b.Permutation) : null;
+    }
+
+    /// <summary>The letters of <paramref name="operationText"/>, found at <paramref name="matchIndex"/> of the page's text.</summary>
+    private static List<LetterMatch> MatchesAt(string operationText, PageText page, int matchIndex, int[]? rtlPermutation)
+    {
+        var (allLetters, characterToLetter) = (page.Letters, page.CharacterToLetter);
+        var matches = new List<LetterMatch>();
+        int count = Math.Min(operationText.Length, page.Text.Length - matchIndex);
         for (int i = 0; i < count; i++)
         {
             // Under an RTL permutation, operation character i landed at page-
@@ -220,10 +259,11 @@ internal class LetterFinder
         IReadOnlyList<Letter> letters,
         IReadOnlyList<int> characterToLetter,
         int textLength,
-        PdfRectangle preferredBounds)
+        PdfRectangle preferredBounds,
+        out double bestScore)
     {
         int best = candidates[0];
-        double bestScore = double.MaxValue;
+        bestScore = double.MaxValue;
         var target = preferredBounds.Normalize();
 
         foreach (var idx in candidates)

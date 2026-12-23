@@ -425,8 +425,12 @@ internal static class BidiReorderer
     private static bool IsNumberSeparatorLetter(Letter letter) =>
         letter.Value is { Length: 1 } v && IsNumberSeparatorChar(v[0]);
 
+    /// <summary>
+    /// U+FFFE and U+FFFF count too (#2608): they are not characters. XeLaTeX maps a glyph its
+    /// font lacks to U+FFFF, and read as a left-to-right letter it cut the line in two.
+    /// </summary>
     private static bool IsNeutralChar(char c) =>
-        char.IsWhiteSpace(c) || char.IsPunctuation(c) || char.IsSymbol(c);
+        char.IsWhiteSpace(c) || char.IsPunctuation(c) || char.IsSymbol(c) || c >= '\uFFFE';
 
     private static bool IsSameLine(Letter a, Letter b) =>
         Math.Abs(a.StartY - b.StartY) <= SameLineToleranceY;

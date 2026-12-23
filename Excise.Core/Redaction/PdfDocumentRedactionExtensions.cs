@@ -1902,8 +1902,15 @@ public static partial class PdfDocumentRedactionExtensions
         /// <summary>A line of the stream: view letters <see cref="Start"/> to
         /// <see cref="End"/> (trailing blanks included), <see cref="First"/> and
         /// <see cref="Last"/> its first and last glyph that is not blank, and its
-        /// extent along the line.</summary>
-        private readonly record struct Line(int Start, int End, int First, int Last, double Left, double Right);
+        /// extent along the line. <see cref="Rtl"/>: it runs from right to left.</summary>
+        private readonly record struct Line(int Start, int End, int First, int Last, double Left, double Right, bool Rtl)
+        {
+            /// <summary>The edge the line starts at.</summary>
+            public double Head => Rtl ? Right : Left;
+
+            /// <summary>Whether this line ends farther along the way both run.</summary>
+            public bool EndsBeyond(Line other) => Rtl && other.Rtl ? Left < other.Left : Right > other.Right;
+        }
 
         /// <summary>
         /// Link each line to the line it wraps onto (#1791, #1883).
@@ -1921,6 +1928,9 @@ public static partial class PdfDocumentRedactionExtensions
         /// never the wrap. At most one line wraps onto each: the nearest, then the
         /// one ending farther along its row, so the text after a superscript
         /// footnote mark wraps, not the text before it.</para>
+        /// <para>#2608: a line of Hebrew or Arabic ends at its left and goes on at
+        /// the right of the line below, so between two such lines left and right
+        /// change places.</para>
         /// </remarks>
         private void LinkWraps(IReadOnlyList<Letter> letters)
         {
@@ -1954,7 +1964,7 @@ public static partial class PdfDocumentRedactionExtensions
                     var other = runs[q].First;
                     var size = Math.Max(SizeAt(head), SizeAt(other));
                     return Math.Abs(CentreAt(other) - CentreAt(head)) > 0.5 * size
-                        && Math.Abs(runs[q].Left - runs[r].Left) <= size;
+                        && Math.Abs(runs[q].Head - runs[r].Head) <= size;
                 });
             }
             var lines = new List<Line>(runs.Count);
@@ -1964,7 +1974,7 @@ public static partial class PdfDocumentRedactionExtensions
                 if (jumped[r] && lines.Count > 0 && !HeadsAColumn(r))
                 {
                     gaps.Add((lines.Count - 1, runs[r].Start - 1));
-                    lines[^1] = lines[^1] with { End = runs[r].End, Last = runs[r].Last, Right = Math.Max(lines[^1].Right, runs[r].Right) };
+                    lines[^1] = LineOf(lines[^1].Start, runs[r].End, lines[^1].First, runs[r].Last);
                 }
                 else
                     lines.Add(runs[r]);
@@ -1979,10 +1989,10 @@ public static partial class PdfDocumentRedactionExtensions
                 foreach (var t in heads.Near(end, above: false))
                 {
                     var next = lines[t].First;
-                    if (t == s || !IsLineWrapAt(end, next)
+                    if (t == s || !IsLineWrapAt(end, next, lines[s].Rtl && lines[t].Rtl)
                         || lines[t].Right <= lines[s].Left || lines[t].Left >= lines[s].Right)
                         continue;
-                    candidates.Add((t, CentreAt(end) - CentreAt(next), Math.Abs(lines[t].Left - lines[s].Left)));
+                    candidates.Add((t, CentreAt(end) - CentreAt(next), Math.Abs(lines[t].Head - lines[s].Head)));
                 }
                 if (candidates.Count == 0) continue;
 
@@ -1995,7 +2005,7 @@ public static partial class PdfDocumentRedactionExtensions
                 // ends farther along it (text after a superscript, not before).
                 if (!wrapsOnto.TryGetValue(best.To, out var held)
                     || best.Drop < held.Drop - tolerance
-                    || (best.Drop <= held.Drop + tolerance && lines[s].Right > lines[held.From].Right))
+                    || (best.Drop <= held.Drop + tolerance && lines[s].EndsBeyond(lines[held.From])))
                     wrapsOnto[best.To] = (s, best.Drop);
             }
 
@@ -2033,11 +2043,16 @@ public static partial class PdfDocumentRedactionExtensions
 
         private Line LineOf(int start, int end, int first, int last)
         {
-            var right = double.MinValue;
+            var (left, right, hasRtl) = (double.MaxValue, double.MinValue, false);
             for (var v = first; v <= last; v++)
-                if (!string.IsNullOrWhiteSpace(View[v].Value))
-                    right = Math.Max(right, _rectAt[v].Right);
-            return new Line(start, end, first, last, _rectAt[first].Left, right);
+            {
+                if (string.IsNullOrWhiteSpace(View[v].Value)) continue;
+                left = Math.Min(left, _rectAt[v].Left);
+                right = Math.Max(right, _rectAt[v].Right);
+                hasRtl = hasRtl || BidiReorderer.ContainsStrongRtl(View[v].Value);
+            }
+            var rtl = hasRtl && _rectAt[first].Left >= _rectAt[last].Left;
+            return new Line(start, end, first, last, rtl ? left : _rectAt[first].Left, right, rtl);
         }
 
         /// <summary>The first glyphs of a page's lines, by direction and height, to find
@@ -2079,6 +2094,9 @@ public static partial class PdfDocumentRedactionExtensions
         /// line ending in <paramref name="last"/> wraps onto.</summary>
         public bool IsWrap(Letter last, Letter next) =>
             _wrapFrom.TryGetValue(last, out var from) && _wrapTo.TryGetValue(next, out var to) && from == to;
+
+        /// <summary>Whether <paramref name="blank"/>, read after a line that wraps, is not on that line.</summary>
+        public bool IsBlankOfNextLine(Letter last, Letter blank) => _wrapFrom.ContainsKey(last) && !SameLine(last, blank);
 
         /// <summary>Whether a match crosses a wrap between lines the stream does not draw one after the other.</summary>
         public bool CrossesOffStreamWrap(IReadOnlyList<Letter> match)
@@ -2125,14 +2143,16 @@ public static partial class PdfDocumentRedactionExtensions
         /// and no more than 2.5 sizes lower (double spacing). A continuation that
         /// jumps up (the next column), to the right (another column or cell) or
         /// straight down (a glyph stacked under the last in upright text) is not a
-        /// wrap. Left and down are the line's own (#1882).
+        /// wrap. Left and down are the line's own (#1882). Between two lines that run
+        /// from right to left it is the right edge the next one starts back at (#2608).
         /// </remarks>
-        private bool IsLineWrapAt(int last, int next)
+        private bool IsLineWrapAt(int last, int next, bool rtl)
         {
             if (_dirAt[last] != _dirAt[next]) return false;
             var size = Math.Max(SizeAt(last), SizeAt(next));
             var drop = CentreAt(last) - CentreAt(next);
-            return drop > 0.5 * size && drop <= 2.5 * size && _rectAt[next].Right <= _rectAt[last].Left;
+            return drop > 0.5 * size && drop <= 2.5 * size
+                && (rtl ? _rectAt[next].Left >= _rectAt[last].Right : _rectAt[next].Right <= _rectAt[last].Left);
         }
 
         /// <summary>
@@ -2272,7 +2292,9 @@ public static partial class PdfDocumentRedactionExtensions
     /// which is #942. A line ends where the line model says the match wraps
     /// (#2011), or where the next glyph is not adjacent: two vertical columns
     /// a column pitch apart are adjacent glyph to glyph, and one box across
-    /// both took the glyph after the term. A run of whitespace alone is
+    /// both took the glyph after the term. #2608: a blank of the next line can
+    /// lie right under the last glyph of this one, at the far end of a
+    /// right-to-left line, and one box around both took the words beside it. A run of whitespace alone is
     /// dropped: there is nothing in it to remove.
     /// </summary>
     private static List<List<Letter>> LinesOf(IReadOnlyList<Letter> match, PageLines lines)
@@ -2283,7 +2305,7 @@ public static partial class PdfDocumentRedactionExtensions
         foreach (var letter in match)
         {
             var blank = string.IsNullOrWhiteSpace(letter.Value);
-            if (run.Count > 0 && (!Adjacent(run[^1], letter) || (!blank && ink != null && lines.IsWrap(ink, letter))))
+            if (run.Count > 0 && (!Adjacent(run[^1], letter) || (ink != null && (blank ? lines.IsBlankOfNextLine(ink, letter) : lines.IsWrap(ink, letter)))))
             {
                 if (run.Exists(l => !string.IsNullOrWhiteSpace(l.Value))) result.Add(run);
                 run = new List<Letter>();
