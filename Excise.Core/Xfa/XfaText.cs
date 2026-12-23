@@ -1,3 +1,4 @@
+using System.Text;
 namespace Excise.Core.Xfa;
 
 /// <summary>A placed run inside a laid-out line; <see cref="X"/> is the offset from the line start.</summary>
@@ -217,6 +218,8 @@ internal static class XfaText
     private static List<XfaTextLine> Merge(List<XfaTextLine> lines)
     {
         var result = new List<XfaTextLine>(lines.Count);
+        // #2653: the open run's text is built here; joining strings costs the square of a long line.
+        var text = new StringBuilder();
         foreach (var line in lines)
         {
             var merged = new List<XfaPlacedRun>();
@@ -227,15 +230,26 @@ internal static class XfaText
                     && Math.Abs(merged[^1].X + merged[^1].Width - run.X) < 0.01)
                 {
                     var last = merged[^1];
-                    merged[^1] = last with { Text = last.Text + run.Text, Width = run.X + run.Width - last.X };
+                    text.Append(run.Text);
+                    merged[^1] = last with { Width = run.X + run.Width - last.X };
                 }
                 else
                 {
+                    CloseRun(merged, text);
+                    text.Append(run.Text);
                     merged.Add(run);
                 }
             }
+            CloseRun(merged, text);
             result.Add(line with { Runs = merged });
         }
         return result;
+    }
+
+    private static void CloseRun(List<XfaPlacedRun> merged, StringBuilder text)
+    {
+        if (merged.Count > 0)
+            merged[^1] = merged[^1] with { Text = text.ToString() };
+        text.Clear();
     }
 }
