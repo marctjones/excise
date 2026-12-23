@@ -301,6 +301,36 @@ internal sealed class XfaLeaf
 
     public XfaTextBlock LayoutValue(double width, XfaBudget budget) => ValueBlock(width, Wrap, budget);
 
+    /// <summary>The narrowest a label is set to make it fit its box.</summary>
+    private const int MinFitPercent = 85;
+
+    /// <summary>
+    /// The value laid out to be drawn in <paramref name="area"/>. A label's author sized its box to the
+    /// text, so when a stand-in font wraps it to more lines than the box holds, the label is set narrower,
+    /// just enough to fit; otherwise the box cuts its lines off (#2668). Fields keep their width.
+    /// </summary>
+    public XfaTextBlock LayoutValueIn(XfaRect area, XfaBudget budget)
+    {
+        var block = LayoutValue(area.W, budget);
+        double margins = Para.MarginLeft + Para.MarginRight;
+        bool Fits(XfaTextBlock b) => b.Lines.Count <= 1 || b.Height <= area.H + 0.5;
+        if (Fits(block) || !Wrap || area.W <= margins || Element.Name.LocalName != "draw"
+            || !block.Lines.Any(line => line.Runs.Any(run => run.Font.IsStandIn)))
+        {
+            return block;
+        }
+
+        for (int percent = 99; percent >= MinFitPercent; percent--)
+        {
+            // Narrowing the text is the same as widening the line, so it is laid out once per step.
+            double scale = percent / 100.0;
+            var wider = LayoutValue((area.W - margins) / scale + margins, budget);
+            if (Fits(wider))
+                return wider.Narrowed(scale);
+        }
+        return block;
+    }
+
     public XfaTextBlock LayoutCaption(double width, bool wrap, XfaBudget budget)
         => Caption == null
             ? XfaTextBlock.Empty

@@ -217,7 +217,7 @@ internal sealed class XfaPdfWriter
                 }
                 else
                 {
-                    var block = leaf.LayoutValue(inner.W, _budget);
+                    var block = leaf.LayoutValueIn(inner, _budget);
                     DrawTextBlock(value, block, inner, leaf.Para);
                 }
                 if (leaf.Dropdown)
@@ -603,7 +603,7 @@ internal sealed class XfaPdfWriter
             var font = spec.ToPdfFont();
             if (spec.FormFont is { } own && own.CanDraw(text))
             {
-                Run(text, new PdfFont("F1", own.BaseFont, spec.Size), spec.Size, 1, spec.Color, x, baseline, own.Resource);
+                Run(text, new PdfFont("F1", own.BaseFont, spec.Size), spec.Size, spec.HorizontalScale, spec.Color, x, baseline, own.Resource);
                 return;
             }
             if (font.CanEncodeFully(text))
@@ -618,8 +618,8 @@ internal sealed class XfaPdfWriter
             {
                 if (fallback && _fallbackFont() is { } unicode)
                 {
-                    Run(segment, unicode, spec.Size, 1, spec.Color, x, baseline);
-                    x += XfaFallbackFont.Width(segment, spec.Size);
+                    Run(segment, unicode, spec.Size, spec.HorizontalScale, spec.Color, x, baseline);
+                    x += XfaFallbackFont.Width(segment, spec.Size) * spec.HorizontalScale;
                 }
                 else
                 {
