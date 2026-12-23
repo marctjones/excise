@@ -70,7 +70,7 @@ public partial class PdfViewerControl
         if (props.IsLeftButtonPressed &&
             InteractionMode == InteractionMode.None &&
             !IsFromScrollBar(e) && !IsFromInteractiveControl(e) &&
-            !IsPointerOverText(e))
+            !IsPointerOverText(e) && !MayDragSelection(e))
         {
             var scroller = ActiveViewportScrollViewer();
             if (scroller == null)

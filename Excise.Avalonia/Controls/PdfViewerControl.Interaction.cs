@@ -152,8 +152,7 @@ public partial class PdfViewerControl
         }
 
         _selectionDragPress = null;
-        // The second press of a double-click selects again; it is not a drag.
-        if (CanStartSelectionDrag && e.ClickCount == 1 && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && IsPointerOverSelection(e))
+        if (MayDragSelection(e))
         {
             // #2462: a press on selected text may be a drag of it; the move or the release decides.
             _selectionDragPress = e;
@@ -917,6 +916,14 @@ public partial class PdfViewerControl
     private bool CanStartSelectionDrag =>
         IsSelectionDragEnabled && SelectionDragRequested != null &&
         InteractionMode is InteractionMode.None or InteractionMode.TextSelection;
+
+    /// <summary>
+    /// Whether a press is on selected text, and so may drag it. The second press of a double-click
+    /// selects again instead.
+    /// </summary>
+    private bool MayDragSelection(PointerPressedEventArgs e) =>
+        CanStartSelectionDrag && e.ClickCount == 1 &&
+        e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && IsPointerOverSelection(e);
 
     /// <summary>Whether the pointer is on the highlight of the selected text, in either view.</summary>
     private bool IsPointerOverSelection(PointerEventArgs e) =>
