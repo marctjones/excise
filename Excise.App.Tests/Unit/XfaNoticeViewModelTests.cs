@@ -101,6 +101,23 @@ public sealed class XfaNoticeViewModelTests : IDisposable
         }, "the main view-model relays these names to the banner's bindings");
     }
 
+    /// <summary>#2630: a slow form is not one Excise "can't display yet".</summary>
+    [FixedAvaloniaFact]
+    public void Refresh_WhenTheLayoutRanOutOfTime_SaysThat()
+    {
+        var host = new FakeHost { PdfCoreDocument = DynamicXfaDocument() };
+        var notice = new XfaNoticeViewModel(NullLogger.Instance,
+            new PdfDocumentService(NullLogger<PdfDocumentService>.Instance)
+            {
+                XfaLayout = new Excise.Core.Xfa.XfaLayoutResult { Status = Excise.Core.Xfa.XfaLayoutStatus.Failed, TimedOut = true },
+            },
+            new ToastService(), host);
+
+        notice.RefreshXfaNotice();
+
+        notice.XfaNoticeMessage.Should().Be(XfaNoticeViewModel.TooSlowXfaNoticeMessage);
+    }
+
     [FixedAvaloniaFact]
     public void Refresh_WhenDetectionFails_SaysSo_InsteadOfShowingNothing()
     {

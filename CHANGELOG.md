@@ -68,6 +68,9 @@ semantic versioning.
 
 ### Fixed
 
+- **XFA forms look much closer to Adobe's** (#2623, #2624, #2625, #2626, #2627, #2628, #2642). Columns and tables go where the form puts them, first words, bullets and tabbed text are no longer cut off, and text uses the fonts the form carries, so labels no longer run into the boxes below them.
+- **Typing in a large XFA form no longer pauses for seconds after each entry** (#2629), and long forms with a picture on every page open much faster (#2630). When a form still takes too long, the notice says so instead of saying that Excise can't display this kind of form.
+- **Radio button choices with accented letters** (#2632), such as "employés", are read as text and can be chosen in XFA and ordinary forms.
 - **Hindi words in LibreOffice and Typst files are found, copied and redacted whole** (#2607). These files give the word's real spelling as `/ActualText` beside glyphs that spell it differently, and Excise read only the glyphs. Search, copy and redaction now use both.
 - **Hebrew and Arabic phrases are found and redacted in files that draw no spaces** (#2607), such as those LaTeX makes. A single word was found, but a term of two or more words, such as a full name, gave no match. The space after a comma or semicolon is no longer lost in these files, and commas and full stops are read where they stand on the page in LibreOffice and Typst files, not at the end or the start of the line.
 - **Hebrew and Arabic phrases that run over to the next line are removed** (#2608). Only a next line that starts at the left was recognised, so such a phrase stayed in the file, with a warning.

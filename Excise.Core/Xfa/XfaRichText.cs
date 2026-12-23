@@ -5,15 +5,70 @@ using System.Xml.Linq;
 namespace Excise.Core.Xfa;
 
 /// <summary>One run of styled text inside a rich-text paragraph.</summary>
-internal sealed record XfaTextRun(string Text, XfaFontSpec Font);
+internal sealed record XfaTextRun(string Text, XfaFontSpec Font)
+{
+    /// <summary>
+    /// Tab stops to advance (<c>xfa-tab-count</c>); 0 for text. Only set in a paragraph that declares
+    /// stops: elsewhere <see cref="Text"/>, the spaces the form carries for the tab, is laid out.
+    /// </summary>
+    public int Tabs { get; init; }
+}
 
 /// <summary>A paragraph of runs, with its own alignment.</summary>
-internal sealed record XfaParagraph(IReadOnlyList<XfaTextRun> Runs, string? HAlign, double SpaceBefore, double SpaceAfter);
+internal sealed record XfaParagraph(IReadOnlyList<XfaTextRun> Runs, string? HAlign, double SpaceBefore, double SpaceAfter)
+{
+    /// <summary>The paragraph's own <c>text-indent</c> and <c>margin-left</c>; null takes the container's <c>para</c>.</summary>
+    public double? TextIndent { get; init; }
+
+    public double? MarginLeft { get; init; }
+
+    public XfaTabStops? Tabs { get; init; }
+}
+
+/// <summary>
+/// A paragraph's tab stops (XFA 3.3 p1205-1207), in points from the left margin: the listed ones, then
+/// every multiple of the interval beyond the last. Text is left-aligned at every stop, and leaders are
+/// not drawn.
+/// </summary>
+internal sealed record XfaTabStops(IReadOnlyList<double> Stops, double Interval)
+{
+    public static XfaTabStops? From(string? list, double? interval)
+    {
+        var stops = new List<double>();
+        // "left 0.25in after leader (dots page 12pt) 5in": a leader's own measurements are not stops.
+        int depth = 0;
+        foreach (var token in (list ?? string.Empty).Replace("(", " ( ").Replace(")", " ) ")
+                     .Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (token == "(")
+                depth++;
+            else if (token == ")")
+                depth--;
+            else if (depth == 0 && char.IsAsciiDigit(token[0]) && XfaMeasure.Parse(token, "pt") is { } at && at > 0)
+                stops.Add(at);
+        }
+        stops.Sort();
+        var every = interval is { } i && i > 0 ? i : 0;
+        return stops.Count == 0 && every == 0 ? null : new XfaTabStops(stops, every);
+    }
+
+    /// <summary>The first stop to the right of <paramref name="x"/>; null when there is none.</summary>
+    public double? After(double x)
+    {
+        const double epsilon = 0.01;
+        foreach (var stop in Stops)
+        {
+            if (stop > x + epsilon)
+                return stop;
+        }
+        return Interval > 0 ? (Math.Floor((x + epsilon) / Interval) + 1) * Interval : null;
+    }
+}
 
 /// <summary>
 /// XFA rich text (an XHTML subset in <c>exData</c>) reduced to paragraphs of
 /// styled runs. Only the CSS the layout can honour is read: font family, size,
-/// weight, style, colour and text alignment, plus margins between paragraphs.
+/// weight, style, colour, text alignment, indents and tab stops, plus margins between paragraphs.
 /// </summary>
 internal static class XfaRichText
 {
@@ -26,6 +81,17 @@ internal static class XfaRichText
         {
             if (element.Name.NamespaceName == XhtmlNamespace)
                 return element;
+        }
+
+        // Some producers store the markup as text, in CDATA or escaped (#2628). Only the template's
+        // exData says so; a typed value that looks like markup stays text.
+        if (container.Name.LocalName == "exData" && !container.HasElements
+            && container.Attr("contentType") == "text/html"
+            && container.Value.AsSpan().TrimStart().StartsWith("<")
+            && XfaXmlCarrier.TryLoadXml(Encoding.UTF8.GetBytes(container.Value.Trim()), out var parsed, out _)
+            && parsed.Root is { } root && root.Name.NamespaceName == XhtmlNamespace)
+        {
+            return root;
         }
         return null;
     }
@@ -52,10 +118,19 @@ internal static class XfaRichText
         string? align = null;
         double spaceBefore = 0, spaceAfter = 0;
         bool afterLineBreak = false;
+        double? indent = null, marginLeft = null;
+        XfaTabStops? tabs = null;
+
+        XfaParagraph Paragraph(double after) => new(runs.ToList(), align, spaceBefore, after)
+        {
+            TextIndent = indent,
+            MarginLeft = marginLeft,
+            Tabs = tabs,
+        };
 
         void Flush()
         {
-            paragraphs.Add(new XfaParagraph(runs.ToList(), align, spaceBefore, spaceAfter));
+            paragraphs.Add(Paragraph(spaceAfter));
             runs.Clear();
             align = null;
             spaceBefore = spaceAfter = 0;
@@ -66,7 +141,7 @@ internal static class XfaRichText
         // The space after the paragraph belongs to its last line.
         void LineBreak()
         {
-            paragraphs.Add(new XfaParagraph(runs.ToList(), align, spaceBefore, 0));
+            paragraphs.Add(Paragraph(0));
             runs.Clear();
             spaceBefore = 0;
             afterLineBreak = true;
@@ -109,8 +184,20 @@ internal static class XfaRichText
                 afterLineBreak = false;
                 if (style.TryGetValue("text-align", out var ta))
                     align = ta;
+                indent = Length(style, "text-indent");
+                marginLeft = Length(style, "margin-left");
+                tabs = XfaTabStops.From(style.GetValueOrDefault("xfa-tab-stops") ?? style.GetValueOrDefault("tab-stops"),
+                    Length(style, "tab-interval"));
                 spaceBefore = Length(style, "margin-top") ?? Length(style, "space-before") ?? 0;
                 spaceAfter = Length(style, "margin-bottom") ?? Length(style, "space-after") ?? 0;
+            }
+
+            if (tabs != null && int.TryParse(style.GetValueOrDefault("xfa-tab-count"), NumberStyles.None,
+                    CultureInfo.InvariantCulture, out var count) && count > 0)
+            {
+                // What the span holds stands in for the tab and is not content (p1206).
+                runs.Add(new XfaTextRun(element.Value.Length > 0 ? element.Value : " ", font) { Tabs = Math.Min(count, 100) });
+                return;
             }
 
             foreach (var node in element.Nodes())
@@ -157,7 +244,7 @@ internal static class XfaRichText
     private static List<XfaTextRun> TrimRuns(IReadOnlyList<XfaTextRun> runs)
     {
         var list = runs.ToList();
-        if (list.Count > 0)
+        if (list.Count > 0 && list[0].Tabs == 0)
             list[0] = list[0] with { Text = list[0].Text.TrimStart() };
         if (list.Count > 0)
             list[^1] = list[^1] with { Text = list[^1].Text.TrimEnd() };

@@ -58,6 +58,9 @@ internal sealed class XfaBudget
         _cancellationToken = cancellationToken;
     }
 
+    /// <summary>The time limit stopped this layout, so the form is slow rather than unsupported (#2630).</summary>
+    public bool TimedOut { get; private set; }
+
     /// <summary>Check cancellation and the wall clock. Cheap; call in every loop.</summary>
     public void Tick()
     {
@@ -70,8 +73,10 @@ internal sealed class XfaBudget
     public void CheckTimeAndCancellation()
     {
         _cancellationToken.ThrowIfCancellationRequested();
-        if (_clock.Elapsed > _timeLimit)
-            throw new XfaLayoutException($"XFA layout exceeded its time limit of {_timeLimit.TotalSeconds:0.#} s.");
+        if (_clock.Elapsed <= _timeLimit)
+            return;
+        TimedOut = true;
+        throw new XfaLayoutException($"XFA layout exceeded its time limit of {_timeLimit.TotalSeconds:0.#} s.");
     }
 
     public void CountElement()

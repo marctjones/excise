@@ -54,6 +54,22 @@ public class XfaImageDecoderSeamTests
         decoder.Decodes.Should().Be(1);
     }
 
+    /// <summary>The 100-page RESA form decoded its logo once per page and ran out of time (#2630).</summary>
+    [Fact]
+    public void APictureOnEveryPage_IsDecodedOnce()
+    {
+        var logo = $"<draw name=\"Logo\" x=\"0in\" y=\"0in\" w=\"1in\" h=\"1in\"><value><image contentType=\"image/png\">{Convert.ToBase64String(Png)}</image></value></draw>";
+        var pageSet = XfaTestForms.LetterPageSet.Replace("<medium", logo + "<medium", StringComparison.Ordinal);
+        using var document = PdfDocument.Open(XfaTestForms.BuildPdf(XfaTestForms.Template(
+            string.Concat(Enumerable.Repeat("<subform w=\"7in\" h=\"9in\"/>", 3)), pageSet: pageSet)));
+        var decoder = new StubDecoder((2, 1));
+
+        document.ApplyXfaLayout(new XfaLayoutOptions { ImageDecoder = decoder }, TestContext.Current.CancellationToken)
+            .PageCount.Should().Be(3);
+
+        decoder.Decodes.Should().Be(1);
+    }
+
     [Fact]
     public void AnOversizedHeader_IsRefusedBeforeDecoding()
     {

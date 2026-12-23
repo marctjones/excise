@@ -236,9 +236,10 @@ named below), not to this page.
     kept. A differing `/V` is written into the datasets through the same checks as a fill (a value
     the field does not take is reported and dropped); calculated fields are skipped, because their
     value is derived again. Then, or when the hash differs, the form is laid out again in place.
-    A form whose page ordinals no longer run 0..n-1, or that an older layout engine wrote, keeps
-    its pages and is not fillable; the field tooltips give the reason. A copy whose marker another
-    tool removed lays out afresh, as before.
+    Pages that layout engine 2 placed differently (3.23 and earlier) are laid out again too.
+    A form whose page ordinals no longer run 0..n-1, or that engine 1 wrote, keeps its pages and
+    is not fillable; the field tooltips give the reason. A copy whose marker another tool removed
+    lays out afresh, as before.
 19. **Display formatting is separate from storage.** The Form DOM and `/V` hold canonical
     values (XFA 3.3 p152, p163-164); the drawn text goes through the format picture (decision 8).
     The datasets hold the bind picture's local form (p176): the merge parses data text through
@@ -403,6 +404,10 @@ matching pdf.js's own fit check) is placed without a clipping report; only
 beyond that is it placed and reported clipped. `breakBefore` and
 `breakAfter` (`targetType="pageArea"` or `"contentArea"`, `target`,
 `startNew`), `<break>`, and pageArea `occur max` select the next area.
+A `contentArea` target can name one column of a pageArea: the break goes to that
+column of the same page when it is still ahead, else of the next page. A block kept
+whole that is taller than what is left moves to the next area; pdf.js lets one without
+a fixed height run past the page area, which Excise does not copy.
 Fixed content on a pageArea (its own draws and fields) is drawn on every page
 that uses it. There is always at least one page, and page count is capped.
 
@@ -461,10 +466,28 @@ The result lists what the rendition leaves out, and the banner summarises it:
 - `keep`/`overflow` leaders and trailers;
 - `usehref` into another file.
 
-Base-14 substitution changes text widths. Myriad Pro, Designer's default
-face, is measured with its own widths (`XfaMyriadWidths`, from the `/Widths`
-such forms carry in `/AcroForm /DR`) and drawn as Helvetica scaled (`Tz`) to
-them, run by run, so lines wrap where the form's author saw them wrap (#1824).
+### Fonts and line positions
+
+- Widths: a font the form carries in `/AcroForm /DR` is used first (`XfaFormFonts`,
+  #2626), by family, weight and slope. Its `/Widths` measure the text, and when it is
+  embedded and has every glyph, it also draws it. Otherwise the text is drawn in the
+  base-14 substitute scaled (`Tz`) to those widths, run by run, so lines wrap where the
+  form's author saw them wrap. Myriad Pro, Designer's default face, has a built-in table
+  for forms that carry no copy (`XfaMyriadWidths`, #1824).
+- Line positions follow the text runs Designer caches in the template
+  (`renderCache.textRun`): the first line is as high as its font size whatever the
+  `lineHeight`, later lines advance by `lineHeight` or 1.2 times the size, and the
+  baseline sits the face's own descent above the line's bottom.
+- A box that grows to its text grows as in pdf.js, whose first line is the face's ascent
+  plus descent. The cached runs say nothing about grown boxes.
+- A word may overhang its line by 0.05 em before it wraps or breaks.
+
+### Speed
+
+The whole form is laid out again after every entry, so per-layout work counts. An
+embedded font is compressed when the document is saved, not when it is drawn (#2629), and
+a picture on every page is decoded once per layout (#2630). The app stops a layout after
+15 seconds; `XfaLayoutResult.TimedOut` lets its notice say that the form was too slow.
 
 ## Security bounds
 

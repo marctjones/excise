@@ -49,7 +49,7 @@ internal class PdfDocumentService
     /// #1547: what happened when the current document's dynamic XFA form was
     /// laid out on open. Null when the document is not a dynamic XFA form.
     /// </summary>
-    public XfaLayoutResult? XfaLayout { get; private set; }
+    public XfaLayoutResult? XfaLayout { get; internal set; }
 
     /// <summary>
     /// #2024: what the last <see cref="SaveDocument"/> (or an earlier save of the same document
@@ -191,7 +191,7 @@ internal class PdfDocumentService
         catch (OperationCanceledException)
         {
             _logger.LogWarning("XFA layout timed out after {Seconds} s", XfaLayoutTimeLimit.TotalSeconds);
-            return FailedXfaLayout(document, "Laying out the form took too long.");
+            return FailedXfaLayout(document, "Laying out the form took too long.", timedOut: true);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -201,12 +201,13 @@ internal class PdfDocumentService
         }
     }
 
-    private static XfaLayoutResult FailedXfaLayout(PdfDocument document, string reason)
+    private static XfaLayoutResult FailedXfaLayout(PdfDocument document, string reason, bool timedOut = false)
         => new()
         {
             Status = XfaLayoutStatus.Failed,
             PageCount = document.PageCount,
             FailureReason = reason,
+            TimedOut = timedOut,
         };
 
     /// <summary>
