@@ -56,5 +56,7 @@ public class RtlLigatureRedactionTests
         doc.RedactText(Word, RedactionOptions.Default).VerifiedRemovals.Should().Be(1);
 
         doc.GetPage(1).Text.Trim().Should().BeEmpty();
+        SavedPdfLeakScanner.AllCarriersText(doc.SaveToBytes())
+            .Should().NotContain("(A)").And.NotContain("(B)").And.NotContain("(C)");
     }
 }

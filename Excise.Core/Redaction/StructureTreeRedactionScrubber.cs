@@ -67,15 +67,28 @@ internal static class StructureTreeRedactionScrubber
     /// original operators and letters still describe what is being removed.
     /// </summary>
     /// <returns>True if any carrier was removed.</returns>
-    public static bool ScrubArea(PdfPage page, PdfRectangle area)
+    public static bool ScrubArea(PdfPage page, PdfRectangle area) => ScrubAreas(page, [area]);
+
+    /// <summary>
+    /// <see cref="ScrubArea"/> for every area at once. The tree is walked once for all of them:
+    /// a tagged document can hold tens of thousands of elements, and a walk per area took most
+    /// of the redaction's time.
+    /// </summary>
+    public static bool ScrubAreas(PdfPage page, IReadOnlyList<PdfRectangle> areas)
     {
         var doc = page.Document;
 
         var root = doc.Resolve(doc.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) as PdfDictionary;
         if (root == null) return false;   // untagged document: nothing to scrub
 
-        var affectedMcids = CollectAffectedMcids(page, area);
-        var removedText = CollectRemovedText(page, area);
+        var affectedMcids = new HashSet<int>();
+        var removed = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var area in areas)
+        {
+            affectedMcids.UnionWith(CollectAffectedMcids(page, area));
+            removed.UnionWith(CollectRemovedText(page, area));
+        }
+        var removedText = removed.ToList();
 
         if (affectedMcids.Count == 0 && removedText.Count == 0)
             return false;
@@ -87,7 +100,8 @@ internal static class StructureTreeRedactionScrubber
         var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         Walk(doc, root.GetOptional("K"), pageRef, affectedMcids, removedText, visited, ref changed);
         // #2659: an element can be left out of /K and still be saved, from the parent tree or the ID tree.
-        foreach (var elem in RedactionFeatureStripper.ReachableDictionaries(doc).Where(d => d.GetNameOrNull("Type") == "StructElem"))
+        foreach (var elem in RedactionFeatureStripper.ReachableDictionaries(doc)
+                     .Where(d => d.GetNameOrNull("Type") == "StructElem" && !visited.Contains(d)))
             Walk(doc, elem, pageRef, affectedMcids, removedText, visited, ref changed);
         return changed;
     }

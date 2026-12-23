@@ -15,12 +15,12 @@ internal static class MutoolTextOracle
 
     public static bool IsAvailable => Executable is not null;
 
-    public static string ExtractAllPages(byte[] pdf) => Extract(pdf, page: null);
+    public static string ExtractAllPages(byte[] pdf, string? password = null) => Extract(pdf, page: null, password);
 
     /// <summary>Text of one page (1-based).</summary>
     public static string ExtractPage(byte[] pdf, int page) => Extract(pdf, page);
 
-    private static string Extract(byte[] pdf, int? page)
+    private static string Extract(byte[] pdf, int? page, string? password = null)
     {
         if (Executable is null)
             throw new InvalidOperationException("mutool is not available on PATH");
@@ -35,7 +35,13 @@ internal static class MutoolTextOracle
                 RedirectStandardError = true,
                 UseShellExecute = false,
             };
-            foreach (var argument in new[] { "draw", "-F", "txt", "-o", "-", path })
+            start.ArgumentList.Add("draw");
+            if (password is not null)
+            {
+                start.ArgumentList.Add("-p");
+                start.ArgumentList.Add(password);
+            }
+            foreach (var argument in new[] { "-F", "txt", "-o", "-", path })
                 start.ArgumentList.Add(argument);
             if (page is int number)
                 start.ArgumentList.Add(number.ToString(System.Globalization.CultureInfo.InvariantCulture));

@@ -14,6 +14,32 @@ public sealed class DocumentSearchSessionTests
         WholeWords: false,
         UseRegex: false);
 
+    [Fact(Timeout = 30000)]
+    public async Task APatternThatRunsTooLong_StopsAndSaysSo_NotNoMatches()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"excise-regex-{Guid.NewGuid():N}.pdf");
+        Excise.App.Tests.Utilities.TestPdfGenerator.CreateTextOnlyPdf(path, [new string('a', 40) + "!"]);
+        try
+        {
+            var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance)
+            {
+                RegexTimeout = TimeSpan.FromMilliseconds(100),
+            };
+            using var session = new DocumentSearchSession(service);
+            using var document = PdfDocument.Open(path);
+            var request = session.Begin(Query with { Text = "(a+)+$", UseRegex = true });
+
+            var result = await Task.Run(() => session.Execute(request, null, document, null));
+
+            result.PatternTimedOut.Should().BeTrue();
+            result.Matches.Should().BeEmpty();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void Begin_ReplacesAndCancelsPreviousRequest()
     {
