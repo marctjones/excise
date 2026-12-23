@@ -207,7 +207,7 @@ internal sealed record XfaFieldInfo
             if (Access != XfaAccess.Open)
                 reasons.Add("the form keeps this field locked");
             if (UiKind is "button" or "barcode" or "signature" or "imageEdit")
-                reasons.Add("this field takes no typed value");
+                return [.. reasons, "this field takes no typed value"];
             if (CalculateBlocksUserValue)
                 reasons.Add("the form works this value out itself");
             if (InPageArea)
@@ -232,7 +232,7 @@ internal sealed record XfaFieldInfo
             static string? OneLine(string? raw)
             {
                 var words = string.Join(' ', (raw ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).TrimEnd(':', ' ');
-                return words.Length == 0 ? null : words;
+                return words.Any(char.IsLetterOrDigit) ? words : null;   // a caption can be just a full stop
             }
         }
     }

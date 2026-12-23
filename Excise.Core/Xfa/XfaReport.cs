@@ -23,15 +23,16 @@ internal sealed class XfaReport
     }
 
     /// <summary>
-    /// A script that is not run would add sections or rows to the form without being asked (#2640), so what is
-    /// laid out is not all of it. A click script is left out: that one waits for a button.
+    /// A script that is not run would add sections or rows as soon as the form opens (#2640), so what is laid
+    /// out is not all of it. One that waits for a button or an answer does not count: the form is whole until
+    /// then, and the Form rows panel can add the section.
     /// </summary>
     public bool ScriptsAddSections { get; private set; }
 
     /// <summary>Look at a script the form carries, for <see cref="ScriptsAddSections"/>.</summary>
     public void ScriptText(string activity, string text)
     {
-        if (activity != "click" && AddsInstances.Any(call => text.Contains(call, StringComparison.Ordinal)))
+        if (activity is "initialize" or "calculate" or "validate" or "ready" or "docReady" && AddsInstances.Any(call => text.Contains(call, StringComparison.Ordinal)))
             ScriptsAddSections = true;
     }
 

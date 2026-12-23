@@ -1,3 +1,6 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Excise.Avalonia.Controls;
 using Excise.Core.Signatures;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging;
@@ -18,6 +21,7 @@ namespace Excise.App.Tests.UI;
 /// confirmation once per document-session before the first save, and must
 /// never ask for an unsigned document.
 /// </summary>
+[Collection("AvaloniaTests")]
 public class SignedDocumentEditWarningTests : IDisposable
 {
     private readonly string _tempDir = Path.Combine(Path.GetTempPath(), $"excise-signed-edit-warning-{Guid.NewGuid():N}");
@@ -245,6 +249,33 @@ public class SignedDocumentEditWarningTests : IDisposable
         vm.OnFormFieldEdited(field, "Bo Ek", before);
         await vm.SaveFileAsAsync(Path.Combine(_tempDir, "locked.pdf"));
         dialog.LastMessage.Should().StartWith("Ann Lee locked this field when signing. Saving will break Ann Lee's signature.");
+    }
+
+    /// <summary>The field's input is disabled, so hovering over it is the one way to learn who locked it (#2616).</summary>
+    [FixedAvaloniaFact]
+    public async Task AFieldTheSignerLocked_SaysWhoInItsTooltip_ThoughDisabled()
+    {
+        using var document = PdfDocument.Open(CreateSignedForm(locked: "Name"));
+        var field = document.GetAcroForm()!.FindField("Name")!;
+        var input = FormFieldInputFactory.Build(field, 200, 20, 0, new NoSink())!;
+        input.IsEnabled.Should().BeFalse();
+        ToolTip.GetTip(input).Should().Be("Ann Lee locked this field when signing.");
+
+        ToolTip.SetShowDelay(input, 0);
+        var window = new Window { Width = 400, Height = 100, Content = input };
+        window.Show();
+        window.MouseMove(new global::Avalonia.Point(200, 50));
+        for (var i = 0; i < 40 && !ToolTip.GetIsOpen(input); i++)
+            await Task.Delay(25);
+        ToolTip.GetIsOpen(input).Should().BeTrue("a disabled input shows its tooltip");
+        window.Close();
+    }
+
+    private sealed class NoSink : IFormFieldEditSink
+    {
+        public bool AdmitEdit() => true;
+        public void EditStored(PdfField field, string? newValue, string? oldValue) { }
+        public void EditRejected(string fieldName, string message) { }
     }
 
     private static (MainWindowViewModel vm, FakeUserDialogService dialog) Open(string path)

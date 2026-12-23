@@ -70,6 +70,16 @@ public sealed class PdfField
     internal Excise.Core.Xfa.XfaFieldEditInfo? XfaEditInfo => Excise.Core.Xfa.XfaDynamicFill.Describe(_document, this);
 
     /// <summary>
+    /// Who locked this read-only field by signing (#2616), as a sentence; null for any other field. The
+    /// signatures are read once for the document: signing makes a new file, which is opened again.
+    /// </summary>
+    internal string? SigningLock => IsReadOnly
+        ? SigningRulesOf.GetValue(_document, Excise.Core.Signatures.SigningRules.For).RefusalToFill(FullName)
+        : null;
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PdfDocument, Excise.Core.Signatures.SigningRules> SigningRulesOf = new();
+
+    /// <summary>
     /// #2033: for a text field excise generated for a dynamic XFA form, the text its page draws (the
     /// value through the form's format picture, XFA 3.3 p164); null for any other field. <see cref="Value"/>
     /// stays the canonical value. Read each time: a fill replaces the generated fields.

@@ -629,7 +629,7 @@ internal sealed class FormFieldActions : ViewModelBase
     private static string ShownRefusal(string message, string fieldName, string shownName)
     {
         if (message.StartsWith($"Field '{fieldName}' of the XFA form was not filled: ", StringComparison.Ordinal))
-            return "excise can't store this value in the form's data. The log says why.";
+            return "excise couldn't put this value in the form. The log says why.";
         return message
             .Replace($"'{fieldName}'", $"'{shownName}'", StringComparison.Ordinal)
             .Replace(" of the XFA form", string.Empty, StringComparison.Ordinal)

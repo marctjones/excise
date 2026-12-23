@@ -660,7 +660,7 @@ internal static partial class FormFieldInputFactory
         // #2405: what a screen reader announces. Without a name it said only "edit" or "check box".
         AutomationProperties.SetName(input, AccessibleName(field, member));
         AutomationProperties.SetIsRequiredForForm(input, field.IsRequired);
-        AutomationProperties.SetHelpText(input, AccessibleHelpText(xfa));
+        AutomationProperties.SetHelpText(input, AccessibleHelpText(field, xfa));
         // #2030: the reasons a field is read-only are only worth showing when they can be read.
         ToolTip.SetShowOnDisabled(input, true);
 
@@ -900,14 +900,15 @@ internal static partial class FormFieldInputFactory
     /// </summary>
     /// <summary>
     /// The tooltip: the field's label (<c>/TU</c>) when the document gives one, then its
-    /// fully-qualified name, then for a dynamic XFA field why it is read-only and what the form asks.
+    /// fully-qualified name, then for a dynamic XFA field why it is read-only and what the form asks, and
+    /// for a field a signature locks who signed (#2616).
     /// </summary>
     internal static string? FieldTooltip(PdfField field, Excise.Core.Xfa.XfaFieldEditInfo? xfa)
     {
         var lines = new List<string>();
         if (Label(field) is { } label)
             lines.Add(label);
-        lines.AddRange(XfaNotes(xfa));
+        lines.AddRange(Notes(field, xfa));
         return lines.Count == 0 ? null : string.Join("\n", lines);
     }
 
@@ -931,18 +932,23 @@ internal static partial class FormFieldInputFactory
         : AccessibleName(field) + ": " + UnicodeTextSafety.EscapeForDisplay(
             string.IsNullOrWhiteSpace(member.Label) ? member.State : member.Label.Trim());
 
-    /// <summary>The XFA read-only reasons and hints the tooltip shows, as help text; null for any other field.</summary>
-    internal static string? AccessibleHelpText(Excise.Core.Xfa.XfaFieldEditInfo? xfa)
+    /// <summary>The read-only reasons and hints the tooltip shows, as help text; null for a field with none.</summary>
+    internal static string? AccessibleHelpText(PdfField field, Excise.Core.Xfa.XfaFieldEditInfo? xfa)
     {
-        var notes = XfaNotes(xfa).ToList();
+        var notes = Notes(field, xfa).ToList();
         return notes.Count == 0 ? null : string.Join(" ", notes);
     }
 
     private static string? Label(PdfField field) =>
         string.IsNullOrWhiteSpace(field.Tooltip) ? null : UnicodeTextSafety.EscapeForDisplay(field.Tooltip.Trim());
 
-    private static IEnumerable<string> XfaNotes(Excise.Core.Xfa.XfaFieldEditInfo? xfa)
+    private static IEnumerable<string> Notes(PdfField field, Excise.Core.Xfa.XfaFieldEditInfo? xfa)
     {
+        string? locked = null;
+        try { locked = field.SigningLock; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* A damaged signature must not cost the field its input. */ }
+        if (locked != null)
+            yield return UnicodeTextSafety.EscapeForDisplay(locked);
         if (xfa == null)
             yield break;
         if (!xfa.Editable)

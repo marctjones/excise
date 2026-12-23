@@ -215,7 +215,8 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
         var fields = layout.Fields.Where(f => f.PageIndex >= 0 && !f.InPageArea && !f.CalculateBlocksUserValue
             && f.UiKind is not ("exclGroup" or "button" or "barcode" or "signature" or "imageEdit")).ToList();
         var open = fields.Count(f => f.Editable);
-        var locked = fields.Count > 0 && open * 2 < fields.Count
+        // Forms people do fill keep up to half their fields locked until an answer opens them.
+        var locked = open * 10 < fields.Count
             ? open == 0
                 ? "None of the form's fields can be filled here."
                 : $"Only {open} of the form's {fields.Count} fields can be filled here."

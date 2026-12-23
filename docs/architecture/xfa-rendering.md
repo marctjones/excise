@@ -92,8 +92,8 @@ named below), not to this page.
    (`XfaDynamicFill.OffersInput`), through `FormFieldInputFactory` like any field: no XFA input
    type. Read-only ones are disabled with their reasons, in plain words, in the tooltip
    (`XfaFieldInfo.ShownReadOnlyReasons`, #2641). The notice says that the form cannot be completed
-   when a script other than a click adds instances (`XfaReport.ScriptsAddSections`) or when most
-   fields a person would fill are read-only (#2640). A
+   when a script that would run on opening adds instances (`XfaReport.ScriptsAddSections`) or when
+   nine in ten of the fields a person would fill are read-only (#2640). A
    commit (blur, or Enter in a one-line field) calls `SetValue`; every generated field is then
    replaced, so the view-model never sets the committed field again, undo and redo find the
    field again by its SOM path, both overlays rebuild on a changed field dictionary

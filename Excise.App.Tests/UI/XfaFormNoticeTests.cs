@@ -229,19 +229,20 @@ public class XfaFormNoticeTests : IDisposable
     }
 
     private const string TwoFields =
-        "<field name=\"A\" x=\"1in\" y=\"1in\" w=\"3in\" h=\"0.3in\"><ui><textEdit/></ui><caption reserve=\"1in\"><value><text>Family name:</text></value></caption>{0}</field>"
+        "<field name=\"A\" access=\"{1}\" x=\"1in\" y=\"1in\" w=\"3in\" h=\"0.3in\"><ui><textEdit/></ui><caption reserve=\"1in\"><value><text>Family name:</text></value></caption>{0}</field>"
         + "<field name=\"B\" x=\"1in\" y=\"2in\" w=\"3in\" h=\"0.3in\" access=\"{1}\"><ui><textEdit/></ui></field>"
         + "<field name=\"C\" x=\"1in\" y=\"3in\" w=\"3in\" h=\"0.3in\" access=\"{1}\"><ui><textEdit/></ui></field>";
 
     /// <summary>
-    /// #2640: a form that scripts build up, or that keeps most fields locked, cannot be finished here, and
-    /// "You can fill its fields here" said otherwise. A button that adds rows does not count.
+    /// #2640: a form that scripts build up as it opens, or that keeps its fields locked, cannot be finished here, and
+    /// "You can fill its fields here" said otherwise. A script that waits for a button or an answer does not count.
     /// </summary>
     [FixedAvaloniaTheory]
     [InlineData("validate", "open", true, "add sections")]
-    [InlineData("change", "open", true, "add sections")]
+    [InlineData("initialize", "open", true, "add sections")]
+    [InlineData("change", "open", false, "You can fill its fields here")]
     [InlineData("click", "open", false, "You can fill its fields here")]
-    [InlineData(null, "readOnly", true, "Only 1 of the form's 3 fields")]
+    [InlineData(null, "readOnly", true, "None of the form's fields can be filled here")]
     public async Task AFormThatCannotBeFinishedHere_SaysSo(string? scriptOn, string access, bool warns, string says)
     {
         const string Script = "<script contentType=\"application/x-javascript\">_Row.addInstance(1);</script>";
