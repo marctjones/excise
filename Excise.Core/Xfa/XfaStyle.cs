@@ -78,6 +78,9 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
     /// <summary>The fonts the form carries, which measure and draw this one when it is among them (#2626).</summary>
     public XfaFormFonts? FormFonts { get; init; }
 
+    /// <summary><c>fontHorizontalScale</c> as a factor: how wide the text is set, 1 for the font's own width (#2668).</summary>
+    public double HorizontalScale { get; init; } = 1;
+
     /// <summary>The form's own font for this spec, or null.</summary>
     public XfaFormFont? FormFont => FormFonts?.Find(Typeface, Bold, Italic);
 
@@ -92,8 +95,24 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
             font.AttrOr("weight", "normal") == "bold",
             font.AttrOr("posture", "normal") == "italic",
             font.IntAttr("underline", 0) > 0,
-            XfaColor.Of(font.Child("fill"), PdfColor.Black)) { FormFonts = formFonts };
+            XfaColor.Of(font.Child("fill"), PdfColor.Black))
+        {
+            FormFonts = formFonts,
+            HorizontalScale = ParseScale(font.Attr("fontHorizontalScale")) ?? 1,
+        };
     }
+
+    /// <summary>A scale such as "95%" as a factor; null when it is missing or not a usable percentage.</summary>
+    internal static double? ParseScale(string? value)
+        => double.TryParse(value.AsSpan().Trim().TrimEnd('%'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var percent)
+            && percent is >= 1 and <= 1000 ? percent / 100 : null;
+
+    /// <summary>
+    /// The text is set in a base-14 font that only stands in for the form's: neither the face itself nor
+    /// its widths are known, so a line can come out wider than its author saw it.
+    /// </summary>
+    public bool IsStandIn => FormFont == null && !IsMyriad
+        && Typeface.Trim().ToLowerInvariant() is not ("arial" or "helvetica" or "times" or "times new roman" or "courier" or "courier new");
 
     /// <summary>A base-14 font for this spec at <paramref name="size"/> points.</summary>
     public PdfFont ToPdfFont(double? size = null)
@@ -159,7 +178,7 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
             return BaseWidth(text, font);
         double width = 0;
         foreach (var (segment, fallback) in XfaFallbackFont.Segments(text, font))
-            width += fallback ? XfaFallbackFont.Width(segment, Size) : BaseWidth(segment, font);
+            width += fallback ? XfaFallbackFont.Width(segment, Size) * HorizontalScale : BaseWidth(segment, font);
         return width;
     }
 
@@ -173,7 +192,7 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
     {
         var own = FormFont;
         if (own == null && !IsMyriad)
-            return font.MeasureWidth(text);
+            return font.MeasureWidth(text) * HorizontalScale;
         double units = 0;
         foreach (var c in text)
         {
@@ -181,17 +200,17 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
             var glyph = Fonts.WinAnsiEncoding.TryMap(c, out var code) ? code : (byte)'?';
             units += own?.WidthOf(glyph) ?? XfaMyriadWidths.Of(glyph, Bold, Italic);
         }
-        return units * Size / 1000;
+        return units * Size / 1000 * HorizontalScale;
     }
 
     /// <summary>The horizontal scale that draws <paramref name="text"/> at its <see cref="BaseWidth"/>.</summary>
     public double DrawnScale(string text, PdfFont font)
     {
         if (!IsMyriad && FormFont == null)
-            return 1;
+            return HorizontalScale;
         double substitute = font.MeasureWidth(text);
         double width = BaseWidth(text, font);
-        return substitute > 0 && width > 0 ? width / substitute : 1;
+        return substitute > 0 && width > 0 ? width / substitute : HorizontalScale;
     }
 
     /// <summary>

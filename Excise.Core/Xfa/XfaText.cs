@@ -14,6 +14,22 @@ internal sealed record XfaTextLine(IReadOnlyList<XfaPlacedRun> Runs, double Widt
 internal sealed record XfaTextBlock(IReadOnlyList<XfaTextLine> Lines, double Height, double Width, double GrownHeight)
 {
     public static readonly XfaTextBlock Empty = new(Array.Empty<XfaTextLine>(), 0, 0, 0);
+
+    /// <summary>The same lines with their text set at <paramref name="scale"/> of its width.</summary>
+    public XfaTextBlock Narrowed(double scale) => this with
+    {
+        Width = Width * scale,
+        Lines = Lines.Select(line => line with
+        {
+            Width = line.Width * scale,
+            Runs = line.Runs.Select(run => run with
+            {
+                Font = run.Font with { HorizontalScale = run.Font.HorizontalScale * scale },
+                X = run.X * scale,
+                Width = run.Width * scale,
+            }).ToArray(),
+        }).ToArray(),
+    };
 }
 
 /// <summary>

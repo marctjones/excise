@@ -68,7 +68,7 @@ internal sealed record XfaTabStops(IReadOnlyList<double> Stops, double Interval)
 /// <summary>
 /// XFA rich text (an XHTML subset in <c>exData</c>) reduced to paragraphs of
 /// styled runs. Only the CSS the layout can honour is read: font family, size,
-/// weight, style, colour, text alignment, indents and tab stops, plus margins between paragraphs.
+/// weight, style, horizontal scale, colour, text alignment, indents and tab stops, plus margins between paragraphs.
 /// </summary>
 internal static class XfaRichText
 {
@@ -297,6 +297,8 @@ internal static class XfaRichText
             font = font with { Typeface = family.Split(',')[0].Trim().Trim('\'', '"') };
         if (Length(style, "font-size") is { } size && size > 0)
             font = font with { Size = size };
+        if (XfaFontSpec.ParseScale(style.GetValueOrDefault("xfa-font-horizontal-scale")) is { } scale)
+            font = font with { HorizontalScale = scale };
         if (style.TryGetValue("font-weight", out var weight))
             font = font with { Bold = weight is "bold" or "bolder" || (int.TryParse(weight, out var w) && w >= 600) };
         if (style.TryGetValue("font-style", out var fontStyle))
