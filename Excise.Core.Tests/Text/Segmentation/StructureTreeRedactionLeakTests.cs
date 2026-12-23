@@ -86,6 +86,20 @@ public class StructureTreeRedactionLeakTests
             "it does not strip the document's tagging and make it inaccessible");
     }
 
+    /// <summary>Several areas at once are scrubbed in one walk of the tree; each must still be found.</summary>
+    [Fact]
+    public void RedactAreas_ScrubsTheStructureTreeForEveryArea()
+    {
+        var pdf = CreateTaggedPdf();
+        var page = pdf.GetPage(1);
+
+        page.RedactAreas([new PdfRectangle(90, 695, 300, 725), new PdfRectangle(90, 495, 300, 525)], RedactionOptions.Default);
+
+        var saved = Save(pdf);
+        SavedPdfLeakScanner.FindTerm(saved, Secret).Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(saved, Keep).Should().BeEmpty();
+    }
+
     /// <summary>
     /// #1880: pass 2 matched a carrier against the removed words with plain
     /// ordinal <c>Contains</c>, so an <c>/Alt</c> that restates the word with the

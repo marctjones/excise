@@ -166,17 +166,12 @@ public class HostileStructureTests
         {
             using var doc = PdfDocument.Open(bytes);
 
-            // PINNED, NOT BLESSED: /Count is reported as declared rather than
-            // verified against the tree. That is survivable (nothing
-            // pre-allocates per page), but a caller sizing a buffer or a
-            // progress bar off PageCount is trusting the document. The gate
-            // here is that the lie stays cheap and the real page still
-            // resolves.
-            doc.PageCount.Should().Be(int.MaxValue);
+            // #2646: a count no tree of this size could hold is not believed; the pages are counted.
+            doc.PageCount.Should().Be(1);
             doc.GetPage(1).GetContentStreamBytes().Should().NotBeNull();
 
             Record.Exception(() => doc.GetPage(2))
-                .Should().BeOfType<PdfParseException>("a page beyond the real tree must fail typed");
+                .Should().BeOfType<ArgumentOutOfRangeException>("there is no second page");
         });
     }
 

@@ -638,10 +638,8 @@ public static class PdfPageRedactionExtensions
         if (scrubDocumentCarriers)
             page.Document.ScrubMetadataPreservingPdfAIdentity(scrubAttachments: false);   // #1507
         foreach (var area in list)
-        {
             InteractiveRedactionScrubber.ScrubArea(page, area);
-            StructureTreeRedactionScrubber.ScrubArea(page, area);
-        }
+        StructureTreeRedactionScrubber.ScrubAreas(page, list);
 
         var content = page.GetContentStream(trackSourceSpans: true);
         if (content.Operators.Count == 0) return new ImageRedactionCounts(0, 0, originals);
