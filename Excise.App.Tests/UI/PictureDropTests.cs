@@ -58,7 +58,7 @@ public sealed class PictureDropTests : IDisposable
         return path;
     }
 
-    private async Task<(MainWindowViewModel Vm, MainWindow Window)> DropAsync(string picture)
+    private async Task<(MainWindowViewModel Vm, MainWindow Window)> DropAsync(string picture, bool singlePage = false)
     {
         OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var source = Path.Combine(_dir, "base.pdf");
@@ -71,8 +71,10 @@ public sealed class PictureDropTests : IDisposable
         var vm = MainWindowViewModelTestFactory.Create();
         var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1280, Height = 900 });
         await vm.LoadDocumentAsync(source);
+        vm.ApplyContinuousScrollPreference(!singlePage);
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        var target = new PdfRectangle(200, 400, 210, 410);
+        // Large, because the single-page view gives a small rectangle a least size.
+        var target = new PdfRectangle(155, 355, 255, 455);
         await UntilAsync(window, () => viewer.GetViewerPositionForPageRect(1, target) is { Width: > 0 } r
             && viewer.TryGetPagePoint(r.Center, out var p, out var x, out _) && p == 1 && Math.Abs(x - 205) < 1);
 
@@ -109,10 +111,12 @@ public sealed class PictureDropTests : IDisposable
         return MutoolReferenceRenderer.RenderPage(path, page, 72)!;
     }
 
-    [FixedAvaloniaFact(Timeout = 90000)]
-    public async Task AddPictureHere_PutsItUprightWhereItWasDropped()
+    [FixedAvaloniaTheory(Timeout = 90000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AddPictureHere_PutsItUprightWhereItWasDropped(bool singlePage)
     {
-        var (vm, window) = await DropAsync(Picture());
+        var (vm, window) = await DropAsync(Picture(), singlePage);
 
         Choose(window, "Add _Picture Here");
         await UntilAsync(window, () => vm.Placement != null);

@@ -767,6 +767,49 @@ public class SignatureApplicationServiceTests : IDisposable
         File.Exists(_tempFiles[^1]).Should().BeFalse();
     }
 
+    /// <summary>
+    /// Signing a field with a lock writes the lock into the signature (ISO 32000-2 §12.8.2.4); without it
+    /// Acrobat calls the signature invalid, which pdfsig does not notice (#2616).
+    /// </summary>
+    [Theory]
+    [InlineData("First", false)]
+    [InlineData("Second", true)]
+    public void SignFile_FieldWithALock_WritesTheLockIntoTheSignature(string lockedField, bool isIndirect)
+    {
+        var basePath = CreateBasePdf();
+        using (var document = PdfDocument.Open(File.ReadAllBytes(basePath)))
+        {
+            document.AddSignatureField(1, new PdfRectangle(100, 100, 300, 160), "First");
+            document.AddSignatureField(1, new PdfRectangle(100, 200, 300, 260), "Second");
+            var fields = new PdfArray((PdfObject)new PdfString("PrintedName"));
+            var fieldLock = new PdfDictionary
+            {
+                ["Type"] = new PdfName("SigFieldLock"),
+                ["Action"] = new PdfName("Include"),
+                ["Fields"] = isIndirect ? document.AddIndirectObject(fields) : fields,
+            };
+            document.GetAcroForm()!.FindField(lockedField)!.RawDictionary["Lock"] =
+                isIndirect ? document.AddIndirectObject(fieldLock) : fieldLock;
+            File.WriteAllBytes(basePath, document.SaveToBytes());
+        }
+
+        var (_, second) = SignTwice(basePath);
+
+        CreateVerifier().VerifySignatures(second).Should().HaveCount(2).And.OnlyContain(r => r.IsValid);
+        using var signed = PdfDocument.Open(second);
+        var reference = $"/Data {signed.Trailer["Root"]}";
+        foreach (var name in new[] { "First", "Second" })
+        {
+            var value = signed.GetAcroForm()!.FindField(name)!.RawDictionary["V"];
+            var signature = (PdfDictionary)signed.Resolve(value);
+            signature.ContainsKey("Reference").Should().Be(name == lockedField);
+            if (name == lockedField)
+                signature["Reference"].ToString().Should()
+                    .Contain("/TransformMethod /FieldMDP").And.Contain("/Action /Include")
+                    .And.Contain("/Fields [(PrintedName)]").And.Contain("/V /1.2").And.Contain(reference);
+        }
+    }
+
     [Fact]
     public void SignFile_ThatFails_LeavesNoFile()
     {
