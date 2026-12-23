@@ -3,6 +3,10 @@ using Excise.Core.Primitives;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Org.BouncyCastle.Asn1;
+using Org.BouncyCastle.Asn1.Cms;
+using Org.BouncyCastle.Asn1.X509;
+using Org.BouncyCastle.Asn1.X9;
 using Org.BouncyCastle.Cms;
 using Org.BouncyCastle.X509;
 using System.Linq;
@@ -336,11 +340,56 @@ public class SignatureVerificationService
         return Org.BouncyCastle.Security.DigestUtilities.DoFinal(digest).AsSpan().SequenceEqual(carried);
     }
 
+    /// <summary>
+    /// The CMS object without the curve name that Acrobat writes as the parameters of an ECDSA signature
+    /// algorithm. RFC 5754 §3.2 leaves them out and BouncyCastle refuses them, but they add nothing: the
+    /// curve is the one of the certificate's key (#2644). The signature does not cover them.
+    /// </summary>
+    private static byte[] WithoutNamedCurves(byte[] cms)
+    {
+        static bool NamesCurve(SignerInfo signer) =>
+            signer.SignatureAlgorithm.Algorithm.On(X9ObjectIdentifiers.id_ecSigType)
+            && signer.SignatureAlgorithm.Parameters is DerObjectIdentifier;
+
+        var content = ContentInfo.GetInstance(Asn1Object.FromByteArray(cms));
+        var signedData = SignedData.GetInstance(content.Content);
+        var signers = signedData.SignerInfos.Select(SignerInfo.GetInstance).ToList();
+        if (!signers.Exists(NamesCurve))
+            return cms;
+
+        var cleaned = signers.Select(signer => !NamesCurve(signer) ? signer : new SignerInfo(
+            signer.SignerID, signer.DigestAlgorithm, signer.SignedAttrs,
+            new AlgorithmIdentifier(signer.SignatureAlgorithm.Algorithm), signer.Signature, signer.UnsignedAttrs));
+        return new ContentInfo(content.ContentType, new SignedData(
+            signedData.DigestAlgorithms, signedData.EncapContentInfo, signedData.Certificates, signedData.CRLs,
+            new DerSet(cleaned.ToArray<Asn1Encodable>()))).GetEncoded();
+    }
+
+    /// <summary>Whether the digest the signer signed is known to be another one than the content's.</summary>
+    private static bool SignedDigestDiffers(SignerInformation signer, CmsProcessable content)
+    {
+        try
+        {
+            if (signer.SignedAttributes?[CmsAttributes.MessageDigest] is not { AttrValues.Count: 1 } attribute)
+                return false;
+            var digest = Org.BouncyCastle.Security.DigestUtilities.GetDigest(signer.DigestAlgorithmID.Algorithm);
+            using (var sink = new Org.BouncyCastle.Crypto.IO.DigestSink(digest))
+                content.Write(sink);
+            return !Org.BouncyCastle.Security.DigestUtilities.DoFinal(digest).AsSpan()
+                .SequenceEqual(Asn1OctetString.GetInstance(attribute.AttrValues[0]).GetOctets());
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
     private void VerifySignatureBytes(
         byte[] signatureBytes, SignedByteRanges signedContent, string? subFilter, SignatureVerificationResult result)
     {
         try
         {
+            signatureBytes = WithoutNamedCurves(signatureBytes);
             var carriesDigest = subFilter is "adbe.pkcs7.sha1" or "ETSI.RFC3161";
             var cms = carriesDigest ? new CmsSignedData(signatureBytes) : new CmsSignedData(signedContent, signatureBytes);
             if (!CarriedDigestMatches(cms, signedContent, subFilter))
@@ -388,10 +437,19 @@ public class SignatureVerificationService
                     }
                     catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
                     {
+                        // BouncyCastle throws both for a changed file and for a signature it cannot
+                        // check, so the digest decides which one this is (#2644).
                         result.IsValid = false;
-                        result.ByteRangeIntegrityChecked = true;
-                        result.ByteRangeIntegrityValid = false;
-                        result.StatusMessage = $"Signature verification failed or ByteRange digest mismatch: {ex.Message}";
+                        if (SignedDigestDiffers(signer, carriesDigest ? cms.SignedContent : signedContent))
+                        {
+                            result.ByteRangeIntegrityChecked = true;
+                            result.ByteRangeIntegrityValid = false;
+                            result.StatusMessage = $"Signature verification failed or ByteRange digest mismatch: {ex.Message}";
+                        }
+                        else
+                        {
+                            result.StatusMessage = $"Signature could not be verified: {ex.Message}";
+                        }
                         return;
                     }
 

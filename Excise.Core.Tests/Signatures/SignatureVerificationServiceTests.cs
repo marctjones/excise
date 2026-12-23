@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Org.BouncyCastle.Asn1;
 using Org.BouncyCastle.Cms;
 using Org.BouncyCastle.Crypto.Operators;
 using Org.BouncyCastle.Security;
@@ -9,6 +10,7 @@ using System.IO;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Xunit;
+using Asn1Cms = Org.BouncyCastle.Asn1.Cms;
 
 namespace Excise.Core.Tests.Signatures;
 
@@ -723,6 +725,64 @@ public class SignatureVerificationServiceTests
     // ------------------------------------------------------------------------
     // Consolidated state model (pure, no I/O)
     // ------------------------------------------------------------------------
+
+    /// <summary>
+    /// Acrobat names the curve in the signature algorithm, which BouncyCastle refuses (#2644). A signature
+    /// that cannot be checked is reported as that, and as a changed file only when the digest differs.
+    /// </summary>
+    [Theory]
+    [InlineData("1.2.840.10045.4.3.2", false, SignatureVerificationState.ValidUntrusted)]
+    [InlineData("1.2.840.10045.4.3.2", true, SignatureVerificationState.Invalid)]
+    [InlineData("1.2.3.4", false, SignatureVerificationState.Indeterminate)]
+    [InlineData("1.2.3.4", true, SignatureVerificationState.Invalid)]
+    public void VerifySignatures_EcdsaAlgorithmNamingTheCurve_IsChecked(
+        string algorithm, bool isTampered, SignatureVerificationState expected)
+    {
+        var pdf = FillByteRange(MakePdfWithSignaturePlaceholder());
+        var cms = NameTheCurve(CreateEcdsaCmsSignature(ExtractSignedContent(Encoding.Latin1.GetBytes(pdf))), algorithm);
+        var bytes = Encoding.Latin1.GetBytes(pdf.Replace(
+            SignaturePlaceholderHex, Convert.ToHexString(cms).PadRight(SignaturePlaceholderHexLength, '0'), StringComparison.Ordinal));
+        if (isTampered)
+            ReplaceAsciiMarker(bytes, "ORIGINAL", "TAMPERED");
+        var pdfPath = WriteTempPdf(bytes);
+
+        try
+        {
+            CreateServiceWithTrustAnchors().VerifySignatures(pdfPath).Should().ContainSingle()
+                .Which.State.Should().Be(expected);
+        }
+        finally
+        {
+            File.Delete(pdfPath);
+        }
+    }
+
+    private static byte[] CreateEcdsaCmsSignature(byte[] signedContent)
+    {
+        using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        using var certificate = new CertificateRequest("CN=Curve Signer", key, System.Security.Cryptography.HashAlgorithmName.SHA256)
+            .CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        var signer = DotNetUtilities.FromX509Certificate(certificate);
+        var generator = new CmsSignedDataGenerator { UseDefiniteLength = true };
+        generator.AddSignerInfoGenerator(new SignerInfoGeneratorBuilder().Build(
+            new Asn1SignatureFactory("SHA256WITHECDSA", DotNetUtilities.GetECDsaKeyPair(key).Private), signer));
+        generator.AddCertificate(signer);
+        return generator.Generate(new CmsProcessableByteArray(signedContent), encapsulate: false).GetEncoded("DER");
+    }
+
+    private static byte[] NameTheCurve(byte[] cms, string algorithm)
+    {
+        var content = Asn1Cms.ContentInfo.GetInstance(Asn1Object.FromByteArray(cms));
+        var data = Asn1Cms.SignedData.GetInstance(content.Content);
+        var signer = Asn1Cms.SignerInfo.GetInstance(data.SignerInfos[0]);
+        var named = new Asn1Cms.SignerInfo(
+            signer.SignerID, signer.DigestAlgorithm, signer.SignedAttrs,
+            new Org.BouncyCastle.Asn1.X509.AlgorithmIdentifier(
+                new DerObjectIdentifier(algorithm), Org.BouncyCastle.Asn1.X9.X9ObjectIdentifiers.Prime256v1),
+            signer.Signature, signer.UnsignedAttrs);
+        return new Asn1Cms.ContentInfo(content.ContentType, new Asn1Cms.SignedData(
+            data.DigestAlgorithms, data.EncapContentInfo, data.Certificates, data.CRLs, new DerSet(named))).GetEncoded("DER");
+    }
 
     /// <summary>adbe.pkcs7.sha1 signs the SHA-1 digest it carries, so that has to be the file's own (#2558).</summary>
     [Theory]

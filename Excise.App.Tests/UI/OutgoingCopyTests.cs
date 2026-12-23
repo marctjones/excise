@@ -239,6 +239,33 @@ public sealed class OutgoingCopyTests : IDisposable
         string.Concat(parts.Select(TextOf)).Should().Contain(Secret(1)).And.Contain(Secret(3));
     }
 
+    /// <summary>#2617: Split names its files itself, so it asks before one of them replaces a file.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Split_AsksBeforeReplacingFiles()
+    {
+        var vm = await OpenAsync();
+        _picker.WillPickFolder(_dir);
+        vm.ShowDialogOverride = async dialog =>
+        {
+            await ((SplitDocumentDialogViewModel)dialog).ConfirmCommand.Execute();
+            return true;
+        };
+        File.WriteAllText(Target("source_2.pdf"), "mine");
+
+        _dialogs.Confirm = false;
+        await vm.PageOrganization.SplitDocumentCommand.Execute();
+
+        _dialogs.Confirmations.Should().ContainSingle().Which.Should().Contain("source_2.pdf");
+        File.ReadAllText(Target("source_2.pdf")).Should().Be("mine");
+        File.Exists(Target("source_1.pdf")).Should().BeFalse();
+
+        _dialogs.Confirm = true;
+        _picker.WillPickFolder(_dir);
+        await vm.PageOrganization.SplitDocumentCommand.Execute();
+
+        TextOf(Target("source_2.pdf")).Should().Contain(Secret(2));
+    }
+
     // ------------------------------ Flattened copy, images, dragging, Combine
 
     [FixedAvaloniaFact(Timeout = 60000)]

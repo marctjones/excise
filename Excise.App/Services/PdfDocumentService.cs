@@ -513,8 +513,7 @@ internal class PdfDocumentService
         OutgoingCopy? copy = null)
     {
         var original = copy?.Original ?? _currentDocument ?? throw new InvalidOperationException("No document loaded");
-        var path = copy != null ? copy.SourcePath : _currentFilePath;
-        var baseName = path != null ? Path.GetFileNameWithoutExtension(path) : "document";
+        var baseName = SplitBaseName(copy != null ? copy.SourcePath : _currentFilePath);
         var result = PdfDocumentAssembly.Split(
             copy?.Document ?? original, original, copy != null ? copy.Encryption : GetReEncryptionOptions(),
             specification, outputFolder, baseName,
@@ -524,6 +523,15 @@ internal class PdfDocumentService
             result.WrittenPaths.Count, outputFolder, string.Join(", ", result.DroppedCatalogEntries));
         return result;
     }
+
+    /// <summary>The files <see cref="SplitDocument"/> would write for the loaded document (#2617).</summary>
+    public IReadOnlyList<string> SplitPaths(string outputFolder, SplitDocumentSpecification specification) =>
+        PdfDocumentAssembly.SplitPaths(
+            _currentDocument ?? throw new InvalidOperationException("No document loaded"),
+            specification, outputFolder, SplitBaseName(_currentFilePath));
+
+    private static string SplitBaseName(string? path) =>
+        path != null ? Path.GetFileNameWithoutExtension(path) : "document";
 
     /// <summary>The loaded document, once <see cref="AssembleGate"/> admits <paramref name="operation"/> on it.</summary>
     private PdfDocument RequireAssemble(bool ignorePermissions, string operation)
