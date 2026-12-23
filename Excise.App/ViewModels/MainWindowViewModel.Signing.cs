@@ -305,12 +305,21 @@ internal partial class MainWindowViewModel
         {
             if (rules.Signers.Count == 0)
             {
-                switch (await _dialogService.ShowUnsavedChangesAsync("Unsaved Changes",
-                    "A certificate signature covers the saved file. Without saving, your changes are not in the signed copy.",
-                    "Save and Continue"))
+                const string message = "A certificate signature covers the saved file. Without saving, your changes are not in the signed copy.";
+                var decision = FileState.SaveRoute == SaveRoute.AskToReplaceOriginal
+                    ? await _dialogService.AskToSaveOriginalAsync("Unsaved Changes", message) // #2614
+                    : await _dialogService.ShowUnsavedChangesAsync("Unsaved Changes", message, "Save and Continue");
+                switch (decision)
                 {
                     case UnsavedChangesDecision.Save:
-                        await SaveFileAsync();
+                    case UnsavedChangesDecision.ReplaceOriginal:
+                    case UnsavedChangesDecision.SaveCopy:
+                        await SaveFileAsync(decision switch
+                        {
+                            UnsavedChangesDecision.ReplaceOriginal => SaveOverOriginalDecision.Replace,
+                            UnsavedChangesDecision.SaveCopy => SaveOverOriginalDecision.SaveCopy,
+                            _ => null,
+                        });
                         // A save that was cancelled or failed has said so. Saved under a new name, that file is signed.
                         return FileState.HasUnsavedChanges ? null : await ReadyToSignAsync(fieldName);
                     case UnsavedChangesDecision.Discard:

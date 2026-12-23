@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Excise.App.Services;
 
 namespace Excise.App.ViewModels;
 
@@ -14,6 +15,9 @@ internal interface IUnsavedChangesHost
     /// <summary>The open document's file name; empty when it has none.</summary>
     string DocumentName { get; }
 
-    /// <summary>The ordinary Save: an original goes to a copy, never over itself.</summary>
-    Task SaveFileAsync();
+    /// <summary>
+    /// The ordinary Save. <paramref name="original"/> is the answer to "replace the file you opened?"
+    /// when the user already gave it (#2614); without one, Save asks before it replaces an original.
+    /// </summary>
+    Task SaveFileAsync(SaveOverOriginalDecision? original);
 }

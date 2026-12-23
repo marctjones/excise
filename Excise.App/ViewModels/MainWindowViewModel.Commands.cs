@@ -344,7 +344,7 @@ internal partial class MainWindowViewModel
     private void InitializeFileAndPageCommands()
     {
         OpenFileCommand = ReactiveCommand.CreateFromTask(OpenFileAsync);
-        SaveFileCommand = ReactiveCommand.CreateFromTask(SaveFileAsync);
+        SaveFileCommand = ReactiveCommand.CreateFromTask(() => SaveFileAsync());
 
         ClearSelectedPagesCommand = ReactiveCommand.Create(ClearSelectedPages);
         ToggleCropModeCommand = ReactiveCommand.Create(ToggleCropMode);

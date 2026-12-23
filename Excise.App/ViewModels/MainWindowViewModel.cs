@@ -1193,7 +1193,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         }
     }
 
-    private async Task SaveFileAsync()
+    /// <param name="original">
+    /// The answer to "replace the file you opened?" when a prompt already got it (#2614); null asks.
+    /// </param>
+    private async Task SaveFileAsync(SaveOverOriginalDecision? original = null)
     {
         _logger.LogInformation("Save command triggered");
 
@@ -1237,7 +1240,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
                 await SaveAsAsync();
                 return;
             case SaveRoute.AskToReplaceOriginal:
-                switch (await AskToReplaceOriginalAsync())
+                switch (original ?? await AskToReplaceOriginalAsync())
                 {
                     case SaveOverOriginalDecision.Replace:
                         FileState.MayReplaceOriginal = true;

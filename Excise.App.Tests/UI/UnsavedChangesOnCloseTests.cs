@@ -60,8 +60,13 @@ public class UnsavedChangesOnCloseTests : IDisposable
 
         public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(true);
 
-        public Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync(string title, string message) =>
-            Task.FromResult(SaveOverOriginalDecision.SaveCopy);
+        public int ReplacePromptCount { get; private set; }
+
+        public Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync(string title, string message)
+        {
+            ReplacePromptCount++;
+            return Task.FromResult(SaveOverOriginalDecision.SaveCopy);
+        }
 
         public Task<UnsavedChangesDecision> ShowUnsavedChangesAsync(
             string title, string message, string saveActionText)
@@ -239,6 +244,34 @@ public class UnsavedChangesOnCloseTests : IDisposable
         window.IsVisible.Should().BeFalse("a successful save must let the close proceed");
     }
 
+    /// <summary>#2614: the close prompt's own buttons answer the replace question, so it is not asked again.</summary>
+    [FixedAvaloniaTheory(Timeout = 30000)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ClosingAnEditedOriginal_AsksOnce_AndSavesWhereTheButtonSays(bool replace)
+    {
+        var source = NewPdf("one-question.pdf");
+        var originalBytes = await File.ReadAllBytesAsync(source);
+        var copyPath = Path.Combine(_tempDir, "one-question-copy.pdf");
+        var (vm, dialog) = CreateViewModel();
+        var window = new MainWindow { DataContext = vm, Width = 1000, Height = 700 };
+        window.Show();
+        await vm.LoadDocumentAsync(source);
+        await MakeDirtyAsync(vm);
+
+        vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(copyPath);
+        dialog.Decision = replace ? UnsavedChangesDecision.ReplaceOriginal : UnsavedChangesDecision.SaveCopy;
+
+        window.Close();
+        await FlushAsync();
+
+        dialog.UnsavedPromptCount.Should().Be(1);
+        dialog.ReplacePromptCount.Should().Be(0, "the button already said what happens to the original");
+        window.IsVisible.Should().BeFalse();
+        File.Exists(copyPath).Should().Be(!replace);
+        (await File.ReadAllBytesAsync(source)).SequenceEqual(originalBytes).Should().Be(!replace);
+    }
+
     [FixedAvaloniaFact(Timeout = 30000)]
     public async Task ClosingWithUnsavedChanges_SavePickerCancelled_KeepsWindowOpenAndDirty()
     {
@@ -292,7 +325,7 @@ public class UnsavedChangesOnCloseTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
-    public async Task ClosePrompt_OnAnOriginalSource_SaysSaveAsksBeforeReplacingIt()
+    public async Task ClosePrompt_OnAnOriginalSource_SaysWhatEachSaveDoesToIt()
     {
         var source = NewPdf("wording.pdf");
         var (vm, dialog) = CreateViewModel();
@@ -306,8 +339,8 @@ public class UnsavedChangesOnCloseTests : IDisposable
         await FlushAsync();
 
         dialog.LastSaveActionText.Should().Be("Save");
-        dialog.LastMessage.Should().Contain("asks before it replaces the original",
-            "a user who fears losing the original will pick Don't Save, so the prompt must say Save asks first");
+        dialog.LastMessage.Should().Contain("Replace Original saves into this file. Save a Copy leaves it as it was.",
+            "a user who fears losing the original will pick Don't Save, so the prompt must say how to keep it");
         dialog.LastMessage.Should().Contain("annotation edit",
             "the prompt must name what is at risk rather than saying 'unsaved changes'");
 

@@ -261,6 +261,47 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     }
 
     /// <summary>
+    /// Replace Original / Save a Copy / Don't Save / Cancel, when closing would lose edits to an
+    /// opened file (#2614). Enter saves a copy and Escape cancels: neither replaces the original.
+    /// </summary>
+    public async Task<UnsavedChangesDecision> AskToSaveOriginalAsync(string title, string message)
+    {
+        var mainWindow = GetMainWindow();
+        if (mainWindow == null)
+        {
+            _logger.LogWarning("Could not show save-original dialog: Main window not found. Message was: {Message}", message);
+            return UnsavedChangesDecision.Cancel;
+        }
+
+        var messageText = Body(message);
+        AutomationProperties.SetName(messageText, title);
+        AutomationProperties.SetHelpText(messageText, message);
+
+        var replaceButton = FooterButton(
+            "Replace Original", title, "Save the changes over the file you opened, then continue.",
+            DialogButtonRole.Primary, isDefault: false);
+        var copyButton = FooterButton(
+            "Save a Copy…", title, "Choose a new file for the changes, leave the opened file as it was, then continue.",
+            DialogButtonRole.Primary, isDefault: true);
+        var discardButton = FooterButton(
+            "Don't Save", title, "Continue and permanently lose the unsaved changes.",
+            DialogButtonRole.Extra, isDefault: false);
+        var cancelButton = FooterButton(
+            "Cancel", title, "Keep the document open with its unsaved changes.",
+            DialogButtonRole.Cancel, isDefault: false);
+        cancelButton.IsCancel = true;
+
+        var dialog = CreateDialog(title, messageText, null, replaceButton, copyButton, discardButton, cancelButton);
+        dialog.Width = 580;
+        replaceButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.ReplaceOriginal);
+        copyButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.SaveCopy);
+        discardButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Discard);
+        cancelButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Cancel);
+
+        return await dialog.ShowOwnedDialog<UnsavedChangesDecision>(mainWindow);
+    }
+
+    /// <summary>
     /// Replace / Save a Copy / Cancel before the first Save over an opened file (#2599). Enter
     /// replaces, as Save does in other readers, and Escape cancels.
     /// </summary>

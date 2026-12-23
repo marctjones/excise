@@ -83,5 +83,5 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost
         return CommitOpenOnPageEditorsAsync();
     }
 
-    Task IUnsavedChangesHost.SaveFileAsync() => SaveFileAsync();
+    Task IUnsavedChangesHost.SaveFileAsync(SaveOverOriginalDecision? original) => SaveFileAsync(original);
 }

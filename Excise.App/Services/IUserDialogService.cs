@@ -54,6 +54,15 @@ internal interface IUserDialogService
         Task.FromResult(UnsavedChangesDecision.Cancel);
 
     /// <summary>
+    /// <see cref="ShowUnsavedChangesAsync"/> for an original that saving would replace: one question
+    /// that also offers a copy, instead of a second one after Save (#2614). The default asks the
+    /// ordinary question, whose Save still leads to <see cref="AskToReplaceOriginalAsync"/>, so a
+    /// context without this prompt never replaces an original unasked.
+    /// </summary>
+    Task<UnsavedChangesDecision> AskToSaveOriginalAsync(string title, string message) =>
+        ShowUnsavedChangesAsync(title, message, "Save");
+
+    /// <summary>
     /// Ask before the first Save writes over the file the user opened (#2599). The default
     /// cancels, so a context that cannot ask never replaces an original.
     /// </summary>

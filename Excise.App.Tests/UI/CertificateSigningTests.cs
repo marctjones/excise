@@ -270,7 +270,7 @@ public sealed class CertificateSigningTests : IDisposable
 
         await vm.SignDocumentAsync();
 
-        _asker.SaveActions.Should().Equal("Save and Continue");
+        _asker.SaveActions.Should().Equal("Save"); // an original: one question with Replace Original and Save a Copy (#2614)
         _dialogs.Shown.Should().HaveCount(signsWithoutThem ? 1 : 0);
     }
 

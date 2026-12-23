@@ -120,10 +120,12 @@ internal sealed class UnsavedChangesGuard
         }
         else
         {
-            decision = await _dialogService.ShowUnsavedChangesAsync(
-                "Unsaved Changes",
-                BuildUnsavedChangesMessage(),
-                _fileState.GetSaveButtonText());
+            decision = _fileState.SaveRoute == SaveRoute.AskToReplaceOriginal
+                ? await _dialogService.AskToSaveOriginalAsync("Unsaved Changes", BuildUnsavedChangesMessage())
+                : await _dialogService.ShowUnsavedChangesAsync(
+                    "Unsaved Changes",
+                    BuildUnsavedChangesMessage(),
+                    _fileState.GetSaveButtonText());
         }
 
         switch (decision)
@@ -134,12 +136,20 @@ internal sealed class UnsavedChangesGuard
                 return UnsavedChangesDecision.Discard;
 
             case UnsavedChangesDecision.Save:
+            case UnsavedChangesDecision.ReplaceOriginal:
+            case UnsavedChangesDecision.SaveCopy:
                 // Reuse the ordinary Save routing verbatim, so its protection of
                 // originals holds here without restating the rule: SaveFileAsync
                 // sends an ORIGINAL with pending redactions through the
                 // redacted-copy workflow, and asks before the first save that
-                // would replace an original with any other edit (#2599).
-                await _host.SaveFileAsync();
+                // would replace an original with any other edit (#2599),
+                // unless this prompt's own button was the answer (#2614).
+                await _host.SaveFileAsync(decision switch
+                {
+                    UnsavedChangesDecision.ReplaceOriginal => SaveOverOriginalDecision.Replace,
+                    UnsavedChangesDecision.SaveCopy => SaveOverOriginalDecision.SaveCopy,
+                    _ => null,
+                });
 
                 // Do not trust the save to have happened. The picker can be
                 // cancelled, the signed-document warning can be declined, and
@@ -204,7 +214,7 @@ internal sealed class UnsavedChangesGuard
         // replaces their only copy will pick Don't Save to protect it, and lose the work.
         message += _fileState.SaveRoute switch
         {
-            SaveRoute.AskToReplaceOriginal => " Excise asks before it replaces the original file.",
+            SaveRoute.AskToReplaceOriginal => " Replace Original saves into this file. Save a Copy leaves it as it was.",
             SaveRoute.RedactedCopy or SaveRoute.SaveAsCopy => " Saving writes a new file; the original is not changed.",
             _ => "",
         };

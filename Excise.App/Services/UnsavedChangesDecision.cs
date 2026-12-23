@@ -38,4 +38,10 @@ internal enum UnsavedChangesDecision
     /// user choice.
     /// </summary>
     Discard = 2,
+
+    /// <summary>Save over the file the user opened. The button says so, so nothing asks again (#2614).</summary>
+    ReplaceOriginal = 3,
+
+    /// <summary>Save to a new file the user picks, and leave the opened one as it was (#2614).</summary>
+    SaveCopy = 4,
 }
