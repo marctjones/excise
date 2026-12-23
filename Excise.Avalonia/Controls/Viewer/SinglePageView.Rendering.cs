@@ -191,8 +191,12 @@ internal sealed partial class SinglePageView
         if (layer == null) return;
         // The hidden single-page layer is redrawn in continuous view too; it must not take the
         // viewer's focus memo, which belongs to the continuous slot's inputs then (#2030).
-        var focused = FormFieldInputFactory.CaptureFocus(layer.Children);
-        var pending = ViewMode != PdfViewMode.Continuous ? _viewer.PendingFormFieldFocus : null;
+        var focused = FormFieldInputFactory.CaptureFocus(layer.Children)
+            ?? (ViewMode != PdfViewMode.Continuous ? _viewer.PendingFormFieldFocus : null);
+        // A Tab across pages is on its way here (#2634), unless the focus has gone elsewhere meanwhile.
+        if (_viewer.TabbedToField is { } tabbed && tabbed.Page == CurrentPage && focused != null)
+            focused = tabbed.Field;
+        _viewer.TabbedToField = null;
         layer.Children.Clear();
 
         var fields = FormFields;
@@ -215,8 +219,7 @@ internal sealed partial class SinglePageView
             layer.Children.Add(input);
         }
 
-        // The focus on its way to a field of this page (a Tab across pages, #2634) goes before the one it leaves.
-        if (FormFieldInputFactory.RestoreFocus(layer.Children, pending) || FormFieldInputFactory.RestoreFocus(layer.Children, focused))
+        if (FormFieldInputFactory.RestoreFocus(layer.Children, focused))
             _viewer.PendingFormFieldFocus = null;
     }
 

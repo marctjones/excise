@@ -1314,6 +1314,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             || FormFieldInputFactory.InputOf(source) is not { } input || input is ComboBox { IsDropDownOpen: true })
             return false;
         var continuous = ViewMode == PdfViewMode.Continuous;
+        if (!continuous && TabbedToField?.Page == CurrentPage)
+            return true;   // still on its way there
         var page = continuous ? ContinuousPart.PageOfInput(input) : CurrentPage;
         IEnumerable<Control> beside = continuous
             ? ContinuousPart.InputsOnPage(page)
@@ -1333,13 +1335,18 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             if (continuous)
                 return ContinuousPart.FocusFieldOnPage(next, field);
             FormFieldInputFactory.CommitTyping(input);
-            PendingFormFieldFocus = field;
+            TabbedToField = (next, field);
             CurrentPage = next;
-            global::Avalonia.Threading.Dispatcher.UIThread.Post(() => PendingFormFieldFocus = null, global::Avalonia.Threading.DispatcherPriority.ApplicationIdle);
             return true;
         }
         return false;
     }
+
+    /// <summary>
+    /// Single-page view: the field on another page that Tab goes to, until that page's inputs are drawn (#2634).
+    /// The host hands over the page's fields some time after the page has changed.
+    /// </summary>
+    internal (int Page, FormFieldInputFactory.FocusedInput Field)? TabbedToField { get; set; }
 
     private static bool IsKeyboardEditingSource(object? source) =>
         source is TextBox or ComboBox;
