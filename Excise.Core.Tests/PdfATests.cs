@@ -245,7 +245,7 @@ public class PdfATests
     public void ReopenedPdfA_AddDateField_IsConformant_PerVeraPdf(PdfAConformance conformance, string flavour)
     {
         var verapdf = FindVeraPdf();
-        OracleTools.Require(verapdf is not null, "veraPDF not installed (~/verapdf/verapdf or PATH)");
+        Assert.SkipWhen(verapdf is null, "veraPDF not installed (~/verapdf/verapdf or PATH)");
 
         var path = Path.Combine(Path.GetTempPath(), $"pdfa_reopen_date_{flavour}_{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, ReopenPdfAAndAddDateField(conformance));

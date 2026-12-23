@@ -22,8 +22,7 @@ internal static class MutoolTextOracle
 
     private static string Extract(byte[] pdf, int? page, string? password = null)
     {
-        if (Executable is null)
-            throw new InvalidOperationException("mutool is not available on PATH");
+        OracleTools.Require(Executable is not null, "mutool is not on PATH");
 
         var path = Path.Combine(Path.GetTempPath(), $"excise-mutool-text-{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, pdf);

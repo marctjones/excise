@@ -18,8 +18,7 @@ internal static partial class MutoolImageOracle
 
     public static IReadOnlyList<PageImage> Images(byte[] pdf, int pageNumber)
     {
-        if (Executable is null)
-            throw new InvalidOperationException("mutool is not available on PATH");
+        OracleTools.Require(Executable is not null, "mutool is not on PATH");
 
         var path = Path.Combine(Path.GetTempPath(), $"excise-mutool-img-{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, pdf);
