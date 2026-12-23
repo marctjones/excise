@@ -831,18 +831,22 @@ internal static class RedactionFeatureStripper
             if (walk.Path.Contains(form)) continue;
             if (depth > MaxHiddenFormNesting)
             {
-                if (!walk.Examined.Contains(form))
+                if (!walk.Examined.ContainsKey(form))
                     walk.TooDeep.TryAdd(form, new CarrierResult(
                         $"form XObject {form.ObjectNumber ?? 0} {form.GenerationNumber ?? 0} R", false,
                         $"it is drawn more than {MaxHiddenFormNesting + 1} form XObjects deep, so the hidden-layer "
                         + "pass did not examine it or the forms it draws, and left them in place"));
                 continue;
             }
-            walk.Examined.Add(form);
-            walk.TooDeep.Remove(form);
 
             var resources = Resolve(document, form.GetOptional("Resources") ?? PdfNull.Instance)
                 as PdfDictionary;
+            // #2648: with resources of its own, a form reads the same whoever draws it, so another look
+            // finds something new only when it starts higher up and so reaches deeper.
+            if (resources != null && walk.Examined.TryGetValue(form, out var seenAt) && seenAt <= depth) continue;
+            walk.Examined[form] = Math.Min(depth, walk.Examined.GetValueOrDefault(form, depth));
+            walk.TooDeep.Remove(form);
+
             var properties = Resolve(document, resources?.GetOptional("Properties") ?? PdfNull.Instance)
                 as PdfDictionary;
             // §7.8.3: a form with no /Resources draws from its caller's.
@@ -928,8 +932,8 @@ internal static class RedactionFeatureStripper
         /// <summary>The forms between the page and the one being examined: the cycle guard.</summary>
         public HashSet<PdfStream> Path { get; } = new(ReferenceEqualityComparer.Instance);
 
-        /// <summary>Every form whose own spans the walk examined, at any level.</summary>
-        public HashSet<PdfStream> Examined { get; } = new(ReferenceEqualityComparer.Instance);
+        /// <summary>Every form whose own spans the walk examined, with the shallowest level it was at.</summary>
+        public Dictionary<PdfStream, int> Examined { get; } = new(ReferenceEqualityComparer.Instance);
 
         /// <summary>Forms reached only below <see cref="MaxHiddenFormNesting"/>, so never examined.</summary>
         public Dictionary<PdfStream, CarrierResult> TooDeep { get; } = new(ReferenceEqualityComparer.Instance);
@@ -1709,7 +1713,7 @@ internal static class RedactionFeatureStripper
             var kids = node.GetOptional("K");
             if (node.GetNameOrNull("Type") == "StructElem"
                 && (node.GetOptional("Alt") != null || node.GetOptional("ActualText") != null)
-                && !HasContentLink(document, kids, 0))
+                && !HasContentLink(document, kids))
             {
                 found.Add(node);
             }
@@ -1760,24 +1764,30 @@ internal static class RedactionFeatureStripper
     /// Whether <paramref name="kids"/> reaches any marked-content id or object
     /// reference — i.e. whether the element is tied to actual page content.
     /// </summary>
-    private static bool HasContentLink(PdfDocument document, PdfObject? kids, int depth)
+    private static bool HasContentLink(PdfDocument document, PdfObject? kids)
     {
-        if (depth > 32 || kids == null) return false;
-        switch (Resolve(document, kids))
+        // #2647: each node is read once, however many kids share it.
+        var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
+        var pending = new Stack<PdfObject?>();
+        pending.Push(kids);
+        while (pending.Count > 0)
         {
-            case PdfInteger: return true;                      // a bare MCID
-            case PdfArray array:
-                foreach (var item in array)
-                    if (HasContentLink(document, item, depth + 1)) return true;
-                return false;
-            case PdfDictionary dict:
-                var type = dict.GetNameOrNull("Type");
-                if (type is "MCR" or "OBJR") return true;
-                if (dict.GetOptional("MCID") != null) return true;
-                // A nested StructElem is a link only if ITS kids reach content.
-                return HasContentLink(document, dict.GetOptional("K"), depth + 1);
-            default: return false;
+            switch (Resolve(document, pending.Pop() ?? PdfNull.Instance))
+            {
+                case PdfInteger: return true;                      // a bare MCID
+                case PdfArray array when visited.Add(array):
+                    foreach (var item in array) pending.Push(item);
+                    break;
+                case PdfDictionary dict when visited.Add(dict):
+                    var type = dict.GetNameOrNull("Type");
+                    if (type is "MCR" or "OBJR") return true;
+                    if (dict.GetOptional("MCID") != null) return true;
+                    // A nested StructElem is a link only if ITS kids reach content.
+                    pending.Push(dict.GetOptional("K"));
+                    break;
+            }
         }
+        return false;
     }
 
     // ───────────────────────── shared helpers ─────────────────────────

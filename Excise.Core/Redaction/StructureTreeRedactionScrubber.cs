@@ -84,7 +84,7 @@ internal static class StructureTreeRedactionScrubber
         var pageRef = doc.GetPageReference(page.PageNumber);
 
         var changed = false;
-        var visited = new HashSet<PdfDictionary>();
+        var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         Walk(doc, root.GetOptional("K"), pageRef, affectedMcids, removedText, visited, ref changed);
         // #2659: an element can be left out of /K and still be saved, from the parent tree or the ID tree.
         foreach (var elem in RedactionFeatureStripper.ReachableDictionaries(doc).Where(d => d.GetNameOrNull("Type") == "StructElem"))
@@ -98,27 +98,26 @@ internal static class StructureTreeRedactionScrubber
         PdfReference? pageRef,
         HashSet<int> affectedMcids,
         IReadOnlyList<string> removedText,
-        HashSet<PdfDictionary> visited,
+        HashSet<PdfObject> visited,
         ref bool changed)
     {
-        if (node == null) return;
-
-        var resolved = doc.Resolve(node);
-
-        if (resolved is PdfArray array)
+        // #2647: a worklist, since /K can nest as deep as the file is long, and an array can hold itself.
+        var pending = new Stack<PdfObject?>();
+        pending.Push(node);
+        while (pending.Count > 0)
         {
-            foreach (var item in array)
-                Walk(doc, item, pageRef, affectedMcids, removedText, visited, ref changed);
-            return;
+            switch (doc.Resolve(pending.Pop() ?? PdfNull.Instance))
+            {
+                case PdfArray array when visited.Add(array):
+                    foreach (var item in array) pending.Push(item);
+                    break;
+                case PdfDictionary elem when visited.Add(elem):
+                    if (ScrubElement(doc, elem, pageRef, affectedMcids, removedText))
+                        changed = true;
+                    pending.Push(elem.GetOptional("K"));
+                    break;
+            }
         }
-
-        if (resolved is not PdfDictionary elem) return;
-        if (!visited.Add(elem)) return;   // guard against cyclic /K graphs
-
-        if (ScrubElement(doc, elem, pageRef, affectedMcids, removedText))
-            changed = true;
-
-        Walk(doc, elem.GetOptional("K"), pageRef, affectedMcids, removedText, visited, ref changed);
     }
 
     private static bool ScrubElement(

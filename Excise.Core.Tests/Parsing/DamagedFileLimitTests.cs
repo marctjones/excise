@@ -6,6 +6,7 @@ using Excise.Core.Document;
 using Excise.Core.Filters.Jbig2;
 using Excise.Core.Fonts;
 using Excise.Core.IO;
+using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
 using Excise.Core.Xfa.FormCalc;
@@ -240,6 +241,58 @@ public class DamagedFileLimitTests
 
         found.Should().ContainSingle(f => f.Text == "FIELDVALUE");
         found.Should().ContainSingle(f => f.Text == "ALTTEXT");
+    }
+
+    [Fact]
+    public async Task Redaction_FollowsArraysThatHoldThemselves_AndStillScrubsWhatTheyReach()
+    {
+        const string text = "BT /F1 12 Tf 20 100 Td (SECRETWORD) Tj ET";
+        var pdf = Pdf(
+            ["<< /Type /Catalog /Pages 2 0 R /OpenAction 6 0 R /StructTreeRoot << /Type /StructTreeRoot /K 8 0 R >> >>",
+             Pages,
+             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> "
+                + "/Annots [<< /Type /Annot /Subtype /Link /Rect [150 150 160 160] /A 10 0 R >>] >>",
+             $"<< /Length {text.Length} >>\nstream\n{text}\nendstream",
+             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+             "[7 0 R 6 0 R]", "<< /S /JavaScript /JS (app.alert\\(SECRETWORD\\)) >>",
+             "[9 0 R 8 0 R]", "<< /Type /StructElem /S /Span /Alt (SECRETWORD) /Pg 3 0 R /K 8 0 R >>",
+             "[11 0 R 10 0 R]", "<< /S /URI /URI (https://example.com/SECRETWORD) >>"]);
+
+        await AdversarialInputContract.WithinBudget("#2647", Budget, () =>
+        {
+            using var doc = PdfDocument.Open(pdf);
+            doc.RedactText("SECRETWORD", RedactionOptions.Default);
+
+            Excise.TestSupport.SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), "SECRETWORD").Should().BeEmpty();
+        });
+    }
+
+    [Fact]
+    public async Task Redaction_OfFormsThatMultiply_IsRefused_NotReportedAsDone()
+    {
+        // Seven levels, each drawing the next twice; the padding makes every copy costly to count, not to run.
+        const int levels = 7;
+        var padding = new string(' ', 1_600_000);
+        var bodies = new List<string>
+        {
+            Catalog, Pages,
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /XObject << /X 5 0 R >> >> >>",
+            "<< /Length 5 >>\nstream\n/X Do\nendstream",
+        };
+        for (var level = 0; level < levels; level++)
+        {
+            var last = level == levels - 1;
+            var content = last ? "0 0 50 50 re f" + padding : "/X Do /X Do";
+            var next = last ? "" : $"/XObject << /X {level + 6} 0 R >>";
+            bodies.Add($"<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] /Resources << {next} >> /Length {content.Length} >>\nstream\n{content}\nendstream");
+        }
+
+        await AdversarialInputContract.WithinBudget("#2648", TimeSpan.FromSeconds(60), () =>
+        {
+            using var doc = PdfDocument.Open(Pdf(bodies));
+            var act = () => doc.GetPage(1).RedactArea(new PdfRectangle(0, 0, 100, 100), RedactionOptions.Default);
+            act.Should().Throw<PdfParseException>().WithMessage("*#2648*");
+        });
     }
 
     // #2654 ------------------------------------------------------------------

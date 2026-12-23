@@ -50,6 +50,13 @@ internal static class FormXObjectFlattener
     /// <summary>Hard cap on form-within-form recursion (abuse guard; cycles end at <see cref="Context.ActiveForms"/>).</summary>
     private const int MaxDepth = 16;
 
+    /// <summary>
+    /// #2648: how much one pass may add by inlining forms again that it has inlined before, in
+    /// operators. The first copy of each form is never counted, so this limits only repetition:
+    /// forms that each draw the next several times multiply at every level.
+    /// </summary>
+    private const long MaxRepeatedOperators = 4_000_000;
+
     /// <summary>Resource categories whose named references we know how to rewrite.</summary>
     private static readonly string[] RewritableCategories =
         { "Font", "XObject", "ExtGState", "Shading", "Pattern", "ColorSpace", "Properties" };
@@ -293,6 +300,14 @@ internal static class FormXObjectFlattener
             ctx.InlinedFormObjects.Add(formRef.ObjectNum);
 
         var formOps = new ContentStreamParser(form.DecodedData, null).Parse().Operators;
+        if (!ctx.SeenForms.Add(form))
+        {
+            ctx.RepeatedOperators += formOps.Count + form.DecodedData.Length / 16 + 8;
+            // Refused, never cut short: what was left out would stay in the file unredacted.
+            if (ctx.RepeatedOperators > MaxRepeatedOperators)
+                throw new Excise.Core.Parsing.PdfParseException(
+                    "This page repeats its form XObjects too often to redact safely (#2648)");
+        }
         var formResources = ctx.Resolve(form.GetOptional("Resources")) as PdfDictionary
                             ?? new PdfDictionary();
 
@@ -516,6 +531,10 @@ internal static class FormXObjectFlattener
 
         /// <summary>The forms being inlined right now, outermost to innermost.</summary>
         public readonly HashSet<PdfStream> ActiveForms = new(ReferenceEqualityComparer.Instance);
+
+        /// <summary>Every form inlined so far, and what the repeats of them have cost (#2648).</summary>
+        public readonly HashSet<PdfStream> SeenForms = new(ReferenceEqualityComparer.Instance);
+        public long RepeatedOperators;
 
         // Categories already cloned into page-local dicts (so we never mutate
         // a category dictionary shared with an inherited Resources node).

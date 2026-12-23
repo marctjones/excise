@@ -639,7 +639,9 @@ public static class PdfDocumentSanitizer
     private static bool ScrubJavaScript(PdfDocument document, CarrierScrub scrub)
     {
         var changed = false;
-        var visited = new HashSet<PdfDictionary>();
+        // #2647: arrays too, since one can hold itself. Each node is then read once, so the walk ends
+        // without a limit that could stop it before the last script.
+        var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         var stack = new Stack<PdfObject>();
 
         var names = document.Resolve(document.Catalog?.GetOptional("Names") ?? PdfNull.Instance) as PdfDictionary;
@@ -647,8 +649,7 @@ public static class PdfDocumentSanitizer
         if (document.Catalog?.GetOptional("OpenAction") is { } oa) stack.Push(oa);
         if (document.Catalog?.GetOptional("AA") is { } aa) stack.Push(aa);
 
-        var guard = 0;
-        while (stack.Count > 0 && guard++ < 100_000)
+        while (stack.Count > 0)
         {
             var obj = document.Resolve(stack.Pop());
             if (obj is PdfDictionary node)
@@ -664,7 +665,7 @@ public static class PdfDocumentSanitizer
                 foreach (var key in new[] { "Names", "Kids", "Next" })
                     if (node.GetOptional(key) is { } sub) stack.Push(sub);
             }
-            else if (obj is PdfArray a)
+            else if (obj is PdfArray a && visited.Add(a))
             {
                 foreach (var e in a) stack.Push(e);
             }
@@ -1252,7 +1253,7 @@ public static class PdfDocumentSanitizer
         PdfDocument document, PdfObject? actionObj, CarrierScrub scrub)
     {
         var changed = false;
-        var visited = new HashSet<PdfDictionary>();
+        var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         var stack = new Stack<PdfObject?>();
         stack.Push(actionObj);
 
@@ -1261,6 +1262,7 @@ public static class PdfDocumentSanitizer
             var resolved = document.Resolve(stack.Pop() ?? PdfNull.Instance);
             if (resolved is PdfArray arr)
             {
+                if (!visited.Add(arr)) continue; // #2647: an array can hold itself
                 foreach (var a in arr) stack.Push(a);
                 continue;
             }
