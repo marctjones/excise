@@ -18,7 +18,9 @@ The feature it describes: `TextSelectionEngine.JoinText` gained a
 
 Neither mode reflows wrapped lines, and neither mode changes reading order or
 word spacing — those come from the `ReadingOrderStrategy` layer (#774/#824)
-underneath, and they are the ceiling on everything here.
+underneath, and they are the ceiling on everything here. This is about the plain
+text. The HTML and RTF copied beside it (`CopiedFormatting`, #2621) join the lines
+of clear paragraphs in Smart mode and keep every line end in LineFaithful.
 
 ## How this was measured (and why the oracle is split)
 

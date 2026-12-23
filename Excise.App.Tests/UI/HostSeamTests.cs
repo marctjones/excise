@@ -39,6 +39,19 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public class HostSeamTests
 {
+    /// <summary>Word finds the copied part by the header's byte offsets, not by the comments (#2621).</summary>
+    [Fact]
+    public void WindowsHtml_SaysInBytesWhereTheCopiedPartIs()
+    {
+        var bytes = CopiedText.WindowsHtml("<html>é<body><!--StartFragment--><b>Añejo “x”</b><!--EndFragment--></body></html>");
+        var header = System.Text.Encoding.UTF8.GetString(bytes);
+        int At(string name) => int.Parse(header[(header.IndexOf(name + ":", StringComparison.Ordinal) + name.Length + 1)..][..10],
+            System.Globalization.CultureInfo.InvariantCulture);
+
+        System.Text.Encoding.UTF8.GetString(bytes[At("StartFragment")..At("EndFragment")]).Should().Be("<b>Añejo “x”</b>");
+        System.Text.Encoding.UTF8.GetString(bytes[At("StartHTML")..At("EndHTML")]).Should().StartWith("<html>").And.EndWith("</html>");
+    }
+
     [Fact]
     public void WindowHost_IsTheHostTheViewModelWasGiven()
     {
