@@ -555,7 +555,7 @@ internal sealed partial class SinglePageView
     /// Replace the shown page's search highlights in one pass (#2516); <paramref name="current"/>
     /// is drawn stronger (#2523).
     /// </summary>
-    internal void SetSearchHighlights(IReadOnlyList<PdfPageRect> areas, PdfPageRect? current)
+    internal void SetSearchHighlights(IReadOnlyList<PdfPageRect> areas, IReadOnlyList<PdfPageRect> current)
     {
         var searchLayer = SearchHighlightsLayer;
         if (searchLayer == null) return;
@@ -567,7 +567,7 @@ internal sealed partial class SinglePageView
 
         var rects = new PdfSearchHighlight[areas.Count];
         for (var i = 0; i < rects.Length; i++)
-            rects[i] = ToSearchHighlight(areas[i], current is { } c && c.Equals(areas[i]));
+            rects[i] = ToSearchHighlight(areas[i], current.Contains(areas[i]));
         searchLayer.Highlights = rects;
     }
 
