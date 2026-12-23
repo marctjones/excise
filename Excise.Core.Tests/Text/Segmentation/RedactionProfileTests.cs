@@ -251,6 +251,41 @@ public class RedactionProfileTests
         report.Carriers.Should().Contain(c => c.Carrier.StartsWith("metadata inside picture"));
     }
 
+    /// <summary>#2610: the same for a JPEG 2000 picture, whose metadata sits in boxes and comments.</summary>
+    [Fact]
+    public void StripDocumentMetadata_TakesTheMetadataInsideAJpeg2000Picture()
+    {
+        var codestream = JpxColourFixtures.FlatRgbCodestream();
+        byte[] picture =
+        [
+            .. JpxColourFixtures.Jp2(codestream, 3, [JpxColourFixtures.Enumerated(16)]),
+            .. JpxColourFixtures.Box("xml ", "<x>Zanzibar</x>"u8.ToArray()),
+        ];
+
+        foreach (var strip in new[] { true, false })
+        {
+            using var doc = PdfDocument.Open(JpxColourFixtures.Pdf(picture, "JPXDecode", "/DeviceRGB"));
+            var report = doc.RedactText("Nobody", RedactionOptions.Default with { StripDocumentMetadata = strip });
+            var saved = AllText(doc.SaveToBytes());
+
+            saved.Contains("Zanzibar").Should().Be(!strip);
+            saved.Contains("Created by OpenJPEG").Should().Be(!strip);
+            saved.Contains("/JPXDecode").Should().BeTrue("the picture is not recompressed");
+            report.Removals.Any(r => r.Feature.Contains("picture(s) with metadata")).Should().Be(strip);
+        }
+    }
+
+    [Fact]
+    public void StripDocumentMetadata_ReportsAJpeg2000PictureItCannotRead()
+    {
+        using var doc = PdfDocument.Open(JpxColourFixtures.Pdf("no JPEG 2000"u8.ToArray(), "JPXDecode", "/DeviceRGB"));
+
+        var report = doc.RedactText("Nobody", RedactionOptions.Default);
+
+        report.IsCleanSuccess.Should().BeFalse();
+        report.Carriers.Should().Contain(c => c.Carrier.StartsWith("metadata inside picture"));
+    }
+
     private static byte[] WithJpeg(byte[] jpeg)
     {
         var hex = Convert.ToHexString(jpeg) + ">";

@@ -51,7 +51,7 @@ This is one simple kind of page. It does not measure the small shifts in the fou
 | Kind | Excise | Detail |
 |---|---|---|
 | Metadata of the document | **Does** | Document properties and XMP removed; a PDF/A or PDF/UA marker stays |
-| Metadata inside a picture | **Does** for JPEG; **does not** for JPEG 2000 | Camera, place, captions and comments removed; the picture is not recompressed |
+| Metadata inside a picture | **Does** for JPEG and JPEG 2000 | Camera, place, captions and comments removed; the picture is not recompressed |
 | Attached files and embedded content | **Does** | Removed unless you keep them |
 | Scripts | **Does** | Removed, with actions that open files or send data |
 | Hidden layers | **Does** | Content on layers that are switched off is removed |
