@@ -415,7 +415,7 @@ public static class TextSelectionEngine
     /// This is the pre-#774 behaviour, preserved verbatim so single-column
     /// output is byte-identical.
     /// </summary>
-    private static List<Letter> SortSimple(IEnumerable<Letter> letters)
+    internal static List<Letter> SortSimple(IEnumerable<Letter> letters)
     {
         var lines = GroupIntoLines(letters);
 
@@ -455,6 +455,11 @@ public static class TextSelectionEngine
         // #1915: WMode is authoritative; stacked horizontal glyphs are not vertical text.
         if (all.Any(letter => letter.IsVerticalWriting))
             return all.ToList();
+
+        // #2619: narrow gutters and pages with headers across them. Tables and short
+        // columns still go through the wide-gap test below.
+        if (ProseColumns.TrySort(all) is { } columns)
+            return columns;
 
         var boundaries = DetectColumnBoundaries(all);
         if (boundaries.Count == 0)
@@ -845,13 +850,18 @@ public static class TextSelectionEngine
     /// <c>docs/copy-whitespace-reliability.md</c> for measured reliability.
     /// </summary>
     public static string JoinText(IReadOnlyList<Letter> letters, WhitespaceMode mode)
+        => JoinText(letters, mode, letters);
+
+    /// <param name="pageLetters">The page the run came from, whose other words tell a broken word from a compound (#2620).</param>
+    private static string JoinText(
+        IReadOnlyList<Letter> letters, WhitespaceMode mode, IReadOnlyList<Letter> pageLetters)
     {
         if (letters.Count == 0) return string.Empty;
         // #1047: an overprinted stack (faux bold) reads once, in page text and in
         // copied text alike (OverprintedGlyphs, the rule redaction matches by).
         letters = OverprintedGlyphs.Representatives(letters);
         var text = mode == WhitespaceMode.Smart
-            ? JoinSmart(letters)
+            ? JoinSmart(letters, pageLetters)
             : JoinLineFaithful(letters);
         // #2242: joined text spells a Latin ligature glyph out ("ﬁ" → "fi"), as
         // MuPDF and poppler do, so copied and exported words are the words a
@@ -1459,7 +1469,7 @@ public static class TextSelectionEngine
     /// and their failure modes are documented and measured in
     /// <c>docs/copy-whitespace-reliability.md</c>.
     /// </summary>
-    private static string JoinSmart(IReadOnlyList<Letter> letters)
+    private static string JoinSmart(IReadOnlyList<Letter> letters, IReadOnlyList<Letter> pageLetters)
     {
         var lines = BuildLines(letters);
         if (lines.Count <= 1)
@@ -1506,36 +1516,7 @@ public static class TextSelectionEngine
 
             AppendLine(sb, cur, leftMargin, indentUnit);
         }
-        return Dehyphenate(sb.ToString());
-    }
-
-    /// <summary>
-    /// Join words broken across a line by a soft hyphen (#836): a hyphen at the
-    /// end of a line immediately followed by a newline and a LOWERCASE-letter
-    /// continuation is rejoined (<c>unfamil-\niar</c> → <c>unfamiliar</c>), the
-    /// behaviour poppler <c>pdftotext</c> and most readers exhibit. Guarded so
-    /// it never eats a real hyphen: the character before the hyphen must be a
-    /// letter, the continuation must start LOWERCASE (so ranges, a capitalised
-    /// next word, or a hyphen before a paragraph break <c>-\n\n</c> are left
-    /// intact). Smart mode only — LineFaithful stays verbatim.
-    /// </summary>
-    private static string Dehyphenate(string text)
-    {
-        if (text.IndexOf('-') < 0) return text;
-        var sb = new System.Text.StringBuilder(text.Length);
-        for (int i = 0; i < text.Length; i++)
-        {
-            if (text[i] == '-'
-                && i > 0 && char.IsLetter(text[i - 1])
-                && i + 2 < text.Length && text[i + 1] == '\n' && char.IsLower(text[i + 2]))
-            {
-                // Drop the hyphen AND the newline; resume at the continuation.
-                i++; // skip the '\n' (the for-loop i++ then lands on the letter)
-                continue;
-            }
-            sb.Append(text[i]);
-        }
-        return sb.ToString();
+        return LineEndHyphens.Join(sb.ToString(), () => LatinLigatures.Fold(JoinLineFaithful(pageLetters)));
     }
 
     /// <summary>Append one line's text, prefixing preserved indentation (two
@@ -1698,7 +1679,7 @@ public static class TextSelectionEngine
     {
         var visualRange = ColumnAwareRange(readingOrdered, anchor, focus, columnGapThreshold);
         var logical = ToLogicalOrder(visualRange, logicalPageLetters);
-        return new SelectionResult(visualRange, JoinText(ActualTextReading.Read(logical), whitespaceMode));
+        return new SelectionResult(visualRange, JoinText(ActualTextReading.Read(logical), whitespaceMode, logicalPageLetters));
     }
 
     /// <summary>
