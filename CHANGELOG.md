@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.24.0] - 2026-12-23
+
 ### Added
 
 - **Choose which matches of a search to redact** (#2568). Search for a name and press Mark All for Redaction in the results, also in the Redaction menu. Excise lists every match with its page and the words around it: the arrow keys move from one to the next and the page follows, and Space unticks one to leave. Below the list are the things to check yourself, such as pages with pictures, whose text is not searched. Mark puts dashed boxes on the pages and one entry in Pending Redactions, "Smith (13)", to remove whole or one at a time. Right-click a single result to mark only that one. Nothing is removed until you apply.
