@@ -224,7 +224,8 @@ internal sealed class XfaStaticDataSync
         bool changed;
         try
         {
-            changed = new Writer(snapshot, chain, refusals.Add).Write(new FieldRef(somPath, Array.Empty<string>()), value);
+            // A value kept as typed is stored, so it is no refusal; the caller has noted it (#2622).
+            changed = new Writer(snapshot, chain, refusals.Add, keptAsTyped: _ => { }).Write(new FieldRef(somPath, Array.Empty<string>()), value);
         }
         catch (XfaLayoutException ex)
         {
@@ -471,13 +472,15 @@ internal sealed class XfaStaticDataSync
         private readonly Snapshot _snapshot;
         private readonly List<XfaFormNode> _chain;
         private readonly Action<string> _note;
+        private readonly Action<string> _keptAsTyped;
         private bool _changed;
 
-        public Writer(Snapshot snapshot, List<XfaFormNode> chain, Action<string> note)
+        public Writer(Snapshot snapshot, List<XfaFormNode> chain, Action<string> note, Action<string>? keptAsTyped = null)
         {
             _snapshot = snapshot;
             _chain = chain;
             _note = note;
+            _keptAsTyped = keptAsTyped ?? note;
         }
 
         private XfaFormNode Target => _chain[^1];
@@ -584,13 +587,13 @@ internal sealed class XfaStaticDataSync
                 return text;
             if (XfaBindPicture.TryCreate(element) is not { } bind)
             {
-                _note($"XFA datasets for '{field.FullName}' hold the value as typed: its bind picture cannot be " +
+                _keptAsTyped($"XFA datasets for '{field.FullName}' hold the value as typed: its bind picture cannot be " +
                       $"applied ({XfaBindPicture.Problem(element)}).");
                 return text;
             }
             if (bind.TryLocalize(text, held: false, out var data, out var fits, out var error) && fits)
                 return data;
-            _note($"XFA datasets for '{field.FullName}' hold the value as typed: " +
+            _keptAsTyped($"XFA datasets for '{field.FullName}' hold the value as typed: " +
                   (error.Length > 0 ? error : $"it does not fit the form's picture {bind.Source}"));
             return data.Length > 0 ? data : text;
         }

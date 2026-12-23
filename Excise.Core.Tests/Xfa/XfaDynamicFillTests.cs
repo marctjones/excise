@@ -437,4 +437,18 @@ public class XfaDynamicFillTests
         Field(document, "form1[0].Third[0]").Value.Should().Be("Delta");
         FluentActions.Invoking(() => Set(document, "form1[0].Huge[0]", "x")).Should().Throw<InvalidOperationException>();
     }
+
+    /// <summary>#2622: a wage the form's data picture has no room for is stored plain, and still there after a reopen.</summary>
+    [Fact]
+    public void AValueTheBindPictureCannotHold_IsStored_AndSurvivesAReopen()
+    {
+        using var document = LaidOut(
+            XfaTestForms.Template(Text("Wage", "1in", "<bind><picture>num{9.99}</picture></bind>"), layout: "position"), "");
+        Set(document, "form1[0].Wage[0]", "1234.56");
+        Datasets(document).Should().Contain("<Wage>1234.56</Wage>");
+
+        using var reopened = PdfDocument.Open(document.SaveToBytes());
+        reopened.ApplyXfaLayout();
+        Field(reopened, "form1[0].Wage[0]").Value.Should().Be("1234.56");
+    }
 }

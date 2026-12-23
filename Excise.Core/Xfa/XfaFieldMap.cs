@@ -231,7 +231,7 @@ internal sealed record XfaFieldInfo
 
             static string? OneLine(string? raw)
             {
-                var words = string.Join(' ', (raw ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).TrimEnd(':', ' ');
+                var words = string.Join(' ', (raw ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Trim('*', ':', ' ');   // "*Name:"
                 return words.Any(char.IsLetterOrDigit) ? words : null;   // a caption can be just a full stop
             }
         }

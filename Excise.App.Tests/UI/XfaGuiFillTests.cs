@@ -254,10 +254,10 @@ public sealed class XfaGuiFillTests : IDisposable
         var (vm, toasts) = await Open("imm5257e.pdf");
         var sink = new ViewModelSink(vm);
         await Type(vm, sink, FamilyName, "Hopper");
-        toasts.Should().NotContain(t => t.Severity == ToastService.ToastSeverity.Warning && t.Message.Contains("FamilyName"));
+        toasts.Should().NotContain(t => t.Severity == ToastService.ToastSeverity.Warning && t.Message.Contains("Family name"));
 
         await Type(vm, sink, FamilyName, "");
-        toasts.Should().ContainSingle(t => t.Severity == ToastService.ToastSeverity.Warning && t.Message.Contains("FamilyName"),
+        toasts.Should().ContainSingle(t => t.Severity == ToastService.ToastSeverity.Warning && t.Message.Contains("Family name"),
             "nullTest=\"error\" (XFA 3.3 p384) is reported, as a warning");
         Value(vm.PdfCoreDocument!, FamilyName).Should().BeNullOrEmpty("the value is kept: hints never refuse");
 
