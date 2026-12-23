@@ -64,46 +64,54 @@ internal sealed class DocumentSearchSession : IDisposable
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         List<SearchMatch> matches;
         var unsearchedPages = new SortedSet<int>(); // #2385
-        if (textIndex is not null)
+        try
         {
-            matches = _searchService.Search(
-                textIndex,
-                request.Query.Text,
-                request.Query.CaseSensitive,
-                request.Query.WholeWords,
-                request.Query.UseRegex,
-                request.CancellationToken,
-                progress,
-                request.Query.Separators,
-                unsearchedPages);
+            if (textIndex is not null)
+            {
+                matches = _searchService.Search(
+                    textIndex,
+                    request.Query.Text,
+                    request.Query.CaseSensitive,
+                    request.Query.WholeWords,
+                    request.Query.UseRegex,
+                    request.CancellationToken,
+                    progress,
+                    request.Query.Separators,
+                    unsearchedPages);
+            }
+            else if (document is not null)
+            {
+                matches = _searchService.Search(
+                    document,
+                    request.Query.Text,
+                    request.Query.CaseSensitive,
+                    request.Query.WholeWords,
+                    request.Query.UseRegex,
+                    request.CancellationToken,
+                    progress,
+                    request.Query.Separators,
+                    unsearchedPages);
+            }
+            else if (!string.IsNullOrEmpty(filePath))
+            {
+                matches = _searchService.Search(
+                    filePath,
+                    request.Query.Text,
+                    request.Query.CaseSensitive,
+                    request.Query.WholeWords,
+                    request.Query.UseRegex,
+                    progress,
+                    request.Query.Separators);
+            }
+            else
+            {
+                return DocumentSearchResult.NoSource;
+            }
         }
-        else if (document is not null)
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
         {
-            matches = _searchService.Search(
-                document,
-                request.Query.Text,
-                request.Query.CaseSensitive,
-                request.Query.WholeWords,
-                request.Query.UseRegex,
-                request.CancellationToken,
-                progress,
-                request.Query.Separators,
-                unsearchedPages);
-        }
-        else if (!string.IsNullOrEmpty(filePath))
-        {
-            matches = _searchService.Search(
-                filePath,
-                request.Query.Text,
-                request.Query.CaseSensitive,
-                request.Query.WholeWords,
-                request.Query.UseRegex,
-                progress,
-                request.Query.Separators);
-        }
-        else
-        {
-            return DocumentSearchResult.NoSource;
+            ThrowIfStale(request);
+            return new DocumentSearchResult(true, [], stopwatch.ElapsedMilliseconds) { PatternTimedOut = true };
         }
 
         stopwatch.Stop();
@@ -173,6 +181,9 @@ internal sealed record DocumentSearchResult(
 {
     /// <summary>0-based pages the search could not read, so "no matches" there means nothing (#2385).</summary>
     public IReadOnlyList<int> UnsearchedPages { get; } = UnsearchedPages ?? [];
+
+    /// <summary>The regular expression ran past its time limit, so the search stopped unfinished.</summary>
+    public bool PatternTimedOut { get; init; }
 
     public static DocumentSearchResult NoSource { get; } = new(
         false,

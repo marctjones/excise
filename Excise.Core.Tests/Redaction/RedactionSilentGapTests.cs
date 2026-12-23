@@ -250,14 +250,16 @@ public class RedactionSilentGapTests
     }
 
     /// <summary>The AES-128 key is derived from the ID (§7.6.4.3), so the copy must be keyed from its new one.</summary>
-    [Fact]
-    public void AnEncryptedCopyWithItsNewId_StillOpens()
+    [Theory]
+    [InlineData(PdfEncryptionAlgorithm.Aes128)]
+    [InlineData(PdfEncryptionAlgorithm.Aes256)]
+    public void AnEncryptedCopyWithItsNewId_StillOpens(PdfEncryptionAlgorithm algorithm)
     {
         byte[] encrypted;
         using (var plain = PdfDocument.Open(Build([])))
             encrypted = plain.SaveToBytes(new PdfEncryptionOptions
             {
-                UserPassword = "pw", OwnerPassword = "pw", Algorithm = PdfEncryptionAlgorithm.Aes128,
+                UserPassword = "pw", OwnerPassword = "pw", Algorithm = algorithm,
             });
 
         byte[] saved, plainSave;
@@ -273,6 +275,9 @@ public class RedactionSilentGapTests
             using var reopened = PdfDocument.Open(copy, new PdfOpenOptions { UserPassword = "pw" });
             reopened.IsEncrypted.Should().Be(copy == saved);
             reopened.GetPage(1).Text.Should().Contain("Public").And.NotContain("KESTREL");
+            if (MutoolTextOracle.IsAvailable)
+                MutoolTextOracle.ExtractAllPages(copy, copy == saved ? "pw" : null)
+                    .Should().Contain("Public").And.NotContain("KESTREL");
         }
     }
 }

@@ -74,6 +74,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     // The matches are for the text and options as they are now: false from any change until
     // the search it starts has published.
     private bool _matchesAreCurrent;
+    private bool _patternTimedOut;
     private string _searchProgressText = string.Empty;
 
     internal long LastSearchWorkerElapsedMs { get; private set; }
@@ -358,6 +359,9 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     {
         get
         {
+            if (_patternTimedOut)
+                return "The pattern took too long, so the search stopped";
+
             string counter;
             if (SearchMatches.Count == 0)
                 counter = "No matches";
@@ -516,6 +520,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     private void StartSearch(TimeSpan debounceDelay)
     {
         _matchesAreCurrent = false;
+        _patternTimedOut = false;
         if (string.IsNullOrWhiteSpace(_searchText))
         {
             _searchSession.Cancel();
@@ -634,6 +639,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
 
         SearchMatches = new ObservableCollection<SearchMatch>(result.Matches);
         _matchesAreCurrent = true;
+        _patternTimedOut = result.PatternTimedOut;
         UnsearchedPageCount = result.UnsearchedPages.Count;
         CurrentSearchMatchIndex = SearchMatches.Count > 0 ? 0 : -1;
         this.RaisePropertyChanged(nameof(SearchResultText));
@@ -764,6 +770,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         CurrentSearchMatchIndex = -1;
         SearchHighlightsChanged?.Invoke(this, EventArgs.Empty);
         UnsearchedPageCount = 0;
+        _patternTimedOut = false;
         ClearSearchStatus();
         this.RaisePropertyChanged(nameof(SearchResultText));
     }

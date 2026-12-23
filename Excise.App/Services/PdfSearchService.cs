@@ -69,7 +69,7 @@ internal class PdfSearchService
             return Search(document, searchTerm, caseSensitive, wholeWordsOnly, useRegex,
                 progress: progress, separators: separators);
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (IsSearchFailure(ex))
         {
             _logger.LogError(ex, "Error searching PDF: {Message}", ex.Message);
             return matches;
@@ -140,7 +140,7 @@ internal class PdfSearchService
         {
             _logger.LogDebug("Indexed search cancelled at page progress; returning partial results");
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (IsSearchFailure(ex))
         {
             _logger.LogError(ex, "Error searching index: {Message}", ex.Message);
             AddRemainingPages(unsearchedPages, i, totalPages);
@@ -188,7 +188,7 @@ internal class PdfSearchService
 
                     matches.AddRange(pageMatches);
                 }
-                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+                catch (Exception ex) when (IsSearchFailure(ex))
                 {
                     _logger.LogWarning(ex, "Error searching page {PageIndex}", i);
                     unsearchedPages?.Add(i); // #2385
@@ -209,7 +209,7 @@ internal class PdfSearchService
             _logger.LogDebug("Search cancelled; returning partial results");
             return matches;
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (IsSearchFailure(ex))
         {
             _logger.LogError(ex, "Error searching PDF: {Message}", ex.Message);
             AddRemainingPages(unsearchedPages, i, totalPages);
@@ -270,7 +270,7 @@ internal class PdfSearchService
             matches.AddRange(SearchAnnotations(page, searchTerm, pageIndex,
                 caseSensitive, wholeWordsOnly, useRegex, separatorRule));
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (IsSearchFailure(ex))
         {
             _logger.LogWarning(ex, "Error searching page {PageIndex}: {Message}",
                 pageIndex, ex.Message);
@@ -303,7 +303,7 @@ internal class PdfSearchService
 
         IReadOnlyList<PdfAnnotation> annots;
         try { annots = page.GetAnnotations(); }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (IsSearchFailure(ex))
         {
             _logger.LogDebug(ex, "GetAnnotations failed on page {PageIndex}", pageIndex);
             return [];
@@ -329,13 +329,13 @@ internal class PdfSearchService
                     || a.RawDictionary.GetOptional("V") is Excise.Core.Primitives.PdfString { Value.Length: > 0 })
                 .ToArray();
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (IsSearchFailure(ex))
         {
             return [];
         }
     }
 
-    private static IEnumerable<SearchMatch> SearchAnnotations(
+    private IEnumerable<SearchMatch> SearchAnnotations(
         IReadOnlyList<PdfAnnotation> annots,
         string searchTerm,
         int pageIndex,
@@ -381,7 +381,7 @@ internal class PdfSearchService
     /// annotation's rect (caller doesn't have per-character positions
     /// in this text source).
     /// </summary>
-    private static IEnumerable<SearchMatch> MatchAnnotationText(
+    private IEnumerable<SearchMatch> MatchAnnotationText(
         string text,
         PdfAnnotation annot,
         int pageIndex,
@@ -406,7 +406,7 @@ internal class PdfSearchService
             try
             {
                 regex = new Regex(MatchingNormalization.Fold(searchTerm),
-                    caseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase);
+                    caseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase, RegexTimeout);
             }
             catch (ArgumentException) { yield break; }
             foreach (Match match in regex.Matches(text))
@@ -432,6 +432,16 @@ internal class PdfSearchService
             startIndex = found + Math.Max(1, length);
         }
     }
+
+    /// <summary>
+    /// How long one regular-expression match may run. A pattern can backtrack for hours
+    /// on a few dozen characters; past this the search stops and throws
+    /// <see cref="RegexMatchTimeoutException"/>, so it is never read as "no matches".
+    /// </summary>
+    internal TimeSpan RegexTimeout { get; init; } = TimeSpan.FromSeconds(2);
+
+    private static bool IsSearchFailure(Exception ex) =>
+        ex is not RegexMatchTimeoutException && Excise.Core.ExceptionPolicy.IsRecoverable(ex);
 
     /// <summary>
     /// The caller's substring needle in the matching space, exactly as redaction
@@ -495,7 +505,7 @@ internal class PdfSearchService
         try
         {
             var options = caseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase;
-            var regex = new Regex(pattern, options);
+            var regex = new Regex(pattern, options, RegexTimeout);
             var regexMatches = regex.Matches(pageText);
 
             foreach (Match match in regexMatches)
@@ -504,7 +514,7 @@ internal class PdfSearchService
                     matches.Add(PageMatch(pageIndex, pageText, match.Index, match.Length, first, further));
             }
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (IsSearchFailure(ex))
         {
             _logger.LogError(ex, "Invalid regex pattern: {Pattern}", pattern);
         }
