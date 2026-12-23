@@ -150,14 +150,20 @@ internal sealed class XfaMerge
     {
         foreach (var ev in container.ChildrenNamed("event"))
         {
-            if (ev.Child("script") != null)
-                _report.Script(ev.AttrOr("activity", "event"));
+            if (ev.Child("script") is { } script)
+                Count(ev.AttrOr("activity", "event"), script);
         }
 
         foreach (var name in new[] { "calculate", "validate" })
         {
-            if (container.Child(name)?.Child("script") != null)
-                _report.Script(name);
+            if (container.Child(name)?.Child("script") is { } script)
+                Count(name, script);
+        }
+
+        void Count(string activity, XElement script)
+        {
+            _report.Script(activity);
+            _report.ScriptText(activity, script.Value);
         }
     }
 

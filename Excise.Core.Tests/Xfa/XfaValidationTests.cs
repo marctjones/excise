@@ -123,7 +123,7 @@ public sealed class XfaValidationTests
         using var document = Form(Field("A", "<validate nullTest=\"error\"/>").Replace("<field ", "<field access=\"readOnly\" "));
         var info = Info(document, "A");
         info.Editable.Should().BeFalse();
-        info.ReadOnlyReasons.Should().ContainSingle(r => r.Contains("readOnly"));
+        info.ReadOnlyReasons.Should().Equal("the form keeps this field locked");
         info.Hints.Should().BeEmpty();
     }
 

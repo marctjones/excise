@@ -249,6 +249,25 @@ internal static partial class FormFieldInputFactory
         }
     }
 
+    /// <summary>Whether the field's input can be typed in or set: the ones Tab stops at.</summary>
+    internal static bool TakesInput(PdfField field) =>
+        field.FieldType is PdfFieldType.Text or PdfFieldType.Choice or PdfFieldType.Button
+        && !field.IsPushButton && !field.IsReadOnly && field.XfaEditInfo is not { Editable: false };
+
+    /// <summary>The form input <paramref name="source"/> is, or is a part of; null when it is in none.</summary>
+    internal static Control? InputOf(object? source) => source is Control control
+        ? control.GetSelfAndVisualAncestors().OfType<Control>().FirstOrDefault(c => c.Tag is PdfField)
+        : null;
+
+    /// <summary>The first (or last) field on a page that Tab stops at, as a focus to give; null when it has none.</summary>
+    internal static FocusedInput? FirstStop(IEnumerable<PdfField> fields, int pageNumber, bool last)
+    {
+        var stops = Placements(fields, pageNumber).Where(p => TakesInput(p.Field)).ToList();
+        return stops.Count == 0 ? null : FocusOf(last ? stops[^1] : stops[0]);
+
+        static FocusedInput FocusOf(Placement p) => new(p.Field.FullName, null, 0, p.Member?.State);
+    }
+
     /// <returns>Whether an input of the field was found and given the focus.</returns>
     internal static bool RestoreFocus(IEnumerable<Control> inputs, FocusedInput? focused)
     {

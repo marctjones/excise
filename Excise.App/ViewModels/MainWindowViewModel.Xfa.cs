@@ -20,6 +20,7 @@ internal partial class MainWindowViewModel : IXfaNoticeHost
     internal const string LaidOutSavedCopyXfaNoticeMessage = XfaNoticeViewModel.LaidOutSavedCopyXfaNoticeMessage;
     internal const string IncompleteXfaNoticeTitle = XfaNoticeViewModel.IncompleteXfaNoticeTitle;
     internal const string IncompleteXfaNoticeMessage = XfaNoticeViewModel.IncompleteXfaNoticeMessage;
+    internal const string CannotCompleteXfaNoticeTitle = XfaNoticeViewModel.CannotCompleteXfaNoticeTitle;
     internal const string CertifiedXfaNoticeSuffix = XfaNoticeViewModel.CertifiedXfaNoticeSuffix;
     internal const string CertificationRemovedToastTitle = XfaNoticeViewModel.CertificationRemovedToastTitle;
     internal const string StaticXfaNoticeTitle = XfaNoticeViewModel.StaticXfaNoticeTitle;

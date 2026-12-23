@@ -1205,6 +1205,12 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     private void OnViewerKeyDown(object? sender, KeyEventArgs e)
     {
         _renderLoopWarmth.Touch();
+        if (e.Key == Key.Tab && (e.KeyModifiers & ~KeyModifiers.Shift) == 0
+            && TabToAnotherPage(e.Source, backward: e.KeyModifiers.HasFlag(KeyModifiers.Shift)))
+        {
+            e.Handled = true;
+            return;
+        }
         if (IsKeyboardEditingSource(e.Source))
             return;
         // #2637: nor does an arrow key in a check box or radio button of a form turn the page.
@@ -1295,6 +1301,44 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
         if (handled)
             e.Handled = true;
+    }
+
+    /// <summary>
+    /// Tab from a page's last field to the next page that has one, or Shift+Tab from its first to the page
+    /// before (#2634). Only pages in view have inputs, so there Tab found nothing but the toolbar.
+    /// </summary>
+    /// <returns>False when the ordinary Tab does it: a field on the same page, an input already built, or no field left.</returns>
+    private bool TabToAnotherPage(object? source, bool backward)
+    {
+        if (Document is not { } doc || PageFormFieldsProvider is not { } provider
+            || FormFieldInputFactory.InputOf(source) is not { } input || input is ComboBox { IsDropDownOpen: true })
+            return false;
+        var continuous = ViewMode == PdfViewMode.Continuous;
+        var page = continuous ? ContinuousPart.PageOfInput(input) : CurrentPage;
+        IEnumerable<Control> beside = continuous
+            ? ContinuousPart.InputsOnPage(page)
+            : SinglePagePart.FormFieldsLayer?.Children.OfType<Control>() ?? [];
+        var stops = beside.Where(c => c.IsEffectivelyEnabled && c.Focusable).OrderBy(c => c.TabIndex).ToList();
+        if (stops.Count == 0 || !ReferenceEquals(backward ? stops[0] : stops[^1], input))
+            return false;
+
+        var step = backward ? -1 : 1;
+        for (var next = page + step; next >= 1 && next <= doc.PageCount; next += step)
+        {
+            FormFieldInputFactory.FocusedInput? target;
+            try { target = FormFieldInputFactory.FirstStop(provider(next), next, last: backward); }
+            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { continue; }
+            if (target is not { } field)
+                continue;
+            if (continuous)
+                return ContinuousPart.FocusFieldOnPage(next, field);
+            FormFieldInputFactory.CommitTyping(input);
+            PendingFormFieldFocus = field;
+            CurrentPage = next;
+            global::Avalonia.Threading.Dispatcher.UIThread.Post(() => PendingFormFieldFocus = null, global::Avalonia.Threading.DispatcherPriority.ApplicationIdle);
+            return true;
+        }
+        return false;
     }
 
     private static bool IsKeyboardEditingSource(object? source) =>
@@ -1812,6 +1856,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         if (focused == null)
             return;
         PendingFormFieldFocus = focused;
+        if (ViewMode == PdfViewMode.Continuous)
+            ContinuousPart.KeepFieldInView(focused.Value);
         global::Avalonia.Threading.Dispatcher.UIThread.Post(() => PendingFormFieldFocus = null, global::Avalonia.Threading.DispatcherPriority.ApplicationIdle);
     }
 

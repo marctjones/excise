@@ -48,7 +48,7 @@ The document may be a scan: a picture of text, not text. Excise cannot read the 
 
 # Fill in a form
 
-Click a field and type. Tab goes to the next field. Totals, dates and amounts work themselves out in most forms; if a form has a total that will not, a message above the page says so.
+Click a field and type. Tab goes to the next field, also on the next page. Totals, dates and amounts work themselves out in most forms; if a form has a total that will not, a message above the page says so.
 
 Save with {key:app.save}. The form can be opened and changed again.
 

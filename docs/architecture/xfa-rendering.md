@@ -85,12 +85,15 @@ named below), not to this page.
    signature or image field, a `calculate` with `override` error or ignore, page-area content,
    no binding, or a bind picture the picture engine cannot apply, decision 19). `SetValue` on an editable
    generated field runs `XfaDynamicFill`: write the data node (created along the normal or
-   `dataRef` path, p199), remerge and run FormCalc, lay out again and update the pages in place
+   `dataRef` path, p199; for `Name[3]` with none there, the ones before it are created empty, #2631), remerge and run FormCalc, lay out again and update the pages in place
    (`PdfXfaLayout.Relayout`, decision 13). A refusal leaves the document unchanged. A form
    saved by excise and reopened is fillable again (decision 18, #2031). The GUI form overlay (slice S3, #2030)
    offers the generated fields of a form laid out in this session that have a shown widget
    (`XfaDynamicFill.OffersInput`), through `FormFieldInputFactory` like any field: no XFA input
-   type. Read-only ones are disabled with their reasons in the tooltip (`XfaFieldEditInfo`). A
+   type. Read-only ones are disabled with their reasons, in plain words, in the tooltip
+   (`XfaFieldInfo.ShownReadOnlyReasons`, #2641). The notice says that the form cannot be completed
+   when a script other than a click adds instances (`XfaReport.ScriptsAddSections`) or when most
+   fields a person would fill are read-only (#2640). A
    commit (blur, or Enter in a one-line field) calls `SetValue`; every generated field is then
    replaced, so the view-model never sets the committed field again, undo and redo find the
    field again by its SOM path, both overlays rebuild on a changed field dictionary
@@ -243,9 +246,12 @@ named below), not to this page.
     values (XFA 3.3 p152, p163-164); the drawn text goes through the format picture (decision 8).
     The datasets hold the bind picture's local form (p176): the merge parses data text through
     the field's `bind` picture into canonical, and text that does not match is taken as canonical
-    (p163 Rule 2; in a numeric field, non-numeric text is 0, p156). A fill parses the input
-    through the `ui` picture, then the `bind` picture, else takes it as canonical, and writes it
-    back through the `bind` picture; a value the picture would round or cannot hold is refused.
+    (p163 Rule 2; in a numeric field, non-numeric text is 0, p156). A fill reads typed text with
+    `XfaTypedValue` (#2638): the `ui`, `format` and `bind` pictures, canonical, then the locale's
+    separators, with grouping only at whole group places. Text that could mean two numbers is refused,
+    never guessed. The value is written back through the `bind` picture; one the picture cannot hold
+    (#2622) is stored plain when it reads back the same, and noted. Undo and reopening pass a value the
+    field held before, which is canonical already (`held`).
     A field is read-only for its bind picture only when the engine cannot apply it (#2019), and
     the reason names the clause. Any comparison of a widget's `/V` with the datasets (#2031)
     must go through the picture. The static (XFAF) data write-back applies the bind picture the

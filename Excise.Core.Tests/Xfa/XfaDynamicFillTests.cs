@@ -408,4 +408,33 @@ public class XfaDynamicFillTests
         PdfXfaLayout.HasXfaEntry(document).Should().BeFalse("decision 5");
         SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), Secret).Should().BeEmpty();
     }
+
+    /// <summary>#2631: a rich-text field whose data is an XHTML body saved without its namespace takes a value.</summary>
+    [Fact]
+    public void RichTextData_WithoutTheXhtmlNamespace_IsReplacedByTheTypedText()
+    {
+        using var document = LaidOut(
+            XfaTestForms.Template(Text("Ifp", "1in", "<value><exData contentType=\"text/html\"/></value>"), layout: "position"),
+            "<Ifp><body><p>BRINY TWO</p></body></Ifp>");
+        Set(document, "form1[0].Ifp[0]", "BRINY THREE");
+        Datasets(document).Should().Contain("<Ifp>BRINY THREE</Ifp>");
+        Field(document, "form1[0].Ifp[0]").Value.Should().Be("BRINY THREE");
+    }
+
+    /// <summary>#2631: a field bound to Name[3] while there is none yet: the ones before it are created, empty.</summary>
+    [Fact]
+    public void DataRef_PastTheNextFreeIndex_CreatesTheOnesBefore_UpToALimit()
+    {
+        string Bound(string name, string y, int index) =>
+            Text(name, y, $"<bind match=\"dataRef\" ref=\"$record.Names.Name[{index}]\"/>");
+        using var document = LaidOut(
+            XfaTestForms.Template(Bound("Third", "1in", 3) + Bound("First", "2in", 0) + Bound("Huge", "3in", 2000000000), layout: "position"),
+            "");
+        Set(document, "form1[0].Third[0]", "Delta");
+        Datasets(document).Should().Contain("<Names><Name /><Name /><Name /><Name>Delta</Name></Names>");
+        Set(document, "form1[0].First[0]", "Alpha");
+        Datasets(document).Should().Contain("<Names><Name>Alpha</Name><Name /><Name /><Name>Delta</Name></Names>");
+        Field(document, "form1[0].Third[0]").Value.Should().Be("Delta");
+        FluentActions.Invoking(() => Set(document, "form1[0].Huge[0]", "x")).Should().Throw<InvalidOperationException>();
+    }
 }

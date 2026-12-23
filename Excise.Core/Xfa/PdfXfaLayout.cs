@@ -75,6 +75,9 @@ public sealed class XfaLayoutResult
     /// </summary>
     public IReadOnlyDictionary<string, int> ScriptsNotRun { get; init; } = new Dictionary<string, int>();
 
+    /// <inheritdoc cref="XfaReport.ScriptsAddSections"/>
+    internal bool ScriptsAddSections { get; init; }
+
     /// <summary>FormCalc scripts that ran to the end, by the event that ran them.</summary>
     public IReadOnlyDictionary<string, int> ScriptsRun { get; init; } = new Dictionary<string, int>();
 
@@ -157,6 +160,7 @@ public static class PdfXfaLayout
                 CertificationRemovedOnSave = certifiedCopy,
                 Omissions = reopened.Report?.Notes ?? (IReadOnlyList<string>)Array.Empty<string>(),
                 ScriptsNotRun = new Dictionary<string, int>(reopened.Report?.ScriptEvents ?? new Dictionary<string, int>()),
+                ScriptsAddSections = reopened.Report?.ScriptsAddSections == true,
                 ScriptsRun = new Dictionary<string, int>(reopened.Report?.ScriptsRun ?? new Dictionary<string, int>()),
                 ScriptFailures = reopened.Report?.ScriptFailures ?? (IReadOnlyList<string>)Array.Empty<string>(),
                 FieldsWrittenByScripts = reopened.Report?.ScriptWrites ?? (IReadOnlyCollection<string>)Array.Empty<string>(),
@@ -200,6 +204,7 @@ public static class PdfXfaLayout
             PageCount = document.PageCount,
             Omissions = report.Notes,
             ScriptsNotRun = new Dictionary<string, int>(report.ScriptEvents),
+            ScriptsAddSections = report.ScriptsAddSections,
             ScriptsRun = new Dictionary<string, int>(report.ScriptsRun),
             ScriptFailures = report.ScriptFailures,
             FieldsWrittenByScripts = report.ScriptWrites,

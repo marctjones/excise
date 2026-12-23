@@ -282,4 +282,45 @@ public sealed class XfaFieldClickFocusTests
             }
         return ink;
     }
+
+    /// <summary>
+    /// #2635: Tab scrolls to a field lower down, and the entry it commits lays the form out again. That put the
+    /// view back where it was before the Tab, with the focus on a field off the screen.
+    /// </summary>
+    [FixedAvaloniaFact]
+    public async Task TabToAFieldBelowTheWindow_LeavesItInView_AfterTheFormIsLaidOutAgain()
+    {
+        static string Field(string name, string y) =>
+            $"<field name=\"{name}\" x=\"1in\" y=\"{y}\" w=\"4in\" h=\"0.3in\"><ui><textEdit/></ui></field>";
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"excise-xfa-tab-{Guid.NewGuid():N}.pdf");
+        System.IO.File.WriteAllBytes(path, XfaTestForms.BuildPdf(
+            XfaTestForms.Template(Field("Top", "0.5in") + Field("Low", "9.5in"), layout: "position"), XfaTestForms.Data("")));
+        var vm = MainWindowViewModelTestFactory.Create();
+        await vm.LoadDocumentAsync(path);
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 700 };
+        window.Show();
+        try
+        {
+            var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+            vm.IsXfaNoticeOpen = false;
+            ClickTypeAndTab(window, await WaitForBox(window, viewer, "form1[0].Top[0]"), "Hopper");
+            await vm.FormFields.XfaRefresh;
+            for (int i = 0; i < 20; i++)
+            {
+                await Task.Delay(50);
+                window.UpdateLayout();
+            }
+
+            vm.PdfCoreDocument!.GetAcroForm()!.FindField("form1[0].Top[0]")!.Value.Should().Be("Hopper");
+            var low = await WaitForBox(window, viewer, "form1[0].Low[0]");
+            low.IsKeyboardFocusWithin.Should().BeTrue();
+            var scroller = low.GetVisualAncestors().OfType<ScrollViewer>().First(s => s.Extent.Height > s.Viewport.Height);
+            low.TranslatePoint(default, scroller)!.Value.Y.Should().BeInRange(0, scroller.Viewport.Height - low.Bounds.Height);
+        }
+        finally
+        {
+            window.Close();
+            System.IO.File.Delete(path);
+        }
+    }
 }

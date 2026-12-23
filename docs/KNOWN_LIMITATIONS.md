@@ -19,7 +19,9 @@ release notes:
   carry an experimental-layout notice. Verify the complete form in Adobe
   Acrobat Reader or Firefox. Its fields can be filled (#2030), but JavaScript
   and button scripts do not run, so totals, checks and barcodes the form
-  computes with them do not update. A form excise saved can be filled again
+  computes with them do not update. When scripts add sections to the form, or most
+  of its fields are locked, the notice says it can't be completed here (#2640).
+  A form excise saved can be filled again
   (#2031), unless pages were added or removed since or an earlier excise laid
   it out. Rows of a repeating section are added and removed in the app's
   Form rows panel and with `excise fill-form --add-instance` /

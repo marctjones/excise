@@ -227,4 +227,62 @@ public class XfaFormNoticeTests : IDisposable
         vm.IsXfaNoticeOpen.Should().BeFalse();
         vm.XfaFormKind.Should().Be(PdfXfaFormKind.None);
     }
+
+    private const string TwoFields =
+        "<field name=\"A\" x=\"1in\" y=\"1in\" w=\"3in\" h=\"0.3in\"><ui><textEdit/></ui><caption reserve=\"1in\"><value><text>Family name:</text></value></caption>{0}</field>"
+        + "<field name=\"B\" x=\"1in\" y=\"2in\" w=\"3in\" h=\"0.3in\" access=\"{1}\"><ui><textEdit/></ui></field>"
+        + "<field name=\"C\" x=\"1in\" y=\"3in\" w=\"3in\" h=\"0.3in\" access=\"{1}\"><ui><textEdit/></ui></field>";
+
+    /// <summary>
+    /// #2640: a form that scripts build up, or that keeps most fields locked, cannot be finished here, and
+    /// "You can fill its fields here" said otherwise. A button that adds rows does not count.
+    /// </summary>
+    [FixedAvaloniaTheory]
+    [InlineData("validate", "open", true, "add sections")]
+    [InlineData("change", "open", true, "add sections")]
+    [InlineData("click", "open", false, "You can fill its fields here")]
+    [InlineData(null, "readOnly", true, "Only 1 of the form's 3 fields")]
+    public async Task AFormThatCannotBeFinishedHere_SaysSo(string? scriptOn, string access, bool warns, string says)
+    {
+        const string Script = "<script contentType=\"application/x-javascript\">_Row.addInstance(1);</script>";
+        var script = scriptOn switch
+        {
+            null => "",
+            "validate" => $"<validate>{Script}</validate>",
+            _ => $"<event activity=\"{scriptOn}\">{Script}</event>",
+        };
+        var path = Path.Combine(_tempDir, "unfinished.pdf");
+        File.WriteAllBytes(path, Excise.TestSupport.XfaTestForms.BuildPdf(
+            Excise.TestSupport.XfaTestForms.Template(string.Format(System.Globalization.CultureInfo.InvariantCulture, TwoFields, script, access), layout: "position")));
+        var vm = MainWindowViewModelTestFactory.Create();
+        await vm.LoadDocumentAsync(path);
+
+        vm.XfaNoticeMessage.Should().Contain(says).And.Contain("Adobe Acrobat Reader");
+        (vm.XfaNoticeTitle == MainWindowViewModel.CannotCompleteXfaNoticeTitle).Should().Be(warns);
+        vm.XfaNoticeSeverity.Should().Be(warns ? NoticeSeverity.Warning : NoticeSeverity.Informational);
+        if (warns)
+            vm.XfaNoticeMessage.Should().NotContain("You can fill its fields here");
+    }
+
+    /// <summary>#2641: a refused value names the field by its caption, not by its path in the form.</summary>
+    [FixedAvaloniaFact]
+    public async Task ARefusedValue_NamesTheFieldByItsCaption()
+    {
+        var path = Path.Combine(_tempDir, "refused.pdf");
+        File.WriteAllBytes(path, Excise.TestSupport.XfaTestForms.BuildPdf(
+            Excise.TestSupport.XfaTestForms.Template(string.Format(System.Globalization.CultureInfo.InvariantCulture, TwoFields, "", "open"), layout: "position")));
+        var toasts = new Excise.App.Services.ToastService();
+        var seen = new System.Collections.Generic.List<string>();
+        toasts.ToastRequested += (_, e) => seen.Add(e.Message + " | " + e.Details);
+        var vm = MainWindowViewModelTestFactory.Create(toastService: toasts);
+        await vm.LoadDocumentAsync(path);
+
+        vm.OnFormFieldEditRejected("form1[0].A[0]", "Field 'form1[0].A[0]': a number was expected.");
+        vm.OnFormFieldEditRejected("form1[0].B[0]", "Field 'form1[0].B[0]' of the XFA form was not filled: its dataRef '$..x' contains '..'");
+
+        seen.Should().HaveCount(2);
+        seen[0].Should().Contain("Value for 'Family name' was NOT saved").And.Contain("a number was expected");
+        seen[1].Should().Contain("Value for 'B' was NOT saved").And.NotContain("dataRef");
+        string.Concat(seen).Should().NotContain("form1[0]");
+    }
 }

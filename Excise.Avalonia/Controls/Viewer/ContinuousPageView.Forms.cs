@@ -4,6 +4,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Excise.Core.Document;
 
 using static Excise.Avalonia.Controls.PdfViewerControl;
@@ -160,5 +161,87 @@ internal sealed partial class ContinuousPageView
             catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { slot.FormFieldsBuiltForZoom = double.NaN; }
             SyncContinuousSlotFormFields(slot);
         }
+    }
+
+    /// <summary>The page of a form input, from the tab order its page gives it.</summary>
+    internal int PageOfInput(Control input) => (input.TabIndex / TabIndexesPerPage) + 1;
+
+    /// <summary>The form inputs built for a page; none while it is out of view.</summary>
+    internal IEnumerable<Control> InputsOnPage(int pageNumber) =>
+        _continuousSlots is { } slots && pageNumber >= 1 && pageNumber <= slots.Count
+            ? slots[pageNumber - 1].FormFieldControls
+            : [];
+
+    /// <summary>
+    /// Scroll to a field and give it the focus, building its page's inputs first when the page was out of view
+    /// (#2634). All in one turn, so what is typed next goes to that field.
+    /// </summary>
+    internal bool FocusFieldOnPage(int pageNumber, FormFieldInputFactory.FocusedInput field)
+    {
+        if (ContinuousScrollViewer == null || _continuousSlots == null || pageNumber > _continuousSlots.Count
+            || _slotLayoutAwaitingMeasure)
+            return false;
+        var slot = _continuousSlots[pageNumber - 1];
+        if (!RevealField(field.FieldName, pageNumber))
+            ScrollToPageContinuous(pageNumber);
+        UpdateLayout();
+        if (!IsSlotRealized(slot))
+            return false;
+        SyncContinuousSlotFormFields(slot);
+        UpdateLayout();
+        return FormFieldInputFactory.RestoreFocus(slot.FormFieldControls, field);
+    }
+
+    /// <summary>The field with the focus when the page list was last rebuilt, until it is known to be in view.</summary>
+    private (FormFieldInputFactory.FocusedInput Field, int Page)? _fieldToKeepInView;
+
+    /// <summary>
+    /// The pages are about to be laid out again (an entry in a dynamic XFA form): afterwards the field with the
+    /// focus must still be on screen (#2635). Not when it was off screen already: the reader scrolled away.
+    /// </summary>
+    internal void KeepFieldInView(FormFieldInputFactory.FocusedInput field)
+    {
+        if (ContinuousScrollViewer is not { } scroller)
+            return;
+        foreach (var slot in RealizedSlots())
+        {
+            if (slot.FormFieldControls.FirstOrDefault(c => c.IsKeyboardFocusWithin) is not { } input)
+                continue;
+            // From the offset, not from where the input is arranged: Tab has scrolled, but no layout has run since.
+            var top = slot.TopDip + Canvas.GetTop(input) - scroller.Offset.Y;
+            if (top + input.Height > 0 && top < scroller.Viewport.Height)
+                _fieldToKeepInView = (field, slot.PageNumber);
+            return;
+        }
+    }
+
+    /// <summary>The rebuilt page list has its position: show the kept field again, and give it back the focus.</summary>
+    private void ShowKeptField()
+    {
+        if (_fieldToKeepInView is not { } kept || _slotLayoutAwaitingMeasure || _pendingZoomAnchorPage > 0)
+            return;
+        _fieldToKeepInView = null;
+        var (field, page) = kept;
+        // The entry can have moved the field to another page.
+        if (PageFormFieldsProvider?.Invoke(page).Any(f => f.FullName == field.FieldName) != true)
+        {
+            if (Document?.GetAcroForm()?.FindField(field.FieldName)?.PageNumber is not { } moved)
+                return;
+            page = moved;
+        }
+        if (InputsOnPage(page).Any(c => c.IsKeyboardFocusWithin))
+            RevealField(field.FieldName, page);
+        else if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not Visual elsewhere
+                 || elsewhere is TopLevel || _viewer.IsVisualAncestorOf(elsewhere))
+            FocusFieldOnPage(page, field);
+    }
+
+    private bool RevealField(string name, int pageNumber)
+    {
+        if (PageFormFieldsProvider?.Invoke(pageNumber).FirstOrDefault(f => f.FullName == name) is not { } field
+            || FormFieldInputFactory.InputRect(field) is not { } rect)
+            return false;
+        RevealAreaContinuous(PdfPageRect.FromContentPoints(pageNumber, rect));
+        return true;
     }
 }

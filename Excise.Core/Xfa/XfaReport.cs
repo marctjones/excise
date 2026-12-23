@@ -22,6 +22,22 @@ internal sealed class XfaReport
         _scriptEvents[activity] = count + 1;
     }
 
+    /// <summary>
+    /// A script that is not run would add sections or rows to the form without being asked (#2640), so what is
+    /// laid out is not all of it. A click script is left out: that one waits for a button.
+    /// </summary>
+    public bool ScriptsAddSections { get; private set; }
+
+    /// <summary>Look at a script the form carries, for <see cref="ScriptsAddSections"/>.</summary>
+    public void ScriptText(string activity, string text)
+    {
+        if (activity != "click" && AddsInstances.Any(call => text.Contains(call, StringComparison.Ordinal)))
+            ScriptsAddSections = true;
+    }
+
+    // The instance manager's methods that add an occurrence of a subform (XFA 3.3, "Scripting Object Model").
+    private static readonly string[] AddsInstances = ["addInstance(", "insertInstance(", "setInstances("];
+
     public IReadOnlyList<string> Notes => _notes
         .OrderBy(kv => kv.Key, StringComparer.Ordinal)
         .Select(kv => kv.Value == 1 ? kv.Key : $"{kv.Key} (×{kv.Value})")

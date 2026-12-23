@@ -548,7 +548,7 @@ internal sealed class XfaStaticDataSync
                 text = BindLocal(field, element, text);
             }
 
-            SetText(field, EnsureData(field, node), text);
+            SetText(field, EnsureData(field, node), text, htmlValue: element.Child("value")?.Child("exData") != null);
         }
 
         /// <summary>
@@ -656,7 +656,11 @@ internal sealed class XfaStaticDataSync
             _changed = true;
         }
 
-        private void SetText(FieldRef field, XElement? data, string text)
+        /// <param name="htmlValue">
+        /// The field holds rich text (<c>value/exData</c>). Real forms save it as an XHTML body without the
+        /// XHTML namespace, which is the value all the same, not a group of values (#2631).
+        /// </param>
+        private void SetText(FieldRef field, XElement? data, string text, bool htmlValue = false)
         {
             if (data == null)
                 return;
@@ -664,7 +668,8 @@ internal sealed class XfaStaticDataSync
             bool rich = data.Elements().Any();
             if (rich)
             {
-                if (XfaRichText.FindXhtmlBody(data) == null)
+                if (XfaRichText.FindXhtmlBody(data) == null
+                    && !(htmlValue && data.Elements().All(e => e.Name.LocalName is "body" or "html")))
                 {
                     _note($"XFA datasets not updated for '{field.FullName}': its data node is a group, " +
                           "not a value.");

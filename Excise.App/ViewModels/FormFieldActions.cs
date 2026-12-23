@@ -297,7 +297,7 @@ internal sealed class FormFieldActions : ViewModelBase
         var problems = Excise.Core.Xfa.XfaDynamicFill.ValidationWarnings(document, fullName, value);
         if (problems.Count == 0)
             return;
-        var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(fullName);
+        var shownName = ShownFieldName(fullName);
         _toastService.ShowWarning(
             $"'{shownName}': {Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(problems[0])}",
             string.Join(Environment.NewLine, problems.Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay))
@@ -601,11 +601,39 @@ internal sealed class FormFieldActions : ViewModelBase
     /// </summary>
     public void OnFormFieldEditRejected(string fieldName, string message)
     {
-        var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(fieldName);
-        _logger.LogWarning("Form field '{Field}' refused an edit: {Message}", shownName, message);
+        _logger.LogWarning("Form field '{Field}' refused an edit: {Message}",
+            Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(fieldName), message);
+        var shownName = ShownFieldName(fieldName);
         _toastService.ShowError(
             $"Value for '{shownName}' was NOT saved",
-            message);
+            ShownRefusal(message, fieldName, shownName));
+    }
+
+    /// <summary>
+    /// What to call a field in a message (#2641): its label, a dynamic XFA field's caption, or its own name
+    /// without the <c>[0]</c> indices; never the whole dotted path, which the log keeps.
+    /// </summary>
+    private string ShownFieldName(string fullName)
+    {
+        PdfField? field = null;
+        try { field = _host.PdfCoreDocument?.GetAcroForm()?.FindField(fullName); }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* The name alone will do. */ }
+        var name = !string.IsNullOrWhiteSpace(field?.Tooltip) ? field.Tooltip.Trim()
+            : field?.XfaEditInfo?.Label
+            ?? System.Text.RegularExpressions.Regex.Replace(
+                string.IsNullOrWhiteSpace(field?.PartialName) ? fullName : field.PartialName, @"\[\d+\]", string.Empty);
+        return Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(name.Length > 0 ? name : fullName);
+    }
+
+    /// <summary>The engine's refusal without the field's path and the XFA terms (#2641).</summary>
+    private static string ShownRefusal(string message, string fieldName, string shownName)
+    {
+        if (message.StartsWith($"Field '{fieldName}' of the XFA form was not filled: ", StringComparison.Ordinal))
+            return "excise can't store this value in the form's data. The log says why.";
+        return message
+            .Replace($"'{fieldName}'", $"'{shownName}'", StringComparison.Ordinal)
+            .Replace(" of the XFA form", string.Empty, StringComparison.Ordinal)
+            .Replace("the XFA choice list", "the list", StringComparison.Ordinal);
     }
 
     /// <summary>

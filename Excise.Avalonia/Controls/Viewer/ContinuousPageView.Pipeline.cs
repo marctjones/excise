@@ -325,10 +325,18 @@ internal sealed partial class ContinuousPageView
             _pendingZoomAnchorFraction = _preservedReadingFraction;
             _pendingZoomFocusY = 0;
             _pendingZoomFocus = null;
+            _anchorKeepsReadingPosition = true;
+            ApplyPendingZoomAnchor();
+        }
+        else if (_anchorKeepsReadingPosition && _pendingZoomAnchorPage > 0)
+        {
+            // #2635: rebuilt again before that position was reached. A form entry does this: the pages changed,
+            // then they are drawn again. Scrolling to the page here put the view at its top.
             ApplyPendingZoomAnchor();
         }
         else
         {
+            _fieldToKeepInView = null;
             Dispatcher.UIThread.Post(() => ScrollToPageContinuous(CurrentPage), DispatcherPriority.Loaded);
         }
     }
@@ -659,6 +667,9 @@ internal sealed partial class ContinuousPageView
     private bool _preserveReadingOnNextRebuild;
     private double _preservedReadingFraction;
 
+    /// <summary>The pending anchor is a rebuild's preserved reading position, not a zoom's.</summary>
+    private bool _anchorKeepsReadingPosition;
+
     internal void RefreshContinuousLayout()
     {
         if (ViewMode != PdfViewMode.Continuous || Document == null)
@@ -770,6 +781,8 @@ internal sealed partial class ContinuousPageView
             // Anchored (or correctly pinned at the true max). Done — the
             // permanent extent subscription stops re-posting once this is 0.
             _pendingZoomAnchorPage = 0;
+            _anchorKeepsReadingPosition = false;
+            ShowKeptField();
         }
         // else: the extent still reflects the pre-re-layout world; the extent
         // subscription in InitializeContinuous posts us again when it updates.
@@ -901,6 +914,7 @@ internal sealed partial class ContinuousPageView
         // pending. Restoring a document sets its zoom and then its page in one turn; the
         // zoom's anchor (page 1) then landed after the page and took the reader back.
         _pendingZoomAnchorPage = 0;
+        _anchorKeepsReadingPosition = false;
 
         // The slots may not exist yet: the document has loaded but the items panel
         // has not measured. Dropping the navigation here (the old early return) is

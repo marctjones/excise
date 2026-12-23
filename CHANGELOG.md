@@ -65,6 +65,11 @@ semantic versioning.
 
 ### Fixed
 
+- **Filling in forms: typing and moving around** (#2634, #2635, #2637, #2639). Tab from the last field of a page goes to the next page that has one, and Shift+Tab back; it used to end up in the toolbar. After an entry that lays a dynamic XFA form out again, the field you are in stays on screen. Arrow keys in a field no longer turn the page. A drop-down whose form allows other answers takes typing.
+- **Numbers and dates in XFA forms** (#2622, #2636, #2638). You can type them the way the form shows them, such as 1,234.50, 1 234,50 or 31/12/2026, and Excise stores what you meant. Something that can be read two ways is refused with an example instead of being stored as another number. Forms that mix two XFA template versions are read in full.
+- **A form that can't be completed in Excise says so** (#2640). When an XFA form adds sections with JavaScript, which Excise doesn't run, or keeps most of its fields locked, the notice says that and points to Adobe Acrobat Reader; it used to say "You can fill its fields here".
+- **More XFA fields keep what you type** (#2631): rich-text fields saved without the usual XHTML namespace, and fields bound to a numbered row that does not exist yet.
+- **Plainer messages in XFA forms** (#2641). A refused value names the field by its caption, and tooltips say why a field is locked in ordinary words. The log keeps the details.
 - **Hindi words in LibreOffice and Typst files are found, copied and redacted whole** (#2607). These files give the word's real spelling as `/ActualText` beside glyphs that spell it differently, and Excise read only the glyphs. Search, copy and redaction now use both.
 - **Hebrew and Arabic phrases are found and redacted in files that draw no spaces** (#2607), such as those LaTeX makes. A single word was found, but a term of two or more words, such as a full name, gave no match. The space after a comma or semicolon is no longer lost in these files, and commas and full stops are read where they stand on the page in LibreOffice and Typst files, not at the end or the start of the line.
 - **Hebrew and Arabic phrases that run over to the next line are removed** (#2608). Only a next line that starts at the left was recognised, so such a phrase stayed in the file, with a warning.

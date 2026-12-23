@@ -257,60 +257,67 @@ internal static class XfaSom
         }
 
         // Plan, then create: the first step whose node is missing and every step after it.
-        var plan = new List<(XElement? Node, string Name)>();
+        var plan = new List<(XElement? Node, string Name, int Before)>();
         XElement? walk = current;
         foreach (var (name, index) in steps)
         {
             budget.Tick();
             if (walk == null)
             {
-                if (index != "*" && index != "0")
-                {
-                    refusal = $"its dataRef '{expression}' indexes [{index}] under a node that does not exist yet";
+                if (!Missing(index == "*" ? 0 : int.Parse(index, NumberStyles.None, CultureInfo.InvariantCulture), out refusal))
                     return null;
-                }
-                plan.Add((null, name));
                 continue;
             }
             var matches = walk.Elements().Where(e => e.Name.LocalName == name).ToList();
             if (index == "*")
             {
-                plan.Add((null, name));     // p199: one more instance of the object matching "*"
+                plan.Add((null, name, 0));     // p199: one more instance of the object matching "*"
                 walk = null;
                 continue;
             }
             int i = int.Parse(index, NumberStyles.None, CultureInfo.InvariantCulture);
             if (i < matches.Count)
             {
-                plan.Add((matches[i], name));
+                plan.Add((matches[i], name, 0));
                 walk = matches[i];
-            }
-            else if (i == matches.Count)
-            {
-                plan.Add((null, name));
-                walk = null;
             }
             else
             {
-                refusal = $"its dataRef '{expression}' indexes {name}[{i}] but only {matches.Count} exist, " +
-                          "and excise does not invent the ones between";
-                return null;
+                if (!Missing(i - matches.Count, out refusal))
+                    return null;
+                walk = null;
+            }
+
+            // #2631: name[i] needs the ones before it to be the i-th at all, so those are created empty.
+            // The index is the file's to choose, hence the limit.
+            bool Missing(int before, out string? refused)
+            {
+                refused = before > MaxNodesBefore
+                    ? $"its dataRef '{expression}' indexes [{index}], {before} past the last {name}, more than excise creates"
+                    : null;
+                plan.Add((null, name, before));
+                return refused == null;
             }
         }
 
         var node = current;
-        foreach (var (existingNode, name) in plan)
+        foreach (var (existingNode, name, before) in plan)
         {
             if (existingNode != null)
             {
                 node = existingNode;
                 continue;
             }
+            for (int k = 0; k < before; k++)
+                newChild(node, name);
             node = newChild(node, name);
             created = true;
         }
         return node;
     }
+
+    /// <summary>Empty same-named nodes created before the one an index names (#2631).</summary>
+    private const int MaxNodesBefore = 200;
 
     private static bool IsXmlName(string name)
     {

@@ -195,6 +195,47 @@ internal sealed record XfaFieldInfo
             return reasons;
         }
     }
+
+    /// <summary><see cref="ReadOnlyReasons"/> in a reader's words, for the field's tooltip (#2641).</summary>
+    public IReadOnlyList<string> ShownReadOnlyReasons
+    {
+        get
+        {
+            var reasons = new List<string>();
+            if (XmlSignature)
+                reasons.Add("the form is digitally signed");
+            if (Access != XfaAccess.Open)
+                reasons.Add("the form keeps this field locked");
+            if (UiKind is "button" or "barcode" or "signature" or "imageEdit")
+                reasons.Add("this field takes no typed value");
+            if (CalculateBlocksUserValue)
+                reasons.Add("the form works this value out itself");
+            if (InPageArea)
+                reasons.Add("it is part of the page's header or footer");
+            else if (Binding == XfaBindingKind.None)
+                reasons.Add("the form has no place to save a value for it");
+            if (HasBindPicture && BindPicture == null)
+                reasons.Add("excise doesn't know the format the form saves it in");
+            return reasons;
+        }
+    }
+
+    /// <summary>What the form calls the field: its caption, else its tooltip, on one line; null when it has neither (#2641).</summary>
+    public string? Label
+    {
+        get
+        {
+            var text = OneLine(Node.Element.Child("caption") is { } caption && caption.AttrOr("presence", "visible") == "visible"
+                ? caption.Child("value")?.Value : null) ?? OneLine(Node.Element.Child("assist")?.Child("toolTip")?.Value);
+            return text is { Length: > 80 } ? text[..79].TrimEnd() + "…" : text;
+
+            static string? OneLine(string? raw)
+            {
+                var words = string.Join(' ', (raw ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).TrimEnd(':', ' ');
+                return words.Length == 0 ? null : words;
+            }
+        }
+    }
 }
 
 /// <summary>Builds <see cref="XfaLayoutResult.Fields"/> from the merged form and its pages.</summary>

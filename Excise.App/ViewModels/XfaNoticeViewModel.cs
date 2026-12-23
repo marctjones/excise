@@ -60,6 +60,12 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     /// </summary>
     internal const string SavedCopyXfaNoticeSentence =
         " excise saved this copy of the form and can't fill it again here, because its pages or layout changed since. Its fields are read-only; the field tooltips say why. JavaScript and button scripts don't run.";
+    /// <summary>#2640: the form cannot be finished here, however much of it can be typed in.</summary>
+    internal const string CannotCompleteXfaNoticeTitle = "This form can't be completed in excise.";
+    internal const string MissingSectionsXfaNoticeSentence =
+        "The form uses JavaScript to add sections or rows, and excise doesn't run JavaScript, so parts of it are probably missing here.";
+    private const string CompleteInAcrobatSentence =
+        " Use Adobe Acrobat Reader to complete it.";
     internal const string LaidOutXfaNoticeMessage = LaidOutXfaNoticeBase + FillableXfaNoticeSentence;
     internal const string LaidOutSavedCopyXfaNoticeMessage = LaidOutXfaNoticeBase + SavedCopyXfaNoticeSentence;
     internal const string IncompleteXfaNoticeTitle = "This XFA form may be incomplete.";
@@ -83,6 +89,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     private bool _hasXfaLayoutWarnings;
     private bool _xfaCertificationRemovedOnSave;
     private bool _isXfaFormFillable;
+    private string? _whyNotCompletable;
 
     /// <summary>The open document's XFA classification.</summary>
     public PdfXfaFormKind XfaFormKind
@@ -135,6 +142,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
 
     public string XfaNoticeTitle => _xfaFormKind switch
     {
+        PdfXfaFormKind.Dynamic when _whyNotCompletable != null => CannotCompleteXfaNoticeTitle,
         PdfXfaFormKind.Dynamic when _isXfaFormLaidOut && _hasXfaLayoutWarnings => IncompleteXfaNoticeTitle,
         PdfXfaFormKind.Dynamic when _isXfaFormLaidOut => LaidOutXfaNoticeTitle,
         PdfXfaFormKind.Dynamic => DynamicXfaNoticeTitle,
@@ -144,6 +152,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
 
     public string XfaNoticeMessage => _xfaFormKind switch
     {
+        PdfXfaFormKind.Dynamic when _whyNotCompletable is { } why => why + CompleteInAcrobatSentence + CertifiedSuffix,
         PdfXfaFormKind.Dynamic when _isXfaFormLaidOut && _hasXfaLayoutWarnings => IncompleteXfaNoticeBase + FillSentence + CertifiedSuffix,
         PdfXfaFormKind.Dynamic when _isXfaFormLaidOut => LaidOutXfaNoticeBase + FillSentence + CertifiedSuffix,
         PdfXfaFormKind.Dynamic => DynamicXfaNoticeMessage,
@@ -156,7 +165,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     private string CertifiedSuffix => _xfaCertificationRemovedOnSave ? CertifiedXfaNoticeSuffix : string.Empty;
 
     public NoticeSeverity XfaNoticeSeverity => _xfaFormKind == PdfXfaFormKind.Dynamic
-        && (!_isXfaFormLaidOut || _hasXfaLayoutWarnings)
+        && (!_isXfaFormLaidOut || _hasXfaLayoutWarnings || _whyNotCompletable != null)
         ? NoticeSeverity.Warning
         : NoticeSeverity.Informational;
 
@@ -188,11 +197,32 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
         // #2030: the form was laid out on open, or (#2031) a copy excise saved was made fillable again on
         // open, so PdfField.SetValue can fill it.
         _isXfaFormFillable = IsXfaFormLaidOut && _host.PdfCoreDocument?.XfaFillSession != null;
+        _whyNotCompletable = _isXfaFormFillable ? WhyNotCompletable(_documentService.XfaLayout!) : null;
         this.RaisePropertyChanged(nameof(XfaNoticeMessage));
         XfaFormKind = kind;
         IsXfaNoticeOpen = kind != PdfXfaFormKind.None;
         if (kind != PdfXfaFormKind.None)
             _logger.LogInformation("Document is a {Kind} XFA form", kind);
+    }
+
+    /// <summary>
+    /// #2640: why the form cannot be finished here, or null. Scripts that add sections do not run, and a form
+    /// can wait for a script to unlock its fields: filling the few that are open does not complete either.
+    /// </summary>
+    internal static string? WhyNotCompletable(Excise.Core.Xfa.XfaLayoutResult layout)
+    {
+        // What a person would fill: not buttons, and not the values the form works out itself.
+        var fields = layout.Fields.Where(f => f.PageIndex >= 0 && !f.InPageArea && !f.CalculateBlocksUserValue
+            && f.UiKind is not ("exclGroup" or "button" or "barcode" or "signature" or "imageEdit")).ToList();
+        var open = fields.Count(f => f.Editable);
+        var locked = fields.Count > 0 && open * 2 < fields.Count
+            ? open == 0
+                ? "None of the form's fields can be filled here."
+                : $"Only {open} of the form's {fields.Count} fields can be filled here."
+            : null;
+        return layout.ScriptsAddSections
+            ? locked is null ? MissingSectionsXfaNoticeSentence : MissingSectionsXfaNoticeSentence + " " + locked
+            : locked;
     }
 
     /// <summary>
@@ -215,6 +245,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     {
         _xfaCertificationRemovedOnSave = false;
         _isXfaFormFillable = false;
+        _whyNotCompletable = null;
         IsXfaFormLaidOut = false;
         HasXfaLayoutWarnings = false;
         XfaFormKind = PdfXfaFormKind.None;

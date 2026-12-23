@@ -485,6 +485,69 @@ public class ContinuousFormFillTests
         }
     }
 
+    /// <summary>
+    /// Tab from the last field of a page goes to the next page that has one, and Shift+Tab back, also when that
+    /// page is out of view and has no inputs yet (#2634): Tab went to the toolbar.
+    /// </summary>
+    [FixedAvaloniaTheory(Timeout = 120000)]
+    [InlineData(PdfViewMode.Continuous)]
+    [InlineData(PdfViewMode.SinglePage)]
+    public async Task Tab_GoesOnToAFieldOnAPageOutOfView_AndShiftTabBack(PdfViewMode mode)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"excise-contform-far-{Guid.NewGuid():N}.pdf");
+        using (var doc = PdfDocument.CreateNew())
+        {
+            for (var p = 1; p <= 6; p++) doc.Pages.AddBlank();
+            doc.AddTextField(1, new PdfRectangle(72, 700, 300, 724), "first");
+            doc.AddTextField(1, new PdfRectangle(72, 650, 300, 674), "last");
+            doc.AddTextField(5, new PdfRectangle(72, 60, 300, 84), "far");
+            doc.Save(path);
+        }
+        try
+        {
+            var vm = MainWindowViewModelTestFactory.Create();
+            var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
+            window.Show();
+            await vm.LoadDocumentAsync(path);
+            vm.ViewMode = mode;
+            var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+            string? Focused() => (TopLevel.GetTopLevel(window)!.FocusManager!.GetFocusedElement() as Control)?.Tag is PdfField f ? f.FullName : null;
+            TextBox? Input(string name) => viewer.GetVisualDescendants().OfType<TextBox>()
+                .FirstOrDefault(t => t.IsEffectivelyVisible && t.Bounds.Height > 0 && t.Tag is PdfField f && f.FullName == name);
+            async Task Until(Func<bool> done)
+            {
+                for (var i = 0; i < 100 && !done(); i++) { window.UpdateLayout(); await Task.Delay(50); }
+            }
+
+            await Until(() => Input("last") != null);
+            Input("last")!.Focus();
+            window.KeyTextInput("typed");
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            await Until(() => Focused() == "far");
+            Focused().Should().Be("far");
+            FieldValue(vm, "last").Should().Be("typed");
+            var at = Input("far")!.TranslatePoint(default, viewer)!.Value;
+            at.Y.Should().BeInRange(0, viewer.Bounds.Height - 10, "the field is on screen");
+            await Until(() => vm.CurrentPageIndex == 4);
+            vm.CurrentPageIndex.Should().Be(4);
+
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.Shift);
+            await Until(() => Focused() == "last");
+            Focused().Should().Be("last");
+
+            Input("last")!.Focus();
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            await Until(() => Focused() == "far");
+            window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+            Focused().Should().BeNull("after the document's last field Tab leaves the page, as before");
+            window.Close();
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { }
+        }
+    }
+
     private static string? FieldValue(MainWindowViewModel vm, string name) =>
         vm.PdfCoreDocument!.GetAcroForm()!.FindField(name)!.Value;
 
