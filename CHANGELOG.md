@@ -110,6 +110,7 @@ semantic versioning.
 - **On a Mac in full screen, the system title bar no longer covers the toolbar** (#2554). The toolbar moves down while the menu bar is showing, and stays put while the pointer is on it.
 - **Checking a signature no longer uses the network** (#2556). When a signing certificate's issuer was missing, the system could fetch it from an address written in the PDF. Such a signature is now reported as not trusted.
 - **Signatures inside a group of form fields are checked** (#2590). They were left out of the signature list.
+- **Cancelling a quit part-way keeps every document's edits marked unsaved.** With several edited documents open, Don't Save on one and then Cancel on the next left the first one's edits uncounted, and the next quit closed it without asking.
 - **Cancelling the Open window no longer loses track of unsaved edits** (#2551). After Discard and then Cancel, Excise treated the edits as saved and closed without asking.
 - **A redaction mark takes its words from the open document** (#2562), not from the file on disk, so it sees form answers and other edits not yet saved.
 - **Typed text that is not yet saved is included in new files** (#2565, #2566), such as extracted pages, protected copies and image exports. Printing includes text you are still typing (#2561).
