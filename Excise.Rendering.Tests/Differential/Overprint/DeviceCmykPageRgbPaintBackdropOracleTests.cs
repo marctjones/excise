@@ -107,8 +107,9 @@ public sealed class DeviceCmykPageRgbPaintBackdropOracleTests
 
     /// <summary>
     /// A dark DeviceRGB axial shading (or a dark DeviceRGB fill) over 20..180,
-    /// then a 0.3-wide <c>0 0 0 1 K</c> line at y 100.3, so its anti-aliased
-    /// coverage spreads over two pixel rows.
+    /// then a 0.3-wide <c>0 0 0 1 K</c> line that climbs one point across the page.
+    /// The slant keeps its anti-aliased edges: an upright line this thin is drawn as
+    /// one solid row of pixels (#2595), which never blends with the paint under it.
     /// </summary>
     private static byte[] BuildPdf(string paint)
     {
@@ -118,7 +119,7 @@ public sealed class DeviceCmykPageRgbPaintBackdropOracleTests
             "pattern" => "/Pattern cs /P scn 20 20 160 160 re f\n",
             _ => "0 0 0.5 rg 20 20 160 160 re f\n",
         };
-        var content = painting + "0 0 0 1 K 0.3 w 20 100.3 m 180 100.3 l S\n";
+        var content = painting + "0 0 0 1 K 0.3 w 20 100 m 180 101 l S\n";
         const string shading =
             "<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [20 0 180 0] " +
             "/Function << /FunctionType 2 /Domain [0 1] /C0 [0 0 0.4] /C1 [0 0.2 0.6] /N 1 >> >>";

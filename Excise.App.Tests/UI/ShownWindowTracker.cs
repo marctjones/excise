@@ -53,6 +53,11 @@ public sealed class ShownWindowTracker : IDisposable
 
     public void Dispose()
     {
+        // A plain [Fact] in the class shows no window, and runs while nothing may be serving
+        // the UI thread: asking it to close nothing can then wait forever.
+        if (_shown.Count == 0)
+            return;
+
         // Closing must happen on the UI thread. Tests may dispose from either,
         // so route explicitly rather than assuming.
         void CloseAll()
