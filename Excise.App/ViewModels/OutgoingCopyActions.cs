@@ -101,15 +101,17 @@ internal sealed class OutgoingCopyActions
     /// Ask where a new file goes until it is not the open document's own (#2617). The system's save
     /// window only asks whether to replace it, and that would destroy the original.
     /// </summary>
-    internal async Task<string?> PickNewFileAsync(Func<Task<string?>> pick)
+    /// <param name="sources">Files the new one is made from, refused in the same way.</param>
+    internal async Task<string?> PickNewFileAsync(Func<Task<string?>> pick, IReadOnlyList<string>? sources = null)
     {
         while (await pick() is { Length: > 0 } path)
         {
-            if (_documentService.CurrentFilePath is not { } open || !EditingStateText.SamePath(path, open))
+            var isOpen = _documentService.CurrentFilePath is { } open && EditingStateText.SamePath(path, open);
+            if (!isOpen && sources?.Any(source => EditingStateText.SamePath(path, source)) != true)
                 return path;
             await _dialogService.ShowMessageAsync("Choose Another Name",
-                "That is the document you have open. This command makes a new file, so that you keep the one you have. "
-                + "Give it another name or folder.");
+                (isOpen ? "That is the document you have open. " : "That is one of the files you are combining. ")
+                + "This command makes a new file, so that you keep the one you have. Give it another name or folder.");
         }
         return null;
     }
