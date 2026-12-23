@@ -237,8 +237,12 @@ public class SignedDocumentEditWarningTests : IDisposable
         var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField("Name")!;
         vm.RefusalToFill(field).Should().Be("Ann Lee locked this field when signing.");
 
+        field.IsReadOnly.Should().BeTrue("signing makes the locked fields read-only (#2616)");
+
         // An answer that got there some other way still warns before it breaks the signature.
-        FillIn(vm, "Name", "Bo Ek");
+        var before = field.Value;
+        field.RestoreValue("Bo Ek");
+        vm.OnFormFieldEdited(field, "Bo Ek", before);
         await vm.SaveFileAsAsync(Path.Combine(_tempDir, "locked.pdf"));
         dialog.LastMessage.Should().StartWith("Ann Lee locked this field when signing. Saving will break Ann Lee's signature.");
     }

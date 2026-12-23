@@ -19,5 +19,12 @@ internal interface IUnsavedChangesHost
     /// The ordinary Save. <paramref name="original"/> is the answer to "replace the file you opened?"
     /// when the user already gave it (#2614); without one, Save asks before it replaces an original.
     /// </summary>
-    Task SaveFileAsync(SaveOverOriginalDecision? original);
+    /// <param name="marks">The answer about areas marked for redaction, when already given (#2617).</param>
+    /// <returns>
+    /// True when the open file was written over. Marks that were not applied still count as unsaved then.
+    /// </returns>
+    Task<bool> SaveFileAsync(SaveOverOriginalDecision? original, MarkedAreasDecision? marks);
+
+    /// <summary>The areas marked for redaction whose content an ordinary save would leave in the file.</summary>
+    int CountMarkedAreas();
 }

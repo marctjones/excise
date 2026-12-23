@@ -209,6 +209,21 @@ internal class RedactionWorkflowManager : ReactiveObject
     }
 
     /// <summary>
+    /// A save reopened the file as <paramref name="saved"/>, the same pages in new objects. Tie each
+    /// mark to its page there; otherwise it counts as on a removed page, and Apply skips it (#2617).
+    /// </summary>
+    public void DocumentSaved(PdfDocument saved)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        foreach (var pending in _pending)
+        {
+            if (pending.PageIdentity != null && !pending.IsOnRemovedPage
+                && pending.PageNumber >= 1 && pending.PageNumber <= saved.PageCount)
+                pending.PageIdentity = saved.Pages[pending.PageNumber - 1].Dictionary;
+        }
+    }
+
+    /// <summary>
     /// Mark a page-scoped area for redaction (adds to pending list).
     /// <paramref name="fromTextSelection"/>: the area is a text selection (#1905).
     /// </summary>

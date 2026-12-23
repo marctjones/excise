@@ -81,9 +81,40 @@ internal sealed class OutgoingCopyActions
         return decision;
     }
 
-    internal static string Question(int count) => count == 1
-        ? "1 area is marked for redaction but not removed.\n\nThe new file would still contain what is under it."
-        : $"{count} areas are marked for redaction but not removed.\n\nThe new file would still contain what is under them.";
+    internal static string Question(int count, string file = "new") => count == 1
+        ? $"1 area is marked for redaction but not removed.\n\nThe {file} file would still contain what is under it."
+        : $"{count} areas are marked for redaction but not removed.\n\nThe {file} file would still contain what is under them.";
+
+    /// <summary>The same question for Save and Save As (#2617), once the caller has finished typing.</summary>
+    internal async Task<MarkedAreasDecision> AskBeforeSaveAsync()
+    {
+        var count = CountMarks();
+        if (count == 0)
+            return MarkedAreasDecision.Keep;
+
+        var decision = await _dialogService.AskToSaveMarkedAreasAsync("Areas Marked for Redaction", Question(count, "saved"));
+        _logger.LogInformation("{Count} marked area(s) would stay in the saved file: {Decision}", count, decision);
+        return decision;
+    }
+
+    /// <summary>
+    /// Ask where a new file goes until it is not the open document's own (#2617). The system's save
+    /// window only asks whether to replace it, and that would destroy the original.
+    /// </summary>
+    /// <param name="sources">Files the new one is made from, refused in the same way.</param>
+    internal async Task<string?> PickNewFileAsync(Func<Task<string?>> pick, IReadOnlyList<string>? sources = null)
+    {
+        while (await pick() is { Length: > 0 } path)
+        {
+            var isOpen = _documentService.CurrentFilePath is { } open && EditingStateText.SamePath(path, open);
+            if (!isOpen && sources?.Any(source => EditingStateText.SamePath(path, source)) != true)
+                return path;
+            await _dialogService.ShowMessageAsync("Choose Another Name",
+                (isOpen ? "That is the document you have open. " : "That is one of the files you are combining. ")
+                + "This command makes a new file, so that you keep the one you have. Give it another name or folder.");
+        }
+        return null;
+    }
 
     /// <summary>The marks on the given 0-based pages, or on every page.</summary>
     internal int CountMarks(IReadOnlyCollection<int>? pageIndices = null) => MarksOn(pageIndices).Length;

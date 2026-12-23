@@ -1216,14 +1216,17 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <param name="original">
     /// The answer to "replace the file you opened?" when a prompt already got it (#2614); null asks.
     /// </param>
-    private async Task SaveFileAsync(SaveOverOriginalDecision? original = null)
+    /// <param name="marks">The answer about areas marked for redaction, likewise (#2617).</param>
+    /// <returns>True when the open file was written over.</returns>
+    private async Task<bool> SaveFileAsync(
+        SaveOverOriginalDecision? original = null, MarkedAreasDecision? marks = null)
     {
         _logger.LogInformation("Save command triggered");
 
         if (!_documentService.IsDocumentLoaded)
         {
             _logger.LogWarning("Cannot save: No document loaded");
-            return;
+            return false;
         }
 
         // #2284: text still being typed is an edit, so it must count before the route is chosen;
@@ -1237,14 +1240,29 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         {
             _logger.LogInformation("Save: the original has no unsaved changes, so it is not written");
             _toastService.ShowInfo("There are no changes to save");
-            return;
+            return false;
+        }
+
+        // #2617: a file made with Save As is written over as it is, marked content included. An
+        // original with marks takes the redacted-copy route below, so there is nothing to ask.
+        if (FileState.SaveRoute == SaveRoute.InPlace)
+        {
+            switch (marks ?? await OutgoingCopies.AskBeforeSaveAsync())
+            {
+                case MarkedAreasDecision.Redact:
+                    await ApplyAllRedactionsAsync();
+                    return false;
+                case MarkedAreasDecision.Cancel:
+                    _logger.LogInformation("Save cancelled: areas are marked for redaction");
+                    return false;
+            }
         }
 
         var (proceed, answers) = await ConfirmProceedIfDocumentSignedAsync();
         if (!proceed)
         {
             _logger.LogInformation("Save cancelled: user declined the signed-document warning");
-            return;
+            return false;
         }
 
         // CRITICAL: an original is only replaced after the user agreed to it (#2599), and never
@@ -1254,11 +1272,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             case SaveRoute.RedactedCopy:
                 _logger.LogInformation("Original file with pending redactions detected - triggering redacted-copy workflow");
                 await ApplyAllRedactionsAsync();
-                return;
+                return false;
             case SaveRoute.SaveAsCopy:
                 _logger.LogInformation("The open file must not be written over - triggering Save As workflow");
                 await SaveAsAsync();
-                return;
+                return false;
             case SaveRoute.AskToReplaceOriginal:
                 switch (original ?? await AskToReplaceOriginalAsync())
                 {
@@ -1267,15 +1285,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
                         break;
                     case SaveOverOriginalDecision.SaveCopy:
                         await SaveAsAsync();
-                        return;
+                        return false;
                     default:
                         _logger.LogInformation("Save cancelled: the original is not replaced");
-                        return;
+                        return false;
                 }
                 break;
         }
 
-        await SaveToAsync(null, answers);
+        return await SaveToAsync(null, answers);
     }
 
     private Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync() =>
@@ -1574,6 +1592,17 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return;
         }
 
+        FinishTypingOnPage();
+        switch (await OutgoingCopies.AskBeforeSaveAsync()) // #2617
+        {
+            case MarkedAreasDecision.Redact:
+                await ApplyAllRedactionsAsync();
+                return;
+            case MarkedAreasDecision.Cancel:
+                _logger.LogInformation("Save As cancelled: areas are marked for redaction");
+                return;
+        }
+
         // Route through the shared picker helper rather than reaching for the
         // storage provider inline. It is behaviourally identical (same title,
         // extension, file-type patterns) but honours PickSavePdfPathOverride,
@@ -1617,7 +1646,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <see cref="DocumentSaver"/>, then show the result. <paramref name="filePath"/> null
     /// writes over the open file.
     /// </summary>
-    private async Task SaveToAsync(string? filePath, FormAnswers? answers)
+    /// <returns>True when the file was written.</returns>
+    private async Task<bool> SaveToAsync(string? filePath, FormAnswers? answers)
     {
         var target = filePath ?? _currentFilePath;
         try
@@ -1629,7 +1659,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
                 RecordSaveFailure(target, outcome.Failure!);
                 if (outcome.NeedsRerender)
                     await RefreshAfterDocumentMutationAsync();
-                return;
+                return false;
             }
 
             var sourcePath = FileState.OriginalFilePath;
@@ -1657,12 +1687,14 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             if (filePath == null)
                 _toastService.ShowSuccess("Document saved");
             ReportCertificationRemovals(_documentService.LastSaveCertificationRemovals);
+            return true;
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error saving document to: {FilePath}", target);
             RecordSaveFailure(target, ex);
+            return false;
         }
 #pragma warning restore CA1031
     }
@@ -1679,6 +1711,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private void ShowSavedDocument(bool keepPagesOnScreen)
     {
         var saved = _documentService.GetCurrentDocument()!;
+        RedactionWorkflow.DocumentSaved(saved);
         var pageIndex = Math.Clamp(CurrentPageIndex, 0, Math.Max(0, saved.PageCount - 1));
         if (keepPagesOnScreen)
             KeepPagesOnScreenRequested?.Invoke(this, saved);

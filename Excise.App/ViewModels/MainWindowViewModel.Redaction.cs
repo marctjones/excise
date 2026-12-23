@@ -155,7 +155,7 @@ internal partial class MainWindowViewModel
         {
             var suggestedPath = _filenameSuggestionService.SuggestRedactedFilename(SuggestionPath);
 
-            var saveFilePath = await ResolveRedactedSavePathAsync(suggestedPath);
+            var saveFilePath = await OutgoingCopies.PickNewFileAsync(() => ResolveRedactedSavePathAsync(suggestedPath));
             if (saveFilePath == null)
             {
                 _logger.LogInformation("User cancelled save file picker (or no destination available)");
