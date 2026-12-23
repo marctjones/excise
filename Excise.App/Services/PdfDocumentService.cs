@@ -524,11 +524,10 @@ internal class PdfDocumentService
         return result;
     }
 
-    /// <summary>The files <see cref="SplitDocument"/> would write for the loaded document (#2617).</summary>
-    public IReadOnlyList<string> SplitPaths(string outputFolder, SplitDocumentSpecification specification) =>
-        PdfDocumentAssembly.SplitPaths(
-            _currentDocument ?? throw new InvalidOperationException("No document loaded"),
-            specification, outputFolder, SplitBaseName(_currentFilePath));
+    /// <summary>The files <see cref="SplitDocument"/> writes for <paramref name="copy"/> (#2617).</summary>
+    public static IReadOnlyList<string> SplitPaths(
+        OutgoingCopy copy, string outputFolder, SplitDocumentSpecification specification) =>
+        PdfDocumentAssembly.SplitPaths(copy.Document, specification, outputFolder, SplitBaseName(copy.SourcePath));
 
     private static string SplitBaseName(string? path) =>
         path != null ? Path.GetFileNameWithoutExtension(path) : "document";

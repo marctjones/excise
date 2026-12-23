@@ -361,10 +361,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
         try
         {
-            if (!await ConfirmReplacingAsync(folderPath, specification))
-                return;
             using var copy = await _outgoing.PrepareAsync(marked);
-            if (copy == null)
+            if (copy == null || !await ConfirmReplacingAsync(folderPath, specification, copy))
                 return;
             var result = await _pageOrganizationWorkflow.SplitDocumentAsync(
                 folderPath, specification, _host.IgnoreDocumentPermissions, copy);
@@ -381,9 +379,9 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     }
 
     /// <summary>The folder window cannot ask before files are replaced, so this does (#2617).</summary>
-    private async Task<bool> ConfirmReplacingAsync(string folder, SplitDocumentSpecification specification)
+    private async Task<bool> ConfirmReplacingAsync(string folder, SplitDocumentSpecification specification, OutgoingCopy copy)
     {
-        var existing = _documentService.SplitPaths(folder, specification).Where(File.Exists).ToArray();
+        var existing = PdfDocumentService.SplitPaths(copy, folder, specification).Where(File.Exists).ToArray();
         if (existing.Length == 0)
             return true;
 
