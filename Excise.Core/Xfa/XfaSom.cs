@@ -114,6 +114,9 @@ internal static class XfaSom
             }
 
             var next = new List<XElement>();
+            // #2653: the subtrees of nested nodes overlap, so ".." can meet one node many times over.
+            // Each is kept once, where it was first met; "." cannot meet one twice.
+            var seen = descendant && current.Count > 1 ? new HashSet<XElement>() : null;
             foreach (var node in current)
             {
                 var candidates = descendant ? node.Descendants() : node.Elements();
@@ -127,12 +130,13 @@ internal static class XfaSom
 
                 if (index == "*")
                 {
-                    next.AddRange(matches);
+                    next.AddRange(seen == null ? matches : matches.Where(seen.Add));
                 }
                 else if (int.TryParse(index, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i)
                          && i >= 0 && i < matches.Count)
                 {
-                    next.Add(matches[i]);
+                    if (seen == null || seen.Add(matches[i]))
+                        next.Add(matches[i]);
                 }
                 else if (!int.TryParse(index, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
                 {

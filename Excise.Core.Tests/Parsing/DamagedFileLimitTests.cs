@@ -295,6 +295,27 @@ public class DamagedFileLimitTests
         });
     }
 
+    // #2653 ------------------------------------------------------------------
+
+    [Fact]
+    public void FormData_NestedNodesMatchedAtEveryLevel_AreKeptOnceInOrder()
+    {
+        // 12 nested groups: four ".." steps would list the same nodes thousands of times.
+        var root = new System.Xml.Linq.XElement("root");
+        var inner = root;
+        for (var level = 0; level < 12; level++)
+        {
+            var group = new System.Xml.Linq.XElement("g", new System.Xml.Linq.XAttribute("n", level));
+            inner.Add(group);
+            inner = group;
+        }
+
+        var found = Excise.Core.Xfa.XfaSom.Evaluate("$record..g[*]..g[*]..g[*]..g[*]", null, root,
+            new Excise.Core.Xfa.XfaBudget(TimeSpan.FromSeconds(20), CancellationToken.None));
+
+        found.Select(e => (int)e.Attribute("n")!).Should().Equal(Enumerable.Range(3, 9));
+    }
+
     // #2654 ------------------------------------------------------------------
 
     [Fact]
