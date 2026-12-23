@@ -47,6 +47,7 @@ internal sealed class XfaTemplate
     {
         _budget = budget;
         _report = report;
+        template = InOneNamespace(template);
         Namespace = template.Name.Namespace;
         _template = template;
 
@@ -64,6 +65,24 @@ internal sealed class XfaTemplate
             ?? throw new XfaLayoutException("The XFA template has no root subform.");
         Root = Resolve(root, 0);
         XfaLocaleSet.Attach(Root, localeSet);
+    }
+
+    /// <summary>
+    /// The template with every element in its root's namespace (#2636). A form edited in a newer Designer can hold
+    /// elements of two versions (<c>xfa-template/2.1/</c> and <c>2.2/</c>), which are one language. The packet
+    /// itself is not touched: a fill writes it back.
+    /// </summary>
+    private static XElement InOneNamespace(XElement template)
+    {
+        const string prefix = "http://www.xfa.org/schema/xfa-template/";
+        var own = template.Name.Namespace;
+        bool Foreign(XElement e) => e.Name.Namespace != own && e.Name.NamespaceName.StartsWith(prefix, StringComparison.Ordinal);
+        if (!own.NamespaceName.StartsWith(prefix, StringComparison.Ordinal) || !template.Descendants().Any(Foreign))
+            return template;
+        var copy = new XElement(template);
+        foreach (var element in copy.Descendants().Where(Foreign).ToList())
+            element.Name = own + element.Name.LocalName;
+        return copy;
     }
 
     public XNamespace Namespace { get; }
