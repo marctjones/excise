@@ -80,7 +80,7 @@ public class SearchHighlightLayerTests
             clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5),
                 $"{Hits} matches used to keep the viewer busy for tens of seconds");
 
-            viewer.SetSearchHighlights(null, null);
+            viewer.SetSearchHighlights(null, []);
             Settle(window);
             slot.SearchRects.Should().BeEmpty("clearing the search clears the page's highlights");
             window.Close();
@@ -141,7 +141,7 @@ public class SearchHighlightLayerTests
             clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
 
             // A second page's worth replaces, never appends.
-            viewer.SetCurrentPageSearchHighlights(hits.Take(3).ToArray(), null);
+            viewer.SetCurrentPageSearchHighlights(hits.Take(3).ToArray(), []);
             layer.Highlights.Should().HaveCount(3);
             layer.Highlights.Should().NotContain(h => h.IsCurrent);
 
@@ -149,7 +149,7 @@ public class SearchHighlightLayerTests
             layer.Highlights.Should().HaveCount(4, "AddSearchHighlight still appends one");
             layer.Highlights[^1].IsCurrent.Should().BeTrue();
 
-            viewer.SetCurrentPageSearchHighlights(Array.Empty<PdfPageRect>(), null);
+            viewer.SetCurrentPageSearchHighlights(Array.Empty<PdfPageRect>(), []);
             layer.Highlights.Should().BeEmpty();
             viewer.AddSearchHighlight(hits[0]);
             viewer.ClearSearchHighlights();

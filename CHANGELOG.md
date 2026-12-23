@@ -70,6 +70,8 @@ semantic versioning.
 - **Hebrew and Arabic phrases that run over to the next line are removed** (#2608). Only a next line that starts at the left was recognised, so such a phrase stayed in the file, with a warning.
 - **Short Hebrew and Arabic words are taken from the right place** (#2609). In files made by Typst, a word such as לא or لا could stay while letters of another word went, sometimes without a warning.
 - **Lines with a glyph the font lacks read in the right order** (#2608) in Hebrew and Arabic files made by XeLaTeX.
+- **Find highlights the right words** (#2612) when a phrase runs over to the next line, on both lines, and when it is in Hebrew or Arabic. Before, the highlight lay over the words before the phrase, or only over the gap between its words.
+- **Find no longer misses Hebrew and Arabic phrases that run over to the next line** (#2613) in files that draw parts of a line out of order, such as those LibreOffice, Typst and XeLaTeX make.
 - **Arabic words with a joined lam-alef (لا) are removed** (#2607) in files that draw the line from left to right, as LibreOffice and Typst do. Excise found such a word but could not take it out, and warned that it was still there.
 - **A damaged file no longer keeps a redacted word without a warning** (#2572, #2573, #2574, #2575). Excise reads past more kinds of damage and removes what it finds there. What it cannot remove, or cannot read, is named in the redaction report, and the result is not called clean.
 - **Redaction clears more fonts of the characters it removed** (#2167). An embedded font can still hold the shapes of letters that only the redacted text used. Excise now also clears fonts with a `/CIDToGIDMap` stream, Type3 fonts, and TrueType fonts with `meta`, `STAT` or bitmap tables, which it used to leave alone and report. CFF fonts with subroutines are still reported.
@@ -91,6 +93,9 @@ semantic versioning.
 - **No more wrong pictures from two rare kinds of JPEG** (#2580). Progressive JPEGs with restart markers, and unusual chroma subsampling, decoded to a garbled picture for some colour spaces. They are now drawn correctly, and Reduce File Size can shrink them. It leaves any damaged JPEG as it is.
 - **Very bright or dark spots in damaged JPEGs no longer flip** (#2585). A sample past white could come out black in CMYK, Separation, DeviceN and Indexed images.
 - **Incomplete progressive JPEGs show the part they have** (#2581) in CMYK, Separation and DeviceN images, instead of nothing.
+- **Signing a field that locks other fields** (#2616). Some forms have a signature field that locks answers once it is signed. Excise left that lock out of the signature, and Adobe Acrobat then called the signature invalid. Excise now writes it, as the PDF standard asks.
+- **Good elliptic-curve signatures made in Acrobat are no longer called broken** (#2644). When Excise cannot check a signature, it now says that, and says the file changed only when it did.
+- **Split Document asks before replacing files** (#2617) that already have the names it uses in the chosen folder.
 - **Exporting all pages as images no longer replaces files without asking** (#2602). The images are named after the document, `report_page001.png`, and Excise asks before replacing any already in the folder. It now says how many pages were exported, or what went wrong.
 - **Thin rules and borders no longer fade when a page is drawn small** (#2595). Underlines, table rules, checkboxes and frames thinner than a pixel stay visible, as in other readers.
 - **Tiny damaged images no longer cost seconds or a gigabyte** (#2577, #2578). A JBIG2 region stops where its data ends, and a huge JPEG 2000 image with almost no data is refused before memory is reserved.

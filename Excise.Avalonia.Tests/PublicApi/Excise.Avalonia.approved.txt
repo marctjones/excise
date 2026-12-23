@@ -297,8 +297,10 @@ namespace Excise.Avalonia.Controls
         public void RevealPageArea(Excise.Core.Document.PdfPageRect area, double coveredTop = 0) { }
         public bool SelectAllText(int pageNumber = 0) { }
         public void SetCurrentPageSearchHighlights(System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect> areas, Excise.Core.Document.PdfPageRect? current) { }
+        public void SetCurrentPageSearchHighlights(System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect> areas, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect> current) { }
         public void SetRedactionMarks(System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect>>? pageMarks) { }
         public void SetSearchHighlights(System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect>>? pageHighlights, Excise.Core.Document.PdfPageRect? current) { }
+        public void SetSearchHighlights(System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect>>? pageHighlights, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfPageRect> current) { }
         public void TrimCaches(Excise.Avalonia.Controls.PdfViewerCacheTrimLevel level) { }
         public bool TryGetPagePoint(Avalonia.Point point, out int pageNumber, out double pdfX, out double pdfY) { }
         public bool TryScrollViewportBy(double deltaY) { }

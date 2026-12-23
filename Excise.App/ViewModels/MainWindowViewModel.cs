@@ -263,7 +263,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         BookmarksPane = new BookmarksPaneViewModel(bookmarkStore, _toastService, this, Lifecycle);
         BookmarksPane.PropertyChanged += OnBookmarksPanePropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
-            _logger, _documentService, pageOrganizationWorkflow, _toastService, _history, OutgoingCopies, this);
+            _logger, _documentService, pageOrganizationWorkflow, _dialogService, _toastService, _history, OutgoingCopies, this);
         PageCrop = new PageCropActions(_logger, _documentService, _toastService, _history, this);
         PictureDrop = new PictureDropActions(_logger, _documentService, _annotationWorkflow, Signatures, _toastService, _history, this, this, this);
         FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);

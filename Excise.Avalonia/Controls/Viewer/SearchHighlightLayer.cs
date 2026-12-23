@@ -48,16 +48,20 @@ internal sealed class SearchHighlightLayer : Control
     {
         var scale = UseLayoutRounding ? TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0 : 0;
         // The current match last, so its stronger edge is never under a neighbour's.
-        PdfSearchHighlight? current = null;
+        // It has one highlight for each line it runs over (#2612).
+        List<PdfSearchHighlight>? current = null;
         foreach (var h in _highlights)
         {
-            if (h.IsCurrent)
-                current = h;
-            else
+            if (!h.IsCurrent)
                 Draw(context, h, MatchFill, MatchEdge, scale);
+            else if (current is null)
+                current = [h];
+            // Two matches in one word have the same box; drawn twice it would look stronger.
+            else if (!current.Exists(c => c.X.Equals(h.X) && c.Y.Equals(h.Y) && c.Width.Equals(h.Width) && c.Height.Equals(h.Height)))
+                current.Add(h);
         }
-        if (current != null)
-            Draw(context, current, CurrentFill, CurrentEdge, scale);
+        foreach (var h in current ?? [])
+            Draw(context, h, CurrentFill, CurrentEdge, scale);
     }
 
     private static void Draw(DrawingContext context, PdfSearchHighlight h, IBrush fill, IPen edge, double scale)

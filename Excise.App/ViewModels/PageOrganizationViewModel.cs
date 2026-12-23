@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.Core.Document;
 using Excise.Core.Encryption;
+using Excise.Core.Operations;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -24,6 +25,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     private readonly ILogger _logger;
     private readonly PdfDocumentService _documentService;
     private readonly PageOrganizationWorkflowService _pageOrganizationWorkflow;
+    private readonly IUserDialogService _dialogService;
     private readonly ToastService _toastService;
     private readonly EditHistoryService _history;
     private readonly OutgoingCopyActions _outgoing;
@@ -33,6 +35,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         ILogger logger,
         PdfDocumentService documentService,
         PageOrganizationWorkflowService pageOrganizationWorkflow,
+        IUserDialogService dialogService,
         ToastService toastService,
         EditHistoryService history,
         OutgoingCopyActions outgoing,
@@ -41,6 +44,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         _logger = logger;
         _documentService = documentService;
         _pageOrganizationWorkflow = pageOrganizationWorkflow;
+        _dialogService = dialogService;
         _toastService = toastService;
         _history = history;
         _outgoing = outgoing;
@@ -358,7 +362,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         try
         {
             using var copy = await _outgoing.PrepareAsync(marked);
-            if (copy == null)
+            if (copy == null || !await ConfirmReplacingAsync(folderPath, specification, copy))
                 return;
             var result = await _pageOrganizationWorkflow.SplitDocumentAsync(
                 folderPath, specification, _host.IgnoreDocumentPermissions, copy);
@@ -372,6 +376,19 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             _toastService.ShowError("Failed to split document", ex.Message);
         }
 #pragma warning restore CA1031
+    }
+
+    /// <summary>The folder window cannot ask before files are replaced, so this does (#2617).</summary>
+    private async Task<bool> ConfirmReplacingAsync(string folder, SplitDocumentSpecification specification, OutgoingCopy copy)
+    {
+        var existing = PdfDocumentService.SplitPaths(copy, folder, specification).Where(File.Exists).ToArray();
+        if (existing.Length == 0)
+            return true;
+
+        var first = Path.GetFileName(existing[0]);
+        return await _dialogService.ShowConfirmAsync("Replace Files", existing.Length == 1
+            ? $"\"{first}\" is already in this folder.\n\nSplitting replaces it."
+            : $"\"{first}\" and {existing.Length - 1} more of the files to make are already in this folder.\n\nSplitting replaces them.");
     }
 
     private async Task ExtractCurrentPageAsync()

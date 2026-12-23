@@ -271,7 +271,10 @@ public class SignatureApplicationService
         var signerName = ResolveSignerName(options, certificate);
 
         var field = FindOrCreateSignatureField(document, options, changed);
-        field["V"] = document.AddIndirectObject(BuildSignatureDictionary(options, Capacity(certificate, options), signerName, signingTime));
+        var signature = BuildSignatureDictionary(options, Capacity(certificate, options), signerName, signingTime);
+        if (FieldLockReference(document, field) is { } reference)
+            signature["Reference"] = new PdfArray(reference);
+        field["V"] = document.AddIndirectObject(signature);
         changed(field);
         SetSigFlags(document, changed);
 
@@ -461,6 +464,39 @@ public class SignatureApplicationService
 
         signature.SetString("M", PdfDate.Format(signingTime));
         return signature;
+    }
+
+    /// <summary>
+    /// What the field's <c>/Lock</c> locks, as the signature reference that "shall be created" on signing
+    /// (ISO 32000-2 §12.8.2.4); null without a usable lock. Acrobat calls the signature invalid when it is
+    /// missing (#2616). Everything in it is direct, as §12.8.2.4 asks, except <c>/Data</c>.
+    /// </summary>
+    private static PdfDictionary? FieldLockReference(PdfDocument document, PdfDictionary field)
+    {
+        if (document.Resolve(field.GetOptional("Lock") ?? PdfNull.Instance) is not PdfDictionary fieldLock
+            || document.Resolve(fieldLock.GetOptional("Action") ?? PdfNull.Instance) is not PdfName { Value: "All" or "Include" or "Exclude" } action)
+            return null;
+
+        var parameters = new PdfDictionary();
+        parameters.SetName("Type", "TransformParams");
+        parameters.SetName("Action", action.Value);
+        if (document.Resolve(fieldLock.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray fields)
+        {
+            var names = new PdfArray();
+            foreach (var name in fields.Select(document.Resolve).OfType<PdfString>())
+                names.Add((PdfObject)new PdfString(name.Bytes, name.IsHex));
+            parameters["Fields"] = names;
+        }
+        parameters.SetName("V", "1.2");
+
+        var reference = new PdfDictionary();
+        reference.SetName("Type", "SigRef");
+        reference.SetName("TransformMethod", "FieldMDP");
+        reference["TransformParams"] = parameters;
+        reference.SetName("DigestMethod", "SHA256");
+        if (document.Trailer.GetOptional("Root") is PdfReference catalog)
+            reference["Data"] = catalog;
+        return reference;
     }
 
     /// <summary>

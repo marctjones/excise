@@ -39,19 +39,8 @@ public static class PdfDocumentSplitter
     }
 
     /// <summary>Split into fixed-size chunks of <paramref name="pagesPerChunk"/> pages each; the last chunk may be smaller.</summary>
-    public static IReadOnlyList<PdfDocument> SplitEveryNPages(PdfDocument source, int pagesPerChunk)
-    {
-        if (pagesPerChunk < 1)
-            throw new ArgumentOutOfRangeException(nameof(pagesPerChunk), "Must split into at least 1 page per chunk.");
-
-        var groups = new List<IReadOnlyList<int>>();
-        for (int start = 0; start < source.PageCount; start += pagesPerChunk)
-        {
-            int count = Math.Min(pagesPerChunk, source.PageCount - start);
-            groups.Add(Enumerable.Range(start, count).ToList());
-        }
-        return BuildFragments(source, groups);
-    }
+    public static IReadOnlyList<PdfDocument> SplitEveryNPages(PdfDocument source, int pagesPerChunk) =>
+        Split(source, new SplitDocumentSpecification(SplitDocumentMode.Every, pagesPerChunk));
 
     /// <summary>
     /// Split at explicit 0-based page boundaries: each entry in
@@ -60,33 +49,12 @@ public static class PdfDocumentSplitter
     /// document for the last one. <c>[0]</c> is implied if the first
     /// entry isn't 0.
     /// </summary>
-    public static IReadOnlyList<PdfDocument> SplitAtPageBoundaries(PdfDocument source, IReadOnlyList<int> startIndices)
-    {
-        if (startIndices == null || startIndices.Count == 0)
-            throw new ArgumentException("At least one boundary is required.", nameof(startIndices));
-
-        var boundaries = startIndices.Distinct().Where(i => i >= 0 && i < source.PageCount).OrderBy(i => i).ToList();
-        if (boundaries.Count == 0 || boundaries[0] != 0)
-            boundaries.Insert(0, 0);
-
-        var groups = new List<IReadOnlyList<int>>();
-        for (int i = 0; i < boundaries.Count; i++)
-        {
-            int start = boundaries[i];
-            int end = i + 1 < boundaries.Count ? boundaries[i + 1] : source.PageCount;
-            groups.Add(Enumerable.Range(start, end - start).ToList());
-        }
-        return BuildFragments(source, groups);
-    }
+    public static IReadOnlyList<PdfDocument> SplitAtPageBoundaries(PdfDocument source, IReadOnlyList<int> startIndices) =>
+        Split(source, new SplitDocumentSpecification(SplitDocumentMode.Boundaries, Boundaries: startIndices));
 
     /// <summary>Burst into one single-page document per page, in order.</summary>
-    public static IReadOnlyList<PdfDocument> SplitToSinglePages(PdfDocument source)
-    {
-        var groups = Enumerable.Range(0, source.PageCount)
-            .Select(i => (IReadOnlyList<int>)new List<int> { i })
-            .ToList();
-        return BuildFragments(source, groups);
-    }
+    public static IReadOnlyList<PdfDocument> SplitToSinglePages(PdfDocument source) =>
+        Split(source, new SplitDocumentSpecification(SplitDocumentMode.Single));
 
     /// <summary>
     /// Split at each root-level outline (bookmark) entry: every top-level
@@ -95,20 +63,46 @@ public static class PdfDocumentSplitter
     /// single fragment containing the whole document if the source has no
     /// resolvable root-level outline destinations.
     /// </summary>
-    public static IReadOnlyList<PdfDocument> SplitAtBookmarks(PdfDocument source)
+    public static IReadOnlyList<PdfDocument> SplitAtBookmarks(PdfDocument source) =>
+        Split(source, new SplitDocumentSpecification(SplitDocumentMode.Bookmarks));
+
+    internal static IReadOnlyList<PdfDocument> Split(PdfDocument source, SplitDocumentSpecification specification) =>
+        BuildFragments(source, PageGroups(source, specification));
+
+    /// <summary>The 0-based pages of each file a split makes, without making them.</summary>
+    internal static IReadOnlyList<IReadOnlyList<int>> PageGroups(PdfDocument source, SplitDocumentSpecification specification)
     {
-        var rootItems = PdfOutlineParser.Parse(source);
-        var boundaries = rootItems
-            .Where(item => item.PageNumber is > 0)
-            .Select(item => item.PageNumber!.Value - 1)
-            .Distinct()
-            .OrderBy(i => i)
+        ArgumentNullException.ThrowIfNull(source);
+        switch (specification.Mode)
+        {
+            case SplitDocumentMode.Every:
+                ArgumentOutOfRangeException.ThrowIfLessThan(specification.PagesPerChunk, 1, "pagesPerChunk");
+                return Chunks(source, specification.PagesPerChunk);
+            case SplitDocumentMode.Single:
+                return Chunks(source, 1);
+            case SplitDocumentMode.Bookmarks:
+                return GroupsAt(source, PdfOutlineParser.Parse(source)
+                    .Where(item => item.PageNumber is > 0)
+                    .Select(item => item.PageNumber!.Value - 1));
+            case SplitDocumentMode.Boundaries:
+                if (specification.Boundaries is not { Count: > 0 } startIndices)
+                    throw new ArgumentException("At least one boundary is required.", nameof(specification));
+                return GroupsAt(source, startIndices);
+            default:
+                throw new ArgumentOutOfRangeException(nameof(specification));
+        }
+    }
+
+    private static List<IReadOnlyList<int>> Chunks(PdfDocument source, int size) =>
+        Enumerable.Range(0, source.PageCount).Chunk(size).ToList<IReadOnlyList<int>>();
+
+    private static List<IReadOnlyList<int>> GroupsAt(PdfDocument source, IEnumerable<int> startIndices)
+    {
+        var starts = startIndices.Where(i => i > 0 && i < source.PageCount).Append(0).Distinct().Order().ToList();
+        return starts
+            .Select((start, i) => (IReadOnlyList<int>)Enumerable
+                .Range(start, (i + 1 < starts.Count ? starts[i + 1] : source.PageCount) - start).ToList())
             .ToList();
-
-        if (boundaries.Count == 0)
-            return BuildFragments(source, [Enumerable.Range(0, source.PageCount).ToList()]);
-
-        return SplitAtPageBoundaries(source, boundaries);
     }
 
     private static IReadOnlyList<PdfDocument> BuildFragments(PdfDocument source, IReadOnlyList<IReadOnlyList<int>> pageGroups)
