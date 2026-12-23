@@ -714,8 +714,15 @@ internal sealed class XRefParser : IDisposable
         return data;
     }
 
+    /// <summary>
+    /// #2652: most bytes the failed trailer candidates may cost together. Each can be read to the end
+    /// of the file, so without a limit many of them cost the square of its size.
+    /// </summary>
+    private static long CandidateReadBudget(string content) => 8L * content.Length + 65536;
+
     private (PdfDictionary Trailer, int Position)? FindRecoverableTrailer(string content)
     {
+        var budget = CandidateReadBudget(content);
         var searchFrom = content.Length;
         while (searchFrom > 0)
         {
@@ -745,6 +752,7 @@ internal sealed class XRefParser : IDisposable
                 // have a valid /Root and /Size followed by a malformed optional
                 // entry such as /ID.
             }
+            budget -= Math.Max(0, _lexer.Position - trailerIndex);
 
             try
             {
@@ -769,6 +777,10 @@ internal sealed class XRefParser : IDisposable
                 // Try the previous trailer marker. Malformed files sometimes
                 // contain incidental marker text in stream data or junk.
             }
+
+            budget -= Math.Max(0, _lexer.Position - trailerIndex);
+            if (budget < 0)
+                return null;
 
             searchFrom = trailerIndex;
         }
@@ -835,30 +847,35 @@ internal sealed class XRefParser : IDisposable
 
     private (PdfDictionary Trailer, int Position)? FindRecoverableXRefStreamTrailer(string content)
     {
-        var candidates = new List<(int Position, int ObjectNumber)>();
-        foreach (var match in FindIndirectObjectHeaders(content))
+        // #2652: every search stays inside the object, which ends at the latest where the next begins.
+        var candidates = new List<(int Position, int End)>();
+        var headers = FindIndirectObjectHeaders(content);
+        for (var h = 0; h < headers.Count; h++)
         {
-            if (!int.TryParse(match.Number, NumberStyles.None, CultureInfo.InvariantCulture, out var objectNumber))
+            var match = headers[h];
+            var end = EndOfObject(content, headers, h);
+            if (!int.TryParse(match.Number, NumberStyles.None, CultureInfo.InvariantCulture, out _))
                 continue;
 
-            var dictionaryStart = content.IndexOf("<<", match.End, StringComparison.Ordinal);
+            var dictionaryStart = content.IndexOf("<<", match.End, end - match.End, StringComparison.Ordinal);
             if (dictionaryStart < 0)
                 continue;
 
-            var streamIndex = content.IndexOf("stream", dictionaryStart, StringComparison.Ordinal);
+            var streamIndex = content.IndexOf("stream", dictionaryStart, end - dictionaryStart, StringComparison.Ordinal);
             if (streamIndex < 0)
                 continue;
 
             if (streamIndex > match.NumberIndex && content.IndexOf("/Type", dictionaryStart, streamIndex - dictionaryStart, StringComparison.Ordinal) >= 0
                 && content.IndexOf("/XRef", dictionaryStart, streamIndex - dictionaryStart, StringComparison.Ordinal) >= 0)
             {
-                candidates.Add((match.NumberIndex, objectNumber));
+                candidates.Add((match.NumberIndex, end));
             }
         }
 
-        for (var i = candidates.Count - 1; i >= 0; i--)
+        var budget = CandidateReadBudget(content);
+        for (var i = candidates.Count - 1; i >= 0 && budget >= 0; i--)
         {
-            var (position, _) = candidates[i];
+            var (position, end) = candidates[i];
             try
             {
                 _lexer.Seek(position);
@@ -872,7 +889,8 @@ internal sealed class XRefParser : IDisposable
             }
             catch (Exception ex) when (IsRecoverableXRefParseException(ex))
             {
-                var dictionaryStart = content.IndexOf("<<", position, StringComparison.Ordinal);
+                budget -= Math.Max(0, _lexer.Position - position);
+                var dictionaryStart = content.IndexOf("<<", position, end - position, StringComparison.Ordinal);
                 if (dictionaryStart < 0)
                     continue;
 
@@ -891,10 +909,14 @@ internal sealed class XRefParser : IDisposable
                     // Try the previous xref stream candidate.
                 }
             }
+            budget -= Math.Max(0, _lexer.Position - position);
         }
 
         return null;
     }
+
+    private static int EndOfObject(string content, List<ObjectHeader> headers, int index)
+        => index + 1 < headers.Count ? headers[index + 1].NumberIndex : content.Length;
 
     private static PdfDictionary? SynthesizeTrailerFromCatalog(
         string content,
@@ -916,8 +938,10 @@ internal sealed class XRefParser : IDisposable
     {
         PdfReference? catalogRef = null;
 
-        foreach (var match in FindIndirectObjectHeaders(content))
+        var headers = FindIndirectObjectHeaders(content);
+        for (var h = 0; h < headers.Count; h++)
         {
+            var match = headers[h];
             // The scan captures a digit RUN, which can be longer than an
             // Int32 ("99999999999 0 obj"). int.Parse threw a raw
             // OverflowException out of PdfDocument.Open here; an object header
@@ -928,9 +952,10 @@ internal sealed class XRefParser : IDisposable
                 continue;
 
             var objectStart = match.End;
-            var objectEnd = content.IndexOf("endobj", objectStart, StringComparison.Ordinal);
+            var limit = EndOfObject(content, headers, h);
+            var objectEnd = content.IndexOf("endobj", objectStart, limit - objectStart, StringComparison.Ordinal);
             if (objectEnd < 0)
-                objectEnd = Math.Min(content.Length, objectStart + 4096);
+                objectEnd = Math.Min(limit, objectStart + 4096);
 
             var objectText = content.Substring(objectStart, objectEnd - objectStart);
             if (!ContainsCatalogDictionary(objectText))

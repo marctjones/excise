@@ -126,7 +126,8 @@ public sealed class UndecodableFormRedactionTests : IDisposable
             pageExtra: "/Metadata 7 0 R");
         using var doc = PdfDocument.Open(input);
 
-        var report = doc.RedactText(Term, RedactionOptions.Default);
+        // With the metadata strip on, the packet leaves the file whole (#2657) and there is nothing to report.
+        var report = doc.RedactText(Term, RedactionOptions.Default with { StripDocumentMetadata = false });
         doc.Save(output);
 
         report.Carriers.Should().ContainSingle(c => c.Carrier == "XMP /Metadata")

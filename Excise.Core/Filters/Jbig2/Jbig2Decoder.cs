@@ -167,7 +167,7 @@ internal class Jbig2PageDecoder
                 bool hasUnknownLength = header.DataLength == UnknownSegmentLength;
                 int dataLen = hasUnknownLength
                     ? EstimateRemainingLength(data, parser.Position)
-                    : checked((int)header.DataLength);
+                    : (int)Math.Min(header.DataLength, parser.RemainingBytes);
                 byte[] segmentData = ExtractSegmentData(data, header.DataOffset, dataLen);
 
                 // Process the segment
@@ -177,8 +177,8 @@ internal class Jbig2PageDecoder
                 if (hasUnknownLength)
                     break;
 
-                if (header.DataLength > 0)
-                    parser.SetPosition(header.DataOffset + (int)header.DataLength);
+                // #2650: clamped to the data, so the position only ever moves forward.
+                parser.SkipSegmentData(header);
             }
             catch (NotSupportedException)
             {

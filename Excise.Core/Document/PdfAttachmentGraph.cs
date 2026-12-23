@@ -215,16 +215,28 @@ internal static class PdfAttachmentGraph
             }
         }
 
+        // #2655: found lists each payload once, but several file specifications can share one,
+        // and any of them left with its /EF keeps the file.
+        var payloads = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
+        foreach (var spec in found.Select(f => f.FileSpec).OfType<PdfDictionary>().Concat(ReachableFileSpecs(document))
+                     .Distinct<PdfDictionary>(ReferenceEqualityComparer.Instance).ToList())
+        {
+            payloads.UnionWith(EmbeddedStreams(document, spec).Select(s => s.Stream));
+            RemoveKey(spec, "EF", undo);
+            RemoveKey(spec, "RF", undo);
+            RemoveKey(spec, "Desc", undo);
+        }
         foreach (var file in found)
         {
-            if (file.FileSpec != null)
-            {
-                RemoveKey(file.FileSpec, "EF", undo);
-                RemoveKey(file.FileSpec, "RF", undo);
-                RemoveKey(file.FileSpec, "Desc", undo);
-            }
+            if (file.Payload != null) payloads.Add(file.Payload);
             if (file.Owner != null && file.OwnerKey != null)
                 RemoveKey(file.Owner, file.OwnerKey, undo);
+        }
+        var stillReached = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
+        if (payloads.Count > 0)
+        {
+            var reachable = document.ComputeReachableObjects();
+            stillReached.UnionWith(payloads.Where(p => p.ObjectNumber is { } n && reachable.Contains(n)));
         }
 
         document.InvalidateDerivedState(PdfDocumentDerivedStateScope.Attachments);
@@ -232,7 +244,10 @@ internal static class PdfAttachmentGraph
             undo.Add(() => document.InvalidateDerivedState(PdfDocumentDerivedStateScope.Attachments));
 
         return found
-            .Select(f => new AttachmentRedactionResult(f.Name, SizeOf(document, f), f.Location, AttachmentDisposition.Removed))
+            .Select(f => f.Payload != null && stillReached.Contains(f.Payload)
+                ? new AttachmentRedactionResult(f.Name, SizeOf(document, f), f.Location, AttachmentDisposition.KeptNotClean,
+                    "it is no longer listed as an attachment, but something else in the PDF still points to its content")
+                : new AttachmentRedactionResult(f.Name, SizeOf(document, f), f.Location, AttachmentDisposition.Removed))
             .ToList();
     }
 
@@ -263,6 +278,36 @@ internal static class PdfAttachmentGraph
             && size.Value >= 0)
             return size.Value;
         return DecodedBytes(file.Payload)?.Length ?? file.Payload.EncodedData.Length;
+    }
+
+    /// <summary>
+    /// Every distinct stream a file specification embeds: one per platform key of <c>/EF</c>, and the related
+    /// files of <c>/RF</c> (§7.11.4.3), each with a label for a report.
+    /// </summary>
+    internal static List<(string Label, PdfStream Stream)> EmbeddedStreams(PdfDocument document, PdfDictionary fs)
+    {
+        var streams = new List<(string, PdfStream)>();
+        var seen = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
+        if (ResolveDict(document, fs.GetOptional("EF")) is { } ef)
+            foreach (var key in PayloadKeys)
+                if (document.Resolve(ef.GetOptional(key) ?? PdfNull.Instance) is PdfStream stream && seen.Add(stream))
+                    streams.Add(($"{key} version", stream));
+        if (ResolveDict(document, fs.GetOptional("RF")) is { } related)
+            foreach (var (_, value) in related)
+                if (document.Resolve(value) is PdfArray files)
+                    foreach (var item in files)
+                        if (document.Resolve(item) is PdfStream stream && seen.Add(stream))
+                            streams.Add(("related file", stream));
+        return streams;
+    }
+
+    /// <summary>The reachable file specifications that embed one of <paramref name="fileSpec"/>'s streams, itself included.</summary>
+    internal static List<PdfDictionary> SpecsSharingAStream(PdfDocument document, PdfDictionary fileSpec)
+    {
+        var streams = EmbeddedStreams(document, fileSpec).Select(s => s.Stream).ToHashSet<PdfStream>(ReferenceEqualityComparer.Instance);
+        return ReachableFileSpecs(document)
+            .Where(fs => EmbeddedStreams(document, fs).Any(s => streams.Contains(s.Stream)))
+            .Append(fileSpec).Distinct<PdfDictionary>(ReferenceEqualityComparer.Instance).ToList();
     }
 
     private static PdfStream? PayloadOf(PdfDocument document, PdfDictionary fs)

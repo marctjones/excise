@@ -29,6 +29,15 @@ public class PageCollection : IReadOnlyList<PdfPage>
     private const int MaxRecoverableMalformedPageCountOverage = 128;
 
     /// <summary>
+    /// #2648: how often in all the walk may come back to nodes it has already read. A tree may list
+    /// a page twice, but nested nodes that repeat their kids multiply at every level.
+    /// </summary>
+    internal const int MaxRepeatedNodeVisits = 10_000;
+
+    private int _repeatedNodeVisits;
+    private bool _walkStopped;
+
+    /// <summary>
     /// Creates a new page collection for the document.
     /// </summary>
     internal PageCollection(PdfDocument document)
@@ -66,9 +75,16 @@ public class PageCollection : IReadOnlyList<PdfPage>
         _malformedPageTree = false;
         _refusedStreamNode = false;
         _recoveredByScan = false;
+        _repeatedNodeVisits = 0;
+        _walkStopped = false;
         _declaredCount = GetDeclaredRootPageCount();
         var visited = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        LoadPagesRecursive(_pagesDict, reference: null, visited, depth: 0);
+        var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        LoadPagesRecursive(_pagesDict, reference: null, visited, seen, depth: 0);
+        // #2651: a /Count far beyond the pages found, and beyond every object in the file, is not a
+        // page count; callers size their work by it.
+        if ((long)_declaredCount - _pages.Count > Math.Max(MaxRecoverableMalformedPageCountOverage, _document.XRefEntryCount))
+            _declaredCount = 0;
         if (_pages.Count == 0 && _refusedStreamNode)
             RecoverPagesByScan();
     }
@@ -169,8 +185,11 @@ public class PageCollection : IReadOnlyList<PdfPage>
     /// </summary>
     private void LoadPagesRecursive(
         PdfDictionary node, PdfReference? reference,
-        HashSet<PdfDictionary> visited, int depth)
+        HashSet<PdfDictionary> visited, HashSet<PdfDictionary> seen, int depth)
     {
+        if (_walkStopped)
+            return;
+
         if (depth > MaxPageTreeDepth)
         {
             _malformedPageTree = true;
@@ -188,6 +207,14 @@ public class PageCollection : IReadOnlyList<PdfPage>
         {
             _malformedPageTree = true;
             return; // cycle — already on this path
+        }
+
+        if (!seen.Add(node) && ++_repeatedNodeVisits > MaxRepeatedNodeVisits)
+        {
+            _malformedPageTree = true;
+            _walkStopped = true;
+            visited.Remove(node);
+            return;
         }
 
         try
@@ -212,7 +239,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
                 var kid = ResolvePageTreeKid(kidObj);
                 if (kid == null) continue;
 
-                LoadPagesRecursive(kid, kidObj as PdfReference, visited, depth + 1);
+                LoadPagesRecursive(kid, kidObj as PdfReference, visited, seen, depth + 1);
             }
         }
         finally
@@ -322,6 +349,9 @@ public class PageCollection : IReadOnlyList<PdfPage>
 
     private PdfPage FindPageByIndex(int targetIndex)
     {
+        if (_walkStopped)
+            throw new PdfParseException("The page tree repeats its nodes too often to read");
+
         int currentIndex = 0;
         var page = FindPageByIndexRecursive(
             _pagesDict,

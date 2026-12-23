@@ -32,6 +32,18 @@ internal class ToUnicodeCMapParser
     private readonly Dictionary<int, string> _mapping = new();
     private readonly List<CodespaceRange> _codespaces = new();
 
+    /// <summary>
+    /// #2646: most entries one map may write, repeats included: 16 full 2-byte ranges, the
+    /// budget <see cref="CidCMap"/> has (#2300).
+    /// </summary>
+    internal const int MaxMappedEntries = 16 * 65536;
+
+    /// <summary>#2646: most characters those entries may hold in total.</summary>
+    internal const int MaxMappedChars = 4 * MaxMappedEntries;
+
+    private long _writtenEntries;
+    private long _writtenChars;
+
     /// <summary>Parse a CMap byte stream. Returns code → Unicode string.</summary>
     public static Dictionary<int, string> Parse(byte[] cmapData)
     {
@@ -70,6 +82,25 @@ internal class ToUnicodeCMapParser
     /// did not read. Redaction reports it.
     /// </summary>
     internal bool IsDamaged { get; private set; }
+
+    /// <summary>
+    /// #2646: the map went over its budget. It is refused, not cut short: <see cref="Mapping"/>
+    /// is empty and <see cref="IsDamaged"/> is set. The codespace ranges are still read.
+    /// </summary>
+    internal bool IsTooLarge { get; private set; }
+
+    private void Map(int code, string text)
+    {
+        if (IsTooLarge) return;
+        _writtenChars += text.Length;
+        if (++_writtenEntries > MaxMappedEntries || _writtenChars > MaxMappedChars)
+        {
+            _mapping.Clear();
+            IsTooLarge = IsDamaged = true;
+            return;
+        }
+        _mapping[code] = text;
+    }
 
     private void ParseInternal(string content)
     {
@@ -148,7 +179,7 @@ internal class ToUnicodeCMapParser
             if (dst.Type == TokenType.HexString)
             {
                 int code = HexToInt(src.Text);
-                _mapping[code] = HexToUnicodeString(dst.Text);
+                Map(code, HexToUnicodeString(dst.Text));
             }
             i += 2;
         }
@@ -169,14 +200,15 @@ internal class ToUnicodeCMapParser
             var hi = tokens[i + 1];
             var dst = tokens[i + 2];
 
-            int srcLo = HexToInt(lo.Text);
-            int srcHi = HexToInt(hi.Text);
+            // Kept as long: the last code can be int.MaxValue, and the cap below adds to the first.
+            long srcLo = HexToInt(lo.Text);
+            long srcHi = HexToInt(hi.Text);
 
             // Cap the incrementing expansion: a malformed range like
             // <0000> <7FFFFFFF> must not hang the parser or exhaust memory.
             // Spec-conforming bfranges vary only in the last byte (≤ 256
             // codes); a 64K cap keeps even a full 2-byte range intact. #515
-            if ((long)srcHi - srcLo > 0xFFFF)
+            if (srcHi - srcLo > 0xFFFF)
                 srcHi = srcLo + 0xFFFF;
 
             if (dst.Type == TokenType.HexString)
@@ -184,13 +216,13 @@ internal class ToUnicodeCMapParser
                 // <lo> <hi> <dstLo> — incrementing destination.
                 // For multi-character destinations only the *last* code point increments.
                 var dstStr = HexToUnicodeString(dst.Text);
-                for (int code = srcLo; code <= srcHi; code++)
+                for (long next = srcLo; next <= srcHi && dstStr.Length > 0 && !IsTooLarge; next++)
                 {
-                    if (dstStr.Length == 0) continue;
-                    int offset = code - srcLo;
+                    int code = (int)next;
+                    int offset = (int)(next - srcLo);
                     if (offset == 0)
                     {
-                        _mapping[code] = dstStr;
+                        Map(code, dstStr);
                     }
                     else
                     {
@@ -213,7 +245,7 @@ internal class ToUnicodeCMapParser
                         if (nextCp > 0x10FFFF || (nextCp >= 0xD800 && nextCp <= 0xDFFF))
                             break;
 
-                        _mapping[code] = prefix + char.ConvertFromUtf32(nextCp);
+                        Map(code, prefix + char.ConvertFromUtf32(nextCp));
                     }
                 }
                 i += 3;
@@ -222,12 +254,12 @@ internal class ToUnicodeCMapParser
             {
                 // <lo> <hi> [ <d1> <d2> ... ] — explicit list, one entry per code.
                 int j = i + 3;
-                int code = srcLo;
+                long code = srcLo;
                 while (j < tokens.Count && tokens[j].Type != TokenType.ArrayEnd && !IsSectionEdge(tokens[j]))
                 {
                     if (tokens[j].Type == TokenType.HexString && code <= srcHi)
                     {
-                        _mapping[code] = HexToUnicodeString(tokens[j].Text);
+                        Map((int)code, HexToUnicodeString(tokens[j].Text));
                         code++;
                     }
                     j++;

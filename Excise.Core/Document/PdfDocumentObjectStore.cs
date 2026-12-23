@@ -35,6 +35,14 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     private readonly HashSet<int> _jbig2GlobalsResolutionsInFlight = new();
     private readonly HashSet<int> _lengthResolutionsInFlight = new();
 
+    /// <summary>
+    /// #2649: how many streams may wait on each other's /Length or /JBIG2Globals. Such a stream
+    /// needs one level; past the limit the reference stays unresolved, as one that names itself does.
+    /// </summary>
+    private const int MaxNestedStreamResolutions = 16;
+
+    private const long MinObjectStreamParseBudget = 1024 * 1024;
+
     internal PdfDocumentObjectStore(
         Stream stream,
         bool ownsStream,
@@ -56,6 +64,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     internal bool IsDecrypting => SecurityHandler != null;
 
     internal int NextFreeObjectNumber => Math.Max(_firstFreeObject, _xref.Count == 0 ? 1 : _xref.Keys.Max() + 1);
+
+    /// <summary>How many objects the cross-reference data lists, free entries included.</summary>
+    internal int XRefEntryCount => _xref.Count;
 
     private int _firstFreeObject = 1;
 
@@ -654,8 +665,14 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         // Parsed on first request (#1670). The lexer keeps no state across a Seek, so a slot parsed alone is
         // the object the whole-stream loop used to parse for it. A slot that fails to parse throws here, each
         // time it is asked for, and is not cached.
+        // #2651: the objects of a stream do not overlap, so together they are about as long as its data.
+        // A damaged index can point many entries at the same long stretch.
+        if (cached.ParsedBytes > 4L * cached.Data.Length + MinObjectStreamParseBudget)
+            throw new PdfParseException($"Object stream {streamNumber} has too many overlapping objects");
         cached.Parser.Seek(cached.First + cached.Offsets[slot].Offset);
-        obj = cached.Parser.ParseObject();
+        var start = cached.Parser.Lexer.Position;
+        try { obj = cached.Parser.ParseObject(); }
+        finally { cached.ParsedBytes += Math.Max(0, cached.Parser.Lexer.Position - start); }
         cached.Objects[slot] = obj;
         return obj;
     }
@@ -755,7 +772,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         {
             if (parameters?.GetOptional("JBIG2Globals") is not PdfReference reference)
                 continue;
-            if (!_jbig2GlobalsResolutionsInFlight.Add(reference.ObjectNum))
+            if (_jbig2GlobalsResolutionsInFlight.Count >= MaxNestedStreamResolutions
+                || !_jbig2GlobalsResolutionsInFlight.Add(reference.ObjectNum))
                 continue;
 
             try
@@ -787,7 +805,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     {
         lock (_parseLock)
         {
-            if (!_lengthResolutionsInFlight.Add(objectNumber))
+            if (_lengthResolutionsInFlight.Count >= MaxNestedStreamResolutions
+                || !_lengthResolutionsInFlight.Add(objectNumber))
                 return null;
 
             try
@@ -925,5 +944,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         public required PdfObject?[] Objects { get; init; }
         public required Dictionary<int, int> SlotByObjectNumber { get; init; }
         public required PdfParser Parser { get; init; }
+
+        /// <summary>Bytes read by all object parses so far (#2651).</summary>
+        public long ParsedBytes { get; set; }
     }
 }

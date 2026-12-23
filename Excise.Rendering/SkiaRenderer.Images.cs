@@ -2510,6 +2510,12 @@ internal partial class RenderContext
         if (componentsPerPixel <= 0)
             return null;
 
+        // #2651: Flate expands at most 1,032 to 1, so a stream this short cannot hold the stated
+        // samples. The rows are not worth making room for; the materialised path decides what to draw.
+        var statedBytes = (Int128)(((long)width * componentsPerPixel * bitsPerComponent + 7) / 8) * height;
+        if (statedBytes > 1032L * stream.EncodedData.Length + 65536)
+            return null;
+
         using var source = stream.TryOpenFlateDecodeStream();
         if (source == null)
             return null;
@@ -2522,6 +2528,15 @@ internal partial class RenderContext
             targetWidth, targetHeight));
     }
 
+    /// <summary>
+    /// #2651: a large stencil whose data holds under half of the stated samples, the line drawn for
+    /// images below (#878). A small one is still drawn: it costs little, and some real files cut a
+    /// mask's blank end off.
+    /// </summary>
+    private static bool IsMostlyMissingStencil(byte[] data, int width, int height)
+        => (long)width * height > 16L * 1024 * 1024
+           && data.LongLength * 2 < ((long)width + 7) / 8 * height;
+
     private SKBitmap? CreateBitmapFromRawData(
         byte[] data, int width, int height, int bitsPerComponent, string colorSpace, Excise.Core.Primitives.PdfStream stream,
         SKRectI? bandWindow = null)
@@ -2531,8 +2546,18 @@ internal partial class RenderContext
         int componentsPerPixel = 3;
 
         if (bitsPerComponent == 1 && isImageMask)
+        {
+            if (IsMostlyMissingStencil(data, width, height))
+            {
+                _options.Diagnostics?.Add(
+                    $"Stencil mask decode returned {data.LongLength} bytes, under half of a {width}x{height} mask " +
+                    $"({DescribeFilters(stream)}); nothing drawn.");
+                return null;
+            }
+
             return TryCreateReducedImageMaskBitmap(data, width, height, stream)
                 ?? CreateImageMaskBitmapFromPackedBits(data, width, height, stream);
+        }
 
         if (!isImageMask)
         {
@@ -2574,7 +2599,7 @@ internal partial class RenderContext
         if (!isImageMask && bitsPerComponent > 0)
         {
             long rowBytes = ((long)width * componentsPerPixel * bitsPerComponent + 7) / 8;
-            long requiredBytes = rowBytes * height;
+            var requiredBytes = (Int128)rowBytes * height;
             if (requiredBytes > 0 && data.LongLength * 2 < requiredBytes)
             {
                 // Draw nothing. A missing image is honest; an invented one is not.
@@ -2852,7 +2877,7 @@ internal partial class RenderContext
         int height,
         Excise.Core.Primitives.PdfStream stream)
     {
-        if (width <= 0 || height <= 0)
+        if (width <= 0 || height <= 0 || IsMostlyMissingStencil(data, width, height))
             return null;
 
         var pixels = new byte[width * height * 4];
@@ -2895,7 +2920,7 @@ internal partial class RenderContext
             return null;
 
         var data = stream.DecodedDataOrEmpty;
-        if (data.Length == 0)
+        if (data.Length == 0 || IsMostlyMissingStencil(data, width, height))
             return null;
 
         var pixels = new byte[width * height * 4];

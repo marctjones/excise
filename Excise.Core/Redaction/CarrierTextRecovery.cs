@@ -410,7 +410,7 @@ public static partial class CarrierTextRecovery
 
         var stack = new Stack<PdfObject>();
         if (root.GetOptional("K") is { } k) stack.Push(k);
-        var visited = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         // #1587: glyph boxes per (page, MCID), built lazily. A document with no
         // located carrier never pays for it, and one with many pays once per
         // page rather than once per carrier.
@@ -422,6 +422,7 @@ public static partial class CarrierTextRecovery
             var node = Deref(doc, raw, out var objNum);
             if (node is PdfArray arr)
             {
+                if (!visited.Add(arr)) continue; // #2647: it can hold itself
                 foreach (var e in arr) stack.Push(e);
                 continue;
             }
@@ -471,7 +472,7 @@ public static partial class CarrierTextRecovery
     {
         if (!doc.TryGetPageNumber(elem.GetOptional("Pg"), out var pageNumber)) return (0, null);
 
-        var mcids = CollectMcids(doc, elem.GetOptional("K")).ToList();
+        var mcids = CollectMcids(doc, elem.GetOptional("K"), new HashSet<PdfObject>(ReferenceEqualityComparer.Instance)).ToList();
         if (mcids.Count == 0) return (pageNumber, null);
 
         if (!cache.TryGetValue(pageNumber, out var boxes))
@@ -512,7 +513,7 @@ public static partial class CarrierTextRecovery
     /// <c>StructElem</c> children — a <c>/Span</c> carrying the
     /// <c>/ActualText</c> usually holds its glyphs one level down.
     /// </summary>
-    private static IEnumerable<int> CollectMcids(PdfDocument doc, PdfObject? k, int depth = 0)
+    private static IEnumerable<int> CollectMcids(PdfDocument doc, PdfObject? k, HashSet<PdfObject> visited, int depth = 0)
     {
         if (k == null || depth > 16) yield break;
         switch (doc.Resolve(k))
@@ -521,13 +522,14 @@ public static partial class CarrierTextRecovery
                 yield return (int)direct.Value;
                 break;
 
-            case PdfArray array:
+            // #2647: kids shared at several levels are read once; the ids only make one area.
+            case PdfArray array when visited.Add(array):
                 foreach (var item in array)
-                    foreach (var id in CollectMcids(doc, item, depth + 1))
+                    foreach (var id in CollectMcids(doc, item, visited, depth + 1))
                         yield return id;
                 break;
 
-            case PdfDictionary dict:
+            case PdfDictionary dict when visited.Add(dict):
                 // A marked-content reference (§14.7.4.3), or a child StructElem
                 // whose own /K holds the ids.
                 if (dict.GetOptional("Type") is PdfName { Value: "MCR" } &&
@@ -537,7 +539,7 @@ public static partial class CarrierTextRecovery
                 }
                 else if (dict.GetOptional("K") is { } nested)
                 {
-                    foreach (var id in CollectMcids(doc, nested, depth + 1))
+                    foreach (var id in CollectMcids(doc, nested, visited, depth + 1))
                         yield return id;
                 }
                 break;

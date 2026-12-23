@@ -266,7 +266,7 @@ internal partial class MainWindowViewModel
         // and from what, so the status bar can say the original was left alone.
         RecordSavedOutput(result.OutputPath, sourcePath, isRedactedCopy: true);
         await _dialogService.ShowMessageAsync(
-            "Success",
+            RedactedCopyDialogFormatter.Title(result.Application.SafetyReport),
             _redactedCopyDialogFormatter.Format(
                 result.OutputPath,
                 result.Application.SafetyReport,

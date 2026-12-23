@@ -17,6 +17,20 @@ internal static class PdfActionParser
     private const int MaxChainDepth = 32;
 
     /// <summary>
+    /// Most actions read from one root (#2648), truncated like <see cref="MaxChainDepth"/>: /Next
+    /// may be an array, so actions that share their followers multiply at every level.
+    /// </summary>
+    internal const int MaxActions = 1000;
+
+    /// <summary>One root's reading: the actions so far, and each script stream's text, read once.</summary>
+    private sealed class State(PdfDocument document)
+    {
+        public PdfDocument Document { get; } = document;
+        public int Actions { get; set; }
+        public Dictionary<PdfStream, string?> Scripts { get; } = new(ReferenceEqualityComparer.Instance);
+    }
+
+    /// <summary>
     /// Parse a top-level action reference. Accepts either an action dictionary
     /// (/S ...) or — for legacy /OpenAction only — a bare destination array
     /// ([page /Fit ...]), which is modeled as an implicit GoTo. Returns null if
@@ -34,7 +48,7 @@ internal static class PdfActionParser
         }
 
         if (resolved is not PdfDictionary dict) return null;
-        return ParseDictionary(doc, dict, depth: 0);
+        return ParseDictionary(new State(doc), dict, depth: 0);
     }
 
     /// <summary>
@@ -58,8 +72,10 @@ internal static class PdfActionParser
         return result;
     }
 
-    private static PdfAction ParseDictionary(PdfDocument doc, PdfDictionary dict, int depth)
+    private static PdfAction ParseDictionary(State state, PdfDictionary dict, int depth)
     {
+        var doc = state.Document;
+        state.Actions++;
         var type = dict.GetNameOrNull("S") ?? "Unknown";
 
         string? uri = null;
@@ -75,7 +91,7 @@ internal static class PdfActionParser
                 break;
 
             case "JavaScript":
-                js = DecodeJavaScript(doc, dict.GetOptional("JS"));
+                js = DecodeJavaScript(state, dict.GetOptional("JS"));
                 break;
 
             case "Named":
@@ -101,26 +117,30 @@ internal static class PdfActionParser
         {
             var nextObj = dict.GetOptional("Next");
             if (nextObj != null)
-                next = ParseNextChain(doc, doc.Resolve(nextObj), depth + 1);
+                next = ParseNextChain(state, doc.Resolve(nextObj), depth + 1);
         }
 
         return new PdfAction { Type = type, Uri = uri, JavaScriptSource = js, NamedActionName = namedName, DestinationPage = destPage, Next = next };
     }
 
-    private static IReadOnlyList<PdfAction> ParseNextChain(PdfDocument doc, PdfObject resolvedNext, int depth)
+    private static IReadOnlyList<PdfAction> ParseNextChain(State state, PdfObject resolvedNext, int depth)
     {
+        var doc = state.Document;
         var list = new List<PdfAction>();
 
         if (resolvedNext is PdfDictionary singleDict)
         {
-            list.Add(ParseDictionary(doc, singleDict, depth));
+            if (state.Actions < MaxActions)
+                list.Add(ParseDictionary(state, singleDict, depth));
         }
         else if (resolvedNext is PdfArray arr)
         {
             foreach (var item in arr)
             {
+                if (state.Actions >= MaxActions)
+                    break;
                 if (doc.Resolve(item) is PdfDictionary itemDict)
-                    list.Add(ParseDictionary(doc, itemDict, depth));
+                    list.Add(ParseDictionary(state, itemDict, depth));
             }
         }
 
@@ -159,17 +179,20 @@ internal static class PdfActionParser
     /// containing the script text. Reuses <see cref="PdfString"/>'s text-string
     /// decoding (UTF-16BE-with-BOM, UTF-8-with-BOM, or PDFDocEncoding) for both shapes.
     /// </summary>
-    private static string? DecodeJavaScript(PdfDocument doc, PdfObject? jsObj)
+    private static string? DecodeJavaScript(State state, PdfObject? jsObj)
     {
         if (jsObj == null) return null;
-        var resolved = doc.Resolve(jsObj);
-
-        return resolved switch
+        switch (state.Document.Resolve(jsObj))
         {
-            PdfString s => s.Value,
-            PdfStream stream => TryDecodeStreamText(stream),
-            _ => null,
-        };
+            case PdfString s:
+                return s.Value;
+            case PdfStream stream:
+                if (!state.Scripts.TryGetValue(stream, out var text))
+                    state.Scripts[stream] = text = TryDecodeStreamText(stream);
+                return text;
+            default:
+                return null;
+        }
     }
 
     private static string? TryDecodeStreamText(PdfStream stream)

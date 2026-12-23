@@ -84,8 +84,11 @@ internal static class StructureTreeRedactionScrubber
         var pageRef = doc.GetPageReference(page.PageNumber);
 
         var changed = false;
-        var visited = new HashSet<PdfDictionary>();
+        var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         Walk(doc, root.GetOptional("K"), pageRef, affectedMcids, removedText, visited, ref changed);
+        // #2659: an element can be left out of /K and still be saved, from the parent tree or the ID tree.
+        foreach (var elem in RedactionFeatureStripper.ReachableDictionaries(doc).Where(d => d.GetNameOrNull("Type") == "StructElem"))
+            Walk(doc, elem, pageRef, affectedMcids, removedText, visited, ref changed);
         return changed;
     }
 
@@ -95,27 +98,26 @@ internal static class StructureTreeRedactionScrubber
         PdfReference? pageRef,
         HashSet<int> affectedMcids,
         IReadOnlyList<string> removedText,
-        HashSet<PdfDictionary> visited,
+        HashSet<PdfObject> visited,
         ref bool changed)
     {
-        if (node == null) return;
-
-        var resolved = doc.Resolve(node);
-
-        if (resolved is PdfArray array)
+        // #2647: a worklist, since /K can nest as deep as the file is long, and an array can hold itself.
+        var pending = new Stack<PdfObject?>();
+        pending.Push(node);
+        while (pending.Count > 0)
         {
-            foreach (var item in array)
-                Walk(doc, item, pageRef, affectedMcids, removedText, visited, ref changed);
-            return;
+            switch (doc.Resolve(pending.Pop() ?? PdfNull.Instance))
+            {
+                case PdfArray array when visited.Add(array):
+                    foreach (var item in array) pending.Push(item);
+                    break;
+                case PdfDictionary elem when visited.Add(elem):
+                    if (ScrubElement(doc, elem, pageRef, affectedMcids, removedText))
+                        changed = true;
+                    pending.Push(elem.GetOptional("K"));
+                    break;
+            }
         }
-
-        if (resolved is not PdfDictionary elem) return;
-        if (!visited.Add(elem)) return;   // guard against cyclic /K graphs
-
-        if (ScrubElement(doc, elem, pageRef, affectedMcids, removedText))
-            changed = true;
-
-        Walk(doc, elem.GetOptional("K"), pageRef, affectedMcids, removedText, visited, ref changed);
     }
 
     private static bool ScrubElement(
@@ -131,13 +133,15 @@ internal static class StructureTreeRedactionScrubber
         // Only touch elements belonging to the page we are redacting. An element
         // with no /Pg is ambiguous; we fall through to content-matching rather
         // than assume it is safe.
+        // Its marked-content references can each name a page of their own (Table 357).
         var elemPage = elem.GetOptional("Pg") as PdfReference;
-        if (pageRef != null && elemPage != null && !elemPage.Equals(pageRef))
+        var items = CollectMcids(doc, elem.GetOptional("K"))
+            .Where(i => (i.Page ?? elemPage) is not { } on || pageRef == null || on.Equals(pageRef)).ToList();
+        if (pageRef != null && elemPage != null && !elemPage.Equals(pageRef) && items.Count == 0)
             return false;
 
         // Pass 1 — structural: does this element own a redacted MCID?
-        var structural = affectedMcids.Count > 0
-                         && CollectMcids(doc, elem.GetOptional("K")).Any(affectedMcids.Contains);
+        var structural = items.Exists(i => affectedMcids.Contains(i.Mcid));
 
         var changed = false;
         foreach (var carrier in carriers)
@@ -187,33 +191,23 @@ internal static class StructureTreeRedactionScrubber
         return affected;
     }
 
-    private static IEnumerable<int> CollectMcids(PdfDocument doc, PdfObject? k)
+    /// <summary>The marked-content ids an element's <c>/K</c> names, each with the page its reference gives, if any (§14.7.5.2).</summary>
+    private static IEnumerable<(int Mcid, PdfReference? Page)> CollectMcids(PdfDocument doc, PdfObject? k)
     {
-        if (k == null) yield break;
-
-        var resolved = doc.Resolve(k);
-
-        switch (resolved)
+        // #2659: one item can stand alone, without an array around it.
+        var resolved = doc.Resolve(k ?? PdfNull.Instance);
+        foreach (var item in resolved as IEnumerable<PdfObject> ?? [resolved])
         {
-            case PdfInteger direct:
-                // /K 0 — the element's content is marked-content id 0.
-                yield return (int)direct.Value;
-                break;
-
-            case PdfArray array:
-                foreach (var item in array)
-                {
-                    if (doc.Resolve(item) is PdfInteger n)
-                        yield return (int)n.Value;
-                    else if (doc.Resolve(item) is PdfDictionary mcr &&
-                             mcr.GetOptional("Type") is PdfName { Value: "MCR" } &&
-                             mcr.GetOptional("MCID") is PdfInteger id)
-                    {
-                        // Marked-content reference (§14.7.4.3).
-                        yield return (int)id.Value;
-                    }
-                }
-                break;
+            switch (doc.Resolve(item))
+            {
+                case PdfInteger direct:
+                    yield return ((int)direct.Value, null);
+                    break;
+                case PdfDictionary mcr when mcr.GetNameOrNull("Type") is "MCR" or null
+                                            && doc.Resolve(mcr.GetOptional("MCID") ?? PdfNull.Instance) is PdfInteger id:
+                    yield return ((int)id.Value, mcr.GetOptional("Pg") as PdfReference);
+                    break;
+            }
         }
     }
 

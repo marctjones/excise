@@ -98,7 +98,7 @@ internal static class AtomicFileReplace
             $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
         try
         {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite))
+            using (var file = CreateTemporary(temporary, replacesFile: File.Exists(fullPath)))
                 write(file);
             // Checked after the (possibly long) write, immediately before the
             // commit, so the window in which a replacement can slip past is
@@ -126,8 +126,18 @@ internal static class AtomicFileReplace
         return OnDiskFileState.Capture(fullPath);
     }
 
-    // #1802: the temporary is created with the umask default, so without this a
-    // 0600 file becomes readable by others after every save.
+    // #2654: while it is written, a file's replacement is readable only by its owner;
+    // CarryOverUnixMode then gives it the file's own mode. A new file has no mode to
+    // protect and gets the umask default from the start.
+    private static FileStream CreateTemporary(string temporary, bool replacesFile)
+    {
+        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite };
+        if (replacesFile && !OperatingSystem.IsWindows())
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        return new FileStream(temporary, options);
+    }
+
+    // #1802: the target's mode survives the save, whether narrower or wider than the default.
     private static void CarryOverUnixMode(string target, string temporary)
     {
         if (OperatingSystem.IsWindows() || !File.Exists(target))
@@ -137,7 +147,7 @@ internal static class AtomicFileReplace
             File.SetUnixFileMode(temporary, File.GetUnixFileMode(target));
         }
         // Best effort (#1802): when the mode cannot be read or set, the saved file
-        // keeps the umask default rather than the save failing.
+        // stays readable only by its owner rather than the save failing.
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
     }

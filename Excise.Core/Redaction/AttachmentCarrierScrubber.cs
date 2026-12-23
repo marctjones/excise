@@ -56,7 +56,7 @@ internal static class AttachmentCarrierScrubber
         var allTerms = terms;
         terms = terms.Where(t => t.Length >= MinTermLength).ToList();
 
-        foreach (var file in Enumerate(document))
+        foreach (var file in Enumerate(document).SelectMany(f => Versions(document, f)))
         {
             // A rewritten file reports the size it is saved with, not the original's.
             long? size = SizeOf(document, file);
@@ -96,9 +96,25 @@ internal static class AttachmentCarrierScrubber
                 case FileKind.Text:
                     {
                         var (encoding, preamble, text) = DecodeText(bytes);
-                        if (TermMatch.Mask(text, terms, caseSensitive, wholeWord, separators) is not { } redacted)
+                        var masked = TermMatch.Mask(text, terms, caseSensitive, wholeWord, separators);
+                        if (masked == null)
                         {
-                            results.Add((file, Result(AttachmentDisposition.KeptTermNotFound, null)));
+                            // #2660: UTF-16 without its marker is also valid UTF-8 or Latin-1, with the term unreadable in it.
+                            foreach (var utf16 in new[] { new UnicodeEncoding(false, false), new UnicodeEncoding(true, false) })
+                            {
+                                text = utf16.GetString(bytes);
+                                if (!utf16.GetBytes(text).AsSpan().SequenceEqual(bytes)
+                                    || TermMatch.Mask(text, terms, caseSensitive, wholeWord, separators) is not { } cut) continue;
+                                (encoding, preamble, masked) = (utf16, [], cut);
+                                break;
+                            }
+                        }
+                        if (masked is not { } redacted)
+                        {
+                            results.Add((file, ContainsTerm(bytes, terms, caseSensitive, wholeWord, separators)
+                                ? Result(AttachmentDisposition.KeptNotClean,
+                                    "the term can be read in it in another text encoding than the file's own, so it was not cut out")
+                                : Result(AttachmentDisposition.KeptTermNotFound, null)));
                             break;
                         }
 
@@ -178,6 +194,16 @@ internal static class AttachmentCarrierScrubber
             document.InvalidateDerivedState(PdfDocumentDerivedStateScope.Attachments);
 
         return results;
+    }
+
+    /// <summary>#2660: the file, then each other stream its file specification embeds, checked as a file of its own.</summary>
+    private static IEnumerable<Found> Versions(PdfDocument document, Found file)
+    {
+        yield return file;
+        if (file.FileSpec == null) yield break;
+        foreach (var (label, stream) in EmbeddedStreams(document, file.FileSpec))
+            if (!ReferenceEquals(stream, file.Payload))
+                yield return new Found(file.Name, $"{file.Location}, {label}", file.FileSpec, stream);
     }
 
     /// <summary>
@@ -303,9 +329,13 @@ internal static class AttachmentCarrierScrubber
         if (kept.Count != pairs.Count)
             PdfNameTree.Rewrite(document, root, kept);
 
-        RemoveKey(fileSpec, "EF", null);
-        RemoveKey(fileSpec, "RF", null);
-        RemoveKey(fileSpec, "Desc", null);
+        // #2655: another file specification can embed the same file.
+        foreach (var spec in SpecsSharingAStream(document, fileSpec))
+        {
+            RemoveKey(spec, "EF", null);
+            RemoveKey(spec, "RF", null);
+            RemoveKey(spec, "Desc", null);
+        }
         document.InvalidateDerivedState(PdfDocumentDerivedStateScope.Attachments);
     }
 }

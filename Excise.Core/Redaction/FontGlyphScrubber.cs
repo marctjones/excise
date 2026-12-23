@@ -193,8 +193,13 @@ internal static class FontGlyphScrubber
                 RefuseUsers(users, plans, refused, "its /ToUnicode CMap could not be decoded");
                 continue;
             }
-            var mapped = ToUnicodeCMapParser.Parse(data).Keys;
-            if (!SfntGlyphEditor.TracksUsage(mapped, users.SelectMany(u => u.CodesBefore).ToHashSet()))
+            var map = ToUnicodeCMapParser.ParseDetailed(data);
+            if (map.IsTooLarge)
+            {
+                RefuseUsers(users, plans, refused, "its /ToUnicode CMap is too large to read");
+                continue;
+            }
+            if (!SfntGlyphEditor.TracksUsage(map.Mapping.Keys, users.SelectMany(u => u.CodesBefore).ToHashSet()))
                 continue;
             var edited = ToUnicodeCMapEditor.RemoveCodes(data, drop, out var refusal);
             if (edited == null) { RefuseUsers(users, plans, refused, refusal!); continue; }
