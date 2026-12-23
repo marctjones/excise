@@ -153,27 +153,15 @@ public static class PdfDocumentAssembly
 
         outputFolder = Path.GetFullPath(outputFolder);
         var droppedCatalogEntries = PdfDocumentMerger.CatalogEntriesNotConserved(source);
-        var fragments = specification.Mode switch
-        {
-            SplitDocumentMode.Every => PdfDocumentSplitter.SplitEveryNPages(source, specification.PagesPerChunk),
-            SplitDocumentMode.Single => PdfDocumentSplitter.SplitToSinglePages(source),
-            SplitDocumentMode.Bookmarks => PdfDocumentSplitter.SplitAtBookmarks(source),
-            SplitDocumentMode.Boundaries => PdfDocumentSplitter.SplitAtPageBoundaries(source, specification.Boundaries ?? []),
-            _ => throw new ArgumentOutOfRangeException(nameof(specification)),
-        };
-
-        var digits = fragments.Count.ToString(CultureInfo.InvariantCulture).Length;
-        var paths = new List<string>();
+        var paths = SplitPaths(source, specification, outputFolder, baseName);
+        var fragments = PdfDocumentSplitter.Split(source, specification);
         try
         {
             Directory.CreateDirectory(outputFolder);
             for (var index = 0; index < fragments.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var suffix = (index + 1).ToString(CultureInfo.InvariantCulture).PadLeft(digits, '0');
-                var path = Path.Combine(outputFolder, $"{baseName}_{suffix}.pdf");
-                fragments[index].Save(path, encryption);
-                paths.Add(path);
+                fragments[index].Save(paths[index], encryption);
             }
         }
         finally
@@ -183,6 +171,18 @@ public static class PdfDocumentAssembly
         }
 
         return new SplitDocumentResult(paths, droppedCatalogEntries, encryption != null);
+    }
+
+    /// <summary>The files a split writes, in order, so a caller can ask before it replaces any (#2617).</summary>
+    internal static IReadOnlyList<string> SplitPaths(
+        PdfDocument source, SplitDocumentSpecification specification, string outputFolder, string baseName)
+    {
+        var count = PdfDocumentSplitter.PageGroups(source, specification).Count;
+        var digits = count.ToString(CultureInfo.InvariantCulture).Length;
+        return Enumerable.Range(1, count)
+            .Select(n => Path.Combine(outputFolder,
+                $"{baseName}_{n.ToString(CultureInfo.InvariantCulture).PadLeft(digits, '0')}.pdf"))
+            .ToArray();
     }
 
     private static PdfEncryptionOptions? ResolveMergeOutputEncryption(IReadOnlyList<PdfEncryptionOptions?> policies)

@@ -354,9 +354,11 @@ public class TextSelectionDragTests : IDisposable
         effects.Should().Be(DragDropEffects.Copy, "the other app must not think it moved the text out of the PDF");
         vm.SelectedText.Should().Be(selected, "a drag leaves the selection as it was");
 
-        window.MouseDown(At(1), MouseButton.Left);
-        window.MouseUp(At(1), MouseButton.Left);
+        // Another letter, so the press is not the second of a double-click.
+        window.MouseDown(At(3), MouseButton.Left);
+        window.MouseUp(At(3), MouseButton.Left);
         await UiWait.UntilAsync(() => !vm.HasTextSelection, window);
+        vm.HasTextSelection.Should().BeFalse("a click on the selection clears it");
     }
 
     private async Task<(MainWindowViewModel Vm, MainWindow Window, PdfPage Page, System.Collections.Generic.IReadOnlyList<Letter> Ordered)> OpenTwoColumnDocAsync()
