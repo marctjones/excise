@@ -22,7 +22,7 @@ public sealed class Aes256WithoutIdTests
     private static string Bug644()
     {
         var path = TestRepoLayout.FindFile("test-pdfs", "pdfium", "bug_644.pdf");
-        OracleTools.Require(path is not null,
+        Assert.SkipWhen(path is null,
             TestRepoLayout.AbsenceReason("pdfium bug_644.pdf", "test-pdfs/pdfium/bug_644.pdf"));
         return path!;
     }
