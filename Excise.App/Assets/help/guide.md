@@ -35,7 +35,7 @@ Press {key:search.open} and type. Every match is marked on the page and listed a
 
 ## Copy
 
-- Drag over text and press {key:edit.copyText}.
+- Drag over text and press {key:edit.copyText}. Word, Pages and similar programs keep the bold, italic, fonts, sizes and web links.
 - To put text in another program, such as Word or an email, drag the marked text there.
 - {key:edit.selectAll} selects the whole page.
 - **Edit > Copy Page as Image** copies the page as a picture, to paste into a letter or a slide.

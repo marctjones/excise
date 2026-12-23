@@ -52,17 +52,20 @@ internal sealed class FakeTextClipboard : ITextClipboard
     /// <summary>The last text handed to <see cref="SetTextAsync"/>, or null.</summary>
     internal string? Text { get; private set; }
 
+    /// <summary>The formatting that came with <see cref="Text"/> (#2621), or null.</summary>
+    internal Excise.Avalonia.Controls.FormattedSelection? Formatted { get; private set; }
+
     /// <summary>How many times <see cref="SetTextAsync"/> was called.</summary>
     internal int SetCount { get; private set; }
 
     /// <inheritdoc />
-    public Task<bool> SetTextAsync(string text)
+    public Task<bool> SetTextAsync(CopiedText text)
     {
         SetCount++;
         if (!IsAvailable)
             return Task.FromResult(false);
 
-        Text = text;
+        (Text, Formatted) = text;
         return Task.FromResult(true);
     }
 }

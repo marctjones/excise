@@ -324,7 +324,7 @@ internal partial class MainWindowViewModel
     {
         RedactionDrawnCommand = ViewerEventCommand.Create<RedactionDrawnEventArgs>(e => OnRedactionAreaDrawn(e.PageArea));
         TextSelectedCommand = ViewerEventCommand.CreateFromTask<TextSelectedEventArgs>(
-            _toastService, "Text selection", e => OnTextSelectedAsync(e.PageArea, e.LineRectangles, e.Text));
+            _toastService, "Text selection", e => OnTextSelectedAsync(e.PageArea, e.LineRectangles, e.Text, e.Format));
         // Confirmation and navigation stay in OpenExternalLinkCommand (#625).
         ExternalLinkClickedCommand = ViewerEventCommand.Create<ExternalLinkClickedEventArgs>(
             e => OpenExternalLinkCommand.Execute(e.Uri).Subscribe());

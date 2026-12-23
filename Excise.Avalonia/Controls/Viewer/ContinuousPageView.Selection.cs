@@ -214,7 +214,7 @@ internal sealed partial class ContinuousPageView
         var endpoints = ComputeContinuousSpanEndpoints();
         if (endpoints.Count == 0) return;
 
-        var parts = new List<string>(endpoints.Count);
+        var parts = new List<CopiedPart>(endpoints.Count);
         var singlePageRects = new List<Rect>();
         IReadOnlyList<PdfRectangle> lineRectangles = Array.Empty<PdfRectangle>();
         var singlePageNumber = 0;
@@ -224,7 +224,7 @@ internal sealed partial class ContinuousPageView
             var lp = GetContinuousPageLetters(p);
             var selection = TextSelectionEngine.BuildSelection(
                 lp.Reading, lp.Raw, from, to, lp.ColumnGap, WhitespaceMode);
-            if (!string.IsNullOrEmpty(selection.Text)) parts.Add(selection.Text);
+            if (!string.IsNullOrEmpty(selection.Text)) parts.Add(new CopiedPart(Document.GetPage(p), selection.Text, selection.TextLetters));
 
             // The rects are page-local, so they are only meaningful for a
             // single-page selection (they give the event's PageArea, which is
@@ -242,14 +242,17 @@ internal sealed partial class ContinuousPageView
             }
         }
 
-        var text = string.Join("\n", parts);
+        var text = string.Join("\n", parts.Select(part => part.Text));
         Rect? bbox = singlePageRects.Count > 0 ? UnionRects(singlePageRects) : null;
         // Same space and scale ContinuousGlyphToPageLocalRect produced the rects in.
         var pageArea = bbox is { Width: > 0, Height: > 0 } b
             ? _state.ToDocumentPage(new PdfPageRect(singlePageNumber, b.X, b.Y, b.Width, b.Height,
                 PdfCoordinateSpace.ContinuousDips, PointsToDip * ZoomLevel))
             : (PdfPageRect?)null;
-        TextSelected?.Invoke(this, new TextSelectedEventArgs(text, pageArea, lineRectangles));
+        TextSelected?.Invoke(this, new TextSelectedEventArgs(text, pageArea, lineRectangles)
+        {
+            Format = SelectionFormat.For(parts, WhitespaceMode),
+        });
     }
 
     /// <summary>Redraw the whole anchor→focus span, clearing every page first.</summary>

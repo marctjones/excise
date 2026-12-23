@@ -345,6 +345,22 @@ public class DocumentPrintingTests : IDisposable
             "content outside the marked area must still print (and proves the scanner reads this file)");
     }
 
+    /// <summary>A save reopens the file; a mark made before it must still be on its page (#2617).</summary>
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task Print_AfterASave_StillLeavesOutTheTextMarkedBeforeIt()
+    {
+        var h = Create();
+        await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("before-save.pdf"));
+        MarkSecret(h.Vm);
+        await h.Vm.SaveFileAsAsync(Path.Combine(_tempDir, "after-save.pdf"));
+
+        await h.Vm.PrintCommand.Execute();
+
+        var bytes = h.Printer.CopyBytes.Should().ContainSingle().Subject;
+        SavedPdfLeakScanner.FindTerm(bytes, Secret).Should().BeEmpty("the mark is still on its page after the save");
+        SavedPdfLeakScanner.FindTerm(bytes, Survivor).Should().NotBeEmpty("the rest of the page still prints");
+    }
+
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task Print_WithPendingRedaction_TheCopyHoldsNoRedactedText_IndependentExtractor()
     {

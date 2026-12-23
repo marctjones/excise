@@ -1,11 +1,6 @@
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-// Load-bearing: Avalonia 12's SetTextAsync is an EXTENSION method
-// (Avalonia.Input.Platform.ClipboardExtensions) on IClipboard, not an instance
-// member, so it is unresolvable without this namespace in scope. Removing it as
-// "unused" is a compile error.
-using Avalonia.Input.Platform;
 
 namespace Excise.App.Services.Host;
 
@@ -25,7 +20,7 @@ namespace Excise.App.Services.Host;
 internal sealed class AvaloniaTextClipboard : ITextClipboard
 {
     /// <inheritdoc />
-    public async Task<bool> SetTextAsync(string text)
+    public async Task<bool> SetTextAsync(CopiedText text)
     {
         var topLevel = Application.Current?.ApplicationLifetime is
             IClassicDesktopStyleApplicationLifetime desktop
@@ -35,7 +30,9 @@ internal sealed class AvaloniaTextClipboard : ITextClipboard
         if (topLevel?.Clipboard == null)
             return false;
 
-        await topLevel.Clipboard.SetTextAsync(text);
+#pragma warning disable CA2000 // the clipboard owns it from here
+        await topLevel.Clipboard.SetDataAsync(text.ToDataTransfer());
+#pragma warning restore CA2000
         return true;
     }
 }

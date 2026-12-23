@@ -341,6 +341,7 @@ public class TextSelectionDragTests : IDisposable
         window.SelectedTextDrag.RunAsync = (_, transfer, allowed) =>
         {
             dragged = ((IDataTransfer)transfer).TryGetText();
+            transfer.Formats.Should().HaveCount(3, "an app that keeps formatting gets HTML and RTF beside the text (#2621)");
             effects = allowed;
             return Task.FromResult(DragDropEffects.Copy);
         };
