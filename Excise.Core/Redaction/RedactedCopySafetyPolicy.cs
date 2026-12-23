@@ -227,6 +227,10 @@ public static class RedactedCopySafetyPolicy
             }
         }
 
+        // #2655: one the removal could not take out of the file.
+        foreach (var file in removedAttachments.Where(f => !f.IsClean).Distinct())
+            warnings.Add($"Attachment {file}.");
+
         // #1572: kept attachments — reconciled after the term scrub, which
         // drops a file whose name or description holds a term. A kept file
         // that is still there and unchecked or unclean must not pass silently.
@@ -250,7 +254,7 @@ public static class RedactedCopySafetyPolicy
         {
             warnings.Add(
                 $"Carrier structure-tree /Alt: {uncheckableAlt} alternate-text element(s) " +
-                "describe redacted image content but have no link to it, so they could NOT be " +
+                "have no link to the content they describe, so they could NOT be " +
                 "checked — read them before sharing this copy, or use the maximum output " +
                 "profile to drop them.");
         }
@@ -265,6 +269,10 @@ public static class RedactedCopySafetyPolicy
 
         // #2066: a font the area redaction could not take the removed characters out of.
         foreach (var row in document.RedactionLedger.FontScrubRefusals)
+            warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
+
+        // #2656: the original of a redacted picture, form or XFA packet that something else still uses.
+        foreach (var row in RetainedOriginals.Report(document, document.RedactionLedger.Originals))
             warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
 
         // #1905: the decorations sized to a redacted text selection went with it.

@@ -127,72 +127,75 @@ internal sealed record RedactionCarrierAudit(
     /// audit has no evidence either way, and overstating it trains people to
     /// dismiss the warning.
     /// </remarks>
-    public IReadOnlyList<string> Describe()
+    public IReadOnlyList<string> Describe() => Findings().Select(f => f.Text).ToList();
+
+    /// <summary><see cref="Describe"/>, each line with the carrier it is about.</summary>
+    internal IReadOnlyList<(string Carrier, string Text)> Findings()
     {
-        var lines = new List<string>();
+        var lines = new List<(string, string)>();
 
         if (OutlineTitleCount > 0)
         {
-            lines.Add(
+            lines.Add(("bookmarks",
                 $"{OutlineTitleCount} bookmark title(s) were not examined — bookmarks carry no " +
-                "position, so excise cannot tell which relate to the redacted content.");
+                "position, so excise cannot tell which relate to the redacted content."));
         }
 
         if (AnnotationsWithTextCount > 0)
         {
-            lines.Add(
+            lines.Add(("annotation text",
                 $"{AnnotationsWithTextCount} annotation(s) with text were not examined — only " +
-                "annotations overlapping a redaction area on the same page are scrubbed.");
+                "annotations overlapping a redaction area on the same page are scrubbed."));
         }
 
         if (UnexaminedXfaPacketCount > 0)
         {
-            lines.Add(
+            lines.Add(("XFA form packets",
                 $"{UnexaminedXfaPacketCount} XFA form XML packet(s) were not examined — the " +
-                "packet was malformed, unsafe to parse, or no captured redaction text was available.");
+                "packet was malformed, unsafe to parse, or no captured redaction text was available."));
         }
 
         if (PageLabelPrefixCount > 0)
         {
-            lines.Add(
+            lines.Add(("page labels",
                 $"{PageLabelPrefixCount} page-label prefix(es) were not examined — a viewer shows them " +
-                "in its page-number box, and they carry no position.");
+                "in its page-number box, and they carry no position."));
         }
 
         if (NameTreeKeyCount > 0)
         {
-            lines.Add(
+            lines.Add(("name-tree keys",
                 $"{NameTreeKeyCount} name-tree key(s) (named destinations, scripts, templates) were not " +
-                "examined — a key is not drawn on any page.");
+                "examined — a key is not drawn on any page."));
         }
 
         if (SignatureCount > 0)
         {
-            lines.Add(
+            lines.Add(("signatures",
                 $"{SignatureCount} signature dictionar(ies) or certificate(s) were not examined — they name the " +
-                "signer and carry no position; the maximum profile removes them.");
+                "signer and carry no position; the maximum profile removes them."));
         }
 
         if (OptionalContentStringCount > 0)
         {
-            lines.Add(
+            lines.Add(("layer names",
                 $"{OptionalContentStringCount} layer name(s) or label(s) were not examined — a viewer shows them " +
-                "in its layers panel, and they carry no position.");
+                "in its layers panel, and they carry no position."));
         }
 
         if (UnexecutedOperandStringCount > 0)
         {
-            lines.Add(
+            lines.Add(("undrawn values in page content",
                 $"{UnexecutedOperandStringCount} value(s) in page content that no operator draws or executes " +
                 "(strings, names, comments, unknown keywords) were not examined — " +
-                "no viewer shows them, but they are in the file, and they carry no position.");
+                "no viewer shows them, but they are in the file, and they carry no position."));
         }
 
         foreach (var term in TermsBelowScrubFloor)
         {
-            lines.Add(
+            lines.Add(("document metadata",
                 $"'{Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(term)}' is shorter than {ScrubFloor} characters, so document metadata was not " +
-                "scrubbed for it. Page content was still redacted.");
+                "scrubbed for it. Page content was still redacted."));
         }
 
         return lines;
@@ -225,6 +228,8 @@ internal sealed record RedactionCarrierAudit(
         return n;
     }
 
+    private static readonly string[] AnnotationText = ["Contents", "T", "RC", "Subj", "OverlayText"];
+
     private static int CountAnnotationsWithText(
         PdfDocument document, IReadOnlyList<string>? terms, SeparatorMatching separators, KeptCarriers? kept)
     {
@@ -244,10 +249,11 @@ internal sealed record RedactionCarrierAudit(
                 {
                     if (document.Resolve(item) is not PdfDictionary annotation) continue;
                     if (kept?.Holds(annotation) == true) continue;
-                    var contents = annotation.GetStringOrNull("Contents");
-                    var title = annotation.GetStringOrNull("T");
-                    if ((!string.IsNullOrWhiteSpace(contents) && Matches(contents, terms, separators)) ||
-                        (!string.IsNullOrWhiteSpace(title) && Matches(title, terms, separators)))
+                    // #2661: the same entries the term scrub reads, indirect and rich text included.
+                    if (AnnotationText.Any(key =>
+                            MarkupText.StringOrStream(document, annotation.GetOptional(key), out var unreadable) is { } text
+                                ? !string.IsNullOrWhiteSpace(text) && MarkupText.Readings(text).Any(r => Matches(r, terms, separators))
+                                : unreadable))
                     {
                         n++;
                     }

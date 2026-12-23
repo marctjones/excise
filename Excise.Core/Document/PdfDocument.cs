@@ -999,11 +999,34 @@ public partial class PdfDocument : IDisposable
         // remains in the file until the next save rewrites the xref; the
         // catalog no longer points at it.
         Catalog.Remove("Metadata");
+        // #2657: a page, picture, form or font can have a packet of its own (§14.3.2).
+        foreach (var (owner, key) in ObjectMetadata())
+            owner.Remove(key);
+        // One that something still reaches under another key loses its content.
+        foreach (var packet in EnumerateMetadataStreams().Where(IsMetadataPacket).ToList())
+            packet.ReplaceEncoding([], [], filter: null);
         InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
 
         // Optionally scrub embedded files (portfolios, associated files).
         if (scrubAttachments)
             ScrubEmbeddedFiles();
+    }
+
+    /// <summary>
+    /// Each reachable <c>/Metadata</c> entry that holds an XMP packet, with its owner. A resource may be
+    /// named "Metadata" too, so the stream has to be one.
+    /// </summary>
+    internal List<(PdfDictionary Owner, string Key)> ObjectMetadata() =>
+        Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(this)
+            .Where(d => d.GetOptional("Metadata") is { } value && Resolve(value) is PdfStream packet && IsMetadataPacket(packet))
+            .Select(d => (d, "Metadata")).ToList();
+
+    private static bool IsMetadataPacket(PdfStream stream)
+    {
+        if (stream.GetNameOrNull("Type") == "Metadata" || stream.GetNameOrNull("Subtype") == "XML") return true;
+        if (stream.GetNameOrNull("Subtype") is "Form" or "Image" || (stream.IsFiltered && !stream.TryEnsureDecoded())) return false;
+        var data = stream.DecodedData.AsSpan();
+        return data.IndexOf("xmpmeta"u8) >= 0 || data.IndexOf("<?xpacket"u8) >= 0 || data.IndexOf("rdf:RDF"u8) >= 0;
     }
 
     /// <summary>

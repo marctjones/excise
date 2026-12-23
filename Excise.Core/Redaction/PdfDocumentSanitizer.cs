@@ -302,6 +302,83 @@ public static class PdfDocumentSanitizer
             if (trim) replacement = replacement.Trim();
             return true;
         }
+
+        /// <summary>
+        /// <see cref="TryApply"/> for XML text, where a letter can be written as a character code (#2657).
+        /// Everything outside the cut stays as it was written.
+        /// </summary>
+        internal bool TryApplyXml(string xml, out string replacement)
+        {
+            var cut = TryApply(xml, out replacement);
+            if (MarkupText.Decode(replacement) is not { Text: var text, Offsets: var offsets } || !Hits(text) || Mode == CarrierScrubMode.ReportOnly)
+                return cut;
+
+            var source = replacement;
+            var masked = Mode == CarrierScrubMode.Strip
+                ? TermMatch.Mask(text, _terms, _caseSensitive, _wholeWord, Separators)! : string.Empty;
+            // A cut only takes characters out, so what is left is found in order in the text, each with its source.
+            var kept = new StringBuilder(source.Length);
+            var at = 0;
+            for (var i = 0; i < text.Length && at < masked.Length; i++)
+            {
+                if (text[i] != masked[at]) continue;
+                kept.Append(source, offsets[i], offsets[i + 1] - offsets[i]);
+                at++;
+            }
+            replacement = at == masked.Length ? kept.ToString() : string.Empty;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// #2658: cut the term from a field's <c>/V</c> or <c>/DV</c>: a string, a text stream (§7.9.3), or
+    /// the array a list with several choices has (§12.7.5.4).
+    /// </summary>
+    private static bool ScrubFieldValue(PdfDocument document, PdfDictionary field, string key, CarrierScrub scrub)
+    {
+        if (document.Resolve(field.GetOptional(key) ?? PdfNull.Instance) is PdfArray values)
+        {
+            var kept = new PdfArray();
+            var changed = false;
+            foreach (var item in values)
+            {
+                var text = MarkupText.StringOrStream(document, item, out var unreadable);
+                if (unreadable) scrub.Unexamined = UnreadableFieldValue;
+                if (scrub.TryApply(text, out var cut, trim: false))
+                {
+                    kept.Add((PdfObject)new PdfString(cut));
+                    changed = true;
+                }
+                else kept.Add(item);
+            }
+            if (changed) field[key] = kept;
+            return changed;
+        }
+
+        // A signature field's value is a dictionary, which another carrier owns.
+        var value = MarkupText.StringOrStream(document, field.GetOptional(key), out var undecoded);
+        if (undecoded) scrub.Unexamined = UnreadableFieldValue;
+        if (!scrub.TryApply(value, out var scrubbed, trim: false)) return false;
+        field.SetString(key, scrubbed);
+        return true;
+    }
+
+    private const string UnreadableFieldValue = "a form field's value could not be decoded, so it was not examined and may still hold the term";
+
+    /// <summary>
+    /// #2658: drop rich text (<c>/RV</c>, <c>/RC</c>) that holds the term, or that restates a plain value
+    /// that did. The plain value is what most readers show, and cutting inside markup is not reliable.
+    /// </summary>
+    private static bool DropRichText(PdfDocument document, PdfDictionary holder, string key, CarrierScrub scrub, bool plainCut)
+    {
+        if (holder.GetOptional(key) is not { } raw) return false;
+        var text = MarkupText.StringOrStream(document, raw, out var unreadable);
+        var hit = false;
+        if (text != null)
+            foreach (var reading in MarkupText.Readings(text)) hit |= scrub.Hits(reading);
+        if ((hit || plainCut) && scrub.Mode != CarrierScrubMode.ReportOnly) return holder.Remove(key);
+        if (unreadable) scrub.Unexamined = "rich text could not be decoded, so it was not examined and may still hold the term";
+        return false;
     }
 
     /// <summary>
@@ -372,7 +449,7 @@ public static class PdfDocumentSanitizer
             // RemoveWhole empties the packet rather than cutting the term out of
             // it: an XMP packet is one value, and a shredded packet's surviving
             // schema is exactly the structure #1169 says can reveal the term.
-            if (!scrub.TryApply(xmp, out var scrubbed)) continue;
+            if (!scrub.TryApplyXml(xmp, out var scrubbed)) continue;
 
             // Write through the ENCODED bytes, not the decoded ones. The writer
             // serializes EncodedData; SetDecodedData only populates the decode
@@ -454,13 +531,11 @@ public static class PdfDocumentSanitizer
             // nothing else on the field drew excise's attention either. mutool
             // DRAWS /RV, which is the part that makes it not merely a file-bytes
             // leak: the redacted name was still on the page in another reader.
-            foreach (var key in keptField ? [] : new[] { "V", "DV", "RV" })
+            if (!keptField)
             {
-                if (document.Resolve(node.GetOptional(key) ?? PdfNull.Instance) is not PdfString str)
-                    continue;
-                if (!scrub.TryApply(str.Value, out var scrubbed, trim: false)) continue;
-                node.SetString(key, scrubbed);
-                changed = true;
+                var valueCut = ScrubFieldValue(document, node, "V", scrub);
+                changed |= valueCut | ScrubFieldValue(document, node, "DV", scrub);
+                changed |= DropRichText(document, node, "RV", scrub, valueCut);
             }
 
             // Again for the fields no page lists; the annotation scrub sees only those on a page.
@@ -1045,7 +1120,8 @@ public static class PdfDocumentSanitizer
                 // §12.5.6.23): the text a viewer draws over the redacted region when no
                 // /RO overlay form is present — the annotation's OWN stated replacement
                 // text, and until this fix nothing in the codebase read it at all.
-                foreach (var key in new[] { "Contents", "T", "RC", "Subj", "OverlayText" })
+                var contentsCut = false;
+                foreach (var key in new[] { "Contents", "T", "Subj", "OverlayText" })
                 {
                     var value = ResolveStringOrNull(document, annot, key);
                     if (!scrub.TryApply(value, out var scrubbed)) continue;
@@ -1055,8 +1131,10 @@ public static class PdfDocumentSanitizer
                     else
                         annot[key] = new PdfString(scrubbed);
 
+                    contentsCut |= key == "Contents";
                     changed = true;
                 }
+                changed |= DropRichText(document, annot, "RC", scrub, contentsCut);
 
                 changed |= RemoveMatchingPreviewCopy(document, annot, scrub);
 

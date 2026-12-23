@@ -68,6 +68,8 @@ semantic versioning.
 
 ### Fixed
 
+- **Redaction reaches more places in the file** (#2655, #2657, #2658, #2659, #2660, #2662). Attached files listed more than once, details stored with single pages and pictures, form lists with several choices, formatted text in forms and comments, more kinds of accessibility text, and attachments you keep are now cleaned or reported. A redacted copy also gets a file ID of its own.
+- **Redaction says more about what it did not check** (#2656, #2661). The report names the pages that still use a picture or form you redacted elsewhere, and lists bookmarks, comments and layer names that an area cannot be compared with. When a marked area was not redacted, the window after Apply Redactions starts with that and is no longer titled "Success".
 - **XFA forms look much closer to Adobe's** (#2623, #2624, #2625, #2626, #2627, #2628, #2642). Columns and tables go where the form puts them, first words, bullets and tabbed text are no longer cut off, and text uses the fonts the form carries, so labels no longer run into the boxes below them.
 - **Typing in a large XFA form no longer pauses for seconds after each entry** (#2629), and long forms with a picture on every page open much faster (#2630). When a form still takes too long, the notice says so instead of saying that Excise can't display this kind of form.
 - **Radio button choices with accented letters** (#2632), such as "employés", are read as text and can be chosen in XFA and ordinary forms.

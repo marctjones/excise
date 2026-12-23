@@ -321,11 +321,11 @@ internal static class RedactionFeatureStripper
     private static bool HasDocumentMetadata(PdfDocument document)
     {
         if (document.Catalog.GetOptional("Metadata") != null) return true;
-        if (document.Info is not { } info) return false;
+        if (document.Info is not { } info) return document.ObjectMetadata().Count > 0;
         // /CreationDate and /ModDate alone are what the strip's own key list
         // clears; any entry counts, because a producer can put text in any key
         // (#1583's info-custom-key trap is /CaseName).
-        return info.Count > 0;
+        return info.Count > 0 || document.ObjectMetadata().Count > 0;
     }
 
     // ───────────────────────── actions ─────────────────────────
