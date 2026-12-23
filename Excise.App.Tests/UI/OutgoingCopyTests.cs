@@ -179,6 +179,26 @@ public sealed class OutgoingCopyTests : IDisposable
         await Refuses("redacted.pdf", async () => await vm.ApplyAllRedactionsCommand.Execute());
     }
 
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Combine_RefusesToReplaceAFileBeingCombined()
+    {
+        var vm = await OpenAsync();
+        var first = Target("first.pdf");
+        var second = Target("second.pdf");
+        TestPdfGenerator.CreateSimpleTextPdf(first, "First");
+        TestPdfGenerator.CreateSimpleTextPdf(second, "Second");
+        var before = File.ReadAllBytes(second);
+        vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>([first, second]);
+        var output = Target("both.pdf");
+        _picker.WillSave(second).WillSave(output);
+
+        await vm.PageOrganization.CombineDocumentsCommand.Execute();
+
+        File.ReadAllBytes(second).Should().Equal(before);
+        TextOf(output).Should().Contain("First").And.Contain("Second");
+        _dialogs.Messages.Should().ContainSingle().Which.Should().StartWith("That is one of the files you are combining");
+    }
+
     // ---------------------------------------------------------------- Security
 
     [FixedAvaloniaFact(Timeout = 60000)]

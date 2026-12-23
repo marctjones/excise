@@ -306,7 +306,9 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
         var outputPath = await _host.PickSavePdfPathAsync(
             "Save Combined PDF",
-            sourcePaths.Count == 1 ? Path.GetFileNameWithoutExtension(sourcePaths[0]) + ".pdf" : "combined.pdf");
+            // A lone picture gives its name to the PDF; a lone PDF would only suggest itself.
+            sourcePaths is [var only] && ImagePages.IsImage(only) ? Path.GetFileNameWithoutExtension(only) + ".pdf" : "combined.pdf",
+            sourcePaths);
         if (string.IsNullOrWhiteSpace(outputPath))
             return;
 
