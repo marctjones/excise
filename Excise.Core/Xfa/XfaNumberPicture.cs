@@ -315,7 +315,7 @@ internal static class XfaNumberPicture
 
     /// <summary>
     /// The regular expression for input parsing, its groups prefixed with <paramref name="prefix"/>: i
-    /// (integer digits), f (fraction digits), neg (a negative mark), r (the radix). A null clause matches
+    /// (integer digits), g (grouping), f (fraction digits), neg (a negative mark), r (the radix). A null clause matches
     /// its literals only.
     /// </summary>
     public static string? ParsePattern(string body, XfaLocale locale, string prefix, bool nullClause)
@@ -325,6 +325,7 @@ internal static class XfaNumberPicture
         int radixAt = tokens.FindIndex(t => t.Kind == TokenKind.Radix);
         var fraction = radixAt < 0 ? new List<Token>() : tokens.Skip(radixAt + 1).Where(t => t.Kind == TokenKind.Digit).ToList();
         string i = $"(?<{prefix}i>[0-9])", f = $"(?<{prefix}f>[0-9])", neg = $"{prefix}neg";
+        string group = $"(?<{prefix}g>{Regex.Escape(locale.Grouping)})";
         var sb = new StringBuilder();
         bool radixDone = false, leadDone = false;
         int groupSize = GroupSize(tokens, radixAt);
@@ -361,7 +362,7 @@ internal static class XfaNumberPicture
                     });
                     break;
                 case TokenKind.Group when !radixDone:
-                    sb.Append(CultureInfo.InvariantCulture, $"(?:{Regex.Escape(locale.Grouping)})?");
+                    sb.Append(CultureInfo.InvariantCulture, $"(?:{group})?");
                     break;
                 case TokenKind.Group:
                     break;
@@ -374,7 +375,7 @@ internal static class XfaNumberPicture
                     break;
                 case TokenKind.Digit when !radixDone:
                     if (!leadDone && groupSize > 0)
-                        sb.Append(CultureInfo.InvariantCulture, $"(?:{i}(?:{Regex.Escape(locale.Grouping)})?)*?");
+                        sb.Append(CultureInfo.InvariantCulture, $"(?:{i}(?:{group})?)*?");
                     leadDone = true;
                     sb.Append(token.Text switch
                     {
@@ -400,6 +401,36 @@ internal static class XfaNumberPicture
         var integer = tokens.Take(radixAt < 0 ? tokens.Count : radixAt).ToList();
         int last = integer.FindLastIndex(t => t.Kind == TokenKind.Group);
         return last < 0 ? 0 : integer.Skip(last + 1).Count(t => t.Kind == TokenKind.Digit);
+    }
+
+    /// <summary>
+    /// #2638: the match has no thousands separators, or has one at each place the picture (or, beyond it, its
+    /// group size) puts one and nowhere else.
+    /// </summary>
+    public static bool GroupsAreWhole(Match match, string prefix, string body)
+    {
+        var marks = match.Groups[prefix + "g"].Captures.Where(c => c.Length > 0).Select(c => c.Index).ToList();
+        if (marks.Count == 0 || !TryTokenize(body, out var tokens))
+            return true;
+        var digits = match.Groups[prefix + "i"].Captures.Select(c => c.Index).ToList();
+        var found = marks.Select(m => digits.Count(d => d > m)).ToHashSet();
+        if (found.Count != marks.Count || found.Contains(digits.Count))
+            return false;
+
+        int radixAt = tokens.FindIndex(t => t.Kind == TokenKind.Radix);
+        var integer = tokens.Take(radixAt < 0 ? tokens.Count : radixAt).ToList();
+        var drawn = Enumerable.Range(0, integer.Count).Where(k => integer[k].Kind == TokenKind.Group)
+            .Select(k => integer.Skip(k).Count(t => t.Kind == TokenKind.Digit)).ToHashSet();
+        int size = GroupSize(tokens, radixAt);
+        if (size == 0)
+            return false;
+        // The picture's own places, then every group size beyond the leftmost; or the group size throughout.
+        int last = drawn.Max();
+        for (int at = last + size; at < digits.Count; at += size)
+            drawn.Add(at);
+        drawn.RemoveWhere(at => at >= digits.Count);
+        return found.SetEquals(drawn)
+            || found.SetEquals(Enumerable.Range(1, digits.Count).Select(k => k * size).Where(at => at < digits.Count));
     }
 
     /// <summary>The canonical number a parse matched.</summary>

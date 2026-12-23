@@ -55,7 +55,8 @@ internal static class XfaFieldPictures
         };
     }
 
-    private static string? UiKind(XElement field)
+    /// <summary>The field's widget element (<c>textEdit</c>, <c>numericEdit</c>, ...); null when it names none.</summary>
+    internal static string? UiKind(XElement field)
         => field.Child("ui")?.Elements().FirstOrDefault(w => w.Name.LocalName is not ("extras" or "picture"))?.Name.LocalName;
 
     /// <summary>
@@ -126,22 +127,18 @@ internal static class XfaFieldPictures
 /// <summary>
 /// A field's bind picture as a fill writes a user value through it (#2019, #2029; XFA 3.3 p176: "When the
 /// data is saved to a file, the bind picture is used in the reverse direction to convert the data from
-/// canonical format into local format"). The user's text is read through the field's <c>ui</c> picture,
-/// then the bind picture (p163 Rule 2: input that matches neither is canonical), and the canonical value
-/// is written in the bind picture's local form. A value the bind picture cannot write is refused, never
-/// stored as typed.
+/// canonical format into local format"). The user's text is read by <see cref="XfaTypedValue"/>, and the
+/// canonical value is written in the bind picture's local form.
 /// </summary>
 internal sealed class XfaBindPicture
 {
     private readonly XElement _field;
     private readonly XfaPicture _bind;
-    private readonly XfaPicture? _ui;
 
-    private XfaBindPicture(XElement field, XfaPicture bind, XfaPicture? ui)
+    private XfaBindPicture(XElement field, XfaPicture bind)
     {
         _field = field;
         _bind = bind;
-        _ui = ui is { IsSupported: true } ? ui : null;
     }
 
     /// <summary>The picture text as the template holds it.</summary>
@@ -153,7 +150,7 @@ internal sealed class XfaBindPicture
         var bind = XfaFieldPictures.Picture(field, "bind");
         if (bind == null || Problem(field) != null)
             return null;
-        return new XfaBindPicture(field, bind, XfaFieldPictures.Picture(field, "ui"));
+        return new XfaBindPicture(field, bind);
     }
 
     /// <summary>Why the field's bind picture cannot be applied; null when it can or there is none.</summary>
@@ -173,50 +170,41 @@ internal sealed class XfaBindPicture
     }
 
     /// <summary>
-    /// The data text for a user value. Empty input is the null value and stays empty. False, with the
-    /// reason, when the value is not one the bind picture can write.
+    /// The data text for a user value. Empty input is the null value and stays empty. A number or date the
+    /// picture cannot hold (1000 in <c>9.99</c>, #2622) is the canonical text, which a reader takes as canonical
+    /// because it does not match the picture (p163 Rule 2); <paramref name="fits"/> is then false. False, with
+    /// the reason, for text that is no value of the field, and for one whose canonical text would read back
+    /// through the picture as another value. <paramref name="held"/> as in <see cref="XfaTypedValue.TryRead"/>.
     /// </summary>
-    public bool TryLocalize(string input, out string data, out string error)
+    public bool TryLocalize(string input, bool held, out string data, out bool fits, out string error)
     {
         data = string.Empty;
         error = string.Empty;
+        fits = true;
         if (input.Length == 0)
             return true;
+        if (!XfaTypedValue.TryRead(_field, input, held, out var canonical, out error))
+            return false;
         var locales = XfaLocaleSet.Of(_field);
         var locale = XfaFieldPictures.Locale(_field);
 
-        string canonical;
-        if (_ui != null && _ui.TryParse(input, locales, locale, out var fromUi))
-            canonical = fromUi;
-        else if (_bind.TryParse(input, locales, locale, out var fromBind))
-            canonical = fromBind;
-        else
-            canonical = input;
-
-        // The written text must read back as the same value: a number the picture would round is refused.
-        if (canonical.Length > 0 && _bind.TryFormat(canonical, locales, locale, out data)
-            && _bind.TryParse(data, locales, locale, out var readBack) && SameValue(canonical, readBack))
+        // The written text must read back as the same value: a number the picture would round does not fit it.
+        if (_bind.TryFormat(canonical, locales, locale, out data)
+            && _bind.TryParse(data, locales, locale, out var readBack) && XfaTypedValue.SameValue(canonical, readBack))
         {
             return true;
         }
-        data = string.Empty;
-        error = _bind.ValueCategory switch
+        fits = false;
+        if (XfaTypedValue.IsCanonical(_bind.ValueCategory, canonical)
+            && XfaTypedValue.SameValue(canonical, XfaFieldPictures.Canonical(_field, canonical)))
         {
-            XfaPictureCategory.Date => $"the value must be a date written as the form writes it ({Source}) or YYYY-MM-DD",
-            XfaPictureCategory.Time => $"the value must be a time written as the form writes it ({Source}) or HH:MM:SS",
-            XfaPictureCategory.Num => $"the value must be a number that fits the form's picture {Source}",
-            _ => $"the value does not fit the form's picture {Source}",
-        };
-        return false;
-    }
-
-    private static bool SameValue(string a, string b)
-    {
-        if (a == b)
+            data = canonical;
             return true;
-        if (XfaNumber.TryParseCanonical(a, out var x) && XfaNumber.TryParseCanonical(b, out var y))
-            return x.Negative == y.Negative && x.Integer == y.Integer && x.Fraction.TrimEnd('0') == y.Fraction.TrimEnd('0');
-        return XfaDateTimeValue.TryParseCanonical(a, out var d1, out var t1) && XfaDateTimeValue.TryParseCanonical(b, out var d2, out var t2)
-            && d1 == d2 && t1 == t2;
+        }
+        data = string.Empty;
+        error = _bind.ValueCategory == XfaPictureCategory.Time
+            ? $"the value must be a time written as the form writes it ({Source}) or HH:MM:SS"
+            : $"the value does not fit the form's picture {Source}";
+        return false;
     }
 }

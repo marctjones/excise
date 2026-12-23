@@ -205,15 +205,17 @@ internal sealed class XfaPicture
     /// <summary>
     /// Input parsing (canonicalization): <paramref name="input"/> read through the first alternative it
     /// matches (p1159). A match of a <c>null{}</c> clause is the null value, the empty string.
+    /// <paramref name="wholeGroups"/> is for typed text (#2638): a thousands separator must stand where the picture
+    /// or its group size puts one, and at every such place, so "1234,50" is not 123450.
     /// </summary>
-    public bool TryParse(string input, XfaLocaleSet locales, string? prevailingLocale, out string canonical)
+    public bool TryParse(string input, XfaLocaleSet locales, string? prevailingLocale, out string canonical, bool wholeGroups = false)
     {
         canonical = string.Empty;
         if (!IsSupported)
             return false;
         foreach (var alternative in _alternatives)
         {
-            if (TryParseAlternative(alternative, input, locales, prevailingLocale, out canonical))
+            if (TryParseAlternative(alternative, input, locales, prevailingLocale, wholeGroups, out canonical))
                 return true;
         }
         canonical = string.Empty;
@@ -221,7 +223,7 @@ internal sealed class XfaPicture
     }
 
     private static bool TryParseAlternative(
-        List<Segment> segments, string input, XfaLocaleSet locales, string? prevailing, out string canonical)
+        List<Segment> segments, string input, XfaLocaleSet locales, string? prevailing, bool wholeGroups, out string canonical)
     {
         canonical = string.Empty;
         // Each clause can have several bodies (a predefined clause whose locale pattern has alternatives);
@@ -299,6 +301,9 @@ internal sealed class XfaPicture
                 continue;
             }
             if (!match.Success)
+                continue;
+            if (wholeGroups && parts.Any(p => p.Category is XfaPictureCategory.Num or XfaPictureCategory.Zero
+                && !XfaNumberPicture.GroupsAreWhole(match, p.Prefix, p.Body)))
                 continue;
             if (TryBuildCanonical(parts, match, out canonical))
                 return true;

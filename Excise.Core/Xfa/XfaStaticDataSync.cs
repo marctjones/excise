@@ -588,10 +588,11 @@ internal sealed class XfaStaticDataSync
                       $"applied ({XfaBindPicture.Problem(element)}).");
                 return text;
             }
-            if (bind.TryLocalize(text, out var data, out var error))
+            if (bind.TryLocalize(text, held: false, out var data, out var fits, out var error) && fits)
                 return data;
-            _note($"XFA datasets for '{field.FullName}' hold the value as typed: {error}");
-            return text;
+            _note($"XFA datasets for '{field.FullName}' hold the value as typed: " +
+                  (error.Length > 0 ? error : $"it does not fit the form's picture {bind.Source}"));
+            return data.Length > 0 ? data : text;
         }
 
         private void WriteExclGroup(FieldRef field, XfaFormNode group, string? value)
@@ -999,7 +1000,7 @@ internal sealed class XfaStaticDataSync
             if (node.RichValue != null)
                 element.Add(new XElement(node.RichValue));
             else if (!string.IsNullOrEmpty(shown))
-                element.Add(new XText(XfaBindPicture.TryCreate(node.Element) is { } bind && bind.TryLocalize(shown, out var local, out _) ? local : shown));
+                element.Add(new XText(XfaBindPicture.TryCreate(node.Element) is { } bind && bind.TryLocalize(shown, held: true, out var local, out _, out _) ? local : shown));
             return element;
         }
 

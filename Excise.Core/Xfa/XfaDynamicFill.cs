@@ -88,9 +88,10 @@ internal static class XfaDynamicFill
     /// <summary>
     /// Handle <paramref name="field"/> when it is a field excise generated for a dynamic XFA form; false
     /// for any other field (the caller then sets <c>/V</c> as usual). Throws as
-    /// <see cref="PdfField.SetValue(string?)"/> documents.
+    /// <see cref="PdfField.SetValue(string?)"/> documents. <paramref name="held"/>: the value is one the field
+    /// held, in canonical form (<see cref="XfaTypedValue.TryRead"/>).
     /// </summary>
-    public static bool TrySetValue(PdfDocument document, PdfField field, string? value)
+    public static bool TrySetValue(PdfDocument document, PdfField field, string? value, bool held = false)
     {
         // Zero cost for other documents: one /AcroForm /XFA lookup.
         if (!PdfXfaLayout.HasXfaEntry(document))
@@ -119,7 +120,7 @@ internal static class XfaDynamicFill
         var notes = new List<string>();
         try
         {
-            WriteData(document, session, info, value, field.FullName, notes);
+            WriteData(document, session, info, value, field.FullName, held, notes);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -149,7 +150,7 @@ internal static class XfaDynamicFill
     /// write-back) or <see cref="ArgumentException"/> (a value the field does not take); the caller
     /// restores the packets.
     /// </summary>
-    private static void WriteData(PdfDocument document, XfaFillSession session, XfaFieldInfo info, string? value, string name, List<string> notes)
+    private static void WriteData(PdfDocument document, XfaFillSession session, XfaFieldInfo info, string? value, string name, bool held, List<string> notes)
     {
         if (!info.Editable)
         {
@@ -157,7 +158,7 @@ internal static class XfaDynamicFill
                 $"Field '{name}' of the XFA form cannot be filled: {string.Join("; ", info.ReadOnlyReasons)}.");
         }
 
-        var data = DataValue(session, info, value, name);
+        var data = DataValue(session, info, value, name, held, notes);
         if (data != null)
         {
             try
@@ -212,7 +213,7 @@ internal static class XfaDynamicFill
                 var notes = new List<string>();
                 try
                 {
-                    WriteData(document, session, info, shown, info.SomPath, notes);
+                    WriteData(document, session, info, shown, info.SomPath, held: true, notes);
                     changed = true;
                     session.Note($"XFA: the value of '{info.SomPath}' was changed by another application after excise " +
                                  "saved the form; it was written into the form data");
@@ -275,6 +276,10 @@ internal static class XfaDynamicFill
     {
         if (!PdfXfaLayout.HasXfaEntry(document) || document.XfaFillSession?.Find(fullName) is not { Editable: true } info)
             return Array.Empty<string>();
+        // #2636: the tests are about the value, not how it was written.
+        if (info.Node.Kind == XfaNodeKind.Field && value != null
+            && XfaTypedValue.TryRead(info.Node.Element, value, held: false, out var canonical, out _))
+            value = canonical;
         return XfaValidation.Problems(info, value);
     }
 
@@ -552,7 +557,7 @@ internal static class XfaDynamicFill
     /// The text to store for a user value, checked against the field; null clears (the empty data value,
     /// a check button off). Throws <see cref="ArgumentException"/> for a value the field does not take.
     /// </summary>
-    private static string? DataValue(XfaFillSession session, XfaFieldInfo info, string? value, string name)
+    private static string? DataValue(XfaFillSession session, XfaFieldInfo info, string? value, string name, bool held, List<string> notes)
     {
         var text = value?.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
         switch (info.UiKind)
@@ -593,7 +598,7 @@ internal static class XfaDynamicFill
                 }
 
             default:
-                return TextValue(info, text, name);
+                return TextValue(info, text, name, held, notes);
         }
     }
 
@@ -617,7 +622,7 @@ internal static class XfaDynamicFill
             string.Join(", ", shown) + (info.Items.Count > 8 ? $", ... ({info.Items.Count} items)" : string.Empty));
     }
 
-    private static string TextValue(XfaFieldInfo info, string? text, string name)
+    private static string TextValue(XfaFieldInfo info, string? text, string name, bool held, List<string> notes)
     {
         if (string.IsNullOrEmpty(text))
             return string.Empty;
@@ -629,50 +634,17 @@ internal static class XfaDynamicFill
 
         if (info.BindPicture is { } picture)
         {
-            if (!picture.TryLocalize(text, out var local, out var error))
+            if (!picture.TryLocalize(text, held, out var local, out var fits, out var error))
                 throw new ArgumentException($"Field '{name}': {error}.");
+            if (!fits)
+                notes.Add($"XFA: '{name}' holds {local}, which does not fit the form's picture {picture.Source}; it is stored as a plain value");
             return local;
         }
 
-        // p163 Rule 2: without a bind picture the data holds the canonical value; a ui picture reads the
-        // user's text into it.
-        var element = info.Node.Element;
-        if (XfaFieldPictures.Picture(element, "ui") is { IsSupported: true } ui
-            && ui.TryParse(text, XfaLocaleSet.Of(element), XfaFieldPictures.Locale(element), out var canonicalFromUi)
-            && canonicalFromUi.Length > 0)
-        {
-            text = canonicalFromUi;
-        }
-
-        if (info.UiKind == "numericEdit" && !IsCanonicalNumber(text))
-        {
-            // p176: the canonical form of a number has "." as the decimal point and no thousands separator.
-            throw new ArgumentException(
-                $"Field '{name}' is numeric: write the number with a '.' decimal point and no grouping (for example 1234.5).");
-        }
-        if (info.UiKind == "dateTimeEdit" && info.Node.Element.Child("value")?.Child("date") != null
-            && !(XfaDateTimeValue.TryParseCanonical(text, out var date, out var time) && date != null && time == null))
-        {
-            // p156: a date field without a bind picture holds the canonical date.
-            throw new ArgumentException($"Field '{name}' is a date: write it YYYY-MM-DD.");
-        }
-        return text;
-    }
-
-    private static bool IsCanonicalNumber(string text)
-    {
-        int i = text.Length > 0 && (text[0] == '-' || text[0] == '+') ? 1 : 0;
-        int digits = 0, dots = 0;
-        for (; i < text.Length; i++)
-        {
-            if (char.IsAsciiDigit(text[i]))
-                digits++;
-            else if (text[i] == '.' && dots++ == 0)
-                continue;
-            else
-                return false;
-        }
-        return digits > 0;
+        // p163 Rule 2: without a bind picture the data holds the canonical value.
+        if (!XfaTypedValue.TryRead(info.Node.Element, text, held, out var canonical, out var problem))
+            throw new ArgumentException($"Field '{name}': {problem}.");
+        return canonical;
     }
 
     /// <summary>

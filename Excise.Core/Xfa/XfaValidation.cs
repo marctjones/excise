@@ -51,13 +51,13 @@ internal static class XfaValidation
                     hints.Add("A whole number.");
                     break;
                 case "float" or "decimal":
-                    hints.Add("A number, with '.' as the decimal point and no grouping.");
+                    hints.Add($"A number, for example {XfaTypedValue.NumberExample(element)}.");
                     break;
             }
 
             if (info.UiKind == "dateTimeEdit" && element.Child("value")?.Child("date") != null)
-                hints.Add(info.BindPicture is { Source: not "date{YYYY-MM-DD}" } picture
-                    ? $"A date: YYYY-MM-DD, or as the form writes it ({picture.Source})."
+                hints.Add(XfaTypedValue.DateStyle(element) is { } style && style != "YYYY-MM-DD"
+                    ? $"A date: {style} or YYYY-MM-DD."
                     : "A date: YYYY-MM-DD.");
 
             if (FormatPicture(info) is { } format)
@@ -97,7 +97,7 @@ internal static class XfaValidation
                 problems.Add("The form expects a whole number here.");
                 break;
             case "float" or "decimal" when !IsNumber(text):
-                problems.Add("The form expects a number here ('.' as the decimal point, no grouping).");
+                problems.Add("The form expects a number here.");
                 break;
         }
 

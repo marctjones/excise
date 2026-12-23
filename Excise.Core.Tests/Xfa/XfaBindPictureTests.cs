@@ -73,8 +73,9 @@ public class XfaBindPictureTests
     [InlineData("num{99}", "", "")]
     public void Localize(string picture, string input, string data)
     {
-        XfaBindPicture.TryCreate(Field(picture))!.TryLocalize(input, out var result, out var error).Should().BeTrue(error);
+        XfaBindPicture.TryCreate(Field(picture))!.TryLocalize(input, held: false, out var result, out var fits, out var error).Should().BeTrue(error);
         result.Should().Be(data);
+        fits.Should().BeTrue();
     }
 
     [Fact]
@@ -82,7 +83,7 @@ public class XfaBindPictureTests
     {
         // IMM 5257e: bind date{YYYY-MM-DD}, ui date{YYYY-MM-DD}|date{YYYYMMDD}|date{YYYY/MM/DD}.
         var picture = XfaBindPicture.TryCreate(Field("date{YYYY-MM-DD}", "date{YYYY-MM-DD}|date{YYYYMMDD}|date{YYYY/MM/DD}"))!;
-        picture.TryLocalize("2026/10/20", out var data, out var error).Should().BeTrue(error);
+        picture.TryLocalize("2026/10/20", held: false, out var data, out _, out var error).Should().BeTrue(error);
         data.Should().Be("2026-10-20");
     }
 
@@ -90,12 +91,26 @@ public class XfaBindPictureTests
     [InlineData("date{YYYY-MM-DD}", "2026-02-30")]
     [InlineData("date{YYYY-MM-DD}", "20/10/2026")]
     [InlineData("date{MM/DD/YYYY}", "20/10/2026")]
-    [InlineData("num{99}", "123")]
-    [InlineData("num{99}", "-1")]
-    [InlineData("num{99}", "1.5")]        // the picture would round it to 02
+    [InlineData("num{99V99}", "1234")]    // 12.34 through the picture, 1234 as written
     [InlineData("num{99}", "abc")]
     [InlineData("text{999999999}|text{99999}", "1234")]
     [InlineData("text{999999999}|text{99999}", "12345-6789")]
     public void InputOfNeitherForm_IsRefused(string picture, string input)
-        => XfaBindPicture.TryCreate(Field(picture))!.TryLocalize(input, out _, out _).Should().BeFalse();
+        => XfaBindPicture.TryCreate(Field(picture))!.TryLocalize(input, held: false, out _, out _, out _).Should().BeFalse();
+
+    /// <summary>#2622: Georgia's wage fields bind through 9.99 and show zzzzzz99, so 1000 is stored plain.</summary>
+    [Theory]
+    [InlineData("num{9.99}", "1000", "1000")]
+    [InlineData("num{9.99}", "10", "10")]
+    [InlineData("num{99}", "123", "123")]
+    [InlineData("num{99}", "-1", "-1")]
+    [InlineData("num{99}", "1.5", "1.5")]        // the picture would round it to 02
+    public void ANumberThePictureCannotHold_IsStoredPlain_AndReadsBackTheSame(string picture, string input, string data)
+    {
+        var field = Field(picture);
+        XfaBindPicture.TryCreate(field)!.TryLocalize(input, held: false, out var result, out var fits, out var error).Should().BeTrue(error);
+        result.Should().Be(data);
+        fits.Should().BeFalse();
+        XfaFieldPictures.Canonical(field, result).Should().Be(input);
+    }
 }

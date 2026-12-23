@@ -494,6 +494,17 @@ public sealed class PdfField
     /// </summary>
     internal void RestoreValue(string? value) => StoreValue(value);
 
+    /// <summary>
+    /// Undo of an edit: <see cref="SetValue"/> with a value the field held before, which a dynamic XFA form
+    /// takes as it is and never reads as typed text (#2636).
+    /// </summary>
+    internal void SetHeldValue(string? value)
+    {
+        CalculationProblems = [];
+        if (!Excise.Core.Xfa.XfaDynamicFill.TrySetValue(_document, this, value, held: true))
+            SetValue(value);
+    }
+
     private void StoreValue(string? value)
     {
         if (FieldType == PdfFieldType.Signature)

@@ -101,7 +101,7 @@ public sealed class XfaValidationTests
         using var document = Form(Field("I", "<value><integer/></value>") + Field("F", "<value><float/></value>")
             .Replace("y=\"1in\"", "y=\"2in\"") + Field("T", "<value><text/></value>").Replace("y=\"1in\"", "y=\"3in\""));
         Info(document, "I").Hints.Should().Equal("A whole number.");
-        Info(document, "F").Hints.Should().Equal("A number, with '.' as the decimal point and no grouping.");
+        Info(document, "F").Hints.Should().Equal("A number, for example 1234.5.");
         Info(document, "T").Hints.Should().BeEmpty("text is not a restrictive datatype (p386)");
         Warnings(document, "I", "1.5").Should().ContainSingle();
         Warnings(document, "I", "-15").Should().BeEmpty();

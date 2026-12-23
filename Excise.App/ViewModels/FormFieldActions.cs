@@ -232,7 +232,7 @@ internal sealed class FormFieldActions : ViewModelBase
         _history.Push(
             $"Edit field '{shownName}'",
             undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1,
-                linked.Select(c => (c.Field, c.OldValue)).ToList()),
+                linked.Select(c => (c.Field, c.OldValue)).ToList(), held: true),
             redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1, totals));
         _logger.LogInformation("Form field '{Field}' set to '{Value}'", shownName, newValue);
 
@@ -615,9 +615,9 @@ internal sealed class FormFieldActions : ViewModelBase
     /// so replay cannot re-enter the history.
     /// </summary>
     private async Task ApplyFormFieldValueAsync(PdfField field, string? value, int dirtyDelta,
-        IReadOnlyList<(PdfField Field, string? Value)> linked)
+        IReadOnlyList<(PdfField Field, string? Value)> linked, bool held = false)
     {
-        var xfa = ApplyFormFieldValue(field, value);
+        var xfa = ApplyFormFieldValue(field, value, held: held);
         // #2285: Undo of a check box edit also puts back the boxes it switched off. Each goes
         // through SetValue, so the form's shared XFA value follows the last one restored.
         foreach (var (other, otherValue) in linked)
@@ -632,7 +632,8 @@ internal sealed class FormFieldActions : ViewModelBase
 
     /// <returns>Whether the field is one of a dynamic XFA form, whose fill lays the form out again.</returns>
     /// <param name="calculated">A total the form calculated (#2369): it is set although the user may not type in it.</param>
-    private bool ApplyFormFieldValue(PdfField field, string? value, bool calculated = false)
+    /// <param name="held">The value is what the field held before (Undo), not text a person typed.</param>
+    private bool ApplyFormFieldValue(PdfField field, string? value, bool calculated = false, bool held = false)
     {
         var xfa = false;
         try
@@ -650,6 +651,8 @@ internal sealed class FormFieldActions : ViewModelBase
                 return xfa;
             if (calculated && !xfa)
                 target.RestoreValue(value);
+            else if (held)
+                target.SetHeldValue(value);
             else
                 target.SetValue(value);
         }
