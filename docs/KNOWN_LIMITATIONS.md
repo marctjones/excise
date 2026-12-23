@@ -11,22 +11,22 @@ portfolio workflows, or certificate-authority trust decisions.
 Current release-quality limitations are tracked in GitHub Issues and surfaced in
 release notes:
 
-- **Dynamic XFA forms** — layout is experimental and does not establish that
-  the complete form is visible (#1824). The Ohio expense report loses content
-  when an oversized section is clipped; IMM 5257e and IMM 1295e move part of
-  their first page onto an extra page. Layout omissions or failed calculations
-  trigger a persistent incomplete-content warning; other dynamic forms still
-  carry an experimental-layout notice. Verify the complete form in Adobe
-  Acrobat Reader or Firefox. Its fields can be filled (#2030), but JavaScript
-  and button scripts do not run, so totals, checks and barcodes the form
-  computes with them do not update. When scripts add sections as the form opens, or
-  nearly all of its fields are locked, the notice says it can't be completed here (#2640).
-  A form excise saved can be filled again
-  (#2031), unless pages were added or removed since or an earlier excise laid
-  it out. Rows of a repeating section are added and removed in the app's
-  Form rows panel and with `excise fill-form --add-instance` /
-  `--remove-instance` (#2032); a row is always added after the last one. This warning bounds the release
-  limitation; it does not fix clipping or pagination.
+- **Dynamic XFA forms** — layout is experimental. Many forms match other readers,
+  but some still break pages or place fields differently, so verify the complete
+  form in Adobe Acrobat Reader or Firefox. When Excise knows that the layout left
+  something out, or a calculation failed, the notice says the form may be
+  incomplete. JavaScript and button scripts do not run, so totals, checks and
+  barcodes the form computes with them do not update, and sections they add do
+  not appear. When scripts add sections as the form opens, or nearly all of its
+  fields are locked, the notice says it can't be completed here (#2640). A form
+  that takes longer than 15 seconds to lay out is not shown, and the notice says
+  so (#2630).
+  Its fields can be filled (#2030), except those the form does not link to its
+  data. A form excise saved can be filled again (#2031), unless pages were added
+  or removed since or an earlier excise laid it out. Rows of a repeating section
+  are added and removed in the app's Form rows panel and with
+  `excise fill-form --add-instance` / `--remove-instance` (#2032); a row is
+  always added after the last one.
 - **Printing — macOS, Windows and Linux** (#1545, superseding #621; #1546; #1710).
   File → Print… (⌘P / Ctrl+P) prints the document **as currently edited**:
   unsaved page changes, filled form fields, pending type-over text, and
@@ -97,8 +97,6 @@ release notes:
   observations. Remaining non-exact rows are issue-linked
   accepted-reference matches, malformed-input/refusal classifications, or named
   accepted limitations rather than unclassified `DIFF` blockers (#491).
-  Niche color/shading residuals and deeper font-model work remain tracked for
-  future releases (#512, #513, #514, #515, #532).
 - **Deferred extraction/counting disagreements** — symbolic custom-font
   fallback mappings in `font_ascent_descent.pdf` remain semantically unresolved
   (#1953). Plain MuPDF text disagrees with structured MuPDF and Poppler on
@@ -123,8 +121,9 @@ release notes:
   Redact the whole line where that matters. See
   [REDACTION_BASELINE.md](REDACTION_BASELINE.md) (#1689).
 - **Text-extraction parity** — redaction completeness is bounded by extraction
-  coverage: `RedactText` cannot remove what excise cannot read, and reports
-  success anyway (#637). This is a dated measurement, not a standing property.
+  coverage: `RedactText` cannot remove what excise cannot read. The report names
+  what excise knows it could not read or check, but it cannot name text it did
+  not recognise. What follows is a dated measurement, not a standing property.
   Measured against `mutool` (1.27.2) on 2026-09-08 across 332 pages / 13
   fixtures (real-world government PDFs plus checked-in edge-case fixtures
   covering CJK/Type0 text and scrambled glyph order), excise extracted **100.0%**
