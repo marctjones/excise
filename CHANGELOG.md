@@ -91,6 +91,7 @@ semantic versioning.
 - **No more wrong pictures from two rare kinds of JPEG** (#2580). Progressive JPEGs with restart markers, and unusual chroma subsampling, decoded to a garbled picture for some colour spaces. They are now drawn correctly, and Reduce File Size can shrink them. It leaves any damaged JPEG as it is.
 - **Very bright or dark spots in damaged JPEGs no longer flip** (#2585). A sample past white could come out black in CMYK, Separation, DeviceN and Indexed images.
 - **Incomplete progressive JPEGs show the part they have** (#2581) in CMYK, Separation and DeviceN images, instead of nothing.
+- **Signing a field that locks other fields** (#2616). Some forms have a signature field that locks answers once it is signed. Excise left that lock out of the signature, and Adobe Acrobat then called the signature invalid. Excise now writes it, as the PDF standard asks.
 - **Exporting all pages as images no longer replaces files without asking** (#2602). The images are named after the document, `report_page001.png`, and Excise asks before replacing any already in the folder. It now says how many pages were exported, or what went wrong.
 - **Thin rules and borders no longer fade when a page is drawn small** (#2595). Underlines, table rules, checkboxes and frames thinner than a pixel stay visible, as in other readers.
 - **Tiny damaged images no longer cost seconds or a gigabyte** (#2577, #2578). A JBIG2 region stops where its data ends, and a huge JPEG 2000 image with almost no data is refused before memory is reserved.
