@@ -398,7 +398,7 @@ internal static class PdfAcroFormParser
 
         foreach (var key in normal.Keys)
             if (key.Value != "Off")
-                return key.Value;
+                return key.Text;
 
         return null;
     }

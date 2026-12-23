@@ -70,11 +70,13 @@ internal sealed class XfaLayout
 
     private readonly XfaBudget _budget;
     private readonly XfaReport _report;
+    private readonly XfaFormFonts? _formFonts;
 
-    public XfaLayout(XfaBudget budget, XfaReport report)
+    public XfaLayout(XfaBudget budget, XfaReport report, XfaFormFonts? formFonts = null)
     {
         _budget = budget;
         _report = report;
+        _formFonts = formFonts;
     }
 
     /// <param name="flowed">
@@ -94,7 +96,7 @@ internal sealed class XfaLayout
 
         if (!node.IsContainer)
         {
-            var leaf = XfaLeaf.From(node, _report);
+            var leaf = XfaLeaf.From(node, _report, _formFonts);
             var (w, h) = leaf.Measure(forcedWidth, available, _budget);
             return new XfaBox(node)
             {

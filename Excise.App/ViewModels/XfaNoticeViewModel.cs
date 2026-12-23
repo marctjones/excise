@@ -46,6 +46,9 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     internal const string DynamicXfaNoticeTitle = "This PDF is a dynamic XFA form.";
     internal const string DynamicXfaNoticeMessage =
         "excise can't display this kind of form yet. Open it in Adobe Acrobat Reader or Firefox to see and fill it.";
+    /// <summary>#2630: the layout ran out of time, which another application may still manage.</summary>
+    internal const string TooSlowXfaNoticeMessage =
+        "This form took too long to lay out, so excise stopped. Open it in Adobe Acrobat Reader or Firefox to see and fill it.";
     internal const string LaidOutXfaNoticeTitle = "This PDF is a dynamic XFA form.";
     private const string LaidOutXfaNoticeBase =
         "excise shows the form's layout and runs its FormCalc calculations. Layout is experimental: content may be missing or moved between pages. Verify the complete form in Adobe Acrobat Reader or Firefox.";
@@ -146,7 +149,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     {
         PdfXfaFormKind.Dynamic when _isXfaFormLaidOut && _hasXfaLayoutWarnings => IncompleteXfaNoticeBase + FillSentence + CertifiedSuffix,
         PdfXfaFormKind.Dynamic when _isXfaFormLaidOut => LaidOutXfaNoticeBase + FillSentence + CertifiedSuffix,
-        PdfXfaFormKind.Dynamic => DynamicXfaNoticeMessage,
+        PdfXfaFormKind.Dynamic => _documentService.XfaLayout?.TimedOut == true ? TooSlowXfaNoticeMessage : DynamicXfaNoticeMessage,
         PdfXfaFormKind.Static => StaticXfaNoticeMessage,
         _ => string.Empty,
     };

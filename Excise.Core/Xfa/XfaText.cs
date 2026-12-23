@@ -4,12 +4,15 @@ namespace Excise.Core.Xfa;
 internal readonly record struct XfaPlacedRun(string Text, XfaFontSpec Font, double X, double Width);
 
 /// <summary>One laid-out line of text.</summary>
-internal sealed record XfaTextLine(IReadOnlyList<XfaPlacedRun> Runs, double Width, double Height, double MaxSize, string HAlign, bool FirstOfParagraph);
+internal sealed record XfaTextLine(IReadOnlyList<XfaPlacedRun> Runs, double Width, double Height, double Descent, string HAlign, bool FirstOfParagraph);
 
-/// <summary>A laid-out block of text with its total height.</summary>
-internal sealed record XfaTextBlock(IReadOnlyList<XfaTextLine> Lines, double Height, double Width)
+/// <summary>
+/// A laid-out block of text with its total height, and the height a box takes that grows to fit it
+/// (<see cref="XfaFontSpec.Extent"/>).
+/// </summary>
+internal sealed record XfaTextBlock(IReadOnlyList<XfaTextLine> Lines, double Height, double Width, double GrownHeight)
 {
-    public static readonly XfaTextBlock Empty = new(Array.Empty<XfaTextLine>(), 0, 0);
+    public static readonly XfaTextBlock Empty = new(Array.Empty<XfaTextLine>(), 0, 0, 0);
 }
 
 /// <summary>
@@ -19,11 +22,12 @@ internal sealed record XfaTextBlock(IReadOnlyList<XfaTextLine> Lines, double Hei
 internal static class XfaText
 {
     /// <summary>
-    /// How far a word may overhang the line, in points. Forms size a box to its text to the last
-    /// decimal: IMM 1344's "*Language preference for correspondence" is 0.1pt wider than its caption,
-    /// whose reserve holds one line, so wrapping it hid its first half (#1824).
+    /// How far a word may overhang the line, in ems. Forms size a box to its text, and miss by a little:
+    /// IMM 1344's "*Language preference for correspondence" is 0.1pt wider than its caption, whose reserve
+    /// holds one line, so wrapping it hid its first half (#1824); Ontario's "a fixed length of time ending
+    /// on:" is 0.4pt wider; Kug 101's box for "4." is 0.3pt too narrow for the dot.
     /// </summary>
-    private const double WrapTolerance = 0.25;
+    private const double WrapTolerance = 0.05;
 
     /// <summary>Plain text as paragraphs of one run each (hard breaks kept).</summary>
     public static List<XfaParagraph> PlainParagraphs(string? text, XfaFontSpec font)
@@ -65,6 +69,7 @@ internal static class XfaText
         var lines = new List<XfaTextLine>();
         double height = para.SpaceAbove;
         double widest = 0;
+        double firstExtent = 0;
         double available = maxWidth - para.MarginLeft - para.MarginRight;
 
         foreach (var paragraph in paragraphs)
@@ -81,22 +86,30 @@ internal static class XfaText
             hanging += Math.Max(0, -(para.MarginLeft + hanging + indent));
             double x = hanging + indent;
             double maxSize = 0;
+            double extent = 0;
+            double descent = 0;
             bool first = true;
 
             void EndLine()
             {
                 var size = maxSize > 0 ? maxSize : baseFont.Size;
-                var lineHeight = para.LineHeight ?? size * 1.2;
+                if (lines.Count == 0)
+                    firstExtent = Math.Max(0, (maxSize > 0 ? extent : baseFont.Extent) - size);
+                // The block's first line is as high as its font; only the lines after it take the line
+                // height. Designer's cached positions show it at every alignment.
+                var lineHeight = lines.Count == 0 ? size : para.LineHeight ?? size * 1.2;
                 // Trailing spaces do not count toward alignment.
                 var trimmed = TrimTrailingSpace(runs);
                 double width = trimmed.Count == 0 ? 0 : trimmed[^1].X + trimmed[^1].Width;
-                lines.Add(new XfaTextLine(trimmed, width, lineHeight, size, align, first));
+                lines.Add(new XfaTextLine(trimmed, width, lineHeight, maxSize > 0 ? descent : baseFont.Descent, align, first));
                 // Run offsets already include the first line's indent.
                 widest = Math.Max(widest, width);
                 height += lineHeight;
                 runs = new List<XfaPlacedRun>();
                 x = hanging;
                 maxSize = 0;
+                descent = 0;
+                extent = 0;
                 first = false;
             }
 
@@ -106,6 +119,8 @@ internal static class XfaText
                 if (run.Tabs > 0)
                 {
                     maxSize = Math.Max(maxSize, font.Size);
+                    descent = Math.Max(descent, font.Descent);
+                    extent = Math.Max(extent, font.Extent);
                     for (int t = 0; t < run.Tabs && paragraph.Tabs?.After(x + para.MarginLeft) is { } stop; t++)
                         x = stop - para.MarginLeft;
                     continue;
@@ -118,12 +133,12 @@ internal static class XfaText
                         continue;
 
                     var width = font.Width(token);
-                    if (wrap && available > 0 && !isSpace && runs.Count > 0 && x + width > available + WrapTolerance)
+                    if (wrap && available > 0 && !isSpace && runs.Count > 0 && x + width > available + WrapTolerance * font.Size)
                     {
                         EndLine();
                     }
 
-                    if (wrap && available > 0 && !isSpace && runs.Count == 0 && width > available - hanging + WrapTolerance && token.Length > 1)
+                    if (wrap && available > 0 && !isSpace && runs.Count == 0 && width > available - hanging + WrapTolerance * font.Size && token.Length > 1)
                     {
                         // A word wider than the line: break it by characters.
                         foreach (var piece in BreakWord(token, font, Math.Max(available - x, 1)))
@@ -133,14 +148,18 @@ internal static class XfaText
                             var pieceWidth = font.Width(piece);
                             runs.Add(new XfaPlacedRun(piece, run.Font, x, pieceWidth));
                             x += pieceWidth;
-                            maxSize = Math.Max(maxSize, run.Font.Size);
+                            maxSize = Math.Max(maxSize, font.Size);
+                            descent = Math.Max(descent, font.Descent);
+                            extent = Math.Max(extent, font.Extent);
                         }
                         continue;
                     }
 
                     runs.Add(new XfaPlacedRun(token, run.Font, x, width));
                     x += width;
-                    maxSize = Math.Max(maxSize, run.Font.Size);
+                    maxSize = Math.Max(maxSize, font.Size);
+                    descent = Math.Max(descent, font.Descent);
+                    extent = Math.Max(extent, font.Extent);
                 }
             }
 
@@ -149,7 +168,7 @@ internal static class XfaText
         }
 
         height += para.SpaceBelow;
-        return new XfaTextBlock(Merge(lines), height, widest + para.MarginLeft + para.MarginRight);
+        return new XfaTextBlock(Merge(lines), height, widest + para.MarginLeft + para.MarginRight, height + firstExtent);
     }
 
     private static IEnumerable<string> Tokens(string text)
