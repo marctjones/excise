@@ -73,7 +73,13 @@ internal static class XfaText
             height += paragraph.SpaceBefore;
             var align = paragraph.HAlign ?? para.HAlign;
             var runs = new List<XfaPlacedRun>();
-            double x = para.TextIndent;
+            // Line starts, from the container's own left margin. A hanging first line that would begin
+            // left of the box moves right, and the lines under it with it: Adobe's cached positions
+            // start such lines at the box edge (Kug 101), and pdf.js pads the same way (#2627).
+            double hanging = (paragraph.MarginLeft ?? para.MarginLeft) - para.MarginLeft;
+            double indent = paragraph.TextIndent ?? para.TextIndent;
+            hanging += Math.Max(0, -(para.MarginLeft + hanging + indent));
+            double x = hanging + indent;
             double maxSize = 0;
             bool first = true;
 
@@ -89,7 +95,7 @@ internal static class XfaText
                 widest = Math.Max(widest, width);
                 height += lineHeight;
                 runs = new List<XfaPlacedRun>();
-                x = 0;
+                x = hanging;
                 maxSize = 0;
                 first = false;
             }
@@ -97,6 +103,13 @@ internal static class XfaText
             foreach (var run in paragraph.Runs)
             {
                 var font = run.Font;
+                if (run.Tabs > 0)
+                {
+                    maxSize = Math.Max(maxSize, font.Size);
+                    for (int t = 0; t < run.Tabs && paragraph.Tabs?.After(x + para.MarginLeft) is { } stop; t++)
+                        x = stop - para.MarginLeft;
+                    continue;
+                }
                 foreach (var token in Tokens(run.Text))
                 {
                     budget.Tick();
@@ -110,7 +123,7 @@ internal static class XfaText
                         EndLine();
                     }
 
-                    if (wrap && available > 0 && !isSpace && runs.Count == 0 && width > available + WrapTolerance && token.Length > 1)
+                    if (wrap && available > 0 && !isSpace && runs.Count == 0 && width > available - hanging + WrapTolerance && token.Length > 1)
                     {
                         // A word wider than the line: break it by characters.
                         foreach (var piece in BreakWord(token, font, Math.Max(available - x, 1)))
@@ -190,7 +203,9 @@ internal static class XfaText
             var merged = new List<XfaPlacedRun>();
             foreach (var run in line.Runs)
             {
-                if (merged.Count > 0 && merged[^1].Font == run.Font)
+                // A tab leaves a gap no text fills, so the runs around it stay apart.
+                if (merged.Count > 0 && merged[^1].Font == run.Font
+                    && Math.Abs(merged[^1].X + merged[^1].Width - run.X) < 0.01)
                 {
                     var last = merged[^1];
                     merged[^1] = last with { Text = last.Text + run.Text, Width = run.X + run.Width - last.X };

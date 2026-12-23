@@ -809,6 +809,7 @@ public static class PdfXfaLayout
         var (width, height) = MediumSize(area.Child("medium"));
 
         var contentAreas = new List<XfaRect>();
+        var contentAreaElements = new List<XElement>();
         foreach (var ca in area.ChildrenNamed("contentArea"))
         {
             if (ca.TakesNoSpace())
@@ -818,6 +819,7 @@ public static class PdfXfaLayout
             if (w <= 0 || h <= 0)
                 continue;
             contentAreas.Add(new XfaRect(ca.Measure("x") ?? 0, ca.Measure("y") ?? 0, w, h));
+            contentAreaElements.Add(ca);
         }
         if (contentAreas.Count == 0)
         {
@@ -835,6 +837,7 @@ public static class PdfXfaLayout
             Width = width,
             Height = height,
             ContentAreas = contentAreas,
+            ContentAreaElements = contentAreaElements,
             Fixed = fixedBox,
             MaxOccur = occur == null ? -1 : occur.IntAttr("max", -1),
         };

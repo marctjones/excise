@@ -270,7 +270,9 @@ internal sealed class XfaLayout
 
         foreach (var child in children)
         {
-            var kid = Build(child, Math.Max(0, inner - x), depth + 1, flowed: true);
+            // Built at the full width: an item that can grow would shrink into what is left of the
+            // line instead of moving to the next one (#2625).
+            var kid = Build(child, wrap ? inner : Math.Max(0, inner - x), depth + 1, flowed: true);
             if (kid == null)
                 continue;
             if (wrap && line.Items.Count > 0 && x + kid.W > inner + 0.01)
