@@ -810,6 +810,46 @@ public class SignatureApplicationServiceTests : IDisposable
         }
     }
 
+    /// <summary>The locked fields become read-only in what is signed, whether that is the first signature or a later one (#2616).</summary>
+    [Theory]
+    [InlineData("Include", true, false)]
+    [InlineData("Exclude", false, true)]
+    [InlineData("All", true, true)]
+    public void SignFile_FieldWithALock_MakesTheLockedFieldsReadOnly(string action, bool isNameLocked, bool isCityLocked)
+    {
+        foreach (var lockedField in new[] { "First", "Second" })
+        {
+            var basePath = CreateBasePdf();
+            using (var document = PdfDocument.Open(File.ReadAllBytes(basePath)))
+            {
+                document.AddTextField(1, new PdfRectangle(100, 500, 300, 520), "Name");
+                document.AddTextField(1, new PdfRectangle(100, 540, 300, 560), "City").RawDictionary["Ff"] = new PdfInteger(2);
+                document.AddSignatureField(1, new PdfRectangle(100, 100, 300, 160), "First");
+                document.AddSignatureField(1, new PdfRectangle(100, 200, 300, 260), "Second");
+                document.GetAcroForm()!.FindField(lockedField)!.RawDictionary["Lock"] = new PdfDictionary
+                {
+                    ["Action"] = new PdfName(action),
+                    ["Fields"] = new PdfArray((PdfObject)new PdfString("Name")),
+                };
+                File.WriteAllBytes(basePath, document.SaveToBytes());
+            }
+
+            var signed = NewTempPath(".pdf");
+            _tempFiles.Add(signed);
+            using var certificate = TestSigningCertificates.CreateSelfSigned("Signer");
+            if (lockedField == "First")
+                _signer.SignFile(basePath, signed, certificate, new SignatureApplicationOptions { FieldName = "First" });
+            else
+                signed = SignTwice(basePath).Second;
+
+            CreateVerifier().VerifySignatures(signed).Should().OnlyContain(r => r.IsValid);
+            using var result = PdfDocument.Open(signed);
+            var form = result.GetAcroForm()!;
+            form.FindField("Name")!.RawDictionary.GetInt("Ff", 0).Should().Be(isNameLocked ? 1 : 0);
+            form.FindField("City")!.RawDictionary.GetInt("Ff", 0).Should().Be(isCityLocked ? 3 : 2);
+        }
+    }
+
     [Fact]
     public void SignFile_ThatFails_LeavesNoFile()
     {
