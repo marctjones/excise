@@ -163,7 +163,7 @@ public static class PdfCommandRegistry
         View(PdfCommandIds.ToggleTwoPages, "Two Pages", "Show two pages side by side; turns on continuous scrolling.", null),
         View(PdfCommandIds.ToggleCoverPage, "Show Cover Page Alone", "In the two-page view, show the first page by itself, as a book's cover.", null),
         View(PdfCommandIds.ToggleFullScreen, "Full Screen", "Show only the page, filling the screen. Esc leaves it.", "F11"),
-        View(PdfCommandIds.ToggleDarkPages, "Dark Pages", "Show pages as light text on dark. Pictures are inverted too; printing and the file are not changed.", null),
+        View(PdfCommandIds.ToggleDarkPages, "Dark Pages", "Show pages as light text on dark. Photos keep their colours; printing and the file are not changed.", null),
         View(PdfCommandIds.RotateViewLeft, "Rotate View Left", "Show every page turned 90 degrees to the left. Only the view turns; the document is not changed.", "Ctrl+Shift+L"),
         View(PdfCommandIds.RotateViewRight, "Rotate View Right", "Show every page turned 90 degrees to the right. Only the view turns; the document is not changed.", "Ctrl+Shift+R"),
         View(PdfCommandIds.ResetViewRotation, "Reset View Rotation", "Show the pages the way up the document has them.", null),

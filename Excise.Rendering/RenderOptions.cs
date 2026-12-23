@@ -209,6 +209,12 @@ public record RenderOptions
     internal ICollection<Excise.Core.Primitives.PdfStream>? ImageSampleStreamSink { get; init; }
 
     /// <summary>
+    /// Optional sink that receives where the page's pictures that may be photos were drawn (#2615).
+    /// Scans and stencils are left out. Filled on the rendering thread.
+    /// </summary>
+    internal ICollection<DrawnPicture>? PhotoSink { get; init; }
+
+    /// <summary>
     /// Optional diagnostic sink for recoverable rendering warnings, such as
     /// malformed page content skipped on best-effort viewer paths.
     /// </summary>

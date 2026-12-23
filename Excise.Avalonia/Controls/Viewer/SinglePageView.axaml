@@ -79,7 +79,7 @@
                                         <Canvas x:Name="TypewriterLayer" />
                                     </Canvas>
                                     <!-- Last: it inverts everything on the page (#2316). -->
-                                    <controls:PageInversionLayer />
+                                    <controls:PageInversionLayer x:Name="InversionLayer" />
                                 </Grid>
                             </LayoutTransformControl>
                         </controls:PageShadow>

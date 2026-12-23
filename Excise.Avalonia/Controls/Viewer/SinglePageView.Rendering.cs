@@ -384,6 +384,7 @@ internal sealed partial class SinglePageView
                 PdfImage.Width = cachedDip.Width;
                 PdfImage.Height = cachedDip.Height;
                 PdfImage.Source = cachedBitmap;
+                InversionLayer.PhotoAreas = _viewer.Photos.On(page, renderDpi);
                 OnFieldPageDrawn();
                 _singlePagePublishCount++;
                 ReleaseSinglePagePlaceholder();
@@ -417,6 +418,8 @@ internal sealed partial class SinglePageView
             // Size the page and show the continuous composite for it while the
             // sharp render runs, if nothing real is on screen yet.
             ShowSinglePagePlaceholder(pageNumber, widthPt, heightPt, logicalDpi);
+            if (_singlePagePlaceholder != null)
+                InversionLayer.PhotoAreas = _viewer.Photos.On(page, renderDpi);
 
             long renderStart = ViewerMetrics.SinglePageRenderStart();
             // Built on the UI thread (it reads styled properties) — see the
@@ -453,6 +456,7 @@ internal sealed partial class SinglePageView
                     var dip = spec.LayoutSize;
                     Trace($"SinglePageRender page={pageNumber} RENDERED px={bitmap.PixelSize.Width}x{bitmap.PixelSize.Height} dip={dip.Width:F0}x{dip.Height:F0}");
                     AddToCache(pageNumber, renderDpi, bitmap, dip, rotation);
+                    _viewer.Photos.Record(page, renderDpi, options.PhotoSink!, wholePage: true);
                     ViewerMetrics.RecordSinglePageRender(renderStart, renderDpi);
                     Trace($"ContVis={_viewer.ContinuousPart.ContinuousScrollViewer?.IsVisible} SingleVis={PdfScrollViewer?.IsVisible}");
                     Trace($"ImageSet page={pageNumber} imgWidth={PdfImage?.Width:F0} srcDip={dip.Width:F0}x{dip.Height:F0} srcPx={bitmap.PixelSize.Width} zoom={ZoomLevel:F3}");
@@ -461,6 +465,7 @@ internal sealed partial class SinglePageView
                         PdfImage.Width = dip.Width;
                         PdfImage.Height = dip.Height;
                         PdfImage.Source = bitmap;
+                        InversionLayer.PhotoAreas = _viewer.Photos.On(page, renderDpi);
                         OnFieldPageDrawn();
                         _singlePagePublishCount++;
                         ReleaseSinglePagePlaceholder();

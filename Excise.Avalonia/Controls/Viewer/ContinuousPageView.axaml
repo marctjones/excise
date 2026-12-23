@@ -139,7 +139,7 @@
                                             </ItemsControl.ItemsPanel>
                                         </ItemsControl>
                                         <!-- Last: it inverts everything on the page (#2316). -->
-                                        <controls:PageInversionLayer />
+                                        <controls:PageInversionLayer PhotoAreas="{Binding PhotoAreas}" />
                                     </Panel>
                                 </Border>
                             </controls:PageShadow>

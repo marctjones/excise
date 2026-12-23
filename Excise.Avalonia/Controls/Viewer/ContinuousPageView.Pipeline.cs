@@ -1454,6 +1454,7 @@ internal sealed partial class ContinuousPageView
         // by the renderer when RenderPage returns (or throws), on the render
         // thread, before the awaited task completes; read only after that.
         var imageSamples = new List<Excise.Core.Primitives.PdfStream>();
+        var photos = new List<DrawnPicture>(); // #2615, filled the same way
 
         // Capture the gate: ContinuousRenderConcurrency may replace the field
         // while this render waits or runs, and the slot must be released on the
@@ -1544,6 +1545,7 @@ internal sealed partial class ContinuousPageView
                         // which is why it must not also release eagerly.
                         ReleaseDecodedImageSamples = false,
                         ImageSampleStreamSink = imageSamples,
+                        PhotoSink = photos,
                     }, token);
                 }, token);
                 renderWatch.Stop();
@@ -1562,6 +1564,7 @@ internal sealed partial class ContinuousPageView
                 try
                 {
                     if (token.IsCancellationRequested) return;
+                    _viewer.Photos.Record(page, dpi, photos, wholePage: false);
                     int cached = SliceBandIntoCells(skBitmap, claimed, bandXDip, bandYDip, pxPerDip,
                         lookAhead != null);
                     if (cached > 0)
@@ -1810,6 +1813,9 @@ internal sealed partial class ContinuousPageView
         var parts = band.Parts;
         int missing = band.Missing;
         double bandX = band.X, bandY = band.Y, bandW = band.W, bandH = band.H;
+
+        // Before the skip: a render may have settled what a picture already shown is (#2615).
+        slot.PhotoAreas = _viewer.Photos.On(_state.ShownPage(doc, slot.PageNumber), dpi);
 
         // Skip if this exact band (origin + extent + zoom/dpi) is already composited,
         // with as many of its cells as it has now.

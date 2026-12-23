@@ -19,7 +19,7 @@ Open a PDF with {key:app.open}, or drop it on the window. **File > Open in New T
 - {key:view.zoomIn} and {key:view.zoomOut} change the size. **View > Fit Width** ({key:view.zoomFitWidth}) and **View > Fit Page** ({key:view.zoomFitPage}) keep fitting when the window changes.
 - **View > Two Pages** shows pages side by side, like an open book.
 - **View > Full Screen** ({key:view.toggleFullScreen}) shows only the page. Esc leaves it.
-- **View > Dark Pages** shows light text on dark. Only the screen changes, not the file or what you print.
+- **View > Dark Pages** shows light text on dark. Photos keep their colours. Only the screen changes, not the file or what you print.
 
 ## A page is sideways
 
@@ -197,7 +197,7 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 
 # Save and print
 
-{key:app.save} saves to the file you opened. The first time, Excise asks whether to replace the original or save a copy. **File > Save As** ({key:app.saveAs}) always asks for a name.
+{key:app.save} saves to the file you opened. The first time, Excise asks whether to replace the original or save a copy. If you close a changed file first, one question offers both. **File > Save As** ({key:app.saveAs}) always asks for a name.
 
 {key:edit.undo} undoes the last change and can go back many steps.
 

@@ -43,6 +43,7 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
     private WriteableBitmap? _bitmap;
     private IReadOnlyList<PdfSearchHighlight> _searchRects = Array.Empty<PdfSearchHighlight>();
     private IReadOnlyList<global::Avalonia.Rect> _redactionMarks = [];
+    private IReadOnlyList<global::Avalonia.Rect> _photoAreas = [];
 
     internal PdfPageSlot(int pageNumber, double widthPt, double heightPt, double zoom)
     {
@@ -88,6 +89,13 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
     {
         get => _redactionMarks;
         internal set => Set(ref _redactionMarks, value);
+    }
+
+    /// <summary>The photos in <see cref="Bitmap"/>, as fractions of the page, which dark pages leave alone (#2615).</summary>
+    public IReadOnlyList<global::Avalonia.Rect> PhotoAreas
+    {
+        get => _photoAreas;
+        internal set => Set(ref _photoAreas, value);
     }
 
     internal int RedactionMarksVersion { get; set; } = -1;

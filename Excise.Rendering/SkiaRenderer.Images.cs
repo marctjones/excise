@@ -58,7 +58,10 @@ internal partial class RenderContext
         var bitsPerComponent = isImageMaskForBpc ? 1 : imageStream.GetInt("BitsPerComponent", 8);
         var colorSpace = ResolveImageColorSpaceFamilyName(imageStream);
         if (TryDrawProcessColorantImageWithOverprint(imageStream, width, height, bitsPerComponent))
+        {
+            ReportPhoto(imageStream, bitsPerComponent, bitmap: null);
             return;
+        }
 
         SKBitmap? mutableBitmap = null;
         try
@@ -90,6 +93,7 @@ internal partial class RenderContext
                 return;
             }
 
+            ReportPhoto(imageStream, bitsPerComponent, bitmap);
             var interpolate = imageStream.GetBool("Interpolate");
 
             // Draw the image at unit square (0,0)-(1,1), the CTM handles positioning

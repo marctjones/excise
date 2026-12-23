@@ -63,6 +63,7 @@ internal sealed partial class SinglePageView
         RevealHiddenAnnotations = RevealHiddenAnnotations,
         HighlightFormFields = HighlightFormFields,
         ShowExtendedOptionalContent = ShowExtendedOptionalContent,
+        PhotoSink = new List<Excise.Rendering.DrawnPicture>(), // #2615
     };
 
     /// <summary>The options the visible single-page render uses, for App tests (#2088).</summary>
@@ -232,6 +233,7 @@ internal sealed partial class SinglePageView
                     if (bitmap == null)
                         return;
                     AddToCache(pageNumber, spec.DeviceDpi, bitmap, spec.LayoutSize, rotation);
+                    _viewer.Photos.Record(page, spec.DeviceDpi, options.PhotoSink!, wholePage: true);
                     ViewerMetrics.RecordLookAheadRender(watch.Elapsed, spec.DeviceDpi, ViewerMetrics.LookAheadSinglePage);
                     SinglePageLookAheadCompletedCount++;
                     landed = true;

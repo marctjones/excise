@@ -604,6 +604,9 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     // The single-page view drops the links when its page changes, as it
     // always has.
     private readonly ViewerPageCaches _pageCaches;
+
+    /// <summary>Where the rendered pages have photos, for dark pages (#2615).</summary>
+    internal PagePhotos Photos { get; } = new();
     /// <summary>Last link the pointer hovered, for hover enter/exit edge detection (#625).</summary>
     private PdfLink? _lastHoveredLink;
 

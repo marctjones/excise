@@ -701,7 +701,10 @@ internal partial class RenderContext
                 startsInDeviceCmykTransparencyGroup: true,
                 // groupBitmap was just Clear(Transparent)'d, under EVERY entry
                 // — which is what #1510 is about.
-                rootBitmapIsTransparencyGroupBitmap: true);
+                rootBitmapIsTransparencyGroupBitmap: true)
+            {
+                PageInDevice = PageSeenFrom(left, top),
+            };
             child._resourcesStack.Push(_page.Resources);
             // §11.6.6: a group's content starts at blend mode Normal, alpha
             // constants 1.0 and no soft mask; the invocation's /ca, /BM and

@@ -321,6 +321,7 @@ public partial class PdfViewerControl
             // Same lifetime as the tile cache: an annotation cache that outlived
             // the document would hover notes from the previous file (#1074).
             _pageCaches.Clear();
+            Photos.PagesChanged();
             _lastHoveredAnnotation = null;
         };
         ContinuousPart.Attach(this);

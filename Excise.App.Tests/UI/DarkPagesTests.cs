@@ -9,6 +9,7 @@ using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -81,6 +82,46 @@ public sealed class DarkPagesTests : IDisposable
 
         await vm.ToggleDarkPagesCommand.Execute();
         (await UiWait.UntilAsync(() => PageShades(window).Paper == 0xFF, window)).Should().BeTrue();
+    }
+
+    /// <summary>#2615: a photo keeps its colours; the paper round it and a picture on paper turn dark.</summary>
+    [FixedAvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DarkPages_LeavePhotosInTheirOwnColours(bool continuous)
+    {
+        var path = Path.Combine(_tempDir, "photo.pdf");
+        File.WriteAllBytes(path, PhotoPageFixtures.Build(
+            PhotoPageFixtures.Draw(PhotoPageFixtures.Picture.Photo, 40, 592, 160, 160)
+            + PhotoPageFixtures.Draw(PhotoPageFixtures.Picture.OnPaper, 240, 592, 160, 160)));
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var window = _windows.Show(new MainWindow { DataContext = vm, Width = 1100, Height = 800 });
+        vm.ViewMode = continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
+        await vm.LoadDocumentAsync(path);
+        const double photoX = 120, paperX = 220, onPaperX = 330, y = 120; // points from the page's top left
+        // The middle of the photo is a mid red with a little green and blue.
+        (await UiWait.UntilAsync(() => ColourAt(window, photoX, y) is { Red: > 0x60, Green: < 0x40 }, window)).Should().BeTrue();
+        var before = ColourAt(window, photoX, y);
+
+        await vm.ToggleDarkPagesCommand.Execute();
+
+        (await UiWait.UntilAsync(() => ColourAt(window, paperX, y).Green is > 0x0D and < 0x17, window)).Should().BeTrue();
+        ColourAt(window, photoX, y).Should().Be(before);
+        ColourAt(window, onPaperX, y).Green.Should().BeLessThan(0x20, "a white box would glare");
+    }
+
+    private static SkiaSharp.SKColor ColourAt(Window window, double xPoints, double yPoints)
+    {
+        var layer = window.GetVisualDescendants().OfType<PageInversionLayer>()
+            .FirstOrDefault(l => l.GetVisualParent() is { IsEffectivelyVisible: true, Bounds.Width: > 200 });
+        if (layer?.GetVisualParent() is not { } page)
+            return default;
+        var at = new Point(xPoints / 612 * page.Bounds.Width, yPoints / 792 * page.Bounds.Height);
+        if (page.TranslatePoint(at, window) is not { } inWindow)
+            return default;
+        using var frame = window.CaptureRenderedFrame()!;
+        using var bitmap = AnnotationPlacementAccuracyTests.Decode(frame);
+        return bitmap.GetPixel((int)inWindow.X, (int)inWindow.Y);
     }
 
     [FixedAvaloniaFact]

@@ -74,6 +74,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal LayoutTransformControl ZoomHost { get; private set; } = null!;
     internal Grid ContentGrid { get; private set; } = null!;
     internal Image PdfImage { get; private set; } = null!;
+    internal PageInversionLayer InversionLayer { get; private set; } = null!;
     internal Canvas OverlayCanvas { get; private set; } = null!;
     internal Canvas AnnotationsLayer { get; private set; } = null!;
     internal SearchHighlightLayer SearchHighlightsLayer { get; private set; } = null!;
@@ -108,6 +109,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
         ZoomHost = e.NameScope.Get<LayoutTransformControl>(nameof(ZoomHost));
         ContentGrid = e.NameScope.Get<Grid>(nameof(ContentGrid));
         PdfImage = e.NameScope.Get<Image>(nameof(PdfImage));
+        InversionLayer = e.NameScope.Get<PageInversionLayer>(nameof(InversionLayer));
         OverlayCanvas = e.NameScope.Get<Canvas>(nameof(OverlayCanvas));
         AnnotationsLayer = e.NameScope.Get<Canvas>(nameof(AnnotationsLayer));
         SearchHighlightsLayer = e.NameScope.Get<SearchHighlightLayer>(nameof(SearchHighlightsLayer));

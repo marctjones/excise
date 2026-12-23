@@ -142,7 +142,10 @@ internal partial class RenderContext
                 _resourceScope,
                 _cancellationToken,
                 groupBitmap,
-                rootBitmapIsTransparencyGroupBitmap: true);
+                rootBitmapIsTransparencyGroupBitmap: true)
+            {
+                PageInDevice = PageSeenFrom(left, top),
+            };
             foreach (var resources in _resourcesStack.Reverse())
                 child._resourcesStack.Push(resources);
             child._imageOverprintReadsRootBitmap = true;

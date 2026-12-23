@@ -168,6 +168,7 @@ public class SkiaRenderer
             rootBitmapIsTransparencyGroupBitmap: false)
         {
             DrawsOnPageBitmap = true,
+            PageInDevice = SKRect.Create(-deviceBounds.Left, -deviceBounds.Top, fullWidth, fullHeight),
             PageGridPhase = options.ClipRect.HasValue
                 ? new SKPoint(
                     deviceBounds.Left - MathF.Round(deviceBounds.Left),

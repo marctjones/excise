@@ -15,7 +15,7 @@ What excise does, by area. For the short version see the [README](../README.md).
 - User guide (#2467): Help > Excise Help (F1), offline, by task, searchable. Written in `Excise.App/Assets/help/guide.md`
 - Copy Page as Image and Copy Area as Image (#2327), 200 DPI, pixels only; pending redaction marks are painted black
 - Rotate View (#2324): View > Rotate View (Not Saved), Ctrl+Shift+L / Ctrl+Shift+R, shows every page turned and changes nothing in the file; editing modes show the page as saved. Rotate Page is the one that is saved
-- Dark pages (#2316): View > Dark Pages inverts the page on screen only, pictures included; off in Redaction Mode. Drawn over the finished page, so no page is rendered again
+- Dark pages (#2316): View > Dark Pages inverts the page on screen only, except photos (#2615: not scans, stencils or pictures on light paper); off in Redaction Mode. Drawn over the finished page, so no page is rendered again
 - **Typewriter text** — place editable text boxes on flat PDFs, then save them as normal page content instead of annotations
 - **Blank pages, cropping and pictures** — insert a blank page beside any page, crop pages by dragging a box (this hides the margins, it does not remove them), and turn JPEG, PNG, TIFF, BMP, GIF and WebP pictures into pages or a new PDF, by menu or by dropping them between the thumbnails; a JPEG is stored without recompression and without its camera or location data
 - **Pictures open like PDFs** — including every page of a TIFF scan or fax; the picture is never changed, and Save as PDF writes a new file
