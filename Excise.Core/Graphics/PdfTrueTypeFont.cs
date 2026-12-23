@@ -179,7 +179,8 @@ internal sealed class PdfTrueTypeFont : PdfFont
         int Scale(int fontUnits) => (int)Math.Round(fontUnits * toGlyphSpace);
 
         // 1. Font program stream: FontFile2 for TrueType (glyf), FontFile3 for CFF.
-        byte[] compressed = Deflate(_ttf.Data);
+        //    Stored as it is: FinalizeSubset compresses what a save writes, so compressing here only
+        //    cost time, every time a form with fallback text was laid out again (#2629).
         PdfStream fontFileStream;
         PdfReference fontFileRef;
 
@@ -190,9 +191,8 @@ internal sealed class PdfTrueTypeFont : PdfFont
             // set is complete (#908).
             var ff3Dict = new PdfDictionary();
             ff3Dict.SetName("Subtype", "OpenType");
-            ff3Dict.SetName("Filter", "FlateDecode");
-            ff3Dict.SetInt("Length", compressed.Length);
-            fontFileStream = new PdfStream(ff3Dict, compressed);
+            ff3Dict.SetInt("Length", _ttf.Data.Length);
+            fontFileStream = new PdfStream(ff3Dict, _ttf.Data);
             fontFileRef = document.AddIndirectObject(fontFileStream);
         }
         else
@@ -200,9 +200,8 @@ internal sealed class PdfTrueTypeFont : PdfFont
             // TrueType (glyf): FontFile2, full font now; pre-save action replaces with subset.
             var ff2Dict = new PdfDictionary();
             ff2Dict.SetInt("Length1", _ttf.Data.Length);
-            ff2Dict.SetName("Filter", "FlateDecode");
-            ff2Dict.SetInt("Length", compressed.Length);
-            fontFileStream = new PdfStream(ff2Dict, compressed);
+            ff2Dict.SetInt("Length", _ttf.Data.Length);
+            fontFileStream = new PdfStream(ff2Dict, _ttf.Data);
             fontFileRef = document.AddIndirectObject(fontFileStream);
         }
 
@@ -301,14 +300,13 @@ internal sealed class PdfTrueTypeFont : PdfFont
             ? SubsetCffOpenTypeRetainingGlyphIds()
             : TrueTypeSubsetter.Subset(_ttf.Data, _usedGids);
         byte[] comp = Deflate(subset);
-        fontFileStream.SetEncodedData(comp);
+        fontFileStream.ReplaceEncoding(comp, subset, "FlateDecode");
 
         // Only set Length1 for FontFile2 (TrueType); FontFile3 doesn't use it.
         if (!_ttf.IsCff)
             fontFileStream.SetInt("Length1", subset.Length);
         else if (SfntTableReader.ExtractTable(_ttf.Data, "CFF ") != null)
             fontFileStream.SetName("Subtype", "Type1C");
-        fontFileStream.SetInt("Length", comp.Length);
 
         // ToUnicode for just the used glyphs, FlateDecode-compressed.
         // Encoded for the file, decoded for in-memory readers (extraction, redaction).

@@ -70,11 +70,13 @@ internal sealed class XfaLayout
 
     private readonly XfaBudget _budget;
     private readonly XfaReport _report;
+    private readonly XfaFormFonts? _formFonts;
 
-    public XfaLayout(XfaBudget budget, XfaReport report)
+    public XfaLayout(XfaBudget budget, XfaReport report, XfaFormFonts? formFonts = null)
     {
         _budget = budget;
         _report = report;
+        _formFonts = formFonts;
     }
 
     /// <param name="flowed">
@@ -94,7 +96,7 @@ internal sealed class XfaLayout
 
         if (!node.IsContainer)
         {
-            var leaf = XfaLeaf.From(node, _report);
+            var leaf = XfaLeaf.From(node, _report, _formFonts);
             var (w, h) = leaf.Measure(forcedWidth, available, _budget);
             return new XfaBox(node)
             {
@@ -270,7 +272,9 @@ internal sealed class XfaLayout
 
         foreach (var child in children)
         {
-            var kid = Build(child, Math.Max(0, inner - x), depth + 1, flowed: true);
+            // Built at the full width: an item that can grow would shrink into what is left of the
+            // line instead of moving to the next one (#2625).
+            var kid = Build(child, wrap ? inner : Math.Max(0, inner - x), depth + 1, flowed: true);
             if (kid == null)
                 continue;
             if (wrap && line.Items.Count > 0 && x + kid.W > inner + 0.01)

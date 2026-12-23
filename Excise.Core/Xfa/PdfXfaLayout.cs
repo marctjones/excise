@@ -62,6 +62,9 @@ public sealed class XfaLayoutResult
     /// <summary>Why layout failed; null otherwise.</summary>
     public string? FailureReason { get; init; }
 
+    /// <summary>The time limit stopped the layout: the form is too slow, not unsupported (#2630).</summary>
+    internal bool TimedOut { get; init; }
+
     /// <summary>
     /// Parts of the form the rendition does not show or approximates (images,
     /// barcodes, unsupported references...), one line per kind.
@@ -171,7 +174,7 @@ public static class PdfXfaLayout
         var budget = new XfaBudget(options.TimeLimit, cancellationToken);
         var report = new XfaReport();
         if (!TryCompute(document, options, budget, report, cancellationToken, out var computed, out var reason))
-            return Failed(document, reason, report);
+            return Failed(document, reason, report, budget);
 
         // Only now touch the document, and undo everything on failure.
         int original = document.PageCount;
@@ -190,7 +193,7 @@ public static class PdfXfaLayout
                 document.Pages.RemoveAt(document.PageCount - 1);
             if (ex is not XfaLayoutException)
                 throw;
-            return Failed(document, ex.Message, report);
+            return Failed(document, ex.Message, report, budget);
         }
 
         var (fields, generated) = FinishPages(document, computed, writer, options, budget, report);
@@ -213,6 +216,9 @@ public static class PdfXfaLayout
         };
     }
 
+    private const string LaidOutDifferently =
+        "XFA: this version of excise lays the form out differently from the copy saved; the pages were laid out again";
+
     /// <summary>What reopening a laid-out form found: the in-memory layout's report, null when none ran.</summary>
     private sealed record ReopenOutcome(XfaReport? Report);
 
@@ -228,7 +234,8 @@ public static class PdfXfaLayout
     /// <item>the datasets changed since (another application saved the form): the data wins, and the
     /// pages and fields are laid out again from it, which drops any stale <c>/V</c>.</item>
     /// </list>
-    /// A form whose pages were added, removed or reordered since, or that an older layout engine wrote,
+    /// Pages an older version placed differently are laid out again too.
+    /// A form whose pages were added, removed or reordered since, or that wrote its values on the page,
     /// keeps its pages and is not fillable; <see cref="PdfDocument.XfaFillRefusal"/> says why. A file
     /// another application rewrote without excise's marker is not a laid-out form and lays out afresh.
     /// </summary>
@@ -244,7 +251,7 @@ public static class PdfXfaLayout
 
         var pages = document.Pages.ToList();
         string? recordedHash = null;
-        bool hashesAgree = true;
+        bool hashesAgree = true, samePlaces = true;
         for (int i = 0; i < pages.Count; i++)
         {
             var record = IsMarked(document, pages[i]) ? XfaWidgetWriter.Record(document, pages[i]) : null;
@@ -256,11 +263,12 @@ public static class PdfXfaLayout
                 return new ReopenOutcome(null);
             }
             if (document.Resolve(record.GetOptional(XfaWidgetWriter.EngineKey) ?? PdfNull.Instance) is not PdfInteger { Value: var engine }
-                || engine != XfaWidgetWriter.LayoutEngineVersion)
+                || engine is < XfaWidgetWriter.OldestFillableEngineVersion or > XfaWidgetWriter.LayoutEngineVersion)
             {
                 document.XfaFillRefusal = "an earlier version of excise laid it out; open the original form to fill it";
                 return new ReopenOutcome(null);
             }
+            samePlaces &= engine == XfaWidgetWriter.LayoutEngineVersion;
             var hash = (document.Resolve(record.GetOptional(XfaWidgetWriter.DatasetsHashKey) ?? PdfNull.Instance) as PdfString)?.Value;
             recordedHash ??= hash;
             hashesAgree &= hash != null && hash == recordedHash;
@@ -288,14 +296,16 @@ public static class PdfXfaLayout
                 return new ReopenOutcome(report);
             }
             document.XfaFillSession = session;
-            if (!XfaDynamicFill.TakeWidgetEdits(document, session))
+            if (!XfaDynamicFill.TakeWidgetEdits(document, session) && samePlaces)
                 return new ReopenOutcome(report);
+            if (!samePlaces)
+                session.Note(LaidOutDifferently);
         }
         else
         {
             document.XfaFillSession = session;
             session.Note(dataUnchanged
-                ? "XFA: this version of excise lays the form out differently from the copy saved; the pages were laid out again"
+                ? LaidOutDifferently
                 : "XFA: the form data changed since excise laid this form out (another application saved it); the pages and " +
                   "fields were laid out again from the data");
         }
@@ -336,7 +346,7 @@ public static class PdfXfaLayout
             var form = merge.Merge(template.Root);
             if (options.RunFormCalc)
                 XfaScripts.Run(form, budget, report, cancellationToken);
-            var layout = new XfaLayout(budget, report);
+            var layout = new XfaLayout(budget, report, XfaFormFonts.Read(document));
             var pageAreas = ReadPageAreas(template.Root, merge, layout, budget, report);
             var root = layout.Build(form, pageAreas[0].ContentAreas[0].W);
             var pages = new XfaPaginator(pageAreas, budget, report).Paginate(root);
@@ -693,12 +703,13 @@ public static class PdfXfaLayout
         return "sha256:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
     }
 
-    private static XfaLayoutResult Failed(PdfDocument document, string reason, XfaReport report)
+    private static XfaLayoutResult Failed(PdfDocument document, string reason, XfaReport report, XfaBudget budget)
         => new()
         {
             Status = XfaLayoutStatus.Failed,
             PageCount = document.PageCount,
             FailureReason = reason,
+            TimedOut = budget.TimedOut,
             Omissions = report.Notes,
             ScriptsNotRun = new Dictionary<string, int>(report.ScriptEvents),
         };
@@ -814,6 +825,7 @@ public static class PdfXfaLayout
         var (width, height) = MediumSize(area.Child("medium"));
 
         var contentAreas = new List<XfaRect>();
+        var contentAreaElements = new List<XElement>();
         foreach (var ca in area.ChildrenNamed("contentArea"))
         {
             if (ca.TakesNoSpace())
@@ -823,6 +835,7 @@ public static class PdfXfaLayout
             if (w <= 0 || h <= 0)
                 continue;
             contentAreas.Add(new XfaRect(ca.Measure("x") ?? 0, ca.Measure("y") ?? 0, w, h));
+            contentAreaElements.Add(ca);
         }
         if (contentAreas.Count == 0)
         {
@@ -840,6 +853,7 @@ public static class PdfXfaLayout
             Width = width,
             Height = height,
             ContentAreas = contentAreas,
+            ContentAreaElements = contentAreaElements,
             Fixed = fixedBox,
             MaxOccur = occur == null ? -1 : occur.IntAttr("max", -1),
         };

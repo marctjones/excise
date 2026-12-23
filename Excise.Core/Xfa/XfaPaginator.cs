@@ -29,6 +29,9 @@ internal sealed class XfaPageArea
 
     public required IReadOnlyList<XfaRect> ContentAreas { get; init; }
 
+    /// <summary>The <c>&lt;contentArea&gt;</c> elements of <see cref="ContentAreas"/>, for break targets.</summary>
+    public IReadOnlyList<XElement> ContentAreaElements { get; init; } = Array.Empty<XElement>();
+
     /// <summary>The page's own fixed content, laid out at the page origin.</summary>
     public XfaBox? Fixed { get; init; }
 
@@ -48,8 +51,10 @@ internal sealed class XfaPageArea
         var bracket = t.IndexOf('[');
         if (bracket >= 0)
             t = t[..bracket];
-        return t == Element.Attr("id") || t == Element.Attr("name");
+        return Named(Element, t);
     }
+
+    public static bool Named(XElement element, string name) => name == element.Attr("id") || name == element.Attr("name");
 }
 
 /// <summary>
@@ -79,11 +84,15 @@ internal sealed class XfaPaginator
     private int _contentAreaIndex;
     private double _cursor;
     private bool _areaHasContent;
+
+    /// <summary>Content areas of the current page already left with content in them.</summary>
+    private readonly HashSet<int> _filledAreas = new();
     private XfaBreak? _pendingBreak;
 
     private sealed class Fragment
     {
         public required XfaBox Box { get; init; }
+        /// <summary>Offset from the content area's left edge: a fragment can continue in an area with another one.</summary>
         public required double X { get; init; }
         public double Top { get; set; }
         public int PaintIndex { get; set; }
@@ -108,15 +117,15 @@ internal sealed class XfaPaginator
         StartPage(0);
         if (root != null)
         {
-            if (root.BreakBefore is { } before && before.TargetType is "pageArea" or "pageEven" or "pageOdd"
-                && FindPageArea(before.Target) is { } first && first != _pageAreaIndex)
+            // A break before the very first content only chooses where it starts.
+            if (root.BreakBefore is { } before && Resolve(before.Target) is { } first)
             {
-                // A break before the very first content only chooses the first page.
-                _pages.Clear();
-                _pageAreas[_pageAreaIndex].Used = 0;
-                StartPage(first);
+                if (first.ContentArea is { } area && before.TargetType == "contentArea")
+                    ReplacePage(first.PageArea, area);
+                else if (before.TargetType is "pageArea" or "pageEven" or "pageOdd" && first.PageArea != _pageAreaIndex)
+                    ReplacePage(first.PageArea);
             }
-            Place(root, Area.X, isRoot: true);
+            Place(root, 0, isRoot: true);
         }
         return _pages;
     }
@@ -133,11 +142,11 @@ internal sealed class XfaPaginator
         if (!split)
         {
             if (box.H > remaining + Epsilon && _areaHasContent)
-                NextArea();
+                Overflow(box);
             if (Math.Round(box.H - Area.H, MidpointRounding.AwayFromZero) > FitTolerance)
                 _report.Note("content taller than its page area is clipped");
 
-            EmitWhole(box, originX + box.X, _cursor);
+            EmitWhole(box, Area.X + originX + box.X, _cursor);
             _cursor += box.H;
             _areaHasContent = true;
         }
@@ -172,11 +181,11 @@ internal sealed class XfaPaginator
             ApplyPending();
             double remaining = AreaBottom - _cursor - OpenBottomMargins();
             if (line.H > remaining + Epsilon && _areaHasContent)
-                NextArea();
+                Overflow(line.Items[0]);
 
             double top = _cursor;
             foreach (var item in line.Items)
-                EmitWhole(item, innerX + item.X, top + (item.Y - line.Y));
+                EmitWhole(item, Area.X + innerX + item.X, top + (item.Y - line.Y));
             _cursor = top + line.H;
             _areaHasContent = true;
         }
@@ -202,7 +211,7 @@ internal sealed class XfaPaginator
         if (!fragment.Box.Invisible && !IsInsideInvisible(fragment))
         {
             fragment.Paints.Insert(fragment.PaintIndex,
-                new XfaPaint(fragment.Box, new XfaRect(fragment.X, fragment.Top, fragment.Box.W, height), DecorationOnly: true));
+                new XfaPaint(fragment.Box, new XfaRect(Area.X + fragment.X, fragment.Top, fragment.Box.W, height), DecorationOnly: true));
             // Later fragments on the same page were opened after this index.
             foreach (var other in _open)
             {
@@ -269,8 +278,12 @@ internal sealed class XfaPaginator
             case "pageEven":
             case "pageOdd":
                 {
-                    var target = FindPageArea(request.Target);
+                    var target = Resolve(request.Target)?.PageArea;
                     bool samePage = target == null || target == _pageAreaIndex;
+                    // startNew="0": "do not start a new ... page area if the current one has the
+                    // specified name" (XFA 3.3 p626).
+                    if (target == _pageAreaIndex && !request.StartNew && request.TargetType == "pageArea")
+                        return;
                     bool? wantEven = request.TargetType switch
                     {
                         "pageEven" => true,
@@ -278,8 +291,13 @@ internal sealed class XfaPaginator
                         _ => null,
                     };
                     bool rightParity = wantEven == null || (_pages.Count % 2 == 0) == wantEven;
-                    if (!PageHasContent() && samePage && !request.StartNew && rightParity)
+                    if (!PageHasContent() && !request.StartNew && rightParity)
+                    {
+                        // Nothing is on this page yet: it becomes the page asked for (#2624).
+                        if (!samePage)
+                            ReplacePage(target!.Value);
                         return;
+                    }
                     NewPage(target ?? NextPageAreaIndex());
                     // An even/odd break skips a page to land on the right side,
                     // leaving a blank page as a printed form does.
@@ -288,41 +306,148 @@ internal sealed class XfaPaginator
                     break;
                 }
             case "contentArea":
-                if (!_areaHasContent && !request.StartNew)
-                    return;
-                NextArea();
-                break;
+                {
+                    if (Resolve(request.Target) is { ContentArea: { } area } target)
+                    {
+                        bool current = target.PageArea == _pageAreaIndex && area == _contentAreaIndex;
+                        if (!current || request.StartNew)
+                            GoTo(target.PageArea, area);
+                        return;
+                    }
+                    if (!_areaHasContent && !request.StartNew)
+                        return;
+                    NextArea();
+                    break;
+                }
         }
     }
 
-    private int? FindPageArea(string? target)
+    /// <summary>
+    /// The page area, and content area when it names one, a break or overflow target means: an XML ID
+    /// after '#', else a SOM expression (XFA 3.3 p360), of which the last two names are read.
+    /// Several page areas can hold content areas of one name; the current page's is preferred.
+    /// </summary>
+    private (int PageArea, int? ContentArea)? Resolve(string? target)
     {
         if (string.IsNullOrWhiteSpace(target))
             return null;
+
+        var names = target.Trim().TrimStart('#').Split('.');
+        for (int i = 0; i < names.Length; i++)
+        {
+            var bracket = names[i].IndexOf('[');
+            if (bracket >= 0)
+                names[i] = names[i][..bracket];
+        }
+
+        // A page area and its content area often share a name: the outer one is found first.
+        if (names.Length == 1 && PageAreaNamed(target) is { } page)
+            return (page, null);
+        if (ContentAreaNamed(names[^1], names.Length > 1 ? names[^2] : null) is { } found)
+            return found;
+        if (names.Length > 1 && PageAreaNamed(target) is { } qualified)
+            return (qualified, null);
+
+        _report.Note("break target not found");
+        return null;
+    }
+
+    private int? PageAreaNamed(string target)
+    {
         for (int i = 0; i < _pageAreas.Count; i++)
         {
             if (_pageAreas[i].Matches(target))
                 return i;
         }
-        _report.Note("break target not found");
+        return null;
+    }
+
+    private (int PageArea, int? ContentArea)? ContentAreaNamed(string name, string? parent)
+    {
+        foreach (int i in Enumerable.Range(0, _pageAreas.Count).OrderBy(i => i == _pageAreaIndex ? 0 : 1))
+        {
+            if (parent != null && !XfaPageArea.Named(_pageAreas[i].Element, parent))
+                continue;
+            var elements = _pageAreas[i].ContentAreaElements;
+            for (int k = 0; k < elements.Count; k++)
+            {
+                if (XfaPageArea.Named(elements[k], name))
+                    return (i, k);
+            }
+        }
         return null;
     }
 
     private bool PageHasContent()
-        => _areaHasContent || _contentAreaIndex > 0;
+        => _areaHasContent || _filledAreas.Count > 0;
+
+    /// <summary>
+    /// Continue in one content area: on this page while it is still empty there, else on a new page.
+    /// Areas are not filled in document order: HMRC C1800 breaks to the last, then to earlier ones (#2623).
+    /// </summary>
+    private void GoTo(int pageArea, int contentArea)
+    {
+        if (pageArea == _pageAreaIndex && contentArea != _contentAreaIndex && !_filledAreas.Contains(contentArea))
+            MoveTo(contentArea);
+        else if (!PageHasContent() && pageArea != _pageAreaIndex)
+            ReplacePage(pageArea, contentArea);
+        else
+            NewPage(pageArea, contentArea);
+    }
+
+    /// <summary>
+    /// Leave an area that <paramref name="box"/> does not fit: for the <c>overflow</c> target of the
+    /// box or its nearest subform that names one (XFA 3.3 p366), else for the next area.
+    /// </summary>
+    private void Overflow(XfaBox box)
+    {
+        if (OverflowTarget(box) is { } target)
+        {
+            GoTo(target.PageArea, target.ContentArea ?? 0);
+            return;
+        }
+        NextArea();
+    }
+
+    private (int PageArea, int? ContentArea)? OverflowTarget(XfaBox box)
+    {
+        for (int i = _open.Count; i >= 0; i--)
+        {
+            var e = (i == _open.Count ? box : _open[i].Box).Node.Element;
+            var target = e.Child("overflow").Attr("target") ?? e.Child("break").Attr("overflowTarget");
+            if (!string.IsNullOrWhiteSpace(target))
+                return Resolve(target);
+        }
+        return null;
+    }
 
     private void NextArea()
     {
-        if (_contentAreaIndex + 1 < _page.Area.ContentAreas.Count)
+        for (int i = _contentAreaIndex + 1; i < _page.Area.ContentAreas.Count; i++)
         {
-            CloseOpenFragments();
-            _contentAreaIndex++;
-            _cursor = Area.Y;
-            _areaHasContent = false;
-            ReopenFragments();
-            return;
+            if (!_filledAreas.Contains(i))
+            {
+                MoveTo(i);
+                return;
+            }
         }
         NewPage(NextPageAreaIndex());
+    }
+
+    private void MoveTo(int contentArea)
+    {
+        CloseOpenFragments();
+        if (_areaHasContent)
+            _filledAreas.Add(_contentAreaIndex);
+        EnterArea(contentArea);
+        ReopenFragments();
+    }
+
+    private void EnterArea(int contentArea)
+    {
+        _contentAreaIndex = contentArea;
+        _cursor = Area.Y;
+        _areaHasContent = false;
     }
 
     private int NextPageAreaIndex()
@@ -373,14 +498,23 @@ internal sealed class XfaPaginator
         return _pageAreaIndex;
     }
 
-    private void NewPage(int pageAreaIndex)
+    private void NewPage(int pageAreaIndex, int contentArea = 0)
     {
         CloseOpenFragments();
-        StartPage(pageAreaIndex);
+        StartPage(pageAreaIndex, contentArea);
         ReopenFragments();
     }
 
-    private void StartPage(int pageAreaIndex)
+    /// <summary>Drop the current page, which holds no content yet, for one on another page area.</summary>
+    private void ReplacePage(int pageAreaIndex, int contentArea = 0)
+    {
+        _pages.RemoveAt(_pages.Count - 1);
+        _page.Area.Used--;
+        StartPage(pageAreaIndex, contentArea);
+        ReopenFragments();
+    }
+
+    private void StartPage(int pageAreaIndex, int contentArea = 0)
     {
         if (_pages.Count >= XfaBudget.MaxPages)
             throw new XfaLayoutException($"The XFA layout needs more than {XfaBudget.MaxPages} pages.");
@@ -390,9 +524,8 @@ internal sealed class XfaPaginator
         area.Used++;
         _page = new XfaPage(area);
         _pages.Add(_page);
-        _contentAreaIndex = 0;
-        _cursor = Area.Y;
-        _areaHasContent = false;
+        _filledAreas.Clear();
+        EnterArea(contentArea);
 
         if (area.Fixed != null)
             EmitTree(area.Fixed, 0, 0, depth: 0);

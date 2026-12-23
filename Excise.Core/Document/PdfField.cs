@@ -201,8 +201,8 @@ public sealed class PdfField
             var values = new List<string>();
             foreach (var widget in WidgetDictionaries)
                 foreach (var state in GetWidgetOnStates(widget))
-                    if (!values.Contains(state))
-                        values.Add(state);
+                    if (!values.Contains(state.Text))
+                        values.Add(state.Text);
             return values;
         }
     }
@@ -228,8 +228,8 @@ public sealed class PdfField
     /// <summary>A combo box that also takes text not on its list: the Edit flag, bit 19 (#2639).</summary>
     internal bool TakesTypedChoice => IsComboBox && (Flags & 0x40000) != 0;
 
-    /// <summary>The non-<c>Off</c> appearance-state names under a widget's <c>/AP /N</c>.</summary>
-    private IEnumerable<string> GetWidgetOnStates(PdfDictionary widget)
+    /// <summary>The non-<c>Off</c> appearance states under a widget's <c>/AP /N</c>, by the names the file holds.</summary>
+    private IEnumerable<PdfName> GetWidgetOnStates(PdfDictionary widget)
     {
         var apObj = widget.GetOptional("AP");
         if (apObj == null || _document.Resolve(apObj) is not PdfDictionary ap)
@@ -240,7 +240,7 @@ public sealed class PdfField
             yield break;
         foreach (var key in normal.Keys)
             if (key.Value != "Off")
-                yield return key.Value;
+                yield return key;
     }
 
     /// <summary>
@@ -557,7 +557,7 @@ public sealed class PdfField
             case PdfFieldType.Button:
                 // Checkbox / radio: /V is a name, and each widget's /AS reflects state.
                 value = ButtonStateFor(value);
-                RawDictionary.Set("V", new PdfName(value));
+                RawDictionary.Set("V", StateNamed(value));
                 SetButtonAppearanceState(value);
                 break;
 
@@ -603,7 +603,7 @@ public sealed class PdfField
     {
         if (FieldType != PdfFieldType.Button || string.Equals(Value ?? "Off", state, StringComparison.Ordinal))
             return false;
-        RawDictionary.Set("V", new PdfName(state));
+        RawDictionary.Set("V", StateNamed(state));
         SetButtonAppearanceState(state);
         return true;
     }
@@ -690,10 +690,15 @@ public sealed class PdfField
         foreach (var widget in WidgetDictionaries)
         {
             var onStates = GetWidgetOnStates(widget).ToList();
-            var shown = state == "Off" || onStates.Count == 0 || onStates.Contains(state) ? state : "Off";
-            widget.Set("AS", new PdfName(shown));
+            widget.Set("AS", state == "Off" ? new PdfName("Off")
+                : onStates.Count == 0 ? StateNamed(state)
+                : onStates.Find(s => s.Text == state) ?? new PdfName("Off"));
         }
     }
+
+    /// <summary>The name the file gives an appearance state, or the UTF-8 one for a state it does not hold.</summary>
+    private PdfName StateNamed(string state)
+        => WidgetDictionaries.SelectMany(GetWidgetOnStates).FirstOrDefault(s => s.Text == state) ?? PdfName.FromText(state);
 
     /// <summary>
     /// The appearance state a checkbox or radio value selects (#2051): <c>Off</c>
@@ -708,6 +713,8 @@ public sealed class PdfField
     /// </summary>
     private string ButtonStateFor(string value)
     {
+        // The name as the file spells it is taken too: it is what earlier versions returned (#2632).
+        value = new PdfName(value).Text;
         var states = ButtonExportValues.ToList();
         if (states.Count == 0)
         {
@@ -732,7 +739,7 @@ public sealed class PdfField
         if (obj == null) return null;
         obj = _document.Resolve(obj);
         if (obj is PdfString s) return s.Value;
-        if (obj is PdfName n) return n.Value;
+        if (obj is PdfName n) return n.Text;
         return null;
     }
 
