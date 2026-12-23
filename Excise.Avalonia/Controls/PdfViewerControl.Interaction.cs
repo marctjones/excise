@@ -151,6 +151,15 @@ public partial class PdfViewerControl
             return;
         }
 
+        _selectionDragPress = null;
+        if (CanStartSelectionDrag && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && IsPointerOverSelection(e))
+        {
+            // #2462: a press on selected text may be a drag of it; the move or the release decides.
+            _selectionDragPress = e;
+            e.Handled = true;
+            return;
+        }
+
         if (InteractionMode == InteractionMode.None)
         {
             // #2320: with no tool active, a left press on text selects it, as in
@@ -266,6 +275,24 @@ public partial class PdfViewerControl
             return;
         }
 
+        if (_selectionDragPress is { } dragPress)
+        {
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            {
+                _selectionDragPress = null; // the release went elsewhere
+            }
+            else
+            {
+                e.Handled = true;
+                var moved = e.GetPosition(this) - dragPress.GetPosition(this);
+                if (Math.Abs(moved.X) + Math.Abs(moved.Y) < LeftPanStartDistance)
+                    return;
+                _selectionDragPress = null;
+                SelectionDragRequested?.Invoke(this, dragPress);
+                return;
+            }
+        }
+
         // Link hover feedback (cursor + status text) is an ambient affordance
         // like the click handler above — active in any interaction mode,
         // including mid-drag would be misleading, so skip while dragging (#625).
@@ -286,7 +313,8 @@ public partial class PdfViewerControl
                 UpdateAnnotationHoverState(hoveredAnnotation,
                     hoveredAnnotation != null && TryMapPointerToContent(e, out var hoveredPage, out _, out _) ? hoveredPage : 0);
                 UpdateHoverCursor(hoveredLink, hoveredAnnotation,
-                    overText: InteractionMode == InteractionMode.None && IsPointerOverText(e, cachedLettersOnly: true));
+                    overText: InteractionMode == InteractionMode.None && IsPointerOverText(e, cachedLettersOnly: true),
+                    overSelection: CanStartSelectionDrag && IsPointerOverSelection(e));
                 UpdateLockBadge(e);
             }
 #pragma warning disable CA1031 // UI boundary: a pointer handler must not throw into the input system; hover state resets
@@ -367,6 +395,15 @@ public partial class PdfViewerControl
 
         if (IsOwnOverlayEvent(e))
             return;
+
+        if (_selectionDragPress != null)
+        {
+            // A click on the selection, not a drag of it: clear it, as in other readers.
+            _selectionDragPress = null;
+            ClearTextSelectionAfterClick();
+            e.Handled = true;
+            return;
+        }
 
         if (_noToolClickStart is { } clickStart)
         {
@@ -854,11 +891,11 @@ public partial class PdfViewerControl
     /// over an unchanging note. Cursor instances are cached; setting the same
     /// value is a no-op in Avalonia.
     /// </summary>
-    private void UpdateHoverCursor(PdfLink? link, PdfAnnotation? annotation, bool overText = false)
+    private void UpdateHoverCursor(PdfLink? link, PdfAnnotation? annotation, bool overText = false, bool overSelection = false)
     {
         Cursor = link != null || annotation?.Subtype == PdfAnnotationSubtype.Text
             ? HandCursor
-            : InteractionMode == InteractionMode.TextSelection || overText
+            : !overSelection && (InteractionMode == InteractionMode.TextSelection || overText)
                 ? IbeamCursor
                 : Cursor.Default;
     }
@@ -872,6 +909,37 @@ public partial class PdfViewerControl
 
     /// <summary>A no-tool press landed on text and is selecting it (#2320).</summary>
     private bool _ambientTextSelection;
+
+    /// <summary>A left press on selected text that has not yet moved far enough to drag it (#2462).</summary>
+    private PointerPressedEventArgs? _selectionDragPress;
+
+    private bool CanStartSelectionDrag =>
+        IsSelectionDragEnabled && SelectionDragRequested != null &&
+        InteractionMode is InteractionMode.None or InteractionMode.TextSelection;
+
+    /// <summary>Whether the pointer is on the highlight of the selected text, in either view.</summary>
+    private bool IsPointerOverSelection(PointerEventArgs e) =>
+        ViewMode == PdfViewMode.Continuous
+            ? TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY) &&
+              ContinuousPart.IsOverSelection(pageNumber, pdfX, pdfY)
+            : SinglePagePart.IsOverSelection(e);
+
+    /// <summary>
+    /// Whether <paramref name="point"/> is on one of a selection's glyph boxes, or in a word gap
+    /// between two of them on a line.
+    /// </summary>
+    internal static bool IsOnHighlight(IEnumerable<Rect> glyphs, Point point)
+    {
+        bool before = false, after = false;
+        foreach (var r in glyphs)
+        {
+            if (point.Y < r.Top || point.Y > r.Bottom) continue;
+            if (point.X >= r.Left && point.X <= r.Right) return true;
+            if (point.X > r.Right) before |= point.X - r.Right <= r.Height;
+            else after |= r.Left - point.X <= r.Height;
+        }
+        return before && after;
+    }
 
     /// <summary>Where a no-tool press off text went down; a release near it is a click (#2387).</summary>
     private Point? _noToolClickStart;

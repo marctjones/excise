@@ -318,6 +318,17 @@ internal sealed partial class ContinuousPageView
         return null;
     }
 
+    /// <summary>Whether a content point of a page is on the selected text's highlight there (#2462).</summary>
+    internal bool IsOverSelection(int pageNumber, double pdfX, double pdfY)
+    {
+        if (_continuousSlots == null || pageNumber < 1 || pageNumber > _continuousSlots.Count) return false;
+        var rects = _continuousSlots[pageNumber - 1].SelectionRects;
+        if (rects.Count == 0) return false;
+        var at = PageRectToSlot(_state.ShownPage(Document!, pageNumber),
+            PdfPageRect.FromContentPoints(pageNumber, new PdfRectangle(pdfX, pdfY, pdfX, pdfY))).Position;
+        return IsOnHighlight(rects.Select(r => new Rect(r.X, r.Y, r.Width, r.Height)), at);
+    }
+
     /// <summary>Clear every page's continuous selection highlight.</summary>
     internal void ClearContinuousSelectionHighlight()
     {

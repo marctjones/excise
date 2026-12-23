@@ -2555,6 +2555,8 @@
                                                TypewriterTextOperations="{Binding TypewriterTextOperations}"
                                                RedactionDrawnCommand="{Binding RedactionDrawnCommand}"
                                                TextSelectedCommand="{Binding TextSelectedCommand}"
+                                               IsSelectionDragEnabled="{Binding !IsMarkupAnnotationMode}"
+                                               SelectionDragRequested="OnSelectionDragRequested"
                                                LinkClickedCommand="{Binding Navigation.LinkClickedCommand}"
                                                ExternalLinkClickedCommand="{Binding ExternalLinkClickedCommand}"
                                                DangerousLinkClickedCommand="{Binding DangerousLinkClickedCommand}"

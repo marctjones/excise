@@ -444,6 +444,26 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     public event EventHandler<TextSelectedEventArgs>? TextSelected;
 
     /// <summary>
+    /// Raised when the user starts dragging the selected text (#2462), with the press that began
+    /// it. The host runs the system drag, because it decides what may leave the document.
+    /// </summary>
+    public event EventHandler<PointerPressedEventArgs>? SelectionDragRequested;
+
+    /// <summary>Identifies <see cref="IsSelectionDragEnabled"/>.</summary>
+    public static readonly StyledProperty<bool> IsSelectionDragEnabledProperty =
+        AvaloniaProperty.Register<PdfViewerControl, bool>(nameof(IsSelectionDragEnabled), defaultValue: true);
+
+    /// <summary>
+    /// Whether a press on selected text drags it, when <see cref="SelectionDragRequested"/> has a
+    /// handler. When false the press starts a new selection.
+    /// </summary>
+    public bool IsSelectionDragEnabled
+    {
+        get => GetValue(IsSelectionDragEnabledProperty);
+        set => SetValue(IsSelectionDragEnabledProperty, value);
+    }
+
+    /// <summary>
     /// Fired when the page changes.
     /// </summary>
     public event EventHandler<PageChangedEventArgs>? PageChanged;

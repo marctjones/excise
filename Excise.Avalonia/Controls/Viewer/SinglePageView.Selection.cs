@@ -182,6 +182,13 @@ internal sealed partial class SinglePageView
         }
     }
 
+    /// <summary>Whether the pointer is on the selected text's highlight (#2462).</summary>
+    internal bool IsOverSelection(PointerEventArgs e) =>
+        TextSelectionLayer is { Children.Count: > 0 } layer &&
+        IsOnHighlight(
+            layer.Children.Select(c => new Rect(Canvas.GetLeft(c), Canvas.GetTop(c), c.Width, c.Height)),
+            e.GetPosition(layer));
+
     /// <summary>Clear any in-progress text selection (e.g. switching pages).</summary>
     internal void ClearSelectionHighlight()
     {

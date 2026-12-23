@@ -145,6 +145,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.InteractionMode> InteractionModeProperty;
         public static readonly Avalonia.StyledProperty<bool> InvertPagesProperty;
         public static readonly Avalonia.StyledProperty<bool> IsLoadingProperty;
+        public static readonly Avalonia.StyledProperty<bool> IsSelectionDragEnabledProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> LinkClickedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> LinkHoveredCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>>?> PageFormFieldsProviderProperty;
@@ -203,6 +204,7 @@ namespace Excise.Avalonia.Controls
         public Excise.Avalonia.Controls.InteractionMode InteractionMode { get; set; }
         public bool InvertPages { get; set; }
         public bool IsLoading { get; }
+        public bool IsSelectionDragEnabled { get; set; }
         public System.Windows.Input.ICommand? LinkClickedCommand { get; set; }
         public System.Windows.Input.ICommand? LinkHoveredCommand { get; set; }
         public int MostVisiblePage { get; }
@@ -249,6 +251,7 @@ namespace Excise.Avalonia.Controls
         public event System.EventHandler<Excise.Avalonia.Controls.LinkHoveredEventArgs>? LinkHovered;
         public event System.EventHandler<Excise.Avalonia.Controls.PageChangedEventArgs>? PageChanged;
         public event System.EventHandler<Excise.Avalonia.Controls.RedactionDrawnEventArgs>? RedactionDrawn;
+        public event System.EventHandler<Avalonia.Input.PointerPressedEventArgs>? SelectionDragRequested;
         public event System.EventHandler<Excise.Avalonia.Controls.ShapeAnnotationRectDrawnEventArgs>? ShapeAnnotationRectDrawn;
         public event System.EventHandler<Excise.Avalonia.Controls.StickyNoteClickedEventArgs>? StickyNoteClicked;
         public event System.EventHandler<Excise.Avalonia.Controls.StickyNoteHoveredEventArgs>? StickyNoteHovered;

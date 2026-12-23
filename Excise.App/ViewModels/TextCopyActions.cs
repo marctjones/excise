@@ -66,6 +66,22 @@ internal sealed class TextCopyActions
         await PublishToClipboardAsync(text, _host.CurrentPageIndex + 1);
     }
 
+    /// <summary>
+    /// The selected text for a drag to another app (#2462), under the same permission as Copy;
+    /// null when there is none or it may not leave the document.
+    /// </summary>
+    internal string? TextToDrag() =>
+        !string.IsNullOrEmpty(_host.SelectedText) &&
+        _permissions.EnsureDocumentPermission(DocumentAction.Extract, "Dragging text to another app")
+            ? _host.SelectedText
+            : null;
+
+    internal void ReportDragFailed(Exception ex)
+    {
+        _logger.LogError(ex, "Dragging the selected text failed");
+        _toastService.ShowError("Couldn't drag the text", ex.Message);
+    }
+
     /// <summary>The Copy History pane's Copy Again (#2540): the entry's text, under the same permission as the first copy.</summary>
     internal async Task CopyAgainAsync(CopyHistoryEntry entry)
     {

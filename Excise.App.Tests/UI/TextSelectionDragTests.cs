@@ -303,6 +303,62 @@ public class TextSelectionDragTests : IDisposable
             "the clipboard must contain the same letter-run the user selected");
     }
 
+    /// <summary>
+    /// #2462: a press on selected text that moves drags a copy of it to another app, in both views;
+    /// one that does not move clears the selection. No headless window has a system drag, so the
+    /// test replaces it.
+    /// </summary>
+    [FixedAvaloniaTheory(Timeout = 90000)]
+    [InlineData(PdfViewMode.SinglePage)]
+    [InlineData(PdfViewMode.Continuous)]
+    public async Task SelectedText_PressedAndMoved_IsDraggedAsACopy_AndAClickClearsIt(PdfViewMode mode)
+    {
+        var (vm, window, page, ordered) = await OpenTwoColumnDocAsync();
+        vm.ViewMode = mode;
+        var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+        if (mode == PdfViewMode.SinglePage)
+            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+        var r1 = ordered[0].GlyphRectangle;
+        Point At(int letter)
+        {
+            if (mode == PdfViewMode.SinglePage)
+                return ToWindowPoint(ordered[letter], page, viewer.SinglePagePart.OverlayCanvas!, window);
+            var box = viewer.GetViewerPositionForPageRect(1, ordered[letter].GlyphRectangle);
+            return box is { } b && viewer.TranslatePoint(b.Center, window) is { } p ? p : default;
+        }
+        await UiWait.UntilAsync(() => viewer.TryGetPagePoint(window.TranslatePoint(At(0), viewer) ?? default, out _, out var x, out var y)
+            && x > r1.Left - 1 && x < r1.Right + 1 && y > r1.Bottom - 1 && y < r1.Top + 1, window);
+
+        window.MouseDown(At(0), MouseButton.Left);
+        window.MouseMove(At(3), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(At(3), MouseButton.Left);
+        await UiWait.UntilAsync(() => vm.HasTextSelection, window);
+        var selected = vm.SelectedText;
+        selected.Should().StartWith("LEF");
+
+        string? dragged = null;
+        var effects = DragDropEffects.None;
+        window.SelectedTextDrag.RunAsync = (_, transfer, allowed) =>
+        {
+            dragged = ((IDataTransfer)transfer).TryGetText();
+            effects = allowed;
+            return Task.FromResult(DragDropEffects.Copy);
+        };
+        window.MouseDown(At(1), MouseButton.Left);
+        window.MouseMove(At(1) + new Point(1, 0), RawInputModifiers.LeftMouseButton);
+        dragged.Should().BeNull("an unsteady click is not a drag");
+        window.MouseMove(At(1) + new Point(30, 30), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(At(1) + new Point(30, 30), MouseButton.Left);
+
+        dragged.Should().Be(selected);
+        effects.Should().Be(DragDropEffects.Copy, "the other app must not think it moved the text out of the PDF");
+        vm.SelectedText.Should().Be(selected, "a drag leaves the selection as it was");
+
+        window.MouseDown(At(1), MouseButton.Left);
+        window.MouseUp(At(1), MouseButton.Left);
+        await UiWait.UntilAsync(() => !vm.HasTextSelection, window);
+    }
+
     private async Task<(MainWindowViewModel Vm, MainWindow Window, PdfPage Page, System.Collections.Generic.IReadOnlyList<Letter> Ordered)> OpenTwoColumnDocAsync()
     {
         var path = NewTempPath();

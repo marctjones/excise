@@ -137,6 +137,7 @@ internal partial class MainWindow : Window
 
         InitializeComponent();
         _thumbnailDrag = new ThumbnailDrag(this);
+        SelectedTextDrag = new TextDrag();
 
         // Thumbnail clicks and drag-to-reorder are driven from the thumbnails list with
         // handledEventsToo:true, so they see every press and release whatever the item
@@ -399,6 +400,15 @@ internal partial class MainWindow : Window
     private ThumbnailDropTarget? _thumbnailDrop;
     private ThumbnailReorder? _thumbnailReorder;
     private readonly ThumbnailDrag _thumbnailDrag;
+
+    /// <summary>Selected text dragged out of this window (#2462).</summary>
+    internal TextDrag SelectedTextDrag { get; }
+
+    private void OnSelectionDragRequested(object? sender, PointerPressedEventArgs press)
+    {
+        if (DataContext is MainWindowViewModel viewModel)
+            _ = SelectedTextDrag.StartAsync(viewModel, press);
+    }
 
     /// <summary>The pages being dragged out of this window's thumbnails.</summary>
     internal ThumbnailDrag PagesDrag => _thumbnailDrag;
