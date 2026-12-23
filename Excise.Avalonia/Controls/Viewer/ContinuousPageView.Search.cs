@@ -18,14 +18,14 @@ namespace Excise.Avalonia.Controls;
 internal sealed partial class ContinuousPageView
 {
     private Func<int, IReadOnlyList<PdfPageRect>>? _searchHighlights;
-    private PdfPageRect? _currentSearchHighlight;
+    private IReadOnlyList<PdfPageRect> _currentSearchHighlight = [];
     private int _searchHighlightsVersion;
 
     /// <summary>
     /// Replace the search highlights: <paramref name="pageHighlights"/> gives one page's match
     /// rectangles (1-based page number), <paramref name="current"/> is drawn stronger.
     /// </summary>
-    internal void SetSearchHighlights(Func<int, IReadOnlyList<PdfPageRect>>? pageHighlights, PdfPageRect? current)
+    internal void SetSearchHighlights(Func<int, IReadOnlyList<PdfPageRect>>? pageHighlights, IReadOnlyList<PdfPageRect> current)
     {
         _searchHighlights = pageHighlights;
         _currentSearchHighlight = current;
@@ -80,7 +80,7 @@ internal sealed partial class ContinuousPageView
             var area = areas[i];
             var r = PageRectToSlot(page, area);
             rects[i] = new PdfSearchHighlight(
-                r.X, r.Y, r.Width, r.Height, isCurrent: _currentSearchHighlight is { } current && current.Equals(area));
+                r.X, r.Y, r.Width, r.Height, isCurrent: _currentSearchHighlight.Contains(area));
         }
         slot.SearchRects = rects;
     }

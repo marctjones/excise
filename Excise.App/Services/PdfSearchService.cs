@@ -500,24 +500,8 @@ internal class PdfSearchService
 
             foreach (Match match in regexMatches)
             {
-                if (TryFindWordBoundsAtPosition(
-                    wordSpans,
-                    match.Index,
-                    match.Length,
-                    out var firstWord,
-                    out var lastWord))
-                {
-                    matches.Add(new SearchMatch
-                    {
-                        PageIndex = pageIndex,
-                        MatchedText = match.Value,
-                        X = firstWord.BoundingBox.Left,
-                        Y = firstWord.BoundingBox.Bottom,
-                        Width = lastWord.BoundingBox.Right - firstWord.BoundingBox.Left,
-                        Height = Math.Max(firstWord.BoundingBox.Height, lastWord.BoundingBox.Height),
-                        Context = GetContext(pageText, match.Index, match.Length)
-                    });
-                }
+                if (TryFindLineBoxes(wordSpans, match.Index, match.Length, out var first, out var further))
+                    matches.Add(PageMatch(pageIndex, pageText, match.Index, match.Length, first, further));
             }
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
@@ -579,24 +563,10 @@ internal class PdfSearchService
             {
                 var core = (From: CoreIndex(spans, index), To: CoreIndex(spans, index + length - 1));
                 if (!(skipOverlapping && found.Exists(f => f.From <= core.To && core.From <= f.To))
-                    && TryFindWordBoundsAtPosition(
-                    spans,
-                    index,
-                    length,
-                    out var firstWord,
-                    out var lastWord))
+                    && TryFindLineBoxes(spans, index, length, out var first, out var further))
                 {
                     found.Add(core);
-                    matches.Add(new SearchMatch
-                    {
-                        PageIndex = pageIndex,
-                        MatchedText = text.Substring(index, length),
-                        X = firstWord.BoundingBox.Left,
-                        Y = firstWord.BoundingBox.Bottom,
-                        Width = lastWord.BoundingBox.Right - firstWord.BoundingBox.Left,
-                        Height = Math.Max(firstWord.BoundingBox.Height, lastWord.BoundingBox.Height),
-                        Context = GetContext(text, index, length)
-                    });
+                    matches.Add(PageMatch(pageIndex, text, index, length, first, further));
                 }
 
                 index += Math.Max(1, length);
@@ -620,17 +590,6 @@ internal class PdfSearchService
         return spans.Count == 0 ? 0 : spans[^1].Core + (spans[^1].End - spans[^1].Start);
     }
 
-    /// <summary>
-    /// Find words at a specific text position.
-    ///
-    /// FIX for issue #96: The previous implementation used IndexOf to find word positions,
-    /// which was unreliable when the same word appeared multiple times on a page.
-    ///
-    /// New approach: build page word spans once by iterating through words in order,
-    /// then reuse those spans for every match on that page. This ensures correct
-    /// bounding box mapping even when duplicate words exist without rebuilding a
-    /// character map for each match.
-    /// </summary>
     /// <summary>
     /// Build the searchable text FROM the words, together with an exact span
     /// per word — replacing a correlation against <see cref="PdfPage.Text"/>
@@ -711,36 +670,84 @@ internal class PdfSearchService
         return (sb.ToString(), spans);
     }
 
-    private static bool TryFindWordBoundsAtPosition(
-        IReadOnlyList<WordSpan> wordSpans,
+    private static SearchMatch PageMatch(
+        int pageIndex, string text, int index, int length, PdfRectangle first, IReadOnlyList<PdfRectangle> further) => new()
+    {
+        PageIndex = pageIndex,
+        MatchedText = text.Substring(index, length),
+        X = first.Left,
+        Y = first.Bottom,
+        Width = first.Width,
+        Height = first.Height,
+        FurtherLines = further,
+        Context = GetContext(text, index, length)
+    };
+
+    /// <summary>
+    /// The boxes of the words under [<paramref name="startIndex"/>, +<paramref name="length"/>):
+    /// one for each line the match runs over, around all of its words on that line (#2612).
+    /// </summary>
+    /// <remarks>The spans are exact offsets into the haystack, so a word that occurs twice on
+    /// the page keeps its own box (#96).</remarks>
+    private static bool TryFindLineBoxes(
+        List<WordSpan> wordSpans,
         int startIndex,
         int length,
-        out IndexedWord firstWord,
-        out IndexedWord lastWord)
+        out PdfRectangle first,
+        out IReadOnlyList<PdfRectangle> further)
     {
-        firstWord = default;
-        lastWord = default;
+        first = default;
+        List<PdfRectangle>? more = null;
         var found = false;
-
-        // Now find all words that overlap with the search range [startIndex, startIndex+length)
+        PdfRectangle line = default;
         var matchEndIndex = startIndex + length;
 
         foreach (var span in wordSpans)
         {
             if (span.Start >= matchEndIndex)
                 break;
-
             if (span.End <= startIndex)
                 continue;
 
+            var box = span.Word.BoundingBox;
             if (!found)
-                firstWord = span.Word;
-            lastWord = span.Word;
-            found = true;
+            {
+                line = box;
+                found = true;
+            }
+            else if (OnOneLine(line, box))
+            {
+                line = new PdfRectangle(
+                    Math.Min(line.Left, box.Left), Math.Min(line.Bottom, box.Bottom),
+                    Math.Max(line.Right, box.Right), Math.Max(line.Top, box.Top));
+            }
+            else
+            {
+                if (more is null)
+                {
+                    first = line;
+                    more = [];
+                }
+                else
+                {
+                    more.Add(line);
+                }
+                line = box;
+            }
         }
 
+        if (more is null)
+            first = line;
+        else
+            more.Add(line);
+        further = more ?? (IReadOnlyList<PdfRectangle>)[];
         return found;
     }
+
+    /// <summary>Whether two boxes share at least half the height of the lower one. The words of a
+    /// line that runs up the page do not, and each keeps a box of its own.</summary>
+    private static bool OnOneLine(PdfRectangle a, PdfRectangle b) =>
+        Math.Min(a.Top, b.Top) - Math.Max(a.Bottom, b.Bottom) >= 0.5 * Math.Min(a.Height, b.Height);
 
     /// <param name="Core">Offset of the span's first character in the words joined with no separator (<see cref="CoreIndex"/>).</param>
     private readonly record struct WordSpan(int Start, int End, IndexedWord Word, int Core);

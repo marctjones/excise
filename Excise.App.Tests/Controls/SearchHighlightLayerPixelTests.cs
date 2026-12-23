@@ -71,6 +71,22 @@ public class SearchHighlightLayerPixelTests
     }
 
     [FixedAvaloniaFact]
+    public void ACurrentMatchOnTwoLines_IsDrawnStrongerOnBoth()
+    {
+        var layer = new SearchHighlightLayer
+        {
+            Width = Size,
+            Height = Size,
+            Highlights = [new(60, 10, 40, 16, isCurrent: true), new(10, 40, 40, 16, isCurrent: true)],
+        };
+        var panel = new Panel { Width = Size, Height = Size, Background = Brushes.White };
+        panel.Children.Add(layer);
+        using var bitmap = Render(panel);
+        bitmap.GetPixel(80, 18).Should().NotBe(SKColors.White);
+        bitmap.GetPixel(30, 48).Should().Be(bitmap.GetPixel(80, 18), "#2612: only the last line used to be drawn");
+    }
+
+    [FixedAvaloniaFact]
     public void WithoutLayoutRounding_TheLayerDrawsAtTheExactPosition()
     {
         var at = new[] { new PdfSearchHighlight(10.5, 10.5, 20, 20, isCurrent: false) };
