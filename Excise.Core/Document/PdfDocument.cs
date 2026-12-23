@@ -57,6 +57,9 @@ public partial class PdfDocument : IDisposable
     /// <inheritdoc cref="PdfDocumentObjectStore.NextFreeObjectNumber"/>
     internal int NextFreeObjectNumber => _objectStore.NextFreeObjectNumber;
 
+    /// <inheritdoc cref="PdfDocumentObjectStore.XRefEntryCount"/>
+    internal int XRefEntryCount => _objectStore.XRefEntryCount;
+
     /// <inheritdoc cref="PdfDocumentObjectStore.ReserveObjectNumbersBelow"/>
     internal void ReserveObjectNumbersBelow(int number) => _objectStore.ReserveObjectNumbersBelow(number);
 

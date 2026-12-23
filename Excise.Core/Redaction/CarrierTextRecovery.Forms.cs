@@ -87,26 +87,32 @@ public static partial class CarrierTextRecovery
         PdfDocument doc, Collector c, PdfObject? value, string carrier, int page, int objNum, string? location,
         PdfRectangle? area, string scope)
     {
-        switch (Deref(doc, value, out _))
+        // #2647: a damaged array can hold itself; one already read has nothing new to report.
+        var visited = new HashSet<PdfArray>(ReferenceEqualityComparer.Instance);
+        var pending = new Stack<PdfObject?>();
+        pending.Push(value);
+        while (pending.Count > 0)
         {
-            case PdfString s:
-                c.Text(carrier, s.Value, page, objNum, location, area, scope);
-                break;
-            case PdfStream st:
-                if (SafeDecoded(st) is { } valueBytes)
-                    c.Text(carrier, DecodeTextBytes(valueBytes), page, objNum, location, area, scope);
-                else
-                    c.Presence(carrier, "value stream present but not decodable", page, objNum, location, area);
-                break;
-            case PdfName n when !TrivialStateNames.Contains(n.Value):
-                // A checkbox/radio export name is a state, not painted text:
-                // the whole document decides.
-                c.Text(carrier + " (state name)", n.Value, page, objNum, location, area);
-                break;
-            case PdfArray arr:
-                foreach (var item in arr)
-                    ReportFieldValue(doc, c, item, carrier, page, objNum, location, area, scope);
-                break;
+            switch (Deref(doc, pending.Pop(), out _))
+            {
+                case PdfString s:
+                    c.Text(carrier, s.Value, page, objNum, location, area, scope);
+                    break;
+                case PdfStream st:
+                    if (SafeDecoded(st) is { } valueBytes)
+                        c.Text(carrier, DecodeTextBytes(valueBytes), page, objNum, location, area, scope);
+                    else
+                        c.Presence(carrier, "value stream present but not decodable", page, objNum, location, area);
+                    break;
+                case PdfName n when !TrivialStateNames.Contains(n.Value):
+                    // A checkbox/radio export name is a state, not painted text:
+                    // the whole document decides.
+                    c.Text(carrier + " (state name)", n.Value, page, objNum, location, area);
+                    break;
+                case PdfArray arr when visited.Add(arr):
+                    foreach (var item in arr.Reverse()) pending.Push(item);
+                    break;
+            }
         }
     }
 
@@ -264,7 +270,7 @@ public static partial class CarrierTextRecovery
     {
         private readonly PdfDocument _doc;
         private readonly Collector _c;
-        private readonly HashSet<PdfDictionary> _visited = new(ReferenceEqualityComparer.Instance);
+        private readonly HashSet<PdfObject> _visited = new(ReferenceEqualityComparer.Instance);
 
         public ActionWalker(PdfDocument doc, Collector c)
         {
@@ -294,6 +300,7 @@ public static partial class CarrierTextRecovery
                 {
                     // /Next may be an array of actions; a destination array
                     // (an /OpenAction [page /Fit]) holds no action dictionaries.
+                    if (!_visited.Add(arr)) continue; // #2647: it can hold itself
                     foreach (var e in arr) stack.Push(e);
                     continue;
                 }

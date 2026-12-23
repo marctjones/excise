@@ -420,14 +420,14 @@ public class PdfDocumentWriter
         var maxExisting = allObjects.Count == 0 ? 0 : allObjects.Max(o => o.ObjectNumber);
         if (_encryptionOptions != null)
             maxExisting = Math.Max(maxExisting, _encryptObjNum);
-        var objectStreamNumber = maxExisting + 1;
+        var objectStreamNumber = checked(maxExisting + 1);
         var perStream = OptimizeForSize ? MaxObjectsPerCompactObjectStream : MaxObjectsPerObjectStream;
         foreach (var chunk in packable.Chunk(perStream))
         {
             var objectStream = BuildObjectStream(chunk, objectStreamNumber);
             _objectOffsets[objectStreamNumber] = writer.BaseStream.Position;
             WriteIndirectObject(writer, objectStreamNumber, 0, objectStream, isEncryptDict: false);
-            objectStreamNumber++;
+            objectStreamNumber = checked(objectStreamNumber + 1);
         }
 
         // Reserve the xref stream number now; WriteXRefStream fills the real
@@ -676,6 +676,29 @@ public class PdfDocumentWriter
         writer.Write(Encoding.ASCII.GetBytes("\nendstream"));
     }
 
+    /// <summary>
+    /// #2651: true when unused object numbers so outnumber the objects that listing them all would
+    /// cost memory and file size for nothing. Then only the objects are listed, in subsections
+    /// (ISO 32000-2 §7.5.4, §7.5.8.2); every other file keeps the single section.
+    /// </summary>
+    private static bool IsSparse(int maxObjNum, int objects)
+        => maxObjNum - (long)objects > Math.Max(100_000, 10L * objects);
+
+    /// <summary>The runs of consecutive numbers in <paramref name="numbers"/> and 0, the head of the free list.</summary>
+    private static List<(int First, int Count)> Subsections(IEnumerable<int> numbers)
+    {
+        var runs = new List<(int First, int Count)>();
+        foreach (var number in numbers.Append(0).Distinct().Order())
+        {
+            if (runs.Count > 0 && runs[^1].First + runs[^1].Count == number)
+                runs[^1] = (runs[^1].First, runs[^1].Count + 1);
+            else
+                runs.Add((number, 1));
+        }
+
+        return runs;
+    }
+
     private long WriteXRef(BinaryWriter writer)
     {
         long xrefOffset = writer.BaseStream.Position;
@@ -685,6 +708,18 @@ public class PdfDocumentWriter
 
         // Write xref header
         writer.Write(Encoding.ASCII.GetBytes("xref\n"));
+        if (IsSparse(maxObjNum, _objectOffsets.Count))
+        {
+            foreach (var (first, count) in Subsections(_objectOffsets.Keys))
+            {
+                writer.Write(Encoding.ASCII.GetBytes($"{first} {count}\n"));
+                for (var i = first; i < first + count; i++)
+                    writer.Write(Encoding.ASCII.GetBytes(i == 0 ? "0000000000 65535 f \n" : $"{_objectOffsets[i]:D10} 00000 n \n"));
+            }
+
+            return xrefOffset;
+        }
+
         writer.Write(Encoding.ASCII.GetBytes($"0 {maxObjNum + 1}\n"));
 
         // Write entries
@@ -715,9 +750,9 @@ public class PdfDocumentWriter
         long xrefOffset = writer.BaseStream.Position;
         _objectOffsets[xrefObjNum] = xrefOffset;
 
-        int size = Math.Max(
+        int size = checked(Math.Max(
             _objectOffsets.Count > 0 ? _objectOffsets.Keys.Max() : 0,
-            _compressedObjectEntries.Count > 0 ? _compressedObjectEntries.Keys.Max() : 0) + 1;
+            _compressedObjectEntries.Count > 0 ? _compressedObjectEntries.Keys.Max() : 0) + 1);
 
         const int w1 = 1;
         var w2 = 8;
@@ -737,11 +772,17 @@ public class PdfDocumentWriter
             w3 = BytesNeeded(largestField3);
         }
 
-        using var raw = new MemoryStream(size * (w1 + w2 + w3));
-        WriteXRefRow(raw, 0, 0, 65535, w2, w3);
-        for (var objNum = 1; objNum < size; objNum++)
+        List<(int First, int Count)>? subsections = IsSparse(size - 1, _objectOffsets.Count + _compressedObjectEntries.Count)
+            ? Subsections(_objectOffsets.Keys.Concat(_compressedObjectEntries.Keys))
+            : null;
+        var numbers = subsections?.SelectMany(s => Enumerable.Range(s.First, s.Count)) ?? Enumerable.Range(0, size);
+
+        using var raw = new MemoryStream();
+        foreach (var objNum in numbers)
         {
-            if (_compressedObjectEntries.TryGetValue(objNum, out var compressed))
+            if (objNum == 0)
+                WriteXRefRow(raw, 0, 0, 65535, w2, w3);
+            else if (_compressedObjectEntries.TryGetValue(objNum, out var compressed))
                 WriteXRefRow(raw, 2, compressed.ObjectStreamNumber, compressed.Index, w2, w3);
             else if (_objectOffsets.TryGetValue(objNum, out var offset))
                 WriteXRefRow(raw, 1, offset, 0, w2, w3);
@@ -754,6 +795,8 @@ public class PdfDocumentWriter
         var xrefData = BasicStreamFilters.EncodeFlate(OptimizeForSize ? PngUpPredict(rows, columns) : rows);
         var trailer = BuildTrailerDictionary(size);
         trailer["Type"] = new PdfName("XRef");
+        if (subsections != null)
+            trailer["Index"] = new PdfArray(subsections.SelectMany(s => new PdfObject[] { new PdfInteger(s.First), new PdfInteger(s.Count) }));
         trailer["W"] = new PdfArray(new PdfInteger(w1), new PdfInteger(w2), new PdfInteger(w3));
         trailer["Filter"] = new PdfName("FlateDecode");
         if (OptimizeForSize)

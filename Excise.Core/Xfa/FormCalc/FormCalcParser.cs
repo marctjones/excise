@@ -12,6 +12,12 @@ internal sealed class FormCalcParser
     /// <summary>Deepest nesting of expressions and blocks. A hostile script costs a syntax error, not the stack.</summary>
     internal const int MaxDepth = 200;
 
+    /// <summary>
+    /// Most <c>elseif</c> branches open at once (#2649). Each nests in the one before, but a long
+    /// list is ordinary, so it has its own limit.
+    /// </summary>
+    internal const int MaxElseIfs = 1000;
+
     /// <summary>Most tokens read from one script.</summary>
     internal const int MaxTokens = 200_000;
 
@@ -63,6 +69,8 @@ internal sealed class FormCalcParser
     }
 
     private FormCalcSyntaxException Error(string message) => new(message, _current.Position);
+
+    private int _elseIfs;
 
     private void Enter()
     {
@@ -164,6 +172,14 @@ internal sealed class FormCalcParser
     }
 
     private FcStmt ParseElseIf()
+    {
+        if (++_elseIfs > MaxElseIfs)
+            throw Error($"The script has more than {MaxElseIfs} 'elseif' branches in one place");
+        try { return ParseElseIfBranch(); }
+        finally { _elseIfs--; }
+    }
+
+    private FcStmt ParseElseIfBranch()
     {
         Advance(); // elseif
         var condition = ParseParenthesised();

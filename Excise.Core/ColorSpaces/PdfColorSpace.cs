@@ -173,8 +173,19 @@ public sealed class PdfColorSpace
     /// <summary>
     /// Parse a color space from a PdfObject (name or array) using the document.
     /// </summary>
-    public static PdfColorSpace Parse(PdfObject csObj, PdfDocument doc)
+    public static PdfColorSpace Parse(PdfObject csObj, PdfDocument doc) => Parse(csObj, doc, depth: 0);
+
+    /// <summary>
+    /// #2649: how far a base or alternate space may nest. The specification allows two levels
+    /// (an Indexed space over a Separation or DeviceN space); a space can also name itself.
+    /// </summary>
+    private const int MaxNesting = 16;
+
+    private static PdfColorSpace Parse(PdfObject csObj, PdfDocument doc, int depth)
     {
+        if (depth > MaxNesting)
+            return new PdfColorSpace(PdfColorSpaceType.Unknown, 1);
+
         if (csObj is PdfName n)
             return FromName(n.Value, doc);
 
@@ -188,12 +199,12 @@ public sealed class PdfColorSpace
             return typeName switch
             {
                 "ICCBased" => ParseICCBased(arr, doc),
-                "Indexed" => ParseIndexed(arr, doc),
+                "Indexed" => ParseIndexed(arr, doc, depth),
                 "CalGray" => ParseCalGray(arr),
                 "CalRGB" => ParseCalRgb(arr),
                 "Lab" => ParseLab(arr),
-                "Separation" => ParseSeparation(arr, doc),
-                "DeviceN" => ParseDeviceN(arr, doc),
+                "Separation" => ParseSeparation(arr, doc, depth),
+                "DeviceN" => ParseDeviceN(arr, doc, depth),
                 "Pattern" => new PdfColorSpace(PdfColorSpaceType.Pattern, 0),
                 "DeviceGray" => DeviceGray,
                 "DeviceRGB" => DeviceRGB,
@@ -267,11 +278,11 @@ public sealed class PdfColorSpace
         };
     }
 
-    private static PdfColorSpace ParseIndexed(PdfArray arr, PdfDocument doc)
+    private static PdfColorSpace ParseIndexed(PdfArray arr, PdfDocument doc, int depth)
     {
         if (arr.Count < 4) return DeviceRGB;
 
-        var baseCs = Parse(arr[1], doc);
+        var baseCs = Parse(arr[1], doc, depth + 1);
         var hival = (arr[2] as PdfInteger)?.Value ?? 255;
 
         byte[] lookup;
@@ -322,17 +333,17 @@ public sealed class PdfColorSpace
         return new PdfColorSpace(PdfColorSpaceType.Lab, 3, whitePoint: whitePoint, labRange: range);
     }
 
-    private static PdfColorSpace ParseSeparation(PdfArray arr, PdfDocument doc)
+    private static PdfColorSpace ParseSeparation(PdfArray arr, PdfDocument doc, int depth)
     {
         if (arr.Count < 4)
             return new PdfColorSpace(PdfColorSpaceType.Separation, 1);
 
-        var alternateSpace = Parse(arr[2], doc);
+        var alternateSpace = Parse(arr[2], doc, depth + 1);
         var tintTransform = doc.Resolve(arr[3]);
         return new PdfColorSpace(PdfColorSpaceType.Separation, 1, alternateSpace: alternateSpace, tintTransform: tintTransform, resolve: doc.Resolve);
     }
 
-    private static PdfColorSpace ParseDeviceN(PdfArray arr, PdfDocument doc)
+    private static PdfColorSpace ParseDeviceN(PdfArray arr, PdfDocument doc, int depth)
     {
         int n = 1;
         if (arr.Count >= 2 && arr[1] is PdfArray names)
@@ -340,7 +351,7 @@ public sealed class PdfColorSpace
 
         PdfColorSpace? alternateSpace = null;
         if (arr.Count >= 3)
-            alternateSpace = Parse(arr[2], doc);
+            alternateSpace = Parse(arr[2], doc, depth + 1);
 
         PdfObject? tintTransform = arr.Count >= 4 ? doc.Resolve(arr[3]) : null;
         return new PdfColorSpace(PdfColorSpaceType.DeviceN, n, alternateSpace: alternateSpace, tintTransform: tintTransform, resolve: doc.Resolve);
