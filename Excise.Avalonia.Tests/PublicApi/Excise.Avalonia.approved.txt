@@ -58,6 +58,12 @@ namespace Excise.Avalonia.Controls
         public int PageNumber { get; }
         public Excise.Core.Primitives.PdfRectangle Rect { get; }
     }
+    public sealed class FormattedSelection : System.IEquatable<Excise.Avalonia.Controls.FormattedSelection>
+    {
+        public FormattedSelection(string Html, string Rtf) { }
+        public string Html { get; init; }
+        public string Rtf { get; init; }
+    }
     public sealed class HiddenTextHighlight : System.IEquatable<Excise.Avalonia.Controls.HiddenTextHighlight>
     {
         public HiddenTextHighlight(string Text, Excise.Core.Document.PdfPageRect Bounds, string HiddenBy) { }
@@ -378,6 +384,7 @@ namespace Excise.Avalonia.Controls
     {
         public TextSelectedEventArgs(string text, Excise.Core.Document.PdfPageRect? pageArea) { }
         public TextSelectedEventArgs(string text, Excise.Core.Document.PdfPageRect? pageArea, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRectangles) { }
+        public System.Func<Excise.Avalonia.Controls.FormattedSelection>? Format { get; init; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> LineRectangles { get; }
         public Excise.Core.Document.PdfPageRect? PageArea { get; }
         public string Text { get; }

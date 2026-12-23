@@ -49,7 +49,12 @@ internal sealed partial class SinglePageView
             : null;
         TextSelected?.Invoke(this, new TextSelectedEventArgs(
             text, bbox is { Width: > 0, Height: > 0 } b ? _state.ToDocumentPage(ViewerDipsRect(b, CurrentPage)) : null,
-            TextSelectionEngine.LineRectangles(selection.VisualRange)));
+            TextSelectionEngine.LineRectangles(selection.VisualRange))
+        {
+            Format = Document?.GetPage(CurrentPage) is { } page
+                ? SelectionFormat.For([new CopiedPart(page, selection.Text, selection.TextLetters)], WhitespaceMode)
+                : null,
+        });
     }
 
     /// <summary>

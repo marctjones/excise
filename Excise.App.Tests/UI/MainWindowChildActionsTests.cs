@@ -320,6 +320,6 @@ public sealed class MainWindowChildActionsTests : IDisposable
 
     private sealed class ThrowingClipboard : ITextClipboard
     {
-        public Task<bool> SetTextAsync(string text) => throw new InvalidOperationException("clipboard is busy");
+        public Task<bool> SetTextAsync(CopiedText text) => throw new InvalidOperationException("clipboard is busy");
     }
 }

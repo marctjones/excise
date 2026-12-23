@@ -275,7 +275,7 @@ internal sealed class CommentsPaneViewModel : ViewModelBase
     {
         if (!_host.EnsureDocumentPermission(DocumentAction.Extract, "Copying comments"))
             return;
-        if (await _clipboard.SetTextAsync(text))
+        if (await _clipboard.SetTextAsync(new CopiedText(text, null)))
             _toastService.ShowSuccess(done);
         else
             _toastService.ShowError("Could not copy", "The clipboard is not available.");

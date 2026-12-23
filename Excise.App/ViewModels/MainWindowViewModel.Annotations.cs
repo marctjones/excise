@@ -396,7 +396,8 @@ internal partial class MainWindowViewModel : IAnnotationHost
     internal async Task OnTextSelectedAsync(
         PdfPageRect? pageArea,
         IReadOnlyList<PdfRectangle> lineRectangles,
-        string? text)
+        string? text,
+        Func<FormattedSelection>? format = null)
     {
         // The viewer binds the rect to its page and coordinate space. Rebuilding
         // it here as single-page DIPs at the default DPI on CurrentPage put every
@@ -415,6 +416,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
         // The selection still powers highlight annotations and search; text
         // reaches the clipboard only from an explicit Copy.
         SelectedText = string.IsNullOrEmpty(text) ? string.Empty : text;
+        _formatSelection = format; // #2621: after the text, which resets it
 
         // #1792 follow-up: if a markup tool is armed, the selection finishing
         // (this handler firing at all IS that moment) applies it immediately —

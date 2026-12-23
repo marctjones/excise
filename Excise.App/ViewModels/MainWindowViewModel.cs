@@ -916,11 +916,17 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         get => _selectedText;
         set
         {
+            if (value != _selectedText) _formatSelection = null;
             this.RaiseAndSetIfChanged(ref _selectedText, value);
             this.RaisePropertyChanged(nameof(HasTextSelection));
             this.RaisePropertyChanged(nameof(HasCopyableSelection));
         }
     }
+
+    /// <summary>Makes the formatted version of <see cref="SelectedText"/> (#2621); null when it has none.</summary>
+    private Func<FormattedSelection>? _formatSelection;
+
+    Func<FormattedSelection>? ITextCopyHost.FormatSelection => _formatSelection;
 
     /// <summary>
     /// The viewer's selection runs over more than one page (#2618), so it has text but no area:
