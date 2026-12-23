@@ -603,6 +603,30 @@ public partial class PdfPage
     }
 
     /// <summary>
+    /// Name of a page <c>/Font</c> entry for a font the document already holds, added when the page has none.
+    /// </summary>
+    internal string AddFontResource(PdfObject font)
+    {
+        var resources = EnsureResources();
+        var fonts = resources.ResolveDictionary(_document, "Font");
+        if (fonts == null)
+        {
+            fonts = new PdfDictionary();
+            resources["Font"] = fonts;
+        }
+        foreach (var (name, value) in fonts)
+        {
+            if (value.Equals(font))
+                return name.Value;
+        }
+        int n = 1;
+        while (fonts.ContainsKey($"F{n}"))
+            n++;
+        fonts[$"F{n}"] = font;
+        return $"F{n}";
+    }
+
+    /// <summary>
     /// Name of a page ExtGState that sets exactly the given stroking (<c>/CA</c>) and
     /// non-stroking (<c>/ca</c>) alpha (<c>null</c> omits that key), reusing an equal
     /// entry already on the page so a value is written once per page, not per draw.
@@ -651,9 +675,11 @@ public partial class PdfPage
     /// XObject for an equal image, under the name this page already gives it, else added as
     /// <c>Im{n}</c> (the first name not already in use).
     /// </summary>
-    internal string AddImage(PdfImage image)
+    internal string AddImage(PdfImage image) => AddImageResource(_document.GetOrAddDrawnImage(image));
+
+    /// <summary><see cref="AddImage"/> for an image the document already holds.</summary>
+    internal string AddImageResource(PdfReference reference)
     {
-        var reference = _document.GetOrAddDrawnImage(image);
         var xobjects = Resources?.ResolveDictionary(_document, "XObject");
         if (xobjects == null)
         {

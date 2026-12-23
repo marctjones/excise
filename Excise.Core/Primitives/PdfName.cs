@@ -16,6 +16,41 @@ public sealed class PdfName : PdfObject, IEquatable<PdfName>
     public string Value { get; }
 
     /// <summary>
+    /// The name as text to show or compare with text: its bytes read as UTF-8 (ISO 32000-2 §7.3.5), or
+    /// <see cref="Value"/> itself when they are not UTF-8. <see cref="Value"/> holds one character per
+    /// byte, so "employés" is "employÃ©s" there (#2632). Look names up by <see cref="Value"/>, not this.
+    /// </summary>
+    internal string Text
+    {
+        get
+        {
+            bool ascii = true;
+            foreach (var c in Value)
+            {
+                if (c > 0xFF)
+                    return Value;
+                ascii &= c < 0x80;
+            }
+            if (ascii)
+                return Value;
+            try
+            {
+                return StrictUtf8.GetString(System.Text.Encoding.Latin1.GetBytes(Value));
+            }
+            catch (System.Text.DecoderFallbackException)
+            {
+                return Value;
+            }
+        }
+    }
+
+    /// <summary>The name whose <see cref="Text"/> is <paramref name="text"/>: UTF-8 bytes, one character each.</summary>
+    internal static PdfName FromText(string text)
+        => new(System.Text.Encoding.Latin1.GetString(System.Text.Encoding.UTF8.GetBytes(text)));
+
+    private static readonly System.Text.UTF8Encoding StrictUtf8 = new(false, throwOnInvalidBytes: true);
+
+    /// <summary>
     /// Creates a new PDF name.
     /// </summary>
     /// <param name="value">The name value (without leading /).</param>

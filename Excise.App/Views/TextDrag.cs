@@ -19,9 +19,8 @@ internal sealed class TextDrag
         try
         {
 #pragma warning disable CA2000 // the platform disposes it when the drag ends, and the caller must not
-            var transfer = new DataTransfer();
+            var transfer = text.ToDataTransfer();
 #pragma warning restore CA2000
-            transfer.Add(DataTransferItem.CreateText(text));
             // Copy only: a word processor must not think it took the words out of the PDF.
             await RunAsync(press, transfer, DragDropEffects.Copy);
         }

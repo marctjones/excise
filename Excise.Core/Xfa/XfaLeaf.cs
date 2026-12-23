@@ -104,10 +104,10 @@ internal sealed class XfaLeaf
     /// <summary>A choice list shown as a closed drop-down, which carries an arrow.</summary>
     public bool Dropdown { get; private init; }
 
-    public static XfaLeaf From(XfaFormNode node, XfaReport report)
+    public static XfaLeaf From(XfaFormNode node, XfaReport report, XfaFormFonts? formFonts = null)
     {
         var e = node.Element;
-        var font = XfaFontSpec.From(e.Child("font"));
+        var font = XfaFontSpec.From(e.Child("font"), formFonts);
         var para = XfaParaSpec.From(e.Child("para"));
         var widget = e.Child("ui")?.Elements().FirstOrDefault(w => w.Name.LocalName is not ("extras" or "picture"));
         var kind = widget?.Name.LocalName ?? "textEdit";
@@ -238,7 +238,7 @@ internal sealed class XfaLeaf
         if (caption == null || caption.TakesNoSpace())
             return null;
 
-        var font = caption.Child("font") is { } f ? XfaFontSpec.From(f) : fieldFont;
+        var font = caption.Child("font") is { } f ? XfaFontSpec.From(f, fieldFont.FormFonts) : fieldFont;
         var value = caption.Child("value");
         List<XfaParagraph> paragraphs = new();
         if (value != null)
@@ -364,21 +364,21 @@ internal sealed class XfaLeaf
         }
         else
         {
-            valueHeight = ValueBlock(valueWidth, Wrap, budget).Height;
+            valueHeight = ValueBlock(valueWidth, Wrap, budget).GrownHeight;
             if (valueHeight == 0 && IsField)
-                valueHeight = Font.LineHeight;
+                valueHeight = Font.Extent;
         }
 
         double body = valueHeight + WidgetMargin.Vertical;
         if (CaptionIsSide)
         {
             var cap = LayoutCaption(Math.Max(0, sideReserve - Caption!.Margin.Horizontal), true, budget);
-            body = Math.Max(body, cap.Height + Caption.Margin.Vertical);
+            body = Math.Max(body, cap.GrownHeight + Caption.Margin.Vertical);
         }
         else if (CaptionIsStacked)
         {
             body += captionReserve
-                ?? LayoutCaption(Math.Max(0, contentWidth - Caption!.Margin.Horizontal), true, budget).Height
+                ?? LayoutCaption(Math.Max(0, contentWidth - Caption!.Margin.Horizontal), true, budget).GrownHeight
                    + Caption!.Margin.Vertical;
         }
 
@@ -404,7 +404,7 @@ internal sealed class XfaLeaf
         else if (CaptionIsSide)
             reserve = LayoutCaption(0, false, budget).Width + Caption.Margin.Horizontal;
         else
-            reserve = LayoutCaption(Math.Max(0, content.W - Caption.Margin.Horizontal), true, budget).Height
+            reserve = LayoutCaption(Math.Max(0, content.W - Caption.Margin.Horizontal), true, budget).GrownHeight
                 + Caption.Margin.Vertical;
 
         reserve = Math.Max(0, reserve);

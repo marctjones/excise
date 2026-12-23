@@ -17,6 +17,11 @@ public class RedactionDrawnEventArgs : EventArgs
     public RedactionDrawnEventArgs(PdfPageRect pageArea) { PageArea = pageArea; }
 }
 
+/// <summary>A selection's text with its bold, italic, fonts, sizes, paragraphs and web links (#2621).</summary>
+/// <param name="Html">A whole HTML document.</param>
+/// <param name="Rtf">The same text as RTF, in ASCII.</param>
+public sealed record FormattedSelection(string Html, string Rtf);
+
 /// <summary>
 /// Event arguments for text selected event.
 /// </summary>
@@ -40,6 +45,12 @@ public class TextSelectedEventArgs : EventArgs
     /// its lines (#2009).
     /// </summary>
     public IReadOnlyList<PdfRectangle> LineRectangles { get; }
+
+    /// <summary>
+    /// Makes the formatted version of <see cref="Text"/>. Called only when the text is copied or
+    /// dragged, because it reads the pages again.
+    /// </summary>
+    public Func<FormattedSelection>? Format { get; init; }
 
     public TextSelectedEventArgs(string text, PdfPageRect? pageArea)
         : this(text, pageArea, Array.Empty<PdfRectangle>())

@@ -26,7 +26,8 @@ public enum WhitespaceMode
     /// the concrete cases where detection is wrong. Wrapped lines within a
     /// paragraph are NOT reflowed (they keep their hard <c>\n</c>); mid-paragraph
     /// wrap-joining is deliberately out of the default because justified and
-    /// hyphenated text make it unreliable.
+    /// hyphenated text make it unreliable. The formatted version of a copy (#2621) does
+    /// join the lines of clear paragraphs; this mode's plain text does not.
     /// </summary>
     Smart = 0,
 

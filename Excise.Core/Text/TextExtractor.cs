@@ -111,6 +111,12 @@ public partial class TextExtractor
     public bool IncludeFormFieldValues { get; set; } = true;
 
     /// <summary>
+    /// Told the pen position and font of each glyph as it is read (#2621). A letter keeps only
+    /// the font's resource name, which means nothing outside its own stream's resources.
+    /// </summary>
+    internal Action<double, double, PdfDictionary?>? FontObserver { get; init; }
+
+    /// <summary>
     /// Form XObjects (appearance streams included) the last extraction reached
     /// but could not decode, so none of their text is in its letters (#1863).
     /// </summary>
@@ -834,6 +840,7 @@ public partial class TextExtractor
         {
             owner.AddLetter(in glyph);
             owner.NoteGlyphPaint(in glyph, walker);
+            owner.FontObserver?.Invoke(glyph.X, glyph.Y, walker.CurrentFont);
         }
     }
 

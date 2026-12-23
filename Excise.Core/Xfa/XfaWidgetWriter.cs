@@ -29,8 +29,14 @@ namespace Excise.Core.Xfa;
 /// </remarks>
 internal static class XfaWidgetWriter
 {
-    /// <summary>The layout engine version recorded with the widgets (1 was Phase 2, values on the page).</summary>
-    public const int LayoutEngineVersion = 2;
+    /// <summary>
+    /// The layout engine version recorded with the widgets. 1 was Phase 2, values on the page. 2 drew the
+    /// same widgets in other places (#2623 to #2628), so its pages are laid out again on reopening.
+    /// </summary>
+    public const int LayoutEngineVersion = 3;
+
+    /// <summary>The oldest version whose saved forms can be laid out again and filled.</summary>
+    public const int OldestFillableEngineVersion = 2;
 
     public const string WidgetsKey = "XfaWidgets";
     public const string PageOrdinalKey = "XfaPageOrdinal";
@@ -351,14 +357,7 @@ internal static class XfaWidgetWriter
     }
 
     /// <summary>A PDF name for an on value: UTF-8 bytes, each written as one character (ISO 32000-2 §7.3.5).</summary>
-    internal static string StateName(string onValue)
-    {
-        var bytes = Encoding.UTF8.GetBytes(onValue);
-        var sb = new StringBuilder(bytes.Length);
-        foreach (var b in bytes)
-            sb.Append((char)b);
-        return sb.ToString();
-    }
+    internal static string StateName(string onValue) => PdfName.FromText(onValue).Value;
 
     private sealed class Builder
     {

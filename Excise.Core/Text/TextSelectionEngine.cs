@@ -1656,8 +1656,10 @@ public static class TextSelectionEngine
     /// Result of resolving a drag selection: the letters to HIGHLIGHT, in
     /// visual (left-to-right) order so their glyph rectangles are drawn as
     /// the user sees them, and the copied TEXT in logical reading order.
+    /// <c>TextLetters</c> are the letters that text was joined from, in its order.
     /// </summary>
-    internal readonly record struct SelectionResult(List<Letter> VisualRange, string Text);
+    internal readonly record struct SelectionResult(
+        List<Letter> VisualRange, string Text, IReadOnlyList<Letter> TextLetters);
 
     /// <summary>
     /// Resolve a drag from <paramref name="anchor"/> to <paramref name="focus"/>
@@ -1679,7 +1681,8 @@ public static class TextSelectionEngine
     {
         var visualRange = ColumnAwareRange(readingOrdered, anchor, focus, columnGapThreshold);
         var logical = ToLogicalOrder(visualRange, logicalPageLetters);
-        return new SelectionResult(visualRange, JoinText(ActualTextReading.Read(logical), whitespaceMode, logicalPageLetters));
+        var read = ActualTextReading.Read(logical);
+        return new SelectionResult(visualRange, JoinText(read, whitespaceMode, logicalPageLetters), read);
     }
 
     /// <summary>

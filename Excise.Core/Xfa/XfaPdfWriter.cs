@@ -280,14 +280,35 @@ internal sealed class XfaPdfWriter
 
     private void DrawImage(PageContent content, XfaLeaf leaf, XfaRect area)
     {
-        if (area.W <= 0 || area.H <= 0 || XfaImage.Bytes(leaf, _document, _report) is not { } bytes)
-            return;
-        if (XfaImage.Decode(bytes, _report, _imageDecoder) is not var (image, w, h))
+        if (area.W <= 0 || area.H <= 0 || Picture(leaf) is not var (image, w, h))
             return;
         var placed = XfaImage.Place(area, w, h, leaf.Image.AttrOr("aspect", "fit"));
         if (placed.W > 0 && placed.H > 0)
             content.Image(image, placed);
     }
+
+    /// <summary>
+    /// A leaf's picture, in the document. A picture on every page (a page area's logo, a repeated row's) is
+    /// decoded and added once for the whole layout: adding it again hashes all its pixels (#2630).
+    /// </summary>
+    private (PdfReference Image, double W, double H)? Picture(XfaLeaf leaf)
+    {
+        // Bytes takes an imageEdit's own value before the template's picture.
+        object? source = leaf.WidgetKind == "imageEdit" && !string.IsNullOrWhiteSpace(leaf.Node.Value) ? leaf.Node.Value : leaf.Image;
+        if (source == null)
+            return null;
+        if (!_pictures.TryGetValue(source, out var picture))
+        {
+            picture = XfaImage.Bytes(leaf, _document, _report) is { } bytes
+                && XfaImage.Decode(bytes, _report, _imageDecoder) is var (image, w, h)
+                ? (_document.GetOrAddDrawnImage(image), w, h)
+                : null;
+            _pictures[source] = picture;
+        }
+        return picture;
+    }
+
+    private readonly Dictionary<object, (PdfReference Image, double W, double H)?> _pictures = new();
 
     private void DrawTextBlock(PageContent content, XfaTextBlock block, XfaRect area, XfaParaSpec para)
     {
@@ -313,9 +334,7 @@ internal sealed class XfaPdfWriter
                 _ => left,
             };
 
-            // The baseline sits where a 1.2 line box puts it: half-leading plus
-            // an ascent of 0.8 em (the value PdfFont uses for base-14 fonts).
-            double baseline = y + (line.Height - line.MaxSize * 1.2) / 2 + line.MaxSize * 0.9;
+            double baseline = y + line.Height - line.Descent;
             foreach (var run in line.Runs)
             {
                 content.Text(run.Text, run.Font, start + run.X, baseline, _report);
@@ -333,7 +352,7 @@ internal sealed class XfaPdfWriter
         if (text.Length == 0)
             return;
         double cell = area.W / leaf.CombCells;
-        double baseline = area.Y + (area.H - leaf.Font.Size * 1.2) / 2 + leaf.Font.Size * 0.9;
+        double baseline = area.Y + (area.H + leaf.Font.Size) / 2 - leaf.Font.Descent;
         for (int i = 0; i < Math.Min(text.Length, leaf.CombCells); i++)
         {
             var ch = text[i].ToString();
@@ -353,7 +372,7 @@ internal sealed class XfaPdfWriter
                 break;
             if (selected)
                 content.Fill(new XfaRect(area.X, y, area.W, lineHeight), 0, new PdfColor(0.8, 0.85, 1.0));
-            content.Text(text, leaf.Font, area.X + 1, y + (lineHeight - leaf.Font.Size * 1.2) / 2 + leaf.Font.Size * 0.9, _report);
+            content.Text(text, leaf.Font, area.X + 1, y + (lineHeight + leaf.Font.Size) / 2 - leaf.Font.Descent, _report);
             y += lineHeight;
         }
     }
@@ -582,6 +601,11 @@ internal sealed class XfaPdfWriter
                 return;
 
             var font = spec.ToPdfFont();
+            if (spec.FormFont is { } own && own.CanDraw(text))
+            {
+                Run(text, new PdfFont("F1", own.BaseFont, spec.Size), spec.Size, 1, spec.Color, x, baseline, own.Resource);
+                return;
+            }
             if (font.CanEncodeFully(text))
             {
                 Run(text, font, spec.Size, spec.DrawnScale(text, font), spec.Color, x, baseline);
@@ -607,11 +631,11 @@ internal sealed class XfaPdfWriter
             }
         }
 
-        private void Run(string text, PdfFont font, double size, double widthScale, PdfColor color, double x, double baseline)
+        private void Run(string text, PdfFont font, double size, double widthScale, PdfColor color, double x, double baseline, PdfObject? resource = null)
         {
             if (!_fontNames.TryGetValue(font.BaseFont, out var name))
             {
-                name = _page.AddFont(font);
+                name = resource != null ? _page.AddFontResource(resource) : _page.AddFont(font);
                 _fontNames[font.BaseFont] = name;
             }
 
@@ -625,9 +649,9 @@ internal sealed class XfaPdfWriter
             Emit("ET");
         }
 
-        public void Image(PdfImage image, XfaRect r)
+        public void Image(PdfReference image, XfaRect r)
         {
-            var name = _page.AddImage(image);
+            var name = _page.AddImageResource(image);
             Emit("q");
             Emit($"{F(r.W)} 0 0 {F(r.H)} {F(r.X)} {F(Y(r.Bottom))} cm");
             Emit($"/{name} Do");

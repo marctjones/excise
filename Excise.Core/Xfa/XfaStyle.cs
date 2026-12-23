@@ -75,10 +75,16 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
     /// <summary>The XFA defaults: Courier, 10pt, black.</summary>
     public static readonly XfaFontSpec Default = new("Courier", 10, false, false, false, PdfColor.Black);
 
-    public static XfaFontSpec From(XElement? font)
+    /// <summary>The fonts the form carries, which measure and draw this one when it is among them (#2626).</summary>
+    public XfaFormFonts? FormFonts { get; init; }
+
+    /// <summary>The form's own font for this spec, or null.</summary>
+    public XfaFormFont? FormFont => FormFonts?.Find(Typeface, Bold, Italic);
+
+    public static XfaFontSpec From(XElement? font, XfaFormFonts? formFonts)
     {
         if (font == null)
-            return Default;
+            return formFonts == null ? Default : Default with { FormFonts = formFonts };
         var size = font.Measure("size", "pt") ?? 10;
         return new XfaFontSpec(
             font.AttrOr("typeface", "Courier"),
@@ -86,14 +92,59 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
             font.AttrOr("weight", "normal") == "bold",
             font.AttrOr("posture", "normal") == "italic",
             font.IntAttr("underline", 0) > 0,
-            XfaColor.Of(font.Child("fill"), PdfColor.Black));
+            XfaColor.Of(font.Child("fill"), PdfColor.Black)) { FormFonts = formFonts };
     }
 
     /// <summary>A base-14 font for this spec at <paramref name="size"/> points.</summary>
     public PdfFont ToPdfFont(double? size = null)
         => new("F1", BaseFontName(Typeface, Bold, Italic), size ?? Size);
 
+    /// <summary>The distance from one line to the next. The first line of a block is only <see cref="Size"/> high.</summary>
     public double LineHeight => Size * 1.2;
+
+    /// <summary>
+    /// How far a line's baseline sits above its bottom edge: the face's typographic descent. The lines
+    /// Designer cached in 64 public forms (<c>renderCache.textRun</c>) sit exactly there, whatever the
+    /// vertical alignment or line height.
+    /// </summary>
+    public double Descent => Size * Metrics.Descent;
+
+    /// <summary>
+    /// The height one line needs in a box that grows to fit it: ascent plus descent, and at least the
+    /// size, which is what a block's first line is drawn in. pdf.js grows boxes the same way.
+    /// </summary>
+    public double Extent => Size * Metrics.Extent;
+
+    /// <summary>
+    /// Vertical metrics in ems. The descent Designer draws with is the typographic one, so the known faces
+    /// come first for it; the extent comes from the form's own font program when there is one.
+    /// </summary>
+    private (double Descent, double Extent) Metrics
+    {
+        get
+        {
+            var own = FormFont?.VerticalMetrics;
+            foreach (var (name, descent, extent) in KnownMetrics)
+            {
+                if (Typeface.Contains(name, StringComparison.OrdinalIgnoreCase))
+                    return (descent, own?.Extent ?? extent);
+            }
+            if (own is { } metrics)
+                return metrics;
+            return BaseFontName(Typeface, bold: false, italic: false) switch
+            {
+                PdfFont.StandardFonts.Courier => (0.19, 1.133),
+                PdfFont.StandardFonts.TimesRoman => (0.216, 1.107),
+                _ => (0.212, 1.117),
+            };
+        }
+    }
+
+    private static readonly (string Name, double Descent, double Extent)[] KnownMetrics =
+    {
+        ("myriad", 0.25, 1), ("calibri", 0.25, 1), ("source sans", 0.25, 1), ("minion", 0.27, 1),
+        ("arial", 0.212, 1.117), ("times", 0.216, 1.107), ("courier", 0.19, 1.133), ("tahoma", 0.207, 1.207),
+    };
 
     private bool IsMyriad => Typeface.Contains("myriad", StringComparison.OrdinalIgnoreCase);
 
@@ -114,18 +165,21 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
 
     /// <summary>
     /// The width of <paramref name="text"/> set in this typeface and drawn with
-    /// <paramref name="font"/>, its base-14 substitute. Myriad Pro keeps its own metrics
-    /// (<see cref="XfaMyriadWidths"/>); every other face takes the substitute's.
+    /// <paramref name="font"/>, its base-14 substitute. A font the form carries keeps its own widths
+    /// (<see cref="XfaFormFonts"/>), and so does Myriad Pro without one (<see cref="XfaMyriadWidths"/>);
+    /// every other face takes the substitute's.
     /// </summary>
     public double BaseWidth(string text, PdfFont font)
     {
-        if (!IsMyriad)
+        var own = FormFont;
+        if (own == null && !IsMyriad)
             return font.MeasureWidth(text);
         double units = 0;
         foreach (var c in text)
         {
             // EncodeString writes '?' for what WinAnsi lacks.
-            units += XfaMyriadWidths.Of(Fonts.WinAnsiEncoding.TryMap(c, out var code) ? code : (byte)'?', Bold, Italic);
+            var glyph = Fonts.WinAnsiEncoding.TryMap(c, out var code) ? code : (byte)'?';
+            units += own?.WidthOf(glyph) ?? XfaMyriadWidths.Of(glyph, Bold, Italic);
         }
         return units * Size / 1000;
     }
@@ -133,7 +187,7 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
     /// <summary>The horizontal scale that draws <paramref name="text"/> at its <see cref="BaseWidth"/>.</summary>
     public double DrawnScale(string text, PdfFont font)
     {
-        if (!IsMyriad)
+        if (!IsMyriad && FormFont == null)
             return 1;
         double substitute = font.MeasureWidth(text);
         double width = BaseWidth(text, font);

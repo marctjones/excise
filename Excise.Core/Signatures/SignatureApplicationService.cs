@@ -271,6 +271,8 @@ public class SignatureApplicationService
         var signerName = ResolveSignerName(options, certificate);
 
         var field = FindOrCreateSignatureField(document, options, changed);
+        foreach (var locked in SigningRules.FieldsLockedBySigning(document, field))
+            MakeReadOnly(document, locked, changed);
         var signature = BuildSignatureDictionary(options, Capacity(certificate, options), signerName, signingTime);
         if (FieldLockReference(document, field) is { } reference)
             signature["Reference"] = new PdfArray(reference);
@@ -464,6 +466,34 @@ public class SignatureApplicationService
 
         signature.SetString("M", PdfDate.Format(signingTime));
         return signature;
+    }
+
+    /// <summary>
+    /// Set ReadOnly (Table 227), as Acrobat does, so that readers which do not look at the lock do not let
+    /// anyone change the answer and break the signature (#2616). Part of what is signed, not a later change.
+    /// </summary>
+    private static void MakeReadOnly(PdfDocument document, PdfDictionary field, Action<PdfObject> changed)
+    {
+        const int readOnly = 1;
+        var flags = InheritedFlags(document, field);
+        // A field without an object of its own cannot be added to the end of a file; the lock still covers it.
+        if ((flags & readOnly) != 0 || document.FindObjectNumber(field) == null)
+            return;
+        field.SetInt("Ff", flags | readOnly);
+        changed(field);
+    }
+
+    /// <summary><c>/Ff</c> is inheritable (Table 226): the nearest one counts.</summary>
+    private static int InheritedFlags(PdfDocument document, PdfDictionary field)
+    {
+        PdfDictionary? node = field;
+        for (var depth = 0; node != null && depth < 64; depth++)
+        {
+            if (node.ContainsKey("Ff"))
+                return node.GetInt("Ff", 0);
+            node = document.Resolve(node.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary;
+        }
+        return 0;
     }
 
     /// <summary>
