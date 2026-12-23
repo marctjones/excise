@@ -373,6 +373,77 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         return await dialog.ShowOwnedDialog<MarkedAreasDecision>(mainWindow);
     }
 
+    /// <summary>Apply Redactions / Save Anyway / Cancel (#2617). Enter applies them; Escape cancels.</summary>
+    public async Task<MarkedAreasDecision> AskToSaveMarkedAreasAsync(string title, string message)
+    {
+        var mainWindow = GetMainWindow();
+        if (mainWindow == null)
+        {
+            _logger.LogWarning("Could not show save-marked-areas dialog: Main window not found. Message was: {Message}", message);
+            return MarkedAreasDecision.Cancel;
+        }
+
+        var messageText = Body(message);
+        AutomationProperties.SetName(messageText, title);
+        AutomationProperties.SetHelpText(messageText, message);
+
+        var applyButton = ApplyRedactionsButton(title);
+        var keepButton = SaveAnywayButton(title);
+        var cancelButton = FooterButton(
+            "Cancel", title, "Do not save.", DialogButtonRole.Cancel, isDefault: false);
+        cancelButton.IsCancel = true;
+
+        var dialog = CreateDialog(title, messageText, null, applyButton, keepButton, cancelButton);
+        dialog.Width = 520;
+        applyButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Redact);
+        keepButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Keep);
+        cancelButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Cancel);
+
+        return await dialog.ShowOwnedDialog<MarkedAreasDecision>(mainWindow);
+    }
+
+    /// <summary>Apply Redactions / Save Anyway / Don't Save / Cancel, when closing (#2617).</summary>
+    public async Task<UnsavedChangesDecision> AskToSaveMarkedOnCloseAsync(string title, string message)
+    {
+        var mainWindow = GetMainWindow();
+        if (mainWindow == null)
+        {
+            _logger.LogWarning("Could not show save-marked-on-close dialog: Main window not found. Message was: {Message}", message);
+            return UnsavedChangesDecision.Cancel;
+        }
+
+        var messageText = Body(message);
+        AutomationProperties.SetName(messageText, title);
+        AutomationProperties.SetHelpText(messageText, message);
+
+        var applyButton = ApplyRedactionsButton(title);
+        var keepButton = SaveAnywayButton(title);
+        var discardButton = FooterButton(
+            "Don't Save", title, "Continue and permanently lose the unsaved changes.",
+            DialogButtonRole.Extra, isDefault: false);
+        var cancelButton = FooterButton(
+            "Cancel", title, "Keep the document open with its unsaved changes.",
+            DialogButtonRole.Cancel, isDefault: false);
+        cancelButton.IsCancel = true;
+
+        var dialog = CreateDialog(title, messageText, null, applyButton, keepButton, discardButton, cancelButton);
+        dialog.Width = 580;
+        applyButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.ApplyRedactions);
+        keepButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.SaveWithMarks);
+        discardButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Discard);
+        cancelButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Cancel);
+
+        return await dialog.ShowOwnedDialog<UnsavedChangesDecision>(mainWindow);
+    }
+
+    private static Button ApplyRedactionsButton(string title) => FooterButton(
+        "Apply Redactions…", title, "Remove the marked content and save the result as a new file.",
+        DialogButtonRole.Primary, isDefault: true);
+
+    private static Button SaveAnywayButton(string title) => FooterButton(
+        "Save Anyway", title, "Save the file with the marked content still in it.",
+        DialogButtonRole.Extra, isDefault: false);
+
     /// <summary>
     /// The tallest a message dialog may grow before its text starts scrolling
     /// instead. Well under any modern display, and the message is scrollable

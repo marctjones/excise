@@ -75,4 +75,19 @@ internal interface IUserDialogService
     /// </summary>
     Task<MarkedAreasDecision> AskAboutMarkedAreasAsync(string title, string message) =>
         Task.FromResult(MarkedAreasDecision.Cancel);
+
+    /// <summary>
+    /// <see cref="AskAboutMarkedAreasAsync"/> for Save and Save As (#2617): apply the redactions, save
+    /// with the marked content, or cancel. The default cancels, so nothing is saved unasked.
+    /// </summary>
+    Task<MarkedAreasDecision> AskToSaveMarkedAreasAsync(string title, string message) =>
+        Task.FromResult(MarkedAreasDecision.Cancel);
+
+    /// <summary>
+    /// <see cref="ShowUnsavedChangesAsync"/> for a document whose Save would leave marked content in the
+    /// file: one question with <see cref="AskToSaveMarkedAreasAsync"/>'s choices (#2617). The default
+    /// asks the ordinary question, whose Save still leads to that one.
+    /// </summary>
+    Task<UnsavedChangesDecision> AskToSaveMarkedOnCloseAsync(string title, string message) =>
+        ShowUnsavedChangesAsync(title, message, "Save");
 }
