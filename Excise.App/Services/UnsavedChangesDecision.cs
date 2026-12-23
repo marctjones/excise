@@ -44,4 +44,10 @@ internal enum UnsavedChangesDecision
 
     /// <summary>Save to a new file the user picks, and leave the opened one as it was (#2614).</summary>
     SaveCopy = 4,
+
+    /// <summary>Remove the areas marked for redaction, in a new file, before proceeding (#2617).</summary>
+    ApplyRedactions = 5,
+
+    /// <summary>Save the file with the marked content still in it, and give the marks up (#2617).</summary>
+    SaveWithMarks = 6,
 }

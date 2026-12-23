@@ -272,16 +272,36 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     {
         if (!_matchesByPage.TryGetValue(pageNumber - 1, out var pageMatches) || pageMatches.Count == 0)
             return Array.Empty<PdfPageRect>();
-        var areas = new PdfPageRect[pageMatches.Count];
-        for (var i = 0; i < areas.Length; i++)
-            areas[i] = MatchArea(pageMatches[i]);
+        var areas = new System.Collections.Generic.List<PdfPageRect>(pageMatches.Count);
+        foreach (var match in pageMatches)
+            AddMatchAreas(match, areas);
         return areas;
     }
 
-    /// <summary>The current match's rectangle, drawn stronger than the others (#2523); null when there is none.</summary>
-    public PdfPageRect? CurrentSearchMatchArea => SelectedSearchMatch is { } match ? MatchArea(match) : null;
+    /// <summary>
+    /// The current match's area, drawn stronger than the others (#2523): one rectangle for each
+    /// line it runs over (#2612); empty when there is no current match.
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyList<PdfPageRect> CurrentSearchMatchArea
+    {
+        get
+        {
+            if (SelectedSearchMatch is not { } match)
+                return [];
+            var areas = new System.Collections.Generic.List<PdfPageRect>(1);
+            AddMatchAreas(match, areas);
+            return areas;
+        }
+    }
 
-    private static PdfPageRect MatchArea(SearchMatch match) =>
+    private static void AddMatchAreas(SearchMatch match, System.Collections.Generic.ICollection<PdfPageRect> areas)
+    {
+        areas.Add(FirstLineArea(match));
+        foreach (var line in match.FurtherLines)
+            areas.Add(PdfPageRect.FromContentPoints(match.PageIndex + 1, line));
+    }
+
+    private static PdfPageRect FirstLineArea(SearchMatch match) =>
         PdfPageRect.FromContentPoints(
             match.PageIndex + 1,
             new PdfRectangle(match.X, match.Y, match.X + match.Width, match.Y + match.Height));
@@ -701,7 +721,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
 
         // Update search highlights for the current page
         UpdateSearchHighlights();
-        SearchMatchRevealRequested?.Invoke(this, MatchArea(match));
+        SearchMatchRevealRequested?.Invoke(this, FirstLineArea(match));
 
         _logger.LogInformation("Navigated to match on page {PageIndex}: '{Text}'",
             match.PageIndex + 1, match.MatchedText);
@@ -727,7 +747,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
                 return;
 
             foreach (var match in pageMatches)
-                _host.CurrentPageSearchHighlights.Add(MatchArea(match));
+                AddMatchAreas(match, _host.CurrentPageSearchHighlights);
 
             _logger.LogDebug("Updated {Count} search highlights for page {Page}",
                 _host.CurrentPageSearchHighlights.Count, _host.CurrentPageIndex + 1);

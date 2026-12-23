@@ -50,6 +50,12 @@ public partial class PdfViewerControl
     /// </summary>
     public void SetSearchHighlights(
         System.Func<int, System.Collections.Generic.IReadOnlyList<PdfPageRect>>? pageHighlights, PdfPageRect? current) =>
+        SetSearchHighlights(pageHighlights, current is { } area ? [area] : []);
+
+    /// <summary>As above, for a current match with a rectangle on each line it runs over (#2612).</summary>
+    public void SetSearchHighlights(
+        System.Func<int, System.Collections.Generic.IReadOnlyList<PdfPageRect>>? pageHighlights,
+        System.Collections.Generic.IReadOnlyList<PdfPageRect> current) =>
         ContinuousPart.SetSearchHighlights(pageHighlights, current);
 
     /// <summary>
@@ -58,6 +64,12 @@ public partial class PdfViewerControl
     /// </summary>
     public void SetCurrentPageSearchHighlights(
         System.Collections.Generic.IReadOnlyList<PdfPageRect> areas, PdfPageRect? current) =>
+        SetCurrentPageSearchHighlights(areas, current is { } area ? [area] : []);
+
+    /// <summary>As above, for a current match with a rectangle on each line it runs over (#2612).</summary>
+    public void SetCurrentPageSearchHighlights(
+        System.Collections.Generic.IReadOnlyList<PdfPageRect> areas,
+        System.Collections.Generic.IReadOnlyList<PdfPageRect> current) =>
         SinglePagePart.SetSearchHighlights(areas, current);
 
     /// <summary>Scroll <paramref name="area"/> into view in the view on screen (#2523).</summary>

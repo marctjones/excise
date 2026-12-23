@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
+using Excise.Avalonia.Controls;
 using Excise.Core.Encryption;
 using Microsoft.Extensions.Logging;
 
@@ -63,18 +64,32 @@ internal sealed class TextCopyActions
             return;
         }
 
-        await PublishToClipboardAsync(text, _host.CurrentPageIndex + 1);
+        await PublishToClipboardAsync(new CopiedText(text, FormattedSelection()), _host.CurrentPageIndex + 1);
     }
 
     /// <summary>
     /// The selected text for a drag to another app (#2462), under the same permission as Copy;
     /// null when there is none or it may not leave the document.
     /// </summary>
-    internal string? TextToDrag() =>
+    internal CopiedText? TextToDrag() =>
         !string.IsNullOrEmpty(_host.SelectedText) &&
         _permissions.EnsureDocumentPermission(DocumentAction.Extract, "Dragging text to another app")
-            ? _host.SelectedText
+            ? new CopiedText(_host.SelectedText, FormattedSelection())
             : null;
+
+    /// <summary>The selection with its formatting, or null when there is none; the plain text still goes.</summary>
+    private FormattedSelection? FormattedSelection()
+    {
+        try
+        {
+            return _host.FormatSelection?.Invoke();
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogWarning(ex, "Could not read the selection's formatting; copying plain text only");
+            return null;
+        }
+    }
 
     internal void ReportDragFailed(Exception ex)
     {
@@ -86,7 +101,7 @@ internal sealed class TextCopyActions
     internal async Task CopyAgainAsync(CopyHistoryEntry entry)
     {
         if (_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Copying text"))
-            await PublishToClipboardAsync(entry.Text, entry.PageNumber);
+            await PublishToClipboardAsync(new CopiedText(entry.Text, null), entry.PageNumber);
     }
 
     internal async Task CopyTextAsync()
@@ -134,8 +149,9 @@ internal sealed class TextCopyActions
                 return;
             }
 
+            // Another text than the selected one drops the selection's formatting.
             _host.SelectedText = textToCopy;
-            await PublishToClipboardAsync(textToCopy, _host.CurrentPageIndex + 1);
+            await PublishToClipboardAsync(new CopiedText(textToCopy, FormattedSelection()), _host.CurrentPageIndex + 1);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -149,13 +165,14 @@ internal sealed class TextCopyActions
     /// <summary>
     /// Copy the given text to the OS clipboard and, once it is there, list it in the copy history.
     /// </summary>
-    private async Task PublishToClipboardAsync(string text, int pageNumber)
+    private async Task PublishToClipboardAsync(CopiedText copied, int pageNumber)
     {
+        var text = copied.Text;
         if (string.IsNullOrEmpty(text)) return;
 
         try
         {
-            if (await _clipboard.SetTextAsync(text))
+            if (await _clipboard.SetTextAsync(copied))
             {
                 _history.Record(text, pageNumber);
                 _logger.LogInformation("✓ Copied {Length} characters to clipboard", text.Length);

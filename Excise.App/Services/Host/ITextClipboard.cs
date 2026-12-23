@@ -18,9 +18,9 @@ namespace Excise.App.Services.Host;
 internal interface ITextClipboard
 {
     /// <summary>
-    /// Puts <paramref name="text"/> on the OS clipboard. Returns false when no
+    /// Puts <paramref name="text"/>, with its formatting if it has any, on the OS clipboard. Returns false when no
     /// clipboard is available — the caller decides what that means, which is
     /// how the view model keeps its "recorded in history only" branch.
     /// </summary>
-    Task<bool> SetTextAsync(string text);
+    Task<bool> SetTextAsync(CopiedText text);
 }

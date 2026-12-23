@@ -59,6 +59,20 @@ public sealed class OutgoingCopyTests : IDisposable
             Questions.Add(message);
             return Task.FromResult(Answer);
         }
+
+        public Task<MarkedAreasDecision> AskToSaveMarkedAreasAsync(string title, string message)
+        {
+            Questions.Add(message);
+            return Task.FromResult(Answer);
+        }
+
+        public UnsavedChangesDecision CloseAnswer { get; set; } = UnsavedChangesDecision.Cancel;
+
+        public Task<UnsavedChangesDecision> AskToSaveMarkedOnCloseAsync(string title, string message)
+        {
+            Questions.Add(message);
+            return Task.FromResult(CloseAnswer);
+        }
     }
 
     private string Target(string name) => Path.Combine(_dir, name);
@@ -101,6 +115,88 @@ public sealed class OutgoingCopyTests : IDisposable
     {
         using var document = PdfDocument.Open(path);
         return string.Concat(document.Pages.Select(p => p.Text));
+    }
+
+    // ---------------------------------------------------------------- Save (#2617)
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Save_OfACopyWithMarks_AsksOnce_AndClosingCanSaveAnyway()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+        var copy = Target("copy.pdf");
+        await vm.SaveFileAsAsync(copy);
+        vm.RotatePageRightCommand.Execute().Subscribe();
+        vm.FileState.PageEditsCount.Should().Be(1);
+        var before = File.ReadAllBytes(copy);
+
+        _dialogs.Answer = MarkedAreasDecision.Cancel;
+        await vm.SaveFileCommand.Execute();
+        File.ReadAllBytes(copy).Should().Equal(before, "Cancel writes nothing");
+        _dialogs.Questions.Should().ContainSingle().Which.Should().Contain("The saved file would still contain");
+
+        _dialogs.Questions.Clear();
+        _dialogs.CloseAnswer = UnsavedChangesDecision.SaveWithMarks;
+        (await vm.ConfirmDiscardUnsavedChangesAsync("close this document")).Should().BeTrue("the file was saved");
+        _dialogs.Questions.Should().ContainSingle("closing asks one question");
+        File.ReadAllBytes(copy).Should().NotEqual(before);
+        vm.HasUnsavedDocumentChanges.Should().BeFalse("the window's own check must not ask again");
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ApplyRedactions_AfterASave_StillRemovesTheMarkedText()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+        await vm.SaveFileAsAsync(Target("copy.pdf"));
+        var output = Target("redacted.pdf");
+        _picker.WillSave(output);
+
+        await vm.ApplyAllRedactionsCommand.Execute();
+
+        Holds(output, Secret(2)).Should().BeFalse("the mark is still on its page after the save");
+        TextOf(output).Should().Contain(Secret(1)).And.Contain(Secret(3));
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task CommandsThatMakeANewFile_RefuseTheOpenDocumentsOwn()
+    {
+        var vm = await OpenAsync(markedPage: 2);
+        _dialogs.Answer = MarkedAreasDecision.Keep;
+        var source = Target("source.pdf");
+        var before = File.ReadAllBytes(source);
+
+        async Task Refuses(string name, Func<Task> command)
+        {
+            _dialogs.Messages.Clear();
+            _picker.WillSave(source).WillSave(Target(name));
+            await command();
+            File.ReadAllBytes(source).Should().Equal(before, "{0} must not replace the open file", name);
+            File.Exists(Target(name)).Should().BeTrue("the second name is fine");
+            _dialogs.Messages.Should().Contain(m => m.StartsWith("That is the document you have open"));
+        }
+
+        await Refuses("page.pdf", async () => await vm.PageOrganization.ExtractPagesCommand.Execute());
+        await Refuses("unprotected.pdf", () => vm.Security.RemoveProtectionWithPickerAsync());
+        await Refuses("redacted.pdf", async () => await vm.ApplyAllRedactionsCommand.Execute());
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Combine_RefusesToReplaceAFileBeingCombined()
+    {
+        var vm = await OpenAsync();
+        var first = Target("first.pdf");
+        var second = Target("second.pdf");
+        TestPdfGenerator.CreateSimpleTextPdf(first, "First");
+        TestPdfGenerator.CreateSimpleTextPdf(second, "Second");
+        var before = File.ReadAllBytes(second);
+        vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>([first, second]);
+        var output = Target("both.pdf");
+        _picker.WillSave(second).WillSave(output);
+
+        await vm.PageOrganization.CombineDocumentsCommand.Execute();
+
+        File.ReadAllBytes(second).Should().Equal(before);
+        TextOf(output).Should().Contain("First").And.Contain("Second");
+        _dialogs.Messages.Should().ContainSingle().Which.Should().StartWith("That is one of the files you are combining");
     }
 
     // ---------------------------------------------------------------- Security

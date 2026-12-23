@@ -146,15 +146,38 @@ internal sealed class SigningRules
         _permissionBy = signer;
     }
 
-    /// <summary>A field lock dictionary (Table 236) and FieldMDP's parameters (Table 258) have the same two keys.</summary>
     private void AddLock(PdfDocument document, PdfDictionary parameters, string? signer)
     {
+        if (ReadLock(document, parameters, signer) is { } fieldLock)
+            _locks.Add(fieldLock);
+    }
+
+    /// <summary>A field lock dictionary (Table 236) and FieldMDP's parameters (Table 258) have the same two keys.</summary>
+    private static FieldLock? ReadLock(PdfDocument document, PdfDictionary parameters, string? signer)
+    {
         if (parameters.GetNameOrNull("Action") is not { } action || action is not ("All" or "Include" or "Exclude"))
-            return;
+            return null;
         var names = document.Resolve(parameters.GetOptional("Fields") ?? PdfNull.Instance) is PdfArray fields
             ? fields.Select(document.Resolve).OfType<PdfString>().Select(s => s.Value).ToList()
             : [];
-        _locks.Add(new FieldLock(action, names, signer));
+        return new FieldLock(action, names, signer);
+    }
+
+    /// <summary>
+    /// The fields that signing <paramref name="signatureField"/> locks and that no earlier signature
+    /// locked already. An earlier signature's fields are left as they are, or it would break.
+    /// </summary>
+    internal static IReadOnlyList<PdfDictionary> FieldsLockedBySigning(PdfDocument document, PdfDictionary signatureField)
+    {
+        if (Dictionary(document, signatureField, "Lock") is not { } parameters || ReadLock(document, parameters, null) is not { } fieldLock)
+            return [];
+        var earlier = For(document);
+        return SignedFieldDetector.Fields(document)
+            .Where(f => !ReferenceEquals(f.Field, signatureField) && f.Field.ContainsKey("T")
+                && !(SignedFieldDetector.IsSignatureField(document, f.Field) && f.Field.ContainsKey("V"))
+                && fieldLock.Covers(f.FullName) && earlier.RefusalToFill(f.FullName) == null)
+            .Select(f => f.Field)
+            .ToList();
     }
 
     private static PdfDictionary? Dictionary(PdfDocument document, PdfDictionary owner, string key) =>

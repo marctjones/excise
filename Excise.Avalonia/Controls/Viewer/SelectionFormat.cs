@@ -1,0 +1,15 @@
+using System;
+using System.Collections.Generic;
+using Excise.Core.Text;
+
+namespace Excise.Avalonia.Controls;
+
+/// <summary>The formatted version of a finished selection, made when it is asked for (#2621).</summary>
+internal static class SelectionFormat
+{
+    public static Func<FormattedSelection> For(IReadOnlyList<CopiedPart> parts, WhitespaceMode mode) => () =>
+    {
+        var (html, rtf) = CopiedFormatting.Build(parts, joinLines: mode == WhitespaceMode.Smart);
+        return new FormattedSelection(html, rtf);
+    };
+}

@@ -64,7 +64,8 @@ internal interface IPageOrganizationHost
     /// <summary>Pick files whose pages can be used: PDFs and images (#2375).</summary>
     Task<IReadOnlyList<string>> PickPageFilesAsync(string title, bool allowMultiple);
 
-    Task<string?> PickSavePdfPathAsync(string title, string suggestedName);
+    /// <remarks>Never the open document's own file, nor one of <paramref name="sources"/> (#2617).</remarks>
+    Task<string?> PickSavePdfPathAsync(string title, string suggestedName, IReadOnlyList<string>? sources = null);
 
     Task<string?> PickFolderAsync(string title);
 
