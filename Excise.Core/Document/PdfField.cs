@@ -215,6 +215,9 @@ public sealed class PdfField
     /// <summary>True when this choice field is a combo box.</summary>
     public bool IsComboBox => FieldType == PdfFieldType.Choice && (Flags & 0x20000) != 0;
 
+    /// <summary>A combo box that also takes text not on its list: the Edit flag, bit 19 (#2639).</summary>
+    internal bool TakesTypedChoice => IsComboBox && (Flags & 0x40000) != 0;
+
     /// <summary>The non-<c>Off</c> appearance-state names under a widget's <c>/AP /N</c>.</summary>
     private IEnumerable<string> GetWidgetOnStates(PdfDictionary widget)
     {
@@ -549,7 +552,7 @@ public sealed class PdfField
                 break;
 
             case PdfFieldType.Choice:
-                if (Options != null && Options.Count > 0 && !Options.Contains(value))
+                if (Options != null && Options.Count > 0 && !Options.Contains(value) && !TakesTypedChoice)
                     throw new ArgumentException(
                         $"Value '{value}' is not one of the choice field options for '{FullName}'. " +
                         $"Allowed: {string.Join(", ", Options)}",

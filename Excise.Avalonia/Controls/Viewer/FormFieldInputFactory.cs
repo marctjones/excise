@@ -46,8 +46,19 @@ internal static partial class FormFieldInputFactory
 
         input.Width = dipW;
         input.Height = dipH;
+        input.KeyDown += KeepArrowKeys;
         ApplyFormFieldChrome(input, field, member, tabIndex, xfa);
         return input;
+    }
+
+    /// <summary>
+    /// An arrow key the input has no use for (a drop-down with no choices, a check box) goes no further: past it,
+    /// the key turned the page and took the focus along (#2637). With Ctrl, Alt or Cmd it is a shortcut.
+    /// </summary>
+    private static void KeepArrowKeys(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right && (e.KeyModifiers & ~KeyModifiers.Shift) == 0)
+            e.Handled = true;
     }
 
     /// <summary>
@@ -191,8 +202,8 @@ internal static partial class FormFieldInputFactory
                 continue;
             // Uncommitted means typed since the box's last commit (#2278). Compared with the field's value
             // instead, a box still showing an undone fill read as typing and the rebuild put it back.
-            return input is TextBox box && UncommittedText.TryGetValue(box, out var typing) && typing.Pending() is { } pending
-                ? new FocusedInput(field.FullName, pending, box.CaretIndex)
+            return UncommittedText.TryGetValue(input, out var typing) && typing.Pending() is { } pending
+                ? new FocusedInput(field.FullName, pending, (input as TextBox)?.CaretIndex ?? pending.Length)
                 : new FocusedInput(field.FullName, null, 0, StateOf(input));
         }
         return null;
@@ -203,19 +214,19 @@ internal static partial class FormFieldInputFactory
 
     private static string? StateOf(Control input) => MemberOf.TryGetValue(input, out var member) ? member.State : null;
 
-    /// <summary>A text box's text not yet committed (#2278): what was typed since its last commit, or null, and how to commit it.</summary>
+    /// <summary>An input's text not yet committed (#2278): what was typed since its last commit, or null, and how to commit it.</summary>
     private sealed record Typing(Func<string?> Pending, Action Commit);
 
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextBox, Typing> UncommittedText = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Control, Typing> UncommittedText = new();
 
     /// <summary>
-    /// Commit what is typed in a text box and not yet committed, as leaving the box does, but
+    /// Commit what is typed in an input and not yet committed, as leaving it does, but
     /// without moving the focus (#2284). A menu command or a window close does not take the focus
     /// from the field first.
     /// </summary>
     internal static void CommitTyping(Control input)
     {
-        if (input is TextBox box && UncommittedText.TryGetValue(box, out var typing))
+        if (UncommittedText.TryGetValue(input, out var typing))
             typing.Commit();
     }
 
@@ -251,6 +262,10 @@ internal static partial class FormFieldInputFactory
         {
             box.Text = f.PendingText;
             box.CaretIndex = Math.Min(f.CaretIndex, f.PendingText.Length);
+        }
+        else if (f.PendingText != null && input is ComboBox { IsEditable: true } combo)
+        {
+            combo.Text = f.PendingText;
         }
         // The continuous view's inputs join the visual tree when their slot's items are realized,
         // after this returns; a focus request before that is dropped.
@@ -414,6 +429,8 @@ internal static partial class FormFieldInputFactory
 
     private static Control CreateChoiceFieldInput(PdfField field, IFormFieldEditSink sink)
     {
+        if (field.TakesTypedChoice)
+            return CreateTypedChoiceInput(field, sink);
         var combo = new ComboBox
         {
             ItemsSource = field.Options,
@@ -438,6 +455,61 @@ internal static partial class FormFieldInputFactory
             }
         };
         return combo;
+    }
+
+    /// <summary>
+    /// A drop-down that also takes an answer not on its list (#2639). Its text commits as a text box's does, on
+    /// Enter or on leaving it; picking from the list commits at once.
+    /// </summary>
+    private static ComboBox CreateTypedChoiceInput(PdfField field, IFormFieldEditSink sink)
+    {
+        string Stored() => field.OptionShowing(field.Value) ?? string.Empty;
+        var combo = new ComboBox
+        {
+            IsEditable = true,
+            ItemsSource = field.Options ?? [],
+            ItemTemplate = EscapedLabelTemplate,
+            Text = Stored(),
+            IsEnabled = !field.IsReadOnly,
+            Background = new SolidColorBrush(Color.FromArgb(0x20, 0x80, 0xFF, 0xFF)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0x00, 0x88, 0xAA)),
+        };
+        var committed = Stored();
+        combo.DropDownClosed += (_, _) => Commit();
+        combo.LostFocus += (_, _) =>
+        {
+            if (!combo.IsKeyboardFocusWithin && !combo.IsDropDownOpen)
+                Commit();
+        };
+        combo.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                Commit();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                combo.Text = committed = Stored();
+                e.Handled = true;
+            }
+        };
+        UncommittedText.AddOrUpdate(combo, new Typing(
+            () => string.Equals(combo.Text ?? string.Empty, committed, StringComparison.Ordinal) ? null : combo.Text,
+            Commit));
+        return combo;
+
+        void Commit()
+        {
+            var text = combo.Text ?? string.Empty;
+            if (string.Equals(text, committed, StringComparison.Ordinal))
+                return;
+            // Before the edit: storing it can take the focus, which commits again.
+            var before = committed;
+            committed = text;
+            if (!CommitFieldEdit(field, text, sink))
+                combo.Text = committed = before;
+        }
     }
 
     /// <returns>Null for a push button: it holds no value, and what it runs, the page's own click handling runs.</returns>
@@ -627,11 +699,11 @@ internal static partial class FormFieldInputFactory
             };
             input.PropertyChanged += (_, e) =>
             {
-                if (e.Property == TextBox.TextProperty || e.Property == ComboBox.SelectedItemProperty) Apply();
+                if (e.Property == TextBox.TextProperty || e.Property == ComboBox.TextProperty || e.Property == ComboBox.SelectedItemProperty) Apply();
             };
         }
         input.GotFocus += (_, _) => { focused = true; Apply(); };
-        input.LostFocus += (_, _) => { focused = input is TextBox && input.IsKeyboardFocusWithin; Apply(); };
+        input.LostFocus += (_, _) => { focused = input is TextBox or ComboBox { IsEditable: true } && input.IsKeyboardFocusWithin; Apply(); };
         input.PointerEntered += (_, _) => { hovered = true; Apply(); };
         input.PointerExited += (_, _) => { hovered = false; Apply(); };
     }
@@ -658,6 +730,7 @@ internal static partial class FormFieldInputFactory
     private static string Resting(Control input) => input switch
     {
         TextBox box => box.Text ?? string.Empty,
+        ComboBox { IsEditable: true } combo => combo.Text ?? string.Empty,
         ComboBox combo => combo.SelectedItem as string ?? string.Empty,
         _ => string.Empty,
     };
@@ -789,6 +862,15 @@ internal static partial class FormFieldInputFactory
                 r["ComboBoxBorderBrushPointerOver"] = borderBrush;
                 r["ComboBoxBorderBrushPressed"] = focusBorder;
                 r["ComboBoxBorderBrushDisabled"] = restingBorder;
+                if (!combo.IsEditable)
+                    break;
+                // The box inside a drop-down that takes typing (#2639): the page's text colour, on the drop-down's own ground.
+                foreach (var state in new[] { "", "PointerOver", "Focused", "Disabled" })
+                {
+                    r["TextControlForeground" + state] = state == "Disabled" ? dimText : textBrush;
+                    r["TextControlBackground" + state] = none;
+                    r["TextControlBorderBrush" + state] = none;
+                }
                 break;
         }
     }

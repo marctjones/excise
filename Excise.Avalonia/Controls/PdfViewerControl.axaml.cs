@@ -1207,6 +1207,9 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         _renderLoopWarmth.Touch();
         if (IsKeyboardEditingSource(e.Source))
             return;
+        // #2637: nor does an arrow key in a check box or radio button of a form turn the page.
+        if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right && e.Source is Control { Tag: Excise.Core.Document.PdfField })
+            return;
 
         // Enter / Escape / Backspace terminate a vertex path (#934 F). Checked
         // first and only while one is in progress, so these keys stay available
@@ -1795,7 +1798,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     public void CommitFormFieldTyping()
     {
         // A commit can rebuild the inputs (an XFA fill), so the list is taken first.
-        var inputs = this.GetVisualDescendants().OfType<TextBox>()
+        var inputs = this.GetVisualDescendants().OfType<Control>()
             .Where(c => c.Tag is Excise.Core.Document.PdfField).ToList();
         foreach (var input in inputs)
             FormFieldInputFactory.CommitTyping(input);
