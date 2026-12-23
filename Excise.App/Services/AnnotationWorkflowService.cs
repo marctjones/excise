@@ -71,6 +71,10 @@ internal sealed class AnnotationWorkflowService
         return annotation;
     }
 
+    /// <summary>A picture dropped on a page (#2462), upright as the page is seen.</summary>
+    internal PdfAnnotation AddPicture(int pageNumber, PdfRectangle rect, PdfPicture picture) =>
+        GetLoadedDocument().AddPicture(pageNumber, rect, picture, AuthorName);
+
     /// <summary>
     /// Apply one rectangle-based annotation transaction to the authoritative
     /// save document. See #1286.

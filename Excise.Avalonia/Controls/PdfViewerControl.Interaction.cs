@@ -152,7 +152,8 @@ public partial class PdfViewerControl
         }
 
         _selectionDragPress = null;
-        if (CanStartSelectionDrag && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && IsPointerOverSelection(e))
+        // The second press of a double-click selects again; it is not a drag.
+        if (CanStartSelectionDrag && e.ClickCount == 1 && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && IsPointerOverSelection(e))
         {
             // #2462: a press on selected text may be a drag of it; the move or the release decides.
             _selectionDragPress = e;

@@ -1,0 +1,66 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using Excise.App.Services;
+using Excise.App.ViewModels;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Excise.App.Views;
+
+/// <summary>A picture dropped on a page asks what to do with it (#2462).</summary>
+internal partial class MainWindow
+{
+    /// <summary>The open menu, or null.</summary>
+    internal ContextMenu? PictureDropMenu { get; private set; }
+
+    /// <summary>
+    /// Show the menu when one picture was dropped on a page. False for anything else, which opens as
+    /// it always has: a PDF, several files, or a drop beside the page.
+    /// </summary>
+    private bool OfferPictureChoices(MainWindowViewModel viewModel, IReadOnlyList<IStorageItem> files, DragEventArgs e)
+    {
+        if (files.Count != 1 || _pdfViewerControl is not { IsEffectivelyVisible: true } viewer
+            || DroppedPdfResolver.ResolvePageFiles(files) is not [var path] || !ImagePages.IsImage(path))
+            return false;
+        var at = e.GetPosition(viewer);
+        if (!new Rect(viewer.Bounds.Size).Contains(at)
+            || !viewer.TryGetPagePoint(at, out var page, out var x, out var y)
+            || !viewModel.PictureDrop.IsOnPage(page, x, y))
+            return false;
+
+        var actions = viewModel.PictureDrop;
+        var menu = new ContextMenu
+        {
+            Placement = PlacementMode.AnchorAndGravity,
+            PlacementAnchor = PopupAnchor.TopLeft,
+            PlacementGravity = PopupGravity.BottomRight,
+            PlacementRect = new Rect(at, new Size(1, 1)),
+            ItemsSource = new object[]
+            {
+                Item("Add _Picture Here", () => actions.AddHereAsync(path, page, x, y)),
+                Item("Place as _Signature", () => actions.PlaceAsSignatureAsync(path, page, x, y)),
+                Item("Add as _Watermark...", () => actions.AddWatermarkAsync(path, page)),
+                new Separator(),
+                Item("_Open as New Document", () => AcceptDroppedFilesAsync(viewModel, files, insertAt: null)),
+            },
+        };
+        menu.Closed += (_, _) => PictureDropMenu = null;
+        PictureDropMenu = menu;
+        // The program the picture came from is still in front, and a menu there would not get the keyboard.
+        Activate();
+        menu.Open(viewer);
+        return true;
+
+        static MenuItem Item(string header, Func<Task> run)
+        {
+            var item = new MenuItem { Header = header };
+            item.Click += (_, _) => _ = run();
+            return item;
+        }
+    }
+}

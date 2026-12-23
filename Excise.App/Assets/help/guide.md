@@ -36,6 +36,7 @@ Press {key:search.open} and type. Every match is marked on the page and listed a
 ## Copy
 
 - Drag over text and press {key:edit.copyText}.
+- To put text in another program, such as Word or an email, drag the marked text there.
 - {key:edit.selectAll} selects the whole page.
 - **Edit > Copy Page as Image** copies the page as a picture, to paste into a letter or a slide.
 - **Edit > Copy Area as Image** copies the part you drag over.
@@ -111,6 +112,17 @@ When you open a file signed with a certificate, a message above the page says wh
 - **Annotate > Stamp** has Approved, Draft, Confidential and others.
 
 Press Esc to stop using a tool. To remove a comment, right-click it and choose **Delete Annotation**.
+
+## Add a picture
+
+Drag a picture from a folder onto the page, and choose:
+
+- **Add Picture Here** puts it on the page. Drag it to move it, drag a corner to change its size, and press Enter.
+- **Place as Signature** does the same, and takes away the white paper around the ink.
+- **Add as Watermark** draws it faintly on one page or on all of them, on top of the text or behind it.
+- **Open as New Document** makes a PDF of the picture.
+
+A watermark behind the text does not show on a scanned page, because the scan covers it.
 
 ## Read other people's comments
 

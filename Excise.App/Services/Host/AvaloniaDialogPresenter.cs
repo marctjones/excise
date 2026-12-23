@@ -36,6 +36,7 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
             InsertPagesDialogViewModel => new InsertPagesDialog(),
             MovePagesDialogViewModel => new MovePagesDialog(),
             CropPagesDialogViewModel => new CropPagesDialog(),
+            PictureWatermarkDialogViewModel => new PictureWatermarkDialog(),
             SplitDocumentDialogViewModel => new SplitDocumentDialog(),
             CombineDocumentsDialogViewModel => new CombineDocumentsDialog(),
             DocumentPropertiesDialogViewModel => new DocumentPropertiesDialog(),

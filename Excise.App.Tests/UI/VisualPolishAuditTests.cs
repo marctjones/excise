@@ -160,6 +160,8 @@ public class VisualPolishAuditTests
             }, "08-security.png", "Document Security: password confirmation, Show passwords, footer order.");
             await CaptureDialog(captures, output, new BatesNumberingDialog { DataContext = new BatesNumberingDialogViewModel() },
                 "10-bates.png", "Bates Numbering: label column, readable position names.");
+            await CaptureDialog(captures, output, new PictureWatermarkDialog { DataContext = new PictureWatermarkDialogViewModel(3, [1, 2], 12) },
+                "10-watermark.png", "Add Watermark: layer, opacity, size, pages.");
             await CaptureDialog(captures, output, new ReduceFileSizeDialog { DataContext = new ReduceFileSizeDialogViewModel() },
                 "11-reduce-file-size.png", "Reduce File Size preset picker.");
             await CaptureDialog(captures, output, new LinuxPrintDialog

@@ -438,6 +438,9 @@ internal partial class MainWindow : Window
         if (files == null)
             return;
 
+        if (insertAt == null && OfferPictureChoices(viewModel, [.. files], e))
+            return;
+
         _ = AcceptDroppedFilesAsync(viewModel, [.. files], insertAt);
     }
 

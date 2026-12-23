@@ -99,6 +99,31 @@ internal sealed class SignatureActions
         }
     }
 
+    /// <summary>
+    /// A picture of a signature dropped on a page (#2462): its paper is made clear and the frame
+    /// opens where it was dropped. It is not kept for next time.
+    /// </summary>
+    public Task PlaceFileAsync(string path, Func<double, double, (int PageNumber, PdfRectangle Rect)> placeAt)
+    {
+        if (!CanPlace())
+            return Task.CompletedTask;
+        if (SignaturePictures.FromFile(path, removePaper: true) is not { } picture)
+        {
+            _toastService.ShowError("The signature could not be placed", "There is no picture Excise can read in this file.");
+            return Task.CompletedTask;
+        }
+        var (width, height) = FirstSize(picture, stored: null, initials: false);
+        var at = placeAt(width, height);
+        return _window.BeginPlacementAsync(
+            new PlacementRequest("signature", SignaturePictures.ToPreview(picture), width, height,
+                (page, rect) => Add(picture, "Signature", page, rect))
+            {
+                IsSignature = true,
+                StartAt = at,
+            },
+            at.PageNumber);
+    }
+
     /// <summary>A new signature picture for a certificate signature (#2557). Null when cancelled.</summary>
     public async Task<DecodedStampImage?> MakePictureAsync()
     {

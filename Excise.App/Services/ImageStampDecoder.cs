@@ -28,15 +28,24 @@ internal static class ImageStampDecoder
     public static bool TryDecode(string path, out DecodedStampImage image)
     {
         image = new DecodedStampImage(Array.Empty<byte>(), null, 0, 0);
-        using var bitmap = SkiaSharp.SKBitmap.Decode(path);
-        if (bitmap == null || bitmap.Width <= 0 || bitmap.Height <= 0)
+        using var codec = SkiaSharp.SKCodec.Create(path);
+        if (codec == null || (long)codec.Info.Width * codec.Info.Height > MaxPixels)
             return false;
-        if ((long)bitmap.Width * bitmap.Height > MaxPixels)
+        using var bitmap = SkiaSharp.SKBitmap.Decode(codec);
+        if (bitmap == null || bitmap.Width <= 0 || bitmap.Height <= 0)
             return false;
 
         int width = bitmap.Width, height = bitmap.Height;
         var (rgb, alpha) = PdfImagePixelConverter.Extract(bitmap);
         image = new DecodedStampImage(rgb, alpha, width, height);
+        // A phone photo is stored as the sensor saw it and says which way up it goes.
+        image = SignaturePictures.Turn(image, codec.EncodedOrigin switch
+        {
+            SkiaSharp.SKEncodedOrigin.RightTop => 90,
+            SkiaSharp.SKEncodedOrigin.BottomRight => 180,
+            SkiaSharp.SKEncodedOrigin.LeftBottom => 270,
+            _ => 0,
+        });
         return true;
     }
 

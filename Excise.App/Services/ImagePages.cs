@@ -65,6 +65,35 @@ internal static class ImagePages
         }
     }
 
+    /// <summary>The picture itself, to put on a page that exists (#2462): the first page of a TIFF.</summary>
+    /// <exception cref="InvalidDataException">The file is not an image Excise can read, or is too large.</exception>
+    public static PdfPicture ToPicture(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        PdfImage image;
+        SKEncodedOrigin origin;
+        (double X, double Y)? dpi;
+        if (TiffFile.IsTiff(bytes))
+        {
+            var tiff = new TiffFile(bytes);
+            (image, origin, dpi) = (tiff.Image(0), tiff.Orientation(0), tiff.Density(0));
+        }
+        else
+        {
+            (image, origin, dpi) = Read(bytes, path);
+        }
+        var (width, height) = ShownSize(image, origin, dpi);
+        return new PdfPicture(image, Placement(origin, 1, 1), width, height);
+    }
+
+    private static (PdfImage Image, SKEncodedOrigin Origin, (double X, double Y)? Dpi) Read(byte[] bytes, string path)
+    {
+        using var codec = SKCodec.Create(new MemoryStream(bytes, writable: false)) ?? throw Unreadable(path);
+        var image = (codec.EncodedFormat == SKEncodedImageFormat.Jpeg ? TryEmbedJpeg(bytes) : null)
+            ?? Decode(codec, path);
+        return (image, codec.EncodedOrigin, ImageFileDensity.Read(bytes));
+    }
+
     private static void AddPages(PdfDocument document, byte[] bytes, string path)
     {
         if (TiffFile.IsTiff(bytes))
@@ -75,26 +104,29 @@ internal static class ImagePages
             return;
         }
 
-        using var codec = SKCodec.Create(new MemoryStream(bytes, writable: false)) ?? throw Unreadable(path);
-        var image = (codec.EncodedFormat == SKEncodedImageFormat.Jpeg ? TryEmbedJpeg(bytes) : null)
-            ?? Decode(codec, path);
-        AddPage(document, image, codec.EncodedOrigin, ImageFileDensity.Read(bytes));
+        var (image, origin, dpi) = Read(bytes, path);
+        AddPage(document, image, origin, dpi);
     }
 
     private static void AddPage(PdfDocument document, PdfImage image, SKEncodedOrigin origin, (double X, double Y)? dpi)
     {
-        var turned = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
-            or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
-        // The stated resolution belongs to the stored rows and columns, which a turn swaps.
-        var (width, height) = turned
-            ? PageSize(image.Height, image.Width, dpi is { } d ? (d.Y, d.X) : null)
-            : PageSize(image.Width, image.Height, dpi);
+        var (width, height) = ShownSize(image, origin, dpi);
         var page = document.Pages.AddBlank(width, height);
         using var graphics = page.GetGraphics();
         var (a, b, c, d2, e, f) = Placement(origin, width, height);
         graphics.Transform(a, b, c, d2, e, f);
         graphics.DrawImage(image, 0, 0, 1, 1);
         graphics.Flush();
+    }
+
+    private static (double Width, double Height) ShownSize(PdfImage image, SKEncodedOrigin origin, (double X, double Y)? dpi)
+    {
+        var turned = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
+            or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        // The stated resolution belongs to the stored rows and columns, which a turn swaps.
+        return turned
+            ? PageSize(image.Height, image.Width, dpi is { } d ? (d.Y, d.X) : null)
+            : PageSize(image.Width, image.Height, dpi);
     }
 
     /// <summary>

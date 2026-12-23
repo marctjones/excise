@@ -1,0 +1,78 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.PictureWatermarkDialog"
+        x:DataType="vm:PictureWatermarkDialogViewModel"
+        Title="Add Watermark"
+        Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
+        CanResize="False">
+
+    <!-- #2462: how a picture dropped on a page is drawn as a watermark. -->
+    <Grid RowDefinitions="*,Auto">
+      <StackPanel Classes="dialog-body" Spacing="16">
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Draw it" Classes="field-label"/>
+          <RadioButton x:Name="WatermarkOnTopRadio" GroupName="WatermarkLayer" Content="On top of the page"
+                       IsChecked="{Binding IsOnTop}"/>
+          <RadioButton x:Name="WatermarkBehindRadio" GroupName="WatermarkLayer" Content="Behind the page"
+                       IsChecked="{Binding IsBehind}"/>
+          <TextBlock Classes="help" TextWrapping="Wrap"
+                     IsVisible="{Binding #WatermarkBehindRadio.IsChecked}"
+                     Text="A scanned page, or one with a colored background, will cover it."/>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowSpacing="8" RowDefinitions="Auto,Auto">
+          <Label Grid.Row="0" Target="{Binding #WatermarkOpacityBox}" Classes="form-label">
+            <Label.Content>
+              <OnPlatform x:TypeArguments="x:String" Default="Opacity" Windows="_Opacity"/>
+            </Label.Content>
+          </Label>
+          <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+            <NumericUpDown x:Name="WatermarkOpacityBox" Width="120"
+                           Minimum="5" Maximum="100" Increment="5" FormatString="0"
+                           Value="{Binding Opacity}"
+                           AutomationProperties.Name="Watermark opacity in percent"/>
+            <TextBlock Text="%" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+          </StackPanel>
+
+          <Label Grid.Row="1" Target="{Binding #WatermarkSizeBox}" Classes="form-label">
+            <Label.Content>
+              <OnPlatform x:TypeArguments="x:String" Default="Size" Windows="_Size"/>
+            </Label.Content>
+          </Label>
+          <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+            <NumericUpDown x:Name="WatermarkSizeBox" Width="120"
+                           Minimum="5" Maximum="100" Increment="5" FormatString="0"
+                           Value="{Binding Size}"
+                           AutomationProperties.Name="Watermark size in percent of the page"/>
+            <TextBlock Text="% of the page" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+          </StackPanel>
+        </Grid>
+
+        <StackPanel IsVisible="{Binding HasChoice}" Spacing="4">
+          <TextBlock Text="Pages" Classes="field-label"/>
+          <RadioButton GroupName="WatermarkPages" Content="{Binding AllPagesLabel}" IsChecked="{Binding OnAllPages}"/>
+          <RadioButton GroupName="WatermarkPages" Content="{Binding SelectedPagesLabel}"
+                       IsVisible="{Binding HasSelectedPages}" IsChecked="{Binding OnSelectedPages}"/>
+          <RadioButton GroupName="WatermarkPages" Content="{Binding ThisPageLabel}" IsChecked="{Binding OnThisPage}"/>
+        </StackPanel>
+      </StackPanel>
+
+      <Border Grid.Row="1" Classes="dialog-footer">
+          <ctl:DialogButtonPanel>
+              <Button ctl:DialogButtonPanel.Role="Cancel" Content="Cancel"
+                      Classes="dialog-button"
+                      IsCancel="True" Command="{Binding CancelCommand}"
+                      AutomationProperties.Name="Cancel Add Watermark"/>
+              <Button ctl:DialogButtonPanel.Role="Primary" Content="Add"
+                      Classes="dialog-button accent"
+                      IsDefault="True" Command="{Binding ConfirmCommand}"
+                      AutomationProperties.Name="Add the watermark"/>
+          </ctl:DialogButtonPanel>
+      </Border>
+    </Grid>
+</Window>

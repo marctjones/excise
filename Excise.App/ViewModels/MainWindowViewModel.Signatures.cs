@@ -13,6 +13,9 @@ internal partial class MainWindowViewModel : ISignatureHost
     /// <summary>Pictures of the user's signature (#2587).</summary>
     internal SignatureActions Signatures { get; }
 
+    /// <summary>What to do with a picture dropped on a page (#2462).</summary>
+    internal PictureDropActions PictureDrop { get; }
+
     public ReactiveCommand<Unit, Unit> PlaceSignatureCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> PlaceInitialsCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ManageSignaturesCommand { get; private set; } = null!;
