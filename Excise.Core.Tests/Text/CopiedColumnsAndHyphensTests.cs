@@ -99,21 +99,22 @@ public sealed class CopiedColumnsAndHyphensTests
     public void ShortListBesideATallColumn_CopiesWithoutTheColumn()
     {
         var page = new List<Letter>();
-        string[] list = ["get forms and help faster at", "• irs.gov in english", "• irs.gov in spanish", "• irs.gov in chinese"];
-        string[] column = [.. Left, .. Right, "dates for", "• filing tax forms", "• paying taxes and", "• other actions"];
-        Put(page, "tax calendars", 40, 700);
+        string[] list = ["get forms and other information at", "• irs.gov in english for all forms", "• irs.gov in spanish for all forms", "• irs.gov in chinese for all forms"];
+        string[] column = [.. Left, .. Right, "dates for", "• filing tax forms", "• paying taxes and", "• other actions the", "  law requires"];
+        Put(page, "tax calendars for use in year 2026", 40, 700); // reaches the gutter, as the real title does
         for (var i = 0; i < column.Length; i++)
             Put(page, column[i], 222, 700 - i * Leading);
         for (var i = 0; i < list.Length; i++)
-            Put(page, list[i], 40, 700 - (16 + i) * Leading); // beside the column's own list
-        Put(page, "publication 509 catalog number 15013x revenue service", 100, 400);
+            Put(page, list[i], 40, 700 - (17 + i) * Leading); // beside the column's own list
+        Put(page, "publication 509 catalog 15013x", 150, 400);
 
         var first = page.First(l => l.Value == "•" && l.StartX == 40);
-        var last = page.Last(l => l.StartY == 700 - 19 * Leading && l.StartX < 200);
+        var last = page.Last(l => l.StartY == 700 - 20 * Leading && l.StartX < 215);
         Copy(page, first, last).Should().Be(string.Join("\n", list[1..]));
 
-        var columnList = page.Where(l => l.StartX >= 222 && l.StartY <= 700 - 17 * Leading && l.StartY > 400).ToList();
-        Copy(page, columnList[0], columnList[^1]).Should().Be(string.Join("\n", column[17..]));
+        // From well above the list to the end of the column.
+        var rest = page.Where(l => l.StartX >= 222 && l.StartY <= 700 - 9 * Leading && l.StartY > 400).ToList();
+        Copy(page, rest[0], rest[^1]).Should().Be(string.Join("\n", column[9..].Select(line => line.Trim())));
     }
 
     [Fact]
@@ -138,8 +139,8 @@ public sealed class CopiedColumnsAndHyphensTests
         for (var i = 0; i < Left.Length; i++)
         {
             Put(page, Left[i], 40, 700 - i * Leading);
-            if (i % 4 == 0) Put(page, "•", 222, 700 - i * Leading);
-            Put(page, Right[i], 240, 700 - i * Leading);
+            if (i % 4 == 0) Put(page, "•", 227, 700 - i * Leading);
+            Put(page, Right[i], 245, 700 - i * Leading);
         }
 
         CopyAllLines(page).Should().Equal(
@@ -157,13 +158,16 @@ public sealed class CopiedColumnsAndHyphensTests
             "• pub 15 employers tax guide", "• pub 15a supplemental guide", "• pub 926 household guide",
             "• pub 15 employers tax guide", "• pub 225 farmers tax guide", "• pub 505 withholding", "• pub 510 excise taxes",
         ];
+        // Wider than the table, as the page is: a table as wide as its page has always been split.
+        var heading = string.Concat(Enumerable.Repeat("useful publications ", 5)).TrimEnd();
+        Put(page, heading, 40, 740);
         for (var i = 0; i < cells.Length; i++)
         {
             Put(page, labels[i], 40, 700 - i * Leading);
             Put(page, cells[i], 40 + 23 * GlyphWidth + 12, 700 - i * Leading);
         }
 
-        CopyAllLines(page).Should().Equal(labels.Zip(cells, (label, cell) => $"{label} {cell}".TrimStart()));
+        CopyAllLines(page).Where(line => line.Length > 0 && line != heading).Should().Equal(labels.Zip(cells, (label, cell) => $"{label} {cell}".TrimStart()));
     }
 
     [Theory]
