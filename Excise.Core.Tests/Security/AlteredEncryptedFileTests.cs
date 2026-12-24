@@ -1,0 +1,55 @@
+using System.Net;
+using System.Net.Sockets;
+using AwesomeAssertions;
+using Excise.Core.Document;
+using Excise.Core.Parsing;
+
+namespace Excise.Core.Tests.Security;
+
+/// <summary>
+/// #2706: opening an encrypted PDF that somebody changed, with the right password, sends its text
+/// nowhere. AES in a PDF has no check against changes, so Excise cannot tell that they were made. The
+/// app's half is in <c>UI/UnsafeFeatureTests</c> in Excise.App.Tests.
+/// </summary>
+public class AlteredEncryptedFileTests
+{
+    public static TheoryData<string> Names => new(AlteredEncryptedFixtures.All("").Select(f => f.Name));
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void OpeningReadingAndSaving_SendsNothing(string name)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var web = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}";
+        var bytes = AlteredEncryptedFixtures.All(web).Single(f => f.Name == name).Bytes;
+
+        using var document = PdfDocument.Open(bytes, new PdfOpenOptions { UserPassword = AlteredEncryptedFixtures.Password });
+        document.GetPage(1).Text.Should().Contain(AlteredEncryptedFixtures.PageText, "the password opens it");
+        _ = document.OpenAction;
+        try
+        {
+            _ = document.GetPage(1).GetLinks();
+            _ = document.GetPage(1).GetAnnotations();
+            _ = document.GetAcroForm()?.Fields;
+            _ = document.SaveToBytes();
+        }
+        catch (PdfParseException) when (name == "gadget-in-a-half-open-object-stream")
+        {
+            // A string that never ends is an error in Excise, not an address.
+        }
+
+        listener.Pending().Should().BeFalse("nothing in a PDF makes Excise contact an address");
+    }
+
+    [Fact]
+    public void AStringThatNeverEnds_IsNoAddress()
+    {
+        var bytes = AlteredEncryptedFixtures.All("").Single(f => f.Name == "gadget-in-a-half-open-object-stream").Bytes;
+        using var document = PdfDocument.Open(bytes, new PdfOpenOptions { UserPassword = AlteredEncryptedFixtures.Password });
+
+        var read = () => document.GetPage(1).GetLinks();
+
+        read.Should().Throw<PdfParseException>().WithMessage("*Unterminated*");
+    }
+}

@@ -25,6 +25,8 @@ public class AttachmentFileNamesTests : IDisposable
     [InlineData("/Users/x/Library/LaunchAgents/a.plist", "a.plist")]
     [InlineData("..\\..\\Windows\\evil.dll", "evil.dll")]
     [InlineData("C:\\temp\\report.pdf", "report.pdf")]
+    [InlineData(@"\\example.invalid\share\report.pdf", "report.pdf")]
+    [InlineData("file://example.invalid/share/report.pdf", "report.pdf")]
     [InlineData("a:b*c?d.txt", "a_b_c_d.txt")]
     [InlineData("invoice\u202Efdp.exe", "invoicefdp.exe")]
     [InlineData("tab\there.txt", "tabhere.txt")]
