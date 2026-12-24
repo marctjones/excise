@@ -42,8 +42,7 @@ internal sealed class DocumentTextIndex
 {
     private readonly PdfDocument _doc;
     private readonly ILogger _logger;
-    private readonly string?[] _pageTexts;
-    private readonly IReadOnlyList<IndexedWord>?[] _pageWords;
+    private readonly PageWordStore.PageText?[] _pages;
     private readonly IReadOnlyList<PdfAnnotation>?[] _pageAnnotations;
     private readonly object[] _pageLocks;
     private readonly bool[] _pageUnreadable;
@@ -56,8 +55,7 @@ internal sealed class DocumentTextIndex
     {
         _doc = doc ?? throw new ArgumentNullException(nameof(doc));
         _logger = logger;
-        _pageTexts = new string?[doc.PageCount];
-        _pageWords = new IReadOnlyList<IndexedWord>?[doc.PageCount];
+        _pages = new PageWordStore.PageText?[doc.PageCount];
         _pageAnnotations = new IReadOnlyList<PdfAnnotation>?[doc.PageCount];
         _pageUnreadable = new bool[doc.PageCount];
         _pageLocks = new object[doc.PageCount];
@@ -131,17 +129,16 @@ internal sealed class DocumentTextIndex
         lock (_pageLocks[pageIndex])
         {
             if (IsPageIndexed(pageIndex)) return;
-            string text;
-            IReadOnlyList<IndexedWord> words;
+            PageWordStore.PageText pageText;
             IReadOnlyList<PdfAnnotation> annotations = [];
             try
             {
                 var page = _doc.GetPage(pageIndex + 1);
                 // #1485: NOT page.Text + page.GetWords(). Those cache the
                 // page's letters, and holding every page's letters is the
-                // retention this index exists without. The store's arrays are
+                // retention this index exists without. The store's entries are
                 // shared with live search, so this holds no second copy.
-                (text, words) = PageWordStore.Get(page, cancellationToken);
+                pageText = PageWordStore.Get(page, cancellationToken);
                 // Comment and form-value text is not page text; kept so a
                 // search does not parse every page's /Annots again (#2311).
                 annotations = PdfSearchService.SearchableAnnotations(page);
@@ -149,16 +146,15 @@ internal sealed class DocumentTextIndex
             catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 _logger.LogWarning(ex, "Text index could not extract page {Page}", pageIndex + 1);
-                (text, words) = (string.Empty, Array.Empty<IndexedWord>());
+                pageText = new PageWordStore.PageText(string.Empty, [], ShowsOnlyPictures: false);
                 Volatile.Write(ref _pageUnreadable[pageIndex], true);
             }
-            // Words and annotations before text: IsPageIndexed keys off the
-            // text, and a concurrent search must never see a page as indexed
+            // Annotations before the page: IsPageIndexed keys off the
+            // page, and a concurrent search must never see a page as indexed
             // while the rest is still missing.
             Volatile.Write(ref _pageAnnotations[pageIndex], annotations);
-            Volatile.Write(ref _pageWords[pageIndex], words);
-            Volatile.Write(ref _pageTexts[pageIndex], text);
-            if (Interlocked.Increment(ref _pagesIndexed) == _pageTexts.Length)
+            Volatile.Write(ref _pages[pageIndex], pageText);
+            if (Interlocked.Increment(ref _pagesIndexed) == _pages.Length)
                 _ready = true;
         }
     }
@@ -169,7 +165,7 @@ internal sealed class DocumentTextIndex
     /// the un-indexed tail.
     /// </summary>
     public bool IsPageIndexed(int pageIndex) =>
-        pageIndex >= 0 && pageIndex < _pageTexts.Length && Volatile.Read(ref _pageTexts[pageIndex]) != null;
+        pageIndex >= 0 && pageIndex < _pages.Length && Volatile.Read(ref _pages[pageIndex]) != null;
 
     /// <summary>
     /// True when page <paramref name="pageIndex"/> was indexed as empty because its text could
@@ -178,10 +174,13 @@ internal sealed class DocumentTextIndex
     public bool IsPageUnreadable(int pageIndex) =>
         pageIndex >= 0 && pageIndex < _pageUnreadable.Length && Volatile.Read(ref _pageUnreadable[pageIndex]);
 
-    /// <summary>Cached page text. Throws if the page hasn't been indexed yet.</summary>
-    public string GetPageText(int pageIndex) =>
-        _pageTexts[pageIndex] ?? throw new InvalidOperationException(
+    /// <summary>Cached page text and words. Throws if the page hasn't been indexed yet.</summary>
+    internal PageWordStore.PageText GetPage(int pageIndex) =>
+        _pages[pageIndex] ?? throw new InvalidOperationException(
             $"Page {pageIndex} not yet indexed");
+
+    /// <summary>Cached page text. Throws if the page hasn't been indexed yet.</summary>
+    public string GetPageText(int pageIndex) => GetPage(pageIndex).Text;
 
     /// <summary>
     /// The page's annotations that carry searchable comment or form-value
@@ -192,9 +191,7 @@ internal sealed class DocumentTextIndex
             $"Page {pageIndex} not yet indexed");
 
     /// <summary>Cached page words. Throws if the page hasn't been indexed yet.</summary>
-    public IReadOnlyList<IndexedWord> GetPageWords(int pageIndex) =>
-        _pageWords[pageIndex] ?? throw new InvalidOperationException(
-            $"Page {pageIndex} not yet indexed");
+    public IReadOnlyList<IndexedWord> GetPageWords(int pageIndex) => GetPage(pageIndex).Words;
 }
 
 /// <summary>

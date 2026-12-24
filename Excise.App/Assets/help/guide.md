@@ -33,6 +33,8 @@ F6 goes from the toolbar to the sidebar, the page and the find bar. On the toolb
 
 Press {key:search.open} and type. Every match is marked on the page and listed at the side. Enter goes to the next one. **Options** in the find bar can match whole words only, or ignore accents.
 
+A scan is a picture of a page, so Find cannot read the words on it. The find bar says when the document has no text to search, or how many of its pages have none.
+
 ## Copy
 
 - Drag over text and press {key:edit.copyText}. Word, Pages and similar programs keep the bold, italic, fonts, sizes and web links.
