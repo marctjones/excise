@@ -58,6 +58,8 @@ internal partial class SingleMainView : UserControl
         InitializeComponent();
         Viewer.AddHandler(GotFocusEvent, (_, _) => UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
         Viewer.AddHandler(LostFocusEvent, (_, _) => UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
+        Viewer.AddHandler(PointerPressedEvent, OnPagePressed, RoutingStrategies.Tunnel);
+        Viewer.AddHandler(PointerReleasedEvent, OnPageReleased, RoutingStrategies.Tunnel);
         Viewer.AddHandler(KeyDownEvent, OnViewerKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
@@ -271,6 +273,7 @@ internal partial class SingleMainView : UserControl
     private void OnPageTapped(object? sender, TappedEventArgs e)
     {
         _tapTimer?.Stop();
+        _tapped = e.Handled || IsOnControl(e.Source) ? null : e.Source;
         // Quicker than dragging, where the item starts far from its place.
         if (_placement is { } placement)
         {
@@ -300,16 +303,39 @@ internal partial class SingleMainView : UserControl
         _tapTimer.Start();
     }
 
+    private void OnPageDoubleTapped(object? sender, TappedEventArgs e) => DoubleTap(e.Source, e.GetPosition(Viewer));
+
     /// <summary>From page width a double tap goes closer to where it was, and from anywhere else to page width.</summary>
-    private void OnPageDoubleTapped(object? sender, TappedEventArgs e)
+    private void DoubleTap(object? source, Point at)
     {
         _tapTimer?.Stop();
-        if (_placement != null || IsOnControl(e.Source) || _connected is not { } viewModel)
+        if (_placement != null || IsOnControl(source) || _connected is not { } viewModel)
             return;
         if (viewModel.Navigation.FitMode == ZoomFitMode.FitWidth)
-            Viewer.ZoomAt(viewModel.ZoomLevel * 2, e.GetPosition(Viewer));
+            Viewer.ZoomAt(viewModel.ZoomLevel * 2, at);
         else
             viewModel.Navigation.ZoomFitWidth();
+    }
+
+    // Avalonia raises nothing for a second tap that hits another control than the first, which it does when
+    // the picture of the page arrives between the two.
+    private object? _tapped;
+    private (Point At, ulong Time)? _secondTap;
+
+    private void OnPagePressed(object? sender, PointerPressedEventArgs e)
+    {
+        _secondTap = e.ClickCount == 2 && _tapped != null && !ReferenceEquals(e.Source, _tapped)
+            ? (e.GetPosition(Viewer), e.Timestamp)
+            : null;
+        _tapped = null;
+    }
+
+    private void OnPageReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        // Not a drag, and not a long press.
+        if (_secondTap is { } second && e.Timestamp - second.Time < 300 && Point.Distance(second.At, e.GetPosition(Viewer)) < 16)
+            DoubleTap(e.Source, second.At);
+        _secondTap = null;
     }
 
     private static bool IsOnControl(object? source) =>

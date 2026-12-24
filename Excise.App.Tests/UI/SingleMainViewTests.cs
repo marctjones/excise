@@ -133,6 +133,31 @@ public class SingleMainViewTests
         window.Close();
     }
 
+    /// <summary>
+    /// #2680: a double tap on a page whose picture arrives between the two taps, which then hit different controls.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ADoubleTap_CountsWhenThePageIsDrawnBetweenItsTaps()
+    {
+        var (window, view, vm) = await OpenAsync(path => TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 2));
+        var pageWidth = vm.ZoomLevel;
+        var at = new Point(200, 400);
+        void Tap() => window.TouchEnd(window.TouchBegin(at), at);
+        Image? picture = null;
+        (await UiWait.UntilAsync(() => (picture = window.InputHitTest(at) as Image) != null, window)).Should().BeTrue();
+
+        picture!.IsHitTestVisible = false; // as before it is drawn
+        window.UpdateLayout();
+        Tap();
+        picture.IsHitTestVisible = true;
+        window.UpdateLayout();
+        Tap();
+        vm.ZoomLevel.Should().BeApproximately(pageWidth * 2, 0.001);
+        await Task.Delay(700);
+        view.Bars.IsVisible.Should().BeTrue("it was not two single taps");
+        window.Close();
+    }
+
     /// <summary>#2680: from field to field, onto the next page too, each on screen between the two bars.</summary>
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task FillingInAForm_ZoomsIn_NextGoesThroughTheFields_AndDoneGoesBack()
