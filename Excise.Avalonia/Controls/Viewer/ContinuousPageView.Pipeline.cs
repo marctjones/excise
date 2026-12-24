@@ -1027,6 +1027,8 @@ internal sealed partial class ContinuousPageView
         else
         {
             Land(pageNumber);
+            // The handler waited for the landing; a field or a link gone to has not set CurrentPage itself.
+            OnContinuousScrolled();
         }
     }
 
