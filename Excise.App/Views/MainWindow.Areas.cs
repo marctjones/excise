@@ -76,7 +76,7 @@ internal partial class MainWindow
             return row?.Focus(NavigationMethod.Tab) == true;
         }
 
-        var index = ReferenceEquals(list, ThumbnailsItemsControl)
+        var index = ReferenceEquals(list, ThumbnailsPanel.ThumbnailsItemsControl)
             ? (DataContext as MainWindowViewModel)?.CurrentPageIndex ?? 0
             : ((ListBox)list).SelectedIndex;
         if (index < 0 || index >= list.ItemCount)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Excise.App.ViewModels;
@@ -12,7 +13,7 @@ namespace Excise.App.Views;
 /// file, for a folder, another app or another Excise window. The view model writes the file; this
 /// runs the drag.
 /// </summary>
-internal sealed class ThumbnailDrag(TopLevel window)
+internal sealed class ThumbnailDrag(Visual thumbnails)
 {
     // One drag at a time: there is one pointer, and the system carries it.
     private static ThumbnailDrag? s_active;
@@ -46,7 +47,8 @@ internal sealed class ThumbnailDrag(TopLevel window)
         var effect = DragDropEffects.None;
         try
         {
-            if (await window.StorageProvider.TryGetFileFromPathAsync(new Uri(dragged.Path)) is not { } file)
+            if (TopLevel.GetTopLevel(thumbnails) is not { } window
+                || await window.StorageProvider.TryGetFileFromPathAsync(new Uri(dragged.Path)) is not { } file)
                 return;
 #pragma warning disable CA2000 // the platform disposes it when the drag ends, and the caller must not
             var transfer = new DataTransfer();

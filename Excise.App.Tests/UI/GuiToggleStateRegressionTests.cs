@@ -46,7 +46,7 @@ public class GuiToggleStateRegressionTests
             var leftSidebar = Required<Border>(window, "LeftSidebarHost");
             var switcher = Required<Border>(window, "SidebarPaneSwitcher");
             var outlinePanel = Required<Control>(window, "OutlinePanel");
-            var thumbnailsPanel = Required<Grid>(window, "ThumbnailsPanel");
+            var thumbnailsPanel = Required<Control>(window, "ThumbnailsPanel");
             var attachmentsPanel = Required<Control>(window, "AttachmentsPanel");
             var taskPanelHost = Required<Border>(window, "TaskPanelHost");
 
@@ -160,7 +160,7 @@ public class GuiToggleStateRegressionTests
             await PumpAsync(window);
 
             Required<Border>(window, "LeftSidebarHost").IsVisible.Should().BeTrue();
-            Required<Grid>(window, "ThumbnailsPanel").IsVisible.Should().BeTrue();
+            Required<Control>(window, "ThumbnailsPanel").IsVisible.Should().BeTrue();
             Required<Border>(window, "SidebarPaneSwitcher").IsVisible.Should().BeFalse(
                 "no outline and no attachments: nothing to switch to");
             Required<MenuItem>(window, "ViewOutlineMenuItem").IsEnabled.Should().BeFalse();

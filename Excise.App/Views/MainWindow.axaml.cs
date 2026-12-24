@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
-using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -36,15 +35,6 @@ internal partial class MainWindow : Window
     private bool _isNativeWindowOpened;
     private bool _nativeMenuAttachScheduled;
     private int _nativeMenuAttachAttempts;
-    private ThumbnailPress? _thumbnailPress;
-
-    /// <summary>
-    /// A press on a thumbnail that may become a click or a drag of <paramref name="Pages"/>.
-    /// <paramref name="ClickIsPending"/>: the click's selection rule waits for the release, so that
-    /// pressing one of several selected pages can drag them all (#2462).
-    /// </summary>
-    private sealed record ThumbnailPress(
-        PointerPressedEventArgs Args, int PageIndex, IReadOnlyList<int> Pages, bool ClickIsPending);
     private const int MaxNativeMenuAttachAttempts = 40;
     private static readonly TimeSpan NativeMenuAttachRetryDelay = TimeSpan.FromMilliseconds(50);
 
@@ -136,29 +126,7 @@ internal partial class MainWindow : Window
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
 
         InitializeComponent();
-        _thumbnailDrag = new ThumbnailDrag(this);
         SelectedTextDrag = new TextDrag();
-
-        // Thumbnail clicks and drag-to-reorder are driven from the thumbnails list with
-        // handledEventsToo:true, so they see every press and release whatever the item
-        // template does with them (#827). The list never changes its selection from input
-        // (ViewModelSelectionListBox, #2472); these pass the gesture to the view model.
-        //
-        // Tunnel is load-bearing (do NOT reduce to Bubble): a modified click is handled on the
-        // tunnel so nothing below it acts on it, and a drop is decided before anything else
-        // sees the release.
-        var thumbStrip = this.FindControl<ListBox>("ThumbnailsItemsControl");
-        if (thumbStrip != null)
-        {
-            thumbStrip.AddHandler(PointerPressedEvent, OnThumbnailPointerPressed,
-                RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
-            thumbStrip.AddHandler(PointerReleasedEvent, OnThumbnailPointerReleased,
-                RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
-            thumbStrip.AddHandler(PointerMovedEvent, OnThumbnailPointerMoved,
-                RoutingStrategies.Tunnel, handledEventsToo: true);
-            thumbStrip.AddHandler(KeyDownEvent, OnThumbnailKeyDown, RoutingStrategies.Tunnel);
-            thumbStrip.PointerCaptureLost += (_, _) => _thumbnailReorder?.Cancel();
-        }
 
         // #1788: "click away to collapse" for the sticky-note popup. Tunnel so
         // this runs BEFORE PdfViewerControl's own press handler — the popup is
@@ -199,15 +167,7 @@ internal partial class MainWindow : Window
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
-        AddHandler(DragDrop.DragLeaveEvent, (_, _) => _thumbnailDrop?.Hide());
-        if (this.FindControl<ListBox>("ThumbnailsItemsControl") is { } dropStrip
-            && this.FindControl<Control>("ThumbnailDropLine") is { } dropLine)
-        {
-            _thumbnailDrop = new ThumbnailDropTarget(dropStrip, dropLine);
-            _thumbnailReorder = new ThumbnailReorder(dropStrip, _thumbnailDrop);
-            // On the window, because the focus may be anywhere while pages are dragged.
-            AddHandler(KeyDownEvent, OnKeyDownWhileReordering, RoutingStrategies.Tunnel);
-        }
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => ThumbnailsPanel.HideDropLine());
 
         // Add keyboard handler for Ctrl+C
         this.KeyDown += MainWindow_KeyDown;
@@ -384,17 +344,10 @@ internal partial class MainWindow : Window
             ? DragDropEffects.Copy
             : DragDropEffects.None;
         // Pages dragged out of Excise go between thumbnails; there is no file to open (#2462).
-        if (e.DragEffects == DragDropEffects.Copy && PagesDraggedOver(e) == null && ThumbnailDrag.IsActive)
+        if (e.DragEffects == DragDropEffects.Copy && ThumbnailsPanel.DragOver(e) == null && ThumbnailDrag.IsActive)
             e.DragEffects = DragDropEffects.None;
         e.Handled = true;
     }
-
-    private int? PagesDraggedOver(DragEventArgs e) =>
-        this.FindControl<ListBox>("ThumbnailsItemsControl") is { } strip ? _thumbnailDrop?.DragOver(e.GetPosition(strip)) : null;
-
-    private ThumbnailDropTarget? _thumbnailDrop;
-    private ThumbnailReorder? _thumbnailReorder;
-    private readonly ThumbnailDrag _thumbnailDrag;
 
     /// <summary>Selected text dragged out of this window (#2462).</summary>
     internal TextDrag SelectedTextDrag { get; }
@@ -405,9 +358,6 @@ internal partial class MainWindow : Window
             _ = SelectedTextDrag.StartAsync(viewModel, press);
     }
 
-    /// <summary>The pages being dragged out of this window's thumbnails.</summary>
-    internal ThumbnailDrag PagesDrag => _thumbnailDrag;
-
     /// <summary>
     /// Adapter only: turn the drag payload into storage items and hand them to
     /// the ViewModel, which owns every decision (#1002).
@@ -415,17 +365,15 @@ internal partial class MainWindow : Window
     private void OnDrop(object? sender, DragEventArgs e)
     {
         e.Handled = true;
-        var insertAt = this.FindControl<ListBox>("ThumbnailsItemsControl") is { } strip
-            ? _thumbnailDrop?.Drop(e.GetPosition(strip))
-            : null;
+        var insertAt = ThumbnailsPanel.Drop(e);
 
         if (DataContext is not MainWindowViewModel viewModel)
             return;
 
         // Back in the strip they came from: the pages move, they are not copied (#2462).
-        if (insertAt is { } moveTo && _thumbnailDrag.PagesFrom(viewModel) is { } own)
+        if (insertAt is { } moveTo && ThumbnailsPanel.PagesDrag.PagesFrom(viewModel) is { } own)
         {
-            _ = MoveDroppedPagesAsync(viewModel, own, moveTo);
+            _ = ThumbnailsPanel.MovePagesAsync(viewModel, own, moveTo);
             return;
         }
 
@@ -481,8 +429,6 @@ internal partial class MainWindow : Window
         if (ReferenceEquals(next, _boundViewModel))
             return;
 
-        _thumbnailPress = null;
-        _thumbnailReorder?.Cancel();
         UnbindViewModel();
         if (next != null)
             BindViewModel(next);
@@ -715,7 +661,7 @@ internal partial class MainWindow : Window
             if (args.PropertyName == nameof(viewModel.CurrentPageIndex))
             {
                 UpdateRedactionOverlays();
-                KeepThumbnailInView(viewModel.CurrentPageIndex);
+                ThumbnailsPanel.KeepPageInView(viewModel.CurrentPageIndex);
             }
 
             if (args.PropertyName == nameof(viewModel.IsSearchVisible) && !viewModel.IsSearchVisible)
@@ -1021,13 +967,6 @@ internal partial class MainWindow : Window
         Dispatcher.UIThread.Post(AttachmentsPanel.FocusList, DispatcherPriority.Background);
 
     /// <summary>
-    /// Fires whenever a thumbnail Image's effective visible area changes
-    /// (item virtualisation, scrolling the strip, sidebar toggling). When
-    /// the area is non-empty we ask the VM to ensure that page's thumbnail
-    /// is loaded — VM dedupes already-loaded pages and coalesces concurrent
-    /// requests, so we can call this freely.
-    /// </summary>
-    /// <summary>
     /// A click on a search result jumps to it even when the row is already the selected one
     /// (the user scrolled away and wants to go back): the selection binding only sees changes.
     /// </summary>
@@ -1036,238 +975,6 @@ internal partial class MainWindow : Window
         if (DataContext is MainWindowViewModel vm
             && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is SearchMatch match)
             vm.JumpToSearchMatch(match);
-    }
-
-    private void OnThumbnailViewportChanged(object? sender, EffectiveViewportChangedEventArgs e)
-    {
-        if (sender is not Image img) return;
-        if (DataContext is not MainWindowViewModel vm) return;
-        if (img.Tag is not int pageIndex) return;
-
-        var visible = e.EffectiveViewport.Width > 0 && e.EffectiveViewport.Height > 0;
-
-        // Both transitions feed the VM's viewport window: visible items anchor
-        // the ±prefetch window (#688), items scrolled far out get their decoded
-        // bitmap released (#687).
-        vm.NotifyThumbnailViewport(pageIndex, visible);
-        if (!visible) return;
-
-        // Fire-and-forget — VM handles its own dispatching to the UI thread.
-        _ = vm.EnsureThumbnailLoadedAsync(pageIndex);
-    }
-
-    /// <summary>
-    /// #2440: the thumbnail strip follows the reader, as Preview's sidebar does: when the
-    /// current page changes, its thumbnail is scrolled into view (the least scroll that shows it).
-    /// Posted, so a page change made while the strip lays out lands after the layout.
-    /// </summary>
-    private void KeepThumbnailInView(int pageIndex)
-    {
-        var strip = this.FindControl<ListBox>("ThumbnailsItemsControl");
-        if (strip is not { IsEffectivelyVisible: true } || pageIndex < 0)
-            return;
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (pageIndex < strip.ItemCount)
-                strip.ScrollIntoView(pageIndex);
-        }, DispatcherPriority.Background);
-    }
-
-    private void OnThumbnailPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.Route != RoutingStrategies.Tunnel)
-            return;
-        _thumbnailPress = null;
-        _thumbnailReorder?.Cancel();
-        if (DataContext is not MainWindowViewModel viewModel || ThumbnailUnderPointer(e) is not { } pressed)
-            return;
-
-        // #2411: Preview-style selection. The view model decides; this only passes the
-        // modifiers. A Ctrl/Cmd- or Shift-click changes the selection and nothing else.
-        var properties = e.GetCurrentPoint(this).Properties;
-        if (properties.IsRightButtonPressed)
-        {
-            viewModel.SelectThumbnailForContextMenu(pressed.PageIndex);
-            return;
-        }
-        if (!properties.IsLeftButtonPressed)
-            return;
-
-        var toggle = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
-        var extend = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-        var dragged = viewModel.PageSelection.DraggedWith(pressed.PageIndex);
-        var clickIsPending = !toggle && !extend && dragged.Count > 1;
-        if (!clickIsPending && !viewModel.SelectThumbnail(pressed.PageIndex, toggle, extend))
-        {
-            e.Handled = true;
-            return;
-        }
-
-        // A plain press: the release goes to this page, unless the pointer moves first. Then the
-        // pages are dragged to another place (#827), or out of the window (#2462).
-        _thumbnailPress = new ThumbnailPress(e, pressed.PageIndex, dragged, clickIsPending);
-    }
-
-    private void OnThumbnailPointerReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        if (e.Route != RoutingStrategies.Tunnel || sender is not Control strip || DataContext is not MainWindowViewModel vm)
-            return;
-
-        if (_thumbnailReorder is { IsActive: true } reorder)
-        {
-            _thumbnailPress = null;
-            e.Handled = true;
-            if (reorder.Drop(e.GetPosition(strip)) is { } drop)
-                _ = MoveDroppedPagesAsync(vm, drop.Pages, drop.InsertAt);
-            return;
-        }
-
-        if (_thumbnailPress is not { } press)
-            return;
-
-        // A click, on the page that was pressed even when the pointer slipped onto the next (#2596).
-        _thumbnailPress = null;
-        e.Handled = true;
-        if (!press.ClickIsPending || vm.SelectThumbnail(press.PageIndex, toggle: false, extend: false))
-            vm.GoToPageCommand.Execute(press.PageIndex).Subscribe();
-    }
-
-    /// <summary>
-    /// A press that has clearly moved drags its pages (#2596): inside the strip the line shows where
-    /// they would go, and out of it they become a drag the system carries, as a PDF for whatever they
-    /// are dropped on (#2462).
-    /// </summary>
-    private void OnThumbnailPointerMoved(object? sender, PointerEventArgs e)
-    {
-        if (sender is not Control strip || DataContext is not MainWindowViewModel viewModel
-            || _thumbnailReorder is not { } reorder)
-            return;
-        if (!e.GetCurrentPoint(strip).Properties.IsLeftButtonPressed)
-        {
-            reorder.Cancel(); // the release went elsewhere
-            return;
-        }
-
-        var at = e.GetPosition(strip);
-        if (!reorder.IsActive)
-        {
-            if (_thumbnailPress is not { } press || !ThumbnailReorder.IsClearMove(press.Args.GetPosition(strip), at))
-                return;
-            // A finger scrolls the strip; it can only take pages out of it.
-            if (e.Pointer.Type != PointerType.Mouse && new Rect(strip.Bounds.Size).Contains(at))
-                return;
-            reorder.Start(viewModel, press.Pages, e.Pointer);
-        }
-
-        e.Handled = true;
-        if (reorder.MoveTo(at))
-            return;
-
-        reorder.Cancel();
-        if (_thumbnailPress is { } dragged)
-            _ = _thumbnailDrag.StartAsync(viewModel, dragged.Args, dragged.Pages);
-        _thumbnailPress = null;
-    }
-
-    private void OnKeyDownWhileReordering(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Escape || _thumbnailReorder is not { IsActive: true } reorder)
-            return;
-        reorder.Cancel();
-        _thumbnailPress = null; // so the release is not a click
-        e.Handled = true;
-    }
-
-    /// <summary>
-    /// Move pages dropped in the strip, and show them: the thumbnails are rebuilt after a move,
-    /// which takes the strip back to its top.
-    /// </summary>
-    private async System.Threading.Tasks.Task MoveDroppedPagesAsync(
-        MainWindowViewModel viewModel, IReadOnlyList<int> pages, int insertAt)
-    {
-        await viewModel.PageOrganization.MovePagesToAsync(pages, insertAt);
-        if (ReferenceEquals(DataContext, viewModel))
-            KeepThumbnailInView(insertAt - pages.Count(p => p < insertAt));
-    }
-
-    /// <summary>
-    /// Keys in the thumbnail list (#2472), as in Preview's sidebar: Up/Down, Page Up/Down, Home
-    /// and End go to that page (Shift extends the selection to it, Ctrl/Cmd only moves the
-    /// focus), Space adds or removes the focused page, Enter goes to it, Escape clears the selection.
-    /// </summary>
-    private void OnThumbnailKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (sender is not ListBox list || DataContext is not MainWindowViewModel vm || list.ItemCount == 0)
-            return;
-
-        var focusedPage = (FocusManager?.GetFocusedElement() as Control)
-            ?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is PageThumbnail focused
-            ? focused.PageIndex
-            : vm.CurrentPageIndex;
-        var shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-        var focusOnly = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
-        var pageStep = Math.Max(1, list.GetRealizedContainers().Count() - 2);
-
-        int? target = e.Key switch
-        {
-            Key.Up => focusedPage - 1,
-            Key.Down => focusedPage + 1,
-            Key.PageUp => focusedPage - pageStep,
-            Key.PageDown => focusedPage + pageStep,
-            Key.Home => 0,
-            Key.End => list.ItemCount - 1,
-            _ => null,
-        };
-
-        if (target is int page)
-        {
-            page = Math.Clamp(page, 0, list.ItemCount - 1);
-            if (shift)
-                vm.ActivateThumbnail(page, toggle: false, extend: true);
-            else if (!focusOnly)
-                vm.ActivateThumbnail(page, toggle: false, extend: false);
-            FocusThumbnail(list, page);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None)
-        {
-            vm.ActivateThumbnail(focusedPage, toggle: true, extend: false);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
-        {
-            vm.GoToPageCommand.Execute(focusedPage).Subscribe();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
-        {
-            // Not a KeyBinding: those run before the window can end a drag with the same key (#2596).
-            vm.ClearSelectedPagesCommand.Execute().Subscribe();
-            e.Handled = true;
-        }
-    }
-
-    private static void FocusThumbnail(ListBox list, int pageIndex)
-    {
-        list.ScrollIntoView(pageIndex);
-        list.UpdateLayout();
-        list.ContainerFromIndex(pageIndex)?.Focus(NavigationMethod.Directional);
-    }
-
-    /// <summary>
-    /// The <see cref="PageThumbnail"/> whose visual sits under the pointer, or
-    /// null when there is none.
-    /// </summary>
-    private PageThumbnail? ThumbnailUnderPointer(PointerEventArgs e)
-    {
-        var hit = this.InputHitTest(e.GetPosition(this)) as Visual;
-        while (hit is not null)
-        {
-            if (hit is Control { DataContext: PageThumbnail thumbnail })
-                return thumbnail;
-            hit = hit.GetVisualParent();
-        }
-        return null;
     }
 
     /// <summary>
