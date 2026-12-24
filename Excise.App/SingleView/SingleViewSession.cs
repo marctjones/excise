@@ -70,11 +70,18 @@ internal sealed class SingleViewSession
         // Until the last document is back, what is stored is still the place to return to.
         if (!_restored)
             return;
-        ViewModel.SaveDocumentState();
         var path = ViewModel.IsDocumentLoaded ? ViewModel.DocumentPath : null;
         try
         {
-            _settings.Update(settings => settings.OpenDocument = path);
+            // Zoom 0 leaves the page fitted to the screen, which may have been turned by then.
+            var zoom = ViewModel.Navigation.FitMode == ZoomFitMode.Manual ? ViewModel.ZoomLevel : 0;
+            var page = ViewModel.CurrentPageIndex;
+            _settings.Update(settings =>
+            {
+                settings.OpenDocument = path;
+                if (path != null)
+                    settings.UpdateDocumentState(path, zoom, page);
+            });
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {

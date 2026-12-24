@@ -2105,9 +2105,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>
     /// Save document state (zoom level and current page) to persistent settings.
-    /// Called when the document is being closed, and when an app with one screen leaves it (#2678).
+    /// Called when the document is being closed.
     /// </summary>
-    internal void SaveDocumentState()
+    private void SaveDocumentState()
     {
         try
         {
