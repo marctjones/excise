@@ -20,6 +20,7 @@
         <Style Selector="Button.bar-button">
             <Setter Property="MinWidth" Value="48"/>
             <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
     </UserControl.Styles>
 

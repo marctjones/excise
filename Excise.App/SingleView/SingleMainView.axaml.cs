@@ -56,7 +56,12 @@ internal partial class SingleMainView : UserControl
         if (TopLevel.GetTopLevel(this) is { } topLevel)
         {
             topLevel.BackRequested += OnBackRequested;
-            _disconnect.Add(() => topLevel.BackRequested -= OnBackRequested);
+            topLevel.AddHandler(KeyDownEvent, IgnoreBackAsEscape, RoutingStrategies.Tunnel);
+            _disconnect.Add(() =>
+            {
+                topLevel.BackRequested -= OnBackRequested;
+                topLevel.RemoveHandler(KeyDownEvent, IgnoreBackAsEscape);
+            });
         }
     }
 
@@ -188,6 +193,17 @@ internal partial class SingleMainView : UserControl
             e.Handled = true;
             _ = CloseDocumentAsync();
         }
+    }
+
+    /// <summary>
+    /// Android's Back button arrives twice: as Escape, and then as <see cref="OnBackRequested"/>.
+    /// Escape would press a panel's Cancel button, and Back would then close the document as well.
+    /// Escape on a real keyboard still counts.
+    /// </summary>
+    private static void IgnoreBackAsEscape(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && e.PhysicalKey != PhysicalKey.Escape)
+            e.Handled = true;
     }
 
     private void OnCloseDocumentClicked(object? sender, RoutedEventArgs e) => _ = CloseDocumentAsync();
