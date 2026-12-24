@@ -35,6 +35,8 @@ semantic versioning.
 - **Check, Cross, Dot and Today's Date stop when you pick another tool.** They went on placing marks on every click until you pressed Esc. The Stamp button now shows while they are on.
 - **No more gray and colored boxes over annotations.** They appeared while a drawing or editing tool was on, and stayed when annotations were hidden. A hidden annotation also no longer shows its text, its lock or its menu when you point at it.
 - **A plain click no longer selects the nearest letter.** With Highlight on, a click on an empty part of the page used to mark a letter somewhere else.
+- **A file changed between two certificate signatures no longer gets a green notice** (#2712). When somebody added to a signed file and a second person then signed it, the notice said only that both had signed. It is yellow now and says that the first person signed an earlier version. This includes form answers filled in between the signatures. When the second signer put a new signature box on the page, Excise asks you to check that it hides nothing.
+- **A certificate that was not issued for signing documents, such as a website's, no longer confirms a signer** (#2713). The notice is yellow and says why.
 
 ## [3.24.2] - 2026-12-24
 
