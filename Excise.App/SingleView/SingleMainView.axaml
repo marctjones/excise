@@ -86,7 +86,12 @@
 
         <!-- What is being put on the page (#2693), under the bars. -->
         <Canvas>
-            <single:PlacementFrame x:Name="Frame" IsVisible="False" Accent="{DynamicResource BrandPrimaryBrush}"/>
+            <single:PlacementFrame x:Name="Frame" IsVisible="False">
+                <single:PlacementFrame.Accent>
+                    <!-- The same in both themes, for the paper under it is white in both. -->
+                    <SolidColorBrush Color="{DynamicResource SystemAccentColorDark1}"/>
+                </single:PlacementFrame.Accent>
+            </single:PlacementFrame>
         </Canvas>
 
         <Panel x:Name="Bars">
@@ -117,8 +122,14 @@
                         </TextBlock>
                     </StackPanel>
                     <Button Grid.Column="2" Classes="accent bar-button" Content="Save"
-                            Command="{Binding SaveFileCommand}"
-                            IsVisible="{Binding HasUnsavedDocumentChanges}"/>
+                            Command="{Binding SaveFileCommand}">
+                        <Button.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="HasUnsavedDocumentChanges"/>
+                                <Binding Path="!#PlacementBar.IsVisible"/>
+                            </MultiBinding>
+                        </Button.IsVisible>
+                    </Button>
                 </Grid>
             </Border>
 

@@ -9,6 +9,7 @@
         <Style Selector="Button">
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+        <!-- At this height the theme centres the label but keeps the box at the top: bring the label up to it. -->
         <Style Selector="CheckBox">
             <Setter Property="VerticalContentAlignment" Value="Top"/>
             <Setter Property="Padding" Value="8,8,0,0"/>

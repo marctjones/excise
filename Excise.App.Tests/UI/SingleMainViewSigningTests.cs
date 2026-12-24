@@ -195,6 +195,14 @@ public sealed class SingleMainViewSigningTests : IDisposable
         await PlaceCheck();
         await TapAsync(window, () => ButtonWith(view.PlacementBar, "Done"));
         Added(vm, PdfAnnotationSubtype.Stamp).Should().ContainSingle();
+
+        ButtonWith(view.TopBar, "Save")!.IsVisible.Should().BeTrue();
+        await PlaceCheck();
+        ButtonWith(view.TopBar, "Save")!.IsVisible.Should().BeFalse("it would leave out the mark being placed");
+        await TapAsync(window, () => Named(view.TopBar, "Close Document"));
+        view.Frame.IsVisible.Should().BeFalse("the arrow is Back");
+        vm.IsDocumentLoaded.Should().BeTrue();
+        Added(vm, PdfAnnotationSubtype.Stamp).Should().ContainSingle();
         vm.Placement.Should().BeNull("one at a time");
         window.Close();
     }

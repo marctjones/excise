@@ -59,7 +59,6 @@ internal partial class SingleMainView : UserControl
         Viewer.AddHandler(GotFocusEvent, (_, _) => UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
         Viewer.AddHandler(LostFocusEvent, (_, _) => UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
         Viewer.AddHandler(PointerPressedEvent, OnPagePressed, RoutingStrategies.Tunnel);
-        Viewer.AddHandler(PointerReleasedEvent, OnPageReleased, RoutingStrategies.Tunnel);
         Viewer.AddHandler(KeyDownEvent, OnViewerKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
@@ -273,7 +272,7 @@ internal partial class SingleMainView : UserControl
     private void OnPageTapped(object? sender, TappedEventArgs e)
     {
         _tapTimer?.Stop();
-        _tapped = e.Handled || IsOnControl(e.Source) ? null : e.Source;
+        _tapped = e.Handled || IsOnControl(e.Source) ? null : (e.Source, e.Timestamp);
         // Quicker than dragging, where the item starts far from its place.
         if (_placement is { } placement)
         {
@@ -317,25 +316,19 @@ internal partial class SingleMainView : UserControl
             viewModel.Navigation.ZoomFitWidth();
     }
 
-    // Avalonia raises nothing for a second tap that hits another control than the first, which it does when
-    // the picture of the page arrives between the two.
-    private object? _tapped;
-    private (Point At, ulong Time)? _secondTap;
+    /// <summary>
+    /// What the last tap hit. Avalonia raises nothing for a second tap that hits another control than the first,
+    /// which it does when the picture of the page arrives between the two.
+    /// </summary>
+    private (object? On, ulong Time)? _tapped;
 
     private void OnPagePressed(object? sender, PointerPressedEventArgs e)
     {
-        _secondTap = e.ClickCount == 2 && _tapped != null && !ReferenceEquals(e.Source, _tapped)
-            ? (e.GetPosition(Viewer), e.Timestamp)
-            : null;
+        var first = _tapped;
         _tapped = null;
-    }
-
-    private void OnPageReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        // Not a drag, and not a long press.
-        if (_secondTap is { } second && e.Timestamp - second.Time < 300 && Point.Distance(second.At, e.GetPosition(Viewer)) < 16)
-            DoubleTap(e.Source, second.At);
-        _secondTap = null;
+        // The first of the two may have been on a panel that it closed.
+        if (e.ClickCount == 2 && first is { } tap && e.Timestamp - tap.Time < 500 && !ReferenceEquals(e.Source, tap.On))
+            DoubleTap(e.Source, e.GetPosition(Viewer));
     }
 
     private static bool IsOnControl(object? source) =>
@@ -562,7 +555,13 @@ internal partial class SingleMainView : UserControl
             e.Handled = true;
     }
 
-    private void OnCloseDocumentClicked(object? sender, RoutedEventArgs e) => _ = CloseDocumentAsync();
+    private void OnCloseDocumentClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_placement != null)
+            _connected?.Placing.Cancel(); // as Android's Back does
+        else
+            _ = CloseDocumentAsync();
+    }
 
     private async Task CloseDocumentAsync()
     {
