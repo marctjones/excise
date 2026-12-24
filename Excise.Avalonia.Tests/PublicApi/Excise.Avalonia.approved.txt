@@ -279,6 +279,7 @@ namespace Excise.Avalonia.Controls
         public void ClearSelectionHighlight() { }
         public void CommitFormFieldTyping() { }
         public void Dispose() { }
+        public void FinishPathInProgress(int minimumPoints = 2) { }
         public Excise.Avalonia.Controls.PdfViewerRenderDiagnostics GetRenderDiagnostics() { }
         public Avalonia.Rect? GetViewerPositionForPageRect(int pageNumber, Excise.Core.Primitives.PdfRectangle rect) { }
         public Excise.Avalonia.Controls.PdfViewerViewportDiagnostics GetViewportDiagnostics() { }

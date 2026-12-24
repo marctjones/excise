@@ -18,7 +18,8 @@ scripts/fuzz.sh minimize parser .fuzz/findings/parser/exception-1a2b3c4d5e6f
 
 `Excise.Fuzz list` names the targets; `FuzzTargets.cs` defines them. Most take a whole PDF. `content`,
 `font`, `xfa` and the image decoders (`filters`, `ccitt`, `jbig2`, `dct`, `jpx`) take one payload and put
-it in a fixed document, because a mutated PDF seldom gets past its own compression and offsets.
+it in a fixed document, because a mutated PDF seldom gets past its own compression and offsets. `tiff` takes a
+whole TIFF file; its seeds are the fixtures of `TiffFileTests`.
 `redact` needs `mutool` and `pdftotext`. Logs go to `logs/fuzz-*.log`. Run at most three
 targets at once: macOS allows about 4 MB of System V shared memory and each driver takes 1 MB.
 
@@ -28,7 +29,7 @@ Everything generated is under `.fuzz/` (gitignored):
 
 | Path | Contents |
 |---|---|
-| `bin/` | the published harness with `Excise.Core.dll` and `Excise.Rendering.dll` instrumented; runs only under the driver |
+| `bin/` | the published harness with `Excise.Core.dll`, `Excise.Rendering.dll` and the TIFF reader in `Excise.App.dll` instrumented; runs only under the driver |
 | `plain/` | the same harness uninstrumented, for `repro`, limits and seed extraction |
 | `libfuzzer-dotnet` | the driver, built from `native/libfuzzer-dotnet.cc` (vendored, MIT, patched for macOS) |
 | `corpus/<target>/`, `corpus/<target>.manifest` | the minimised corpus and the list of what is in it |
@@ -52,8 +53,8 @@ Targets run on a 1.5 MB stack, what a .NET pool thread has on macOS, so a recurs
 the app is a crash here too. A decoder that merely throws is not a finding: `PdfDocument` catches it
 and the image is skipped.
 
-`redact` cannot see a word excise's own extraction never read; the confidence check covers that in
-the product, and a document it refuses or warns about is not a finding. Set `EXCISE_FUZZ_KEEP=<file>`
+`redact` cannot see a word excise's own extraction never read, so a document that excise and mutool
+read differently is not a finding; the extraction-parity tests cover those. Set `EXCISE_FUZZ_KEEP=<file>`
 with `repro` to keep the redacted file and see what still reads the word. These
 leaks are known and left alone; most come with no warning to the user:
 

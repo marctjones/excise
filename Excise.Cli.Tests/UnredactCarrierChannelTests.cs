@@ -10,9 +10,8 @@ namespace Excise.Cli.Tests;
 /// <summary>
 /// End-to-end CLI coverage for the two ground-truth channels added to
 /// `excise unredact` (RC18): CERTAIN recovery from unscrubbed carriers
-/// (/ActualText, annotation /Contents) and the corroboration posture on the
-/// residue channel (mutool-corroborated by default, --no-corroboration to opt
-/// out). The engine/unit level is covered by CarrierTextRecoveryTests; these
+/// (/ActualText, annotation /Contents) and the residue channel's label as
+/// an uncorroborated estimate. The engine/unit level is covered by CarrierTextRecoveryTests; these
 /// prove the behaviour is actually reachable through the shipped command.
 /// </summary>
 public class UnredactCarrierChannelTests
@@ -134,8 +133,7 @@ public class UnredactCarrierChannelTests
                     "certain",
                     DictionaryPath: null,
                     Tolerance: 0.5,
-                    MaxCandidates: 200,
-                    NoCorroboration: false),
+                    MaxCandidates: 200),
                 TestContext.Current.CancellationToken);
 
             outcome.ExitCode.Should().Be(3);
@@ -148,7 +146,7 @@ public class UnredactCarrierChannelTests
     }
 
     [Fact]
-    public void ResidueMode_CorroborationIsOnByDefault_AndSurfacedInOutput()
+    public void ResidueMode_IsLabelledAsUncorroborated()
     {
         var pdf = WriteCarrierLeak("x", "y");
         var dict = Path.Combine(Path.GetTempPath(), $"unredact-dict-{Guid.NewGuid():N}.txt");
@@ -156,26 +154,8 @@ public class UnredactCarrierChannelTests
         try
         {
             var (_, output) = Run(pdf, "--mode", "residue", "--dictionary", dict, "--json");
-            // The posture must be declared, and the default must be the
-            // independent witness — never excise silently vouching for itself.
-            output.Should().Contain("mutool (independent)",
-                "residue candidates are corroborated by mutool by default");
-            output.Should().NotContain("uncorroborated width estimate");
-        }
-        finally { File.Delete(pdf); File.Delete(dict); }
-    }
-
-    [Fact]
-    public void ResidueMode_NoCorroboration_IsLabelledAsUncorroborated()
-    {
-        var pdf = WriteCarrierLeak("x", "y");
-        var dict = Path.Combine(Path.GetTempPath(), $"unredact-dict-{Guid.NewGuid():N}.txt");
-        File.WriteAllText(dict, "alpha\nbeta\ngamma\n");
-        try
-        {
-            var (_, output) = Run(pdf, "--mode", "residue", "--dictionary", dict, "--json", "--no-corroboration");
             output.Should().Contain("uncorroborated width estimate",
-                "opting out of corroboration must be declared, not silent");
+                "excise is the only witness for these candidates, and the report must say so");
         }
         finally { File.Delete(pdf); File.Delete(dict); }
     }
@@ -185,7 +165,7 @@ public class UnredactCarrierChannelTests
         path = Path.Combine(Path.GetTempPath(), $"unredact-trap-{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, pdfBytes);
         return UnredactCommandHandler.Execute(
-            new UnredactCommandInput(path, "certain", null, 0.5, 200, NoCorroboration: false,
+            new UnredactCommandInput(path, "certain", null, 0.5, 200,
                 IncludeVisibleCarriers: all),
             TestContext.Current.CancellationToken);
     }

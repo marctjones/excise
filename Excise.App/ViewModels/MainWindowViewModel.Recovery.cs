@@ -135,7 +135,7 @@ internal partial class MainWindowViewModel : IRecoverySource
     /// <summary>Look for work left behind. The window calls it once it is drawn.</summary>
     internal void FindUnsavedWork() => _ = _unsavedWork?.ReadOnceAsync();
 
-    /// <summary>Something was typed in this window, perhaps on the page.</summary>
+    /// <summary>Something was typed in this window, perhaps on the page, or an open note was resized.</summary>
     internal void NoteTyping() => Recovery?.NoteEdit();
 
     // ── What goes into the copy ──────────────────────────────────────────────
@@ -144,7 +144,7 @@ internal partial class MainWindowViewModel : IRecoverySource
         HasUnsavedDocumentChanges
         || (_documentService.IsDocumentLoaded
             && (Annotations.FreeTextEditor is { } editor && !string.IsNullOrWhiteSpace(editor.Text)
-                || StickyNotes.TypedNote() != null
+                || StickyNotes.UnwrittenNote() != null
                 || ReadUncommittedFormFieldText?.Invoke() is { Count: > 0 }));
 
     RecoverySnapshot? IRecoverySource.TakeSnapshot()
@@ -183,8 +183,8 @@ internal partial class MainWindowViewModel : IRecoverySource
         TextBoxes = Typewriter.TypewriterTextOperations.Select(RecoveredTextBox.From).ToList(),
         // Only undo could bring a removed page back, and it does not survive.
         Marks = RedactionWorkflow.PendingRedactions.Where(m => !m.IsOnRemovedPage).Select(RecoveredMark.From).ToList(),
-        Note = StickyNotes.TypedNote() is { } note
-            ? new RecoveredNote(note.PageNumber, RecoveredBox.From(note.Rect), RecoveredBox.From(note.DisplayRect), note.Text, note.IsNew)
+        Note = StickyNotes.UnwrittenNote() is { } note
+            ? new RecoveredNote(note.PageNumber, RecoveredBox.From(note.Rect), RecoveredBox.From(note.DisplayRect), note.Text, note.IsNew, note.IsResized, note.IsReadOnly)
             : null,
         FreeText = Annotations.FreeTextEditor is { } editor && !string.IsNullOrWhiteSpace(editor.Text)
             ? new RecoveredFreeText(editor.PageNumber, RecoveredBox.From(editor.Rect), editor.Text)
@@ -304,7 +304,8 @@ internal partial class MainWindowViewModel : IRecoverySource
             if (state.FreeText is { } text)
                 Annotations.OpenFreeTextEditor(text.PageNumber, text.Rect.ToRectangle(), text.Text);
             if (state.Note is { } note)
-                StickyNotes.RestoreTypedNote(note.PageNumber, note.Rect.ToRectangle(), note.Card.ToRectangle(), note.Text, note.IsNew);
+                StickyNotes.RestoreUnwrittenNote(
+                    note.PageNumber, note.Rect.ToRectangle(), note.Card.ToRectangle(), note.Text, note.IsNew, note.IsResized, note.IsReadOnly);
             Recovery?.Adopt(work.CopyPath);
             _putBackCopy = work.CopyPath;
         }

@@ -5,7 +5,7 @@ using ReactiveUI;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// The two-page view (#2313): View > Two Pages, and Show Cover Page Alone. The continuous view
+/// The two-page view (#2313): View > Page Layout > Two Pages, and Show Cover Page Alone. The continuous view
 /// lays the pages out; the single-page view, which every editing tool uses, always shows one.
 /// </summary>
 internal partial class MainWindowViewModel

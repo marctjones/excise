@@ -141,7 +141,7 @@ public class VisualPolishAuditTests
             vm.CopyHistory.Record("Exhibit B, section 4.2", 3);
             vm.SelectSidebarPane(SidebarPane.CopyHistory);
             captures.Add(await CaptureWindow(window, output, "02d-sidebar-copy-history.png",
-                "The same sidebar switched to Copy History, which View > Copy History turns on.",
+                "The same sidebar switched to Copy History, which View > Sidebar Panes > Copy History turns on.",
                 () => vm.IsCopyHistorySidebarVisible && PageIsDrawn(window)));
 
             window.Close();

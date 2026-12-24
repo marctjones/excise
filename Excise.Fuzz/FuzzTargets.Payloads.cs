@@ -1,4 +1,5 @@
 using System.Text;
+using Excise.App.Services;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
 using Excise.Core.Redaction;
@@ -28,6 +29,18 @@ internal static partial class FuzzTargets
             StreamBody("/Type /XObject /Subtype /Image " + entries, data[(mark + PayloadMark.Length)..]));
         using var doc = PdfDocument.Open(pdf);
         RenderPages(doc);
+    }
+
+    /// <summary>Input: a whole TIFF file.</summary>
+    private static void TiffPages(byte[] data)
+    {
+        var tiff = new TiffFile(data);
+        for (int page = 0; page < Math.Min(tiff.PageCount, MaxPages); page++)
+        {
+            _ = tiff.Density(page);
+            _ = tiff.Orientation(page);
+            _ = tiff.Image(page);
+        }
     }
 
     /// <summary>Input: a CMap when it says so, otherwise a font program, sniffed by its first bytes.</summary>

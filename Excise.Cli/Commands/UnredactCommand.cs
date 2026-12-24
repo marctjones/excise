@@ -69,10 +69,6 @@ internal static class UnredactCommand
                 "4 = constrained under a mark, 5 = material survives under a mark undecoded, " +
                 "0 = nothing under any mark.",
         };
-        var noCorroborationOption = new Option<bool>("--no-corroboration")
-        {
-            Description = "residue mode: report width candidates WITHOUT independent (mutool) corroboration",
-        };
 
         var command = new Command(
             "unredact",
@@ -81,7 +77,7 @@ internal static class UnredactCommand
             RecoveryChannelTiers.OptInFlag + ".")
         {
             fileArg, modeOption, dictOption, toleranceOption, maxOption,
-            jsonOption, noCorroborationOption, restoreOption,
+            jsonOption, restoreOption,
             carriersOption, verboseOption, includeDeferredOption, failOnOption,
         };
 
@@ -101,7 +97,6 @@ internal static class UnredactCommand
                 dictionary?.FullName,
                 parseResult.GetValue(toleranceOption),
                 parseResult.GetValue(maxOption),
-                parseResult.GetValue(noCorroborationOption),
                 parseResult.GetValue(restoreOption)?.FullName,
                 IncludeVisibleCarriers: carriers == "all" || parseResult.GetValue(verboseOption),
                 IncludeDeferred: parseResult.GetValue(includeDeferredOption),

@@ -44,6 +44,8 @@ public sealed class AnnotationToolModesTests
             return Permit;
         }
 
+        public void FinishDrawing() => log.Add("finish-drawing");
+
         public void RaiseArmedToolChanged() => log.Add("armed");
     }
 
@@ -90,13 +92,14 @@ public sealed class AnnotationToolModesTests
     }
 
     [FixedAvaloniaFact]
-    public void AKindChange_RaisesTheKind_ThenTheCaptureKind_ThenTheWindowsModeText()
+    public void AKindChange_FinishesTheDrawing_ThenRaisesTheKind_ThenTheCaptureKind_ThenTheWindowsModeText()
     {
         var (tools, _, log) = Create();
 
         tools.PathAnnotationKind = PathAnnotationKind.Polygon;
 
         log.Should().Equal(
+            "finish-drawing",
             nameof(AnnotationToolModes.PathAnnotationKind),
             nameof(AnnotationToolModes.PathCaptureKind),
             "armed");

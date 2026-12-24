@@ -433,6 +433,10 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
             return;
         }
 
+        // A click on the first corner closes the shape; /Vertices does not repeat it.
+        if (kind == PathAnnotationKind.Polygon && strokes[0] is { Count: > 3 } corners && corners[0] == corners[^1])
+            strokes = [corners.Take(corners.Count - 1).ToList()];
+
         try
         {
             var request = new AnnotationPathRequest(

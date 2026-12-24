@@ -55,8 +55,6 @@ internal static class RedactCommandHandler
             {
                 Password = request.Password,
                 AllowDecrypt = request.AllowDecrypt,
-                Strict = request.Strict,
-                AllowLowConfidence = request.AllowLowConfidence,
             },
             progress,
             cancellationToken);
@@ -95,8 +93,6 @@ internal readonly record struct RedactCommandRequest(
     string Text,
     bool CaseSensitive = false,
     bool AllowDecrypt = false,
-    bool Strict = false,
-    bool AllowLowConfidence = false,
     string? Password = null,
     bool CloseWidth = false,
     bool DrawBox = true,

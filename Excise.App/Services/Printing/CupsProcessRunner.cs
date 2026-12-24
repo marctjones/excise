@@ -91,9 +91,13 @@ internal sealed class CupsProcessRunner : ICupsProcessRunner
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(arguments);
 
+        // Never from the current folder (#2708).
+        if (Excise.Core.ProgramPath.Find(fileName) is not { } program)
+            return CupsProcessResult.NotRun($"{fileName} could not be started: it is not installed.");
+
         var startInfo = new ProcessStartInfo
         {
-            FileName = fileName,
+            FileName = program,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             RedirectStandardInput = true,

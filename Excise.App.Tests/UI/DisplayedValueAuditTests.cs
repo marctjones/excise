@@ -433,7 +433,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
                 text.Text.Should().Be(label);
                 vm.IsContinuousView.Should().Be(continuous, label);
                 viewer.ViewMode.Should().Be(continuous ? PdfViewMode.Continuous : PdfViewMode.SinglePage, label);
-                menu.IsChecked.Should().Be(continuous, $"{label}: View > Continuous Scroll agrees");
+                menu.IsChecked.Should().Be(continuous, $"{label}: View > Page Layout > Continuous Scroll agrees");
             }
 
             vm.ApplyContinuousScrollPreference(true);

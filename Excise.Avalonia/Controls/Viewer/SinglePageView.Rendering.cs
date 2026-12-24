@@ -144,47 +144,6 @@ internal sealed partial class SinglePageView
     private static PdfPageRect ContentRect(PdfRectangle rect, int pageNumber) =>
         PdfPageRect.FromPdfRectangle(pageNumber, rect, PdfCoordinateSpace.ContentPoints);
 
-    internal void RedrawAnnotationsLayer()
-    {
-        var layer = AnnotationsLayer;
-        if (layer == null) return;
-        layer.Children.Clear();
-
-        var annots = Annotations;
-        if (annots == null || Document == null || CurrentPage < 1 || CurrentPage > Document.PageCount) return;
-
-        var generated = Excise.Core.Xfa.PdfXfaLayout.GeneratedXfaWidgets(Document.GetPage(CurrentPage));
-        foreach (var a in annots)
-        {
-            // The page of a dynamic XFA form draws its own boxes, and a widget there spans the caption too.
-            if (generated.Contains(a.RawDictionary))
-                continue;
-
-            var (fillColor, strokeColor) = AnnotationColors(a);
-
-            // A /Text (sticky note) draws its own icon in the page raster
-            // (SkiaRenderer.RenderStickyNoteDefault, #2455); a tint over it adds nothing.
-            if (a.Subtype == Excise.Core.Document.PdfAnnotationSubtype.Text)
-                continue;
-
-            var r = ToAvaloniaRect(ToViewerDips(ContentRect(a.Rect, CurrentPage)));
-            double dipW = Math.Max(r.Width, 4);
-            double dipH = Math.Max(r.Height, 4);
-
-            var rect = new Rectangle
-            {
-                Width = dipW,
-                Height = dipH,
-                Fill = new SolidColorBrush(fillColor),
-                Stroke = new SolidColorBrush(strokeColor),
-                StrokeThickness = 1.5,
-            };
-            Canvas.SetLeft(rect, r.X);
-            Canvas.SetTop(rect, r.Y);
-            layer.Children.Add(rect);
-        }
-    }
-
     internal void RedrawFormFieldsLayer()
     {
         var layer = FormFieldsLayer;
@@ -221,21 +180,6 @@ internal sealed partial class SinglePageView
 
         if (FormFieldInputFactory.RestoreFocus(layer.Children, focused))
             _viewer.PendingFormFieldFocus = null;
-    }
-
-    private static (Color Fill, Color Stroke) AnnotationColors(Excise.Core.Document.PdfAnnotation a)
-    {
-        return a.Subtype switch
-        {
-            Excise.Core.Document.PdfAnnotationSubtype.Highlight => (Color.FromArgb(0x50, 0xFF, 0xFF, 0x00), Color.FromArgb(0xFF, 0xCC, 0xAA, 0x00)),
-            Excise.Core.Document.PdfAnnotationSubtype.Underline => (Color.FromArgb(0x40, 0x00, 0x80, 0xFF), Color.FromArgb(0xFF, 0x00, 0x60, 0xFF)),
-            Excise.Core.Document.PdfAnnotationSubtype.StrikeOut => (Color.FromArgb(0x40, 0xFF, 0x00, 0x00), Color.FromArgb(0xFF, 0xCC, 0x00, 0x00)),
-            Excise.Core.Document.PdfAnnotationSubtype.Squiggly => (Color.FromArgb(0x40, 0xFF, 0x80, 0x00), Color.FromArgb(0xFF, 0xFF, 0x60, 0x00)),
-            Excise.Core.Document.PdfAnnotationSubtype.Link => (Color.FromArgb(0x20, 0x00, 0x80, 0xFF), Color.FromArgb(0xFF, 0x00, 0x80, 0xFF)),
-            Excise.Core.Document.PdfAnnotationSubtype.Text => (Color.FromArgb(0x40, 0xFF, 0xDD, 0x00), Color.FromArgb(0xFF, 0xAA, 0x88, 0x00)),
-            Excise.Core.Document.PdfAnnotationSubtype.Widget => (Color.FromArgb(0x20, 0x00, 0xAA, 0x44), Color.FromArgb(0xFF, 0x00, 0x88, 0x33)),
-            _ => (Color.FromArgb(0x30, 0x80, 0x80, 0x80), Color.FromArgb(0xFF, 0x60, 0x60, 0x60)),
-        };
     }
 
     /// <summary>

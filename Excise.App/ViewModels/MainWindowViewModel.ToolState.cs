@@ -18,7 +18,7 @@ internal partial class MainWindowViewModel
     /// show as selected at once. With no document open the group is disabled and none is.
     /// </summary>
     public bool IsSelectTextToolSelected =>
-        IsDocumentLoaded && _activeTool is (ActiveTool.None or ActiveTool.TextSelection) && !IsMarkupAnnotationMode;
+        IsDocumentLoaded && Placement is not { Request.Repeats: true } && _activeTool is (ActiveTool.None or ActiveTool.TextSelection) && !IsMarkupAnnotationMode;
 
     /// <summary>The Highlight tool: highlight markup armed on text selection.</summary>
     public bool IsHighlightToolSelected =>
@@ -32,7 +32,12 @@ internal partial class MainWindowViewModel
     /// </summary>
     public bool IsToolContextStripVisible =>
         _activeTool is ActiveTool.Typewriter or ActiveTool.Redaction or ActiveTool.FormAuthoring or ActiveTool.Crop
-            or ActiveTool.CopyArea;
+            or ActiveTool.CopyArea
+        || IsPathDrawnByClicks;
+
+    /// <summary>A polygon or polyline is drawn click by click, and nothing else on the page says how it ends.</summary>
+    private bool IsPathDrawnByClicks =>
+        IsPathAnnotationMode && PathAnnotationKind is (PathAnnotationKind.Polygon or PathAnnotationKind.PolyLine);
 
     /// <summary>What the active tool does, at the start of the context strip.</summary>
     public string ToolContextHint => _activeTool switch
@@ -41,6 +46,9 @@ internal partial class MainWindowViewModel
         ActiveTool.Redaction => "Redact: drag over an area to mark it. Marked areas are removed only when you apply redactions.",
         ActiveTool.FormAuthoring => "Form: drag on the page to add a field of this type.",
         ActiveTool.Crop => "Crop: drag over the part of the page to keep. Press Esc to stop.",
+        ActiveTool.PathAnnotation when IsPathDrawnByClicks => PathAnnotationKind == PathAnnotationKind.Polygon
+            ? "Polygon: click each corner. Double-click, press Enter or click the first corner to finish, Esc to start over."
+            : "Polyline: click each point. Double-click or press Enter to finish, Esc to start over.",
         ActiveTool.CopyArea => "Copy Area: drag over the part of the page to copy as an image. Press Esc to stop.",
         _ => string.Empty,
     };

@@ -47,7 +47,7 @@ internal sealed record RecoveryState
     public List<RecoveredTextBox> TextBoxes { get; init; } = [];
     public List<RecoveredMark> Marks { get; init; } = [];
 
-    /// <summary>A note's card open on the page with text not yet in the document.</summary>
+    /// <summary>A note's card open on the page with text or a size not yet in the document.</summary>
     public RecoveredNote? Note { get; init; }
 
     /// <summary>A text box annotation being typed.</summary>
@@ -76,7 +76,7 @@ internal sealed record RecoveredBox(double Left, double Bottom, double Right, do
     internal PdfRectangle ToRectangle() => new(Left, Bottom, Right, Top);
 }
 
-internal sealed record RecoveredNote(int PageNumber, RecoveredBox Rect, RecoveredBox Card, string Text, bool IsNew);
+internal sealed record RecoveredNote(int PageNumber, RecoveredBox Rect, RecoveredBox Card, string Text, bool IsNew, bool IsResized, bool IsReadOnly);
 
 internal sealed record RecoveredFreeText(int PageNumber, RecoveredBox Rect, string Text);
 

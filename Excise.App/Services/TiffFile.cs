@@ -56,7 +56,7 @@ internal sealed class TiffFile
         _bigEndian = file[0] == (byte)'M';
 
         var seen = new HashSet<uint>();
-        for (var at = U32(4); at != 0 && seen.Add(at) && seen.Count <= MaxPages;)
+        for (var at = U32(Checked(4)); at != 0 && seen.Add(at) && seen.Count <= MaxPages;)
         {
             var count = U16(Checked(at));
             Checked(at + 2L + count * 12L);
@@ -151,7 +151,8 @@ internal sealed class TiffFile
         var extra = Numbers(page, Tag.ExtraSamples);
         if (samples < colours || (samples > colours && bits[0] < 8) || (photometric == Photometric.Palette && bits[0] > 8))
             throw Unsupported($"{samples} samples of {bits[0]} bits for colour kind {(int)photometric}");
-        var alphaAt = Array.FindIndex(extra, kind => kind is 1 or 2);
+        // A damaged file can describe more extra samples than it has.
+        var alphaAt = Array.FindIndex(extra, 0, Math.Min(extra.Length, samples - colours), kind => kind is 1 or 2);
 
         var tiled = page.ContainsKey(Tag.TileOffsets);
         var chunkWidth = tiled ? Size(page, Tag.TileWidth) : width;
@@ -428,7 +429,7 @@ internal sealed class TiffFile
     {
         if (layout.Bits != 8 || layout.Samples is not (1 or 3))
             throw Unsupported("a JPEG of this kind");
-        var tables = layout.Page.TryGetValue(Tag.JpegTables, out var entry)
+        var tables = layout.Page.TryGetValue(Tag.JpegTables, out var entry) && TypeSize(entry.Type) == 1
             ? _file.AsSpan(DataPosition(entry), (int)entry.Count).ToArray()
             : [];
         byte[] adobe =

@@ -10,6 +10,7 @@ using Excise.App.Services.Recovery;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.Core.Document;
+using Excise.Core.Editing;
 using Excise.Core.Encryption;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
@@ -219,7 +220,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         var vm = await OpenAsync();
         var area = PdfPageRect.FromContentPoints(2, new PdfRectangle(40, 675, 500, 750));
         vm.RedactionWorkflow.MarkArea(area, "PREVIEW2664");
-        vm.StickyNotes.RestoreTypedNote(1, new PdfRectangle(20, 700, 40, 720), new PdfRectangle(50, 600, 250, 720), "NOTE2664", isNew: true);
+        vm.StickyNotes.RestoreUnwrittenNote(1, new PdfRectangle(20, 700, 40, 720), new PdfRectangle(50, 600, 250, 720), "NOTE2664", isNew: true);
         vm.Annotations.OpenFreeTextEditor(1, Box, "FREE2664");
         vm.ReadUncommittedFormFieldText = () => [(NameField(vm), "FIELD2664")];
 
@@ -235,6 +236,21 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         recovered.Annotations.FreeTextEditor!.Text.Should().Be("FREE2664");
         NameField(recovered).Value.Should().Be("FIELD2664");
         recovered.HasUnsavedDocumentChanges.Should().BeTrue();
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task AnOpenNoteThatWasOnlyResized_KeepsItsNewSize()
+    {
+        var vm = await OpenAsync();
+        await vm.AddStickyNoteAnnotationAsync(Typed);
+        var note = vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Contents == Typed);
+        var size = new PdfRectangle(100, 200, 400, 500);
+        vm.StickyNotes.RestoreUnwrittenNote(1, note.Rect, size, Typed, isNew: false, isResized: true);
+
+        var recovered = await RecoverAsync(await CrashAsync(vm));
+
+        await recovered.StickyNotes.CommitOpenStickyNotePopupAsync();
+        recovered.PdfCoreDocument!.GetPage(1).GetAnnotations().Single(a => a.Contents == Typed).PopupRect.Should().Be(size);
     }
 
     /// <summary>A mark that came back must remove what the mark it came from would have: compared as marks, then applied.</summary>
@@ -253,8 +269,8 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         vm.RedactionWorkflow.MarkMatches(term, vm.PdfCoreDocument!.FindTextMatches(term.Text, term.Options(RedactionOptions.Default)).Matches)
             .Should().Be(1);
         var word = vm.PdfCoreDocument!.FindTextMatches("OMEGA2664", RedactionOptions.Default).Matches.Single().Boxes[0];
-        vm.RedactionWorkflow.MarkArea(PdfPageRect.ToViewerDips(
-            vm.PdfCoreDocument.GetPage(1), PdfPageRect.FromContentPoints(1, word), MainWindowViewModel.DefaultViewerRenderDpi), "OMEGA2664");
+        vm.RedactionWorkflow.MarkArea(PdfCoordinateMapper.ToViewerDips(
+            vm.PdfCoreDocument!.GetPage(1), PdfPageRect.FromContentPoints(1, word), MainWindowViewModel.DefaultViewerRenderDpi), "OMEGA2664");
         await vm.MovePageAsync(0, 1);
 
         var recovered = await RecoverAsync(await CrashAsync(vm));

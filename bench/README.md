@@ -21,6 +21,12 @@ keyboard, mouse and display.
 | `run-gui-perf-linux.sh` | the same scenarios on Linux, in a podman container |
 | `run-windows-page-turns.ps1` *screen* | Page Down key to composed and rendered frame on Windows, from the `EXCISE_TURN_PROBE=1` probe (`summarize-turn-probe.py`) |
 
+The JBIG2, fax and CMYK JPEG decoders alone, one Letter page at 300 dpi each:
+
+```bash
+bench/run-benchmarks.sh benchmarkdotnet --filter '*Decoder*'
+```
+
 In-test benchmarks, gated by an environment variable:
 
 ```bash

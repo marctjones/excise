@@ -175,15 +175,13 @@ public class UnredactMarkBreachExitTests
     private static UnredactCommandOutcome Run(string path, bool includeDeferred) =>
         UnredactCommandHandler.Execute(
             new UnredactCommandInput(
-                path, "certain", DictionaryPath: null, Tolerance: 0.5, MaxCandidates: 200,
-                NoCorroboration: false, IncludeDeferred: includeDeferred),
+                path, "certain", DictionaryPath: null, Tolerance: 0.5, MaxCandidates: 200, IncludeDeferred: includeDeferred),
             TestContext.Current.CancellationToken);
 
     private static UnredactCommandOutcome Run(string path, bool includeDeferred, string? failOn) =>
         UnredactCommandHandler.Execute(
             new UnredactCommandInput(
-                path, "certain", DictionaryPath: null, Tolerance: 0.5, MaxCandidates: 200,
-                NoCorroboration: false, IncludeDeferred: includeDeferred,
+                path, "certain", DictionaryPath: null, Tolerance: 0.5, MaxCandidates: 200, IncludeDeferred: includeDeferred,
                 FailOn: failOn),
             TestContext.Current.CancellationToken);
 

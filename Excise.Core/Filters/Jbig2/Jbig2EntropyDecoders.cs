@@ -36,6 +36,10 @@ internal sealed class Jbig2ArithmeticContextState
 /// text regions, and arithmetic integer procedures.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+/// <summary>
+/// The MQ arithmetic decoder (T.88 Annex E). Its structure follows Apache PDFBox's jbig2-imageio,
+/// Apache License 2.0; changed for Excise. See LICENSE-pdfbox-jbig2.md.
+/// </summary>
 internal sealed class Jbig2MqArithmeticDecoder : IJbig2ArithmeticDecoder
 {
     private static readonly (uint Qe, int NextMps, int NextLps, bool SwitchMps)[] QeTable =
@@ -111,6 +115,16 @@ internal sealed class Jbig2MqArithmeticDecoder : IJbig2ArithmeticDecoder
     /// seconds inventing pixels; a whole region needs only the last few bits of its data filled.
     /// </summary>
     public const int RegionFillBytes = 32;
+
+    /// <summary>
+    /// The <c>maxFillBytes</c> for a region. An encoder may leave out final 7F FF bytes (T.88
+    /// Annex E), so data that ends in its FF AC marker can be complete and still need more fill than
+    /// <see cref="RegionFillBytes"/>. Up to a million pixels that costs hundredths of a second.
+    /// </summary>
+    public static int RegionFillLimit(ReadOnlySpan<byte> data, int width, int height)
+        => data.EndsWith((ReadOnlySpan<byte>)[0xFF, 0xAC]) && (long)width * height <= 1 << 20
+            ? int.MaxValue
+            : RegionFillBytes;
 
     public Jbig2MqArithmeticDecoder(byte[] data, int contextCount, int maxFillBytes = int.MaxValue)
         : this(data, new Jbig2ArithmeticContextState(contextCount), maxFillBytes)

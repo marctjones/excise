@@ -123,7 +123,8 @@ release notes:
 - **Text-extraction parity** — redaction completeness is bounded by extraction
   coverage: `RedactText` cannot remove what excise cannot read. The report names
   what excise knows it could not read or check, but it cannot name text it did
-  not recognise. What follows is a dated measurement, not a standing property.
+  not recognise, and no other program checks the result: open an important file
+  in another PDF reader and search it for what you removed. What follows is a dated measurement, not a standing property.
   Measured against `mutool` (1.27.2) on 2026-09-08 across 332 pages / 13
   fixtures (real-world government PDFs plus checked-in edge-case fixtures
   covering CJK/Type0 text and scrambled glyph order), excise extracted **100.0%**

@@ -46,14 +46,14 @@ internal partial class MainWindowViewModel
                 {
                     PathAnnotationKind.Line => "╱ Line Mode",
                     PathAnnotationKind.Arrow => "➤ Arrow Mode",
-                    PathAnnotationKind.Polygon => "⬠ Polygon Mode — click to add points, double-click or Enter to finish",
-                    PathAnnotationKind.PolyLine => "⌇ Polyline Mode — click to add points, double-click or Enter to finish",
+                    PathAnnotationKind.Polygon => "⬠ Polygon Mode",
+                    PathAnnotationKind.PolyLine => "⌇ Polyline Mode",
                     _ => "✒ Draw Mode",
                 };
             }
             // #831: text selection is the resting default, not a special mode, so
             // it is no longer announced here; the view mode is. It names the mode, and
-            // clicking it switches continuous scrolling, as View > Continuous Scroll does.
+            // clicking it switches continuous scrolling, as View > Page Layout > Continuous Scroll does.
             if (!IsContinuousView) return "Single Page";
             return IsTwoPageView ? "Two Pages" : "Continuous";
         }
@@ -69,8 +69,8 @@ internal partial class MainWindowViewModel
 
     /// <summary>Tooltip of the status bar's view-mode button.</summary>
     public string ViewModeToolTip => IsContinuousView
-        ? "Continuous scrolling is on. Click to show one page at a time (View > Continuous Scroll)."
-        : "One page at a time. Click to scroll through all pages (View > Continuous Scroll).";
+        ? "Continuous scrolling is on. Click to show one page at a time (View > Page Layout > Continuous Scroll)."
+        : "One page at a time. Click to scroll through all pages (View > Page Layout > Continuous Scroll).";
 
     /// <summary>
     /// Key of the armed annotation tool ("Markup.Highlight", "Path.Line", "Shape.Square",
@@ -78,7 +78,8 @@ internal partial class MainWindowViewModel
     /// <c>active</c> class to it (#1797).
     /// </summary>
     public string? ArmedAnnotationTool =>
-        IsStickyNoteToolActive ? "StickyNote"
+        Placement is { Request.Repeats: true } ? "Shape.Stamp" // check marks and dates, from the Stamp button
+        : IsStickyNoteToolActive ? "StickyNote"
         : IsPathAnnotationMode ? $"Path.{PathAnnotationKind}"
         : IsShapeAnnotationMode ? $"Shape.{ShapeAnnotationKind}"
         : IsMarkupAnnotationMode ? $"Markup.{MarkupAnnotationKind}"

@@ -137,6 +137,7 @@ internal partial class MainWindow : Window
             RoutingStrategies.Tunnel);
         if (documentArea != null)
             WirePlacement(documentArea);
+        WireStickyNoteCard();
 
         if (OperatingSystem.IsMacOS())
         {
@@ -623,6 +624,10 @@ internal partial class MainWindow : Window
         // #2664: a recovery copy also holds that text, which stays uncommitted.
         viewModel.ReadUncommittedFormFieldText = () => _pdfViewerControl?.UncommittedFormFieldText() ?? [];
         _viewModelUnsubscribers.Add(() => viewModel.ReadUncommittedFormFieldText = null);
+
+        EventHandler<int> finishDrawing = (_, minimumPoints) => _pdfViewerControl?.FinishPathInProgress(minimumPoints);
+        viewModel.FinishDrawingRequested += finishDrawing;
+        _viewModelUnsubscribers.Add(() => viewModel.FinishDrawingRequested -= finishDrawing);
 
         // #917: one document means the viewer's Document reference no
         // longer changes on a structural mutation, so nothing tells the
@@ -1307,7 +1312,8 @@ internal partial class MainWindow : Window
         if (viewModel.FreeTextEditor != null && !PressedInside("FreeTextEditorHost", e))
             _ = viewModel.CommitOpenFreeTextEditorAsync();
 
-        if (viewModel.StickyNotePopup != null && !PressedInside("StickyNotePopupHost", e))
+        // The card is on its own layer over this area (#1647), so a press here is outside it.
+        if (viewModel.StickyNotePopup != null)
             viewModel.CommitOpenStickyNotePopup();
     }
 
@@ -1377,81 +1383,6 @@ internal partial class MainWindow : Window
 
     /// <summary>The FreeText appearance's text inset in points: no border plus 2 pt (<c>BuildFreeTextAppearanceStream</c>).</summary>
     private const double FreeTextInsetPoints = 2;
-
-    /// <summary>
-    /// Positions AND SIZES the card host at the note's /Popup /Rect, where the
-    /// card opens (#1788, #1797; at rest the note is only its icon, #2455).
-    /// <see cref="PdfViewerControl.GetViewerPositionForPageRect"/> is the one
-    /// coordinate-conversion boundary crossed here — no independent DPI/zoom
-    /// math lives in this file. Best-effort: if the viewer or the host is not
-    /// ready yet (document not loaded, popup null), this simply no-ops — the
-    /// host's IsVisible binding already hides it while StickyNotePopup is null.
-    /// </summary>
-    private void RepositionStickyNotePopup(MainWindowViewModel viewModel)
-    {
-        var popup = viewModel.StickyNotePopup;
-        if (popup == null)
-            return;
-
-        var host = this.FindControl<Border>("StickyNotePopupHost");
-        var documentArea = this.FindControl<Control>("DocumentArea");
-        if (host == null || documentArea == null || _pdfViewerControl == null)
-            return;
-
-        // #1797: DisplayRect (the linked /Popup's own /Rect), not popup.Rect
-        // (the note's TRUE anchor, which stays fixed — see StickyNotePopupViewModel).
-        var dips = _pdfViewerControl.GetViewerPositionForPageRect(popup.PageNumber, popup.DisplayRect);
-        if (dips == null)
-            return;
-
-        // #1794: the card's editing overlay covers exactly the same on-screen
-        // rect the resting-state card occupies — the note's own top-left
-        // corner, at its own size — not offset beside an icon.
-        var anchor = new Point(dips.Value.Left, dips.Value.Top);
-        var inDocumentArea = _pdfViewerControl.TranslatePoint(anchor, documentArea) ?? anchor;
-
-        // #2455: a new card placed near the window's edge would open partly off-screen. Move
-        // it, once, by the overflow, in points, so the saved card is where it was typed.
-        var area = documentArea.Bounds.Size;
-        if (popup.NeedsBringIntoView && area.Width > 0 && area.Height > 0 &&
-            popup.DisplayRect.Width > 0 && popup.DisplayRect.Height > 0)
-        {
-            popup.NeedsBringIntoView = false;
-            const double edge = 8;
-            var dx = IntoView(inDocumentArea.X - edge, dips.Value.Width, area.Width - 2 * edge);
-            var dy = IntoView(inDocumentArea.Y - edge, dips.Value.Height, area.Height - 2 * edge);
-            if (dx != 0 || dy != 0)
-            {
-                var dipsPerPoint = dips.Value.Width / popup.DisplayRect.Width;
-                // Screen y grows down, PDF y up.
-                popup.MoveNewCardBy(dx / dipsPerPoint, -dy / dipsPerPoint);
-                RepositionStickyNotePopup(viewModel);
-                return;
-            }
-        }
-
-        var top = Math.Max(0, inDocumentArea.Y);
-        // #2524: the notices float over the top of the page (the XFA notice stays until closed),
-        // above this card. Open the card below them rather than under them; the note keeps its place.
-        if (this.FindControl<Control>("NoticeOverlay") is { IsVisible: true } notices &&
-            notices.Bounds.Height > 0 &&
-            notices.TranslatePoint(new Point(0, notices.Bounds.Height), documentArea) is { } noticesBottom &&
-            top < noticesBottom.Y)
-        {
-            top = noticesBottom.Y + 4;
-        }
-
-        host.Margin = new Thickness(Math.Max(0, inDocumentArea.X), top, 0, 0);
-        popup.CardWidthDips = Math.Max(1, dips.Value.Width);
-        popup.CardHeightDips = Math.Max(1, dips.Value.Height);
-    }
-
-    /// <summary>How far to move a span starting at <paramref name="start"/> so it lies within [0, <paramref name="limit"/>]; the start wins when it cannot fit.</summary>
-    private static double IntoView(double start, double length, double limit)
-    {
-        var shift = start + length > limit ? limit - (start + length) : 0;
-        return start + shift < 0 ? -start : shift;
-    }
 
     private void OnPageChanged(object? sender, PageChangedEventArgs e)
     {

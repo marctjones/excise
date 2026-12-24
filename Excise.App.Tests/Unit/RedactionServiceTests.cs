@@ -36,11 +36,8 @@ public class RedactionServiceTests : IDisposable
     // #1501: redacting a term through a file is TermRedactionRunner, the
     // workflow the CLI runs too; these pin it with GUI-shaped options.
     private static TermRedactionResult RedactText(
-        string inputPath, string outputPath, string term, RedactionOptions options, bool allowLowConfidence = false) =>
-        TermRedactionRunner.Execute(new TermRedactionRequest(inputPath, outputPath, term, options)
-        {
-            AllowLowConfidence = allowLowConfidence,
-        });
+        string inputPath, string outputPath, string term, RedactionOptions options) =>
+        TermRedactionRunner.Execute(new TermRedactionRequest(inputPath, outputPath, term, options));
 
     void IDisposable.Dispose()
     {
@@ -347,21 +344,6 @@ public class RedactionServiceTests : IDisposable
 
         act.Should().Throw<FileNotFoundException>();
         File.Exists(outputPath).Should().BeFalse();
-    }
-
-    /// <summary>#650: allowLowConfidence must not change behavior on a healthy document — it only matters when the confidence check refuses.</summary>
-    [Fact]
-    public void RedactText_WithAllowLowConfidenceTrue_HealthyDocument_StillSucceeds()
-    {
-        var inputPath = CreateTestFile("input.pdf", path =>
-            TestPdfGenerator.CreateSimpleTextPdf(path, "RedactMe"));
-        var outputPath = Path.Combine(_tempDir, "output.pdf");
-
-        var result = RedactText(inputPath, outputPath, "RedactMe", RedactionOptions.Default, allowLowConfidence: true);
-
-        result.Count.Should().BeGreaterThan(0);
-        // A count the service reports is not removal; the saved bytes are.
-        SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(outputPath), "RedactMe").Should().BeEmpty();
     }
 
     /// <summary>

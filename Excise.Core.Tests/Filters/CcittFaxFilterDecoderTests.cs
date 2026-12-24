@@ -125,6 +125,86 @@ public class CcittFaxFilterDecoderTests
         samples.Should().AllSatisfy(b => b.Should().Be(0xFF));
     }
 
+    /// <summary>
+    /// Mixed Group 3 (K > 0), 40 x 12, written by libtiff: with end-of-line codes, and with fill before
+    /// them so that each ends on a byte. The other two are the same rows without the codes: a tag bit alone
+    /// starts each row, and the last has each row on a byte. mutool decodes all four to these samples.
+    /// </summary>
+    [Theory]
+    [InlineData("0018304b40022043600380eac005c006a03d8008f071800c31138008d98973800cc1f20017800cd49e020010864506", false)]
+    [InlineData("00018304b400011021b001c07560017001a80f60011e0e3001862270011b312e7001983e40017800019a93c0400108645060", false)]
+    [InlineData("00018304b400011021b001c07560017001a80f60011e0e3001862270011b312e7001983e40017800019a93c0400108645060", true)]
+    [InlineData("8304b42043780eadea03d8f071c31138d98973cc1f27cd49e020864506", false)]
+    [InlineData("8304b41021b0c0756070a80f601e0e308622701b312e70983e40789a93c04008645060", true)]
+    public void Group3Mixed_WithAndWithoutFillAndEndOfLines_IsDecodedWhole(string hex, bool byteAlign)
+    {
+        var samples = Decode(Convert.FromHexString(hex), k: 4, columns: 40, rows: 12, blackIs1: true, byteAlign: byteAlign);
+
+        Convert.ToHexString(samples).Should().BeEquivalentTo(
+            "000003ffe100000007f01ffe0000001ffe000000000000fff003ffc000000007fc00000f8000f8000000000f810000000f81fce0000000003fc00000");
+    }
+
+    /// <summary>Fill can be any length (T.4 §4.1.3): here 20 zeros between two rows of white 4, black 8, white 4.</summary>
+    [Fact]
+    public void Group3OneDimensional_LongFillBeforeAnEndOfLine_IsSkipped()
+    {
+        const string Eol = "000000000001", Row = "1011 000101 1011";
+
+        Decode(Pack(Eol + Row + new string('0', 20) + Eol + Row), k: 0, columns: 16, rows: 2)
+            .Should().Equal(0xF0, 0x0F, 0xF0, 0x0F);
+    }
+
+    /// <summary>
+    /// Byte-aligned rows without end-of-line codes, 2550 wide (Letter at 300 dpi): two white and one black.
+    /// The four padding zeros and the code for white 2496 together look like an end-of-line. mutool agrees.
+    /// </summary>
+    [Fact]
+    public void Group3OneDimensional_ByteAligned_WhiteRowOfAWidePage_IsNotAnEndOfLine()
+    {
+        const string White = "000000011110 00100101 0000", Black = "00110101 000000011110 000000111000";
+
+        var samples = Decode(Pack(White + White + Black), k: 0, columns: 2550, rows: 3, byteAlign: true);
+
+        samples.Should().HaveCount(3 * 319);
+        samples.Take(2 * 319).Should().OnlyContain(b => b == 0xFF);
+        samples.Skip(2 * 319).Take(318).Should().OnlyContain(b => b == 0x00);
+        samples[^1].Should().Be(0x03);
+    }
+
+    /// <summary>
+    /// Every run-length code of both colours, written by libtiff: a row each for the lengths 1 to 63 and the
+    /// multiples of 64 up to 2560, that many white pixels, as many black ones, then white to the end.
+    /// </summary>
+    [Fact]
+    public void EveryRunLengthCode_IsDecoded()
+    {
+        const int Columns = 5136;
+        int[] lengths = [.. Enumerable.Range(1, 63), .. Enumerable.Range(1, 40).Select(n => n * 64)];
+
+        var samples = Decode(Convert.FromBase64String(EveryRunLength), k: 0, Columns, lengths.Length, blackIs1: true);
+
+        samples.Should().HaveCount(Columns / 8 * lengths.Length);
+        for (var row = 0; row < lengths.Length; row++)
+        {
+            var length = lengths[row];
+            var black = Enumerable.Range(0, Columns).Where(x => (samples[(row * Columns / 8) + (x / 8)] & (0x80 >> (x % 8))) != 0);
+            black.Should().Equal(Enumerable.Range(length, length), $"the run length is {length}");
+        }
+    }
+
+    private const string EveryRunLength =
+        "ABHQD4D+gAL4D4D5AAMQD4D5wAbYD4D8wAcMB8B/gAeIB8B+wAfGA+A+4AMxQHwHzUAGggD4DxmACcIA+A8lgAoCgPgPLYAJAcB8B5ZABDBAHw" +
+        "HiUAHQHAfAeVQAdQwA+A8pgA1AuA+A8FgA1gwA+A8CgApwIAfAeLQARgZwHwHisAEQGgB8B4pABLhsAfAeFwAQYNwHwHhUAEICgB8B4TABUAXA" +
+        "fAeGwAVYGAHwHgMAEmGUA+A8YABSBlgPgPEwATAZgD4DygAECDNAfAeBgAgYNAD4DwgAEaBpAfAeTgAjYNQD4D1QAIkDWA+A9oACJhpAPgPEAA" +
+        "igaYD4DxwARUNQB8B6YAIsGqA+A9wAIuGsA+A9YAJQGuA+A84AJSDYA+A8agAlQNoD4DpmACVhtAPgOpYAJYG2A+A6tgAloKgD4DqyACCAqgPg" +
+        "OkoAIKCsA+A6qgAhQK4D4DqmACFgyAPgOhYAKkDKA+A6CgAqYKQD4DpaACqApgPgOlYAKqBIA+A6UgAkgG4D4DouACSgcAPgOioAKwBOA+A6Jg" +
+        "ArIFAD4Do2ACtAsAPgOgYAK2CyA+A6YABSgKwHwHSYAKWBYA+A6oABMgWgHwHQYAJmDMA+A6IABNAZwHwHU4AOzUDw3AfAdqABkahkBuA+AvUA" +
+        "CuahkhuA+ArUAC3NQWw3AfATqABNjUDMNwHwG1AAm5qBoG4D4CKgAWQ1A1DcB9ioAFlNQNgbgPpmoAFoNQNobgPtuoAFnNQJQbgPtmoAFmGoEs" +
+        "NwH2vUACzTUCYG4D7VqABaRqBNDcB9p1AAtM1A5BuA+zagAWoagcw3AfZ6gAWqagdA3AfZagAWsagdQ3AfN6gAWuagdg3Afb1AAtg1A7huA/Ko" +
+        "AFsmoFINwH6gAW0agUw3AdqABbZqBUDcBeoAFMGoFUNwFagAUyagWg3ATqABTRqBbDcBtQALBqBkDcBFQAKbNQMobsVAAgINQEBumagAQGGoDA" +
+        "3bdQAIDTUBobtmoAEBI1ASDdr1AAgJmoCYbtWoAEBQ1AUDdp1AAgKmoCobs2oAEBY1AWDdnqABAXNQFw3ZagAQHDUBwNzeoAEB01AdDdvUACA8" +
+        "agPBvKoAEB81AfDeoA==";
+
     private static byte[] Decode(byte[] data, int k, int columns, int rows, bool blackIs1 = false, bool byteAlign = false)
     {
         var parms = new PdfDictionary();
