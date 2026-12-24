@@ -54,6 +54,25 @@ internal static class AcroFormFlattener
             if (targets.Count > 0) AppendFieldDrawing(document, page, targets, needsAppearances);
             RemoveWidgetAnnotations(document, page, removed);
         }
+        foreach (var field in form.Fields)
+            if (field.FieldType != PdfFieldType.Signature) EmptyValues(document, field);
+    }
+
+    /// <summary>
+    /// A tagged file's structure tree still names each widget, so the widget is saved after it is off its page.
+    /// It must not keep an answer the page does not show.
+    /// </summary>
+    private static void EmptyValues(PdfDocument document, PdfField field)
+    {
+        foreach (var part in field.WidgetDictionaries.Append(field.RawDictionary))
+        {
+            var current = part;
+            for (var depth = 0; depth < 64 && current != null; depth++)
+            {
+                foreach (var key in new[] { "V", "DV", "RV", "AP" }) current.Remove(key);
+                current = current.ResolveDictionary(document, "Parent");
+            }
+        }
     }
 
     private static IEnumerable<(int? Page, FieldDrawTarget Drawing)> TargetsOf(PdfField field)

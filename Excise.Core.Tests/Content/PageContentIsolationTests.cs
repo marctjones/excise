@@ -30,8 +30,8 @@ public class PageContentIsolationTests
 
         using var saved = PdfDocument.Open(document.SaveToBytes());
         var operators = saved.GetPage(1).GetContentStream().Operators;
-        var box = operators.Last(op => op.Name == "re" && op.Operands[0].TryGetNumber(out var x) && x == 95);
-        box.BoundingBox!.Value.Normalize().Should().Be(area);
+        operators.Where(op => op.Name is "f" or "f*").Should().ContainSingle()
+            .Which.BoundingBox!.Value.Normalize().Should().Be(area);
         var added = saved.GetPage(1).Letters.Where(l => "ADDED".Contains(l.Value)).ToList();
         added.Should().HaveCount(5);
         added[0].StartX.Should().BeApproximately(40, 0.01);

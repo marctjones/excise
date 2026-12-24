@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.Core.Redaction;
 using Excise.Core.Tests.Redaction;
 using Excise.TestSupport;
@@ -62,6 +63,24 @@ public class AcroFormFlattenerAppearanceTests
 
         SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), "SECRETPASS").Should().BeEmpty();
         TextOf(document).Should().Be("**********");
+    }
+
+    /// <summary>A tagged file's structure tree still names the widget, so the widget is still in the copy.</summary>
+    [Theory]
+    [InlineData("/F 2/DV(KEPTVALUE)/RV(KEPTVALUE)")]
+    [InlineData("/Ff 8192")]
+    public void AWidgetTheStructureTreeNames_KeepsNoValue(string extra)
+    {
+        using var document = Form(Field("KEPTVALUE", extra));
+        var reference = new PdfDictionary { ["Type"] = new PdfName("OBJR"), ["Obj"] = new PdfReference(6, 0) };
+        var tree = new PdfDictionary { ["Type"] = new PdfName("StructTreeRoot"), ["K"] = reference };
+        document.Catalog["StructTreeRoot"] = tree;
+
+        document.FlattenAcroForm();
+
+        var saved = document.SaveToBytes();
+        SavedPdfLeakScanner.FindTerm(saved, "KEPTVALUE").Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(saved, "Widget").Should().NotBeEmpty("the tree still names the widget");
     }
 
     [Fact]

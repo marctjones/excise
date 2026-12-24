@@ -503,7 +503,7 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
         using var generic = PdfDocument.Open(saved);
         generic.FlattenAcroForm();
         SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(Save(generic, "copy-generic")), hiddenOnly).Should().BeEmpty(
-            "a hidden field is not drawn into the page");
+            "a hidden field is not drawn into the page, and the layout's record of the field no longer holds its value");
     }
 
     // ================================================================ #2037: the flatten is the engine's

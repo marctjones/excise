@@ -1,6 +1,7 @@
 using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.Core.Editing;
+using Excise.Core.Primitives;
 using Excise.Core.Redaction;
 using Excise.Core.Text;
 using Excise.Redaction;
