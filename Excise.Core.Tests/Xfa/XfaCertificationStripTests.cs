@@ -102,6 +102,9 @@ public class XfaCertificationStripTests
 
         FieldsNamed(document, CertifiedFormFixtures.SignatureFieldFullName).Should().ContainSingle()
             .Which.RawDictionary.Should().BeSameAs(generated.RawDictionary);
+        SignedFieldDetector.HasSignedField(document).Should().BeFalse("Undo can go back to this document after the save (#2617)");
+        using var again = PdfDocument.Open(document.SaveToBytes());
+        FieldsNamed(again, CertifiedFormFixtures.SignatureFieldFullName).Should().ContainSingle();
     }
 
     [Fact]

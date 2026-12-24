@@ -207,7 +207,7 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 ## Check what goes along
 
 - **File > Document Properties** shows the title and author saved in the file.
-- **View > Attachments** lists files hidden inside the PDF. It is offered only when there are some.
+- **View > Attachments** lists files hidden inside the PDF. It is offered only when there are some. A file you save from there is marked as downloaded, so Windows or macOS may warn you before a program runs.
 
 # Save and print
 
@@ -223,7 +223,7 @@ The changes stay on this computer, in a folder only your account can open, and g
 
 ## Print
 
-**File > Print** ({key:document.print}) prints the document as you see it, with your changes. Anything marked for redaction is removed from the printed copy.
+**File > Print** ({key:document.print}) prints the document as you see it, with your changes. Anything marked for redaction is removed from the printed copy. So are scripts, attachments, document details, and fields and comments that do not print.
 
 ## Excise and the internet
 
