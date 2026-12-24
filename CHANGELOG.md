@@ -6,6 +6,17 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **More fax pages open correctly.** Fax pictures of the older Group 3 kind that pad their rows, or whose rows are blank and at least 1792 dots wide, could come out garbled or cut short.
+- **Some tightly packed JBIG2 pictures are whole again.** Since 3.24.0, a picture whose encoder had left off the last bytes it could do without was drawn wrong.
+- **A damaged TIFF gets the usual message** in three more cases, instead of an unexpected error.
+
+### Changed
+
+- **Apache PDFBox is credited** for the part of the JBIG2 decoder that follows its code, with its licence.
+- **RC4, needed for old password-protected PDFs, now comes from BouncyCastle** instead of our own code.
+
 ## [3.24.2] - 2026-12-24
 
 ### Fixed
