@@ -13,6 +13,7 @@ using Excise.App.SingleView;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Xunit;
 
@@ -69,9 +70,23 @@ public class SingleMainViewTests
         (await UiWait.UntilAsync(() => vm.SelectedText.Length > 0, window)).Should().BeTrue();
         vm.SelectedText.Should().Be("shall");
         view.SelectionMenu.IsVisible.Should().BeFalse("the finger is still down");
+        // The text itself is read when the finger is lifted.
+        (int First, int Last) Selected()
+        {
+            var ends = view.Viewer.ContinuousPart.SelectionEnds()!.Value;
+            int IndexOf(Letter letter) => letters.ToList().FindIndex(l => l.GlyphRectangle.Equals(letter.GlyphRectangle));
+            return (IndexOf(ends.First.Letter), IndexOf(ends.Last.Letter));
+        }
         window.TouchMove(finger, On(8) + new Vector(0.5, 0));
-        vm.SelectedText.Should().Be("shall", "no finger is ever quite still");
+        Selected().Should().Be((7, 11), "no finger is ever quite still, and shall stays whole");
+        window.TouchMove(finger, On(15)); // the y of "pay"
+        Selected().Should().Be((7, 15), "shall pay");
+        window.TouchMove(finger, On(0));
+        Selected().Should().Be((0, 11), "Tenant shall: the word stays whole on the way back too");
+        window.TouchMove(finger, On(8));
+        Selected().Should().Be((7, 11));
         window.TouchEnd(finger, On(8));
+        vm.SelectedText.Should().Be("shall");
         (await UiWait.UntilAsync(() => view.SelectionMenu.IsVisible, window)).Should().BeTrue();
 
         var handle = view.Viewer.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "LastSelectionHandle");
@@ -171,7 +186,7 @@ public class SingleMainViewTests
         window.Close();
     }
 
-    private static async Task<(Window Window, SingleMainView View, MainWindowViewModel ViewModel)> OpenAsync(Action<string> write)
+    internal static async Task<(Window Window, SingleMainView View, MainWindowViewModel ViewModel)> OpenAsync(Action<string> write)
     {
         var path = Path.Combine(Directory.CreateTempSubdirectory("excise-single-").FullName, "document.pdf");
         write(path);
@@ -188,7 +203,7 @@ public class SingleMainViewTests
         view.TopBar.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "Save").IsVisible;
 
     /// <summary>What Avalonia raises for Android's Back button. True when the app dealt with it.</summary>
-    private static bool PressBack(TopLevel topLevel)
+    internal static bool PressBack(TopLevel topLevel)
     {
         topLevel.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
         var back = new RoutedEventArgs(TopLevel.BackRequestedEvent);
