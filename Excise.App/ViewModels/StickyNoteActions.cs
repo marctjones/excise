@@ -216,12 +216,40 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         // which may have been dragged away from the anchor), not back at the
         // tiny icon rect.
         StickyNotePopup = new StickyNotePopupViewModel(
-            pageNumber, annotation.Rect, annotation.PopupRect ?? annotation.Rect,
+            pageNumber, annotation.Rect, CardRectOf(annotation, _host.PdfCoreDocument.GetPage(pageNumber)),
             annotation.Contents ?? string.Empty, CommitStickyNotePopupAsync, isNew: false)
         {
             IsReadOnly = annotation.IsContentsLocked,
+            CanResize = !annotation.IsLocked,
         };
     }
+
+    /// <summary>
+    /// Where a note's card opens: its /Popup's /Rect, or beside the icon at the size of a new
+    /// card when another program saved no window for the note, or one no larger than the icon (#1647).
+    /// </summary>
+    private static PdfRectangle CardRectOf(PdfAnnotation note, PdfPage page)
+    {
+        if (note.PopupRect is { } stored && stored.Normalize() is var card &&
+            card.Width > PdfAnnotation.TextIconSize && card.Height > PdfAnnotation.TextIconSize)
+        {
+            return stored;
+        }
+
+        var icon = note.Rect.Normalize();
+        return ClampRectToPage(
+            new PdfRectangle(
+                icon.Left, icon.Top - DefaultStickyNoteCardHeight, icon.Left + DefaultStickyNoteCardWidth, icon.Top),
+            page);
+    }
+
+    /// <summary>
+    /// Whether the open card may be resized, asked when its corner is pressed (#1647). The size is
+    /// kept in the document, so it needs the permission a move of the note does (#642).
+    /// </summary>
+    internal bool MayResizeOpenCard() =>
+        StickyNotePopup is { CanResize: true } &&
+        _host.EnsureDocumentPermission(DocumentAction.Annotate, "Resizing a sticky note");
 
     /// <summary>
     /// The only mutation an open card ever causes: ONE write on collapse (click-away or Escape),
@@ -236,9 +264,9 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             return;
         StickyNotePopup = null;
 
-        if (popup.IsReadOnly || string.IsNullOrWhiteSpace(popup.Text))
-            return;
         var trimmed = popup.Text.Trim();
+        if (popup.IsNew && trimmed.Length == 0)
+            return;
 
         try
         {
@@ -252,18 +280,28 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             // note and closing it again without changing the text is reading, not editing: it
             // writes nothing, so the document stays clean and there is nothing to undo.
             var before = _annotationWorkflow.GetTextNoteState(popup.PageNumber, popup.Rect);
-            if (before is { } unchanged && SameNoteText(unchanged.Contents, trimmed))
+            var textChanged = !popup.IsReadOnly && trimmed.Length > 0 &&
+                !(before is { } unchanged && SameNoteText(unchanged.Contents, trimmed));
+            var resized = popup.IsResized;
+            if (!textChanged && !resized)
                 return;
 
-            _annotationWorkflow.UpdateTextNote(popup.PageNumber, popup.Rect, trimmed, open: false);
+            var pageNumber = popup.PageNumber;
+            var rect = popup.Rect;
+            var card = popup.DisplayRect;
+            if (textChanged)
+                _annotationWorkflow.UpdateTextNote(pageNumber, rect, trimmed, open: false);
+            if (resized)
+                _annotationWorkflow.SetTextNoteCard(pageNumber, rect, card);
             _host.MarkAnnotationEdited();
             if (before is { } previous)
             {
-                var pageNumber = popup.PageNumber;
-                var rect = popup.Rect;
-                _history.Push("Edit sticky note",
-                    () => ApplyStickyNoteTextAsync(pageNumber, rect, previous.Contents, previous.Open, dirtyDelta: -1),
-                    () => ApplyStickyNoteTextAsync(pageNumber, rect, trimmed, false, dirtyDelta: +1));
+                // #1647: typing and resizing in one opening of the card are one step to undo.
+                _history.Push(textChanged ? "Edit sticky note" : "Resize sticky note",
+                    () => ApplyStickyNoteEditAsync(pageNumber, rect,
+                        textChanged ? (previous.Contents, previous.Open) : null, resized, previous.PopupRect, dirtyDelta: -1),
+                    () => ApplyStickyNoteEditAsync(pageNumber, rect,
+                        textChanged ? (trimmed, false) : null, resized, card, dirtyDelta: +1));
             }
             await _host.RefreshAfterDocumentMutationAsync();
         }
@@ -390,19 +428,23 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
     public bool FlushOpenStickyNotePopupBeforeSave()
     {
         var popup = StickyNotePopup;
-        if (popup == null || popup.IsReadOnly || string.IsNullOrWhiteSpace(popup.Text))
+        if (popup == null)
+            return false;
+        var text = popup.Text.Trim();
+        var keepsText = popup.IsReadOnly || text.Length == 0;
+        if (keepsText && (popup.IsNew || !popup.IsResized))
             return false;
 
         try
         {
-            var text = popup.Text.Trim();
+            var added = popup.IsNew;
             if (popup.IsNew)
             {
                 // The card stays open on the note it now belongs to: typing on updates it.
                 AddNote(popup, text, open: true);
                 popup.IsNew = false;
             }
-            else
+            else if (!keepsText)
             {
                 // #2524: a card opened only to read is not an edit. Saving still records it as left
                 // open (#1788), which is part of the save the user asked for, not a new change.
@@ -412,6 +454,14 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
                 if (textChanged)
                     _host.MarkAnnotationEdited();
             }
+
+            // #1647: a new note was just added with its card at this size.
+            if (popup.IsResized && !added)
+            {
+                _annotationWorkflow.SetTextNoteCard(popup.PageNumber, popup.Rect, popup.DisplayRect);
+                _host.MarkAnnotationEdited();
+            }
+            popup.IsResized = false;
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -420,10 +470,19 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         return true;
     }
 
-    /// <summary>Undo/redo of a sticky-note text edit. Goes straight to the workflow, never the recording path.</summary>
-    private async Task ApplyStickyNoteTextAsync(int pageNumber, PdfRectangle rect, string contents, bool open, int dirtyDelta)
+    /// <summary>
+    /// Undo/redo of a sticky note's text, its card's size (#1647), or both. Goes straight to the
+    /// workflow, never the recording path.
+    /// </summary>
+    /// <param name="text">The text and open state to write, or null when the text did not change.</param>
+    /// <param name="resized">Whether to write <paramref name="card"/>; null there means the note had no card.</param>
+    private async Task ApplyStickyNoteEditAsync(
+        int pageNumber, PdfRectangle rect, (string Contents, bool Open)? text, bool resized, PdfRectangle? card, int dirtyDelta)
     {
-        _annotationWorkflow.UpdateTextNote(pageNumber, rect, contents, open);
+        if (text is { } edit)
+            _annotationWorkflow.UpdateTextNote(pageNumber, rect, edit.Contents, edit.Open);
+        if (resized)
+            _annotationWorkflow.SetTextNoteCard(pageNumber, rect, card);
         _host.AdjustAnnotationBookkeeping(dirtyDelta);
         await _host.RefreshAfterDocumentMutationAsync();
     }

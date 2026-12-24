@@ -2707,42 +2707,6 @@
                         </controls:PdfViewerControl.ContextMenu>
                     </controls:PdfViewerControl>
 
-                    <!-- #1788: the interactive sticky-note card. An overlay in
-                         the SAME window as the viewer (not a second OS Window)
-                         so "click away to collapse" is ordinary same-window
-                         routed-event handling — see OnDocumentAreaPointerPressedTunnel
-                         in the code-behind. Positioned AND SIZED in code-behind
-                         from PdfViewerControl.GetViewerPositionForPageRect
-                         whenever StickyNotePopup or ZoomLevel changes — #1794
-                         reworked this to be the note's real post-it-card
-                         appearance at its actual on-page rect (matching
-                         SkiaRenderer's resting-state rendering, "no visual
-                         jump"), not a small popup offset beside an icon.
-
-                         The ContentControl (not a plain child) is deliberate:
-                         with StickyNotePopup null (no card open, the default
-                         state) it realises NO visual/logical child at all, so
-                         StickyNotePopupView's controls do not exist in
-                         MainWindow's logical tree for CommandBindingSweepTests
-                         to walk — the same "swept when realised" exemption
-                         #1789 already relies on for the floating palette,
-                         rather than a plain Border+IsVisible=False, which
-                         would still contain a live control bound to a null
-                         DataContext. -->
-                    <Border x:Name="StickyNotePopupHost"
-                            IsVisible="{Binding StickyNotePopup, Converter={x:Static ObjectConverters.IsNotNull}}"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Top"
-                            ZIndex="30">
-                        <ContentControl Content="{Binding StickyNotePopup}">
-                            <ContentControl.ContentTemplate>
-                                <DataTemplate>
-                                    <views:StickyNotePopupView/>
-                                </DataTemplate>
-                            </ContentControl.ContentTemplate>
-                        </ContentControl>
-                    </Border>
-
                     <!-- #2455: a text box being typed on the page. Same overlay shape, light
                          dismiss and "no child while null" ContentControl as the note card above. -->
                     <Border x:Name="FreeTextEditorHost"
@@ -2775,6 +2739,53 @@
                     </Border>
                 </Grid>
             </Border>
+
+            <!-- #1788: the interactive sticky-note card. An overlay in
+                 the SAME window as the viewer (not a second OS Window)
+                 so "click away to collapse" is ordinary same-window
+                 routed-event handling — see OnDocumentAreaPointerPressedTunnel
+                 in the code-behind. Positioned AND SIZED in code-behind
+                 from PdfViewerControl.GetViewerPositionForPageRect
+                 whenever StickyNotePopup or ZoomLevel changes — #1794
+                 reworked this to be the note's real post-it-card
+                 appearance at its actual on-page rect (matching
+                 SkiaRenderer's resting-state rendering, "no visual
+                 jump"), not a small popup offset beside an icon.
+
+                 The ContentControl (not a plain child) is deliberate:
+                 with StickyNotePopup null (no card open, the default
+                 state) it realises NO visual/logical child at all, so
+                 StickyNotePopupView's controls do not exist in
+                 MainWindow's logical tree for CommandBindingSweepTests
+                 to walk — the same "swept when realised" exemption
+                 #1789 already relies on for the floating palette,
+                 rather than a plain Border+IsVisible=False, which
+                 would still contain a live control bound to a null
+                 DataContext.
+
+                 #1647: the card can be dragged anywhere over the panes, so its
+                 layer spans them all rather than sitting inside DocumentArea,
+                 which clips. Until it is dragged, MainWindow.StickyNoteCard.cs
+                 clips the layer to DocumentArea, so a card scrolled away with
+                 its page does not cover a pane. Notices stay above it. -->
+            <Panel x:Name="StickyNoteLayer"
+                   Grid.ColumnSpan="3"
+                   ZIndex="5"
+                   ClipToBounds="True">
+                <Border x:Name="StickyNotePopupHost"
+                        IsVisible="{Binding StickyNotePopup, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        ZIndex="30">
+                    <ContentControl Content="{Binding StickyNotePopup}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate>
+                                <views:StickyNotePopupView/>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </Border>
+            </Panel>
 
             <!-- Notices pop over the page and never push it down (Marc, 2026-12-22). -->
             <StackPanel x:Name="NoticeOverlay"

@@ -106,7 +106,7 @@ When you open a file signed with a certificate, a message above the page says wh
 # Comment and mark up
 
 - **Annotate > Highlight** marks the text you drag over. Underline and strikethrough are beside it.
-- **Annotate > Sticky Note** puts a note where you click.
+- **Annotate > Sticky Note** puts a note where you click. Drag the open note's top strip to move it out of the way, or its bottom right corner to resize it. Drag its icon to move the note itself.
 - **Annotate > Text Box** writes on the page itself.
 - **Annotate > Arrow**, **Annotate > Square** and the other shapes are drawn by dragging.
 - **Annotate > Stamp** has Approved, Draft, Confidential and others.

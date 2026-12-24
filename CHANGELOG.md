@@ -6,6 +6,14 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **An open sticky note can be resized and moved** (#1647). Drag the corner at its bottom right to resize it; the size is saved in the PDF and can be undone. Drag the strip along its top to move the open note anywhere in the window, over the sidebar too, without moving the note on the page or changing the file. A note its author locked keeps its size.
+
+### Fixed
+
+- **A note that another program saved without a window size opens at the normal size** (#1647). Before, it opened about as small as its icon.
+
 ## [3.24.2] - 2026-12-24
 
 ### Fixed

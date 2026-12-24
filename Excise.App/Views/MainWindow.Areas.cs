@@ -25,7 +25,9 @@ internal partial class MainWindow
     {
         Control[] areas = [ToolbarRows, LeftSidebarHost, DocumentArea, TaskPanelHost, SearchBar];
         var shown = areas.Where(area => area.IsEffectivelyVisible).ToList();
-        var at = shown.FindIndex(area => area.IsKeyboardFocusWithin);
+        // The open note card lies over the document, on a layer of its own (#1647).
+        var at = shown.FindIndex(area => area.IsKeyboardFocusWithin ||
+            (ReferenceEquals(area, DocumentArea) && StickyNoteLayer.IsKeyboardFocusWithin));
         // From anywhere else, such as the status bar: the first area, or backwards the last.
         if (at < 0 && step < 0)
             at = 0;
