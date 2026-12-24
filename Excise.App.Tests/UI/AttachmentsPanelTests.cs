@@ -669,6 +669,9 @@ public class AttachmentsPanelTests : IDisposable
         (await vm.SaveAttachmentAsync(vm.Attachments.Single(a => a.PageNumber == 2), annotationOut)).Should().BeTrue();
         (await File.ReadAllBytesAsync(annotationOut)).Should().Equal(AnnotationPayload,
             "saving must write the embedded file's decoded content byte for byte");
+
+        Unit.DownloadedFileMarkTests.ShouldBeMarked(documentOut);
+        Unit.DownloadedFileMarkTests.ShouldBeMarked(annotationOut);
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -726,6 +729,7 @@ public class AttachmentsPanelTests : IDisposable
         (await File.ReadAllBytesAsync(Path.Combine(folder, AnnotationFileName))).Should().Equal(AnnotationPayload);
         Directory.GetFiles(_tempDir).Should().NotContain(f => f.EndsWith(".xml") || f.EndsWith(".bin"),
             "nothing may be written outside the chosen folder");
+        Unit.DownloadedFileMarkTests.ShouldBeMarked(Path.Combine(folder, AnnotationFileName));
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]

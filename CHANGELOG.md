@@ -17,6 +17,8 @@ semantic versioning.
 - **Find says when there is no text to search** (#2376). Searching a scan said "No matches", as if the word was not there. Now the find bar says that the document has no text to search, or how many of its pages have none.
 - **Plans and other pages that show one photo in several places draw as fast as in 3.23** again.
 - **Applying redactions in a long document is faster** (#2670). The checks and their warnings are the same.
+- **Attachments you save are marked as downloaded** on macOS and Windows (#2683), so the system can warn you before a program that came inside a PDF runs.
+- **Printing leaves out what does not appear on paper** (#2685). The copy sent to the print system no longer holds scripts, link targets, attachments, document details, bookmarks, or fields and comments that do not print. Fields meant only for paper still print. Layers that do not print, and covered text, are still in that copy.
 
 ## [3.24.1] - 2026-12-24
 
