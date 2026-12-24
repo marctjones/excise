@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The page no longer turns blank** in continuous view when you mark the first area for redaction outside redaction mode (#2738).
+
 ## [3.25.0] - 2026-12-24
 
 ### Added

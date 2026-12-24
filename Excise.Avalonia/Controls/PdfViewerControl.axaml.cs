@@ -936,6 +936,9 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             {
                 InvalidatePageCache();
                 ClearDisplay();
+                // The pages on screen lost their pixels above, and nothing else asks for new
+                // ones until the reader scrolls: marking text left them blank (#2738).
+                ContinuousPart.RenderVisibleContinuousTiles();
             }
             else
             {
