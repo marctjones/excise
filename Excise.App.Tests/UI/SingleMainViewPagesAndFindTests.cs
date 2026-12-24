@@ -61,6 +61,25 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// The page is what counts here, not its number: with the last two pages wholly in view, the viewer's
+    /// rule (#2438) names the upper one, so the count says 5.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TheLastThumbnail_BringsTheLastPageOntoTheScreen()
+    {
+        var (window, view, vm) = await SingleMainViewTests.OpenAsync(path => QaFixturePdf.Write(path));
+        await TapAsync(window, () => ButtonWith(view.BottomBar, "Pages"));
+        await TapAsync(window, () => Named(view.Panels, "Page 6"));
+        Rect? last = null;
+        (await UiWait.UntilAsync(() =>
+        {
+            last = view.Viewer.GetViewerPositionForPageRect(6, new PdfRectangle(72, 72, 540, 720));
+            return last is { } at && at.Top >= 0 && at.Bottom <= view.Viewer.Bounds.Height;
+        }, window)).Should().BeTrue($"all of the last page is on the screen; it is at {last}, the count says {vm.DisplayPageNumber}, the screen is {view.Viewer.Bounds}");
+        window.Close();
+    }
+
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task ThePagesPanel_ClosesWhenItIsDraggedDown_AndOnBack()
     {
