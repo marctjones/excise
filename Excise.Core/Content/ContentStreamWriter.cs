@@ -390,7 +390,7 @@ internal class ContentStreamWriter
                 break;
 
             case PdfReal r:
-                _sb.Append(PdfNumberFormatter.Format(r.Value));
+                _sb.Append(PdfNumberFormatter.Format(r));
                 break;
 
             case PdfString s:

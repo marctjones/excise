@@ -43,6 +43,9 @@ internal static class XfaWidgetWriter
     public const string EngineKey = "XfaLayoutEngine";
     public const string DatasetsHashKey = "XfaDatasetsHash";
 
+    /// <summary>First page only: SOM paths and the presence an event script gave each, in turn (#2690).</summary>
+    public const string PresenceKey = "XfaPresence";
+
     private const int ReadOnly = 1;
     private const int Multiline = 1 << 12;
     private const int Password = 1 << 13;
@@ -284,13 +287,58 @@ internal static class XfaWidgetWriter
     private static int Flags(PdfDocument document, PdfDictionary widget)
         => document.Resolve(widget.GetOptional("F") ?? PdfNull.Instance) is PdfObject f && f.TryGetNumber(out var n) ? (int)n : 0;
 
-    /// <summary>Remove the <see cref="DatasetsHashKey"/> from every page's record; false when no page had one (#2277).</summary>
+    /// <summary>
+    /// Remove the <see cref="DatasetsHashKey"/> from every page's record; false when no page had one (#2277).
+    /// The <see cref="PresenceKey"/> goes with it: what a script showed can tell which answer was given.
+    /// </summary>
     public static bool RemoveDatasetsHash(PdfDocument document)
     {
         var removed = false;
         foreach (var page in document.Pages)
-            removed |= Record(document, page)?.Remove(DatasetsHashKey) == true;
+        {
+            if (Record(document, page) is not { } record)
+                continue;
+            removed |= record.Remove(DatasetsHashKey);
+            record.Remove(PresenceKey);
+        }
         return removed;
+    }
+
+    /// <summary>
+    /// #2690: record what event scripts showed or hid. The form data has no place for it, and a copy reopened
+    /// without it would describe other places than its pages show.
+    /// </summary>
+    public static void WritePresence(PdfDocument document, PdfPage firstPage, IReadOnlyDictionary<string, string> presence)
+    {
+        if (Record(document, firstPage) is not { } record)
+            return;
+        record.Remove(PresenceKey);
+        if (presence.Count == 0)
+            return;
+        var pairs = new PdfArray();
+        foreach (var (path, value) in presence.OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            pairs.Add(path);
+            pairs.Add(value);
+        }
+        record[PresenceKey] = pairs;
+    }
+
+    /// <summary>What <see cref="WritePresence"/> recorded; an entry that is not a presence is passed over, the file may be anyone's.</summary>
+    public static IReadOnlyDictionary<string, string> ReadPresence(PdfDocument document, PdfPage firstPage)
+    {
+        var presence = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (Record(document, firstPage) is { } record
+            && document.Resolve(record.GetOptional(PresenceKey) ?? PdfNull.Instance) is PdfArray pairs)
+        {
+            for (int i = 0; i + 1 < pairs.Count; i += 2)
+            {
+                if (document.Resolve(pairs[i]) is PdfString path
+                    && document.Resolve(pairs[i + 1]) is PdfString { Value: "visible" or "hidden" or "invisible" or "inactive" } value)
+                    presence[path.Value] = value.Value;
+            }
+        }
+        return presence;
     }
 
     /// <summary>The page's <c>/PieceInfo /Excise /Private</c> dictionary, or null.</summary>

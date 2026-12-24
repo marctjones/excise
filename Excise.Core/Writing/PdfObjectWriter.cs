@@ -66,7 +66,7 @@ internal static class PdfObjectWriter
                 break;
 
             case PdfReal r:
-                sb.Append(PdfNumberFormatter.Format(r.Value));
+                sb.Append(PdfNumberFormatter.Format(r));
                 break;
 
             case PdfName n:

@@ -391,6 +391,8 @@ internal sealed class FormCalcInterpreter
         if (result.Count == 0 && objects.Count == 1 && m.Name != "*" &&
             objects[0].TryGetProperty(m.Name, out var property))
             return property;
+        if (result.Count == 0 && objects.Count > 1 && _host.Strict && m.Name is ("rawValue" or "presence"))
+            throw new FormCalcRuntimeException($"'{m.Name}' is asked of {objects.Count} objects at once.");
         return result;
     }
 
@@ -544,6 +546,7 @@ internal sealed class FormCalcInterpreter
     {
         public IFcObject Context => context;
         public object? ResolveRoot(string name) => inner.ResolveRoot(name);
+        public bool Strict => inner.Strict;
         public System.Xml.Linq.XElement? PictureContext => inner.PictureContext;
     }
 

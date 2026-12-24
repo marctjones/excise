@@ -13,6 +13,8 @@ namespace Excise.Core.Xfa;
 internal sealed class XfaFillSession
 {
     private readonly List<string> _notes = new();
+    private readonly List<string> _newScriptProblems = new();
+    private readonly HashSet<string> _toldEventProblems = new(StringComparer.Ordinal);
 
     public XfaFillSession(XfaLayoutOptions options, XfaFormNode form, IReadOnlyList<XfaFieldInfo> fields)
     {
@@ -32,6 +34,21 @@ internal sealed class XfaFillSession
     /// <summary>What filling reported (a reset form packet, layout omissions), one line each.</summary>
     public IReadOnlyList<string> Notes => _notes;
 
+    /// <summary>
+    /// #2690: the presence event scripts gave parts of the form, by SOM path. Every layout starts from the
+    /// template, so this is applied again each time; a snapshot for Undo holds it with the data.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Presence { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>#2689: why a calculated value of the latest layout may be wrong; empty when all formulas ran.</summary>
+    public IReadOnlyList<string> CalculationProblems { get; set; } = [];
+
+    /// <summary>What the last fill changed beside its own field; null when no script changed anything.</summary>
+    public XfaFillChange? LastChange { get; set; }
+
+    /// <summary>The message of each <c>validate</c> script that did not accept the last fill (#2690).</summary>
+    public IReadOnlyList<string> LastCheckProblems { get; set; } = [];
+
     public void Update(XfaFormNode form, IReadOnlyList<XfaFieldInfo> fields)
     {
         Form = form;
@@ -44,10 +61,38 @@ internal sealed class XfaFillSession
             _notes.Add(line);
     }
 
+    /// <summary>Keep the latest layout's problems; one the layout before did not have is news.</summary>
+    public void TakeCalculationProblems(IReadOnlyList<string> problems)
+    {
+        // Not a note: the next fill may put it right, so whoever wants the state reads CalculationProblems.
+        _newScriptProblems.AddRange(problems.Except(CalculationProblems));
+        CalculationProblems = problems;
+    }
+
+    /// <summary>A script a fill set off did not finish. Said once: the same field may be filled many times.</summary>
+    public void EventFailed(string problem)
+    {
+        if (!_toldEventProblems.Add(problem))
+            return;
+        _newScriptProblems.Add(problem);
+        Note($"XFA: a script of the form did not finish: {problem}");
+    }
+
+    /// <summary>The script problems since the last call, for a message to the person filling the form.</summary>
+    public IReadOnlyList<string> TakeNewScriptProblems()
+    {
+        var problems = _newScriptProblems.ToList();
+        _newScriptProblems.Clear();
+        return problems;
+    }
+
     /// <summary>The body field or exclusion group whose SOM path is <paramref name="somPath"/>; null otherwise.</summary>
     public XfaFieldInfo? Find(string somPath)
         => Fields.FirstOrDefault(f => !f.InPageArea && f.SomPath == somPath);
 }
+
+/// <summary>#2690: the form data before and after a fill whose scripts changed more than the field filled, for Undo and Redo.</summary>
+internal sealed record XfaFillChange(XfaDataSnapshot Before, XfaDataSnapshot After);
 
 /// <summary>
 /// #2030: what the form overlay shows about a field excise generated for a dynamic XFA form. A
@@ -81,6 +126,9 @@ internal sealed record XfaFieldEditInfo(IReadOnlyList<string> ReadOnlyReasons, I
 /// <item>the form is merged again and laid out again in place (<see cref="PdfXfaLayout.Relayout"/>),
 /// which regenerates every field's <c>/V</c> and appearance from the data (K.2 consistency by
 /// construction) and runs FormCalc only.</item>
+/// <item>between the last two, the field's own FormCalc event scripts run (#2690, <see cref="XfaEventScripts"/>)
+/// and what they write is stored the same way. A script that fails, or writes what the form cannot store, is
+/// undone alone: the person's value is kept.</item>
 /// </list>
 /// A refusal or a failure at any step leaves the datasets, pages and fields as they were.
 /// </summary>
@@ -117,41 +165,216 @@ internal static class XfaDynamicFill
                 $"in an earlier session, and the form cannot be filled again: {document.XfaFillRefusal ?? "it was not laid out on open"}.");
         }
 
-        var undo = CarrierUndo.Capture(document);
+        var before = CaptureData(document);
         var notes = new List<string>();
+        session.LastChange = null;
+        session.LastCheckProblems = [];
+        string? data;
         try
         {
-            WriteData(document, session, info, value, field.FullName, held, notes);
+            data = WriteData(document, session, info, value, field.FullName, held, notes);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            undo.Restore(document);
+            before.PutBack(document);
             throw;
         }
 
+        // Undo puts back a value the field held; what its scripts did then is put back with it, not done again.
+        var runScripts = !held && session.Options.RunFormCalc;
+        var entered = CaptureData(document);
+        bool scripted = false;
         IReadOnlyList<string> layoutNotes;
         try
         {
-            layoutNotes = PdfXfaLayout.Relayout(document, session);
+            var scriptNotes = new List<string>();
+            scripted = runScripts && RunEventScripts(document, session, info, data, scriptNotes);
+            layoutNotes = LayOutFilled(document, session, entered, ref scripted);
+            if (scripted)
+                notes.AddRange(scriptNotes);
         }
         catch (InvalidOperationException ex)
         {
-            undo.Restore(document);
+            before.PutBack(document);
             throw new InvalidOperationException($"Field '{field.FullName}' of the XFA form was not filled: {ex.Message}", ex);
         }
 
         foreach (var note in notes.Concat(layoutNotes))
             session.Note(note);
+        if (scripted)
+            session.LastChange = new XfaFillChange(before, CaptureData(document));
+        if (runScripts)
+            session.LastCheckProblems = RunChecks(session, info, data);
         return true;
+    }
+
+    /// <summary>
+    /// Lay the form out after a fill. When it cannot be with what the scripts changed (a page more, where a
+    /// page holds the user's annotation), their changes are dropped and the person's value alone is laid out.
+    /// </summary>
+    private static IReadOnlyList<string> LayOutFilled(PdfDocument document, XfaFillSession session, XfaDataSnapshot entered, ref bool scripted)
+    {
+        if (scripted)
+        {
+            try
+            {
+                return PdfXfaLayout.Relayout(document, session);
+            }
+            catch (InvalidOperationException ex)
+            {
+                entered.PutBack(document);
+                scripted = false;
+                session.EventFailed($"what the form's scripts changed was undone: {ex.Message}");
+            }
+        }
+        return PdfXfaLayout.Relayout(document, session);
+    }
+
+    /// <summary>
+    /// #2690: run the scripts the fill of <paramref name="info"/> sets off and store what each writes. Each is
+    /// a transaction, its storing included. The next one runs on the form as the last one left it, calculated
+    /// again. Returns whether any changed the form.
+    /// </summary>
+    private static bool RunEventScripts(PdfDocument document, XfaFillSession session, XfaFieldInfo info, string? data, List<string> notes)
+    {
+        var scripts = XfaEventScripts.After(session, info, data);
+        if (scripts.Count == 0)
+            return false;
+
+        var limit = session.Options.TimeLimit < XfaEventScripts.TimeLimit ? session.Options.TimeLimit : XfaEventScripts.TimeLimit;
+        var budget = new XfaBudget(limit, CancellationToken.None);
+        bool changed = false;
+        XfaFormNode? form = null;
+        foreach (var script in scripts)
+        {
+            var before = CaptureData(document);
+            try
+            {
+                form ??= PdfXfaLayout.MergeForEvents(document, session, budget);
+                var run = XfaScripts.RunEvent(form, script, data, info.Value, budget, CancellationToken.None);
+                if (run.Failure != null)
+                    session.EventFailed(run.Failure);
+                if (!run.ChangedAnything)
+                    continue;
+                form = null;
+                var scriptNotes = new List<string>();
+                if (Store(document, session, run, scriptNotes) is { } problem)
+                {
+                    before.PutBack(document);
+                    session.EventFailed($"{script.Activity} on '{script.Path}': {problem}");
+                    continue;
+                }
+                notes.AddRange(scriptNotes);
+                changed = true;
+            }
+            catch (XfaLayoutException ex)
+            {
+                before.PutBack(document);
+                session.EventFailed($"{script.Activity} on '{script.Path}': {ex.Message}");
+                break;
+            }
+        }
+        return changed;
+    }
+
+    /// <summary>Store what one script wrote; null when all of it was, else why not (the caller puts the data back).</summary>
+    private static string? Store(PdfDocument document, XfaFillSession session, XfaEventRun run, List<string> notes)
+    {
+        var writes = new List<(XfaFieldInfo Info, string? Data)>();
+        foreach (var (path, old, value) in run.Values)
+        {
+            if (session.Find(path) is not { } info)
+                return $"'{path}' cannot be filled.";
+            if (info.UiKind is "button" or "barcode" or "signature" or "imageEdit")
+                return $"'{path}' takes no value.";
+            if (info.Binding == XfaBindingKind.None && info.GroupSomPath == null)
+                return $"the form has no place to save a value for '{path}'.";
+
+            if (info.GroupSomPath is { } groupPath && info.UiKind == "checkButton")
+            {
+                // The members of a group are one value: switching the chosen one off clears it, and
+                // switching off one that was not chosen changes nothing.
+                if (session.Find(groupPath) is not { } group)
+                    return $"'{groupPath}' cannot be filled.";
+                if (value == info.OnValue)
+                    writes.Add((group, value));
+                else if (old == info.OnValue)
+                    writes.Insert(0, (group, null));
+                continue;
+            }
+            try
+            {
+                writes.Add((info, info.UiKind == "checkButton"
+                    ? value == (info.OnValue ?? "1") ? value : null
+                    : DataValue(session, info, value, path, held: true, notes)));
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                return ex.Message;
+            }
+        }
+
+        foreach (var (info, data) in writes)
+        {
+            if (data != null && !IsXmlText(data))
+                return $"the value for '{info.SomPath}' has a character XML cannot carry.";
+            if (XfaStaticDataSync.WriteDynamic(document, info.SomPath, info.Node.Kind, data, notes.Add) is { } refusal)
+                return refusal;
+        }
+
+        if (run.Presence.Count > 0)
+        {
+            var presence = new Dictionary<string, string>(session.Presence, StringComparer.Ordinal);
+            foreach (var (path, value) in run.Presence)
+                presence[path] = value;
+            session.Presence = presence;
+        }
+        return null;
+    }
+
+    /// <summary>#2690: what the field's <c>validate</c> scripts say about the value just stored, on the form just laid out.</summary>
+    private static IReadOnlyList<string> RunChecks(XfaFillSession session, XfaFieldInfo info, string? data)
+    {
+        var problems = new List<string>();
+        var budget = new XfaBudget(XfaEventScripts.TimeLimit, CancellationToken.None);
+        foreach (var (script, message) in XfaEventScripts.Checks(session, info, data))
+        {
+            try
+            {
+                if (!XfaScripts.RunCheck(session.Form, script, data, budget, CancellationToken.None, out var failure))
+                    problems.Add(message);
+                if (failure != null)
+                    session.EventFailed(failure);
+            }
+            catch (XfaLayoutException ex)
+            {
+                session.EventFailed($"validate on '{script.Path}': {ex.Message}");
+                break;
+            }
+        }
+        return problems;
+    }
+
+    private static bool IsXmlText(string text)
+    {
+        try
+        {
+            XmlConvert.VerifyXmlChars(text);
+            return true;
+        }
+        catch (XmlException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
     /// Check <paramref name="value"/> against the field and write it into the datasets, without laying
     /// the form out again. Throws <see cref="InvalidOperationException"/> (read-only, refused by the
     /// write-back) or <see cref="ArgumentException"/> (a value the field does not take); the caller
-    /// restores the packets.
+    /// restores the packets. Returns the text stored; null when the field was cleared.
     /// </summary>
-    private static void WriteData(PdfDocument document, XfaFillSession session, XfaFieldInfo info, string? value, string name, bool held, List<string> notes)
+    private static string? WriteData(PdfDocument document, XfaFillSession session, XfaFieldInfo info, string? value, string name, bool held, List<string> notes)
     {
         if (!info.Editable)
         {
@@ -160,24 +383,18 @@ internal static class XfaDynamicFill
         }
 
         var data = DataValue(session, info, value, name, held, notes);
-        if (data != null)
+        if (data != null && !IsXmlText(data))
         {
-            try
-            {
-                XmlConvert.VerifyXmlChars(data);
-            }
-            catch (XmlException)
-            {
-                throw new ArgumentException(
-                    $"Field '{name}' belongs to an XFA form, whose data is XML; the value contains a " +
-                    "character XML cannot carry (a control character or an unpaired surrogate).",
-                    nameof(value));
-            }
+            throw new ArgumentException(
+                $"Field '{name}' belongs to an XFA form, whose data is XML; the value contains a " +
+                "character XML cannot carry (a control character or an unpaired surrogate).",
+                nameof(value));
         }
 
         var refusal = XfaStaticDataSync.WriteDynamic(document, info.SomPath, info.Node.Kind, data, notes.Add);
         if (refusal != null)
             throw new InvalidOperationException($"Field '{name}' of the XFA form was not filled: {refusal}");
+        return data;
     }
 
     /// <summary>
@@ -271,7 +488,7 @@ internal static class XfaDynamicFill
     /// <summary>
     /// #2030: the validation tests the value just stored in the generated field
     /// <paramref name="fullName"/> fails (<see cref="XfaValidation.Problems"/>); empty for any other
-    /// field. Warnings only: the value is stored and the document saves either way.
+    /// field. With them, what the form's own check said of the last fill (#2690). Warnings only: the value is stored and the document saves either way.
     /// </summary>
     public static IReadOnlyList<string> ValidationWarnings(PdfDocument document, string fullName, string? value)
     {
@@ -281,7 +498,7 @@ internal static class XfaDynamicFill
         if (info.Node.Kind == XfaNodeKind.Field && value != null
             && XfaTypedValue.TryRead(info.Node.Element, value, held: false, out var canonical, out _))
             value = canonical;
-        return XfaValidation.Problems(info, value);
+        return [.. XfaValidation.Problems(info, value), .. document.XfaFillSession.LastCheckProblems];
     }
 
     /// <summary>
@@ -367,14 +584,17 @@ internal static class XfaDynamicFill
                 $"No instance of the XFA form was {verb}: {document.XfaFillRefusal ?? "the document is not a dynamic XFA form excise laid out"}.");
         }
 
-        var undo = CarrierUndo.Capture(document);
+        var undo = CaptureData(document);
         var notes = new List<string>();
         var refusal = XfaStaticDataSync.WriteInstances(document, expressions.Select(NormalizeExpression).ToList(), add, notes.Add);
         if (refusal != null)
         {
-            undo.Restore(document);
+            undo.PutBack(document);
             throw new InvalidOperationException($"No instance of the XFA form was {verb}: {refusal}");
         }
+
+        if (!add)
+            session.Presence = WithoutInstances(session, expressions);
 
         IReadOnlyList<string> layoutNotes;
         try
@@ -383,12 +603,58 @@ internal static class XfaDynamicFill
         }
         catch (InvalidOperationException ex)
         {
-            undo.Restore(document);
+            undo.PutBack(document);
             throw new InvalidOperationException($"No instance of the XFA form was {verb}: {ex.Message}", ex);
         }
 
         foreach (var note in notes.Concat(layoutNotes))
             session.Note(note);
+    }
+
+    /// <summary>
+    /// <see cref="XfaFillSession.Presence"/> after the instances <paramref name="expressions"/> name are gone:
+    /// theirs is dropped, and the instances after each move up one index.
+    /// </summary>
+    private static IReadOnlyDictionary<string, string> WithoutInstances(XfaFillSession session, IReadOnlyList<string> expressions)
+    {
+        if (session.Presence.Count == 0)
+            return session.Presence;
+        var paths = XfaFormSom.Paths(session.Form, new XfaBudget(XfaEventScripts.TimeLimit, CancellationToken.None));
+        var removed = new List<(string Stem, int Index)>();
+        foreach (var expression in expressions)
+        {
+            if (XfaFormSom.ResolveChain(session.Form, NormalizeExpression(expression)) is { } chain
+                && paths.TryGetValue(chain[^1], out var path) && path.EndsWith(']'))
+            {
+                var stem = path[..(path.LastIndexOf('[') + 1)];
+                removed.Add((stem, IndexAt(path, stem.Length)));
+            }
+        }
+
+        var presence = session.Presence;
+        foreach (var (stem, index) in removed.OrderByDescending(r => r.Index))
+        {
+            var kept = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (path, value) in presence)
+            {
+                var at = path.StartsWith(stem, StringComparison.Ordinal) ? IndexAt(path, stem.Length) : -1;
+                if (at > index)
+                    kept[stem + (at - 1).ToString(CultureInfo.InvariantCulture) + path[path.IndexOf(']', stem.Length)..]] = value;
+                else if (at != index)
+                    kept[path] = value;
+            }
+            presence = kept;
+        }
+        return presence;
+
+        // A path read from a file may not be one excise wrote (XfaWidgetWriter.ReadPresence): -1, left as it is.
+        static int IndexAt(string path, int start)
+        {
+            var end = path.IndexOf(']', start);
+            return end > start && int.TryParse(path.AsSpan(start, end - start), NumberStyles.None, CultureInfo.InvariantCulture, out var index)
+                ? index
+                : -1;
+        }
     }
 
     /// <summary>
@@ -494,7 +760,7 @@ internal static class XfaDynamicFill
     /// puts the data back exactly (a removed row's values and its place), which adding a row again
     /// could not.
     /// </summary>
-    public static XfaDataSnapshot CaptureData(PdfDocument document) => new(CarrierUndo.Capture(document));
+    public static XfaDataSnapshot CaptureData(PdfDocument document) => new(CarrierUndo.Capture(document), document.XfaFillSession?.Presence);
 
     /// <summary>
     /// #2032: put the XFA packets back as <paramref name="snapshot"/> holds them and lay the form out
@@ -505,8 +771,8 @@ internal static class XfaDynamicFill
     {
         if (document.XfaFillSession is not { } session)
             throw new InvalidOperationException($"The XFA form data was not restored: {document.XfaFillRefusal ?? "the document is not a dynamic XFA form excise laid out"}.");
-        var current = CarrierUndo.Capture(document);
-        snapshot.Carrier.Restore(document);
+        var current = CaptureData(document);
+        snapshot.PutBack(document);
         IReadOnlyList<string> layoutNotes;
         try
         {
@@ -514,7 +780,7 @@ internal static class XfaDynamicFill
         }
         catch (InvalidOperationException ex)
         {
-            current.Restore(document);
+            current.PutBack(document);
             throw new InvalidOperationException($"The XFA form data was not restored: {ex.Message}", ex);
         }
         foreach (var note in layoutNotes)
@@ -702,12 +968,25 @@ internal static class XfaDynamicFill
     }
 }
 
-/// <summary>#2032: the XFA packets of a document at one moment (<see cref="XfaDynamicFill.CaptureData"/>).</summary>
+/// <summary>#2032: the form data of a document at one moment (<see cref="XfaDynamicFill.CaptureData"/>).</summary>
 internal sealed class XfaDataSnapshot
 {
-    internal XfaDataSnapshot(XfaDynamicFill.CarrierUndo carrier) => Carrier = carrier;
+    private readonly XfaDynamicFill.CarrierUndo _carrier;
+    private readonly IReadOnlyDictionary<string, string>? _presence;
 
-    internal XfaDynamicFill.CarrierUndo Carrier { get; }
+    internal XfaDataSnapshot(XfaDynamicFill.CarrierUndo carrier, IReadOnlyDictionary<string, string>? presence)
+    {
+        _carrier = carrier;
+        _presence = presence;
+    }
+
+    /// <summary>Put the packets back, and what scripts had shown or hidden (#2690), without laying the form out.</summary>
+    internal void PutBack(PdfDocument document)
+    {
+        _carrier.Restore(document);
+        if (_presence != null && document.XfaFillSession is { } session)
+            session.Presence = _presence;
+    }
 }
 
 /// <summary>

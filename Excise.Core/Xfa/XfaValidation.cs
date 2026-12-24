@@ -5,11 +5,11 @@ namespace Excise.Core.Xfa;
 
 /// <summary>
 /// #2030 (XFA Phase 3 S3): the declarative validation tests of a field or exclusion group (XFA 3.3
-/// p381-386), as hints the form overlay shows and warnings it gives after a value is stored. No script
-/// test runs (JavaScript never runs, #1571; a <c>scriptTest</c> is never evaluated), and nothing here
-/// refuses a value or a save: the spec recommends an interactive application let the user leave a field
-/// with an invalid value (p383), and blocking a save is the application's choice (p384), which excise
-/// does not make.
+/// p381-386), as hints the form overlay shows and warnings it gives after a value is stored. A FormCalc
+/// <c>scriptTest</c> runs after a fill (#2690, <see cref="XfaEventScripts.Checks"/>), a JavaScript one never
+/// (#1571), and nothing here refuses a value or a save: the spec recommends an interactive application let
+/// the user leave a field with an invalid value (p383), and blocking a save is the application's choice
+/// (p384), which excise does not make.
 /// </summary>
 /// <remarks>
 /// Spec defaults, each pinned by a fixture that omits the attribute (XfaValidationTests):
@@ -153,7 +153,7 @@ internal static class XfaValidation
     }
 
     /// <summary>The designer's message for <paramref name="test"/> (p383); null when there is none.</summary>
-    private static string? Message(XElement? validate, string test)
+    internal static string? Message(XElement? validate, string test)
     {
         var text = validate?.Child("message")?.ChildrenNamed("text")
             .FirstOrDefault(t => t.Attr("name") == test)?.Value;

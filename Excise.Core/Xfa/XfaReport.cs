@@ -75,5 +75,12 @@ internal sealed class XfaReport
 
     public IReadOnlyDictionary<string, int> ScriptsRun => _scriptsRun;
     public IReadOnlyList<string> ScriptFailures => _scriptFailures;
+
+    /// <summary>
+    /// #2689: why a calculated value on the page may be wrong: the scripts that failed, and the limits that
+    /// stopped the rest (which <see cref="Notes"/> also lists).
+    /// </summary>
+    public IReadOnlyList<string> CalculationProblems =>
+        [.. _scriptFailures, .. Notes.Where(n => n.StartsWith("FormCalc:", StringComparison.Ordinal))];
     public IReadOnlyCollection<string> ScriptWrites => _scriptWrites;
 }

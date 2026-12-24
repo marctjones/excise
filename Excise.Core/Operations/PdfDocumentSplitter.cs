@@ -119,6 +119,7 @@ public static class PdfDocumentSplitter
                 fragments.Add(target);
                 var (cloner, clonedRefsBySource) =
                     PdfDocumentMerger.ClonePagesInto(target, [(source, indices)]);
+                LayerSettings.Copy(target, source, cloner, clonedRefsBySource[source]);
                 // #1059: conserve the source's page-independent identity
                 // (/Metadata, /OutputIntents, …) into each subset — otherwise a
                 // valid PDF/A input splits into outputs conforming to nothing.

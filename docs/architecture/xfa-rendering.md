@@ -60,7 +60,8 @@ named below), not to this page.
    dynamic form add hidden and duplicate (`match="global"`) copies that an area redaction does
    not reach; decision 17 flattens them before the redaction. The `form` packet
    (decision 14) is removed with `/XFA`.
-6. **Only FormCalc `initialize` and `calculate` run (#1570); JavaScript never does.** The
+6. **Only FormCalc runs: `initialize`, `calculate` (#1570) and the scripts of a field a person fills (#2690);
+   JavaScript never does.** The
    interpreter is a tree-walker over our own AST under `Excise.Core/Xfa/FormCalc/`
    (no reflection, no dynamic code, no `Get`/`Post`/`Put` and no host functions: absent, not
    stubbed). A script reaches the form only through `IFcHost`/`IFcObject`, and can write two
@@ -77,7 +78,19 @@ named below), not to this page.
    print-copy creation and every other command never execute one (`FormCalcContainmentTests`
    reads the sources and fails on a new caller). `XfaLayoutOptions.RunFormCalc` turns it off; in the app,
    Preferences > Forms sets it (`WindowSettings.RunFormCalc`, `PdfDocumentService.XfaLayoutOptionsForOpen`).
-   Not run: JavaScript (#1571), `validate`, `click`, `docReady` and every other event.
+   **After a fill (#2690, `XfaEventScripts`)**, the filled field's own `change`, `click` (check boxes and radio
+   buttons) and `exit` scripts run once each, then those of the exclusion group around it, on the form as it
+   is after the entry. What they write is an answer: values go into the datasets as a fill writes them, and
+   shown or hidden objects into `XfaFillSession.Presence`, applied before `calculate` on every layout and
+   saved in the first page's `/PieceInfo` record. So these scripts are held to more than a calculation: a root
+   or property excise does not provide (`$host`, `$record`, `access`...) ends the script instead of reading as
+   blank, and a value with nowhere to be stored undoes it. The person's entry is kept whatever happens. A value
+   a script sets sets off no further event, so nothing loops. The field's `validate` script test runs last, its
+   writes are undone, and a "no" is a warning. Undo restores a snapshot of the data and presence
+   (`XfaFillSession.LastChange`); it runs no event script. A failure is reported after the fill, as is a formula
+   that starts to fail (#2689, `XfaFillSession.CalculationProblems`).
+   Not run: JavaScript (#1571), scripts on buttons, `mouseDown`, `enter`, `docReady` and every other event, a
+   script marked `runAt="server"`, and an event that listens to another object (`ref`).
 7. **A laid-out dynamic form is fillable through `PdfField.SetValue` (#2029, slice S2).** Its
    values are drawn by AcroForm widgets the layout generates (decision 11, #2028). A generated
    field is read-only (`/Ff` bit 1) exactly when the field map says it is not editable
@@ -525,6 +538,7 @@ named; the code is the authority.
 | Wide SOM matches | objects in one match list or `foreach` | `FcLimits.MaxListItems` |
 | Nesting to reset the budget | `Eval` depth; a nested `Eval` or `resolveNode` gets what is left of the caller's steps, characters and time, and its spending is charged back | `FcLimits.MaxEvalDepth`, `FormCalcInterpreter.Remaining`/`Absorb` |
 | Many scripts in one form | script runs per form; wall clock between scripts; calculate passes | `XfaScripts.MaxScriptRuns`, `XfaScripts.TotalTimeLimit`, `XfaScripts.MaxCalculatePasses` |
+| Event scripts of one fill | wall clock for all of them and the merges between them; each script once | `XfaEventScripts.TimeLimit` |
 | The whole layout | wall clock plus the caller's token | `XfaLayoutOptions.TimeLimit`; the app passes `PdfDocumentService.XfaLayoutTimeLimit` |
 
 Limits of the bounds: the clock is read between steps, never inside one built-in call, so a
@@ -549,7 +563,8 @@ The only method a script may call on an object is `resolveNode`/`resolveNodes`, 
 argument must be a plain SOM accessor.
 
 **What a script can write.** A field's `rawValue` and any object's `presence`, through
-`IFcObject.TrySetProperty`, in the in-memory form model only. Each script is a transaction
+`IFcObject.TrySetProperty`, in the in-memory form model only. What an event script wrote there (#2690, an
+exclusion group's `rawValue` too) `XfaDynamicFill.Store` then writes into the form data, with a fill's own checks. Each script is a transaction
 (`XfaScripts.RunOne`): a syntax or runtime error undoes its writes and is reported in
 `XfaLayoutResult.ScriptFailures`. Any other exception type is a defect in the interpreter and
 propagates out of `ApplyXfaLayout`; the app (`PdfDocumentService.LayOutDynamicXfa`) logs it and
@@ -557,7 +572,8 @@ opens the document with its own pages. A stack overflow cannot be caught, which 
 recursion over script-shaped input is either depth-checked or a loop.
 
 **Where scripts run.** Only in `PdfXfaLayout.ApplyXfaLayout` and in `PdfXfaLayout.Relayout`
-after a dynamic fill (#2029), and only when `XfaLayoutOptions.RunFormCalc` is set.
+after a dynamic fill (#2029), and a filled field's event scripts in `XfaDynamicFill.TrySetValue` (#2690);
+only when `XfaLayoutOptions.RunFormCalc` is set.
 `FormCalcContainmentTests` fails on a new caller: on the command line only `fill-form` lays a
 form out, and only `XfaDynamicFill` lays one out again. Redaction, save and printing never run
 a script.

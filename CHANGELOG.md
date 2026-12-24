@@ -6,6 +6,20 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Dynamic XFA forms react as you fill them** (#2690). When you fill a field, Excise runs that field's own FormCalc scripts for changing, clicking, leaving and checking it: ticking Yes can clear No, and an answer can show or hide a section. One Undo takes back your answer and everything the scripts changed. A script that fails is undone and your answer is kept. JavaScript and scripts on buttons still never run.
+
+### Fixed
+
+- **A form says when a formula fails after you fill a field** (#2689). Before, only a formula that failed as the form opened was reported, so a total could be blank or out of date without a word.
+- **Hidden layers stay hidden when pages are copied** (#2720). Extracting, splitting, combining or inserting pages made layers visible that the original file had switched off. The new file now keeps those settings.
+- **Saving keeps numbers exactly as they were** (#2721). A number read from the file was rounded to six decimals when it was saved, which changed very small ones.
+- **Links between inserted pages still work.** When you insert several pages together, a link from one to another keeps its destination, and a font they share is copied once.
+- **A reference to an object the file does not have stays empty after a save.** Before, it could end up pointing at something the save had added.
+- **Saved files list the right generation number for each object.** Before, strict PDF readers could fail to find some objects.
+- **Text and fonts compressed in one unusual way are now read.**
+
 ## [3.25.0] - 2026-12-24
 
 ### Added
