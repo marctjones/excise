@@ -48,14 +48,14 @@ delivery surfaces. Stable IDs are shown in parentheses.
 | Foundation | Core project (`core`), PDF primitives (`core-primitives`), parsing and filters (`core-parsing`), encryption contracts and standard security handler (`core-encryption`) | Represent, safely load, and decrypt untrusted PDF structures. |
 | Domain engine | Document/mutation (`core-document`), content walking (`core-content`), fonts (`core-fonts`), text (`core-text`), redaction (`core-redaction`), writing (`core-writing`), document validation (`core-security`) | Own PDF semantics and mutations without UI or platform policy. |
 | Rendering engine | Renderer (`rendering`) | Interpret pages into raster output behind a stable API and one explicit render context. |
-| Redaction workflow | Redact a file, confidence check (`redaction`) | Compose the engine and the optional mutool check into the one redact-a-file workflow the app and CLI share. |
+| Redaction workflow | Redact a file (`redaction`) | The one redact-a-file workflow the app and CLI share. |
 | Presentation | Reusable Avalonia viewer (`avalonia`) | Own viewport layout, scheduling, input, selection, and accessibility presentation. |
 | Delivery | CLI (`cli`), native C-ABI library (`native-abi`), desktop app (`app`), main-window orchestration (`app-main-window`) | Compose workflows, translate user intent, and own transient delivery state. |
 | Assurance | Verification (`verification`) | Judge properties independently. |
 
 `Excise.Core` is the domain boundary. `Excise.Rendering` may depend on it.
-`Excise.Redaction` holds the redact-a-file workflow and its mutool confidence
-check, composed from Core and Rendering.
+`Excise.Redaction` holds the redact-a-file workflow on top of Core. No shipped
+code runs a third-party PDF tool; mutool and the others are for tests only.
 `Excise.Avalonia`, the CLI, and the desktop app consume those layers; they do
 not become alternate PDF engines.
 

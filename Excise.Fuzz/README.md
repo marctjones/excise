@@ -53,8 +53,8 @@ Targets run on a 1.5 MB stack, what a .NET pool thread has on macOS, so a recurs
 the app is a crash here too. A decoder that merely throws is not a finding: `PdfDocument` catches it
 and the image is skipped.
 
-`redact` cannot see a word excise's own extraction never read; the confidence check covers that in
-the product, and a document it refuses or warns about is not a finding. Set `EXCISE_FUZZ_KEEP=<file>`
+`redact` cannot see a word excise's own extraction never read, so a document that excise and mutool
+read differently is not a finding; the extraction-parity tests cover those. Set `EXCISE_FUZZ_KEEP=<file>`
 with `repro` to keep the redacted file and see what still reads the word. These
 leaks are known and left alone; most come with no warning to the user:
 

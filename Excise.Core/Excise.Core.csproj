@@ -56,10 +56,11 @@
       Excise.Rendering   font and image decoders (CidCMap, CffParser, JpxImage, ...), PdfFunctionEvaluator
       Excise.Avalonia    TextSelectionEngine, BidiReorderer, decoded-image release
       Excise.App         SeparatorMatching and a few view helpers
-      Excise.Redaction and excise (the CLI): the shared redact-a-file workflow (TermRedactionRunner), which composes the
-                         mutool confidence gate and so stays above Core: PdfDocumentLifetime,
+      Excise.Redaction and excise (the CLI): the shared redact-a-file workflow (TermRedactionRunner), which works on
+                         files and passwords and so stays above Core: PdfDocumentLifetime,
                          RedactionNoteSummary, PdfCommandIds, CertificationStripper, ...
       Excise.RenderTools Jbig2CapabilitySegment (a developer tool)
+      Excise.ReferenceTools ExceptionPolicy, for the process launcher of the reference tools (development only)
       Excise.TestSupport  the shared test fixtures (see the grant below)
       Excise.Fuzz        the fuzz targets reach XRefParser, the object store's object numbers and the
                          content-stream walker's sinks directly (#2117), below what PdfDocument.Open shows
@@ -76,6 +77,7 @@
     <InternalsVisibleTo Include="Excise.Benchmarks" />
     <InternalsVisibleTo Include="excise" />
     <InternalsVisibleTo Include="Excise.RenderTools" />
+    <InternalsVisibleTo Include="Excise.ReferenceTools" />
     <InternalsVisibleTo Include="Excise.Rendering" />
     <InternalsVisibleTo Include="Excise.Rendering.Tests" />
     <!--

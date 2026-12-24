@@ -37,9 +37,7 @@ public class OutsideReachTests
         new("starts a program",
             @"\bProcessStartInfo\b|\bProcess\.Start\(|\bposix_spawnp?\b|\bexecvp?e?\b|\bShellExecute(Ex)?[AW]?\b|\bCreateProcess[AW]?\b|\bNSWorkspace\b|\bNSTask\b",
             "Excise.App/Workspace/FileManagerReveal.cs", // shows the open document in Finder or Explorer
-            "Excise.App/Services/Printing/CupsProcessRunner.cs", // lp and lpstat, for printing on Linux
-            "Excise.Rendering/Verification/ReferenceProcess.cs", // mutool, to check a redaction
-            "Excise.Rendering/Verification/ReferenceProcessResources.cs"), // ps, for that process's memory
+            "Excise.App/Services/Printing/CupsProcessRunner.cs"), // lp and lpstat, for printing on Linux
         new("opens a link or file with the system",
             @"\bILauncher\b|\bLaunch(Uri|File|FileInfo|DirectoryInfo)Async\b|\bLauncher\b|\bopenURL",
             "Excise.App/Services/UrlOpener.cs", // http, https and mailto only

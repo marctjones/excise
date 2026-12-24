@@ -19,6 +19,13 @@ semantic versioning.
 - **A shorter View menu.** Zoom, Full Screen, Dark Pages and Sidebar stay at the top level. The rest is one level down, in Page Layout, Rotate View, Navigation, Sidebar Panes, Toolbars, and Annotations and Form Fields. Every command and keyboard shortcut is still there.
 - **Lines are easier to draw.** Draw a line or an arrow by dragging, or by clicking its two ends. While you draw a polyline or a polygon, a line under the toolbar says how to finish: double-click or press Enter. Clicking the last point again works too, and a polygon also closes when you click its first corner.
 
+### Removed
+
+- **Excise no longer runs `mutool`** (#2686). If MuPDF's `mutool` was installed, the `excise` command line tool ran it on your PDF for a second opinion. Nothing Excise ships does that now; only its tests do.
+  - `excise redact` does not compare its reading of the text with another program any more, and no longer warns when there is none. It can only remove text it can read, so open an important file in another PDF reader and search it for what you removed.
+  - The options `--strict` and `--allow-low-confidence` of `excise redact`, and `--no-corroboration` of `excise unredact`, are gone. A script that still passes one stops with an error.
+  - `excise unredact --mode residue` marks its candidates as an uncorroborated width estimate. With `mutool` installed it now lists more gaps, including ordinary wide spaces that are not redactions; without `mutool` the list is the same as before. In its JSON output, `metricSource` says `PositionTolerance` where it said `MutoolPositionTolerance`.
+
 ### Fixed
 
 - **Copying a bulleted list beside another column** (#2675). A short list beside a column of text, or beside another list, now copies on its own and in order. Before, each line was mixed with the line beside it.
