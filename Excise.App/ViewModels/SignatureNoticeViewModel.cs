@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Excise.App.Models;
 using Excise.App.Services;
+using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -15,13 +16,32 @@ namespace Excise.App.ViewModels;
 /// The check starts once the first page is up, runs off the UI thread and ends when the file closes.
 /// It reads the file on disk: that is what was signed, whatever has been edited since.
 /// </summary>
-internal partial class MainWindowViewModel
+internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
 {
+    private readonly ILogger _logger;
+    private readonly PdfDocumentService _documentService;
+    private readonly SignatureVerificationWorkflowService _signatureWorkflowService;
+    private readonly IDialogPresenter _dialogs;
+    private readonly ToastService _toastService;
+    private readonly ISignatureNoticeHost _host;
+
+    public SignatureNoticeViewModel(
+        ILogger logger, PdfDocumentService documentService, SignatureVerificationWorkflowService signatureWorkflowService,
+        IDialogPresenter dialogs, ToastService toastService, ISignatureNoticeHost host)
+    {
+        _logger = logger;
+        _documentService = documentService;
+        _signatureWorkflowService = signatureWorkflowService;
+        _dialogs = dialogs;
+        _toastService = toastService;
+        _host = host;
+    }
+
     private CancellationTokenSource? _signatureCheckCancellation;
     private SignatureReport? _signatureReport;
 
     /// <summary>The check in progress or last finished; a test awaits it.</summary>
-    internal Task SignatureCheck { get; private set; } = Task.CompletedTask;
+    internal Task Check { get; private set; } = Task.CompletedTask;
 
     private bool _isSignatureNoticeOpen;
 
@@ -42,14 +62,14 @@ internal partial class MainWindowViewModel
     public string? SignatureNoticeActionLabel => _signatureReport == null ? null : "Details\u2026";
 
     /// <summary>Check the file just opened or saved; one without certificate signatures shows no notice.</summary>
-    private void StartSignatureCheck()
+    public void StartCheck()
     {
-        ClearSignatureNotice();
-        if (!HasSignatures)
+        Clear();
+        if (!_documentService.HasSignatures)
             return;
         var cancellation = _signatureCheckCancellation = new CancellationTokenSource();
         IsSignatureNoticeOpen = true;
-        SignatureCheck = CheckSignaturesAsync(_currentFilePath, cancellation);
+        Check = CheckSignaturesAsync(_host.WorkingFilePath, cancellation);
     }
 
     private async Task CheckSignaturesAsync(string path, CancellationTokenSource cancellation)
@@ -90,7 +110,7 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>Stop a check that is running and hide the notice; the file it was about is gone or replaced.</summary>
-    private void ClearSignatureNotice()
+    public void Clear()
     {
         _signatureCheckCancellation?.Cancel();
         _signatureCheckCancellation?.Dispose();
@@ -99,29 +119,32 @@ internal partial class MainWindowViewModel
         SetSignatureReport(null);
     }
 
+    /// <summary>The window's session is over; closing its document has already stopped the check.</summary>
+    public void Dispose() => _signatureCheckCancellation?.Dispose();
+
     /// <summary>Tools ▸ Check Certificate Signatures…: check the file on disk again, then show the result.</summary>
-    private async Task VerifySignaturesAsync()
+    public async Task CheckAgainAsync()
     {
         if (!_documentService.IsDocumentLoaded)
             return;
-        StartSignatureCheck();
-        await SignatureCheck;
-        if (!HasSignatures)
+        StartCheck();
+        await Check;
+        if (!_documentService.HasSignatures)
             SetSignatureReport(new SignatureReport([]));
-        await ShowSignatureDetailsAsync();
+        await ShowDetailsAsync();
     }
 
     /// <summary>The Certificate Signatures window, and what was chosen in it.</summary>
-    internal async Task ShowSignatureDetailsAsync()
+    public async Task ShowDetailsAsync()
     {
         if (_signatureReport is not { } report)
             return;
-        var path = _currentFilePath;
+        var path = _host.WorkingFilePath;
         var dialog = new CertificateSignaturesDialogViewModel(report, _signatureWorkflowService.TechnicalDetails, PageOfSignature);
         await _dialogs.ShowDialogAsync(dialog);
 
         if (dialog.PageToShow is { } page)
-            Navigation.JumpTo(page - 1);
+            _host.JumpToPage(page - 1);
         else if (dialog.VersionToOpen is { } length)
             await OpenSignedVersionAsync(path, length);
     }
@@ -142,7 +165,7 @@ internal partial class MainWindowViewModel
     {
         try
         {
-            var copy = PrivateTempFile.CreateUntilExit("excise-signed-", $"{Path.GetFileNameWithoutExtension(DocumentPath)} (as signed).pdf");
+            var copy = PrivateTempFile.CreateUntilExit("excise-signed-", $"{Path.GetFileNameWithoutExtension(_host.DocumentPath)} (as signed).pdf");
             await Task.Run(() =>
             {
                 using var from = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -157,7 +180,7 @@ internal partial class MainWindowViewModel
                     left -= read;
                 }
             });
-            await OpenPathAsync(copy);
+            await _host.OpenPathAsync(copy);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)

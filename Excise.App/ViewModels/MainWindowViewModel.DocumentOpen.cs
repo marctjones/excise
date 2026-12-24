@@ -278,7 +278,7 @@ internal partial class MainWindowViewModel
         ShowFormScriptsNoticeOnOpen();
 
         // #2558: what the certificate signatures in the file come to, once the page is on screen.
-        StartSignatureCheck();
+        SignatureNotice.StartCheck();
 
         await RestoreDocumentStateAsync(filePath);
         await redactCountTask;

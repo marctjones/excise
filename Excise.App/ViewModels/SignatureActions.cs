@@ -23,7 +23,7 @@ internal interface ISignatureHost
 /// <summary>
 /// Pictures of a signature (#2368, #2587): place the usual one or make one first, the list of saved
 /// ones, and moving one that is on a page. Certificate signatures are
-/// <c>MainWindowViewModel.SignDocumentAsync</c>'s.
+/// <see cref="CertificateSigningActions"/>'s.
 /// </summary>
 internal sealed class SignatureActions
 {

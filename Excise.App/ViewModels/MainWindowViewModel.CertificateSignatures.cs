@@ -1,0 +1,90 @@
+using System.ComponentModel;
+using System.Threading.Tasks;
+using Excise.App.Models;
+using Excise.App.Services;
+using Excise.Core.Document;
+using Excise.Core.Signatures;
+using ReactiveUI;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>
+/// Certificate signatures on the main view-model (#2666): signing lives in
+/// <see cref="CertificateSigningActions"/>, the check and its notice in <see cref="SignatureNoticeViewModel"/>.
+/// </summary>
+internal partial class MainWindowViewModel : ICertificateSigningHost, ISignatureNoticeHost
+{
+    /// <summary>File > Sign with Certificate (#2557).</summary>
+    internal CertificateSigningActions CertificateSigning { get; }
+
+    /// <summary>The notice over a signed file (#2558). Raises the same property names as the forwarding members below.</summary>
+    internal SignatureNoticeViewModel SignatureNotice { get; }
+
+    /// <inheritdoc cref="CertificateSigningActions.SignAsync"/>
+    public Task SignDocumentAsync(string? fieldName = null) => CertificateSigning.SignAsync(fieldName);
+
+    /// <inheritdoc cref="CertificateSigningActions.Signing"/>
+    internal Task Signing => CertificateSigning.Signing;
+
+    /// <inheritdoc cref="CertificateSigningActions.SuggestSignedFilename"/>
+    internal static string SuggestSignedFilename(string currentFilePath) =>
+        CertificateSigningActions.SuggestSignedFilename(currentFilePath);
+
+    /// <inheritdoc cref="SignatureNoticeViewModel.Check"/>
+    internal Task SignatureCheck => SignatureNotice.Check;
+
+    /// <inheritdoc cref="SignatureNoticeViewModel.IsSignatureNoticeOpen"/>
+    public bool IsSignatureNoticeOpen
+    {
+        get => SignatureNotice.IsSignatureNoticeOpen;
+        set => SignatureNotice.IsSignatureNoticeOpen = value;
+    }
+
+    public NoticeSeverity SignatureNoticeSeverity => SignatureNotice.SignatureNoticeSeverity;
+
+    public string SignatureNoticeTitle => SignatureNotice.SignatureNoticeTitle;
+
+    public string SignatureNoticeMessage => SignatureNotice.SignatureNoticeMessage;
+
+    /// <inheritdoc cref="SignatureNoticeViewModel.SignatureNoticeActionLabel"/>
+    public string? SignatureNoticeActionLabel => SignatureNotice.SignatureNoticeActionLabel;
+
+    /// <inheritdoc cref="SignatureNoticeViewModel.ShowDetailsAsync"/>
+    internal Task ShowSignatureDetailsAsync() => SignatureNotice.ShowDetailsAsync();
+
+    /// <summary>Re-raises the notice's property changes under the same names.</summary>
+    private void OnSignatureNoticePropertyChanged(object? sender, PropertyChangedEventArgs e) =>
+        this.RaisePropertyChanged(e.PropertyName);
+
+    /// <summary>
+    /// Why a signature keeps this field as it is, or null when it may be filled in (#2593). A signature
+    /// under a lock is broken by the new answer even when it is added to the file.
+    /// </summary>
+    internal string? RefusalToFill(PdfField field) =>
+        _documentService.HasSignatures && _documentService.GetCurrentDocument() is { } document
+            ? SigningRules.For(document).RefusalToFill(field.FullName)
+            : null;
+
+    string ICertificateSigningHost.WorkingFilePath => _currentFilePath;
+
+    string ICertificateSigningHost.SuggestionPath => SuggestionPath;
+
+    (int, int) ICertificateSigningHost.EditRevision => EditRevision;
+
+    void ICertificateSigningHost.FinishTypingOnPage() => FinishTypingOnPage();
+
+    (FormAnswers? Answers, string? Reason) ICertificateSigningHost.AnswersForSignedFile() => AnswersForSignedFile();
+
+    Task ICertificateSigningHost.SaveFileAsync(SaveOverOriginalDecision? original) => SaveFileAsync(original);
+
+    Task ICertificateSigningHost.BeginPlacementAsync(PlacementRequest request, int? pageNumber) =>
+        BeginPlacementAsync(request, pageNumber);
+
+    string ISignatureNoticeHost.WorkingFilePath => _currentFilePath;
+
+    string ISignatureNoticeHost.DocumentPath => DocumentPath;
+
+    void ISignatureNoticeHost.JumpToPage(int pageIndex) => Navigation.JumpTo(pageIndex);
+
+    Task ISignatureNoticeHost.OpenPathAsync(string path) => OpenPathAsync(path);
+}

@@ -522,7 +522,7 @@ internal partial class MainWindowViewModel
         PrintCommand = ReactiveCommand.CreateFromTask(Printing.PrintAsync);
         OpenExternalLinkCommand = ReactiveCommand.CreateFromTask<string>(Links.OpenExternalLinkAsync);
         ShowDangerousLinkRefusalCommand = ReactiveCommand.CreateFromTask<string>(Links.ShowDangerousLinkRefusalAsync);
-        VerifySignaturesCommand = ReactiveCommand.CreateFromTask(VerifySignaturesAsync);
+        VerifySignaturesCommand = ReactiveCommand.CreateFromTask(SignatureNotice.CheckAgainAsync);
         ShowPreferencesCommand = ReactiveCommand.Create(ShowPreferences);
     }
 
