@@ -22,6 +22,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     private readonly Dictionary<int, PdfObject> _objectCache = new();
     /// <summary>Slots <see cref="ReplaceIndirectObject"/> wrote: never evictable (the file holds the predecessor).</summary>
     private readonly HashSet<int> _replacedObjects = new();
+    /// <summary>Objects <see cref="RemoveObject"/> took out, for <see cref="CaptureChanges"/>.</summary>
+    private readonly HashSet<int> _removedObjects = new();
     /// <summary>Objects whose bytes did not parse and so resolve to null (see <see cref="IsDeclaredNull"/>).</summary>
     private readonly HashSet<int> _unparseableObjects = new();
     private readonly PdfParser _parser;
@@ -101,6 +103,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             InUse = true,
         };
         _objectCache[next] = obj;
+        _removedObjects.Remove(next);
         return new PdfReference(next, 0);
     }
 
@@ -112,8 +115,104 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     internal void RemoveObject(int objectNumber)
     {
-        _xref.Remove(objectNumber);
+        if (_xref.Remove(objectNumber))
+            _removedObjects.Add(objectNumber);
         _objectCache.Remove(objectNumber);
+    }
+
+    /// <summary>
+    /// What differs from the file (#2664): every object added, replaced or edited, and the numbers of
+    /// those removed. Only objects already read can have been edited, so nothing is read from the file,
+    /// and no stream is decoded. The result shares the streams' byte arrays, which are never written to.
+    /// </summary>
+    internal (List<ChangedObject> Changed, int[] Removed) CaptureChanges()
+    {
+        lock (_parseLock)
+        {
+            var changed = new List<ChangedObject>();
+            foreach (var (number, obj) in _objectCache)
+            {
+                if (!_xref.TryGetValue(number, out var entry) || !entry.InUse || !HasChanged(number, entry, obj))
+                    continue;
+                changed.Add(ChangedObject.From(number, entry.IsCompressed ? 0 : entry.Generation, obj));
+            }
+            return (changed, _removedObjects.ToArray());
+        }
+    }
+
+    private bool HasChanged(int number, XRefEntry entry, PdfObject obj)
+    {
+        // The file's own cross-reference and object streams are never written.
+        if (obj is PdfStream stream && stream.GetNameOrNull("Type") is "ObjStm" or "XRef")
+            return false;
+        if (_replacedObjects.Contains(number))
+            return true;
+        if (_unparseableObjects.Contains(number))
+            return false;
+        if (!entry.IsCompressed && entry.Offset <= 0)
+            return true;
+        return obj is PdfDictionary { IsPristineThroughout: false } or PdfArray { IsPristineThroughout: false };
+    }
+
+    /// <summary>
+    /// Put captured changes over the file (#2664). They count as changed from then on, so the next
+    /// capture has them again.
+    /// </summary>
+    internal void RestoreChanges(IReadOnlyList<ChangedObject> changed, IReadOnlyList<int> removed)
+    {
+        lock (_parseLock)
+        {
+            foreach (var number in removed)
+                RemoveObject(number);
+
+            var streams = new List<PdfStream>();
+            foreach (var change in changed)
+            {
+                var obj = change.ToObject();
+                if (!_xref.TryGetValue(change.Number, out var entry) || !entry.InUse)
+                    _xref[change.Number] = new XRefEntry { Offset = 0, Generation = change.Generation, InUse = true };
+                _unparseableObjects.Remove(change.Number);
+                ReplaceIndirectObject(change.Number, obj);
+                if (obj is PdfStream { IsFiltered: true } stream)
+                    streams.Add(stream);
+            }
+
+            // Only once every object is in: a stream can name others. Images last: they may need globals.
+            foreach (var stream in streams.OrderBy(IsDeferredDecodeImage))
+                PrepareFilteredStream(stream);
+        }
+    }
+
+    /// <summary>
+    /// Copy the bytes the document was opened from (#2664). In pieces, so a page being read meanwhile
+    /// waits for one piece at most. False when the source cannot be read again.
+    /// </summary>
+    internal bool TryCopySourceTo(Stream destination)
+    {
+        var buffer = new byte[1 << 20];
+        for (long position = 0; ;)
+        {
+            int read;
+            lock (_parseLock)
+            {
+                if (!_stream.CanSeek || !_stream.CanRead)
+                    return false;
+                var saved = _stream.Position;
+                try
+                {
+                    _stream.Position = position;
+                    read = _stream.Read(buffer, 0, buffer.Length);
+                }
+                finally
+                {
+                    _stream.Position = saved;
+                }
+            }
+            if (read == 0)
+                return true;
+            destination.Write(buffer, 0, read);
+            position += read;
+        }
     }
 
     /// <summary>
@@ -346,51 +445,57 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                     DecryptStringsInPlace(obj, parsedObjectNumber, generation);
                 }
 
-                if (obj is PdfStream filteredStream && filteredStream.IsFiltered)
-                {
-                    ResolveJbig2GlobalsReferences(filteredStream);
-
-                    // #1468: an image XObject's samples are decoded when someone
-                    // reads them, not when the object is resolved. Resolving is
-                    // what every /Do does just to read /Subtype — text extraction
-                    // rejects images that way — so eager decoding here inflated
-                    // every Flate image in a document on open and pinned the bytes
-                    // in _objectCache until close. Everything else (content
-                    // streams, fonts, ICC, object streams, JBIG2 globals) stays
-                    // eager: decryption and globals resolution above have already
-                    // run, so the deferred decode sees exactly the bytes and
-                    // DecodeParms the eager one would have.
-                    if (IsDeferredDecodeImage(filteredStream))
-                    {
-                        // F1 (#1207): computed HERE, under _parseLock at resolve time,
-                        // because resolving /ColorSpace (an ICC stream's /N, a DeviceN
-                        // names array) is allowed here and forbidden inside the deferred
-                        // decode, whose lock rule is stream lock only.
-                        filteredStream.ExpectedDecodedLength = EstimateDecodedImageLength(filteredStream);
-                        filteredStream.DeferDecode(DecodeDeferredStream);
-                    }
-                    else
-                    {
-                        DecodeStream(filteredStream);
-
-                        // #1613: still decoded now, exactly as before, but a page
-                        // walk that has finished with the bytes may drop them
-                        // (PdfPage.ReleaseDecodedContentStreams) and the next
-                        // read re-runs this same decode on the same encoded bytes,
-                        // verified against a hash of what was dropped. Not object
-                        // streams: GetObjectFromStream decompresses those itself
-                        // when they read as undecoded, outside the stream's lock.
-                        if (filteredStream.GetNameOrNull("Type") != "ObjStm")
-                            filteredStream.MarkReleasable(DecodeDeferredStream);
-                    }
-                }
+                if (obj is PdfStream { IsFiltered: true } filteredStream)
+                    PrepareFilteredStream(filteredStream);
             }
 
             // What the file says, byte for byte — the one state F3 may forget.
-            if (obj is PdfDictionary parsed)
+            if (SecurityHandler != null)
+                PdfDictionary.MarkPristineThroughout(obj);
+            else if (obj is PdfDictionary parsed)
                 parsed.MarkPristine();
             _objectCache[objectNumber] = obj;
             return obj;
+        }
+    }
+
+    /// <summary>Resolve what a stream's filters need, then decode it, or leave that to its first reader.</summary>
+    private void PrepareFilteredStream(PdfStream filteredStream)
+    {
+        ResolveJbig2GlobalsReferences(filteredStream);
+
+        // #1468: an image XObject's samples are decoded when someone
+        // reads them, not when the object is resolved. Resolving is
+        // what every /Do does just to read /Subtype — text extraction
+        // rejects images that way — so eager decoding here inflated
+        // every Flate image in a document on open and pinned the bytes
+        // in _objectCache until close. Everything else (content
+        // streams, fonts, ICC, object streams, JBIG2 globals) stays
+        // eager: decryption and globals resolution above have already
+        // run, so the deferred decode sees exactly the bytes and
+        // DecodeParms the eager one would have.
+        if (IsDeferredDecodeImage(filteredStream))
+        {
+            // F1 (#1207): computed HERE, under _parseLock at resolve time,
+            // because resolving /ColorSpace (an ICC stream's /N, a DeviceN
+            // names array) is allowed here and forbidden inside the deferred
+            // decode, whose lock rule is stream lock only.
+            filteredStream.ExpectedDecodedLength = EstimateDecodedImageLength(filteredStream);
+            filteredStream.DeferDecode(DecodeDeferredStream);
+        }
+        else
+        {
+            DecodeStream(filteredStream);
+
+            // #1613: still decoded now, exactly as before, but a page
+            // walk that has finished with the bytes may drop them
+            // (PdfPage.ReleaseDecodedContentStreams) and the next
+            // read re-runs this same decode on the same encoded bytes,
+            // verified against a hash of what was dropped. Not object
+            // streams: GetObjectFromStream decompresses those itself
+            // when they read as undecoded, outside the stream's lock.
+            if (filteredStream.GetNameOrNull("Type") != "ObjStm")
+                filteredStream.MarkReleasable(DecodeDeferredStream);
         }
     }
 
@@ -792,7 +897,10 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                     // under _parseLock — the only lock order that exists is
                     // _parseLock → stream lock (#1468).
                     globals.TryEnsureDecoded();
+                    var wasPristine = parameters.IsPristine;
                     parameters["JBIG2Globals"] = globals;
+                    if (wasPristine)
+                        parameters.MarkPristine();
                 }
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))

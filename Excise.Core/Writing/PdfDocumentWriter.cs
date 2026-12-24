@@ -672,7 +672,11 @@ public class PdfDocumentWriter
         }
 
         // Ensure Length is correct (post-encryption size, if encrypted)
+        // The bytes stay as they were, so this is not an edit.
+        var wasPristine = stream.IsPristine;
         stream["Length"] = new PdfInteger(data.Length);
+        if (wasPristine)
+            stream.MarkPristine();
 
         // Write dictionary part using the specialized serializer. Strings
         // inside a stream's own dictionary (e.g. an image's /Name) are

@@ -357,9 +357,9 @@ public class PdfDictionary : PdfObject, IDictionary<PdfName, PdfObject>
     public void Clear() { Touch(); _items.Clear(); }
 
     /// <summary>
-    /// True while this object is byte-for-byte what the document object store
-    /// parsed from the file: set by the store when it caches a parsed object,
-    /// cleared by every mutator here and by <see cref="PdfStream"/>'s byte
+    /// True while this object is byte-for-byte what was parsed from the file: set
+    /// by the parser when it finished reading a dictionary and by the store when it
+    /// caches a parsed object, cleared by every mutator here and by <see cref="PdfStream"/>'s byte
     /// writers. Never true for a constructed object. The store's cache
     /// eviction (F3, #1207) is allowed only on a pristine object, because the
     /// next resolve re-parses from the file and would silently undo any edit —
@@ -368,6 +368,55 @@ public class PdfDictionary : PdfObject, IDictionary<PdfName, PdfObject>
     internal bool IsPristine { get; private set; }
 
     internal void MarkPristine() => IsPristine = true;
+
+    /// <summary>
+    /// Whether this object and everything written inside it is what the parser read (#2664).
+    /// <see cref="IsPristine"/> alone misses an edit to a list or dictionary inside the object.
+    /// </summary>
+    internal bool IsPristineThroughout => IsPristine && ArePristine(_items.Values);
+
+    /// <summary>
+    /// Mark this object and everything written inside it as what the file says, after the store
+    /// rewrote values in it while reading it (decryption).
+    /// </summary>
+    internal static void MarkPristineThroughout(PdfObject obj)
+    {
+        switch (obj)
+        {
+            case PdfDictionary dictionary:
+                dictionary.MarkPristine();
+                foreach (var value in dictionary._items.Values)
+                {
+                    if (value is not PdfStream)
+                        MarkPristineThroughout(value);
+                }
+                break;
+            case PdfArray array:
+                array.MarkPristine();
+                foreach (var value in array)
+                {
+                    if (value is not PdfStream)
+                        MarkPristineThroughout(value);
+                }
+                break;
+        }
+    }
+
+    /// <summary>
+    /// No value in <paramref name="values"/> was edited. A stream among them is an object of its own that
+    /// the store put in place of the reference to it (/JBIG2Globals), so it does not count.
+    /// </summary>
+    internal static bool ArePristine(IEnumerable<PdfObject> values)
+    {
+        foreach (var value in values)
+        {
+            if (value is PdfStream)
+                continue;
+            if (value is PdfDictionary { IsPristineThroughout: false } or PdfArray { IsPristineThroughout: false })
+                return false;
+        }
+        return true;
+    }
 
     /// <summary>
     /// How many times this object has been written since it was built: every

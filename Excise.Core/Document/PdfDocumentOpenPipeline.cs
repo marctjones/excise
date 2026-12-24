@@ -38,7 +38,8 @@ internal static class PdfDocumentOpenPipeline
         Stream stream,
         bool ownsStream,
         bool allowEncrypted,
-        string? userPassword)
+        string? userPassword,
+        DocumentChanges? changes = null)
     {
         PdfDocumentObjectStore? objectStore = null;
         try
@@ -53,12 +54,18 @@ internal static class PdfDocumentOpenPipeline
                 objectStore, trailer, allowEncrypted, userPassword);
             if (recoveredObjectStreams != null)
                 warnings.AddRange(objectStore.AdoptRecoveredObjectStreams(recoveredObjectStreams));
+            // Before the catalog and /Info are looked up: they may be among the changed objects.
+            changes?.RestoreObjects(objectStore, trailer);
             var result = CompleteResult(objectStore, trailer, version, permissions) with
             {
                 LoadWarnings = warnings,
                 OffsetsRepaired = offsetsRepaired,
             };
-            return new PdfDocument(result);
+#pragma warning disable CA2000 // #2363: returned; on failure the catch below disposes the store it owns
+            var document = new PdfDocument(result);
+#pragma warning restore CA2000
+            changes?.RestoreSaveActions(document);
+            return document;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {

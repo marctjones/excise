@@ -232,6 +232,7 @@ internal class PdfParser : IDisposable
                 array.Add(ParseObjectFromToken(token));
             }
 
+            array.MarkPristine();
             return array;
         }
         finally { _depth--; }
@@ -361,6 +362,7 @@ internal class PdfParser : IDisposable
                 dict[key] = value;
             }
 
+            dict.MarkPristine();
             return dict;
         }
         finally { _depth--; }
@@ -526,6 +528,7 @@ internal class PdfParser : IDisposable
                     if (IndirectObjectResolver(itemReference.ObjectNum) is PdfDictionary itemDictionary)
                         array[i] = itemDictionary;
                 }
+                array.MarkPristine(); // still what the file says
                 break;
         }
     }
