@@ -18,15 +18,57 @@ namespace Excise.App.ViewModels;
 /// <para><b>It signs the file on disk</b>, not the document in memory: a file that is already signed
 /// is only added to, so its signatures stay valid (#2560). Edits that are not saved are not in that
 /// file, so the user is asked about them first.</para>
+///
+/// <para>The certificate and its key are released when signing ends, is cancelled or fails. The notice
+/// over a signed file is <see cref="SignatureNoticeViewModel"/>'s.</para>
 /// </summary>
-internal partial class MainWindowViewModel
+internal sealed class CertificateSigningActions
 {
+    private readonly ILogger _logger;
+    private readonly PdfDocumentService _documentService;
+    private readonly SignatureVerificationWorkflowService _signatureWorkflowService;
+    private readonly SignatureStore _signatureStore;
+    private readonly IInstalledCertificates _installedCertificates;
+    private readonly IFilePicker _filePicker;
+    private readonly IDialogPresenter _dialogs;
+    private readonly IUserDialogService _dialogService;
+    private readonly ToastService _toastService;
+    private readonly ISettingsStore _settingsStore;
+    private readonly DocumentStateManager _fileState;
+    private readonly SignatureNoticeViewModel _notice;
+    private readonly Func<Task<DecodedStampImage?>> _makePicture;
+    private readonly ICertificateSigningHost _host;
+
+    /// <param name="makePicture">Asks for a new signature picture; null when cancelled.</param>
+    public CertificateSigningActions(
+        ILogger logger, PdfDocumentService documentService, SignatureVerificationWorkflowService signatureWorkflowService,
+        SignatureStore signatureStore, IInstalledCertificates installedCertificates, IFilePicker filePicker,
+        IDialogPresenter dialogs, IUserDialogService dialogService, ToastService toastService, ISettingsStore settingsStore,
+        DocumentStateManager fileState, SignatureNoticeViewModel notice, Func<Task<DecodedStampImage?>> makePicture,
+        ICertificateSigningHost host)
+    {
+        _logger = logger;
+        _documentService = documentService;
+        _signatureWorkflowService = signatureWorkflowService;
+        _signatureStore = signatureStore;
+        _installedCertificates = installedCertificates;
+        _filePicker = filePicker;
+        _dialogs = dialogs;
+        _dialogService = dialogService;
+        _toastService = toastService;
+        _settingsStore = settingsStore;
+        _fileState = fileState;
+        _notice = notice;
+        _makePicture = makePicture;
+        _host = host;
+    }
+
     /// <summary>
     /// File > Sign with Certificate: the window, then a click where the signature goes, then where to
     /// save the signed copy (#2557). Escape or Cancel on the way ends it with nothing written.
     /// </summary>
     /// <param name="fieldName">The empty signature field to sign; null for the document's usual one.</param>
-    public async Task SignDocumentAsync(string? fieldName = null)
+    public async Task SignAsync(string? fieldName = null)
     {
         if (_documentService.GetCurrentDocument() == null)
         {
@@ -34,14 +76,14 @@ internal partial class MainWindowViewModel
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(_currentFilePath) || !File.Exists(_currentFilePath))
+        if (string.IsNullOrWhiteSpace(_host.WorkingFilePath) || !File.Exists(_host.WorkingFilePath))
         {
             _toastService.ShowWarning("Save the document before signing",
                 "A signature covers the bytes on disk, so the file must exist first.");
             return;
         }
 
-        FinishTypingOnPage();
+        _host.FinishTypingOnPage();
         if (WarnedThatFileChangedOnDisk())
             return;
         if (await ReadyToSignAsync(fieldName) is not var (field, answers, signers))
@@ -74,7 +116,7 @@ internal partial class MainWindowViewModel
 
         if (dialog.NeedsPicture)
         {
-            picture = await Signatures.MakePictureAsync();
+            picture = await _makePicture();
             if (picture == null)
             {
                 certificate.Dispose();
@@ -83,8 +125,8 @@ internal partial class MainWindowViewModel
         }
 
         var plan = new SigningPlan(
-            _currentFilePath, field, answers, certificate, dialog.Shows, dialog.ShowsPicture ? picture : null,
-            dialog.Reason.Trim(), dialog.Location.Trim(), EditRevision);
+            _host.WorkingFilePath, field, answers, certificate, dialog.Shows, dialog.ShowsPicture ? picture : null,
+            dialog.Reason.Trim(), dialog.Location.Trim(), _host.EditRevision);
         if (isNew && plan.Shows != SignatureShows.Nothing)
             await PlaceCertificateSignatureAsync(plan, settings.SignatureTextSize, startAt: null);
         else
@@ -115,7 +157,7 @@ internal partial class MainWindowViewModel
     {
         var box = plan.Box(DateTimeOffset.Now);
         var (width, height) = box.SizeFor(Math.Clamp(textSize, SignatureBox.ReadableTextSize, 72));
-        return BeginPlacementAsync(
+        return _host.BeginPlacementAsync(
             new PlacementRequest("certificate signature", box.Preview(), width, height,
                 (page, rect) => Signing = FinishSigningAsync(plan, (page, rect), (page, rect)))
             {
@@ -182,7 +224,7 @@ internal partial class MainWindowViewModel
     /// <summary>True, and the user told, when the file no longer is what they chose to sign.</summary>
     private bool WarnedThatDocumentChanged(SigningPlan plan)
     {
-        if (_currentFilePath == plan.InputPath && EditRevision == plan.EditRevision && FileState.PendingRedactionsCount == 0)
+        if (_host.WorkingFilePath == plan.InputPath && _host.EditRevision == plan.EditRevision && _fileState.PendingRedactionsCount == 0)
             return WarnedThatFileChangedOnDisk();
         _toastService.ShowWarning("The document changed while you were signing",
             "Choose Sign with Certificate again, so that your signature covers what you see.");
@@ -211,7 +253,7 @@ internal partial class MainWindowViewModel
             {
                 Title = "Save Signed Copy",
                 DefaultExtension = "pdf",
-                SuggestedFileName = SuggestSignedFilename(SuggestionPath),
+                SuggestedFileName = SuggestSignedFilename(_host.SuggestionPath),
                 Filters = [FilePickerFilters.Pdf],
             });
             if (path is not { Length: > 0 })
@@ -249,13 +291,13 @@ internal partial class MainWindowViewModel
 
             _logger.LogInformation("Signed {Input} to {Output}", plan.InputPath, outputPath);
             // Edits left on screen would raise the question about unsaved changes, so opening waits for a click.
-            var opens = !FileState.HasUnsavedChanges;
+            var opens = !_fileState.HasUnsavedChanges;
             _toastService.ShowSuccess(
                 signedBy.Count > 1 ? $"{SignatureText.SignedBy(signedBy)}. The last signature covers the whole file" : "Document signed",
                 $"Signed copy written to {Path.GetFileName(outputPath)}",
-                opens ? null : ToastService.ToastAction.Open(outputPath, OpenSavedFileAsync));
+                opens ? null : ToastService.ToastAction.Open(outputPath, _host.OpenSavedFileAsync));
             if (opens)
-                await OpenSavedFileAsync(outputPath);
+                await _host.OpenSavedFileAsync(outputPath);
         }
         catch (CannotAppendException ex)
         {
@@ -272,7 +314,7 @@ internal partial class MainWindowViewModel
     /// </summary>
     private async Task<(string Field, FormAnswers? Answers, IReadOnlyList<string> Signers)?> ReadyToSignAsync(string? fieldName)
     {
-        if (FileState.PendingRedactionsCount > 0 || FileState.AppliedRedactionsCount > 0)
+        if (_fileState.PendingRedactionsCount > 0 || _fileState.AppliedRedactionsCount > 0)
         {
             _toastService.ShowWarning("Finish redacting before signing",
                 "Save the redacted copy, then sign that one. A signature on this file would cover the text you marked.");
@@ -290,13 +332,13 @@ internal partial class MainWindowViewModel
         bool isBroken;
         try
         {
-            var path = _currentFilePath;
+            var path = _host.WorkingFilePath;
             (rules, isBroken) = await Task.Run(() => _signatureWorkflowService.CheckBeforeSigning(path));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Could not read the signatures of {Input}", _currentFilePath);
+            _logger.LogWarning(ex, "Could not read the signatures of {Input}", _host.WorkingFilePath);
             _toastService.ShowError("Excise can't sign this file", ex.Message);
             return null;
         }
@@ -321,12 +363,12 @@ internal partial class MainWindowViewModel
         }
 
         FormAnswers? answers = null;
-        if (FileState.HasUnsavedChanges)
+        if (_fileState.HasUnsavedChanges)
         {
             if (rules.Signers.Count == 0)
             {
                 const string message = "A certificate signature covers the saved file. Without saving, your changes are not in the signed copy.";
-                var decision = FileState.SaveRoute == SaveRoute.AskToReplaceOriginal
+                var decision = _fileState.SaveRoute == SaveRoute.AskToReplaceOriginal
                     ? await _dialogService.AskToSaveOriginalAsync("Unsaved Changes", message) // #2614
                     : await _dialogService.ShowUnsavedChangesAsync("Unsaved Changes", message, "Save and Continue");
                 switch (decision)
@@ -334,14 +376,14 @@ internal partial class MainWindowViewModel
                     case UnsavedChangesDecision.Save:
                     case UnsavedChangesDecision.ReplaceOriginal:
                     case UnsavedChangesDecision.SaveCopy:
-                        await SaveFileAsync(decision switch
+                        await _host.SaveFileAsync(decision switch
                         {
                             UnsavedChangesDecision.ReplaceOriginal => SaveOverOriginalDecision.Replace,
                             UnsavedChangesDecision.SaveCopy => SaveOverOriginalDecision.SaveCopy,
                             _ => null,
                         });
                         // A save that was cancelled or failed has said so. Saved under a new name, that file is signed.
-                        return FileState.HasUnsavedChanges ? null : await ReadyToSignAsync(fieldName);
+                        return _fileState.HasUnsavedChanges ? null : await ReadyToSignAsync(fieldName);
                     case UnsavedChangesDecision.Discard:
                         break;
                     default:
@@ -350,7 +392,7 @@ internal partial class MainWindowViewModel
             }
             else
             {
-                (answers, _) = AnswersForSignedFile();
+                (answers, _) = _host.AnswersForSignedFile();
             }
             if (rules.Signers.Count > 0 && answers == null && !await _dialogService.ShowConfirmAsync("Unsaved Changes",
                     $"Saving these edits would break {SignatureText.SignatureOf(rules.Signers)}. Sign without them?"))
@@ -363,22 +405,13 @@ internal partial class MainWindowViewModel
                 "The file changed after it was signed, or a signature in it is damaged. Your signature would not repair that.",
                 ["Show the details first", "Sign anyway"], defaultIndex: 0, "Continue");
             if (choice == 0)
-                await ShowSignatureDetailsAsync();
+                await _notice.ShowDetailsAsync();
             if (choice != 1)
                 return null;
         }
 
         return (field, answers, rules.Signers);
     }
-
-    /// <summary>
-    /// Why a signature keeps this field as it is, or null when it may be filled in (#2593). A signature
-    /// under a lock is broken by the new answer even when it is added to the file.
-    /// </summary>
-    internal string? RefusalToFill(PdfField field) =>
-        _documentService.HasSignatures && _documentService.GetCurrentDocument() is { } document
-            ? SigningRules.For(document).RefusalToFill(field.FullName)
-            : null;
 
     internal static string SuggestSignedFilename(string currentFilePath)
     {
