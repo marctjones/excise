@@ -1855,6 +1855,18 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             FormFieldInputFactory.CommitTyping(input);
     }
 
+    /// <summary>Text typed in form fields and not yet committed, for a host that keeps unsaved work (#2664). Changes nothing.</summary>
+    public IReadOnlyList<(Excise.Core.Document.PdfField Field, string Text)> UncommittedFormFieldText()
+    {
+        var typed = new List<(Excise.Core.Document.PdfField, string)>();
+        foreach (var input in this.GetVisualDescendants().OfType<Control>())
+        {
+            if (input.Tag is Excise.Core.Document.PdfField field && FormFieldInputFactory.UncommittedTextOf(input) is { } text)
+                typed.Add((field, text));
+        }
+        return typed;
+    }
+
     private void RememberFocusedFormField()
     {
         if (PendingFormFieldFocus != null)

@@ -223,6 +223,21 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         };
     }
 
+    /// <summary>The open card, when it holds text that is not in the document (#2664).</summary>
+    internal StickyNotePopupViewModel? TypedNote()
+    {
+        if (StickyNotePopup is not { IsReadOnly: false } popup || string.IsNullOrWhiteSpace(popup.Text))
+            return null;
+        if (popup.IsNew)
+            return popup;
+        return _annotationWorkflow.GetTextNoteState(popup.PageNumber, popup.Rect) is { } stored
+            && SameNoteText(stored.Contents, popup.Text) ? null : popup;
+    }
+
+    /// <summary>Open a recovered document's card with the text typed so far (#2664).</summary>
+    internal void RestoreTypedNote(int pageNumber, PdfRectangle rect, PdfRectangle card, string text, bool isNew) =>
+        StickyNotePopup = new StickyNotePopupViewModel(pageNumber, rect, card, text, CommitStickyNotePopupAsync, isNew);
+
     /// <summary>
     /// The only mutation an open card ever causes: ONE write on collapse (click-away or Escape),
     /// never per keystroke. A new note is created here, or discarded when nothing was typed.

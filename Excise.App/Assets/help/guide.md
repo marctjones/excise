@@ -215,6 +215,12 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 
 {key:edit.undo} undoes the last change and can go back many steps, also past a save. Save again to put the undone change in the file. Redactions you applied cannot be undone.
 
+## If Excise stops unexpectedly
+
+Excise keeps your unsaved changes while you work, and offers them the next time it opens, under **Unsaved work** on the start screen. **Recover** opens the document with the changes back, still unsaved. **Delete** throws them away. Work you do not recover is deleted after 14 days.
+
+The changes stay on this computer, in a folder only your account can open, and go as soon as you save or close the document. For a document with a password they are encrypted. If the original file has changed or moved since, they cannot be put back. To keep nothing, turn off **Keep unsaved work** in Preferences.
+
 ## Print
 
 **File > Print** ({key:document.print}) prints the document as you see it, with your changes. Anything marked for redaction is removed from the printed copy.

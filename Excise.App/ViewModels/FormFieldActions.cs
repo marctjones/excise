@@ -253,6 +253,36 @@ internal sealed class FormFieldActions : ViewModelBase
     }
 
     /// <summary>
+    /// Fill a recovered document's field with the text that was still being typed in it (#2664), as
+    /// leaving the field would have.
+    /// </summary>
+    /// <returns>Why the field did not take it, or null.</returns>
+    internal string? FillWithTypedText(string fieldName, int? objectNumber, string text)
+    {
+        if (_host.PdfCoreDocument is not { } document)
+            return "No document is open.";
+        PdfField? field = null;
+        for (var page = 1; page <= document.PageCount && field == null; page++)
+        {
+            var named = document.GetPage(page).GetFormFields().Where(f => f.FullName == fieldName).ToList();
+            field = named.FirstOrDefault(f => f.RawDictionary.ObjectNumber == objectNumber) ?? named.FirstOrDefault();
+        }
+        if (field == null)
+            return "The field is not in the document.";
+        try
+        {
+            var before = field.Value;
+            field.Fill(text);
+            OnFormFieldEdited(field, field.Value, before);
+            return null;
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            return ex.Message;
+        }
+    }
+
+    /// <summary>
     /// The page redraw after the latest check box or radio edit (#2286); completed when there is none.
     /// Tests await it.
     /// </summary>

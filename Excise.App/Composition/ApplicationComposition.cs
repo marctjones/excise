@@ -94,6 +94,9 @@ internal static class ApplicationComposition
         services.AddSingleton<RecentFilesList>();
         services.AddSingleton<BookmarkStore>();
         services.AddSingleton<SignatureStore>();
+        // #2664: one per process, which its lock file stands for.
+        services.AddSingleton<Services.Recovery.RecoveryStore>();
+        services.AddSingleton<Services.Recovery.UnsavedWorkList>();
         services.AddSingleton<IInstalledCertificates, InstalledCertificates>();
 
         // One view model per document session. Use an explicit factory so
@@ -141,5 +144,6 @@ internal static class ApplicationComposition
             services.GetRequiredService<BookmarkStore>(),
             services.GetRequiredService<SignatureStore>(),
             services.GetRequiredService<IInstalledCertificates>(),
-            services.GetRequiredService<IDialogPresenter>());
+            services.GetRequiredService<IDialogPresenter>(),
+            services.GetRequiredService<Services.Recovery.UnsavedWorkList>());
 }

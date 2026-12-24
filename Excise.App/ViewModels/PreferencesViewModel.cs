@@ -74,6 +74,15 @@ internal class PreferencesViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _runFormCalc, value);
     }
 
+    private bool _keepUnsavedWork = true;
+
+    /// <summary>Keep unsaved work on disk against a crash (#2664). Turning it off deletes every copy at once.</summary>
+    public bool KeepUnsavedWork
+    {
+        get => _keepUnsavedWork;
+        set => this.RaiseAndSetIfChanged(ref _keepUnsavedWork, value);
+    }
+
     private bool _openNotesOnHover;
 
     /// <summary>Open a note's card while the pointer rests on its icon (#2455). Off by default.</summary>
@@ -333,6 +342,7 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedDocumentOpenMode = DocumentOpenMode.Automatic;
         SelectedAppearance = AppearanceMode.System;
         RunFormCalc = true;
+        KeepUnsavedWork = true;
         OpenNotesOnHover = false;
         ReduceMotion = false;
         TranslucentSidebar = false;
@@ -351,6 +361,7 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedDocumentOpenMode = mainViewModel.DocumentOpenMode;
         SelectedAppearance = mainViewModel.Appearance;
         RunFormCalc = mainViewModel.RunFormCalc;
+        KeepUnsavedWork = mainViewModel.KeepUnsavedWork;
         OpenNotesOnHover = mainViewModel.OpenNotesOnHover;
         ReduceMotion = mainViewModel.ReduceMotion;
         TranslucentSidebar = mainViewModel.TranslucentSidebar;
@@ -369,6 +380,7 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.DocumentOpenMode = SelectedDocumentOpenMode;
         mainViewModel.Appearance = SelectedAppearance;
         mainViewModel.RunFormCalc = RunFormCalc;
+        mainViewModel.KeepUnsavedWork = KeepUnsavedWork;
         mainViewModel.OpenNotesOnHover = OpenNotesOnHover;
         mainViewModel.ReduceMotion = ReduceMotion;
         mainViewModel.TranslucentSidebar = TranslucentSidebar;

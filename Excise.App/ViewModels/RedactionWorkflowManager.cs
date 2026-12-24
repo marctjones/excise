@@ -125,6 +125,18 @@ internal class RedactionWorkflowManager : ReactiveObject
         return added.Count;
     }
 
+    /// <summary>Put back the marks of a recovered document (#2664), tied to the pages they are on.</summary>
+    public void Restore(IEnumerable<PendingRedaction> marks)
+    {
+        var restored = marks.ToList();
+        if (restored.Count == 0)
+            return;
+        foreach (var mark in restored)
+            mark.PageIdentity = PageIdentityProvider?.Invoke(mark.PageNumber);
+        _pending.AddAll(restored);
+        RaisePendingChanged();
+    }
+
     /// <summary>Remove every mark of one search.</summary>
     public void RemoveGroup(PendingRedactionGroup group)
     {

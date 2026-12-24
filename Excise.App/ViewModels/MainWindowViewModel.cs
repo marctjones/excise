@@ -132,9 +132,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         BookmarkStore bookmarkStore,
         SignatureStore signatureStore,
         IInstalledCertificates installedCertificates,
-        IDialogPresenter dialogPresenter)
+        IDialogPresenter dialogPresenter,
+        Services.Recovery.UnsavedWorkList? unsavedWork = null)
     {
         _logger = logger;
+        _unsavedWork = unsavedWork;
         _documentService = documentService;
         _redactedCopyDialogFormatter = redactedCopyDialogFormatter;
         _redactionWorkflowService = redactionWorkflowService;
@@ -285,6 +287,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         RedactionWorkflow.PropertyChanged += OnRedactionWorkflowCountChanged; // #1989
 
         InitializeCommands();
+        InitializeRecovery(); // #2664
         _logger.LogInformation("MainWindowViewModel initialized");
         InitializeSessionState();
         _logger.LogDebug("MainWindowViewModel initialization complete");

@@ -299,6 +299,7 @@ internal partial class MainWindowViewModel
             _logger.LogWarning(ex, "Closing the document of an ending session failed");
         }
 
+        ReleaseRecovery();
         _documentService.DocumentReleased -= OnDocumentReleased;
         ObserveRecentFiles(null);
         _thumbnailSession.Dispose();

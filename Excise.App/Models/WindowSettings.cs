@@ -104,6 +104,9 @@ internal class WindowSettings
     /// </summary>
     public bool RunFormCalc { get; set; } = true;
 
+    /// <summary>Keep unsaved work on disk against a crash (#2664). On by default.</summary>
+    public bool KeepUnsavedWork { get; set; } = true;
+
     /// <summary>
     /// Open a note's card while the pointer rests on its icon, and close it when the pointer
     /// leaves (#2455). Off by default: a click opens it, as §12.5.6.4 describes.

@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Unsaved work comes back after a crash** (#2664). Excise keeps your unsaved changes on this computer while you work, text still being typed and areas marked for redaction included. If it stops unexpectedly, the start screen offers them the next time it opens. For a document with a password they are encrypted. They go as soon as you save or close the document, and after 14 days if you do not recover them. You can turn this off in Preferences.
+
 ### Changed
 
 - **Undo goes back past a save** (#2617). After saving you can still take back earlier edits, past up to the last five saves. The document then counts as changed, and the next Save writes it without them. Redactions you applied cannot be undone, and saving still clears Redo.
@@ -13,6 +17,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Saving no longer drops the pictures of some black-and-white scans** (#2691). In a scan whose JBIG2 pictures share a table of symbols, saving left that table out, so letters or whole pages were missing from the saved file. Files saved by earlier versions cannot be repaired; use the original scan.
 - **Copying a bulleted list beside another column** (#2675). A short list beside a column of text, or beside another list, now copies on its own and in order. Before, each line was mixed with the line beside it.
 - **Find says when there is no text to search** (#2376). Searching a scan said "No matches", as if the word was not there. Now the find bar says that the document has no text to search, or how many of its pages have none.
 - **Plans and other pages that show one photo in several places draw as fast as in 3.23** again.

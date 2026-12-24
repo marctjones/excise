@@ -125,6 +125,28 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Unsaved work (#2664) -->
+                        <Border Classes="settings-row">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <Label Content="Keep unsaved work" Target="{Binding #KeepUnsavedWorkCheckBox}" Classes="field-label"/>
+                                        <TextBlock Text="If Excise stops unexpectedly, it offers your unsaved changes the next time it opens." Classes="help"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="KeepUnsavedWorkCheckBox" Grid.Column="1"
+                                              VerticalAlignment="Center"
+                                              IsChecked="{Binding KeepUnsavedWork}"
+                                              AutomationProperties.Name="Keep Unsaved Work"
+                                              AutomationProperties.HelpText="Offer unsaved changes again if Excise stops unexpectedly. Turning this off deletes everything kept so far."/>
+                                </Grid>
+                                <ToggleButton x:Name="DetailsToggle20" Content="Details" Classes="details-toggle"
+                                              AutomationProperties.Name="Details"
+                                              AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
+                                <TextBlock IsVisible="{Binding #DetailsToggle20.IsChecked}" Text="The changes stay on this computer, in a folder only your account can open, and go as soon as you save or close the document. For a document with a password they are encrypted. Work you do not recover is deleted after 14 days. Turning this off deletes everything kept so far."
+                                               Classes="help"/>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Forms (#1570) -->
                         <Border Classes="settings-row">
                             <StackPanel>

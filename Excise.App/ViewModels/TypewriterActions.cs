@@ -282,6 +282,10 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
         return flattened && KeepFlattenedTypewriterAfterFailedSave();
     }
 
+    /// <summary>Put back the text boxes of a recovered document (#2664).</summary>
+    internal void RestoreTextBoxes(IEnumerable<PdfTypewriterTextOperation> boxes) =>
+        RestoreTypewriterOperations(boxes.ToList());
+
     /// <summary>The text boxes as they were before the save that just succeeded (#2617).</summary>
     internal TypedTextBeforeSave? TakeTextBeforeSave()
     {

@@ -1,5 +1,6 @@
 using Excise.App.Services;
 using Excise.App.Services.Host;
+using Excise.App.Services.Recovery;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System;
@@ -81,7 +82,10 @@ internal partial class MainWindowViewModel
             Filters = [FilePickerFilters.PdfsAndImages],
         });
 
-    public async Task LoadDocumentAsync(string filePath)
+    public Task LoadDocumentAsync(string filePath) => LoadDocumentAsync(filePath, recovered: null);
+
+    /// <param name="recovered">The unsaved work a crash left behind, to put back over the file (#2664).</param>
+    private async Task LoadDocumentAsync(string filePath, RecoveredWork? recovered)
     {
         DocumentAcquirer.ValidatePath(filePath);
 
@@ -96,11 +100,15 @@ internal partial class MainWindowViewModel
             PrepareDocumentOpen(filePath);
             var pdfPath = await ResolveWorkingPdfAsync(filePath);
             _logger.LogInformation(">>> STEP 5: Loading Excise.Core document");
-            PdfCoreDocument = await _documentAcquirer.AcquireAsync(pdfPath, status => OperationStatus = status);
+            PdfCoreDocument = recovered == null
+                ? await _documentAcquirer.AcquireAsync(pdfPath, status => OperationStatus = status)
+                : await _documentAcquirer.AcquireRecoveredAsync(recovered);
             timings.DocumentInstancesLoadedElapsedMs = stopwatch.ElapsedMilliseconds;
 
             await ActivateDocumentAsync(pdfPath, stopwatch, timings);
             await CompleteDocumentOpenAsync(filePath, stopwatch, timings);
+            if (recovered != null)
+                await RestoreUnsavedWorkAsync(recovered);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
