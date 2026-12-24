@@ -37,6 +37,8 @@ public class RenderingContractCoverageTests
             ["redaction-adversarial"] = "redaction fixtures: generated carrier traps for the redaction engine",
             ["unredaction-bench"] = "redaction fixtures: adversarial measurement of redaction",
             ["reader-bench"] = "benchmark input for the GUI performance scenarios",
+            ["xfa-forms"] = "XFA form fixtures for scripts, layout and filling; most reference renderers do not lay XFA "
+                            + "out, and no baseline scan has been run",
             ["archives"] = "downloaded archives and specifications, not a corpus",
             ["rendering-contracts"] = "the contracts themselves",
         };
