@@ -6,6 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A file changed between two certificate signatures no longer gets a green notice** (#2712). When somebody added to a signed file and a second person then signed it, the notice said only that both had signed. It is yellow now and says that the first person signed an earlier version. This includes form answers filled in between the signatures. When the second signer put a new signature box on the page, Excise asks you to check that it hides nothing.
+- **A certificate that was not issued for signing documents, such as a website's, no longer confirms a signer** (#2713). The notice is yellow and says why.
+
 ## [3.24.2] - 2026-12-24
 
 ### Fixed
