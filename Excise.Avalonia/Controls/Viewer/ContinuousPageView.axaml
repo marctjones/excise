@@ -60,10 +60,14 @@
                                              ONE Image per page — no inter-tile seams. It sits
                                              over the visible band (viewport + overscan),
                                              positioned in page-local DIPs; the ScrollViewer
-                                             moves it with the page between recomposites. -->
+                                             moves it with the page between recomposites.
+                                             Presses go to the Border behind it: an Image takes
+                                             them only while it has a bitmap, and a double tap
+                                             must hit the same control twice (#2680). -->
                                         <Canvas Width="{Binding DisplayWidth}"
                                                 Height="{Binding DisplayHeight}">
                                             <Image Source="{Binding Bitmap}"
+                                                   IsHitTestVisible="False"
                                                    Stretch="Fill"
                                                    Width="{Binding TileDisplayWidth}"
                                                    Height="{Binding TileDisplayHeight}"

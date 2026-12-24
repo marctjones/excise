@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
@@ -113,6 +115,34 @@ public class TouchReadingTests
             link = Centre(viewer, new PdfRectangle(70, 685, 250, 705));
             window.TouchEnd(window.TouchBegin(link), link);
             followed.Should().Be(1);
+            window.Close();
+            return true;
+        });
+    }
+
+    /// <summary>Avalonia reports a double tap only when both presses hit the same control.</summary>
+    [Fact]
+    public async Task APress_HitsTheSameControl_BeforeAndAfterThePageIsDrawn()
+    {
+        await OnUiThread(() =>
+        {
+            var (window, viewer) = Show();
+            var slot = viewer.ContinuousPart.ContinuousSlots![0];
+            var at = Centre(viewer, new PdfRectangle(200, 500, 220, 520));
+
+            slot.ClearComposite();
+            window.UpdateLayout();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            var blank = window.InputHitTest(at);
+
+            slot.SetComposite(
+                new WriteableBitmap(new PixelSize(8, 8), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul),
+                default, 0, 0, slot.DisplayWidth, slot.DisplayHeight);
+            window.UpdateLayout();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+
+            blank.Should().NotBeNull();
+            window.InputHitTest(at).Should().BeSameAs(blank);
             window.Close();
             return true;
         });
