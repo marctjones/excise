@@ -1,4 +1,5 @@
 using System.Text;
+using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 
@@ -73,6 +74,7 @@ public class PdfGraphics : IDisposable
 
     private PaintState _state = PaintState.Initial;
     private readonly Stack<PaintState> _savedStates = new();
+    private bool _pageIsolated;
     private bool _disposed;
 
     /// <summary>
@@ -795,6 +797,13 @@ public class PdfGraphics : IDisposable
 
         if (_operators.Length == 0)
             return;
+
+        // The page's own content is closed off first. Only once: a later flush continues what this object drew.
+        if (!_pageIsolated)
+        {
+            PageContentIsolation.Isolate(_page);
+            _pageIsolated = true;
+        }
 
         // Get existing content
         var existingContent = _page.GetContentStreamBytes();
