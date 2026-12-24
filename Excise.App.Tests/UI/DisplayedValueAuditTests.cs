@@ -186,7 +186,7 @@ public sealed class DisplayedValueAuditTests : IDisposable
         {
             vm.IsThumbnailsSidebarVisible = true;
             await SettleAsync(window, passes: 5);
-            var strip = window.FindControl<ItemsControl>("ThumbnailsItemsControl")!;
+            var strip = window.ThumbnailsPanel.ThumbnailsItemsControl;
 
             foreach (var pageIndex in new[] { 29, 14, 0, 22 })
             {

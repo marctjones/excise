@@ -39,7 +39,7 @@ public class ThumbnailVirtualizationTests
         try
         {
             await SettleAsync(window);
-            var items = window.FindControl<ItemsControl>("ThumbnailsItemsControl")!;
+            var items = window.ThumbnailsPanel.ThumbnailsItemsControl;
             AssertBoundedContainers(items);
             items.GetRealizedContainers().Should().Contain(c => ReferenceEquals(c.DataContext, first.PageThumbnails[0]));
 
@@ -94,7 +94,7 @@ public class ThumbnailVirtualizationTests
             await vm.EnsureThumbnailLoadedAsync(0);
             vm.PageThumbnails[0].ThumbnailImage.Should().NotBeNull();
 
-            var items = window.FindControl<ItemsControl>("ThumbnailsItemsControl")!;
+            var items = window.ThumbnailsPanel.ThumbnailsItemsControl;
             var scroll = items.GetVisualDescendants().OfType<ScrollViewer>().First();
             scroll.Offset = new Vector(0, scroll.Extent.Height);
             await SettleAsync(window);

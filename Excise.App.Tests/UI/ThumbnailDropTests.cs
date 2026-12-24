@@ -44,7 +44,7 @@ public class ThumbnailDropTests : IDisposable
         var window = new MainWindow { DataContext = vm, Width = 1100, Height = 1000 };
         window.Show();
         await vm.LoadDocumentAsync(path);
-        var strip = window.FindControl<ListBox>("ThumbnailsItemsControl")!;
+        var strip = window.ThumbnailsPanel.ThumbnailsItemsControl;
         await SettleAsync(window, () => strip.ContainerFromIndex(1) is { Bounds.Height: > 0 });
         return (vm, window, strip);
     }
@@ -106,7 +106,7 @@ public class ThumbnailDropTests : IDisposable
     {
         var (vm, window, strip) = await OpenAsync();
         var files = Files(Pdf("dropped.pdf", "DROPPED"));
-        var line = window.FindControl<Border>("ThumbnailDropLine")!;
+        var line = window.ThumbnailsPanel.ThumbnailDropLine;
 
         Raise(window, DragDrop.DragOverEvent, files, At(window, strip, page, fraction));
         line.IsVisible.Should().BeTrue("the line shows where the pages will go");
@@ -162,7 +162,7 @@ public class ThumbnailDropTests : IDisposable
     {
         var (_, window, strip) = await OpenAsync();
         var files = Files(Pdf("dropped.pdf", "DROPPED"));
-        var line = window.FindControl<Border>("ThumbnailDropLine")!;
+        var line = window.ThumbnailsPanel.ThumbnailDropLine;
 
         Raise(window, DragDrop.DragOverEvent, files, At(window, strip, 0, 0.5));
         line.IsVisible.Should().BeTrue();
@@ -179,7 +179,7 @@ public class ThumbnailDropTests : IDisposable
         MainWindow window, ListBox strip, int pageIndex, Func<DataTransfer, DragDropEffects> drop)
     {
         var done = false;
-        window.PagesDrag.RunAsync = (_, transfer, allowed) =>
+        window.ThumbnailsPanel.PagesDrag.RunAsync = (_, transfer, allowed) =>
         {
             allowed.Should().Be(DragDropEffects.Copy, "a folder or the Trash must not seem to take the pages");
             var effect = drop((DataTransfer)transfer);
@@ -355,7 +355,7 @@ public class ThumbnailDropTests : IDisposable
 
         window.MouseDown(from, MouseButton.Left);
         Hold(window, from + new Point(0, 6));
-        window.FindControl<Border>("ThumbnailDropLine")!.IsVisible.Should().BeFalse("a slip is not a drag");
+        window.ThumbnailsPanel.ThumbnailDropLine.IsVisible.Should().BeFalse("a slip is not a drag");
         window.MouseUp(from + new Point(0, 6), MouseButton.Left);
         await SettleAsync(window, () => vm.CurrentPageIndex == 0);
 
@@ -371,7 +371,7 @@ public class ThumbnailDropTests : IDisposable
     public async Task AThumbnailDragged_ShowsTheLine_AndGoesToTheGapItShows(int page, double fraction, string expected)
     {
         var (vm, window, strip) = await OpenAsync();
-        var line = window.FindControl<Border>("ThumbnailDropLine")!;
+        var line = window.ThumbnailsPanel.ThumbnailDropLine;
         var to = At(window, strip, page, fraction);
 
         window.MouseDown(At(window, strip, 0, 0.5), MouseButton.Left);
@@ -402,7 +402,7 @@ public class ThumbnailDropTests : IDisposable
         window.MouseDown(At(window, strip, 0, 0.5), MouseButton.Left);
         Hold(window, to);
         Escape();
-        window.FindControl<Border>("ThumbnailDropLine")!.IsVisible.Should().BeFalse();
+        window.ThumbnailsPanel.ThumbnailDropLine.IsVisible.Should().BeFalse();
         Hold(window, to + new Point(0, 2));
         window.MouseUp(to, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
@@ -444,7 +444,7 @@ public class ThumbnailDropTests : IDisposable
             Excise.Core.Document.PdfPageRect.FromContentPoints(
                 1, new Excise.Core.Primitives.PdfRectangle(90, height - 215, 410, height - 180)), "Secret on Page 1");
         var draggedOut = false;
-        window.PagesDrag.RunAsync = (_, _, _) =>
+        window.ThumbnailsPanel.PagesDrag.RunAsync = (_, _, _) =>
         {
             draggedOut = true;
             return Task.FromResult(DragDropEffects.None);
@@ -453,7 +453,7 @@ public class ThumbnailDropTests : IDisposable
 
         window.MouseDown(At(window, strip, 0, 0.5), MouseButton.Left);
         Hold(window, new Point(window.Bounds.Width - 100, 400));
-        window.FindControl<Border>("ThumbnailDropLine")!.IsVisible.Should().BeFalse();
+        window.ThumbnailsPanel.ThumbnailDropLine.IsVisible.Should().BeFalse();
         Hold(window, to);
         window.MouseUp(to, MouseButton.Left);
         await SettleAsync(window, () => Order(vm) == "2,3,1");
