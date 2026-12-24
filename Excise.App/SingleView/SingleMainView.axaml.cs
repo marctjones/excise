@@ -205,7 +205,7 @@ internal partial class SingleMainView : UserControl
         {
             _tapTimer = new DispatcherTimer
             {
-                Interval = TopLevel.GetTopLevel(this)?.PlatformSettings?.GetDoubleTapTime(e.Pointer.Type) ?? TimeSpan.FromMilliseconds(300),
+                Interval = Application.Current?.PlatformSettings?.GetDoubleTapTime(e.Pointer.Type) ?? TimeSpan.FromMilliseconds(300),
             };
             _tapTimer.Tick += (_, _) =>
             {

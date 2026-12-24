@@ -64,7 +64,9 @@ public class TouchReadingTests
             var zoom = viewer.ZoomLevel;
 
             // Apart to twice the distance, while both also go 40 down.
-            var (toA, toB) = (a + new Vector(-50, 15), b + new Vector(50, 65));
+            var middle = (a + b) / 2;
+            var down = new Vector(0, 40);
+            var (toA, toB) = (middle + ((a - middle) * 2) + down, middle + ((b - middle) * 2) + down);
             for (var i = 1; i <= 10; i++)
             {
                 window.TouchMove(first, a + ((toA - a) * i / 10));
@@ -73,13 +75,12 @@ public class TouchReadingTests
             }
             Settle(window);
 
-            var distance = Point.Distance(toA, toB) / Point.Distance(a, b);
-            (viewer.ZoomLevel / zoom).Should().BeApproximately(distance, 0.15);
+            (viewer.ZoomLevel / zoom).Should().BeApproximately(2, 0.15);
             foreach (var (was, at) in new[] { (underA, toA), (underB, toB) })
             {
                 var now = PageAt(viewer, at);
                 now.Page.Should().Be(was.Page);
-                // 12 px: turned fingers do not turn the page, and a scroll starts a few pixels late.
+                // 12 px: a scroll starts a few pixels after the finger does.
                 ((now.X - was.X) * viewer.ZoomLevel * 96 / 72).Should().BeInRange(-12, 12);
                 ((now.Y - was.Y) * viewer.ZoomLevel * 96 / 72).Should().BeInRange(-12, 12);
             }
