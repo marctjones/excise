@@ -42,7 +42,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <VersionPrefix>3.24.2</VersionPrefix>
+    <VersionPrefix>3.25.0</VersionPrefix>
   </PropertyGroup>
 
   <!--
