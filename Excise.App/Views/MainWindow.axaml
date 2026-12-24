@@ -1740,7 +1740,8 @@
                 <!-- Result Counter -->
                 <TextBlock Classes="status-text" Grid.Column="6"
                            Text="{Binding SearchResultText}"
-                           MinWidth="80"/>
+                           TextWrapping="Wrap"
+                           MinWidth="80" MaxWidth="260"/>
 
                 <!-- Close Button -->
                 <Button Grid.Column="7"

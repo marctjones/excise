@@ -8,7 +8,7 @@ using Xunit;
 namespace Excise.Core.Tests.Text;
 
 /// <summary>
-/// Copying from pages set in narrow columns (#2619) and across broken words (#2620). The layout is
+/// Copying from pages set in narrow columns (#2619, lists #2675) and across broken words (#2620). The layout is
 /// laid out letter by letter here, so the right answer is known without asking another reader.
 /// </summary>
 public sealed class CopiedColumnsAndHyphensTests
@@ -85,6 +85,89 @@ public sealed class CopiedColumnsAndHyphensTests
 
         Copy(page, reading[0], reading[^1]).Should()
             .Be(string.Join("\n", Enumerable.Range(0, 9).Select(i => $"row{i} {i}00")));
+    }
+
+    /// <summary>The copied lines, without the indent a list right of the first line gets.</summary>
+    private static IEnumerable<string> CopyAllLines(List<Letter> page)
+    {
+        var reading = TextSelectionEngine.SortReadingOrder(page);
+        return Copy(page, reading[0], reading[^1]).Split('\n').Select(line => line.TrimStart());
+    }
+
+    /// <summary>Page 1 of IRS Publication 509: a title and a boxed list beside a tall column that ends in a list.</summary>
+    [Fact]
+    public void ShortListBesideATallColumn_CopiesWithoutTheColumn()
+    {
+        var page = new List<Letter>();
+        string[] list = ["get forms and other information at", "• irs.gov in english for all forms", "• irs.gov in spanish for all forms", "• irs.gov in chinese for all forms"];
+        string[] column = [.. Left, .. Right, "dates for", "• filing tax forms", "• paying taxes and", "• other actions the", "  law requires"];
+        Put(page, "tax calendars for use in year 2026", 40, 700); // reaches the gutter, as the real title does
+        for (var i = 0; i < column.Length; i++)
+            Put(page, column[i], 222, 700 - i * Leading);
+        for (var i = 0; i < list.Length; i++)
+            Put(page, list[i], 40, 700 - (17 + i) * Leading); // beside the column's own list
+        Put(page, "publication 509 catalog 15013x", 150, 400);
+
+        var first = page.First(l => l.Value == "•" && l.StartX == 40);
+        var last = page.Last(l => l.StartY == 700 - 20 * Leading && l.StartX < 215);
+        Copy(page, first, last).Should().Be(string.Join("\n", list[1..]));
+
+        // From well above the list to the end of the column.
+        var rest = page.Where(l => l.StartX >= 222 && l.StartY <= 700 - 9 * Leading && l.StartY > 400).ToList();
+        Copy(page, rest[0], rest[^1]).Should().Be(string.Join("\n", column[9..].Select(line => line.Trim())));
+    }
+
+    [Fact]
+    public void TwoShortListsSideBySide_CopyOneAfterTheOther()
+    {
+        var page = new List<Letter>();
+        string[] left = ["• english", "• spanish", "• chinese"], right = ["• korean", "• russian", "• vietnamese"];
+        for (var i = 0; i < left.Length; i++)
+        {
+            Put(page, left[i], 40, 700 - i * Leading);
+            Put(page, right[i], 97, 700 - i * Leading);
+        }
+
+        CopyAllLines(page).Should().Equal(left.Concat(right));
+    }
+
+    /// <summary>The space after a bullet is as wide as the gutter here, and most lines start after it.</summary>
+    [Fact]
+    public void ListOfLongItemsBesideAColumn_KeepsItsBullets()
+    {
+        var page = new List<Letter>();
+        for (var i = 0; i < Left.Length; i++)
+        {
+            Put(page, Left[i], 40, 700 - i * Leading);
+            if (i % 4 == 0) Put(page, "•", 227, 700 - i * Leading);
+            Put(page, Right[i], 245, 700 - i * Leading);
+        }
+
+        CopyAllLines(page).Should().Equal(
+            Left.Concat(Right.Select((line, i) => i % 4 == 0 ? $"• {line}" : line)));
+    }
+
+    /// <summary>Table 1 on page 2 of the same publication.</summary>
+    [Fact]
+    public void TableWithBulletedCells_StillCopiesRowByRow()
+    {
+        var page = new List<Letter>();
+        string[] labels = ["an employer", "", "", "a farmer", "", "an individual", "a payer of excise taxes"];
+        string[] cells =
+        [
+            "• pub 15 employers tax guide", "• pub 15a supplemental guide", "• pub 926 household guide",
+            "• pub 15 employers tax guide", "• pub 225 farmers tax guide", "• pub 505 withholding", "• pub 510 excise taxes",
+        ];
+        // Wider than the table, as the page is: a table as wide as its page has always been split.
+        var heading = string.Concat(Enumerable.Repeat("useful publications ", 5)).TrimEnd();
+        Put(page, heading, 40, 740);
+        for (var i = 0; i < cells.Length; i++)
+        {
+            Put(page, labels[i], 40, 700 - i * Leading);
+            Put(page, cells[i], 40 + 23 * GlyphWidth + 12, 700 - i * Leading);
+        }
+
+        CopyAllLines(page).Where(line => line.Length > 0 && line != heading).Should().Equal(labels.Zip(cells, (label, cell) => $"{label} {cell}".TrimStart()));
     }
 
     [Theory]

@@ -458,12 +458,12 @@ public static class TextSelectionEngine
 
         // #2619: narrow gutters and pages with headers across them. Tables and short
         // columns still go through the wide-gap test below.
-        if (ProseColumns.TrySort(all) is { } columns)
+        if (ProseColumns.TrySort(all, byLists: false) is { } columns)
             return columns;
 
         var boundaries = DetectColumnBoundaries(all);
-        if (boundaries.Count == 0)
-            return SortSimple(all);
+        if (boundaries.Count == 0) // #2675: a short list beside a column
+            return ProseColumns.TrySort(all, byLists: true) ?? SortSimple(all);
 
         // Band-segment (#774/#824): walk visual lines top-to-bottom. A continuous
         // full-width line (running header/footer/title/page number) SEPARATES the
