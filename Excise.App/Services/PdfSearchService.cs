@@ -99,7 +99,7 @@ internal class PdfSearchService
         CancellationToken cancellationToken = default,
         IProgress<SearchProgress>? progress = null,
         SeparatorMatching? separators = null,
-        ICollection<int>? unsearchedPages = null)
+        SearchCoverage? coverage = null)
     {
         var matches = new List<SearchMatch>();
         if (index == null || string.IsNullOrWhiteSpace(searchTerm))
@@ -117,10 +117,13 @@ internal class PdfSearchService
                 // #2311: the index is filled lazily. A page no search or build
                 // has reached yet is indexed here, once, and kept.
                 index.EnsurePageIndexed(i, cancellationToken);
+                var page = index.GetPage(i);
                 if (index.IsPageUnreadable(i))
-                    unsearchedPages?.Add(i); // #2385
-                var pageText = index.GetPageText(i);
-                var pageWords = index.GetPageWords(i);
+                    coverage?.UnsearchedPages.Add(i); // #2385
+                else
+                    coverage?.AddRead(i, page, index.GetPageAnnotations(i).Count > 0);
+                var pageText = page.Text;
+                var pageWords = page.Words;
                 if (useRegex)
                     matches.AddRange(SearchWithRegex(pageText, searchTerm, pageWords, i, caseSensitive));
                 else
@@ -143,7 +146,7 @@ internal class PdfSearchService
         catch (Exception ex) when (IsSearchFailure(ex))
         {
             _logger.LogError(ex, "Error searching index: {Message}", ex.Message);
-            AddRemainingPages(unsearchedPages, i, totalPages);
+            AddRemainingPages(coverage, i, totalPages);
         }
         return matches;
     }
@@ -157,7 +160,7 @@ internal class PdfSearchService
         CancellationToken cancellationToken = default,
         IProgress<SearchProgress>? progress = null,
         SeparatorMatching? separators = null,
-        ICollection<int>? unsearchedPages = null)
+        SearchCoverage? coverage = null)
     {
         if (document == null || string.IsNullOrWhiteSpace(searchTerm))
             return new List<SearchMatch>();
@@ -184,14 +187,14 @@ internal class PdfSearchService
                 {
                     var page = document.GetPage(i + 1);
                     var pageMatches = SearchInPage(
-                        page, searchTerm, caseSensitive, wholeWordsOnly, useRegex, i, separators, unsearchedPages);
+                        page, searchTerm, caseSensitive, wholeWordsOnly, useRegex, i, separators, coverage);
 
                     matches.AddRange(pageMatches);
                 }
                 catch (Exception ex) when (IsSearchFailure(ex))
                 {
                     _logger.LogWarning(ex, "Error searching page {PageIndex}", i);
-                    unsearchedPages?.Add(i); // #2385
+                    coverage?.UnsearchedPages.Add(i); // #2385
                 }
 
                 // Emit progress at i=0, every 4 pages, and on the last page
@@ -212,18 +215,18 @@ internal class PdfSearchService
         catch (Exception ex) when (IsSearchFailure(ex))
         {
             _logger.LogError(ex, "Error searching PDF: {Message}", ex.Message);
-            AddRemainingPages(unsearchedPages, i, totalPages);
+            AddRemainingPages(coverage, i, totalPages);
             return matches;
         }
     }
 
     /// <summary>A search that stopped at <paramref name="from"/> did not search the pages after it (#2385).</summary>
-    private static void AddRemainingPages(ICollection<int>? unsearchedPages, int from, int totalPages)
+    private static void AddRemainingPages(SearchCoverage? coverage, int from, int totalPages)
     {
-        if (unsearchedPages is null)
+        if (coverage is null)
             return;
         for (var page = from; page < totalPages; page++)
-            unsearchedPages.Add(page);
+            coverage.UnsearchedPages.Add(page);
     }
 
     /// <summary>
@@ -237,7 +240,7 @@ internal class PdfSearchService
         bool useRegex = false,
         int pageIndex = 0,
         SeparatorMatching? separators = null,
-        ICollection<int>? unsearchedPages = null)
+        SearchCoverage? coverage = null)
     {
         var separatorRule = separators ?? SeparatorMatching.Default;
         var matches = new List<SearchMatch>();
@@ -249,7 +252,8 @@ internal class PdfSearchService
             // words through them re-walked every evicted page on every search.
             // Same shape the document index holds, so both searches run one
             // matching code path.
-            var (pageText, words) = PageWordStore.Get(page);
+            var stored = PageWordStore.Get(page);
+            var (pageText, words) = (stored.Text, stored.Words);
 
             if (useRegex)
             {
@@ -269,12 +273,14 @@ internal class PdfSearchService
             // started covering once /AP / /Contents / /V got wired in.
             matches.AddRange(SearchAnnotations(page, searchTerm, pageIndex,
                 caseSensitive, wholeWordsOnly, useRegex, separatorRule));
+
+            coverage?.AddRead(pageIndex, stored, !stored.HasText && SearchableAnnotations(page).Count > 0);
         }
         catch (Exception ex) when (IsSearchFailure(ex))
         {
             _logger.LogWarning(ex, "Error searching page {PageIndex}: {Message}",
                 pageIndex, ex.Message);
-            unsearchedPages?.Add(pageIndex); // #2385: no matches here is not "not found"
+            coverage?.UnsearchedPages.Add(pageIndex); // #2385: no matches here is not "not found"
         }
 
         return matches;

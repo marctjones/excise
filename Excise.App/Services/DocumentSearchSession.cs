@@ -63,7 +63,7 @@ internal sealed class DocumentSearchSession : IDisposable
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         List<SearchMatch> matches;
-        var unsearchedPages = new SortedSet<int>(); // #2385
+        var coverage = new SearchCoverage();
         try
         {
             if (textIndex is not null)
@@ -77,7 +77,7 @@ internal sealed class DocumentSearchSession : IDisposable
                     request.CancellationToken,
                     progress,
                     request.Query.Separators,
-                    unsearchedPages);
+                    coverage);
             }
             else if (document is not null)
             {
@@ -90,7 +90,7 @@ internal sealed class DocumentSearchSession : IDisposable
                     request.CancellationToken,
                     progress,
                     request.Query.Separators,
-                    unsearchedPages);
+                    coverage);
             }
             else if (!string.IsNullOrEmpty(filePath))
             {
@@ -116,7 +116,7 @@ internal sealed class DocumentSearchSession : IDisposable
 
         stopwatch.Stop();
         ThrowIfStale(request);
-        return new DocumentSearchResult(true, matches, stopwatch.ElapsedMilliseconds, [.. unsearchedPages]);
+        return new DocumentSearchResult(true, matches, stopwatch.ElapsedMilliseconds, coverage);
     }
 
     public void Cancel() => Stop(markDisposed: false);
@@ -177,10 +177,10 @@ internal sealed record DocumentSearchResult(
     bool HasSource,
     IReadOnlyList<SearchMatch> Matches,
     long WorkerElapsedMilliseconds,
-    IReadOnlyList<int>? UnsearchedPages = null)
+    SearchCoverage? Coverage = null)
 {
-    /// <summary>0-based pages the search could not read, so "no matches" there means nothing (#2385).</summary>
-    public IReadOnlyList<int> UnsearchedPages { get; } = UnsearchedPages ?? [];
+    /// <summary>What the search could not look at.</summary>
+    public SearchCoverage Coverage { get; } = Coverage ?? new SearchCoverage();
 
     /// <summary>The regular expression ran past its time limit, so the search stopped unfinished.</summary>
     public bool PatternTimedOut { get; init; }
