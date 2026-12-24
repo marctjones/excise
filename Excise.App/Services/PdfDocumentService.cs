@@ -56,6 +56,9 @@ internal class PdfDocumentService
     /// instance, such as a print) removed of the form's certification; empty when nothing was.
     /// </summary>
     internal IReadOnlyList<string> LastSaveCertificationRemovals { get; private set; } = Array.Empty<string>();
+
+    /// <summary>What the last save could not bring up to date in the XFA copy of the answers (#2013), one line each.</summary>
+    internal IReadOnlyList<string> LastSaveStaleXfaAnswers { get; private set; } = Array.Empty<string>();
     public bool IsDocumentLoaded => _currentDocument != null;
 
     /// <summary>
@@ -276,6 +279,7 @@ internal class PdfDocumentService
         _logger.LogInformation("PDF saved to: {FilePath}", savePath);
         // #2024: read before the reload; the reopened copy no longer carries what was removed.
         LastSaveCertificationRemovals = _currentDocument.CertificationRemovals?.ToArray() ?? Array.Empty<string>();
+        LastSaveStaleXfaAnswers = _currentDocument.XfaStaticDataSync?.NotUpdated.ToArray() ?? Array.Empty<string>();
 
         // Reload to reset in-memory state from the persisted bytes.
         var saved = _currentDocument;

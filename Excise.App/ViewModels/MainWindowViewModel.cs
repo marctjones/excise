@@ -1687,6 +1687,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             if (filePath == null)
                 _toastService.ShowSuccess("Document saved");
             ReportCertificationRemovals(_documentService.LastSaveCertificationRemovals);
+            XfaNotice.ReportStaleAnswers(_documentService.LastSaveStaleXfaAnswers);
             return true;
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
