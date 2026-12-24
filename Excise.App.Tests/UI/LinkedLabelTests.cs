@@ -53,11 +53,11 @@ public class LinkedLabelTests
         var window = Create(name);
         window.RequestedThemeVariant = ThemeVariant.Light;
         window.Styles.Add(new Fluent2Theme());
-        var resources = new ResourceInclude(new Uri("avares://Excise.App/"))
-        { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") };
+        var resources = new ResourceInclude(new Uri("avares://Excise.App.Shared/"))
+        { Source = new Uri("avares://Excise.App.Shared/Styles/Brushes.axaml") };
         global::Avalonia.Application.Current!.Resources.MergedDictionaries.Add(resources);
-        window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App/"))
-        { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
+        window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App.Shared/"))
+        { Source = new Uri("avares://Excise.App.Shared/Styles/Controls.axaml") });
         window.Show();
         try
         {

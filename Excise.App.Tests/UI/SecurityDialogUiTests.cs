@@ -48,8 +48,8 @@ public class SecurityDialogUiTests
         var theme = new Styles
         {
             new global::Avalonia.Themes.Fluent2.Fluent2Theme(),
-            new global::Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://Excise.App/"))
-            { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") },
+            new global::Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://Excise.App.Shared/"))
+            { Source = new Uri("avares://Excise.App.Shared/Styles/Controls.axaml") },
         };
         Application.Current!.Styles.Add(theme);
         var window = new SecurityDialog { DataContext = vm };

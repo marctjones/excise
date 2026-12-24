@@ -10,4 +10,4 @@ echo "Logs will be written to $LOG_FILE"
 
 # Run the application and redirect output to log file
 # Redirecting both stdout and stderr
-dotnet run --project Excise.App/Excise.App.csproj > "$LOG_FILE" 2>&1
+dotnet run --project Excise.Desktop/Excise.Desktop.csproj > "$LOG_FILE" 2>&1

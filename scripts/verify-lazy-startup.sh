@@ -14,7 +14,7 @@ rm -rf "$PUBLISH_DIR"
 mkdir -p "$PUBLISH_DIR"
 
 echo "==> Publishing default Release GUI to $PUBLISH_DIR"
-dotnet publish Excise.App/Excise.App.csproj \
+dotnet publish Excise.Desktop/Excise.Desktop.csproj \
     -c Release \
     -o "$PUBLISH_DIR" \
     -p:DebugType=None \

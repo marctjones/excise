@@ -20,7 +20,7 @@ echo "✓ .NET SDK found: $(dotnet --version)"
 echo ""
 
 # Navigate to project directory
-cd "$(dirname "$0")/Excise.App"
+cd "$(dirname "$0")/Excise.Desktop"
 
 echo "Restoring NuGet packages..."
 dotnet restore
@@ -45,7 +45,7 @@ echo "✓ Build successful!"
 echo "=================================="
 echo ""
 echo "To run the application:"
-echo "  dotnet run --project Excise.App"
+echo "  dotnet run --project Excise.Desktop"
 echo ""
 echo "To publish a standalone executable:"
 echo "  Linux:   dotnet publish -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true"

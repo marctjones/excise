@@ -12,7 +12,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Excise.Redaction.Tests" />
-    <InternalsVisibleTo Include="Excise.App" />
+    <InternalsVisibleTo Include="Excise.App.Shared" />
     <InternalsVisibleTo Include="Excise.App.Tests" />
   </ItemGroup>
 

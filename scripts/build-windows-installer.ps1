@@ -95,7 +95,7 @@ $aotArgs = @(
 )
 
 Write-Host "▶ dotnet publish Excise.App (Native AOT) → $publishDir"
-& dotnet publish "$RepoRoot\Excise.App\Excise.App.csproj" @aotArgs | Out-Host
+& dotnet publish "$RepoRoot\Excise.Desktop\Excise.Desktop.csproj" @aotArgs | Out-Host
 if ($LASTEXITCODE -ne 0) { Write-Error "dotnet publish (GUI) failed"; exit 1 }
 
 # Also publish the CLI, dropped alongside in the same install dir so

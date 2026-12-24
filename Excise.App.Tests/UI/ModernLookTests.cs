@@ -163,12 +163,12 @@ public class ModernLookTests
 
     private static T WithAppStyles<T>(T window) where T : Window
     {
-        var root = new Uri("avares://Excise.App/");
-        window.Resources.MergedDictionaries.Add(new ResourceInclude(root) { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") });
-        window.Resources.MergedDictionaries.Add(new ResourceInclude(root) { Source = new Uri("avares://Excise.App/Styles/Icons.axaml") });
+        var root = new Uri("avares://Excise.App.Shared/");
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(root) { Source = new Uri("avares://Excise.App.Shared/Styles/Brushes.axaml") });
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(root) { Source = new Uri("avares://Excise.App.Shared/Styles/Icons.axaml") });
         // Brushes.axaml takes its colours from the app's theme; without it they are transparent.
         window.Styles.Add(new global::Avalonia.Themes.Fluent2.Fluent2Theme());
-        window.Styles.Add(new StyleInclude(root) { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
+        window.Styles.Add(new StyleInclude(root) { Source = new Uri("avares://Excise.App.Shared/Styles/Controls.axaml") });
         return window;
     }
 }

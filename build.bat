@@ -20,7 +20,7 @@ dotnet --version
 echo.
 
 REM Navigate to project directory
-cd /d "%~dp0\Excise.App"
+cd /d "%~dp0\Excise.Desktop"
 
 echo Restoring NuGet packages...
 dotnet restore

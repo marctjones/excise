@@ -130,7 +130,7 @@ publish() {
         -o "$outdir" >/dev/null
 }
 
-publish "Excise.App/Excise.App.csproj"     "Excise.App (GUI)" "$PUBLISH_BASE/gui"
+publish "Excise.Desktop/Excise.Desktop.csproj"     "Excise.App (GUI)" "$PUBLISH_BASE/gui"
 publish "Excise.Cli/Excise.Cli.csproj"       "excise (CLI)"      "$PUBLISH_BASE/cli"
 
 # Sanity-check the binaries we expect.
