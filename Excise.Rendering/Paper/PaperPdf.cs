@@ -21,7 +21,7 @@ internal static class PaperPdf
 
     public static IReadOnlyList<PaperPageReport> Write(
         PdfDocument document, Stream output, bool asPictures = false,
-        IProgress<int>? progress = null, CancellationToken cancellationToken = default)
+        Action<int>? pageStarted = null, CancellationToken cancellationToken = default)
     {
         var renderer = new SkiaRenderer();
         var reports = new List<PaperPageReport>();
@@ -29,8 +29,8 @@ internal static class PaperPdf
         for (var number = 1; number <= document.PageCount; number++)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            pageStarted?.Invoke(number);
             reports.Add(AddPage(renderer, writer, document.GetPage(number), asPictures, cancellationToken));
-            progress?.Report(number);
         }
         writer.Save(output);
         return reports;

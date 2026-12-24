@@ -99,9 +99,11 @@ internal sealed class DocumentPrintWorkflowService
     /// there, and the platform print UI needs it).
     /// <paramref name="cancellationToken"/> is handed to the printer, which
     /// aborts a job still being sent; the copy is deleted either way.
+    /// <paramref name="status"/> hears how far the pages are while they are drawn, then an empty text.
     /// </summary>
     public async Task<DocumentPrintWorkflowResult> PrintAsync(
         DocumentPrintJob job,
+        IProgress<string>? status = null,
         System.Threading.CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(job);
@@ -120,7 +122,14 @@ internal sealed class DocumentPrintWorkflowService
         RedactedCopySafetyReport? safetyReport = null;
         try
         {
-            safetyReport = await Task.Run(() => WriteCopy(liveBytes, tempPath, job, cancellationToken), cancellationToken);
+            try
+            {
+                safetyReport = await Task.Run(() => WriteCopy(liveBytes, tempPath, job, status, cancellationToken), cancellationToken);
+            }
+            finally
+            {
+                status?.Report(string.Empty);
+            }
             var result = await _printer.PrintAsync(
                 new DocumentPrintRequest(tempPath, job.JobTitle, job.Scaling, job.Owner, cancellationToken));
             _logger.LogInformation("Print finished: {Outcome} {Error}", result.Outcome, result.Error);
@@ -133,7 +142,8 @@ internal sealed class DocumentPrintWorkflowService
     }
 
     private RedactedCopySafetyReport? WriteCopy(
-        byte[] liveBytes, string tempPath, DocumentPrintJob job, System.Threading.CancellationToken cancellationToken)
+        byte[] liveBytes, string tempPath, DocumentPrintJob job, IProgress<string>? status,
+        System.Threading.CancellationToken cancellationToken)
     {
         var (copy, report) = _redactionWorkflow.PrepareCopy(
             liveBytes,
@@ -163,16 +173,20 @@ internal sealed class DocumentPrintWorkflowService
             if (_printer.DrawsPages)
                 copy.Save(stream, encryptionOptions: null);
             else
-                WriteDrawnPages(copy, stream, cancellationToken);
+                WriteDrawnPages(copy, stream, status, cancellationToken);
         }
 
         _logger.LogInformation("Print copy written: {Bytes} bytes", new FileInfo(tempPath).Length);
         return report;
     }
 
-    private void WriteDrawnPages(PdfDocument copy, Stream stream, System.Threading.CancellationToken cancellationToken)
+    private void WriteDrawnPages(
+        PdfDocument copy, Stream stream, IProgress<string>? status, System.Threading.CancellationToken cancellationToken)
     {
-        var pages = PaperPdf.Write(copy, stream, cancellationToken: cancellationToken);
+        var pages = PaperPdf.Write(
+            copy, stream,
+            pageStarted: number => status?.Report($"Preparing page {number} of {copy.PageCount} for printing…"),
+            cancellationToken: cancellationToken);
         for (var i = 0; i < pages.Count; i++)
         {
             if (pages[i].Problem is { } problem)

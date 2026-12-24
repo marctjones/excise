@@ -158,6 +158,7 @@ internal sealed class PrintActions : ViewModelBase
                 string.IsNullOrWhiteSpace(_host.DocumentName) ? "excise document" : _host.DocumentName,
                 PrintScaling,
                 _windowHost),
+                new Progress<string>(status => _host.OperationStatus = status),
                 cancellation.Token);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)

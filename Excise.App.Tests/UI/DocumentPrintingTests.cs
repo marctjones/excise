@@ -197,6 +197,26 @@ public class DocumentPrintingTests : IDisposable
         h.Dialog.Messages.Should().BeEmpty("a cancelled print sheet needs no dialog");
     }
 
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Print_TheStatusBarCountsThePages_AndIsEmptyAgainAfterwards()
+    {
+        var h = Create();
+        await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("status.pdf"));
+        h.Vm.OperationStatus = string.Empty;
+        var shown = new List<string>();
+        h.Vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(h.Vm.OperationStatus))
+                shown.Add(h.Vm.OperationStatus);
+        };
+
+        await h.Vm.PrintCommand.Execute();
+        global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        shown.Should().Equal(
+            "Preparing page 1 of 2 for printing…", "Preparing page 2 of 2 for printing…", string.Empty);
+    }
+
     /// <summary>#2561: text still being typed on the page is on the screen, so it prints.</summary>
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task Print_IncludesTextStillBeingTyped()

@@ -14,6 +14,8 @@ semantic versioning.
 
 ### Changed
 
+- **Printing on macOS and Linux uses Excise's own drawing of the pages** (#2374, #2715), as on Windows, so the paper matches the screen. Until now the print system drew the document itself. Text and lines stay sharp, and visible text in a PDF saved from the macOS print sheet can be searched. Covered, invisible and off-page text, the covered part of a picture, and layers that do not print are left out. The status bar counts the pages while they are prepared.
+- **Layers print by their own print setting** (#2685), also on Windows. A layer can be set to show on screen and not print, or the other way round.
 - **Undo goes back past a save** (#2617). After saving you can still take back earlier edits, past up to the last five saves. The document then counts as changed, and the next Save writes it without them. Redactions you applied cannot be undone, and saving still clears Redo.
 - **Enter saves a copy** when the first Save asks whether to replace the file you opened (#2617), as it already did when closing. Replacing the original takes a click.
 - **Apache PDFBox is credited** for the part of the JBIG2 decoder that follows its code, with its licence.

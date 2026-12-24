@@ -38,11 +38,22 @@ release notes:
   (bit 12 clear), because excise cannot produce degraded output. To print,
   excise writes a temporary plaintext copy (owner-only, under the app's cache
   folder) and deletes it when the print operation ends.
+  Excise's own renderer draws the pages on every system. macOS and Linux take a
+  PDF, so there excise writes one that holds the drawn pages (#2374, #2715):
+  text and lines stay sharp, and what shapes cannot express (soft masks, special
+  blending, overprinted inks) goes in as a picture of up to 600 DPI. The file is
+  drawn before the print dialog opens, and the status bar counts the pages.
+  Hidden content stays out of it: text that is covered, invisible or off the
+  page, the covered or masked part of a picture, and layers that do not print.
+  Two things can remain: the hidden part of a line drawing that is only partly
+  covered, and a shape in the colour of what is under it.
   - **macOS** opens the standard print sheet — printer, copies, page range,
     paper, orientation, scale, duplex where the driver supports it, preview,
-    and the PDF menu (Save as PDF). Pages are drawn by macOS's own PDF
-    renderer, not excise's, so small visual differences from the viewer are
-    possible.
+    and the PDF menu. macOS turns excise's shapes into dots. A PDF saved from
+    this sheet is written by macOS from excise's file: its visible text can be
+    searched, but a scan loses the invisible text that made it searchable. Use
+    File → Save As to keep that. ⚠️ Built and tested on Linux; not yet checked
+    on a Mac.
   - **Windows** opens the standard Windows print dialog (printer, page ranges,
     copies and collation, and the printer's own Preferences for paper,
     orientation and duplex). There is no print preview. Pages are rasterised by
@@ -60,9 +71,9 @@ release notes:
     dialog — Avalonia has no printing support, and GTK's and Qt's dialogs
     belong to their own toolkits — so excise shows its own small chooser:
     the CUPS queues, with your system default preselected, copies with
-    collation, and a page range. The PDF is handed to `lp` unchanged, which is
-    CUPS's native spool format, so the printout is your document as the
-    printer's own filters render it. Paper, orientation and duplex come from
+    collation, and a page range. The PDF of the drawn pages is handed to
+    `lp`; PDF is CUPS's native spool format, and the printer's own filters turn
+    it into dots. Paper, orientation and duplex come from
     the queue's defaults (set them in your desktop's printer settings, or with
     `lpoptions`); *Fit to page* is passed through as CUPS's `fit-to-page` and
     the other two scaling modes leave placement to the queue, because CUPS has
