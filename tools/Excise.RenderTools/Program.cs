@@ -47,6 +47,7 @@ partial class Program
             CreateAppleRenderCommand(),
             CreateDamagedRecoveryCommand(),
             CreateXfaLayoutCommand(),
+            CreateSaveLossesCommand(),
         };
 
         var parserExitCode = rootCommand.Parse(args).Invoke();
