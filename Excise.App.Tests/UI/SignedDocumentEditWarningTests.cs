@@ -255,6 +255,30 @@ public class SignedDocumentEditWarningTests : IDisposable
         reopened.GetAcroForm()!.FindField("Name")!.Value.Should().NotBe("Bo Ek");
     }
 
+    /// <summary>#2617: only the answer is undone, so it is added to the file as the earlier save rewrote it.</summary>
+    [Fact]
+    public async Task UndoingOnlyASavedAnswer_AfterARewrittenSignedForm_PutsTheOldAnswerInTheFile()
+    {
+        var (vm, dialog) = Open(CreateSignedForm());
+        dialog.ConfirmResult = true;
+        await vm.RotatePageRightCommand.Execute();
+        FillIn(vm, "Name", "Bo Ek");
+        var output = Path.Combine(_tempDir, "answered.pdf");
+        await vm.SaveFileAsAsync(output);
+        using (var saved = PdfDocument.Open(File.ReadAllBytes(output)))
+            saved.GetAcroForm()!.FindField("Name")!.Value.Should().Be("Bo Ek");
+
+        await vm.UndoCommand.Execute();
+        vm.FileState.UndoneSavedEditsCount.Should().Be(0);
+        await vm.SaveFileCommand.Execute();
+
+        vm.HasUnsavedDocumentChanges.Should().BeFalse();
+        using var reopened = PdfDocument.Open(File.ReadAllBytes(output));
+        reopened.WasRepairedToOpen.Should().BeFalse();
+        reopened.GetPage(1).Rotation.Should().Be(90, "the rotation was not undone");
+        reopened.GetAcroForm()!.FindField("Name")!.Value.Should().BeNullOrEmpty();
+    }
+
     [Fact]
     public async Task AnAnswerTheSignerLocked_IsRefused()
     {
