@@ -30,7 +30,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private readonly RedactedCopyDialogFormatter _redactedCopyDialogFormatter;
     private readonly RedactionWorkflowService _redactionWorkflowService;
     private readonly PdfTextExtractionService _textExtractionService;
-    private readonly SignatureVerificationWorkflowService _signatureWorkflowService;
     private readonly Services.Printing.DocumentPrintWorkflowService _printWorkflow;
     private readonly AnnotationWorkflowService _annotationWorkflow;
     private readonly FilenameSuggestionService _filenameSuggestionService;
@@ -48,8 +47,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private readonly IFilePicker _filePicker;
     private readonly IWindowHost _windowHost;
     private readonly IDialogPresenter _dialogs;
-    private readonly SignatureStore _signatureStore;
-    private readonly IInstalledCertificates _installedCertificates;
     private readonly IUiThread _uiThread = AvaloniaUiThread.Instance;
     private readonly ISettingsStore _settingsStore;
     private readonly RecentFilesList _recentFilesList;
@@ -159,7 +156,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         {
             RedactionWorkflow.Reset();
             _history.Clear();
-            ClearSignatureNotice(); // #2558
+            SignatureNotice!.Clear(); // #2558
         };
         Typewriter = new TypewriterActions(_logger, _toastService, _history, FileState, TypewriterStyle, this, Lifecycle);
         Typewriter.PropertyChanged += OnTypewriterPropertyChanged;
@@ -181,7 +178,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _dialogService = dialogService;
         _documentAcquirer = new DocumentAcquirer(_documentService, _dialogService);
         UnsavedChanges = new UnsavedChangesGuard(_logger, _dialogService, FileState, this);
-        _signatureWorkflowService = signatureWorkflowService;
         _annotationWorkflow = annotationWorkflow;
         _thumbnailSession = new ThumbnailSidebarSession(_logger, _uiThread);
         PageSelection = new PageSelection(_thumbnailSession.Items);
@@ -224,12 +220,19 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _saver.Register(Typewriter);
         _windowHost = windowHost ?? throw new ArgumentNullException(nameof(windowHost));
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
-        _signatureStore = signatureStore ?? throw new ArgumentNullException(nameof(signatureStore));
-        _installedCertificates = installedCertificates ?? throw new ArgumentNullException(nameof(installedCertificates));
+        ArgumentNullException.ThrowIfNull(signatureStore);
         Signatures = new SignatureActions(
             _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, this, this);
         QuickMarks = new QuickMarkActions(_logger, _documentService, _toastService, this, this);
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
+        SignatureNotice = new SignatureNoticeViewModel(
+            _logger, _documentService, signatureWorkflowService, _dialogs, _toastService, this);
+        SignatureNotice.PropertyChanged += OnSignatureNoticePropertyChanged;
+        CertificateSigning = new CertificateSigningActions(
+            _logger, _documentService, signatureWorkflowService, signatureStore,
+            installedCertificates ?? throw new ArgumentNullException(nameof(installedCertificates)),
+            _filePicker, _dialogs, _dialogService, _toastService, _settingsStore, FileState, SignatureNotice,
+            Signatures.MakePictureAsync, this);
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
         Printing = new PrintActions(
             _logger, _documentService, _printWorkflow, _dialogService, _toastService, _windowHost,
@@ -1719,7 +1722,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         CurrentPageIndex = pageIndex;
         StartThumbnailSession(_currentFilePath, saved);
         _textIndexSession.Start(saved);
-        StartSignatureCheck(); // #2558: the file on disk is another one now
+        SignatureNotice.StartCheck(); // #2558: the file on disk is another one now
         this.RaisePropertyChanged(nameof(TotalPages));
         RefreshCurrentPageBindings();
     }
