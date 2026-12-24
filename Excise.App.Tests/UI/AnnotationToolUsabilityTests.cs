@@ -305,7 +305,9 @@ public sealed class AnnotationToolUsabilityTests : IDisposable
         var button = ButtonOf("Polygon");
         var before = button.TranslatePoint(default, _window);
         await PickAsync("Polygon");
-        button.TranslatePoint(default, _window).Should().Be(before, "the hint must not push the button from under the pointer");
+        // The theme shrinks a pressed button for a moment, so wait for it to be back.
+        await UntilAsync(() => button.TranslatePoint(default, _window) == before,
+            "the hint must not push the button from under the pointer");
         await BeginAsync("Polygon");
         _window.FindControl<TextBlock>("ToolContextHintText")!.IsEffectivelyVisible.Should().BeTrue("the page says how to finish");
 
