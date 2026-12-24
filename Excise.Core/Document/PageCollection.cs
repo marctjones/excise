@@ -537,13 +537,16 @@ public class PageCollection : IReadOnlyList<PdfPage>
         var clonedBySource = new Dictionary<PdfDocument, Dictionary<(int, int), PdfReference>>();
         for (var i = 0; i < pages.Count; i++)
         {
-            // A page listed twice gets annotations and fields of its own each time.
-            if (!copied.Add(pages[i].Dictionary) || !clonedBySource.TryGetValue(pages[i].Document, out var clonedRefs))
-                clonedBySource[pages[i].Document] = clonedRefs = [];
-            var copy = cloner.ClonePageDictionary(pages[i], clonedRefs);
+            var source = pages[i].Document;
+            var known = clonedBySource.TryGetValue(source, out var clonedRefs);
+            // A page listed twice gets annotations and fields of its own each time, but not layers.
+            if (!copied.Add(pages[i].Dictionary) || !known)
+                clonedBySource[source] = clonedRefs = Layers(source, clonedRefs);
+            var copy = cloner.ClonePageDictionary(pages[i], clonedRefs!);
             copy["Parent"] = _document.Catalog.GetReference("Pages");
             _document.ReplaceIndirectObject(references[i].ObjectNum, copy);
             _kidsArray.Insert(index + i, references[i]);
+            LayerSettings.Copy(_document, source, cloner, clonedRefs!);
         }
 
         _pagesDict["Kids"] = _kidsArray;
@@ -551,6 +554,21 @@ public class PageCollection : IReadOnlyList<PdfPage>
 
         // Reload pages to get correct page numbers
         ReloadAfterStructureMutation();
+
+        // The layers that need no copy: this document's own, and those copied with an earlier page.
+        Dictionary<(int, int), PdfReference> Layers(PdfDocument source, Dictionary<(int, int), PdfReference>? earlier)
+        {
+            var layers = new Dictionary<(int, int), PdfReference>();
+            foreach (var group in LayerSettings.Groups(source))
+            {
+                var key = (group.ObjectNum, group.Generation);
+                if (ReferenceEquals(source, _document))
+                    layers[key] = group;
+                else if (earlier != null && earlier.TryGetValue(key, out var copy))
+                    layers[key] = copy;
+            }
+            return layers;
+        }
     }
 
     /// <summary>
