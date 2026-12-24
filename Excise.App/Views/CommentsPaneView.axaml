@@ -6,7 +6,8 @@
              xmlns:pdf="using:Excise.Core.Document"
              x:Class="Excise.App.Views.CommentsPaneView"
              x:DataType="vm:MainWindowViewModel"
-             Focusable="False">
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
 
     <!-- #2372: Comments pane, offered only when the document has comments. Choosing a
          row goes to the comment and marks it on the page. -->

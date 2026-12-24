@@ -4,7 +4,8 @@
              xmlns:models="using:Excise.App.Models"
              x:Class="Excise.App.Views.CopyHistoryPaneView"
              x:DataType="vm:MainWindowViewModel"
-             Focusable="False">
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
 
     <!-- #2540: Copy History pane, the text copied from this document, newest first.
          Kept in memory only; cleared when the document closes. -->

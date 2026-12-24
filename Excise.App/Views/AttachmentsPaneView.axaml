@@ -5,7 +5,8 @@
              xmlns:access="using:Excise.App.Automation"
              x:Class="Excise.App.Views.AttachmentsPaneView"
              x:DataType="vm:MainWindowViewModel"
-             Focusable="False">
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
 
     <!-- #1563: Attachments pane, offered only when the document has
          attachments (#2452); the open banner says they are there.

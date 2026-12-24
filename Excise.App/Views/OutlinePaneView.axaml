@@ -4,7 +4,8 @@
              xmlns:models="using:Excise.App.Models"
              x:Class="Excise.App.Views.OutlinePaneView"
              x:DataType="vm:MainWindowViewModel"
-             Focusable="False">
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
 
     <Grid RowDefinitions="Auto,*">
         <Border Grid.Row="0" Classes="pane-header">

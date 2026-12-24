@@ -4,7 +4,8 @@
              xmlns:models="using:Excise.App.Models"
              x:Class="Excise.App.Views.BookmarksPaneView"
              x:DataType="vm:MainWindowViewModel"
-             Focusable="False">
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
 
     <!-- #2379: the reader's bookmarks, offered once there is one. Choosing a row goes to
          its page; the name is edited in the row (F2, a double click or Rename). -->
