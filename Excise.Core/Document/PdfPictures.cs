@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Excise.Core.Content;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
@@ -63,7 +64,7 @@ internal static class PdfPictures
                 var page = document.GetPage(number);
                 var names = ImageNames(document, page);
                 var content = page.GetContentStreamBytes();
-                var openStates = options.Behind ? 0 : OpenStates(page);
+                if (!options.Behind) PageContentIsolation.Isolate(page);
 
                 var name = page.AddImage(picture.Image);
                 before.Add(new UnmarkedPage(number, content, names.Contains(name) ? null : name));
@@ -73,11 +74,10 @@ internal static class PdfPictures
                 // §14.8.2.2.2: an artifact, so a screen reader and a reflowing reader leave it out.
                 var mark = "/Artifact <</Type /Pagination /Subtype /Watermark>> BDC\nq\n"
                     + state + Centred(page, picture, options.Size) + " cm\n" + Draw(picture, name) + "Q\nEMC\n";
-                var old = Encoding.Latin1.GetString(content);
-                // On top, the page's own content is closed off first, so a scale it leaves behind does not move the picture.
+                var old = Encoding.Latin1.GetString(page.GetContentStreamBytes());
                 var marked = options.Behind
                     ? mark + old
-                    : "q\n" + old + "\n" + string.Concat(Enumerable.Repeat("Q\n", openStates + 1)) + mark;
+                    : old + "\n" + mark;
                 page.SetContentStreamBytes(Encoding.Latin1.GetBytes(marked));
             }
         }
@@ -105,20 +105,6 @@ internal static class PdfPictures
         page.Resources?.ResolveDictionary(document, "XObject") is { } images
             ? [.. images.Keys.Select(k => k.Value)]
             : [];
-
-    /// <summary>How many graphics states the page's content saves and never restores.</summary>
-    private static int OpenStates(PdfPage page)
-    {
-        var open = 0;
-        foreach (var op in page.GetContentStream().Operators)
-        {
-            if (op.Name == "q")
-                open++;
-            else if (op.Name == "Q" && open > 0)
-                open--;
-        }
-        return open;
-    }
 
     /// <summary>The matrix that puts a unit square in the middle of the visible page, upright as it is seen.</summary>
     private static string Centred(PdfPage page, PdfPicture picture, double size)

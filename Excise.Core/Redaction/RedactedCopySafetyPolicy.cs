@@ -316,6 +316,11 @@ public static class RedactedCopySafetyPolicy
             failedStages);
         var reviewed = CheckReviewedTerms(
             request.Reviewed, warnings, failedStages, ref contentStatus, ref checkedTermCount, ref remainingTermCount);
+        foreach (var left in document.RedactionLedger.MarkedLettersLeft)
+        {
+            warnings.Add($"Marked text was not fully removed: {left}. Do not share this copy.");
+            contentStatus = RedactedContentVerificationStatus.Warning;
+        }
         if (reviewed.Count > 0)
             profileRemovals = profileRemovals.Concat(reviewed.SelectMany(RemovalsOf))
                 .GroupBy(r => (r.Feature, r.Detail)).Select(g => g.First() with { Count = g.Sum(r => r.Count) }).ToList();

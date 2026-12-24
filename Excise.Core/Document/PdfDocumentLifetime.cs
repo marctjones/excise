@@ -26,11 +26,12 @@ internal static class PdfDocumentLifetime
             : PdfDocument.Open(inputPath, new PdfOpenOptions { UserPassword = userPassword });
     }
 
+    /// <summary>Whether writing to one path would replace the other. Only Linux tells names apart by capitals alone.</summary>
     internal static bool PathsReferToSameFile(string left, string right)
     {
-        var comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
+        var comparison = OperatingSystem.IsLinux()
+            ? StringComparison.Ordinal
+            : StringComparison.OrdinalIgnoreCase;
 
         return string.Equals(
             Path.TrimEndingDirectorySeparator(Path.GetFullPath(left)),

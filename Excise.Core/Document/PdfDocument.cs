@@ -816,9 +816,9 @@ public partial class PdfDocument : IDisposable
     /// <summary>
     /// Bake all current AcroForm field values into static page content and
     /// remove the interactive form. After flattening:
-    ///   • Each text/choice field's /V is rendered as page content at the
-    ///     widget's /Rect (using /DA appearance string when available, else
-    ///     a default Helvetica 10 pt black);
+    ///   • Each field is page content wherever it was seen, drawn as its
+    ///     appearance draws it. An answer too long for its box is drawn
+    ///     smaller, a password as asterisks, and a hidden field not at all;
     ///   • Each widget annotation is removed from its host page's /Annots
     ///     array;
     ///   • The /AcroForm catalog entry is removed;

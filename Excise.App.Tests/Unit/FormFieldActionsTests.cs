@@ -180,6 +180,23 @@ public sealed class FormFieldActionsTests : IDisposable
         s.FileState.FormFieldEditsCount.Should().Be(1);
     }
 
+    /// <summary>A value the field refuses leaves the step to redo, and the count, as they were.</summary>
+    [FixedAvaloniaFact]
+    public async Task ARedoTheFieldRefuses_IsNotCountedAsDone()
+    {
+        var s = CreateWithDocument();
+        s.Forms.OnFormFieldRectDrawn(FieldRect, pageNumber: 1);
+        var field = s.Forms.CurrentPageFormFields.Single();
+        s.Forms.OnFormFieldEdited(field, "\u4e2d\u6587", oldValue: null); // its font has no Chinese
+        await s.History.UndoAsync();
+        s.FileState.FormFieldEditsCount.Should().Be(1);
+
+        await s.History.Invoking(h => h.RedoAsync()).Should().ThrowAsync<ArgumentException>();
+
+        s.History.RedoDescription.Should().Be("Edit field 'Text1'");
+        s.FileState.FormFieldEditsCount.Should().Be(1);
+    }
+
     [FixedAvaloniaFact]
     public async Task FlattenedCopy_OfAPdfWithoutFields_AsksForNothing()
     {

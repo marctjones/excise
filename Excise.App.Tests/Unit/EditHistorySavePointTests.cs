@@ -68,6 +68,18 @@ public sealed class EditHistorySavePointTests
     }
 
     [Fact]
+    public async Task ASaveWhileAStepRuns_ClearsTheHistory()
+    {
+        var gate = new TaskCompletionSource();
+        _history.Push("a", () => gate.Task, () => Task.CompletedTask);
+        var running = _history.UndoAsync();
+        Save("s").Should().BeFalse("the step belongs to neither side of the save");
+        gate.SetResult();
+        await running;
+        (_history.CanUndo, _history.CanRedo).Should().Be((false, false));
+    }
+
+    [Fact]
     public async Task AnUndoThatFails_CrossesBack_AndStaysUndoable()
     {
         Edit("a", failUndo: true);

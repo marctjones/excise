@@ -75,6 +75,15 @@ internal sealed class EditHistoryService
     /// <summary>Raised whenever the stacks change (push, undo, redo, clear) and after a save.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>Moves with every change to the stacks, so also with an edit that no counter of unsaved changes shows.</summary>
+    public int Revision { get; private set; }
+
+    private void OnChanged()
+    {
+        Revision++;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>
     /// Runs the undo (+1) or redo (-1) of an edit that is in the file, keeping count of it as an
     /// unsaved change: <c>DocumentStateManager.ReplaySavedEditAsync</c>. The last argument is
@@ -101,13 +110,13 @@ internal sealed class EditHistoryService
         var entry = new EditHistoryEntry(description, undo, redo, isFormAnswer);
         _undo.Add(entry);
         Drop(_redo, _redo.Count);
-        Changed?.Invoke(this, EventArgs.Empty);
+        OnChanged();
         return entry;
     }
 
     /// <summary>Undo <paramref name="entry"/> (#2598), unless something else is now the step Undo takes back.</summary>
     public Task UndoIfLatestAsync(EditHistoryEntry entry) =>
-        !_isReplaying && _undo.Count > 0 && ReferenceEquals(_undo[^1], entry) ? UndoAsync() : Task.CompletedTask;
+        !_isReplaying && IsLatest(_undo, entry) ? UndoAsync() : Task.CompletedTask;
 
     /// <summary>Record an already-applied mutation with synchronous revert/re-apply.</summary>
     public void Push(string description, Action undo, Action redo)
@@ -120,88 +129,59 @@ internal sealed class EditHistoryService
             () => { redo(); return Task.CompletedTask; });
     }
 
-    public async Task UndoAsync()
+    /// <summary>Take back the latest step. When that fails it stays the latest step, and the failure is thrown.</summary>
+    public Task UndoAsync() => ReplayAsync(_undo, _redo, entry => entry.UndoAsync, +1);
+
+    /// <summary>Apply again the step undone last. When that fails it can still be redone, and the failure is thrown.</summary>
+    public Task RedoAsync() => ReplayAsync(_redo, _undo, entry => entry.RedoAsync, -1);
+
+    /// <param name="step">+1 for undo, -1 for redo.</param>
+    private async Task ReplayAsync(
+        List<EditHistoryEntry> from, List<EditHistoryEntry> to, Func<EditHistoryEntry, Func<Task>> replayOf, int step)
     {
-        if (_undo.Count == 0)
+        if (_isReplaying || from.Count == 0)
             return;
 
-        var entry = TakeLast(_undo);
+        var entry = from[^1];
+        // Undo goes back past the save first, and redo comes forward past it last: the step itself
+        // belongs to the instance before the save.
+        var undoPast = step > 0 ? entry.SavePoint : null;
+        var redoPast = step < 0 ? entry.SavePoint : null;
         _isReplaying = true;
         try
         {
-            if (entry.SavePoint is { } save)
-                await UndoPastSaveAsync(entry, save);
-            else
-                await ReplayAsync(entry, entry.UndoAsync, +1);
+            if (undoPast != null)
+            {
+                undoPast.Exchange();
+                await undoPast.ShowAsync();
+            }
+            var replay = replayOf(entry);
+            await (entry.IsSaved && ReplaySavedEdit is { } counted ? counted(replay, step, entry.IsFormAnswer) : replay());
+        }
+        catch when (undoPast != null && IsLatest(from, entry))
+        {
+            undoPast.Exchange();
+            await undoPast.ShowAsync();
+            throw;
         }
         finally
         {
             _isReplaying = false;
         }
 
-        _redo.Add(entry);
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    public async Task RedoAsync()
-    {
-        if (_redo.Count == 0)
+        // The document may have been closed or saved meanwhile, which cleared the history.
+        if (!IsLatest(from, entry))
             return;
-
-        var entry = TakeLast(_redo);
-        _isReplaying = true;
-        try
-        {
-            if (entry.SavePoint is { } save)
-                await RedoPastSaveAsync(entry, save);
-            else
-                await ReplayAsync(entry, entry.RedoAsync, -1);
-        }
-        finally
-        {
-            _isReplaying = false;
-        }
-
-        _undo.Add(entry);
-        Changed?.Invoke(this, EventArgs.Empty);
+        redoPast?.Exchange();
+        from.RemoveAt(from.Count - 1);
+        to.Add(entry);
+        OnChanged();
+        if (redoPast != null)
+            await redoPast.ShowAsync();
     }
 
-    // The entries below this one belong to the instance before the save, so a step that fails must
-    // leave both the entry and the instance where they were.
-    private async Task UndoPastSaveAsync(EditHistoryEntry entry, SavePoint save)
-    {
-        save.Exchange();
-        try
-        {
-            await save.ShowAsync();
-            await ReplayAsync(entry, entry.UndoAsync, +1);
-        }
-        catch
-        {
-            save.Exchange();
-            _undo.Add(entry);
-            await save.ShowAsync();
-            throw;
-        }
-    }
-
-    private async Task RedoPastSaveAsync(EditHistoryEntry entry, SavePoint save)
-    {
-        try
-        {
-            await ReplayAsync(entry, entry.RedoAsync, -1);
-        }
-        catch
-        {
-            _redo.Add(entry);
-            throw;
-        }
-        save.Exchange();
-        await save.ShowAsync();
-    }
-
-    private Task ReplayAsync(EditHistoryEntry entry, Func<Task> replay, int step) =>
-        entry.IsSaved && ReplaySavedEdit is { } counted ? counted(replay, step, entry.IsFormAnswer) : replay();
+    private static bool IsLatest(List<EditHistoryEntry> entries, EditHistoryEntry entry) =>
+        entries.Count > 0 && ReferenceEquals(entries[^1], entry);
 
     /// <summary>
     /// The document was saved and reopened (#2617). Every edit so far is in the file and stays
@@ -210,6 +190,13 @@ internal sealed class EditHistoryService
     /// <returns>False when nothing needs <paramref name="save"/>, so the caller releases it.</returns>
     internal bool DocumentSaved(SavePoint save)
     {
+        // A step is half replayed, so it belongs to neither side of this save.
+        if (_isReplaying)
+        {
+            Clear();
+            return false;
+        }
+
         Drop(_redo, _redo.Count);
         foreach (var entry in _undo)
             entry.IsSaved = true;
@@ -222,7 +209,7 @@ internal sealed class EditHistoryService
             if (_undo.Count(e => e.SavePoint != null) > MaxSavePoints)
                 Drop(_undo, _undo.FindIndex(e => e.SavePoint != null) + 1);
         }
-        Changed?.Invoke(this, EventArgs.Empty);
+        OnChanged();
         return kept;
     }
 
@@ -234,14 +221,7 @@ internal sealed class EditHistoryService
 
         Drop(_undo, _undo.Count);
         Drop(_redo, _redo.Count);
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    private static EditHistoryEntry TakeLast(List<EditHistoryEntry> entries)
-    {
-        var entry = entries[^1];
-        entries.RemoveAt(entries.Count - 1);
-        return entry;
+        OnChanged();
     }
 
     /// <summary>Forget the oldest <paramref name="count"/> entries and the documents they hold.</summary>

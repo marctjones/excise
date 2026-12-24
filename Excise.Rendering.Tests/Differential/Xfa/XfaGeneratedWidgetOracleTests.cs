@@ -467,8 +467,7 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
     /// <summary>
     /// The flattened-copy paths (GUI Save Flattened Copy, <c>fill-form --flatten</c>) stamp the
     /// generated widgets from their own appearance before <c>FlattenAcroForm</c>: the copy looks
-    /// exactly like the laid-out form and holds no hidden field's value. The planted run (the generic
-    /// flatten alone) shows what the stamp prevents: the hidden value written as clipped page text.
+    /// exactly like the laid-out form and holds no hidden field's value. Nor does the generic flatten alone.
     /// </summary>
     [Fact]
     public void FlattenedFormCopy_StampsGeneratedWidgets_AndKeepsHiddenValuesOut()
@@ -500,12 +499,11 @@ public class XfaGeneratedWidgetOracleTests : IDisposable
                 "the copy draws each value from the widget's own appearance, where the widget drew it");
         }
 
-        // The plant: the generic flatten alone redraws every field from /V.
-        using var planted = PdfDocument.Open(saved);
-        planted.FlattenAcroForm();
-        var plantedPath = Save(planted, "copy-plant");
-        SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(plantedPath), hiddenOnly).Should().NotBeEmpty(
-            "without the stamp the hidden field's value becomes clipped page text (mutool does not extract a glyph clipped to nothing; the scanner reads the stream), which the check must see");
+        SavedPdfLeakScanner.FindTerm(saved, hiddenOnly).Should().NotBeEmpty("the form itself holds the hidden value");
+        using var generic = PdfDocument.Open(saved);
+        generic.FlattenAcroForm();
+        SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(Save(generic, "copy-generic")), hiddenOnly).Should().BeEmpty(
+            "a hidden field is not drawn into the page, and the layout's record of the field no longer holds its value");
     }
 
     // ================================================================ #2037: the flatten is the engine's

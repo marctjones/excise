@@ -29,6 +29,16 @@ public sealed class PdfDocumentLifetimeTests : IDisposable
     }
 
     [Fact]
+    public void PathsReferToSameFile_IgnoresCapitals_WhereTheFileSystemDoes()
+    {
+        var path = Path.Combine(_tempDirectory, "contract.pdf");
+
+        PdfDocumentLifetime.PathsReferToSameFile(path, Path.Combine(_tempDirectory, "Contract.PDF"))
+            .Should().Be(!OperatingSystem.IsLinux());
+        PdfDocumentLifetime.PathsReferToSameFile(path, Path.Combine(_tempDirectory, "contract2.pdf")).Should().BeFalse();
+    }
+
+    [Fact]
     public void OpenInputForOutput_SamePathCanBeSavedBackToSource()
     {
         var path = Path.Combine(_tempDirectory, "same-path.pdf");

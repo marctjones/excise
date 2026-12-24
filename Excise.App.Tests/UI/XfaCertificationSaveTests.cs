@@ -61,6 +61,26 @@ public class XfaCertificationSaveTests : IDisposable
         return path;
     }
 
+    /// <summary>The static form's banner says that fields it can't match are listed on save.</summary>
+    [FixedAvaloniaFact]
+    public async Task AnAnswerTheXfaCopyCannotTake_IsListedOnSave()
+    {
+        var path = Write("static.pdf", XfaStaticFillFixtures.Build());
+        var (vm, _, toasts) = Create();
+        await vm.LoadDocumentAsync(path);
+        var form = vm.PdfCoreDocument!.GetAcroForm()!;
+        form.FindField(XfaStaticFillFixtures.NamePath)!.SetValue("Kept in step");
+
+        await vm.SaveFileAsAsync(Path.Combine(_tempDir, "saved.pdf"));
+        toasts.Should().NotContain(t => t.Message == XfaNoticeViewModel.StaleAnswersToastTitle);
+
+        vm.PdfCoreDocument!.GetAcroForm()!.FindField(XfaStaticFillFixtures.StrayPath)!.SetValue("x");
+        await vm.SaveFileAsAsync(Path.Combine(_tempDir, "saved-again.pdf"));
+
+        toasts.Should().ContainSingle(t => t.Message == XfaNoticeViewModel.StaleAnswersToastTitle)
+            .Which.Details.Should().Contain(XfaStaticFillFixtures.StrayPath);
+    }
+
     [FixedAvaloniaFact]
     public async Task CertifiedLaidOutForm_BannerSaysSavingRemovesIt_AndSaveAsToastsEachRemoval()
     {

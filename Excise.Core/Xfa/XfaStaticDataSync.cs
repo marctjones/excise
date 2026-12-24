@@ -56,6 +56,10 @@ internal sealed class XfaStaticDataSync
     /// </summary>
     public IReadOnlyList<string> Notes => _notes;
 
+    /// <summary>The <see cref="Notes"/> about an older value that stays: the others tell how a value was written.</summary>
+    internal IEnumerable<string> NotUpdated => _notes.Where(note =>
+        note.Contains(" not updated", StringComparison.Ordinal) || note.EndsWith("left as it is.", StringComparison.Ordinal));
+
     /// <summary>
     /// Refuse a value XML 1.0 cannot carry (control characters, lone
     /// surrogates) BEFORE the field changes, the way #1671 refuses a value the

@@ -420,17 +420,8 @@ internal sealed class FormFieldActions : ViewModelBase
     private async Task RestoreXfaRowsAsync(PdfDocument document, Excise.Core.Xfa.XfaDataSnapshot snapshot, int dirtyDelta)
     {
         if (!ReferenceEquals(_host.PdfCoreDocument, document))
-            return;
-        try
-        {
-            XfaRowService.Restore(document, snapshot);
-        }
-        catch (InvalidOperationException ex)
-        {
-            _logger.LogWarning(ex, "Restoring the XFA form rows failed");
-            _toastService.ShowError("The form rows were NOT changed", ex.Message);
-            return;
-        }
+            throw new InvalidOperationException("The form has been closed or saved since.");
+        XfaRowService.Restore(document, snapshot);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
         await AfterXfaRowsChangedAsync();
@@ -479,6 +470,7 @@ internal sealed class FormFieldActions : ViewModelBase
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to add form field at page {Page}", pageNumber);
+            _toastService.ShowError("The field was not added", ex.Message);
         }
 #pragma warning restore CA1031
     }
@@ -641,12 +633,12 @@ internal sealed class FormFieldActions : ViewModelBase
     /// Undo/redo of a field edit: write the value into the field, then rebuild the
     /// viewer so the overlay shows what will be saved. Goes through
     /// <see cref="ApplyFormFieldValue"/>, never <see cref="OnFormFieldEdited"/>,
-    /// so replay cannot re-enter the history.
+    /// so replay cannot re-enter the history. A field that refuses its value throws, so the step is not lost.
     /// </summary>
     private async Task ApplyFormFieldValueAsync(PdfField field, string? value, int dirtyDelta,
         IReadOnlyList<(PdfField Field, string? Value)> linked, bool held = false)
     {
-        var xfa = ApplyFormFieldValue(field, value, held: held);
+        var xfa = SetFormFieldValue(field, value, held: held);
         // #2285: Undo of a check box edit also puts back the boxes it switched off. Each goes
         // through SetValue, so the form's shared XFA value follows the last one restored.
         foreach (var (other, otherValue) in linked)
@@ -664,26 +656,9 @@ internal sealed class FormFieldActions : ViewModelBase
     /// <param name="held">The value is what the field held before (Undo), not text a person typed.</param>
     private bool ApplyFormFieldValue(PdfField field, string? value, bool calculated = false, bool held = false)
     {
-        var xfa = false;
         try
         {
-            // #2030: every fill of a dynamic XFA form replaces its generated fields, so the field an
-            // undo step kept is read again by name (its SOM path). Any other field is the object
-            // itself, never looked up by name (#1865).
-            var target = field;
-            if (_host.PdfCoreDocument is { } document && Excise.Core.Xfa.XfaDynamicFill.IsSessionField(document, field))
-            {
-                xfa = true;
-                target = document.GetAcroForm()?.FindField(field.FullName) ?? field;
-            }
-            if (string.Equals(target.Value, value, StringComparison.Ordinal))
-                return xfa;
-            if (calculated && !xfa)
-                target.RestoreValue(value);
-            else if (held)
-                target.SetHeldValue(value);
-            else
-                target.SetValue(value);
+            return SetFormFieldValue(field, value, calculated, held);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
@@ -693,9 +668,32 @@ internal sealed class FormFieldActions : ViewModelBase
             // #1671: an ArgumentException here is the field refusing text it
             // cannot represent — the saved file will hold the OLD value, and a
             // log line is not telling the user that.
+            var xfa = IsDynamicXfaField(field);
             if (ex is ArgumentException || xfa)
                 OnFormFieldEditRejected(field.FullName, ex.Message);
+            return xfa;
         }
+    }
+
+    private bool IsDynamicXfaField(PdfField field) =>
+        _host.PdfCoreDocument is { } document && Excise.Core.Xfa.XfaDynamicFill.IsSessionField(document, field);
+
+    /// <summary><see cref="ApplyFormFieldValue"/>, throwing when the field refuses the value.</summary>
+    private bool SetFormFieldValue(PdfField field, string? value, bool calculated = false, bool held = false)
+    {
+        // #2030: every fill of a dynamic XFA form replaces its generated fields, so the field an
+        // undo step kept is read again by name (its SOM path). Any other field is the object
+        // itself, never looked up by name (#1865).
+        var xfa = IsDynamicXfaField(field);
+        var target = xfa ? _host.PdfCoreDocument!.GetAcroForm()?.FindField(field.FullName) ?? field : field;
+        if (string.Equals(target.Value, value, StringComparison.Ordinal))
+            return xfa;
+        if (calculated && !xfa)
+            target.RestoreValue(value);
+        else if (held)
+            target.SetHeldValue(value);
+        else
+            target.SetValue(value);
         return xfa;
     }
 
@@ -754,9 +752,7 @@ internal sealed class FormFieldActions : ViewModelBase
         // Marks are applied before the fields are drawn into the page: redaction removes a marked
         // field's whole value, and drawn text clipped by the field's box would outlive an area mark.
         var flattenedCopy = copy.Document;
-        // #2028: fields excise generated for a dynamic XFA form are stamped from their own appearance
-        // first. FlattenAcroForm redraws a field from /V, which would draw a hidden one's value as
-        // clipped (invisible, still extractable) page text.
+        // #2028: fields excise generated for a dynamic XFA form are stamped from their own appearance first.
         // An /AcroForm without fields is not a form: a FreeText annotation keeps its /DR there (#2504).
         var isForm = flattenedCopy.GetAcroForm() is { Fields.Count: > 0 };
         isForm |= Excise.Core.Xfa.PdfXfaLayout.FlattenGeneratedXfaFields(flattenedCopy, forRedaction: false) != null;

@@ -880,7 +880,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
     private async Task SetAnnotationFlagsAsync(PdfAnnotationLocator locator, int flags, int dirtyDelta)
     {
         if (_documentService.GetCurrentDocument() is not { } document || locator.Find(document) is not { } target)
-            return;
+            throw new InvalidOperationException("The annotation is no longer in the document.");
         target.RawDictionary.SetInt("F", flags);
         _host.AdjustAnnotationBookkeeping(dirtyDelta);
         await _host.RefreshAfterDocumentMutationAsync();
@@ -953,8 +953,9 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
         var document = _documentService.GetCurrentDocument();
         var annotation = document?.GetPage(pageNumber).GetAnnotations()
             .FirstOrDefault(a => ReferenceEquals(a.RawDictionary, dictionary));
-        if (document != null && annotation != null)
-            document.RemoveAnnotationThread(pageNumber, annotation);
+        if (annotation == null)
+            throw new InvalidOperationException("The annotation is no longer in the document.");
+        document!.RemoveAnnotationThread(pageNumber, annotation);
 
         _host.AdjustAnnotationBookkeeping(+1);
         await _host.RefreshAfterDocumentMutationAsync();

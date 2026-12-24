@@ -177,9 +177,9 @@ internal class DocumentStateManager : ReactiveObject
     private void CountUndone(int step, bool isFormAnswer)
     {
         if (isFormAnswer)
-            UndoneSavedAnswersCount += step;
+            UndoneSavedAnswersCount = Math.Max(0, UndoneSavedAnswersCount + step);
         else
-            UndoneSavedEditsCount += step;
+            UndoneSavedEditsCount = Math.Max(0, UndoneSavedEditsCount + step);
     }
 
     /// <summary>

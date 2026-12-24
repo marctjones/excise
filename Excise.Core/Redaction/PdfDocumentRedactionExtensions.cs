@@ -926,7 +926,8 @@ public static partial class PdfDocumentRedactionExtensions
     /// <c>q 0 0 0 rg X Y W H re f Q</c> sequence (marked as an artifact), used as a cosmetic overlay on top of
     /// structural glyph removal. The area overloads of <see cref="PdfPageRedactionExtensions"/> draw with it too (#1834).
     /// One parse and one write of the page's content stream cover all of them, instead of one of each per rectangle
-    /// (#2075); the operators appended are exactly the ones separate per-rectangle calls would append, in order.
+    /// (#2075); the operators appended are exactly the ones separate per-rectangle calls would append, in order. A page that
+    /// leaves a scale, a clip or anything else on is closed off first (<see cref="PageContentIsolation"/>).
     /// </summary>
     internal static void AppendBlackRectangles(PdfPage page, IReadOnlyCollection<PdfRectangle> rects, (double R, double G, double B)? boxColor = null)
     {
@@ -935,7 +936,8 @@ public static partial class PdfDocumentRedactionExtensions
         // Tracked spans: this appends five operators, so re-serializing the
         // whole page to do it is exactly the round-trip risk #1093 removes.
         var content = page.GetContentStream(trackSourceSpans: true);
-        var ops = content.Operators.ToList();
+        // The rectangles are in the page's own coordinates, not in ones its content leaves behind.
+        var ops = PageContentIsolation.Isolate(content.Operators).ToList();
         // #1586: marked as an ARTIFACT (§14.8.2.2). In a TAGGED document every
         // piece of content must be either tagged as real content or marked as
         // an artifact, and an untagged filled rectangle fails PDF/UA-1 clause
@@ -1464,7 +1466,7 @@ public static partial class PdfDocumentRedactionExtensions
     }
 
     /// <summary>#1904, #2062: <paramref name="box"/> moved by (<paramref name="dx"/>, <paramref name="dy"/>), its marker following its re-anchored run.</summary>
-    private static PdfRectangle Shifted(PdfRectangle box, double dx, double dy)
+    internal static PdfRectangle Shifted(PdfRectangle box, double dx, double dy)
     {
         var b = box.Normalize();
         return new PdfRectangle(b.Left + dx, b.Bottom + dy, b.Right + dx, b.Top + dy);

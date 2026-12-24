@@ -86,6 +86,8 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
     internal const string StaticXfaNoticeMessage =
         "excise fills the standard form fields and keeps the form's XFA copy of each value in step. Fields it can't match are listed when you save.";
 
+    internal const string StaleAnswersToastTitle = "The form's XFA copy may still hold older answers";
+
     private PdfXfaFormKind _xfaFormKind;
     private bool _isXfaFormLaidOut;
     private bool _isXfaNoticeOpen;
@@ -243,6 +245,17 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(XfaNoticeMessage));
         _logger.LogInformation("Save removed the certification: {Removals}", string.Join("; ", lines.Skip(1)));
         _toastService.ShowWarning(CertificationRemovedToastTitle, string.Join(Environment.NewLine, lines));
+    }
+
+    /// <summary>List the answers whose XFA copy still holds an older value, as the static form's banner promises.</summary>
+    internal void ReportStaleAnswers(IReadOnlyList<string> notes)
+    {
+        const int shown = 5;
+        if (notes.Count == 0)
+            return;
+        _logger.LogWarning("The XFA copy of some answers was not updated: {Notes}", string.Join("; ", notes));
+        var lines = notes.Count > shown ? notes.Take(shown).Append($"and {notes.Count - shown} more") : notes;
+        _toastService.ShowWarning(StaleAnswersToastTitle, string.Join(Environment.NewLine, lines));
     }
 
     internal void ClearXfaNotice()

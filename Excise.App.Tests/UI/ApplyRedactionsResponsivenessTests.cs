@@ -41,8 +41,52 @@ public class ApplyRedactionsResponsivenessTests : IDisposable
 
     private sealed class QuietDialogService : IUserDialogService
     {
-        public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
+        public string? LastMessage { get; private set; }
+        public Task ShowMessageAsync(string title, string message)
+        {
+            LastMessage = message;
+            return Task.CompletedTask;
+        }
         public Task<bool> ShowConfirmAsync(string title, string message) => Task.FromResult(true);
+    }
+
+    [FixedAvaloniaFact(Timeout = 120000)]
+    public async Task AnEditMadeWhileTheEngineRuns_StaysInTheOpenDocument_AndTheUserIsTold()
+    {
+        var source = Path.Combine(_dir, "source.pdf");
+        TestPdfGenerator.CreateSimpleTextPdf(source, "A SECRET here");
+        var dialogs = new QuietDialogService();
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: dialogs);
+        await vm.LoadDocumentAsync(source);
+        vm.RedactionWorkflow.MarkArea(PdfPageRect.FromContentPoints(1, new PdfRectangle(0, 0, 612, 792)), "mark");
+        vm.FileState.PendingRedactionsCount = vm.RedactionWorkflow.PendingCount;
+        var output = Path.Combine(_dir, "redacted.pdf");
+        vm.SetRedactedSavePathProviderForTests(_ => Task.FromResult<string?>(output));
+        using var started = new ManualResetEventSlim(false);
+        using var release = new ManualResetEventSlim(false);
+        var real = new RedactionWorkflowService(
+            new RedactionService(NullLogger<RedactionService>.Instance, NullLoggerFactory.Instance),
+            NullLogger<RedactionWorkflowService>.Instance);
+        vm.SetRedactedCopyRunnerForTests(request =>
+        {
+            started.Set();
+            release.Wait(TimeSpan.FromSeconds(60));
+            return real.CreateRedactedCopy(request);
+        });
+
+        var apply = vm.ApplyAllRedactionsCommand!.Execute().ToTask();
+        var waited = 0;
+        while (!started.IsSet && waited++ < 400) await Task.Delay(25);
+        started.IsSet.Should().BeTrue("Apply reached the engine call");
+        vm.FileState.AnnotationEditsCount++;
+        release.Set();
+        await apply;
+
+        File.Exists(output).Should().BeTrue();
+        vm.DocumentPath.Should().Be(source);
+        vm.FileState.AnnotationEditsCount.Should().Be(1);
+        vm.RedactionWorkflow.PendingCount.Should().Be(1);
+        dialogs.LastMessage.Should().StartWith(MainWindowViewModel.RedactedCopyWithoutLaterEdits);
     }
 
     [FixedAvaloniaFact(Timeout = 120000)]
