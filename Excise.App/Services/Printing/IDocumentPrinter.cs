@@ -76,6 +76,13 @@ internal interface IDocumentPrinter
     string UnsupportedReason { get; }
 
     /// <summary>
+    /// Whether it draws the pages with Excise's renderer itself. Otherwise the file it is given already
+    /// holds them as drawn (<see cref="Excise.Rendering.Paper.PaperPdf"/>), so that the paper matches the
+    /// screen whatever draws that file.
+    /// </summary>
+    bool DrawsPages { get; }
+
+    /// <summary>
     /// Show the platform print UI for <paramref name="request"/> and complete
     /// when the whole operation has finished (sheet or dialog dismissed, job
     /// spooled, cancelled or aborted). Called on the UI thread. The file must stay readable until
@@ -97,6 +104,8 @@ internal sealed class UnsupportedDocumentPrinter : IDocumentPrinter
     public bool IsSupported => false;
 
     public string UnsupportedReason => DefaultReason;
+
+    public bool DrawsPages => false;
 
     public Task<DocumentPrintResult> PrintAsync(DocumentPrintRequest request) =>
         Task.FromResult(DocumentPrintResult.Fail(DefaultReason));

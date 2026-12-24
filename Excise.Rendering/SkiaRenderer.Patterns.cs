@@ -4,6 +4,7 @@ using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Rendering.Shadings;
 using Excise.Rendering.Transparency;
+using Excise.Rendering.Paper;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -21,6 +22,13 @@ internal partial class RenderContext
         if (pattern == null)
             return false;
 
+        if (_canvas.IsCollecting)
+            return FillPatternOnPaper(path, pattern.GetInt("PatternType", 0) == 1, area => FillWithPattern(area, pattern));
+        return FillWithPattern(path, pattern);
+    }
+
+    private bool FillWithPattern(SKPath path, Excise.Core.Primitives.PdfDictionary pattern)
+    {
         if (pattern.GetInt("PatternType", 0) == 1)
             return MarkDeviceCmykBackdropDirtyWhenRendered(RenderTilingPattern(path, pattern));
 
@@ -103,7 +111,7 @@ internal partial class RenderContext
             {
                 _strokePatternPaint = outerStrokePaint;
             }
-        }, layerSource);
+        }, layerSource, _canvas.IsCollecting ? outline.Bounds : null);
         return rendered;
     }
 
@@ -1207,6 +1215,18 @@ internal partial class RenderContext
             BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         };
+        if (_canvas.IsCollecting)
+        {
+            if (!GoesOnPaperAsPicture(_canvas.LocalClipBounds, CurrentBlendMode, CurrentFillAlpha))
+            {
+                _canvas.DrawAsPicture(_canvas.LocalClipBounds, PaperPage.SmoothDpi, () =>
+                {
+                    PaintShading(shading, shadingType);
+                    return true;
+                });
+            }
+            return;
+        }
         RenderWithCurrentSoftMask(() => PaintShading(shading, shadingType), layerSource);
     }
 

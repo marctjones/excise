@@ -119,6 +119,15 @@ internal partial class RenderContext
         float miterLimit,
         SKPathEffect? pathEffect)
     {
+        if (_canvas.IsCollecting && !_canvas.Page.HasSpotInk)
+        {
+            var isStroked = style == SKPaintStyle.Stroke;
+            _canvas.Page.HasSpotInk = DescribeSpotOverprintSource(
+                isStroked ? CurrentStrokeColorSpace : CurrentFillColorSpace,
+                isStroked ? CurrentStrokeDeviceCmyk : CurrentFillDeviceCmyk,
+                isStroked).Kind == SourceKind.SpotShares;
+        }
+
         if (_rootBitmap == null ||
             _rootBitmap.ColorType != SKColorType.Rgba8888 ||
             CurrentSoftMask != null ||

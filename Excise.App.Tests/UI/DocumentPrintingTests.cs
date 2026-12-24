@@ -337,7 +337,8 @@ public class DocumentPrintingTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task Print_WithPendingRedaction_TheCopyHoldsNoRedactedText_SavedBytesOracle()
     {
-        var bytes = await PrintCopyAsync(markSecret: true, "pending");
+        // The document as Windows gets it. The drawn pages hold glyph numbers, which only mutool can read back.
+        var bytes = await PrintCopyAsync(markSecret: true, "pending", printerDrawsPages: true);
 
         SavedPdfLeakScanner.FindTerm(bytes, Secret).Should().BeEmpty(
             "the pending redaction must be applied to the print copy, not merely drawn over it");
@@ -349,7 +350,7 @@ public class DocumentPrintingTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task Print_AfterASave_StillLeavesOutTheTextMarkedBeforeIt()
     {
-        var h = Create();
+        var h = Create(new RecordingDocumentPrinter { DrawsPages = true });
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("before-save.pdf"));
         MarkSecret(h.Vm);
         await h.Vm.SaveFileAsAsync(Path.Combine(_tempDir, "after-save.pdf"));
@@ -381,14 +382,15 @@ public class DocumentPrintingTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task PlantedLeak_WithoutAMark_BothOraclesFindTheTerm()
     {
-        var bytes = await PrintCopyAsync(markSecret: false, "planted");
+        var document = await PrintCopyAsync(markSecret: false, "planted", printerDrawsPages: true);
+        var drawnPages = await PrintCopyAsync(markSecret: false, "planted-drawn");
 
-        SavedPdfLeakScanner.FindTerm(bytes, Secret).Should().NotBeEmpty(
+        SavedPdfLeakScanner.FindTerm(document, Secret).Should().NotBeEmpty(
             "negative control: an unredacted print copy must read as leaking to the scanner");
 
         if (MutoolReferenceRenderer.IsAvailable)
         {
-            MutoolTextExtractor.ExtractPage(WriteSnapshot(bytes, "planted-copy.pdf"), 1)
+            MutoolTextExtractor.ExtractPage(WriteSnapshot(drawnPages, "planted-copy.pdf"), 1)
                 .Should().Contain(Secret, "negative control: mutool must read the unredacted term");
         }
     }
@@ -411,9 +413,29 @@ public class DocumentPrintingTests : IDisposable
         AssertNoPrintCopiesLeft();
     }
 
-    private async Task<byte[]> PrintCopyAsync(bool markSecret, string tag)
+    /// <summary>#2374, #2685: the file for macOS and Linux holds the pages as drawn, and nothing hidden.</summary>
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task Print_TheDrawnPages_HoldWhatIsOnPaper_AndNothingElse()
     {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var h = Create();
+        await h.Vm.LoadDocumentAsync(WriteSnapshot(Excise.TestSupport.UnsafeFeatureFixtures.HiddenContent(), "hidden.pdf"));
+
+        await h.Vm.PrintCommand.Execute();
+
+        var bytes = h.Printer.CopyBytes.Should().ContainSingle().Subject;
+        var text = MutoolTextExtractor.ExtractPage(WriteSnapshot(bytes, "hidden-copy.pdf"), 1);
+        text.Should().Contain("PaperOnlyAnswer").And.Contain("SharedAnswer");
+        foreach (var hidden in Excise.TestSupport.UnsafeFeatureFixtures.NotOnPaper)
+        {
+            text.Should().NotContain(hidden);
+            SavedPdfLeakScanner.FindTerm(bytes, hidden).Should().BeEmpty($"{hidden} does not appear on paper");
+        }
+    }
+
+    private async Task<byte[]> PrintCopyAsync(bool markSecret, string tag, bool printerDrawsPages = false)
+    {
+        var h = Create(new RecordingDocumentPrinter { DrawsPages = printerDrawsPages });
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf($"{tag}.pdf"));
         if (markSecret)
             MarkSecret(h.Vm);

@@ -137,6 +137,8 @@ internal sealed class WindowsDocumentPrinter : IDocumentPrinter
         ? UnsupportedDocumentPrinter.DefaultReason
         : "Printing needs the 64-bit build of excise on Windows.";
 
+    public bool DrawsPages => true;
+
     public async Task<DocumentPrintResult> PrintAsync(DocumentPrintRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

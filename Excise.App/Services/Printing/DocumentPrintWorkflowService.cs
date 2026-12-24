@@ -8,6 +8,7 @@ using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.Core.Editing;
 using Excise.Core.Redaction;
+using Excise.Rendering.Paper;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services.Printing;
@@ -34,7 +35,12 @@ namespace Excise.App.Services.Printing;
 /// </para>
 /// <para>
 /// <b>Only what appears on paper</b> (#2685). <see cref="PrintCopyCleaner"/> then takes hidden content
-/// out of the copy, because macOS and Linux hand the file itself to the print system.
+/// out of the copy.
+/// </para>
+/// <para>
+/// <b>Excise draws the pages</b> (#2374, #2715). The macOS and Linux print systems take a PDF file and
+/// draw it with a renderer of their own, so they get a file that holds the pages as Excise's renderer
+/// drew them (<see cref="PaperPdf"/>). The Windows printer draws the copy itself.
 /// </para>
 /// <para>
 /// <b>Encryption decision: the print copy is written PLAINTEXT.</b>
@@ -114,7 +120,7 @@ internal sealed class DocumentPrintWorkflowService
         RedactedCopySafetyReport? safetyReport = null;
         try
         {
-            safetyReport = await Task.Run(() => WriteCopy(liveBytes, tempPath, job));
+            safetyReport = await Task.Run(() => WriteCopy(liveBytes, tempPath, job, cancellationToken), cancellationToken);
             var result = await _printer.PrintAsync(
                 new DocumentPrintRequest(tempPath, job.JobTitle, job.Scaling, job.Owner, cancellationToken));
             _logger.LogInformation("Print finished: {Outcome} {Error}", result.Outcome, result.Error);
@@ -126,7 +132,8 @@ internal sealed class DocumentPrintWorkflowService
         }
     }
 
-    private RedactedCopySafetyReport? WriteCopy(byte[] liveBytes, string tempPath, DocumentPrintJob job)
+    private RedactedCopySafetyReport? WriteCopy(
+        byte[] liveBytes, string tempPath, DocumentPrintJob job, System.Threading.CancellationToken cancellationToken)
     {
         var (copy, report) = _redactionWorkflow.PrepareCopy(
             liveBytes,
@@ -153,11 +160,24 @@ internal sealed class DocumentPrintWorkflowService
         using (var stream = new FileStream(tempPath, options))
         {
             // Plaintext by design; see the class remarks.
-            copy.Save(stream, encryptionOptions: null);
+            if (_printer.DrawsPages)
+                copy.Save(stream, encryptionOptions: null);
+            else
+                WriteDrawnPages(copy, stream, cancellationToken);
         }
 
         _logger.LogInformation("Print copy written: {Bytes} bytes", new FileInfo(tempPath).Length);
         return report;
+    }
+
+    private void WriteDrawnPages(PdfDocument copy, Stream stream, System.Threading.CancellationToken cancellationToken)
+    {
+        var pages = PaperPdf.Write(copy, stream, cancellationToken: cancellationToken);
+        for (var i = 0; i < pages.Count; i++)
+        {
+            if (pages[i].Problem is { } problem)
+                _logger.LogWarning("Page {Page} prints as a picture: {Problem}", i + 1, problem);
+        }
     }
 
     private string NewCopyPath() =>

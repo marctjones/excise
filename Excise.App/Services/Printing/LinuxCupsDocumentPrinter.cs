@@ -147,6 +147,8 @@ internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
         ? ToolsMissingMessage
         : UnsupportedDocumentPrinter.DefaultReason;
 
+    public bool DrawsPages => false;
+
     /// <summary>
     /// The queues CUPS knows about, or a failure message. Public to the
     /// printer's own tests; the print path calls it first and refuses to show
