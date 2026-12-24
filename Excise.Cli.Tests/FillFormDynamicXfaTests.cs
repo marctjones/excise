@@ -125,4 +125,26 @@ public class FillFormDynamicXfaTests : IDisposable
         err.Should().Contain("readOnly");
         File.Exists(output).Should().BeFalse("a refused fill writes no output");
     }
+
+    /// <summary>#2689, #2690: the notes speak of the form as the last fill left it, and of the form's own check.</summary>
+    [Fact]
+    public async Task FillForm_DynamicXfa_ReportsAFormulaThatFailsInTheEnd_AndWhatTheFormsCheckSays()
+    {
+        static string Field(string name, int row, string inner = "")
+            => $"<field name=\"{name}\" x=\"1in\" y=\"{row}in\" w=\"3in\" h=\"0.3in\"><ui><textEdit/></ui>{inner}</field>";
+        var input = TempPath("in");
+        File.WriteAllBytes(input, XfaTestForms.BuildPdf(XfaTestForms.Template(
+            Field("Count", 1, "<validate scriptTest=\"error\"><message><text name=\"scriptTest\">Too many.</text></message>"
+                + "<script contentType=\"application/x-formcalc\">$.rawValue &lt; 10</script></validate>")
+            + Field("Each", 2, "<calculate><script contentType=\"application/x-formcalc\">100 / Count</script></calculate>"),
+            layout: "position"), XfaTestForms.Data("<Count>4</Count>")));
+
+        var (exit, err) = await RunAsync("fill-form", input, TempPath("out"), "--field", "form1.Count=0", "--field", "form1.Count=20");
+        exit.Should().Be(0, err);
+        err.Should().NotContain("a formula of the form failed").And.Contain("Too many.");
+
+        (exit, err) = await RunAsync("fill-form", input, TempPath("out2"), "--field", "form1.Count=0");
+        exit.Should().Be(0, err);
+        err.Should().Contain("a formula of the form failed").And.Contain("Each").And.NotContain("Too many.");
+    }
 }

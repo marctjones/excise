@@ -110,10 +110,10 @@ public sealed class XfaValidationTests
     }
 
     [Fact]
-    public void ScriptTest_IsNeverEvaluated()
+    public void JavaScriptTest_IsNeverEvaluated()
     {
-        using var document = Form(Field("A", "<validate scriptTest=\"error\"><script>false</script></validate>"));
-        Info(document, "A").Hints.Should().BeEmpty("JavaScript never runs, and no script test is evaluated (#1571)");
+        using var document = Form(Field("A", "<validate scriptTest=\"error\"><script contentType=\"application/x-javascript\">false</script></validate>"));
+        Info(document, "A").Hints.Should().BeEmpty("JavaScript never runs (#1571)");
         Warnings(document, "A", "x").Should().BeEmpty();
     }
 

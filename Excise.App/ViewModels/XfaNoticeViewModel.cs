@@ -195,8 +195,7 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
 
         IsXfaFormLaidOut = kind == PdfXfaFormKind.Dynamic
             && _documentService.XfaLayout is { ShowsForm: true };
-        HasXfaLayoutWarnings = IsXfaFormLaidOut && _documentService.XfaLayout is { } layout
-            && (layout.Omissions.Count > 0 || layout.ScriptFailures.Count > 0);
+        RefreshWarnings();
         _xfaCertificationRemovedOnSave = IsXfaFormLaidOut
             && _documentService.XfaLayout is { CertificationRemovedOnSave: true };
         // #2030: the form was laid out on open, or (#2031) a copy excise saved was made fillable again on
@@ -208,6 +207,19 @@ internal sealed class XfaNoticeViewModel : ViewModelBase
         IsXfaNoticeOpen = kind != PdfXfaFormKind.None;
         if (kind != PdfXfaFormKind.None)
             _logger.LogInformation("Document is a {Kind} XFA form", kind);
+    }
+
+    /// <summary>
+    /// Whether the form shown lacks content or a calculation failed. The calculations run again with every
+    /// fill (#2689), so what they said when the form opened does not stand.
+    /// </summary>
+    internal void RefreshWarnings()
+    {
+        HasXfaLayoutWarnings = IsXfaFormLaidOut && _documentService.XfaLayout is { } layout
+            && (_host.PdfCoreDocument?.XfaFillSession is { } session
+                ? session.CalculationProblems.Count > 0
+                    || layout.Omissions.Any(o => !o.StartsWith("FormCalc:", StringComparison.Ordinal))
+                : layout.Omissions.Count > 0 || layout.ScriptFailures.Count > 0);
     }
 
     /// <summary>

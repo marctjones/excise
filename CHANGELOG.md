@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Dynamic XFA forms react as you fill them** (#2690). When you fill a field, Excise runs that field's own FormCalc scripts for changing, clicking, leaving and checking it: ticking Yes can clear No, and an answer can show or hide a section. One Undo takes back your answer and everything the scripts changed. A script that fails is undone and your answer is kept. JavaScript and scripts on buttons still never run.
+
 ### Changed
 
 - **Undo goes back past a save** (#2617). After saving you can still take back earlier edits, past up to the last five saves. The document then counts as changed, and the next Save writes it without them. Redactions you applied cannot be undone, and saving still clears Redo.
@@ -13,6 +17,7 @@ semantic versioning.
 
 ### Fixed
 
+- **A form says when a formula fails after you fill a field** (#2689). Before, only a formula that failed as the form opened was reported, so a total could be blank or out of date without a word.
 - **Copying a bulleted list beside another column** (#2675). A short list beside a column of text, or beside another list, now copies on its own and in order. Before, each line was mixed with the line beside it.
 - **Find says when there is no text to search** (#2376). Searching a scan said "No matches", as if the word was not there. Now the find bar says that the document has no text to search, or how many of its pages have none.
 - **Plans and other pages that show one photo in several places draw as fast as in 3.23** again.
