@@ -15,9 +15,6 @@ internal enum SaveChange
     /// <summary>Both have it and it is not the same.</summary>
     Changed,
 
-    /// <summary>A real number is a different number after rounding to six decimals.</summary>
-    Rounded,
-
     /// <summary>The saved file has it and the original does not.</summary>
     Added,
 }
@@ -41,13 +38,16 @@ internal sealed record SaveRules(Func<SaveChange, string, bool>? Expected = null
 internal sealed class QpdfObjects : IDisposable
 {
     private readonly JsonDocument _json;
-    private readonly JsonElement _objects;
+    private readonly Dictionary<string, JsonElement> _objects;
     private readonly string _directory;
 
     private QpdfObjects(JsonDocument json, string directory, bool warnings)
     {
         _json = json;
-        _objects = json.RootElement.GetProperty("qpdf")[1];
+        // JsonElement looks a name or a position up by walking from the start, which takes minutes in a large file.
+        _objects = [];
+        foreach (var entry in json.RootElement.GetProperty("qpdf")[1].EnumerateObject())
+            _objects[entry.Name] = entry.Value;
         _directory = directory;
         HasWarnings = warnings;
     }
@@ -55,7 +55,7 @@ internal sealed class QpdfObjects : IDisposable
     /// <summary>qpdf found something wrong in the file, and may have repaired it.</summary>
     public bool HasWarnings { get; }
 
-    public JsonElement Trailer => _objects.GetProperty("trailer").GetProperty("value");
+    public JsonElement Trailer => _objects["trailer"].GetProperty("value");
 
     /// <summary>Throws <see cref="InvalidDataException"/> with qpdf's own message when it cannot read the file.</summary>
     public static QpdfObjects Load(string pdf, string? password, bool decode, int timeoutMs = 120_000)
@@ -91,7 +91,7 @@ internal sealed class QpdfObjects : IDisposable
             if (!IsReference(v))
                 return (reference, v.ValueKind == JsonValueKind.Null ? null : v, null);
             reference = v.GetString()!;
-            if (!_objects.TryGetProperty("obj:" + reference, out var entry))
+            if (!_objects.TryGetValue("obj:" + reference, out var entry))
                 return (reference, null, null);
             if (entry.TryGetProperty("stream", out var stream))
                 return (reference, stream.GetProperty("dict"), stream);
@@ -169,7 +169,6 @@ internal sealed record QpdfPage(string Reference, IReadOnlyDictionary<string, Js
 internal sealed class SavedFileComparison
 {
     private const int MostDifferences = 200;
-    private const double RoundingStep = 5.001e-7;
 
     private readonly QpdfObjects _before;
     private readonly QpdfObjects _after;
@@ -290,9 +289,9 @@ internal sealed class SavedFileComparison
                 Entries(path, ToEntries(a.Value), ToEntries(b.Value), isPage: false);
                 break;
             case (JsonValueKind.Array, JsonValueKind.Array):
-                int beforeCount = a.Value.GetArrayLength(), afterCount = b.Value.GetArrayLength();
-                for (var i = 0; i < Math.Max(beforeCount, afterCount); i++)
-                    _queue.Enqueue(($"{path}[{i}]", i < beforeCount ? a.Value[i] : null, i < afterCount ? b.Value[i] : null));
+                List<JsonElement> beforeItems = a.Value.EnumerateArray().ToList(), afterItems = b.Value.EnumerateArray().ToList();
+                for (var i = 0; i < Math.Max(beforeItems.Count, afterItems.Count); i++)
+                    _queue.Enqueue(($"{path}[{i}]", i < beforeItems.Count ? beforeItems[i] : null, i < afterItems.Count ? afterItems[i] : null));
                 break;
             case (JsonValueKind.Number, JsonValueKind.Number):
                 CompareNumbers(path, a.Value, b.Value);
@@ -322,14 +321,10 @@ internal sealed class SavedFileComparison
         if (before.GetRawText() == after.GetRawText())
             return;
         double a = before.GetDouble(), b = after.GetDouble(), error = Math.Abs(a - b);
-        // Six decimals are enough for a position on a page. For a small number they are not:
-        // one part in a thousand is the least that could show.
-        if (error <= RoundingStep && error <= Math.Abs(a) / 1000)
-            return;
         // Past 15 digits a double cannot tell the two apart.
         if (error <= Math.Abs(a) * 1e-14)
             return;
-        Report(error <= RoundingStep ? SaveChange.Rounded : SaveChange.Changed, path, $"{before.GetRawText()} became {after.GetRawText()}");
+        Report(SaveChange.Changed, path, $"{before.GetRawText()} became {after.GetRawText()}");
     }
 
     private static Dictionary<string, JsonElement> ToEntries(JsonElement dictionary)

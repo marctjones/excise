@@ -80,7 +80,7 @@ internal sealed class PdfObjectCloner
             return new PdfInteger(integer.Value);
 
         if (obj is PdfReal real)
-            return new PdfReal(real.Value);
+            return new PdfReal(real.Value) { FromFile = real.FromFile };
 
         if (obj is PdfBoolean boolean)
             return PdfBoolean.Get(boolean.Value);

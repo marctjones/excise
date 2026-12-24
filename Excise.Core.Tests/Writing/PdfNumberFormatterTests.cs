@@ -94,6 +94,20 @@ public class PdfNumberFormatterTests
         PdfNumberFormatter.Format(value).Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData("0.00048828125")]
+    [InlineData("-0.0000305176")]
+    [InlineData("0.0000005")]
+    [InlineData("0.000000000012345")]
+    [InlineData("98765432.125")]
+    [InlineData("1234567890123456800000")]
+    public void NumberReadFromAFile_IsWrittenBackExactly(string number)
+    {
+        var read = new PdfReal(double.Parse(number, CultureInfo.InvariantCulture)) { FromFile = true };
+
+        PdfObjectWriter.Serialize(read).Should().Be(number);
+    }
+
     [Fact]
     public void Format_NeverUsesExponentNotation()
     {
