@@ -36,7 +36,7 @@ internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
     private IEnumerable<HiddenContentFinding> InField(PdfField field)
     {
         var boxes = field.WidgetDictionaries;
-        var byReason = new SortedDictionary<HiddenItemReason, (List<HiddenContentPlace> Places, HiddenLayer? Layer)>();
+        var byReason = new SortedDictionary<HiddenItemReason, (List<HiddenContentPlace> Places, List<PdfDictionary> Boxes, HiddenLayer? Layer)>();
         var sized = false;
         for (var i = 0; i < boxes.Count; i++)
         {
@@ -48,7 +48,8 @@ internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
             if (reason == HiddenItemReason.None)
                 continue;
             if (!byReason.TryGetValue(reason, out var same))
-                byReason[reason] = same = ([], layer);
+                byReason[reason] = same = ([], [], layer);
+            same.Boxes.Add(boxes[i]);
             if (page != null)
                 same.Places.Add(new(page.PageNumber, area));
         }
@@ -57,9 +58,9 @@ internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
         var isPassword = field.FieldType == PdfFieldType.Text && (field.Flags & PasswordFlag) != 0;
         // A box without a size is usual for a signature that is not meant to be seen, and says nothing of itself.
         if (byReason.Count == 0 && !sized && value != null && field.FieldType != PdfFieldType.Signature)
-            byReason[HiddenItemReason.NoBox] = ([], null);
+            byReason[HiddenItemReason.NoBox] = ([], [field.RawDictionary], null);
 
-        foreach (var (reason, (places, layer)) in byReason)
+        foreach (var (reason, (places, hidden, layer)) in byReason)
         {
             var some = places.Count > 0 && places.Count < boxes.Count ? $" ({places.Count} of its {boxes.Count} boxes.)" : "";
             yield return new(HiddenContentKind.HiddenField, Explain(reason, layer) + some)
@@ -69,6 +70,8 @@ internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
                 IsValueWithheld = isPassword && value != null,
                 Places = [.. places.OrderBy(p => p.PageNumber)],
                 Reason = reason,
+                IsForPaper = reason == HiddenItemReason.PrintOnly || layer?.Prints == true,
+                Objects = hidden,
             };
         }
     }
@@ -125,6 +128,7 @@ internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
                 Text = isPassword ? null : value,
                 IsValueWithheld = isPassword && value != null,
                 Reason = reason,
+                IsInXfa = true,
             };
         }
     }
@@ -179,6 +183,8 @@ internal sealed class HiddenFields(PdfDocument document, HiddenLayers layers)
                 IsValueWithheld = isPassword && text != null,
                 Places = [new(page.PageNumber, area)],
                 Reason = reason,
+                IsForPaper = reason == HiddenItemReason.PrintOnly || layer?.Prints == true,
+                Objects = [raw],
             };
         }
     }

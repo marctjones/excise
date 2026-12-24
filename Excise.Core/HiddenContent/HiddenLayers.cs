@@ -53,7 +53,7 @@ internal sealed class HiddenLayers(PdfDocument document)
     }
 
     /// <summary>The groups an <c>/OC</c> entry names: itself, or a membership dictionary's <c>/OCGs</c> and <c>/VE</c>.</summary>
-    private List<PdfDictionary> Groups(PdfDictionary entry)
+    public List<PdfDictionary> Groups(PdfDictionary entry)
     {
         var groups = new List<PdfDictionary>();
         var seen = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);

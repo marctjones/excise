@@ -77,11 +77,17 @@ internal sealed class PageContentWalk
         public bool SpaceBefore { get; init; }
         public GlyphState State { get; set; }
         public PageShape? Cover { get; set; }
+
+        /// <summary>Where it is in the content, when that is asked for.</summary>
+        public GlyphMark? Mark { get; set; }
     }
 
     private readonly List<Glyph> _glyphs = [];
     private readonly Dictionary<(int, int), List<Glyph>> _uncovered = [];
     private bool _spacePending;
+
+    // Text in the background's colour. Blending over it can bring it out.
+    private readonly List<Glyph> _matching = [];
 
     // Text that only sets a clip (render mode 7) shows through whatever is painted until the Q that ends it.
     private readonly List<(Glyph Glyph, int Depth)> _clippingText = [];
@@ -113,9 +119,20 @@ internal sealed class PageContentWalk
     // While an annotation's appearance is walked: what to call it. Its own text is not page text.
     private string? _annotation;
 
+    // Where in the content everything was drawn from, for removing it. Null for a scan, which does not ask.
+    private readonly ContentMarks? _marks;
+    private PdfStream? _form; // null in the page's own content
+    private int _operator = -1;
+    private readonly List<int> _pathOperators = [];
+    private bool _pathClips;
+    private bool _pathDone;
+    private readonly HiddenContentKind _drawingKind;
+
     private PageContentWalk(
-        PdfPage page, HiddenLayers layers, ContentStreamWalker.FontCache fonts, CancellationToken cancellationToken)
+        PdfPage page, HiddenLayers layers, ContentStreamWalker.FontCache fonts, CancellationToken cancellationToken, ContentMarks? marks)
     {
+        _marks = marks;
+        _drawingKind = HasPrintersMargin(page) ? HiddenContentKind.PrinterMarks : HiddenContentKind.DrawingOutsidePage;
         _document = page.Document;
         _page = page;
         _layers = layers;
@@ -147,21 +164,35 @@ internal sealed class PageContentWalk
 
     public static PageContentWalk Run(
         PdfPage page, IReadOnlyList<PdfAnnotation> annotations, HiddenLayers layers,
-        ContentStreamWalker.FontCache fonts, CancellationToken cancellationToken)
+        ContentStreamWalker.FontCache fonts, CancellationToken cancellationToken, ContentMarks? marks = null)
     {
-        var walk = new PageContentWalk(page, layers, fonts, cancellationToken);
+        var walk = new PageContentWalk(page, layers, fonts, cancellationToken, marks);
         var sink = new Sink(walk);
         walk._walker.Walk(ref sink, cancellationToken);
         walk.WalkAnnotations(annotations);
         walk.Collect();
+        marks?.EndPage();
         return walk;
+    }
+
+    /// <summary>§14.11.2: a trim or bleed box inside the media box says that the rest is cut off after printing.</summary>
+    public static bool HasPrintersMargin(PdfPage page)
+    {
+        var sheet = page.MediaBox.Normalize();
+        return Inside("TrimBox", page.TrimBox) || Inside("BleedBox", page.BleedBox);
+
+        bool Inside(string key, PdfRectangle box) => page.Dictionary.ContainsKey(key)
+            && box.Width * box.Height > 0 && box.Width * box.Height < sheet.Width * sheet.Height * 0.995;
     }
 
     private readonly struct Sink(PageContentWalk owner) : IContentStreamSink
     {
         public void OnOperator(string name, List<PdfObject> operands) => owner.OnOperator(name, operands);
-        public void OnInlineImage(PdfDictionary imageParams, byte[] imageData) =>
+        public void OnInlineImage(PdfDictionary imageParams, byte[] imageData)
+        {
+            owner._operator++;
             owner.AddPicture(isOpaque: !imageParams.GetBool("IM") && !imageParams.GetBool("ImageMask"));
+        }
         public void OnGlyph(in WalkedGlyph glyph) => owner.AddGlyph(in glyph);
         public void OnTextShowBegin() { }
         public void OnStringBegin() { }
@@ -176,6 +207,9 @@ internal sealed class PageContentWalk
 
     private void OnOperator(string name, List<PdfObject> operands)
     {
+        _operator++;
+        if (_marks != null)
+            FollowPath(name);
         switch (name)
         {
             case "f" or "F":
@@ -216,6 +250,39 @@ internal sealed class PageContentWalk
                 break;
         }
     }
+
+    /// <summary>Which operators make up the path that is being drawn, and whether it is also a clip.</summary>
+    private void FollowPath(string name)
+    {
+        switch (name)
+        {
+            case "m" or "l" or "c" or "v" or "y" or "re" or "h":
+                if (_pathOperators.Count == 0 || _pathDone)
+                {
+                    _pathOperators.Clear();
+                    (_pathClips, _pathDone) = (false, false);
+                }
+                _pathOperators.Add(_operator);
+                break;
+            case "W" or "W*":
+                _pathClips = true;
+                break;
+            case "S" or "s" or "f" or "F" or "f*" or "B" or "B*" or "b" or "b*" or "n":
+                _pathDone = true; // the next construction operator starts another
+                break;
+        }
+    }
+
+    /// <summary>Notes, for removing it, whether what the current operator paints shows.</summary>
+    private void MarkPaint(HiddenContentKind? kind, bool isPath)
+    {
+        if (_annotation == null)
+            _marks?.AddPaint(_form, _operator, kind, isPath ? _pathOperators : [], isPath && _pathClips);
+    }
+
+    private HiddenContentKind LayerKind(HiddenLayer layer) =>
+        _hiddenUnscoped == 0 && _insideHiddenForm == 0 ? HiddenContentKind.ExtendedLayerContent
+        : layer.Prints ? HiddenContentKind.LayerOnlyPrinted : HiddenContentKind.LayerNotShown;
 
     /// <summary>The <c>/OC</c> entry, unresolved, that a BDC names in <c>/Properties</c> or holds itself.</summary>
     private PdfObject? LayerEntry(PdfObject property)
@@ -318,10 +385,14 @@ internal sealed class PageContentWalk
         if (_formPath.Count >= MaxFormDepth || ++_formRuns > MaxFormRuns || (form.IsFiltered && !form.TryEnsureDecoded()))
         {
             IsComplete = false;
+            if (_marks != null)
+                _marks.SawEveryForm = false;
             return;
         }
 
         var (savedBox, savedAlpha, savedBlends, savedFloor) = (_formBox, _groupAlpha, _groupBlends, _markedFloor);
+        var (savedForm, savedOperator) = (_form, _operator);
+        (_form, _operator) = (form, -1);
         if (AppearanceMapping.TryGetNumbers(_document, form.ResolveArray(_document, "BBox"), 4, out var box))
         {
             var ctm = fromIdentity ? ContentTransform.Identity : _walker.Ctm;
@@ -349,13 +420,16 @@ internal sealed class PageContentWalk
             EndClippingText(_walker.GraphicsStateDepth + 1);
             _formPath.Remove(form);
             (_formBox, _groupAlpha, _groupBlends, _markedFloor) = (savedBox, savedAlpha, savedBlends, savedFloor);
+            (_form, _operator) = (savedForm, savedOperator);
+            _pathOperators.Clear(); // §8.10.1: a form is drawn between paths
         }
     }
 
     private void AddPicture(bool isOpaque)
     {
         var path = PagePath.Quad(new PdfRectangle(0, 0, 1, 1), _walker.Ctm);
-        if (Paint(path, null, hides: isOpaque && IsPlain(_walker.FillAlpha), _walker.FillAlpha, "a picture", PicturesOutside, isPicture: true))
+        if (Paint(path, null, hides: isOpaque && IsPlain(_walker.FillAlpha), _walker.FillAlpha, "a picture", PicturesOutside,
+                isPicture: true, isPath: false))
             _pictures.Add(Intersect(path.Bounds, _visible));
     }
 
@@ -454,7 +528,7 @@ internal sealed class PageContentWalk
         if (_formBox != null)
             area = Intersect(area, _formBox.Bounds);
         if (area.Right > area.Left && area.Top > area.Bottom)
-            Paint(PagePath.Rectangle(area), null, hides: false, _walker.FillAlpha, "a shape", DrawingsOutside);
+            Paint(PagePath.Rectangle(area), null, hides: false, _walker.FillAlpha, "a shape", DrawingsOutside, isPath: false);
     }
 
     /// <summary>Drawn at full strength: nothing below it shows.</summary>
@@ -462,7 +536,8 @@ internal sealed class PageContentWalk
         alpha * _groupAlpha >= 0.99 && !_groupBlends && _walker.SoftMask == null && _walker.BlendMode is "Normal" or "Compatible";
 
     /// <returns>True when it was painted on the visible page.</returns>
-    private bool Paint(PagePath path, FillColour? color, bool hides, double alpha, string name, OutsideContent outside, bool isPicture = false)
+    private bool Paint(PagePath path, FillColour? color, bool hides, double alpha, string name, OutsideContent outside,
+        bool isPicture = false, bool isPath = true)
     {
         if (alpha * _groupAlpha <= 0.01)
             return false;
@@ -483,8 +558,13 @@ internal sealed class PageContentWalk
         else
         {
             if (AddToLayer(area))
+            {
+                MarkPaint(LayerKind(_layer!), isPath);
                 return false;
-            if (IsOutside(area))
+            }
+            var isOutside = IsOutside(area);
+            MarkPaint(isOutside ? isPicture ? HiddenContentKind.PictureOutsidePage : _drawingKind : null, isPath);
+            if (isOutside)
             {
                 if (color?.IsNearlyWhite != true)
                     outside.Add(area);
@@ -511,8 +591,22 @@ internal sealed class PageContentWalk
         }
         if (hides)
             Cover(shape, area);
+        if (_matching.Count > 0 && (_groupBlends || _walker.SoftMask != null || _walker.BlendMode is not ("Normal" or "Compatible")))
+            BringOut(shape);
         return true;
     }
+
+    /// <summary>
+    /// A blend works on what is below it, and bare paper is not the same to it as white letters: a gradient
+    /// can color the one and leave the other white.
+    /// </summary>
+    private void BringOut(PageShape shape) => _matching.RemoveAll(glyph =>
+    {
+        if (!Points(glyph.Cell).Any(p => shape.Contains(p.X, p.Y)))
+            return false;
+        glyph.State = GlyphState.Visible;
+        return true;
+    });
 
     private static bool IsColored(PdfRectangle cell, PagePath path) => Points(cell).Any(p => path.Contains(p.X, p.Y));
 
@@ -547,17 +641,22 @@ internal sealed class PageContentWalk
             return;
         if (string.IsNullOrWhiteSpace(glyph.Unicode))
         {
+            _marks?.AddGlyph(_form, _operator, in glyph, isSpace: !string.IsNullOrEmpty(glyph.Unicode), kind: null);
             _spacePending = true;
             return;
         }
 
         var cell = glyph.Cell.Normalize();
         if (AddToLayer(cell))
+        {
+            _marks?.AddGlyph(_form, _operator, in glyph, isSpace: false, LayerKind(_layer!));
             return;
+        }
         var space = _spacePending;
         _spacePending = false;
         if (IsOutside(cell) && !IsInside(cell.Left, cell.Bottom)) // a cell without a size is on the page
         {
+            _marks?.AddGlyph(_form, _operator, in glyph, isSpace: false, HiddenContentKind.TextOutsidePage);
             TextOutside.Add(cell);
             _outsideText.Add(glyph.Unicode, cell, space);
             return;
@@ -567,8 +666,15 @@ internal sealed class PageContentWalk
         if (added.State == GlyphState.BackgroundColored && IsOnItself(added))
             added.State = GlyphState.Visible;
         _glyphs.Add(added);
+        added.Mark = _marks?.AddGlyph(_form, _operator, in glyph, isSpace: false, kind: null); // Collect says what it is
         if (glyph.TextRenderMode == 7 && added.State == GlyphState.Invisible)
             _clippingText.Add((added, _walker.GraphicsStateDepth));
+        if (added.State == GlyphState.BackgroundColored)
+        {
+            _matching.Add(added);
+            if (added.Mark is { } mark)
+                mark.PaintsOver = PaintsOverText(cell);
+        }
         if (added.State == GlyphState.Visible)
             foreach (var key in Cells(cell))
             {
@@ -589,6 +695,11 @@ internal sealed class PageContentWalk
             && Math.Abs(o.Cell.Left - glyph.Cell.Left) <= reach && Math.Abs(o.Cell.Bottom - glyph.Cell.Bottom) <= reach));
     }
 
+    /// <summary>White letters on white can still wipe out part of the text below them.</summary>
+    private bool PaintsOverText(PdfRectangle cell) =>
+        Cells(cell).Any(key => _uncovered.TryGetValue(key, out var others) && others.Exists(o => o.State == GlyphState.Visible
+            && (Points(cell).Any(p => o.Cell.Contains(p.X, p.Y)) || Points(o.Cell).Any(p => cell.Contains(p.X, p.Y)))));
+
     private GlyphState StateOf(in WalkedGlyph glyph, PdfRectangle cell)
     {
         // §9.3.6: 3 draws nothing, 7 only clips, 1 and 5 stroke, 2 and 6 fill and stroke.
@@ -601,7 +712,7 @@ internal sealed class PageContentWalk
             return GlyphState.Invisible;
 
         var clip = Clip();
-        if (!Points(cell).Any(p => clip?.Contains(p.X, p.Y) != false && _formBox?.Contains(p.X, p.Y) != false))
+        if (!Points(cell).Append(NearBaseline(in glyph)).Any(p => clip?.Contains(p.X, p.Y) != false && _formBox?.Contains(p.X, p.Y) != false))
             return GlyphState.Clipped;
 
         // A Type 3 glyph's procedure can set its own colours, and a mask or a blend changes any.
@@ -612,6 +723,17 @@ internal sealed class PageContentWalk
         var matches = (!fills || (FillColor() is { } fill && IsColorBehind(fill, cell)))
             && (!strokes || (StrokeColor() is { } stroke && IsColorBehind(stroke, cell)));
         return matches ? GlyphState.BackgroundColored : GlyphState.Visible;
+    }
+
+    /// <summary>
+    /// A point in the lower half of the letter, whatever height its font claims. Some fonts claim ten times
+    /// their own, which puts the middle of the cell far from the letter.
+    /// </summary>
+    private static (double X, double Y) NearBaseline(in WalkedGlyph glyph)
+    {
+        var (sin, cos) = Math.SinCos(glyph.BaselineAngle);
+        double along = glyph.Width / 2, up = glyph.Width * 0.3;
+        return (glyph.X + along * cos - up * sin, glyph.Y + along * sin + up * cos);
     }
 
     /// <summary>
@@ -793,6 +915,7 @@ internal sealed class PageContentWalk
                 continue;
             if (isScan && IsScanText(glyph, scans))
             {
+                glyph.Mark?.Kind = HiddenContentKind.ScanTextLayer;
                 ScanText = ScanText is { } sofar ? PlaceList.Union(sofar, glyph.Cell) : glyph.Cell;
                 continue;
             }
@@ -810,9 +933,18 @@ internal sealed class PageContentWalk
                 }
             }
             current.Add(glyph);
+            glyph.Mark?.Kind = KindOf(glyph.State);
         }
         HiddenText.AddRange(blocks.Select(b => b.ToHiddenText()));
     }
+
+    private static HiddenContentKind KindOf(GlyphState state) => state switch
+    {
+        GlyphState.Covered => HiddenContentKind.CoveredText,
+        GlyphState.BackgroundColored => HiddenContentKind.BackgroundColoredText,
+        GlyphState.Clipped => HiddenContentKind.ClippedText,
+        _ => HiddenContentKind.InvisibleText,
+    };
 
     private sealed class Block(Glyph first)
     {
@@ -832,15 +964,14 @@ internal sealed class PageContentWalk
 
         public HiddenTextBlock ToHiddenText()
         {
-            var (kind, why) = _last.State switch
+            var why = _last.State switch
             {
-                GlyphState.Covered => (HiddenContentKind.CoveredText, $"Covered by {_last.Cover?.Name}."),
-                GlyphState.BackgroundColored =>
-                    (HiddenContentKind.BackgroundColoredText, "Nearly the same color as what is behind it."),
-                GlyphState.Clipped => (HiddenContentKind.ClippedText, "Outside the area its part of the page draws in."),
-                _ => (HiddenContentKind.InvisibleText, "Set to be invisible."),
+                GlyphState.Covered => $"Covered by {_last.Cover?.Name}.",
+                GlyphState.BackgroundColored => "Nearly the same color as what is behind it.",
+                GlyphState.Clipped => "Outside the area its part of the page draws in.",
+                _ => "Set to be invisible.",
             };
-            return new HiddenTextBlock(kind, why, _text.ToString(), _area);
+            return new HiddenTextBlock(KindOf(_last.State), why, _text.ToString(), _area);
         }
     }
 

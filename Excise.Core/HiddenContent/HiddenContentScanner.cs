@@ -60,6 +60,7 @@ internal static class HiddenContentScanner
                 layer.Prints ? "This layer is off on screen and prints." : "This layer is off.")
             {
                 Name = layer.Name,
+                IsForPaper = layer.Prints,
                 Places = layer.Places.ToList(),
             });
         var isFileChecked = true;
@@ -125,7 +126,7 @@ internal static class HiddenContentScanner
                     PlaceKey(pictures, pictureCount), 0);
             if (walk.DrawingsOutside is { Area: { } drawings, Count: var drawingCount })
             {
-                if (HasPrintersMargin(page))
+                if (PageContentWalk.HasPrintersMargin(page))
                     _marks.Add(number, drawings);
                 else
                     AddRow(number, drawings, new(HiddenContentKind.DrawingOutsidePage, "Lines or shapes outside the visible page."),
@@ -146,16 +147,6 @@ internal static class HiddenContentScanner
             $"{area.Left:F0} {area.Bottom:F0} {area.Right:F0} {area.Top:F0} {count}");
 
         private static string Number(int count) => count.ToString(CultureInfo.InvariantCulture);
-
-        /// <summary>§14.11.2: a trim or bleed box inside the media box says that the rest is cut off after printing.</summary>
-        private static bool HasPrintersMargin(PdfPage page)
-        {
-            var sheet = page.MediaBox.Normalize();
-            return Inside("TrimBox", page.TrimBox) || Inside("BleedBox", page.BleedBox);
-
-            bool Inside(string key, PdfRectangle box) => page.Dictionary.ContainsKey(key)
-                && box.Width * box.Height > 0 && box.Width * box.Height < sheet.Width * sheet.Height * 0.995;
-        }
 
         public IEnumerable<HiddenContentFinding> ToFindings()
         {
@@ -187,12 +178,15 @@ internal static class HiddenContentScanner
             };
     }
 
+    /// <summary>The title of a cleaned PDF/UA document, which must have one.</summary>
+    internal const string PlaceholderTitle = "Untitled";
+
     private static IEnumerable<HiddenContentFinding> Details(PdfDocument document, CancellationToken cancellationToken)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var detail in CarrierTextRecovery.ScanDocumentDetails(document, cancellationToken))
-            // XMP repeats what the older details dictionary says.
-            if (seen.Add(detail.Text))
+            // XMP repeats what the older details dictionary says. PDF/UA requires a title, so a cleaned copy has one.
+            if (detail.Text != PlaceholderTitle && seen.Add(detail.Text))
                 yield return new(HiddenContentKind.DocumentDetail, "Stored in the document's details.")
                 {
                     Name = detail.Carrier.Replace("/Info /", "", StringComparison.Ordinal).Replace("XMP ", "", StringComparison.Ordinal),
@@ -229,7 +223,7 @@ internal static class HiddenContentScanner
                     .Select(p => new HiddenContentPlace(p, null))],
             };
         if (xfa.Count > 0)
-            yield return new(HiddenContentKind.Script, $"{Count(xfa.Count)} in the XFA form.") { Text = Joined(xfa) };
+            yield return new(HiddenContentKind.Script, $"{Count(xfa.Count)} in the XFA form.") { Text = Joined(xfa), IsInXfa = true };
 
         static string Count(int n) => n == 1 ? "1 script" : string.Create(CultureInfo.InvariantCulture, $"{n} scripts");
 

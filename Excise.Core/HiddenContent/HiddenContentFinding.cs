@@ -140,6 +140,18 @@ internal sealed record HiddenContentFinding(HiddenContentKind Kind, string Expla
 
     public HiddenItemReason Reason { get; init; }
 
+    /// <summary>Off or hidden on screen and shown on paper: a print-only field, or something in a layer that prints.</summary>
+    public bool IsForPaper { get; init; }
+
+    /// <summary>It is part of the document's XFA form, not of its pages.</summary>
+    public bool IsInXfa { get; init; }
+
+    /// <summary>
+    /// The annotations this is about, and the field when it has no box: dictionaries of the scanned document,
+    /// by which <see cref="HiddenContentCleaner"/> takes them out. Empty for everything else.
+    /// </summary>
+    internal IReadOnlyList<PdfDictionary> Objects { get; init; } = [];
+
     public int? PageNumber => Places.Count > 0 ? Places[0].PageNumber : null;
 
     public PdfRectangle? Area => Places.Count > 0 ? Places[0].Area : null;
@@ -166,5 +178,5 @@ internal sealed record HiddenContentFinding(HiddenContentKind Kind, string Expla
 internal sealed record HiddenContentReport(
     IReadOnlyList<HiddenContentFinding> Findings, IReadOnlyList<int> PagesNotFullyChecked, bool IsFileFullyChecked);
 
-/// <summary>How far a scan has come.</summary>
+/// <summary>How far a scan has come. A cleaning counts every page three times: it checks, removes and checks again.</summary>
 internal readonly record struct HiddenContentProgress(int PagesDone, int PageCount);

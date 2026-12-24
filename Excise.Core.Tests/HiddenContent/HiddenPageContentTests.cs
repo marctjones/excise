@@ -329,9 +329,10 @@ public class HiddenPageContentTests
         return HiddenContentScanner.Scan(document);
     }
 
-    private static byte[] Pdf(string content, byte[]? form = null, string page = "") => Pages(1, content, page.TrimEnd('\0'), form);
+    internal static byte[] Pdf(string content, byte[]? form = null, string page = "") => Pages(1, content, page.TrimEnd('\0'), form);
 
-    private static byte[] Pages(int count, string content, string page = "", byte[]? form = null, string catalog = "", string layer = "")
+    internal static byte[] Pages(int count, string content, string page = "", byte[]? form = null, string catalog = "",
+        string layer = "", string properties = "")
     {
         const int first = 10;
         var objects = new List<byte[]>
@@ -349,7 +350,7 @@ public class HiddenPageContentTests
         for (var i = 0; i < count; i++)
         {
             objects.Add(Obj($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] {page} /Contents {first + 2 * i + 1} 0 R /Resources << " +
-                "/Font << /F1 5 0 R >> /XObject << /Im0 6 0 R /Masked 7 0 R /Fm 8 0 R >> /Properties << /L 9 0 R >> " +
+                $"/Font << /F1 5 0 R >> /XObject << /Im0 6 0 R /Masked 7 0 R /Fm 8 0 R >> /Properties << /L 9 0 R {properties} >> " +
                 "/ExtGState << /Clear 3 0 R /Half 4 0 R /Mult << /BM /Multiply >> >> " +
                 "/ColorSpace << /Spot [/Separation /Gold /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 0.2 0.8 0.1] /N 1 >>] >> >> >>"));
             objects.Add(Stream("", content.Replace("{page}", (i + 1).ToString())));

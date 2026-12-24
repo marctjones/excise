@@ -1074,7 +1074,8 @@ public partial class PdfDocument : IDisposable
     /// document, and a scrub report that overstates is the same class of problem
     /// as a carrier that silently keeps a term (#1188's rule — surface it).
     /// </returns>
-    internal bool ScrubMetadataPreservingPdfAIdentity(bool scrubAttachments)
+    internal bool ScrubMetadataPreservingPdfAIdentity(
+        bool scrubAttachments, string placeholderTitle = Excise.Core.Document.PdfUaIdentityXmp.PlaceholderTitle)
     {
         // Read BEFORE the strip — afterwards there is no packet to read.
         var identity = Excise.Core.Document.PdfAIdentityXmp.TryRead(this);
@@ -1092,7 +1093,7 @@ public partial class PdfDocument : IDisposable
         // back would be worse than withdrawing one.
         if (identity == null && uaIdentity == null) return false;
 
-        Excise.Core.Document.PdfAIdentityXmp.Write(this, identity, uaIdentity);
+        Excise.Core.Document.PdfAIdentityXmp.Write(this, identity, uaIdentity, placeholderTitle);
 
         // PDF/A-4 (ISO 19005-4 6.1.3, veraPDF PDFA-4): the Info key "shall not
         // be present ... unless there exists a PieceInfo entry", and an Info
