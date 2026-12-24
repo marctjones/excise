@@ -51,6 +51,9 @@ internal static partial class FuzzTargets
         new("jbig2", "JBIG2Decode images", 20, 2048, 64 * 1024, DrawImage),
         new("dct", "DCTDecode images", 20, 2048, 64 * 1024, DrawImage),
         new("jpx", "JPXDecode images", 20, 2048, 64 * 1024, DrawImage),
+        // The one reader of files that are not PDFs. Its strips go through the same decoders.
+        new("tiff", "TIFF files: page list, layout, strips and tiles, samples",
+            TimeoutSeconds: 20, MemoryMegabytes: 2048, MaxInputBytes: 64 * 1024, TiffPages),
         // Round 3 (#2119) and page rendering (#2297).
         new("font", "TrueType, CFF, Type1 and CMap programs: extract, draw, redact, save",
             TimeoutSeconds: 20, MemoryMegabytes: 1024, MaxInputBytes: 128 * 1024, FontProgram),

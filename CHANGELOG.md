@@ -10,6 +10,8 @@ semantic versioning.
 
 - **Undo goes back past a save** (#2617). After saving you can still take back earlier edits, past up to the last five saves. The document then counts as changed, and the next Save writes it without them. Redactions you applied cannot be undone, and saving still clears Redo.
 - **Enter saves a copy** when the first Save asks whether to replace the file you opened (#2617), as it already did when closing. Replacing the original takes a click.
+- **Apache PDFBox is credited** for the part of the JBIG2 decoder that follows its code, with its licence.
+- **RC4, needed for old password-protected PDFs, now comes from BouncyCastle** instead of our own code.
 
 ### Fixed
 
@@ -19,6 +21,9 @@ semantic versioning.
 - **Applying redactions in a long document is faster** (#2670). The checks and their warnings are the same.
 - **Attachments you save are marked as downloaded** on macOS and Windows (#2683), so the system can warn you before a program that came inside a PDF runs.
 - **Printing leaves out what does not appear on paper** (#2685). The copy sent to the print system no longer holds scripts, link targets, attachments, document details, bookmarks, or fields and comments that do not print. Fields meant only for paper still print. Layers that do not print, and covered text, are still in that copy.
+- **More fax pages open correctly.** Fax pictures of the older Group 3 kind that pad their rows, or whose rows are blank and at least 1792 dots wide, could come out garbled or cut short.
+- **Some tightly packed JBIG2 pictures are whole again.** Since 3.24.0, a picture whose encoder had left off the last bytes it could do without was drawn wrong.
+- **A damaged TIFF gets the usual message** in three more cases, instead of an unexpected error.
 
 ## [3.24.2] - 2026-12-24
 

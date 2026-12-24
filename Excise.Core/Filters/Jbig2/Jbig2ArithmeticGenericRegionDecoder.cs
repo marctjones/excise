@@ -4,6 +4,11 @@ using System.Linq;
 
 namespace Excise.Core.Filters.Jbig2;
 
+/// <summary>
+/// Generic regions with arithmetic coding (T.88 §6.2). Translated to C# from Apache PDFBox's
+/// jbig2-imageio (<c>GenericRegion.java</c>), Copyright The Apache Software Foundation, Apache License 2.0,
+/// and changed for Excise. See LICENSE-pdfbox-jbig2.md.
+/// </summary>
 internal static class Jbig2ArithmeticGenericRegionDecoder
 {
     public const int ContextCount = 65536;
