@@ -110,7 +110,7 @@ public class GuiToggleStateRegressionTests
             attachmentsPanel.IsVisible.Should().BeTrue("the sidebar reopens on the pane last chosen");
 
             // #2540: Copy History is off until chosen in the menu; then the switcher offers it.
-            var copyHistoryPanel = Required<Grid>(window, "CopyHistoryPanel");
+            var copyHistoryPanel = Required<Control>(window, "CopyHistoryPanel");
             var copyHistoryButton = Required<Button>(window, "SidebarCopyHistoryButton");
             copyHistoryPanel.IsVisible.Should().BeFalse();
             copyHistoryButton.IsVisible.Should().BeFalse("off by default");
