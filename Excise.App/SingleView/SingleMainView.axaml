@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             xmlns:ctl="using:Excise.App.Controls"
+             xmlns:single="using:Excise.App.SingleView"
+             xmlns:controls="using:Excise.Avalonia.Controls"
+             x:Class="Excise.App.SingleView.SingleMainView"
+             x:DataType="vm:MainWindowViewModel">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Styles/Icons.axaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <!-- 48 is the smallest button Android recommends for a finger. -->
+        <Style Selector="Button.bar-button">
+            <Setter Property="MinWidth" Value="48"/>
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The app where there is one screen and no windows (#2678). The page fills the screen, and a
+         tap on it hides or shows the two bars over it. -->
+    <Panel Background="{DynamicResource CanvasBrush}">
+
+        <controls:PdfViewerControl x:Name="Viewer"
+                                   IsVisible="{Binding IsDocumentLoaded}"
+                                   Document="{Binding PdfCoreDocument}"
+                                   ShowAnnotations="{Binding AreAnnotationsVisible}"
+                                   ShowCommentAnnotations="{Binding AreCommentAnnotationsVisible}"
+                                   ShowFieldAndLinkAnnotations="{Binding AreFieldAndLinkAnnotationsVisible}"
+                                   HighlightFormFields="{Binding AreFormFieldsHighlighted}"
+                                   InvertPages="{Binding ShowsDarkPages}"
+                                   CurrentPage="{Binding CurrentPage}"
+                                   ViewMode="{Binding ViewMode, Mode=TwoWay}"
+                                   PageSpread="{Binding PageSpread}"
+                                   ViewRotation="{Binding ShownViewRotation, Mode=OneWay}"
+                                   ReadingOrderStrategy="{Binding ReadingOrderStrategy, Mode=TwoWay}"
+                                   WhitespaceMode="{Binding WhitespaceMode, Mode=TwoWay}"
+                                   RenderVersion="{Binding RenderVersion}"
+                                   ZoomLevel="{Binding ZoomLevel, Mode=TwoWay}"
+                                   InteractionMode="{Binding InteractionMode}"
+                                   FormFields="{Binding CurrentPageFormFields}"
+                                   PageFormFieldsProvider="{Binding FormFieldsForPage}"
+                                   FormFieldEditGate="{Binding FormFieldEditGate}"
+                                   TextSelectedCommand="{Binding TextSelectedCommand}"
+                                   LinkClickedCommand="{Binding Navigation.LinkClickedCommand}"
+                                   ExternalLinkClickedCommand="{Binding ExternalLinkClickedCommand}"
+                                   DangerousLinkClickedCommand="{Binding DangerousLinkClickedCommand}"
+                                   FormFieldEditedCommand="{Binding FormFields.EditedCommand}"
+                                   FormFieldEditRejectedCommand="{Binding FormFields.EditRejectedCommand}"
+                                   Tapped="OnPageTapped"
+                                   PageChanged="OnPageChanged"/>
+
+        <StackPanel IsVisible="{Binding IsStartScreenVisible}"
+                    VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16">
+            <TextBlock Classes="dialog-title" Text="Open a PDF" HorizontalAlignment="Center"/>
+            <Button Classes="accent bar-button" Command="{Binding OpenFileCommand}" Content="Open File"
+                    HorizontalAlignment="Center"/>
+        </StackPanel>
+
+        <Panel x:Name="Bars">
+            <Border VerticalAlignment="Top" IsVisible="{Binding IsDocumentLoaded}"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="4">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                    <Button Classes="toolbar-button bar-button" Click="OnCloseDocumentClicked"
+                            AutomationProperties.Name="Close Document">
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronLeft}"/>
+                    </Button>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DocumentName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                        <TextBlock Classes="help">
+                            <TextBlock.Text>
+                                <MultiBinding StringFormat="{}Page {0} of {1}">
+                                    <Binding Path="DisplayPageNumber"/>
+                                    <Binding Path="TotalPages"/>
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Pages, Find and Sign take their places here as each is made. -->
+            <Border VerticalAlignment="Bottom" IsVisible="{Binding IsDocumentLoaded}"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4">
+                <Button Classes="toolbar-button bar-button" Content="More" HorizontalAlignment="Right"
+                        Click="OnMoreClicked"/>
+            </Border>
+        </Panel>
+
+        <ctl:NoticeBar x:Name="Toast" VerticalAlignment="Top" Margin="16" ActionRequested="OnToastActionRequested"/>
+
+        <single:PanelHost x:Name="Panels"/>
+    </Panel>
+</UserControl>

@@ -141,7 +141,7 @@ internal partial class MainWindowViewModel
         _logger.LogInformation(">>> STEP 3: Setting current file and document state");
         _currentFilePath = filePath;
         FileState.SetDocument(filePath);
-        FileState.IsTemporaryCopy = PrivateTempFile.Owns(filePath);
+        FileState.IsTemporaryCopy = PrivateTempFile.Owns(filePath) || SingleView.OpenedCopies.Owns(filePath);
         ResetEditingStateForNewDocument(); // #1989
         this.RaisePropertyChanged(nameof(DocumentName));
         this.RaisePropertyChanged(nameof(StatusBarText));

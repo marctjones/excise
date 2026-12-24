@@ -75,7 +75,7 @@ fi
 
 if [ "$BUILD" = "1" ]; then
   echo "==> building Excise.App (Debug)"
-  dotnet build Excise.App -c Debug --nologo -v q || { echo "build failed"; exit 1; }
+  dotnet build Excise.Desktop -c Debug --nologo -v q || { echo "build failed"; exit 1; }
 fi
 
 LOG="$OUT/app.log"
@@ -88,7 +88,7 @@ else
   EXCISE_VISUAL_TRACE_OUT="$OUT" \
   EXCISE_VISUAL_TRACE_ACTION="$ACTION" \
   EXCISE_VISUAL_TRACE_SCROLL="$SCROLL" \
-    nohup dotnet run --project Excise.App -c Debug --no-build -- "$PDF" >"$LOG" 2>&1 &
+    nohup dotnet run --project Excise.Desktop -c Debug --no-build -- "$PDF" >"$LOG" 2>&1 &
 fi
 APP_PID=$!
 

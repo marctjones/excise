@@ -50,8 +50,8 @@ public class AppThemeCanaryTests
     [FixedAvaloniaFact]
     public void AppStyles_GiveNoticesATemplate()
     {
-        var appStyles = new StyleInclude(new Uri("avares://Excise.App/"))
-        { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") };
+        var appStyles = new StyleInclude(new Uri("avares://Excise.App.Shared/"))
+        { Source = new Uri("avares://Excise.App.Shared/Styles/Controls.axaml") };
 
         appStyles.TryGetResource(typeof(NoticeBar), ThemeVariant.Light, out var value).Should().BeTrue();
         value.Should().BeOfType<ControlTheme>().Which.Setters.OfType<Setter>()

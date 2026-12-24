@@ -1,6 +1,4 @@
 using System.Threading.Tasks;
-using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform; // SetBitmapAsync is an extension method here
 using Avalonia.Media.Imaging;
 using SkiaSharp;
@@ -13,9 +11,7 @@ internal sealed class AvaloniaImageClipboard : IImageClipboard
     /// <inheritdoc />
     public async Task<bool> SetImageAsync(SKBitmap image)
     {
-        var clipboard = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)
-            ?.MainWindow?.Clipboard;
-        if (clipboard == null)
+        if (MainTopLevel.Current?.Clipboard is not { } clipboard)
             return false;
 
         using var png = await Task.Run(() => image.Encode(SKEncodedImageFormat.Png, 100));

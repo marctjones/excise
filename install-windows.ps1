@@ -34,7 +34,7 @@ $InstallDir = Join-Path $env:LOCALAPPDATA $AppName
 $StartMenuDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 $ShortcutPath = Join-Path $StartMenuDir "$AppDisplayName.lnk"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$ProjectDir = Join-Path $ScriptDir "Excise.App"
+$ProjectDir = Join-Path $ScriptDir "Excise.Desktop"
 
 Write-Host "=== Excise.App Windows Installation ===" -ForegroundColor Cyan
 Write-Host ""
@@ -52,8 +52,8 @@ if (-not $NoBuild) {
 }
 
 # Verify project exists
-if (-not (Test-Path (Join-Path $ProjectDir "Excise.App.csproj"))) {
-    Write-Host "Error: Cannot find Excise.App.csproj in $ProjectDir" -ForegroundColor Red
+if (-not (Test-Path (Join-Path $ProjectDir "Excise.Desktop.csproj"))) {
+    Write-Host "Error: Cannot find Excise.Desktop.csproj in $ProjectDir" -ForegroundColor Red
     exit 1
 }
 

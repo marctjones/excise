@@ -1,6 +1,4 @@
 using System.Threading.Tasks;
-using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Excise.App.Services.Host;
 
@@ -8,7 +6,7 @@ namespace Excise.App.Services.Host;
 /// The production <see cref="ITextClipboard"/>.
 /// </summary>
 /// <remarks>
-/// This resolves the desktop lifetime's main window directly rather than
+/// This goes to <see cref="MainTopLevel"/> directly rather than
 /// through <see cref="IWindowHost"/>, and that is deliberate: the pre-#1500
 /// code did the same, so honouring <c>MainWindowResolver</c> here would give a
 /// real clipboard to tests that set the resolver and copy text
@@ -22,16 +20,11 @@ internal sealed class AvaloniaTextClipboard : ITextClipboard
     /// <inheritdoc />
     public async Task<bool> SetTextAsync(CopiedText text)
     {
-        var topLevel = Application.Current?.ApplicationLifetime is
-            IClassicDesktopStyleApplicationLifetime desktop
-            ? desktop.MainWindow
-            : null;
-
-        if (topLevel?.Clipboard == null)
+        if (MainTopLevel.Current?.Clipboard is not { } clipboard)
             return false;
 
 #pragma warning disable CA2000 // the clipboard owns it from here
-        await topLevel.Clipboard.SetDataAsync(text.ToDataTransfer());
+        await clipboard.SetDataAsync(text.ToDataTransfer());
 #pragma warning restore CA2000
         return true;
     }

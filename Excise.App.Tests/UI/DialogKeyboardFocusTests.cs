@@ -64,11 +64,11 @@ public class DialogKeyboardFocusTests
         var window = Create(dialog);
         window.RequestedThemeVariant = ThemeVariant.Light;
         window.Styles.Add(new Fluent2Theme());
-        var resources = new ResourceInclude(new Uri("avares://Excise.App/"))
-        { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") };
+        var resources = new ResourceInclude(new Uri("avares://Excise.App.Shared/"))
+        { Source = new Uri("avares://Excise.App.Shared/Styles/Brushes.axaml") };
         Application.Current!.Resources.MergedDictionaries.Add(resources);
-        window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App/"))
-        { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
+        window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App.Shared/"))
+        { Source = new Uri("avares://Excise.App.Shared/Styles/Controls.axaml") });
         try
         {
             window.Show();

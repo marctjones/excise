@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Reactive.Linq;
+using System.Threading.Tasks;
+using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Excise.App.Models;
+using Excise.App.Services;
+using Excise.App.Services.Host;
+using Excise.App.ViewModels;
+using Excise.Avalonia.Controls;
+using Excise.Core.Document;
+
+namespace Excise.App.SingleView;
+
+/// <summary>
+/// The app where there is one screen and no windows (#2678): the page, two bars over it, and
+/// <see cref="Panels"/> over both. Over the same view model as the desktop's main window.
+/// </summary>
+/// <remarks>
+/// What the main window also connects and this does not, because the screen has nothing for it
+/// yet: search matches, sticky notes, typing on the page, placing a signature, redaction marks.
+/// </remarks>
+internal partial class SingleMainView : UserControl
+{
+    private readonly ISettingsStore _settings;
+    private readonly List<Action> _disconnect = [];
+    private MainWindowViewModel? _connected;
+    private ToastService.ToastEventArgs? _shownToast;
+    private DispatcherTimer? _toastTimer;
+    private bool _closing;
+
+    public SingleMainView() : this(new FileSettingsStore())
+    {
+    }
+
+    internal SingleMainView(ISettingsStore settings)
+    {
+        _settings = settings;
+        InitializeComponent();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (DataContext is MainWindowViewModel viewModel)
+            Connect(viewModel);
+        if (TopLevel.GetTopLevel(this) is { } topLevel)
+        {
+            topLevel.BackRequested += OnBackRequested;
+            topLevel.AddHandler(KeyDownEvent, IgnoreBackAsEscape, RoutingStrategies.Tunnel);
+            _disconnect.Add(() =>
+            {
+                topLevel.BackRequested -= OnBackRequested;
+                topLevel.RemoveHandler(KeyDownEvent, IgnoreBackAsEscape);
+            });
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        CloseToast();
+        foreach (var disconnect in _disconnect)
+            disconnect();
+        _disconnect.Clear();
+        _connected = null;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void Connect(MainWindowViewModel viewModel)
+    {
+        _connected = viewModel;
+
+        viewModel.PerformanceSettingsApplied += OnPerformanceSettingsApplied;
+        _disconnect.Add(() => viewModel.PerformanceSettingsApplied -= OnPerformanceSettingsApplied);
+        if (viewModel.WindowPreferencesApplied)
+        {
+            OnPerformanceSettingsApplied(viewModel, viewModel.PerformanceSettings);
+        }
+        else
+        {
+            var settings = _settings.Load();
+            viewModel.ApplyPersistedPreferences(settings);
+            viewModel.ApplyPersistedPerformanceSettings(settings);
+        }
+
+        AppearanceService.Apply(Application.Current, viewModel.Appearance);
+        PropertyChangedEventHandler propertyChanged = (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainWindowViewModel.Appearance))
+                AppearanceService.Apply(Application.Current, viewModel.Appearance);
+            else if (e.PropertyName == nameof(MainWindowViewModel.IsDocumentLoaded))
+                Bars.IsVisible = true; // a new document starts with its bars on show
+        };
+        viewModel.PropertyChanged += propertyChanged;
+        _disconnect.Add(() => viewModel.PropertyChanged -= propertyChanged);
+
+        var toasts = viewModel.ToastService;
+        toasts.ToastRequested += OnToastRequested;
+        toasts.ToastDismissed += OnToastDismissed;
+        _disconnect.Add(() =>
+        {
+            toasts.ToastRequested -= OnToastRequested;
+            toasts.ToastDismissed -= OnToastDismissed;
+        });
+
+        ConnectViewer(viewModel);
+    }
+
+    private void ConnectViewer(MainWindowViewModel viewModel)
+    {
+        Viewer.DocumentWorkTracker = viewModel.DocumentWork;
+        Viewer.FormFieldRefusal = viewModel.RefusalToFill;
+
+        Func<int?> mostVisiblePage = () => Viewer.MostVisiblePage;
+        viewModel.ViewerMostVisiblePageProvider = mostVisiblePage;
+        _disconnect.Add(() =>
+        {
+            // The next activity's view may already have taken over.
+            if (viewModel.ViewerMostVisiblePageProvider == mostVisiblePage)
+                viewModel.ViewerMostVisiblePageProvider = null;
+        });
+
+        void SetViewport(Size size)
+        {
+            viewModel.ViewportWidth = size.Width;
+            viewModel.ViewportHeight = size.Height;
+        }
+        EventHandler<Size> viewportChanged = (_, size) => SetViewport(size);
+        SetViewport(Viewer.GetVisibleViewportSize());
+        Viewer.VisibleViewportChanged += viewportChanged;
+        _disconnect.Add(() => Viewer.VisibleViewportChanged -= viewportChanged);
+
+        EventHandler preservePosition = (_, _) => Viewer.PreserveContinuousReadingPositionOnNextRebuild();
+        viewModel.PreserveReadingPositionRequested += preservePosition;
+        _disconnect.Add(() => viewModel.PreserveReadingPositionRequested -= preservePosition);
+
+        EventHandler<PdfDocument> keepPages = (_, reopened) => Viewer.KeepPagesOnScreenUntilRendered(reopened);
+        viewModel.KeepPagesOnScreenRequested += keepPages;
+        _disconnect.Add(() => viewModel.KeepPagesOnScreenRequested -= keepPages);
+
+        // Text typed in a field and not yet committed counts before a save or a close.
+        EventHandler commitTyping = (_, _) => Viewer.CommitFormFieldTyping();
+        viewModel.CommitFormFieldTypingRequested += commitTyping;
+        _disconnect.Add(() => viewModel.CommitFormFieldTypingRequested -= commitTyping);
+
+        EventHandler structureChanged = (_, _) => Viewer.RefreshAfterStructureChange();
+        viewModel.DocumentStructureChanged += structureChanged;
+        _disconnect.Add(() => viewModel.DocumentStructureChanged -= structureChanged);
+    }
+
+    private void OnPerformanceSettingsApplied(object? sender, PerformanceSettings settings)
+    {
+        Viewer.ContinuousTileCacheByteBudget = settings.TileCacheBudgetBytes;
+        Viewer.SinglePageCacheCapacity = settings.SinglePageCachedPages;
+        Viewer.ContinuousRenderConcurrency = settings.RenderThreads;
+    }
+
+    private void OnPageChanged(object? sender, PageChangedEventArgs e)
+    {
+        if (_connected != null)
+            _connected.CurrentPageIndex = e.PageNumber - 1;
+    }
+
+    /// <summary>A tap on the page, but not on a field in it, hides or shows the bars.</summary>
+    private void OnPageTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Handled || (e.Source as Visual)?.FindAncestorOfType<TemplatedControl>(includeSelf: true) is TextBox or Button or ComboBox or ListBoxItem)
+            return;
+        Bars.IsVisible = !Bars.IsVisible;
+    }
+
+    /// <summary>
+    /// Back closes the open panel, then the document, and only then leaves the app. Decided before
+    /// anything is awaited: an unhandled Back leaves at once, with the question still on screen.
+    /// </summary>
+    private void OnBackRequested(object? sender, RoutedEventArgs e)
+    {
+        if (Panels.CloseTop())
+        {
+            e.Handled = true;
+        }
+        else if (_closing || _connected?.IsDocumentLoaded == true)
+        {
+            e.Handled = true;
+            _ = CloseDocumentAsync();
+        }
+    }
+
+    /// <summary>
+    /// Android's Back button arrives twice: as Escape, and then as <see cref="OnBackRequested"/>.
+    /// Escape would press a panel's Cancel button, and Back would then close the document as well.
+    /// Escape on a real keyboard still counts.
+    /// </summary>
+    private static void IgnoreBackAsEscape(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && e.PhysicalKey != PhysicalKey.Escape)
+            e.Handled = true;
+    }
+
+    private void OnCloseDocumentClicked(object? sender, RoutedEventArgs e) => _ = CloseDocumentAsync();
+
+    private async Task CloseDocumentAsync()
+    {
+        if (_closing || _connected is not { } viewModel)
+            return;
+        _closing = true;
+        try
+        {
+            await viewModel.CloseDocumentCommand.Execute();
+        }
+        finally
+        {
+            _closing = false;
+        }
+    }
+
+    private void OnMoreClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_connected is not { } viewModel)
+            return;
+
+        var items = new StackPanel { Spacing = 4 };
+        items.Classes.Add("dialog-body");
+        var sheet = Panels.CreateSheet("More", new ScrollViewer { Content = items });
+
+        void Add(string label, ICommand command)
+        {
+            var button = new Button
+            {
+                Content = label,
+                MinHeight = 48,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+            };
+            button.Classes.Add("toolbar-button");
+            button.Click += (_, _) =>
+            {
+                sheet.Close();
+                command.Execute(null);
+            };
+            items.Children.Add(button);
+        }
+
+        Add("Open...", viewModel.OpenFileCommand);
+        Add("Document Properties...", viewModel.DocumentPropertiesCommand);
+        _ = sheet.ShowAsync<object?>();
+    }
+
+    private void OnToastRequested(object? sender, ToastService.ToastEventArgs e)
+    {
+        _shownToast = e;
+        Toast.Severity = e.Severity switch
+        {
+            ToastService.ToastSeverity.Error => NoticeSeverity.Error,
+            ToastService.ToastSeverity.Warning => NoticeSeverity.Warning,
+            ToastService.ToastSeverity.Success => NoticeSeverity.Success,
+            _ => NoticeSeverity.Informational,
+        };
+        Toast.Title = e.Message;
+        Toast.Message = e.Details;
+        Toast.ActionLabel = e.Action?.Label;
+        Toast.IsOpen = true;
+
+        _toastTimer?.Stop();
+        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(e.Action == null ? 5 : 8) };
+        _toastTimer.Tick += (_, _) => CloseToast();
+        _toastTimer.Start();
+    }
+
+    private void OnToastDismissed(object? sender, ToastService.ToastEventArgs e)
+    {
+        if (ReferenceEquals(e, _shownToast))
+            CloseToast();
+    }
+
+    private void OnToastActionRequested(object? sender, EventArgs e)
+    {
+        var action = _shownToast?.Action;
+        CloseToast();
+        _ = action?.RunAsync();
+    }
+
+    private void CloseToast()
+    {
+        _toastTimer?.Stop();
+        _toastTimer = null;
+        _shownToast = null;
+        Toast.IsOpen = false;
+    }
+}

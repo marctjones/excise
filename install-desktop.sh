@@ -16,10 +16,10 @@ echo ""
 
 # Get the script directory (where the source code is)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="$SCRIPT_DIR/Excise.App"
+PROJECT_DIR="$SCRIPT_DIR/Excise.Desktop"
 
-if [ ! -f "$PROJECT_DIR/Excise.App.csproj" ]; then
-    echo "Error: Cannot find Excise.App.csproj in $PROJECT_DIR"
+if [ ! -f "$PROJECT_DIR/Excise.Desktop.csproj" ]; then
+    echo "Error: Cannot find Excise.Desktop.csproj in $PROJECT_DIR"
     exit 1
 fi
 

@@ -18,7 +18,9 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 | `Excise.LibJpeg` | Our copy of LibJpeg.NET, for bug and security fixes only. Read its `README.md` before changing it |
 | `Excise.Redaction` | The redact-a-file workflow shared by the app and the CLI |
 | `Excise.Avalonia` | The PDF viewer control |
-| `Excise.App` | The desktop app |
+| `Excise.App` | The app: views, view models and services |
+| `Excise.Desktop` | Starts the app on Windows, Linux and macOS, and how it is published |
+| `Excise.Android` | Starts the app on Android. Not in `excise.sln`, because it needs the Android workload |
 | `Excise.Cli` | The command line |
 | `Excise.ReferenceTools` | Other PDF tools to compare against, for development only |
 
@@ -26,7 +28,7 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 
 ```bash
 dotnet build excise.sln            # warnings are errors
-dotnet run --project Excise.App
+dotnet run --project Excise.Desktop
 dotnet run --project Excise.Cli -- --help
 ```
 

@@ -60,7 +60,7 @@ mkdir -p "$ROOT/artifacts/linux-perf"   # the logs below live here; nothing else
 if [ "$SKIP_PUBLISH" -eq 0 ]; then
   echo "==> publishing Excise.App self-contained for $RID (this is the slow step)"
   rm -rf "$PUB"
-  dotnet publish "$ROOT/Excise.App/Excise.App.csproj" \
+  dotnet publish "$ROOT/Excise.Desktop/Excise.Desktop.csproj" \
       -c Release -r "$RID" --self-contained true \
       -p:PublishSingleFile=false \
       -o "$PUB" >"$ROOT/artifacts/linux-perf/publish.log" 2>&1 \

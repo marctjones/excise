@@ -1,8 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- The app itself (#2678). Excise.Desktop starts it on Windows, Linux and macOS, and Excise.Android on
+       Android. The desktop program's file is still called Excise.App, so this library is Excise.App.Shared. -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <AssemblyName>Excise.App.Shared</AssemblyName>
+    <RootNamespace>Excise.App</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- CA1416 (platform compatibility) is deliberately NOT suppressed any
          more (#1546): the Windows-only print code must stay reachable only
@@ -14,8 +16,6 @@
          turns the per-render bottleneck (PNG encode + decode) into a
          microsecond-class memcpy. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- Application Icon -->
-    <ApplicationIcon>Assets\excise_logo.ico</ApplicationIcon>
     <!-- #1389 - the GUI already routes every JSON call through ExciseJsonContext; this keeps
          it that way. The trim/AOT analyzers flag a reflection-based JsonSerializer call as
          IL2026 + IL3050 at compile time instead of letting it emit an empty object at
@@ -26,85 +26,9 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
-  <!-- Release startup/responsiveness tuning (#339). These only take effect for
-       Release builds; PublishReadyToRun additionally only activates on a
-       `dotnet publish -r <rid>`, so a plain `dotnet build` is unaffected.
-       NativeAOT is not the default Release publish mode (ReadyToRun above is),
-       but it is now a validated opt-in lane — see the `PublishAot` PropertyGroup
-       below and #590. Workstation (not Server)
-       GC with concurrent collection is the right tradeoff for a desktop UI:
-       it minimises pause times so the window never hitches. -->
-  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <!-- Pre-JIT IL to native at publish time → faster cold start. -->
-    <PublishReadyToRun>true</PublishReadyToRun>
-    <!-- Profile-guided tiered compilation → better steady-state hot paths
-         (render + redaction loops). -->
-    <TieredCompilation>true</TieredCompilation>
-    <TieredPGO>true</TieredPGO>
-    <!-- Low-pause GC for a responsive UI thread. -->
-    <ServerGarbageCollection>false</ServerGarbageCollection>
-    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
-  </PropertyGroup>
-
-  <!--
-    #1207 / #1461: the GUI's memory at the altona-scroll peak is mostly GC
-    slack, not live data — gcdump 2026-09-19: 330 MB live against 767 MB
-    committed. ConserveMemory=5 makes the GC decommit what it would otherwise
-    keep. Measured on the Release bundle with bench/run-gui-perf-scenarios.sh
-    (altona-scroll, 3 repeats per arm, mean, 2026-09-19):
-
-                          committed@scroll-17   RSS@scroll-17   band p99   CPU
-        control                    775 MiB        1067 MiB       638 ms   6208 ms
-        ConserveMemory=5           593 MiB         898 MiB       626 ms   6205 ms
-        ConserveMemory=9 (1 rep)   434 MiB         749 MiB       719 ms   7622 ms
-
-    5 buys 182 MiB of committed heap for no CPU and no band-latency cost, and
-    cuts the run-to-run RSS spread from 266 to 76 MiB. 9 buys more memory but
-    charges 23% CPU and 13% p99 — a scroll that hitches is not the trade.
-    Excise.Cli carries the same value with its own measurement; the test
-    runner measured the OPPOSITE (Excise.Cli.csproj), so this stays per-host
-    and out of Directory.Build.props.
-  -->
   <ItemGroup>
-    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
-  </ItemGroup>
-
-  <!-- Native AOT publish lane (#590). Enable with `dotnet publish -p:PublishAot=true
-       -r <rid>` (or scripts/run-aot-smoke.sh). Validated: the GUI AOT-compiles and
-       passes the packaged GUI smoke on osx-arm64. First-party Excise.* code is
-       AOT-clean (source-generated JSON via ExciseJsonContext, no reflection-based
-       ReactiveUI WhenAnyValue). #593 outcome: ReactiveUI.Avalonia's roll-up is
-       ELIMINATED (package dropped; scheduler vendored at
-       Threading/AvaloniaDispatcherScheduler.cs). FluentAvalonia and the DataGrid
-       it needed, the last roll-ups, went with #2392.
-       CoreJ2K, the JPEG 2000 decoder, is built IsAotCompatible and needs no
-         suppression. -->
-  <PropertyGroup Condition="'$(PublishAot)' == 'true'">
-    <!-- ReadyToRun and NativeAOT are mutually exclusive publish modes; the
-         Release block above turns R2R on, so it must be turned back off here. -->
-    <PublishReadyToRun>false</PublishReadyToRun>
-    <!-- PDF text handling needs culture data; do NOT trim globalization. -->
-    <InvariantGlobalization>false</InvariantGlobalization>
-  </PropertyGroup>
-
-  <!-- macOS NativeAOT link fix.
-       .NET 10's ilcompiler links libSystem.Net.Security.Native.a, whose link
-       line carries `-lssl -lcrypto`. Homebrew's OpenSSL is keg-only, so it is
-       NOT on the default linker search path and the publish dies with
-       `ld: library 'ssl' not found` (then 'brotlienc') — a link failure, several minutes into an
-       otherwise clean AOT compile, with the real cause buried under an MSB3073
-       wrapper that only quotes the clang command line.
-
-       The same applies to brotli. Each path is conditioned on existing, so
-       this is a no-op on a machine that resolves them some other way, and on every non-macOS host. -->
-  <ItemGroup Condition="'$(PublishAot)' == 'true' and '$([MSBuild]::IsOSPlatform(OSX))' == 'true'">
-    <LinkerArg Include="-L/opt/homebrew/opt/openssl@3/lib" Condition="Exists('/opt/homebrew/opt/openssl@3/lib')" />
-    <LinkerArg Include="-L/usr/local/opt/openssl@3/lib"  Condition="Exists('/usr/local/opt/openssl@3/lib')" />
-    <LinkerArg Include="-L/opt/homebrew/opt/brotli/lib"  Condition="Exists('/opt/homebrew/opt/brotli/lib')" />
-    <LinkerArg Include="-L/usr/local/opt/brotli/lib"     Condition="Exists('/usr/local/opt/brotli/lib')" />
-  </ItemGroup>
-
-  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.App" />
+    <InternalsVisibleTo Include="Excise.Android" />
     <InternalsVisibleTo Include="Excise.App.Tests" />
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
     <InternalsVisibleTo Include="Excise.App.Scripts" />
@@ -115,10 +39,9 @@
     <!-- Avalonia UI Framework (MIT License), on the 12.0.x line.
          ReactiveUI.Avalonia was dropped in #593: its only load-bearing piece
          was the main-thread scheduler wiring, now vendored at
-         Threading/AvaloniaDispatcherScheduler.cs (wired in Program.cs), and
+         Threading/AvaloniaDispatcherScheduler.cs (wired in Excise.Desktop/Program.cs), and
          the package ships without trim annotations (IL2104). -->
     <PackageReference Include="Avalonia" />
-    <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent2" />
     <!-- FluentIcons.Avalonia.Fluent dropped: not referenced anywhere
          in source/axaml. Shell icons use local vector StreamGeometry resources
@@ -194,16 +117,5 @@
     <ProjectReference Include="..\Excise.Avalonia\Excise.Avalonia.csproj" />
     <ProjectReference Include="..\Excise.Redaction\Excise.Redaction.csproj" />
   </ItemGroup>
-
-  <!-- #2536: every package is built from this project's publish output, so the license texts go in here once, as
-       licenses/. scripts/update-licenses.py writes them, and its check keeps them in step with what ships. -->
-  <Target Name="AddLicenseNoticesToPublish" AfterTargets="ComputeResolvedFilesToPublishList"
-          Condition="'$(SelfContained)' == 'true'">
-    <ItemGroup>
-      <_LicenseFile Include="../LICENSE;../LICENSES.md;Assets/licenses/*" />
-      <ResolvedFileToPublish Include="@(_LicenseFile->'%(FullPath)')" RelativePath="licenses/%(Filename)%(Extension)"
-                             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
-    </ItemGroup>
-  </Target>
 
 </Project>

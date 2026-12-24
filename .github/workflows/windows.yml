@@ -57,7 +57,7 @@ jobs:
 
       - name: Publish win-x64 (framework-dependent)
         run: |
-          dotnet publish Excise.App/Excise.App.csproj -c Release -r win-x64 `
+          dotnet publish Excise.Desktop/Excise.Desktop.csproj -c Release -r win-x64 `
             --self-contained false `
             -o artifacts/publish/win-x64-framework-dependent
           dotnet publish Excise.Cli/Excise.Cli.csproj -c Release -r win-x64 `
@@ -66,7 +66,7 @@ jobs:
 
       - name: Publish win-x64 (self-contained)
         run: |
-          dotnet publish Excise.App/Excise.App.csproj -c Release -r win-x64 `
+          dotnet publish Excise.Desktop/Excise.Desktop.csproj -c Release -r win-x64 `
             --self-contained true `
             -o artifacts/publish/win-x64-self-contained
 
@@ -173,7 +173,7 @@ jobs:
           $env:EXCISE_PERF_SCENARIO_ID = "null"
           $env:EXCISE_PERF_SCENARIO_OUT = $out
           $env:EXCISE_PERF_SCENARIO_SAMPLE_MS = "250"
-          $exe = "Excise.App/bin/Debug/net10.0/Excise.App.exe"
+          $exe = "Excise.Desktop/bin/Debug/net10.0/Excise.App.exe"
           if (-not (Test-Path $exe)) { throw "no Debug build of the app at $exe" }
           $pdf = "Excise.App.Tests/Resources/sample-pdfs/birth-certificate-request-scrambled.pdf"
           $p = Start-Process -FilePath $exe -ArgumentList $pdf -PassThru `
@@ -232,7 +232,7 @@ jobs:
 
       - name: AOT publish (win-x64)
         run: |
-          dotnet publish Excise.App/Excise.App.csproj -c Release -r win-x64 `
+          dotnet publish Excise.Desktop/Excise.Desktop.csproj -c Release -r win-x64 `
             -p:PublishAot=true `
             -o artifacts/publish/win-x64-aot
 

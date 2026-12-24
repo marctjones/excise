@@ -81,7 +81,7 @@ The published libraries follow semantic versioning ([docs/API_STABILITY.md](docs
 ```bash
 git clone https://github.com/marctjones/excise.git
 cd excise
-dotnet run --project Excise.App
+dotnet run --project Excise.Desktop
 ```
 
 You need the .NET 10 SDK from Microsoft's installer (not Homebrew's `dotnet`, which produces different output and breaks NativeAOT). Packaging, installers and the release process are in [docs/BUILDING.md](docs/BUILDING.md); tests and gates are in [LOCAL_GATES.md](LOCAL_GATES.md).
