@@ -94,6 +94,7 @@ internal partial class MainWindowViewModel : IDocumentPermissionHost
         this.RaisePropertyChanged(nameof(CanPrint));
         this.RaisePropertyChanged(nameof(PrintDisabledReason));
         this.RaisePropertyChanged(nameof(PrintToolTip));
+        this.RaisePropertyChanged(nameof(PrintToPdfToolTip));
     }
 
     /// <summary>Re-raises the gate's property changes under the same names.</summary>

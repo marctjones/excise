@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Excise.Core.Editing;
 using Excise.Core.Redaction;
 
@@ -13,6 +14,11 @@ internal interface IPrintHost
     bool IsDocumentLoaded { get; }
 
     string DocumentName { get; }
+
+    string CurrentFilePath { get; }
+
+    /// <summary>Open a file Excise just saved, from the button of its message.</summary>
+    Task OpenSavedFileAsync(string filePath);
 
     /// <summary>Unsaved type-over text, printed as part of the page.</summary>
     IEnumerable<PdfTypewriterTextOperation> TypewriterTextOperations { get; }

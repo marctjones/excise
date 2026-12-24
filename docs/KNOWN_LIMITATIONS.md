@@ -47,6 +47,7 @@ release notes:
   page, the covered or masked part of a picture, and layers that do not print.
   Two things can remain: the hidden part of a line drawing that is only partly
   covered, and a shape in the colour of what is under it.
+  **File → Print to PDF** saves the same drawn pages as a new PDF on every system.
   - **macOS** opens the standard print sheet — printer, copies, page range,
     paper, orientation, scale, duplex where the driver supports it, preview,
     and the PDF menu. macOS turns excise's shapes into dots. A PDF saved from

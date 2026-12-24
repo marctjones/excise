@@ -236,7 +236,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
         Printing = new PrintActions(
             _logger, _documentService, _printWorkflow, _dialogService, _toastService, _windowHost,
-            Permissions, RedactionWorkflow, this);
+            _filePicker, Permissions, RedactionWorkflow, OutgoingCopies, this);
         Printing.PropertyChanged += OnPrintingPropertyChanged;
         PageImageExport = new PageImageExportActions(
             _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, OutgoingCopies,

@@ -51,6 +51,26 @@ public sealed class PaperPdfTests : IDisposable
         page.PictureShare.Should().BeLessThan(0.01, "only the places of the hidden words are pictures, of what shows there");
     }
 
+    /// <summary>Whether to look for hidden text is decided first, because looking takes most of the time.</summary>
+    [Theory]
+    [InlineData("BT /F1 14 Tf 72 700 Td (words) Tj ET", false)]
+    [InlineData("BT /F1 14 Tf 72 700 Td (underlined) Tj ET 0.5 w 72 698 m 160 698 l S", false)]
+    [InlineData("BT /F1 14 Tf 72 700 Td (covered) Tj ET 72 695 90 20 re f", true)]
+    [InlineData("72 695 90 20 re f BT /F1 14 Tf 72 700 Td (black on black) Tj ET", true)]
+    [InlineData("1 g BT /F1 14 Tf 72 700 Td (white) Tj ET", true)]
+    [InlineData("BT /F1 14 Tf 600 700 Td (over the edge) Tj ET", true)]
+    [InlineData("q 72 695 20 20 re W n BT /F1 14 Tf 72 700 Td (clipped) Tj ET Q", true)]
+    [InlineData("BT /F1 14 Tf 72 700 Td (under a blend) Tj ET /Multiply gs 0 g 72 695 90 20 re f", true)]
+    [InlineData("BT /F1 14 Tf 72 700 Td (under a picture) Tj ET q 90 0 0 20 72 695 cm /Photo Do Q", true)]
+    public void TextIsLookedAt_WheneverSomethingMightHideIt(string content, bool looks)
+    {
+        using var document = PdfDocument.Open(Pdf(content));
+        using var page = new SkiaRenderer().CollectForPaper(
+            document.GetPage(1), new RenderOptions { Dpi = 600, PrintIntent = true }, default);
+
+        PaperPageFilter.MayHideText(page).Should().Be(looks);
+    }
+
     [Fact]
     public void ThePartOfAPictureThatIsCovered_IsNotInTheFile()
     {

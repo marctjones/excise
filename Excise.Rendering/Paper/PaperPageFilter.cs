@@ -20,11 +20,68 @@ internal static class PaperPageFilter
     // Summed over red, green and blue, out of 765.
     private const int VisibleDifference = 8;
     private const int InkAlpha = 32;
+    private const int DarkText = 510;
     private const int MaxPictureAreas = 2000;
+    private const long MaxComparisons = 20_000_000;
 
-    /// <summary>Whether <see cref="HideUnseenText"/> has anything to look at.</summary>
-    public static bool HasText(PaperPage page) =>
-        PaperPage.Flatten(page.Items).Any(item => item is PaperText || item.IsGlyphMark);
+    /// <summary>
+    /// Whether any text might be hidden, so that <see cref="HideUnseenText"/> has to look. Not on most
+    /// pages: opaque, dark text that nothing else touches can be seen, and the two drawings that looking
+    /// takes would be most of the page's time.
+    /// </summary>
+    public static bool MayHideText(PaperPage page)
+    {
+        var others = new List<SKRect>(page.PictureAreas);
+        var glyphs = 0L;
+        foreach (var item in page.Items)
+        {
+            if (item is PaperText { IsGlyphMark: false } run)
+            {
+                if (run.Color.Alpha != 255 || run.Color.Red + run.Color.Green + run.Color.Blue > DarkText)
+                    return true;
+                glyphs += run.Glyphs.Length;
+            }
+            else if (item.IsGlyphMark || (item is PaperGroup group && PaperPage.Flatten(group.Items).Any(inner => inner is PaperText || inner.IsGlyphMark)))
+            {
+                return true;
+            }
+            else
+            {
+                others.Add(item is PaperGroup ? SKRect.Create(0, 0, page.Width, page.Height) : item.Bounds);
+            }
+        }
+        if (glyphs * others.Count > MaxComparisons)
+            return true;
+
+        var paper = SKRect.Create(0, 0, page.Width, page.Height);
+        return page.Items.OfType<PaperText>().Any(run =>
+        {
+            var visible = paper;
+            for (var clip = run.Clip; clip != null; clip = clip.Parent)
+            {
+                if (!clip.IsRect)
+                    return true;
+                visible = SKRect.Intersect(visible, clip.Bounds);
+            }
+            return run.Glyphs.Any(glyph => glyph.Outline != null && !IsClear(glyph.Bounds, visible, others));
+        });
+    }
+
+    /// <summary>Inside its clip, and touched by no more than a thin line such as an underline.</summary>
+    private static bool IsClear(SKRect glyph, SKRect visible, List<SKRect> others)
+    {
+        if (!visible.Contains(glyph))
+            return false;
+        float touched = 0;
+        foreach (var other in others)
+        {
+            if (!other.IntersectsWith(glyph))
+                continue;
+            var shared = SKRect.Intersect(other, glyph);
+            touched += shared.Width * shared.Height;
+        }
+        return touched <= glyph.Width * glyph.Height / 4;
+    }
 
     /// <summary>Compare the page as drawn with the page without its text, both at the same size.</summary>
     public static void HideUnseenText(PaperPage page, SKBitmap drawn, SKBitmap withoutText)

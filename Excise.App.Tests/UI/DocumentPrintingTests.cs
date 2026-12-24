@@ -83,7 +83,7 @@ public class DocumentPrintingTests : IDisposable
         List<ToastService.ToastEventArgs> Toasts,
         PdfDocumentService DocumentService);
 
-    private Harness Create(RecordingDocumentPrinter? printer = null)
+    private Harness Create(RecordingDocumentPrinter? printer = null, RecordingFilePicker? picker = null)
     {
         printer ??= new RecordingDocumentPrinter();
         var loggerFactory = NullLoggerFactory.Instance;
@@ -107,6 +107,7 @@ public class DocumentPrintingTests : IDisposable
             toastService: toastService,
             dialogService: dialog,
             settingsStore: new InMemorySettingsStore(),
+            filePicker: picker,
             printWorkflow: workflow);
         return new Harness(vm, printer, dialog, toasts, documentService);
     }
@@ -465,6 +466,58 @@ public class DocumentPrintingTests : IDisposable
         h.Printer.CopyBytes.Should().ContainSingle();
         AssertNoPrintCopiesLeft();
         return h.Printer.CopyBytes[0];
+    }
+
+    // ── Print to PDF ────────────────────────────────────────────────────
+
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task PrintToPdf_SavesWhatIsOnPaper_AndNotWhatIsMarked()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        var saved = Path.Combine(_tempDir, "result.pdf");
+        var picker = new RecordingFilePicker().WillSave(saved);
+        var h = Create(picker: picker);
+        await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("letter.pdf"));
+        MarkSecret(h.Vm);
+
+        await h.Vm.PrintToPdfCommand.Execute();
+
+        picker.LastSaveRequest!.SuggestedFileName.Should().Be("letter_printed.pdf");
+        MutoolTextExtractor.ExtractPage(saved, 1).Should().Contain(Survivor).And.NotContain(Secret);
+        h.Printer.Requests.Should().BeEmpty("nothing goes to a printer");
+        h.Vm.RedactionWorkflow.PendingCount.Should().Be(1, "the open document is not changed");
+        h.Toasts.Should().Contain(t => t.Message == "PDF saved");
+        h.Dialog.Messages.Should().BeEmpty();
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task PrintToPdf_OfAProtectedDocument_KeepsItsPassword()
+    {
+        var saved = Path.Combine(_tempDir, "protected.pdf");
+        var h = Create(picker: new RecordingFilePicker().WillSave(saved));
+        h.DocumentService.LoadDocument(
+            SaveEncrypted(CreateTwoTokenPdf("plain.pdf"), "locked.pdf", "user-2374", permissions: -4), "user-2374");
+
+        await h.Vm.PrintToPdfCommand.Execute();
+
+        var openWithout = () => PdfDocument.Open(File.ReadAllBytes(saved));
+        openWithout.Should().Throw<Exception>("the copy needs the password too");
+        using var copy = PdfDocument.Open(File.ReadAllBytes(saved), new PdfOpenOptions { UserPassword = "user-2374" });
+        copy.PageCount.Should().Be(2);
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task PrintToPdf_DoesNotReplaceTheOpenDocument()
+    {
+        var source = CreateTwoTokenPdf("open.pdf");
+        var before = File.ReadAllBytes(source);
+        var h = Create(picker: new RecordingFilePicker().WillSave(source).WillSave(null));
+        await h.Vm.LoadDocumentAsync(source);
+
+        await h.Vm.PrintToPdfCommand.Execute();
+
+        File.ReadAllBytes(source).Should().Equal(before);
+        h.Dialog.Messages.Should().ContainSingle(m => m.Title == "Choose Another Name");
     }
 
     // ── encryption ──────────────────────────────────────────────────────

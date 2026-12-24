@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Excise.Core.Document;
+using Excise.Core.Encryption;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
@@ -97,12 +98,12 @@ internal sealed class DrawnPdfWriter : IDisposable
         return _images[key] = _document.AddIndirectObject(image);
     }
 
-    /// <summary>Finish the fonts and write the file, without encryption.</summary>
-    public void Save(Stream output)
+    /// <summary>Finish the fonts and write the file.</summary>
+    public void Save(Stream output, PdfEncryptionOptions? encryption = null)
     {
         foreach (var font in _fonts)
             FinishFont(font);
-        _document.Save(output, encryptionOptions: null);
+        _document.Save(output, encryption);
     }
 
     public void Dispose() => _document.Dispose();

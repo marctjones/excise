@@ -10,6 +10,7 @@ semantic versioning.
 
 ### Added
 
+- **File > Print to PDF** (#2374) saves a new PDF that holds only what would be on paper, drawn and written by Excise. Visible text can be searched. Covered and invisible text, bookmarks, links, attachments, scripts and areas marked for redaction are not in it. A password-protected document gives a password-protected copy.
 - **An open sticky note can be resized and moved** (#1647). Drag the corner at its bottom right to resize it; the size is saved in the PDF and can be undone. Drag the strip along its top to move the open note anywhere in the window, over the sidebar too, without moving the note on the page or changing the file. A note its author locked keeps its size.
 
 ### Changed

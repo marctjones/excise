@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Core.Encryption;
 using Excise.Core.Writing;
 using SkiaSharp;
 
@@ -21,7 +22,7 @@ internal static class PaperPdf
 
     public static IReadOnlyList<PaperPageReport> Write(
         PdfDocument document, Stream output, bool asPictures = false,
-        Action<int>? pageStarted = null, CancellationToken cancellationToken = default)
+        Action<int>? pageStarted = null, PdfEncryptionOptions? encryption = null, CancellationToken cancellationToken = default)
     {
         var renderer = new SkiaRenderer();
         var reports = new List<PaperPageReport>();
@@ -32,7 +33,7 @@ internal static class PaperPdf
             pageStarted?.Invoke(number);
             reports.Add(AddPage(renderer, writer, document.GetPage(number), asPictures, cancellationToken));
         }
-        writer.Save(output);
+        writer.Save(output, encryption);
         return reports;
     }
 
@@ -67,7 +68,7 @@ internal static class PaperPdf
         SkiaRenderer renderer, DrawnPdfWriter writer, PdfPage page, RenderOptions options, CancellationToken cancellationToken)
     {
         using var paper = renderer.CollectForPaper(page, options, cancellationToken);
-        if (PaperPageFilter.HasText(paper))
+        if (PaperPageFilter.MayHideText(paper))
         {
             var look = options with { Dpi = Math.Min(options.Dpi, PaperPageFilter.LookDpi) };
             using var drawn = renderer.RenderPage(page, look, cancellationToken);
