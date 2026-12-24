@@ -66,13 +66,22 @@ public class OutsideReachTests
         ("reads XML with a reader that has no DTD setting", @"\b(XmlDocument|XmlTextReader|XPathDocument|XmlUrlResolver)\b|\bX(Document|Element)\.Parse\(", @"(?!)"),
     ];
 
+    /// <summary>A string or a comment, whichever starts first, so the <c>//</c> of an address in a string hides nothing after it.</summary>
+    private static readonly Regex StringOrComment = new(
+        """"
+        (?<text>"""[\s\S]*?"""|(?:\$+@|@\$*)"(?:[^"]|"")*"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+')|//[^\n]*|/\*[\s\S]*?\*/
+        """");
+
+    private static string WithoutComments(string code) =>
+        StringOrComment.Replace(code, m => m.Groups["text"].Success ? m.Value : " ");
+
     private static List<string> Check(IEnumerable<(string Path, string Text)> files)
     {
         var failures = new List<string>();
         var used = new HashSet<(string What, string Path)>();
         foreach (var (path, text) in files)
         {
-            var code = RedactionArchitectureTests.CodeOnly(text);
+            var code = WithoutComments(text);
             foreach (var reach in Reaches)
             {
                 if (!Regex.IsMatch(code, reach.Pattern))
@@ -105,11 +114,20 @@ public class OutsideReachTests
             .Where(name => !name.EndsWith(".Tests", StringComparison.Ordinal))
             .Should().BeEquivalentTo(ShippingProjects.Concat(OtherProjects));
 
+    [Fact]
+    public void AComment_IsNotCode()
+    {
+        var files = ShippingSources();
+        files.Add(("Excise.Core/Document/NewFile.cs", "var x = \"a\"; // new HttpClient()\n/* new HttpClient() */ var y = 1;"));
+        Check(files).Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("Process.Start(\"example\");", "starts a program")]
     [InlineData("await top.Launcher.LaunchUriAsync(uri);", "opens a link or file with the system")]
     [InlineData("await UrlOpener.OpenAsync(uri);", "asks for a link to be opened")]
     [InlineData("using var client = new HttpClient();", "uses the network")]
+    [InlineData("var page = \"https://example.invalid\"; using var client = new HttpClient();", "uses the network")]
     [InlineData("var engine = new Jint.Engine();", "runs a script or loads code")]
     [InlineData("using var chain = new X509Chain();", "checks a certificate without turning off downloads")]
     [InlineData("using var reader = XmlReader.Create(stream);", "reads XML without limiting its DTD")]
