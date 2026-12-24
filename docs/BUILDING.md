@@ -6,14 +6,14 @@ Building binaries, installers and the NativeAOT release lane. Release steps are 
 
 ```bash
 # Linux
-dotnet publish Excise.App -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish Excise.Desktop -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true
 
 # Windows
-dotnet publish Excise.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+dotnet publish Excise.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 
 # macOS Intel / Apple Silicon
-dotnet publish Excise.App -c Release -r osx-x64    --self-contained true -p:PublishSingleFile=true
-dotnet publish Excise.App -c Release -r osx-arm64  --self-contained true -p:PublishSingleFile=true
+dotnet publish Excise.Desktop -c Release -r osx-x64    --self-contained true -p:PublishSingleFile=true
+dotnet publish Excise.Desktop -c Release -r osx-arm64  --self-contained true -p:PublishSingleFile=true
 ```
 
 Published binaries land in `bin/Release/net10.0/<runtime>/publish/`.

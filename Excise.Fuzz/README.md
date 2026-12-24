@@ -29,7 +29,7 @@ Everything generated is under `.fuzz/` (gitignored):
 
 | Path | Contents |
 |---|---|
-| `bin/` | the published harness with `Excise.Core.dll`, `Excise.Rendering.dll` and the TIFF reader in `Excise.App.dll` instrumented; runs only under the driver |
+| `bin/` | the published harness with `Excise.Core.dll`, `Excise.Rendering.dll` and the TIFF reader in `Excise.App.Shared.dll` instrumented; runs only under the driver |
 | `plain/` | the same harness uninstrumented, for `repro`, limits and seed extraction |
 | `libfuzzer-dotnet` | the driver, built from `native/libfuzzer-dotnet.cc` (vendored, MIT, patched for macOS) |
 | `corpus/<target>/`, `corpus/<target>.manifest` | the minimised corpus and the list of what is in it |

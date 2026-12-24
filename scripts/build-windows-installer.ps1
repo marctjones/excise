@@ -94,7 +94,7 @@ $aotArgs = @(
     '-o', $publishDir
 )
 
-Write-Host "▶ dotnet publish Excise.App (Native AOT) → $publishDir"
+Write-Host "▶ dotnet publish Excise.Desktop (Native AOT) → $publishDir"
 & dotnet publish "$RepoRoot\Excise.Desktop\Excise.Desktop.csproj" @aotArgs | Out-Host
 if ($LASTEXITCODE -ne 0) { Write-Error "dotnet publish (GUI) failed"; exit 1 }
 
