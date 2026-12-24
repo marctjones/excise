@@ -236,7 +236,7 @@ internal sealed partial class ContinuousPageView
             FocusFieldOnPage(page, field);
     }
 
-    private bool RevealField(string name, int pageNumber)
+    internal bool RevealField(string name, int pageNumber)
     {
         if (PageFormFieldsProvider?.Invoke(pageNumber).FirstOrDefault(f => f.FullName == name) is not { } field
             || FormFieldInputFactory.InputRect(field) is not { } rect)

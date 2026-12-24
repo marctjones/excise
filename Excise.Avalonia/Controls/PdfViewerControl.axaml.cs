@@ -643,6 +643,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     {
         _renderLoopWarmth = new RenderLoopWarmth(this);
         _pageCaches = new ViewerPageCaches(() => Document);
+        _fingers = new FingerTracker(this);
         InitializeComponent();
         ApplyViewTemplates();
         WireTemplateParts();
@@ -1118,6 +1119,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             global::Avalonia.Interactivity.RoutingStrategies.Bubble,
             handledEventsToo: true);
 
+        WireTouch();
+
         // Surface viewport changes (scrollbars appearing/disappearing,
         // sidebars toggling, window resizes). Subscribe directly to the
         // ScrollViewer's Viewport AvaloniaProperty — it raises only on
@@ -1308,7 +1311,38 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// before (#2634). Only pages in view have inputs, so there Tab found nothing but the toolbar.
     /// </summary>
     /// <returns>False when the ordinary Tab does it: a field on the same page, an input already built, or no field left.</returns>
-    private bool TabToAnotherPage(object? source, bool backward)
+    private bool TabToAnotherPage(object? source, bool backward) =>
+        MoveFromField(source, backward, onlyToAnotherPage: true);
+
+    /// <summary>
+    /// Go from the form field being filled in to the next one, or the one before, in the order Tab takes them
+    /// and across pages (#2680). For a host's Next and Previous buttons, which a phone has in place of Tab.
+    /// </summary>
+    /// <returns>False when no field has the focus, or there is none left that way.</returns>
+    public bool MoveToFormField(bool backward) =>
+        MoveFromField(TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement(), backward, onlyToAnotherPage: false);
+
+    /// <summary>
+    /// Bring the form field being filled in into view, zoomed in to <paramref name="minimumZoom"/> when the
+    /// page is smaller than that; it never zooms out (#2680). For a host whose keyboard covers the page.
+    /// Continuous view only.
+    /// </summary>
+    public void ShowFocusedFormField(double minimumZoom = 0)
+    {
+        if (ViewMode != PdfViewMode.Continuous
+            || FormFieldInputFactory.InputOf(TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement()) is not { Tag: PdfField field } input
+            || !this.IsVisualAncestorOf(input))
+            return;
+        var page = ContinuousPart.PageOfInput(input);
+        if (minimumZoom > ZoomLevel && input.TranslatePoint(new Point(0, input.Bounds.Height / 2), this) is { } at)
+        {
+            ZoomAt(minimumZoom, at);
+            UpdateLayout();
+        }
+        ContinuousPart.RevealField(field.FullName, page);
+    }
+
+    private bool MoveFromField(object? source, bool backward, bool onlyToAnotherPage)
     {
         if (Document is not { } doc || PageFormFieldsProvider is not { } provider
             || FormFieldInputFactory.InputOf(source) is not { } input || input is ComboBox { IsDropDownOpen: true })
@@ -1321,8 +1355,11 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             ? ContinuousPart.InputsOnPage(page)
             : SinglePagePart.FormFieldsLayer?.Children.OfType<Control>() ?? [];
         var stops = beside.Where(c => c.IsEffectivelyEnabled && c.Focusable).OrderBy(c => c.TabIndex).ToList();
-        if (stops.Count == 0 || !ReferenceEquals(backward ? stops[0] : stops[^1], input))
+        var at = stops.IndexOf(input);
+        if (at < 0)
             return false;
+        if (at != (backward ? 0 : stops.Count - 1))
+            return !onlyToAnotherPage && stops[at + (backward ? -1 : 1)].Focus(NavigationMethod.Tab);
 
         var step = backward ? -1 : 1;
         for (var next = page + step; next >= 1 && next <= doc.PageCount; next += step)

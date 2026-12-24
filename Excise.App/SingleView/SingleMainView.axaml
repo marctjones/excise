@@ -26,6 +26,8 @@
 
     <!-- The app where there is one screen and no windows (#2678). The page fills the screen, and a
          tap on it hides or shows the two bars over it. -->
+    <!-- The keyboard takes its height from the screen, so everything stays above it (#2680). -->
+    <InputPaneAwareDecorator Behavior="Resize">
     <Panel Background="{DynamicResource CanvasBrush}">
 
         <controls:PdfViewerControl x:Name="Viewer"
@@ -54,7 +56,10 @@
                                    DangerousLinkClickedCommand="{Binding DangerousLinkClickedCommand}"
                                    FormFieldEditedCommand="{Binding FormFields.EditedCommand}"
                                    FormFieldEditRejectedCommand="{Binding FormFields.EditRejectedCommand}"
+                                   TextInputOptions.ReturnKeyType="Next"
                                    Tapped="OnPageTapped"
+                                   DoubleTapped="OnPageDoubleTapped"
+                                   FingerSelectionChanged="OnFingerSelectionChanged"
                                    PageChanged="OnPageChanged"/>
 
         <StackPanel IsVisible="{Binding IsStartScreenVisible}"
@@ -80,10 +85,10 @@
         </StackPanel>
 
         <Panel x:Name="Bars">
-            <Border VerticalAlignment="Top" IsVisible="{Binding IsDocumentLoaded}"
+            <Border x:Name="TopBar" VerticalAlignment="Top" IsVisible="{Binding IsDocumentLoaded}"
                     Background="{DynamicResource AppBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="4">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
                     <Button Classes="toolbar-button bar-button" Click="OnCloseDocumentClicked"
                             AutomationProperties.Name="Close Document">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronLeft}"/>
@@ -99,20 +104,67 @@
                             </TextBlock.Text>
                         </TextBlock>
                     </StackPanel>
+                    <Button Grid.Column="2" Classes="accent bar-button" Content="Save"
+                            Command="{Binding SaveFileCommand}"
+                            IsVisible="{Binding HasUnsavedDocumentChanges}"/>
                 </Grid>
             </Border>
 
             <!-- Pages, Find and Sign take their places here as each is made. -->
-            <Border VerticalAlignment="Bottom" IsVisible="{Binding IsDocumentLoaded}"
+            <Border x:Name="BottomBar" VerticalAlignment="Bottom" IsVisible="{Binding IsDocumentLoaded}"
                     Background="{DynamicResource AppBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4">
                 <Button Classes="toolbar-button bar-button" Content="More" HorizontalAlignment="Right"
                         Click="OnMoreClicked"/>
             </Border>
+
+            <!-- While a form is filled in, over the bar above (#2680). -->
+            <Border x:Name="FormBar" VerticalAlignment="Bottom" IsVisible="False"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="4">
+                    <Button Classes="toolbar-button bar-button" Focusable="False" Content="Previous"
+                            Click="OnPreviousFieldClicked"/>
+                    <Button Grid.Column="1" Classes="toolbar-button bar-button" Focusable="False" Content="Next"
+                            Click="OnNextFieldClicked"/>
+                    <TextBlock x:Name="FormFieldName" Grid.Column="2" Classes="help" TextWrapping="NoWrap"
+                               TextTrimming="CharacterEllipsis" TextAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Grid.Column="3" Classes="toolbar-button bar-button" Focusable="False" Content="Done"
+                            Click="OnDoneFillingClicked"/>
+                </Grid>
+            </Border>
         </Panel>
+
+        <Border Background="{DynamicResource OverlayBrush}" CornerRadius="{DynamicResource OverlayCornerRadius}" Padding="12,4" Margin="16"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False"
+                IsVisible="{Binding !#Bars.IsVisible}">
+            <TextBlock Foreground="{DynamicResource OverlayTextBrush}">
+                <TextBlock.Text>
+                    <MultiBinding StringFormat="{}{0} of {1}">
+                        <Binding Path="DisplayPageNumber"/>
+                        <Binding Path="TotalPages"/>
+                    </MultiBinding>
+                </TextBlock.Text>
+            </TextBlock>
+        </Border>
+
+        <!-- For text selected with a finger. Find takes its place here when the phone has a Find. -->
+        <Canvas>
+            <Border x:Name="SelectionMenu" IsVisible="False" Background="{DynamicResource OverlayBrush}"
+                    CornerRadius="{DynamicResource OverlayCornerRadius}">
+                <StackPanel Orientation="Horizontal">
+                    <Button Classes="toolbar-button bar-button" Focusable="False"
+                            Foreground="{DynamicResource OverlayTextBrush}" Content="Copy" Click="OnCopySelectionClicked"/>
+                    <Button Classes="toolbar-button bar-button" Focusable="False"
+                            Foreground="{DynamicResource OverlayTextBrush}" Content="Select All"
+                            Command="{Binding SelectAllTextCommand}"/>
+                </StackPanel>
+            </Border>
+        </Canvas>
 
         <ctl:NoticeBar x:Name="Toast" VerticalAlignment="Top" Margin="16" ActionRequested="OnToastActionRequested"/>
 
         <single:PanelHost x:Name="Panels"/>
     </Panel>
+    </InputPaneAwareDecorator>
 </UserControl>

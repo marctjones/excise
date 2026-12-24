@@ -49,6 +49,9 @@
             <SolidColorBrush x:Key="DangerPressedBrush" Color="#7A3526"/>
             <!-- Text and icons on the accent and danger fills -->
             <SolidColorBrush x:Key="OnFillTextBrush" Color="#FFFFFF"/>
+            <!-- A small menu or label over the page (#2680): dark in both themes, as Android's own -->
+            <SolidColorBrush x:Key="OverlayBrush" Color="#F02B2B2B"/>
+            <SolidColorBrush x:Key="OverlayTextBrush" Color="#FFFFFF"/>
 
             <!-- Status text -->
             <SolidColorBrush x:Key="WarningTextBrush" Color="{DynamicResource SystemFillColorCaution}"/>
@@ -100,6 +103,9 @@
             <SolidColorBrush x:Key="DangerPressedBrush" Color="#7A3526"/>
             <!-- Text and icons on the accent and danger fills -->
             <SolidColorBrush x:Key="OnFillTextBrush" Color="#FFFFFF"/>
+            <!-- A small menu or label over the page (#2680): dark in both themes, as Android's own -->
+            <SolidColorBrush x:Key="OverlayBrush" Color="#F02B2B2B"/>
+            <SolidColorBrush x:Key="OverlayTextBrush" Color="#FFFFFF"/>
 
             <SolidColorBrush x:Key="WarningTextBrush" Color="{DynamicResource SystemFillColorCaution}"/>
             <SolidColorBrush x:Key="ErrorTextBrush" Color="{DynamicResource SystemFillColorCritical}"/>

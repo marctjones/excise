@@ -35,7 +35,8 @@ public partial class PdfViewerControl
     /// the root handlers always did; only the visible view's overlays can raise one.
     /// </summary>
     private bool IsOwnOverlayEvent(PointerEventArgs e) =>
-        SinglePageSurface.IsOwnOverlayEvent(e) || ContinuousSurface.IsOwnOverlayEvent(e) || IsLockBadgeEvent(e);
+        SinglePageSurface.IsOwnOverlayEvent(e) || ContinuousSurface.IsOwnOverlayEvent(e) || IsLockBadgeEvent(e) ||
+        IsSelectionHandleEvent(e);
 
     /// <summary>
     /// True while the current press is on a sticky-note icon that sits over a form-field input
@@ -74,6 +75,10 @@ public partial class PdfViewerControl
     private void OnInteractionLayerPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (IsOwnOverlayEvent(e) && !_pressIsNoteOverFormField)
+            return;
+
+        // A finger scrolls; a tap and a long press come as gestures of their own (#2680).
+        if (IsFingerReading(e))
             return;
 
         // Middle-button is reserved for pan (#827, handled in the dedicated pan
@@ -251,6 +256,10 @@ public partial class PdfViewerControl
 
         // The pan gesture owns the cursor while it runs.
         if (_isPanning)
+            return;
+
+        // A finger has no hover and no cursor (#2680).
+        if (IsFingerReading(e))
             return;
 
         // Scrollbars are chrome, not page: a normal arrow, no hover feedback.
@@ -525,7 +534,6 @@ public partial class PdfViewerControl
     {
         if (!TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY))
             return null;
-
         var links = _pageCaches.Links(pageNumber);
         return links.Count == 0 ? null : FindLinkAt(links, pdfX, pdfY);
     }
@@ -603,11 +611,13 @@ public partial class PdfViewerControl
     /// what a right-click must not delete: links, popups (they go with their note), form fields and hidden
     /// annotations.
     /// </summary>
-    private PdfAnnotation? HitTestAnnotationForContextMenu(PointerEventArgs e)
-    {
-        if (!TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY))
-            return null;
+    private PdfAnnotation? HitTestAnnotationForContextMenu(PointerEventArgs e) =>
+        TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY)
+            ? ContextMenuAnnotationAt(pageNumber, pdfX, pdfY)
+            : null;
 
+    private PdfAnnotation? ContextMenuAnnotationAt(int pageNumber, double pdfX, double pdfY)
+    {
         var annots = _pageCaches.Annotations(pageNumber);
         for (var i = annots.Count - 1; i >= 0; i--)
         {
@@ -635,8 +645,12 @@ public partial class PdfViewerControl
         if (!TryMapPointerToContent(e, out var mappedPage, out var pdfX, out var pdfY))
             return null;
         pageNumber = mappedPage;
+        return StickyNoteAt(mappedPage, pdfX, pdfY);
+    }
 
-        var annots = _pageCaches.Annotations(mappedPage);
+    private PdfAnnotation? StickyNoteAt(int pageNumber, double pdfX, double pdfY)
+    {
+        var annots = _pageCaches.Annotations(pageNumber);
         for (var i = annots.Count - 1; i >= 0; i--)
         {
             var a = annots[i];
@@ -956,8 +970,12 @@ public partial class PdfViewerControl
     /// A click off text with no tool active clears the selection, as in other readers (#2387):
     /// both views' highlights, and an empty <see cref="TextSelected"/> so the host drops its copy.
     /// </summary>
-    private void ClearTextSelectionAfterClick()
+    private void ClearTextSelectionAfterClick() => ClearTextSelection();
+
+    /// <summary>Select nothing: both views' highlights go, and an empty <see cref="TextSelected"/> tells the host.</summary>
+    public void ClearTextSelection()
     {
+        ForgetFingerSelection();
         ClearSelectionHighlight();
         ClearContinuousSelectionHighlight();
         TextSelected?.Invoke(this, new TextSelectedEventArgs(string.Empty, null, System.Array.Empty<PdfRectangle>()));
@@ -974,24 +992,28 @@ public partial class PdfViewerControl
     {
         try
         {
-            if (!TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY))
-                return false;
-            var page = Document!.GetPage(pageNumber);
-            var letters = cachedLettersOnly ? page.CachedLettersOrNull : page.Letters;
-            if (letters == null || letters.Count == 0)
-                return false;
-            var nearest = TextSelectionEngine.HitTest(letters, pdfX, pdfY);
-            if (nearest == null)
-                return false;
-            var r = nearest.GlyphRectangle;
-            var slack = Math.Max(1.0, r.Top - r.Bottom) * 0.5;
-            return pdfY >= r.Bottom && pdfY <= r.Top &&
-                   pdfX >= r.Left - slack && pdfX <= r.Right + slack;
+            return TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY) &&
+                   IsOverText(pageNumber, pdfX, pdfY, cachedLettersOnly);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             return false;
         }
+    }
+
+    private bool IsOverText(int pageNumber, double pdfX, double pdfY, bool cachedLettersOnly)
+    {
+        var page = Document!.GetPage(pageNumber);
+        var letters = cachedLettersOnly ? page.CachedLettersOrNull : page.Letters;
+        if (letters == null || letters.Count == 0)
+            return false;
+        var nearest = TextSelectionEngine.HitTest(letters, pdfX, pdfY);
+        if (nearest == null)
+            return false;
+        var r = nearest.GlyphRectangle;
+        var slack = Math.Max(1.0, r.Top - r.Bottom) * 0.5;
+        return pdfY >= r.Bottom && pdfY <= r.Top &&
+               pdfX >= r.Left - slack && pdfX <= r.Right + slack;
     }
 
     private void UpdateLinkHoverState(PdfLink? link)

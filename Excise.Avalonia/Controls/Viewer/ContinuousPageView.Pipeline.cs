@@ -524,7 +524,8 @@ internal sealed partial class ContinuousPageView
 
         // The point to hold still: a pointer gesture (#2390) names one, every other
         // zoom keeps the viewport top. Consumed here so a later zoom does not reuse it.
-        var focus = _nextZoomFocus;
+        var focus = _nextZoomFocus?.From;
+        var landsAt = _nextZoomFocus?.To;
         _nextZoomFocus = null;
         double focusY = focus?.Y ?? 0;
 
@@ -553,6 +554,8 @@ internal sealed partial class ContinuousPageView
         }
 
         ApplyContinuousSlotLayout(_continuousSlots, _continuousRows);
+        if (SelectionEnds() != null)
+            DrawContinuousSelectionSpan(); // its rectangles were for the old zoom
 
         if (anchor.IsValid && ContinuousScrollViewer != null)
         {
@@ -563,14 +566,14 @@ internal sealed partial class ContinuousPageView
             // Extent observable instead.
             _pendingZoomAnchorPage = anchor.Page;
             _pendingZoomAnchorFraction = anchor.Fraction;
-            _pendingZoomFocusY = focusY;
+            _pendingZoomFocusY = landsAt?.Y ?? focusY;
             _pendingZoomFocus = null;
-            if (focus is { } f && oldAnchorHeight > 0)
+            if (landsAt is { } to && oldAnchorHeight > 0)
             {
                 // Horizontally the pages are centred in the scrolled content, so a point's
                 // distance from the centre scales with the zoom (#2390).
                 double ratio = _continuousSlots[anchor.Page - 1].RowHeightDip / oldAnchorHeight;
-                _pendingZoomFocus = (f.X, focusFromCentreX * ratio);
+                _pendingZoomFocus = (to.X, focusFromCentreX * ratio);
             }
             ApplyPendingZoomAnchor();
         }
@@ -640,14 +643,33 @@ internal sealed partial class ContinuousPageView
     /// </summary>
     private (double ViewportX, double FromCentre)? _pendingZoomFocus;
 
-    /// <summary>The viewport point the next <see cref="ApplyContinuousZoom"/> holds still (#2390).</summary>
-    private Point? _nextZoomFocus;
+    /// <summary>
+    /// The viewport point the next <see cref="ApplyContinuousZoom"/> zooms around (#2390), and where it
+    /// puts it: the same place, except in a pinch whose fingers also moved (#2680).
+    /// </summary>
+    private (Point From, Point To)? _nextZoomFocus;
 
     /// <summary>
-    /// Make the next zoom change keep the document point under <paramref name="viewportPoint"/>
-    /// (in the scroller's coordinates) where it is, instead of keeping the viewport top (#2390).
+    /// Make the next zoom change put the document point under <paramref name="from"/> (in the
+    /// scroller's coordinates) at <paramref name="to"/>, instead of keeping the viewport top (#2390).
     /// </summary>
-    internal void SetNextZoomFocus(Point viewportPoint) => _nextZoomFocus = viewportPoint;
+    internal void SetNextZoomFocus(Point from, Point to) => _nextZoomFocus = (from, to);
+
+    /// <summary>Scroll by a finger's movement, also between a zoom and the layout pass that applies it (#2680).</summary>
+    internal void ScrollWithFinger(Vector moved)
+    {
+        if (_pendingZoomAnchorPage > 0)
+        {
+            _pendingZoomFocusY += moved.Y;
+            if (_pendingZoomFocus is { } focus)
+                _pendingZoomFocus = (focus.ViewportX + moved.X, focus.FromCentre);
+            ApplyPendingZoomAnchor();
+        }
+        else if (ContinuousScrollViewer is { } scroller)
+        {
+            scroller.Offset -= moved;
+        }
+    }
 
     /// <summary>
     /// While a pinch runs (#2390), no tiles are rendered: each page's composite stretches

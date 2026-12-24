@@ -1,11 +1,19 @@
+using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Excise.App.SingleView;
 using Excise.App.Tests.Utilities;
+using Excise.App.ViewModels;
+using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -47,6 +55,135 @@ public class SingleMainViewTests
         PressBack(window).Should().BeFalse("with nothing left to close, Android leaves the app");
         window.Close();
     }
+
+    /// <summary>#2680: a long press selects the word, its handle takes more, and Copy copies it.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task LongPress_SelectsAWord_TheHandleExtendsIt_AndATapElsewhereClearsIt()
+    {
+        var (window, view, vm) = await OpenAsync(path => TestPdfGenerator.CreateTextOnlyPdf(path, "Tenant shall pay the rent"));
+        var letters = vm.PdfCoreDocument!.GetPage(1).Letters;
+        Point On(int letter) => view.Viewer.TranslatePoint(
+            view.Viewer.GetViewerPositionForPageRect(1, letters[letter].GlyphRectangle)!.Value.Center, window)!.Value;
+
+        var finger = window.TouchBegin(On(8)); // the h of "shall"
+        (await UiWait.UntilAsync(() => vm.SelectedText.Length > 0, window)).Should().BeTrue();
+        vm.SelectedText.Should().Be("shall");
+        view.SelectionMenu.IsVisible.Should().BeFalse("the finger is still down");
+        window.TouchEnd(finger, On(8));
+        (await UiWait.UntilAsync(() => view.SelectionMenu.IsVisible, window)).Should().BeTrue();
+
+        var handle = view.Viewer.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "LastSelectionHandle");
+        var grip = handle.TranslatePoint(new Point(24, 10), window)!.Value;
+        var drag = On(15) - On(11); // from the end of "shall" to the end of "pay"
+        finger = window.TouchBegin(grip);
+        window.TouchMove(finger, grip + (drag / 2));
+        window.TouchMove(finger, grip + drag);
+        window.TouchEnd(finger, grip + drag);
+        vm.SelectedText.Should().Be("shall pay");
+
+        var empty = new Point(200, 500);
+        window.TouchEnd(window.TouchBegin(empty), empty);
+        vm.SelectedText.Should().BeEmpty();
+        view.SelectionMenu.IsVisible.Should().BeFalse();
+        await Task.Delay(700);
+        view.Bars.IsVisible.Should().BeTrue("the tap was for the selection");
+        window.Close();
+    }
+
+    /// <summary>#2680</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ATapHidesTheBars_AndADoubleTapGoesCloserAndBackToPageWidth()
+    {
+        var (window, view, vm) = await OpenAsync(path => TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 2));
+        var pageWidth = vm.ZoomLevel;
+        var at = new Point(200, 400);
+        void Tap() => window.TouchEnd(window.TouchBegin(at), at);
+
+        Tap();
+        Tap();
+        vm.ZoomLevel.Should().BeApproximately(pageWidth * 2, 0.001);
+        await Task.Delay(700);
+        view.Bars.IsVisible.Should().BeTrue();
+
+        Tap();
+        Tap();
+        vm.ZoomLevel.Should().BeApproximately(pageWidth, 0.001);
+        await Task.Delay(700);
+
+        Tap();
+        (await UiWait.UntilAsync(() => !view.Bars.IsVisible, window)).Should().BeTrue();
+        window.Close();
+    }
+
+    /// <summary>#2680: from field to field, onto the next page too, each on screen between the two bars.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task FillingInAForm_ZoomsIn_NextGoesThroughTheFields_AndDoneGoesBack()
+    {
+        var (window, view, vm) = await OpenAsync(path =>
+        {
+            using var doc = PdfDocument.CreateNew();
+            doc.Pages.AddBlank();
+            doc.Pages.AddBlank();
+            doc.AddTextField(1, new PdfRectangle(72, 740, 300, 760), "first");
+            doc.AddTextField(1, new PdfRectangle(400, 20, 560, 40), "second");
+            doc.AddTextField(2, new PdfRectangle(72, 400, 300, 420), "third");
+            doc.Save(path);
+        });
+        var pageWidth = vm.ZoomLevel;
+        TextBox? Focused() => window.FocusManager?.GetFocusedElement() as TextBox;
+        string? Field() => (Focused()?.Tag as PdfField)?.FullName;
+        void OnScreen()
+        {
+            var box = Focused()!;
+            var top = box.TranslatePoint(default, view)!.Value.Y;
+            top.Should().BeGreaterThanOrEqualTo(view.TopBar.Bounds.Bottom - 1);
+            (top + box.Bounds.Height).Should().BeLessThanOrEqualTo(view.FormBar.Bounds.Top + 1);
+        }
+
+        SaveShows(view).Should().BeFalse();
+        var at = view.Viewer.TranslatePoint(
+            view.Viewer.GetViewerPositionForPageRect(1, new PdfRectangle(72, 740, 300, 760))!.Value.Center, window)!.Value;
+        // The first page starts under the top bar, so the field is tapped with the bars away.
+        view.Bars.IsVisible = false;
+        window.TouchEnd(window.TouchBegin(at), at);
+        (await UiWait.UntilAsync(() => view.FormBar.IsVisible && vm.ZoomLevel == 1 && Field() == "first", window)).Should().BeTrue();
+        OnScreen();
+
+        window.KeyTextInput("Ellis");
+        foreach (var name in new[] { "second", "third" })
+        {
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            (await UiWait.UntilAsync(() => Field() == name && view.FormFieldName.Text == name, window)).Should().BeTrue($"next is {name}");
+            await UiWait.UntilAsync(() => false, window, TimeSpan.FromMilliseconds(200));
+            OnScreen();
+        }
+        SaveShows(view).Should().BeTrue();
+        view.Viewer.MoveToFormField(backward: true).Should().BeTrue();
+        (await UiWait.UntilAsync(() => Field() == "second", window)).Should().BeTrue();
+
+        PressBack(window).Should().BeTrue();
+        (await UiWait.UntilAsync(() => !view.FormBar.IsVisible, window)).Should().BeTrue();
+        vm.IsDocumentLoaded.Should().BeTrue();
+        vm.ZoomLevel.Should().BeApproximately(pageWidth, 0.001);
+        vm.PdfCoreDocument!.GetAcroForm()!.FindField("first")!.Value.Should().Be("Ellis");
+        window.Close();
+    }
+
+    private static async Task<(Window Window, SingleMainView View, MainWindowViewModel ViewModel)> OpenAsync(Action<string> write)
+    {
+        var path = Path.Combine(Directory.CreateTempSubdirectory("excise-single-").FullName, "document.pdf");
+        write(path);
+        var vm = MainWindowViewModelTestFactory.Create();
+        var view = new SingleMainView { DataContext = vm };
+        var window = new Window { Content = view, Width = 412, Height = 860 };
+        window.Show();
+        await vm.LoadDocumentAsync(path);
+        await UiWait.UntilAsync(() => view.Viewer.ContinuousPart.ContinuousSlots?.Count > 0 && vm.ZoomLevel < 0.6, window);
+        return (window, view, vm);
+    }
+
+    private static bool SaveShows(SingleMainView view) =>
+        view.TopBar.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "Save").IsVisible;
 
     /// <summary>What Avalonia raises for Android's Back button. True when the app dealt with it.</summary>
     private static bool PressBack(TopLevel topLevel)

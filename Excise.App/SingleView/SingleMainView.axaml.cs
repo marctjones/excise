@@ -5,6 +5,7 @@ using System.Reactive.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -37,6 +38,13 @@ internal partial class SingleMainView : UserControl
     private ToastService.ToastEventArgs? _shownToast;
     private DispatcherTimer? _toastTimer;
     private bool _closing;
+    private DispatcherTimer? _tapTimer;
+    private PdfField? _fieldBeingFilledIn;
+    private bool _backToPageWidth;
+    private bool _formBarUpdatePosted;
+
+    /// <summary>The zoom a field is filled in at when the page was smaller: its real size.</summary>
+    private const double FillInZoom = 1.0;
 
     public SingleMainView() : this(new FileSettingsStore())
     {
@@ -46,6 +54,9 @@ internal partial class SingleMainView : UserControl
     {
         _settings = settings;
         InitializeComponent();
+        Viewer.AddHandler(GotFocusEvent, (_, _) => UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
+        Viewer.AddHandler(LostFocusEvent, (_, _) => UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
+        Viewer.AddHandler(KeyDownEvent, OnViewerKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -68,6 +79,7 @@ internal partial class SingleMainView : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         CloseToast();
+        _tapTimer?.Stop();
         foreach (var disconnect in _disconnect)
             disconnect();
         _disconnect.Clear();
@@ -134,7 +146,12 @@ internal partial class SingleMainView : UserControl
             viewModel.ViewportWidth = size.Width;
             viewModel.ViewportHeight = size.Height;
         }
-        EventHandler<Size> viewportChanged = (_, size) => SetViewport(size);
+        EventHandler<Size> viewportChanged = (_, size) =>
+        {
+            SetViewport(size);
+            if (FormBar.IsVisible) // the keyboard came up, or the phone was turned
+                Dispatcher.UIThread.Post(() => Viewer.ShowFocusedFormField(), DispatcherPriority.Background);
+        };
         SetViewport(Viewer.GetVisibleViewportSize());
         Viewer.VisibleViewportChanged += viewportChanged;
         _disconnect.Add(() => Viewer.VisibleViewportChanged -= viewportChanged);
@@ -151,6 +168,10 @@ internal partial class SingleMainView : UserControl
         EventHandler commitTyping = (_, _) => Viewer.CommitFormFieldTyping();
         viewModel.CommitFormFieldTypingRequested += commitTyping;
         _disconnect.Add(() => viewModel.CommitFormFieldTypingRequested -= commitTyping);
+
+        EventHandler selectAll = (_, _) => Viewer.SelectAllText();
+        viewModel.SelectAllTextRequested += selectAll;
+        _disconnect.Add(() => viewModel.SelectAllTextRequested -= selectAll);
 
         EventHandler structureChanged = (_, _) => Viewer.RefreshAfterStructureChange();
         viewModel.DocumentStructureChanged += structureChanged;
@@ -170,16 +191,163 @@ internal partial class SingleMainView : UserControl
             _connected.CurrentPageIndex = e.PageNumber - 1;
     }
 
-    /// <summary>A tap on the page, but not on a field in it, hides or shows the bars.</summary>
+    /// <summary>
+    /// A tap on the page, but not on a field in it, hides or shows the bars. After the time a second tap
+    /// has to come in, or a double tap would flash them.
+    /// </summary>
     private void OnPageTapped(object? sender, TappedEventArgs e)
     {
-        if (e.Handled || (e.Source as Visual)?.FindAncestorOfType<TemplatedControl>(includeSelf: true) is TextBox or Button or ComboBox or ListBoxItem)
+        _tapTimer?.Stop();
+        // A tap beside the field being filled in ends that and nothing else.
+        if (e.Handled || FormBar.IsVisible || IsOnControl(e.Source))
             return;
-        Bars.IsVisible = !Bars.IsVisible;
+        if (_tapTimer == null)
+        {
+            _tapTimer = new DispatcherTimer
+            {
+                Interval = TopLevel.GetTopLevel(this)?.PlatformSettings?.GetDoubleTapTime(e.Pointer.Type) ?? TimeSpan.FromMilliseconds(300),
+            };
+            _tapTimer.Tick += (_, _) =>
+            {
+                _tapTimer.Stop();
+                Bars.IsVisible = !Bars.IsVisible;
+            };
+        }
+        _tapTimer.Start();
+    }
+
+    /// <summary>From page width a double tap goes closer to where it was, and from anywhere else to page width.</summary>
+    private void OnPageDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        _tapTimer?.Stop();
+        if (IsOnControl(e.Source) || _connected is not { } viewModel)
+            return;
+        if (viewModel.Navigation.FitMode == ZoomFitMode.FitWidth)
+            Viewer.ZoomAt(viewModel.ZoomLevel * 2, e.GetPosition(Viewer));
+        else
+            viewModel.Navigation.ZoomFitWidth();
+    }
+
+    private static bool IsOnControl(object? source) =>
+        FieldOf(source) != null || (source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) != null;
+
+    // ── selected text ───────────────────────────────────────────────────────
+
+    /// <summary>Puts the menu under the selection and its handles; above it when there is no room, and else in the middle.</summary>
+    private void OnFingerSelectionChanged(object? sender, FingerSelectionChangedEventArgs e)
+    {
+        const double gap = 8, handle = 24;
+        var top = Bars.IsVisible ? TopBar.Bounds.Bottom : 0;
+        var bottom = Bars.IsVisible ? BottomBar.Bounds.Top : Viewer.Bounds.Bottom;
+        if (e.Bounds?.Translate((Vector)Viewer.Bounds.Position) is not { } selection || selection.Bottom < top || selection.Top > bottom)
+        {
+            SelectionMenu.IsVisible = false;
+            return;
+        }
+
+        SelectionMenu.IsVisible = true;
+        SelectionMenu.Measure(Size.Infinity);
+        var size = SelectionMenu.DesiredSize;
+        var y = selection.Bottom + handle + gap;
+        if (y + size.Height > bottom)
+            y = selection.Top - gap - size.Height;
+        if (y < top)
+            y = (top + bottom - size.Height) / 2;
+        Canvas.SetTop(SelectionMenu, y);
+        Canvas.SetLeft(SelectionMenu, Math.Clamp(
+            selection.Center.X - (size.Width / 2), gap, Math.Max(gap, Viewer.Bounds.Width - size.Width - gap)));
+    }
+
+    private async void OnCopySelectionClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_connected is not { } viewModel)
+            return;
+        await viewModel.CopyTextCommand.Execute();
+        Viewer.ClearTextSelection();
+    }
+
+    // ── filling in a form ───────────────────────────────────────────────────
+
+    /// <summary>The form field that <paramref name="source"/> is the input of, or a part of it.</summary>
+    private static Control? FieldOf(object? source)
+    {
+        for (var current = source as StyledElement; current != null; current = current.Parent)
+        {
+            if (current is Control { Tag: PdfField } input)
+                return input;
+        }
+        return null;
+    }
+
+    /// <summary>Later, because a zoom builds the inputs again and the focus is nowhere for a moment.</summary>
+    private void UpdateFormBarSoon()
+    {
+        if (_formBarUpdatePosted)
+            return;
+        _formBarUpdatePosted = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _formBarUpdatePosted = false;
+            UpdateFormBar();
+        }, DispatcherPriority.Background);
+    }
+
+    private void UpdateFormBar()
+    {
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        // A check box needs no keyboard, so a tap on one opens nothing; Next can still stop at it.
+        if (_connected is not { } viewModel || FieldOf(focused) is not { Tag: PdfField field } input
+            || (!FormBar.IsVisible && focused is not TextBox))
+        {
+            FormBar.IsVisible = false;
+            Viewer.Margin = default;
+            _fieldBeingFilledIn = null;
+            return;
+        }
+
+        if (!FormBar.IsVisible)
+        {
+            _backToPageWidth = viewModel.Navigation.FitMode == ZoomFitMode.FitWidth;
+            Bars.IsVisible = true;
+            FormBar.IsVisible = true;
+            // The first field of a form is at the top of its page, where the bar would hide it.
+            UpdateLayout();
+            Viewer.Margin = new Thickness(0, TopBar.Bounds.Height, 0, FormBar.Bounds.Height);
+            UpdateLayout();
+        }
+        FormFieldName.Text = AutomationProperties.GetName(input);
+        if (field.FullName == _fieldBeingFilledIn?.FullName)
+            return;
+        _fieldBeingFilledIn = field;
+        Viewer.ShowFocusedFormField(focused is TextBox ? FillInZoom : 0);
+    }
+
+    private void OnPreviousFieldClicked(object? sender, RoutedEventArgs e) => Viewer.MoveToFormField(backward: true);
+
+    private void OnNextFieldClicked(object? sender, RoutedEventArgs e) => Viewer.MoveToFormField(backward: false);
+
+    private void OnDoneFillingClicked(object? sender, RoutedEventArgs e) => FinishFillingIn();
+
+    /// <summary>The keyboard's Next key, which arrives as Enter.</summary>
+    private void OnViewerKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || !FormBar.IsVisible || e.Source is not TextBox { AcceptsReturn: false })
+            return;
+        e.Handled = true;
+        if (!Viewer.MoveToFormField(backward: false))
+            FinishFillingIn();
+    }
+
+    private void FinishFillingIn()
+    {
+        Viewer.CommitFormFieldTyping();
+        Viewer.Focus();
+        if (_backToPageWidth)
+            _connected?.Navigation.ZoomFitWidth();
     }
 
     /// <summary>
-    /// Back closes the open panel, then the document, and only then leaves the app. Decided before
+    /// Back closes the open panel, the text selection or the form bar, then the document, and only then leaves the app. Decided before
     /// anything is awaited: an unhandled Back leaves at once, with the question still on screen.
     /// </summary>
     private void OnBackRequested(object? sender, RoutedEventArgs e)
@@ -187,6 +355,16 @@ internal partial class SingleMainView : UserControl
         if (Panels.CloseTop())
         {
             e.Handled = true;
+        }
+        else if (SelectionMenu.IsVisible)
+        {
+            e.Handled = true;
+            Viewer.ClearTextSelection();
+        }
+        else if (FormBar.IsVisible)
+        {
+            e.Handled = true;
+            FinishFillingIn();
         }
         else if (_closing || _connected?.IsDocumentLoaded == true)
         {
