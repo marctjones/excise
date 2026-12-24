@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Excise.Core;
 using Excise.Core.Document;
 using Excise.Core.IO;
 using Excise.Core.Parsing;
 using Excise.Core.Redaction;
 using Excise.Core.Signatures;
 using Excise.Core.Text;
-using Excise.Redaction;
 using Excise.ReferenceTools;
 using Excise.Rendering;
 using Excise.Rendering.Verification;
@@ -115,7 +115,8 @@ internal static partial class FuzzTargets
     /// <summary>
     /// The one property of #2120: excise located the word, removed it and called the result clean,
     /// so no independent extractor may still read it. Blind to a word excise's own extraction never
-    /// saw; the product's answer to that is the confidence check, which excuses a finding here too.
+    /// saw: a file excise reads differently from mutool is a text-reading gap, which the extraction-parity
+    /// tests cover, so it is not reported here.
     /// </summary>
     private static void Redact(byte[] data)
     {
@@ -157,9 +158,27 @@ internal static partial class FuzzTargets
 
         File.WriteAllBytes(path, data);
         using var original = PdfDocument.Open(data);
-        // Anything less than Ok refuses the user or warns them.
-        if (new RedactionConfidenceChecker().CheckDocument(original, path).Tier != RedactionConfidenceTier.Ok) return;
+        if (!ReadsLikeMutool(original, path)) return;
         throw new RedactionLeakException(reader, term);
+    }
+
+    /// <summary>True when mutool reads every page and excise's text is at least 90% like it.</summary>
+    private static bool ReadsLikeMutool(PdfDocument document, string path)
+    {
+        const int minReferenceLength = 32; // fewer letters and digits are too noisy to compare
+        var reference = MutoolTextExtractor.ExtractAllPages(path, document.PageCount);
+        if (reference == null) return false;
+        for (int p = 1; p <= reference.Length; p++)
+        {
+            var expected = reference[p - 1];
+            if (TextSimilarity.Normalize(expected).Length < minReferenceLength) continue;
+            string text;
+            try { text = document.GetPage(p).Text; }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { text = ""; }
+            if (Math.Min(TextSimilarity.CoverageRatio(text, expected), TextSimilarity.BigramJaccard(text, expected)) < 0.9)
+                return false;
+        }
+        return true;
     }
 
     /// <summary>

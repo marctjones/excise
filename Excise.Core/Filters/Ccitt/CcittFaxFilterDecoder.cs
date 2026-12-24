@@ -62,11 +62,11 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
             }
             else if (K == 0)
             {
-                return DecodeGroup3_1D(data, columns, rows, blackIs1, encodedByteAlign, maxDecodedBytes);
+                return DecodeGroup3_1D(data, columns, rows, blackIs1, endOfLine, encodedByteAlign, maxDecodedBytes);
             }
             else
             {
-                return DecodeGroup3_2D(data, columns, rows, K, blackIs1, maxDecodedBytes);
+                return DecodeGroup3_2D(data, columns, rows, blackIs1, endOfLine, encodedByteAlign, maxDecodedBytes);
             }
         }
         // #878: an undecodable fax image is no samples; a consumer that needs the exact length (image redaction) refuses it.
@@ -466,7 +466,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// <summary>
     /// Decode Group 3 1D (each row independently encoded).
     /// </summary>
-    private static byte[] DecodeGroup3_1D(byte[] data, int columns, int rows, bool blackIs1, bool encodedByteAlign, long maxDecodedBytes)
+    private static byte[] DecodeGroup3_1D(byte[] data, int columns, int rows, bool blackIs1, bool endOfLine, bool encodedByteAlign, long maxDecodedBytes)
     {
         try
         {
@@ -479,7 +479,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
             int rowsDecoded = 0;
 
             // A Group 3 stream starts with an EOL (T.4 §4.1.2), accepted whatever /EndOfLine says (§7.4.6).
-            TrySkipEOL(reader, maxFillBits: 7);
+            bool hasEndOfLines = TrySkipFillAndEol(reader) || endOfLine;
             while (reader.HasBits && (rows == 0 || rowsDecoded < rows))
             {
                 int bitsBefore = reader.Position;
@@ -491,7 +491,11 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
 
                 AppendRowToOutput(output, row, bytesPerRow, blackIs1, maxDecodedBytes);
                 rowsDecoded++;
-                TrySkipEOL(reader, maxFillBits: 7);
+                // Without EOLs, align first: the padding and a run of 1792 or more, whose code
+                // starts with seven zeros, look like an EOL.
+                if (encodedByteAlign && !hasEndOfLines)
+                    reader.AlignToByte();
+                TrySkipFillAndEol(reader);
                 if (encodedByteAlign)
                     reader.AlignToByte();
             }
@@ -506,9 +510,11 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     }
 
     /// <summary>
-    /// Decode Group 3 2D (K > 0: mixed 1D/2D encoding).
+    /// Decode Group 3 2D (K > 0: mixed 1D/2D encoding). A tag bit starts each row, after its EOL if
+    /// there is one: 1 for a one-dimensional row, 0 for a two-dimensional one (T.4 §4.2.2). It decides,
+    /// so /K's value, the most rows between one-dimensional ones, is not needed.
     /// </summary>
-    private static byte[] DecodeGroup3_2D(byte[] data, int columns, int rows, int K, bool blackIs1, long maxDecodedBytes)
+    private static byte[] DecodeGroup3_2D(byte[] data, int columns, int rows, bool blackIs1, bool endOfLine, bool encodedByteAlign, long maxDecodedBytes)
     {
         try
         {
@@ -520,67 +526,25 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
             var bytesPerRow = (columns + 7) / 8;
 
             bool[] refRow = new bool[columns];
-            int rowsDecoded = 0;
-            int rowsInGroup = 0;
+            bool hasEndOfLines = TrySkipFillAndEol(reader) || endOfLine;
 
-            while (reader.HasBits && (rows == 0 || rowsDecoded < rows))
+            for (int rowsDecoded = 0; reader.HasBits && rowsDecoded < rows; rowsDecoded++)
             {
+                bool oneDimensional = reader.ReadBits(1) == 1;
                 int bitsBefore = reader.Position;
-                var lineMode = ReadGroup3LineMode(reader);
-                if (lineMode == CcittGroup3LineMode.EndOfData)
+                var row = oneDimensional
+                    ? Decode1DRow(reader, columns, false)
+                    : DecodeGroup3_2DRow(reader, refRow, columns);
+                // No progress: damaged data, or the EOLs that end the stream.
+                if (row == null || reader.Position == bitsBefore)
                     break;
 
-                bool hasTaggedLineMode = lineMode != CcittGroup3LineMode.Untagged;
-                bool decodeOneDimensional =
-                    lineMode == CcittGroup3LineMode.OneDimensional ||
-                    (!hasTaggedLineMode && rowsInGroup == 0);
-
-                if (decodeOneDimensional)
-                {
-                    var row = Decode1DRow(reader, columns, false);
-                    if (row == null)
-                        break;
-                    if (reader.Position == bitsBefore)
-                        break;
-
-                    AppendRowToOutput(output, row, bytesPerRow, blackIs1, maxDecodedBytes);
-                    refRow = row;
-                    rowsDecoded++;
-                    if (!hasTaggedLineMode)
-                    {
-                        SkipExpectedEOL(reader);
-                        rowsInGroup++;
-                    }
-                    else
-                    {
-                        rowsInGroup = 1;
-                    }
-                }
-                else if (hasTaggedLineMode || rowsInGroup < K)
-                {
-                    var row = DecodeGroup3_2DRow(reader, refRow, columns);
-                    if (row == null)
-                        break;
-                    if (reader.Position == bitsBefore)
-                        break;
-
-                    AppendRowToOutput(output, row, bytesPerRow, blackIs1, maxDecodedBytes);
-                    refRow = row;
-                    rowsDecoded++;
-                    if (!hasTaggedLineMode)
-                    {
-                        SkipExpectedEOL(reader);
-                        rowsInGroup++;
-                    }
-                    else
-                    {
-                        rowsInGroup++;
-                    }
-                }
-                else
-                {
-                    rowsInGroup = 0;
-                }
+                AppendRowToOutput(output, row, bytesPerRow, blackIs1, maxDecodedBytes);
+                refRow = row;
+                if (encodedByteAlign && !hasEndOfLines)
+                    reader.AlignToByte();
+                if (!TrySkipFillAndEol(reader) && encodedByteAlign)
+                    reader.AlignToByte();
             }
 
             return output.ToArray();
@@ -590,20 +554,6 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         {
             return [];
         }
-    }
-
-    private static CcittGroup3LineMode ReadGroup3LineMode(CcittBitReader reader)
-    {
-        if (reader.PeekBits(EolBitCount) != EolCode)
-            return CcittGroup3LineMode.Untagged;
-
-        reader.ReadBits(EolBitCount);
-        if (!reader.HasBits)
-            return CcittGroup3LineMode.EndOfData;
-
-        return reader.ReadBits(1) == 1
-            ? CcittGroup3LineMode.OneDimensional
-            : CcittGroup3LineMode.TwoDimensional;
     }
 
     private static Ccitt2DMode ReadTwoDimensionalMode(CcittBitReader reader)
@@ -722,14 +672,6 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         public bool? PendingBasicRunColor { get; set; }
     }
 
-    private enum CcittGroup3LineMode
-    {
-        Untagged,
-        OneDimensional,
-        TwoDimensional,
-        EndOfData
-    }
-
     /// <summary>
     /// Decode a 1D row (T4 Huffman-encoded runs).
     /// </summary>
@@ -845,23 +787,23 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
         return false;
     }
 
-    private static void SkipExpectedEOL(CcittBitReader reader)
+    /// <summary>
+    /// Skip a Group 3 EOL and the fill before it, which may be any number of zeros (T.4 §4.1.3).
+    /// No run-length code or tag bit and mode code starts with eleven zeros.
+    /// </summary>
+    private static bool TrySkipFillAndEol(CcittBitReader reader)
     {
-        for (int i = 0; i < EolBitCount; i++)
+        int start = reader.Position;
+        while (reader.HasBits && reader.PeekBits(1) == 0)
+            reader.Skip(1);
+        if (reader.HasBits && reader.Position - start >= EolBitCount - 1)
         {
-            if (!reader.HasBits)
-                break;
-            int bit = reader.ReadBits(1);
-            if (bit != 0)
-            {
-                for (int j = i + 1; j < EolBitCount; j++)
-                {
-                    if (reader.HasBits)
-                        reader.ReadBits(1);
-                }
-                break;
-            }
+            reader.Skip(1);
+            return true;
         }
+
+        reader.SetPosition(start);
+        return false;
     }
 
     private static void AppendRowToOutput(List<byte> output, bool[] row, int bytesPerRow, bool blackIs1, long maxDecodedBytes)

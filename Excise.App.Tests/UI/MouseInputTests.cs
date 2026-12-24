@@ -799,10 +799,10 @@ public class MouseInputTests : IDisposable
     #region Multi-Click Semantics
 
     [FixedAvaloniaFact]
-    public async Task SingleClickOnLetter_SelectsOnlyThatLetter()
+    public async Task SingleClickOnLetter_SelectsNothing()
     {
-        // Clicking and immediately releasing on a single letter should
-        // select only that letter's text (e.g., "H" not "Heartfelt").
+        // A click used to take the nearest letter, however far away. Only a
+        // drag selects now.
         Assert.SkipWhen(PragmaticBook == null, PragmaticBookAbsenceReason());
 
         var vm = CreateViewModel();
@@ -843,16 +843,14 @@ public class MouseInputTests : IDisposable
         });
         for (int i = 0; i < 3; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
-        selectedText.Should().Be(singleLetter.Value,
-            "single-click on a letter must select only that letter");
+        selectedText.Should().BeNullOrEmpty("a click selects nothing");
     }
 
     [FixedAvaloniaFact]
-    public async Task DoubleClickOnWord_SelectsTheWord()
+    public async Task DoubleClickOnWord_SelectsNothing()
     {
-        // Rapid double-click on a letter should select the whole word
-        // (if word-selection is implemented). If not, it falls back to
-        // single-letter selection. This test documents current behavior.
+        // Selecting a word by double-click is not implemented. This test
+        // documents current behavior: two clicks select nothing, as one does.
         Assert.SkipWhen(PragmaticBook == null, PragmaticBookAbsenceReason());
 
         var vm = CreateViewModel();
@@ -899,13 +897,7 @@ public class MouseInputTests : IDisposable
         });
         for (int i = 0; i < 3; i++) { await Task.Delay(100); window.UpdateLayout(); }
 
-        // Current implementation: double-click produces a single-letter selection
-        // because the viewer doesn't implement word-boundary detection in
-        // MouseUp. Document this behavior; enhancement would be to implement
-        // word selection via TextSelectionEngine word-boundary helpers.
-        selectedText.Should().NotBeNullOrEmpty(
-            "double-click must select at least one letter");
-        _out.WriteLine($"Double-click selected: \"{selectedText}\" (word-boundary selection not yet implemented)");
+        selectedText.Should().BeNullOrEmpty("a double-click selects nothing");
     }
 
     #endregion

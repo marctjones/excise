@@ -99,8 +99,7 @@ public sealed class ToolResistanceComparisonTests
 
     private static int RecoverRank(string pdf, string answer, IReadOnlyList<string> dict)
     {
-        var recs = ResidueRecoveryEngine.Recover(pdf, dict,
-            new ResidueRecoveryEngine.Options(RequireMutoolCorroboration: false));
+        var recs = ResidueRecoveryEngine.Recover(pdf, dict);
         var best = 0;
         foreach (var r in recs)
         {

@@ -112,6 +112,12 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
     /// </summary>
     private void SetActiveTool(ActiveTool next)
     {
+        // What the user was in the middle of ends with the tool that was doing it, and is kept: a
+        // polyline not yet finished, and the click-to-place frame, which takes every click on the
+        // page while it is open and so would go on stamping under the next tool.
+        FinishDrawing();
+        Placing.Finish();
+
         var previous = _activeTool;
         if (previous == next)
             return;

@@ -32,7 +32,7 @@ internal class GenericRegionDecoder
         var decoder = new Jbig2MqArithmeticDecoder(
             regionData,
             Jbig2ArithmeticGenericRegionDecoder.ContextCount,
-            Jbig2MqArithmeticDecoder.RegionFillBytes);
+            Jbig2MqArithmeticDecoder.RegionFillLimit(regionData, width, height));
         return Jbig2ArithmeticGenericRegionDecoder.Decode(
             decoder,
             width,

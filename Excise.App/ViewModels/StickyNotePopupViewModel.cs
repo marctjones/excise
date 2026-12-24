@@ -54,6 +54,32 @@ internal sealed class StickyNotePopupViewModel : ReactiveObject
     }
 
     /// <summary>
+    /// The user dragged the card's corner (#1647): its new rectangle in content points. Written
+    /// to the document with the text, when the card closes or the file is saved.
+    /// </summary>
+    internal void Resize(PdfRectangle rect)
+    {
+        DisplayRect = rect;
+        IsResized = true;
+    }
+
+    /// <summary>Whether <see cref="DisplayRect"/> holds a size the document does not have yet (#1647).</summary>
+    internal bool IsResized { get; set; }
+
+    /// <summary>
+    /// Where the user dragged the open card to, in the window (#1647), or null while it follows
+    /// its place on the page. Never written to the document: the note and the place its card
+    /// opens at stay where they are.
+    /// </summary>
+    internal (double X, double Y)? FloatingAt { get; set; }
+
+    /// <summary>
+    /// False for a note its author locked: §12.5.3 keeps a Locked annotation's size, so the card
+    /// has no corner to drag (#1647). The open card can still be moved, which changes nothing in the file.
+    /// </summary>
+    public bool CanResize { get; init; } = true;
+
+    /// <summary>
     /// True while the card was opened by resting the pointer on the note's icon (#2455, the
     /// Open notes on hover setting): it closes when the pointer leaves, and stays open once
     /// the user clicks into it.

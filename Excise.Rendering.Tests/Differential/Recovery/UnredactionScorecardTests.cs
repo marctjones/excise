@@ -208,7 +208,7 @@ public class UnredactionScorecardTests
 
             bool Recovered(double tol) =>
                 ResidueRecoveryEngine.Recover(pdf, dict,
-                    new ResidueRecoveryEngine.Options(ExactTolerancePt: tol, RequireMutoolCorroboration: false))
+                    new ResidueRecoveryEngine.Options(ExactTolerancePt: tol))
                 .Any(r => r.CandidatesFit.Contains(c.Answer, System.StringComparer.OrdinalIgnoreCase));
             rows.Add(new Row("residue", c.Band, "excise", Recovered(0.5), Polarity: polarity));
             rows.Add(new Row("residue", c.Band, "pixel-2pt", Recovered(2.0), Polarity: polarity));

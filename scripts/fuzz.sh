@@ -21,7 +21,7 @@ DRIVER="$HOME_DIR/libfuzzer-dotnet"
 DICT="$ROOT/Excise.Fuzz/pdf.dict"
 SHARPFUZZ_VERSION=2.3.0
 CLANG="${EXCISE_FUZZ_CLANG:-$(brew --prefix llvm 2>/dev/null || echo /usr/lib/llvm)/bin/clang++}"
-TARGETS=(parser xref content text filters ccitt jbig2 dct jpx font encrypt interactive xfa render redact)
+TARGETS=(parser xref content text filters ccitt jbig2 dct jpx tiff font encrypt interactive xfa render redact)
 
 # Corpora live in the main checkout (a worktree holds only the tracked subset).
 MAIN_ROOT="$(cd "$(git -C "$ROOT" rev-parse --git-common-dir)/.." && pwd)"
@@ -44,9 +44,10 @@ build() {
   if [[ ! -x "$HOME_DIR/tools/sharpfuzz" ]]; then
     dotnet tool install SharpFuzz.CommandLine --version "$SHARPFUZZ_VERSION" --tool-path "$HOME_DIR/tools"
   fi
-  echo "== instrument Excise.Core.dll and Excise.Rendering.dll (the published copies only; never the build output)"
+  echo "== instrument Excise.Core.dll, Excise.Rendering.dll and the TIFF reader (the published copies only; never the build output)"
   "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Core.dll"
   "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Rendering.dll"
+  "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.App.dll" Excise.App.Services.TiffFile
   echo "== build the libFuzzer driver with $CLANG"
   [[ -x "$CLANG" ]] || die "no clang++ with libFuzzer at $CLANG (brew install llvm, or set EXCISE_FUZZ_CLANG)"
   "$CLANG" -O2 -fsanitize=fuzzer "$ROOT/Excise.Fuzz/native/libfuzzer-dotnet.cc" -o "$DRIVER"
@@ -123,6 +124,7 @@ seed() {
     local src="$raw/pdf"
     [[ -d "$raw/payload/$t" ]] && src="$raw/payload/$t"
     [[ "$t" == encrypt ]] && src="$raw/encrypt"
+    [[ "$t" == tiff ]] && src="$ROOT/Excise.App.Tests/Resources/tiff"
     local corpus="$HOME_DIR/corpus/$t"
     rm -rf "$corpus"; mkdir -p "$corpus"
     apply_limits "$t"

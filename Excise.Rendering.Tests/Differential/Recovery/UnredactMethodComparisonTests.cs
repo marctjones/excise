@@ -159,7 +159,7 @@ public sealed class UnredactMethodComparisonTests
 
                 var recs = ResidueRecoveryEngine.Recover(pdf, Names,
                     new ResidueRecoveryEngine.Options(ExactTolerancePt: tol,
-                        FallbackTolerancePt: tol, RequireMutoolCorroboration: false));
+                        FallbackTolerancePt: tol));
 
                 var rank = recs.SelectMany(r => r.CandidatesFit.Select((w, i) => (w, i + 1)))
                     .Where(t => t.w == answer).Select(t => t.Item2).DefaultIfEmpty(0).Min();

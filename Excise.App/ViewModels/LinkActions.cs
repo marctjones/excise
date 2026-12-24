@@ -83,6 +83,7 @@ internal sealed class LinkActions : ViewModelBase
         var confirmed = await _dialogService.ShowConfirmAsync(
             "Open Link?",
             $"This will open the following link in your default browser:\n\n{shownUri}\n\n" +
+            LinkSite.Explain(parsed) +
             (UnicodeTextSafety.ContainsBidiControl(uri)
                 ? "\u26a0 This link contains text-direction control characters, which can make " +
                   "a URL display differently from where it actually leads. Treat it as untrusted.\n\n"
@@ -136,7 +137,7 @@ internal sealed class LinkActions : ViewModelBase
     /// </remarks>
     public void SetHoveredLinkTarget(string? target)
     {
-        target = target == null ? null : UnicodeTextSafety.EscapeForDisplay(target);
+        target = target == null ? null : UnicodeTextSafety.EscapeForDisplay(target) + LinkSite.HoverNote(target);
         this.RaiseAndSetIfChanged(ref _hoveredLinkTarget, target, nameof(HoveredLinkTarget));
     }
 

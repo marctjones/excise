@@ -33,6 +33,10 @@ namespace Excise.App.Services.Printing;
 /// state is left alone: printing is not applying.
 /// </para>
 /// <para>
+/// <b>Only what appears on paper</b> (#2685). <see cref="PrintCopyCleaner"/> then takes hidden content
+/// out of the copy, because macOS and Linux hand the file itself to the print system.
+/// </para>
+/// <para>
 /// <b>Encryption decision: the print copy is written PLAINTEXT.</b>
 /// <list type="bullet">
 /// <item>The /P print permission is enforced by excise before this service
@@ -131,6 +135,9 @@ internal sealed class DocumentPrintWorkflowService
             job.Redaction,
             job.Document.LoadWarnings);
         using var ownedCopy = copy;
+
+        foreach (var refusal in PrintCopyCleaner.Clean(copy))
+            _logger.LogWarning("Print copy still holds {Carrier}: {Reason}", refusal.Carrier, refusal.RefusedReason);
 
         var directory = Path.GetDirectoryName(tempPath)!;
         CreatePrivateDirectory(directory);

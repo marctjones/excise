@@ -174,8 +174,7 @@ public class UnredactDeferredChannelTests
         try
         {
             var input = new UnredactCommandInput(
-                path, "residue", dictionary, Tolerance: 0.5, MaxCandidates: 200,
-                NoCorroboration: true);
+                path, "residue", dictionary, Tolerance: 0.5, MaxCandidates: 200);
             var report = UnredactCommandHandler
                 .Execute(input, TestContext.Current.CancellationToken).Report!;
 
@@ -244,8 +243,7 @@ public class UnredactDeferredChannelTests
         try
         {
             var input = new UnredactCommandInput(
-                path, "residue", dictionary, Tolerance: 0.5, MaxCandidates: 200,
-                NoCorroboration: true);
+                path, "residue", dictionary, Tolerance: 0.5, MaxCandidates: 200);
             var recovery = UnredactCommandHandler
                 .Execute(input, TestContext.Current.CancellationToken).Report!.Recovery!;
 
@@ -268,8 +266,7 @@ public class UnredactDeferredChannelTests
     private static UnredactCommandOutcome Run(string path, bool includeDeferred) =>
         UnredactCommandHandler.Execute(
             new UnredactCommandInput(
-                path, "certain", DictionaryPath: null, Tolerance: 0.5, MaxCandidates: 200,
-                NoCorroboration: false, IncludeDeferred: includeDeferred),
+                path, "certain", DictionaryPath: null, Tolerance: 0.5, MaxCandidates: 200, IncludeDeferred: includeDeferred),
             TestContext.Current.CancellationToken);
 
     private static IEnumerable<UnredactModelFinding> AllFindings(UnredactRecoveryModel recovery) =>

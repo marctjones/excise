@@ -67,7 +67,7 @@ public sealed class ReadingNavigationChromeTests
     [FixedAvaloniaFact]
     public async Task TwoPages_FromSinglePage_TurnsOnContinuous_LaysOutRows_AndIsRemembered()
     {
-        // #2313: View > Two Pages and Show Cover Page Alone, through the window's viewer.
+        // #2313: View > Page Layout > Two Pages and Show Cover Page Alone, through the window's viewer.
         var (vm, window, pdf) = await OpenAsync();
         try
         {

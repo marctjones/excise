@@ -74,6 +74,8 @@ internal sealed class AnnotationToolModes : ViewModelBase
         get => _pathAnnotationKind;
         set
         {
+            if (_pathAnnotationKind != value)
+                _host.FinishDrawing(); // it is still the old kind's
             this.RaiseAndSetIfChanged(ref _pathAnnotationKind, value);
             this.RaisePropertyChanged(nameof(PathCaptureKind));
             _host.RaiseArmedToolChanged();

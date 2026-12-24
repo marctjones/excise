@@ -1849,23 +1849,28 @@ internal static class RedactionFeatureStripper
 
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
         var pending = new Stack<PdfObject>();
+        // Only a dictionary or an array holds more. A reference is a separate object,
+        // enumerated by number below.
+        void Push(PdfObject value)
+        {
+            if (value is PdfDictionary or PdfArray) pending.Push(value);
+        }
         void Walk(PdfObject root)
         {
-            pending.Push(root);
+            Push(root);
             while (pending.TryPop(out var obj))
             {
-                // A reference is a separate object, enumerated by number below.
-                if (obj is PdfReference || !visited.Add(obj)) continue;
+                if (!visited.Add(obj)) continue;
                 switch (obj)
                 {
                     // PdfStream derives from PdfDictionary, so the dictionary case
                     // covers a stream's own dictionary entries too.
                     case PdfDictionary dict:
                         result.Add(dict);
-                        foreach (var value in dict.Values.Reverse()) pending.Push(value);
+                        foreach (var value in dict.Values.Reverse()) Push(value);
                         break;
                     case PdfArray array:
-                        for (var i = array.Count - 1; i >= 0; i--) pending.Push(array[i]);
+                        for (var i = array.Count - 1; i >= 0; i--) Push(array[i]);
                         break;
                 }
             }

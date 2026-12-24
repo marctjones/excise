@@ -103,6 +103,30 @@ public class MisleadingImageFallbackTests
     }
 
     /// <summary>
+    /// #2711: a picture in another format, labeled as a JPEG or JPEG 2000, is not drawn and is
+    /// reported. SkiaSharp would otherwise pick a decoder from the bytes the file supplies.
+    /// </summary>
+    [Theory]
+    [InlineData("DCTDecode")]
+    [InlineData("JPXDecode")]
+    public void PngLabeledAsAnotherFormat_DrawsNothingAndIsReported(string filter)
+    {
+        using var source = new SKBitmap(64, 64);
+        source.Erase(SKColors.Black);
+        using var image = SKImage.FromBitmap(source);
+        var labeled = BuildDctImagePdf(image.Encode(SKEncodedImageFormat.Png, 100).ToArray(), "/DeviceRGB", 64, 64);
+        var pdf = System.Text.Encoding.Latin1.GetBytes(
+            System.Text.Encoding.Latin1.GetString(labeled).Replace("DCTDecode", filter, StringComparison.Ordinal));
+        var diagnostics = new List<string>();
+
+        using var doc = PdfDocument.Open(pdf);
+        using var page = new SkiaRenderer().RenderPage(doc.GetPage(1), new RenderOptions { Dpi = 72, Diagnostics = diagnostics });
+
+        InkedPixels(page).Should().Be(0);
+        diagnostics.Should().Contain(d => d.Contains("no bitmap", StringComparison.Ordinal) && d.Contains(filter, StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// #1396 — a JBIG2 stream excise cannot decode must produce NO image, never
     /// its own compressed bytes rasterised as one-bit samples.
     ///

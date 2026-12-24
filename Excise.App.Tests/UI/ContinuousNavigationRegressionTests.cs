@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Avalonia.Controls;
@@ -80,6 +81,34 @@ public class ContinuousNavigationRegressionTests
                 document.Pages.AddBlank(612, height);
             document.Save(path);
         }
+    }
+
+    /// <summary>
+    /// The viewer kept the scroll position of a closed document, so the next one opened partway down (#2678).
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task OpeningADocumentAfterClosingAScrolledOne_StartsAtItsTop()
+    {
+        var first = TempPdf("first.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(first, pageCount: 8);
+        var second = TempPdf("second.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(second, pageCount: 3);
+
+        var vm = MainWindowViewModelTestFactory.Create();
+        var window = new MainWindow { DataContext = vm, Width = 900, Height = 600 };
+        window.Show();
+        await vm.LoadDocumentAsync(first);
+        vm.CurrentPageIndex = 5;
+        await Task.Delay(800);
+        await vm.CloseDocumentCommand.Execute();
+        await Task.Delay(300);
+        await vm.LoadDocumentAsync(second);
+        await Task.Delay(800);
+
+        var scroller = window.FindControl<PdfViewerControl>("PdfViewerControl")!.ContinuousPart.ContinuousScrollViewer!;
+        vm.CurrentPageIndex.Should().Be(0);
+        scroller.Offset.Y.Should().BeLessThan(50, "the first page's top is on screen");
+        window.Close();
     }
 
     [FixedAvaloniaFact(Timeout = 20000)]

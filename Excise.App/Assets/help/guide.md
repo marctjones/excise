@@ -10,14 +10,14 @@ Open a PDF with {key:app.open}, or drop it on the window. **File > Open in New T
 
 - Scroll, or press Space for the next page and Shift+Space for the one before.
 - {key:view.goToPage} goes to a page by its number.
-- After following a link, **View > Go Back** ({key:view.goBack}) returns to where you were.
+- After following a link, **View > Navigation > Go Back** ({key:view.goBack}) returns to where you were.
 - **View > Sidebar** shows small pictures of the pages, and the document's outline if it has one.
-- **View > Bookmark This Page** ({key:view.bookmarkPage}) marks a page for you. Bookmarks stay on your computer; they are not put in the file.
+- **View > Navigation > Bookmark This Page** ({key:view.bookmarkPage}) marks a page for you. Bookmarks stay on your computer; they are not put in the file.
 
 ## Make it easier to read
 
 - {key:view.zoomIn} and {key:view.zoomOut} change the size. **View > Fit Width** ({key:view.zoomFitWidth}) and **View > Fit Page** ({key:view.zoomFitPage}) keep fitting when the window changes.
-- **View > Two Pages** shows pages side by side, like an open book.
+- **View > Page Layout > Two Pages** shows pages side by side, like an open book.
 - **View > Full Screen** ({key:view.toggleFullScreen}) shows only the page. Esc leaves it.
 - **View > Dark Pages** shows light text on dark. Photos keep their colours. Only the screen changes, not the file or what you print.
 
@@ -33,6 +33,8 @@ F6 goes from the toolbar to the sidebar, the page and the find bar. On the toolb
 
 Press {key:search.open} and type. Every match is marked on the page and listed at the side. Enter goes to the next one. **Options** in the find bar can match whole words only, or ignore accents.
 
+A scan is a picture of a page, so Find cannot read the words on it. The find bar says when the document has no text to search, or how many of its pages have none.
+
 ## Copy
 
 - Drag over text and press {key:edit.copyText}. Word, Pages and similar programs keep the bold, italic, fonts, sizes and web links.
@@ -40,7 +42,7 @@ Press {key:search.open} and type. Every match is marked on the page and listed a
 - {key:edit.selectAll} selects the whole page.
 - **Edit > Copy Page as Image** copies the page as a picture, to paste into a letter or a slide.
 - **Edit > Copy Area as Image** copies the part you drag over.
-- **View > Copy History** lists what you copied from this document. It is cleared when you close it.
+- **View > Sidebar Panes > Copy History** lists what you copied from this document. It is cleared when you close it.
 
 ## Nothing is found
 
@@ -106,7 +108,7 @@ When you open a file signed with a certificate, a message above the page says wh
 # Comment and mark up
 
 - **Annotate > Highlight** marks the text you drag over. Underline and strikethrough are beside it.
-- **Annotate > Sticky Note** puts a note where you click.
+- **Annotate > Sticky Note** puts a note where you click. Drag the open note's top strip to move it out of the way, or its bottom right corner to resize it. Drag its icon to move the note itself.
 - **Annotate > Text Box** writes on the page itself.
 - **Annotate > Arrow**, **Annotate > Square** and the other shapes are drawn by dragging.
 - **Annotate > Stamp** has Approved, Draft, Confidential and others.
@@ -126,7 +128,7 @@ A watermark behind the text does not show on a scanned page, because the scan co
 
 ## Read other people's comments
 
-**View > Comments** lists them. Click one to go to it. Below the list you can reply, or mark it accepted or completed.
+**View > Sidebar Panes > Comments** lists them. Click one to go to it. Below the list you can reply, or mark it accepted or completed.
 
 ## Put your name on yours
 
@@ -205,7 +207,7 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 ## Check what goes along
 
 - **File > Document Properties** shows the title and author saved in the file.
-- **View > Attachments** lists files hidden inside the PDF. It is offered only when there are some.
+- **View > Sidebar Panes > Attachments** lists files hidden inside the PDF. It is offered only when there are some. A file you save from there is marked as downloaded, so Windows or macOS may warn you before a program runs.
 
 # Save and print
 
@@ -215,7 +217,7 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 
 ## Print
 
-**File > Print** ({key:document.print}) prints the document as you see it, with your changes. Anything marked for redaction is removed from the printed copy.
+**File > Print** ({key:document.print}) prints the document as you see it, with your changes. Anything marked for redaction is removed from the printed copy. So are scripts, attachments, document details, and fields and comments that do not print.
 
 ## Excise and the internet
 

@@ -156,9 +156,9 @@ public sealed class DocumentSearchSessionTests
         var indexed = session.Execute(session.Begin(Query), index, document, null);
 
         live.Matches.Should().ContainSingle("fixture: page 1 is readable and holds the term");
-        live.UnsearchedPages.Should().Equal(1);
+        live.Coverage.UnsearchedPages.Should().Equal(1);
         indexed.Matches.Should().ContainSingle();
-        indexed.UnsearchedPages.Should().Equal(1);
+        indexed.Coverage.UnsearchedPages.Should().Equal(1);
     }
 
     [Fact]
@@ -169,7 +169,42 @@ public sealed class DocumentSearchSessionTests
 
         var result = session.Execute(session.Begin(Query), null, document, null);
 
-        result.UnsearchedPages.Should().BeEmpty();
+        result.Coverage.UnsearchedPages.Should().BeEmpty();
+    }
+
+    [Theory]
+    // s = scan, t = page of text, b = blank page, c = scan with a comment
+    [InlineData("s", "This document has no text to search")]
+    [InlineData("sbs", "This document has no text to search")]
+    [InlineData("tst", "No matches (1 page has no text to search)")]
+    [InlineData("tss", "No matches (2 pages have no text to search)")]
+    [InlineData("c", "No matches (1 page has no text to search)")]
+    [InlineData("tb", "No matches")]
+    [InlineData("b", "No matches")]
+    public void Execute_SaysWhichPagesHaveNoText_OnBothPaths(string pages, string expected)
+    {
+        // #2376: "No matches" on a scan read as "the word is not there".
+        using var document = CreateDocument(pages);
+        var index = new DocumentTextIndex(document, NullLogger<DocumentTextIndex>.Instance);
+        using var session = CreateSession();
+
+        var live = session.Execute(session.Begin(Query), null, document, null);
+        var indexed = session.Execute(session.Begin(Query), index, document, null);
+
+        live.Coverage.AddTo("No matches").Should().Be(expected);
+        indexed.Coverage.AddTo("No matches").Should().Be(expected);
+    }
+
+    [Fact]
+    public void Coverage_CountsUnreadableAndTextlessPagesApart()
+    {
+        var coverage = new SearchCoverage();
+        coverage.UnsearchedPages.Add(0);
+        coverage.PagesWithoutText.Add(1);
+        coverage.PagesWithoutText.Add(2);
+
+        coverage.AddTo("1 of 3").Should()
+            .Be("1 of 3 (1 page could not be searched, 2 pages have no text to search)");
     }
 
     [Fact]
@@ -196,6 +231,28 @@ public sealed class DocumentSearchSessionTests
         using var graphics = page.GetGraphics();
         graphics.DrawString(text, PdfFont.Helvetica(18), PdfBrush.Black, 72, 600);
         graphics.Flush();
+        return document;
+    }
+
+    /// <summary>One page for each letter: s a scan, t text, b blank, c a scan with a comment.</summary>
+    private static PdfDocument CreateDocument(string pages)
+    {
+        var document = PdfDocument.CreateNew();
+        for (var i = 0; i < pages.Length; i++)
+        {
+            var page = document.Pages.AddBlank();
+            if (pages[i] == 'b') continue;
+            using (var graphics = page.GetGraphics())
+            {
+                if (pages[i] == 't')
+                    graphics.DrawString("other words", PdfFont.Helvetica(18), PdfBrush.Black, 72, 600);
+                else
+                    graphics.DrawImage(PdfImage.FromRgb(2, 2, new byte[2 * 2 * 3]), 0, 0, 612, 792);
+                graphics.Flush();
+            }
+            if (pages[i] == 'c')
+                document.AddTextAnnotation(i + 1, new Excise.Core.Primitives.PdfRectangle(72, 500, 92, 520), "a comment");
+        }
         return document;
     }
 

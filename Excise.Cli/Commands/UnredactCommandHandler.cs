@@ -63,7 +63,7 @@ internal static class UnredactCommandHandler
                 if (restoreError != null) return restoreError;
                 restore = restored;
             }
-            var quantification = Quantify(mode, input.NoCorroboration, certain, residue, recovery);
+            var quantification = Quantify(mode, certain, residue, recovery);
             // ⚠️ #1690 — derived from the channels this run actually skipped,
             // never asserted. `--include-deferred` runs the image channels; a
             // fixed sentence would have claimed a blind spot this report does
@@ -307,8 +307,7 @@ internal static class UnredactCommandHandler
             dictionary,
             new ResidueRecoveryEngine.Options(
                 ExactTolerancePt: input.Tolerance,
-                MaxCandidates: input.MaxCandidates,
-                RequireMutoolCorroboration: !input.NoCorroboration));
+                MaxCandidates: input.MaxCandidates));
 
         foreach (var recovery in recoveries)
         {
@@ -503,7 +502,6 @@ internal static class UnredactCommandHandler
     /// </summary>
     private static UnredactQuantification Quantify(
         UnredactMode mode,
-        bool noCorroboration,
         IReadOnlyList<UnredactCertainFinding> certain,
         IReadOnlyList<UnredactResidueFinding> residue,
         UnredactRecoveryModel recovery)
@@ -545,9 +543,7 @@ internal static class UnredactCommandHandler
             f => f.Confidence == "certain" && !RecoveryChannelTiers.IsDeferred(f.Channel));
         var residueBitsTotal = Math.Round(residue.Sum(finding => finding.ResidualEntropyBits), 2);
         var corroboration = mode is UnredactMode.Residue or UnredactMode.Both
-            ? noCorroboration
-                ? "off — uncorroborated width estimate"
-                : "mutool (independent)"
+            ? "none — uncorroborated width estimate"
             : "n/a (certain mode)";
 
         // Findings COUNTS everything the report lists, including the deferred

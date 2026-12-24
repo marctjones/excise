@@ -25,7 +25,7 @@ internal sealed class SignatureVerificationSummaryFormatter
             // user decides whether to trust the signature. A bidi override in a
             // Subject DN can make an untrusted signer read as a trusted one.
             summary.AppendLine(CultureInfo.InvariantCulture, $"Signature: {Safe(ValueOrUnknown(result.SignatureName))}");
-            summary.AppendLine(CultureInfo.InvariantCulture, $"Overall: {FormatOverallState(result.State)}");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"Overall: {(result.IsForAnotherPurpose ? AnotherPurpose : FormatOverallState(result.State))}");
             summary.AppendLine(CultureInfo.InvariantCulture, $"CMS signature check: {(result.IsValid ? "passed" : "failed")} (CMS bytes and ByteRange digest only)");
             summary.AppendLine(CultureInfo.InvariantCulture, $"Signer: {Safe(ValueOrUnknown(result.SignedBy))}");
             if (Excise.Core.Primitives.UnicodeTextSafety.ContainsBidiControl(result.SignedBy))
@@ -71,6 +71,9 @@ internal sealed class SignatureVerificationSummaryFormatter
 
     private static string ValueOrUnknown(string value) =>
         string.IsNullOrWhiteSpace(value) ? "unknown" : value;
+
+    private const string AnotherPurpose =
+        "valid signature, but the signer is UNTRUSTED (cryptographically valid; the certificate was issued for another purpose)";
 
     // The strong phrase "trusted signer" is reserved for ValidTrusted: no other
     // state may emit wording that overclaims trust (#466 acceptance criterion).

@@ -173,6 +173,21 @@ internal sealed class AnnotationWorkflowService
     }
 
     /// <summary>
+    /// Gives a note's card a new rectangle (#1647), with a <c>/Popup</c> to keep it in when the
+    /// note has none. Null takes that <c>/Popup</c> away again, for undo.
+    /// </summary>
+    internal void SetTextNoteCard(int pageNumber, PdfRectangle iconRect, PdfRectangle? cardRect)
+    {
+        var saveDocument = GetLoadedDocument();
+        var saveAnnotation = FindTextAnnotationAt(saveDocument, pageNumber, iconRect)
+            ?? throw new InvalidOperationException(
+                $"No sticky note found at the given rect on page {pageNumber}.");
+
+        saveDocument.SetTextAnnotationPopupRect(pageNumber, saveAnnotation, cardRect);
+        _logger.LogInformation("Resized sticky note's card on page {PageNumber}", pageNumber);
+    }
+
+    /// <summary>
     /// Drag-to-move a note by its icon (#2455): its own <c>/Rect</c> moves to
     /// <paramref name="newIconRect"/> and its linked <c>/Popup</c>, when it has one, to
     /// <paramref name="newPopupRect"/>, so the card still opens beside the icon.
