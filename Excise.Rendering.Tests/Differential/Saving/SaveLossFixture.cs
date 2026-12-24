@@ -280,7 +280,6 @@ internal sealed class SaveLossFixture
         var empty = File("empty.txt", []);
         var script = Object($"<< /S /JavaScript /JS {Stream("", Ascii("var kept = true;"))} 0 R >>");
         var metadata = Stream("/Type /Metadata /Subtype /XML", Ascii("<x:xmpmeta xmlns:x='adobe:ns:meta/'>document</x:xmpmeta>"));
-        var profile = Stream("/N 3", JpxColourFixtures.LinearSrgbPrimariesProfile());
         var privateData = Stream("", Ascii("private"));
         var element = Reserve();
         var tree = Object($"<< /Type /StructTreeRoot /K [{element} 0 R] /ParentTree << /Nums [0 [{element} 0 R]] >> /RoleMap << /Titre /H1 >> >>");
@@ -300,7 +299,7 @@ internal sealed class SaveLossFixture
             << /Type /Catalog /Pages {_pageTree} 0 R {form} {layers}
             /Names << /EmbeddedFiles << /Names [(empty) {empty} (table) {table}] >> /JavaScript << /Names [(start) {script} 0 R] >> /Dests << /Names [(start) [{_pages[0]} 0 R /Fit]] >> >>
             /AF [{table}] /Metadata {metadata} 0 R /Outlines {bookmarks} 0 R /StructTreeRoot {tree} 0 R /MarkInfo << /Marked true >> /Lang (en-US)
-            /OutputIntents [<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (Custom) /DestOutputProfile {profile} 0 R >>]
+            /OutputIntents [<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (Custom) >>]
             /PageLabels << /Nums [0 << /S /r >> 2 << /S /D /P (A-) >>] >> /ViewerPreferences << /DisplayDocTitle true >>
             /DSS << /Certs [{Stream("", [1, 2, 3])} 0 R] /CRLs [{Stream("", [4, 5, 6])} 0 R] >>
             /PieceInfo << /Other << /LastModified (D:20261224120000Z) /Private {privateData} 0 R >> >>
@@ -321,7 +320,9 @@ internal sealed class SaveLossFixture
             ? $"[{Stream("", content[..middle])} 0 R {Stream("/Filter /FlateDecode", Flate(content[middle..]))} 0 R]"
             : $"{Stream("", content)} 0 R";
         var thumbnail = _pages.Count == 0
-            ? $"/Thumb {Stream($"/Width {Side} /Height {Side} {Grey8}", Samples(1))} 0 R /StructParents 0 /Metadata {Stream("/Type /Metadata /Subtype /XML", Ascii("<page/>"))} 0 R"
+            // The printer's colours are on the page, where MuPDF does not use them: pages put into another file
+            // take that file's own, and must still draw the same.
+            ? $"/OutputIntents [<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (Page) /DestOutputProfile {Stream("/N 3", JpxColourFixtures.LinearSrgbPrimariesProfile())} 0 R >>] /Thumb {Stream($"/Width {Side} /Height {Side} {Grey8}", Samples(1))} 0 R /StructParents 0 /Metadata {Stream("/Type /Metadata /Subtype /XML", Ascii("<page/>"))} 0 R"
             : "";
         _names.Add(name);
         _pages.Add(Object($"<< /Type /Page /Parent {_pageTree} 0 R /Resources << {resources} >> /Contents {contents} {thumbnail} {entries} >>"));

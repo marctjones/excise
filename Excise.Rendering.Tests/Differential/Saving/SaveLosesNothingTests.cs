@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.IO;
+using Excise.Core.Primitives;
 using Excise.Core.Redaction;
 using Excise.ReferenceTools;
 using Excise.RenderTools;
@@ -26,6 +27,13 @@ public partial class SaveLosesNothingTests
     private static readonly Lazy<SaveLossFixture> Plain = new(() => new SaveLossFixture("1.4"));
     private static readonly Lazy<SaveLossFixture> Packed = new(() => new SaveLossFixture("1.7"));
 
+    /// <summary>A redaction also removes scripts, metadata and other hidden data. Here it must leave the rest alone.</summary>
+    private static readonly RedactionOptions OnlyTheSecret = new()
+    {
+        KeepAttachments = true, RemoveScripts = false, RemovePieceInfo = false, RemoveThumbnails = false,
+        RemoveHiddenLayerContent = false, RemoveHiddenAnnotationAppearances = false, StripDocumentMetadata = false,
+    };
+
     private static readonly SaveRoute[] Routes =
     [
         .. SaveRoutes.All,
@@ -33,7 +41,8 @@ public partial class SaveLosesNothingTests
         {
             document.GetAcroForm()!.Fields.Single(f => f.FullName == SaveLossFixture.FieldName).SetValue("Bob");
             document.Save(path);
-        }, InFormPage("/Annots[0]"), Plain.Value.FormPage),
+        }, (_, path) => path.StartsWith("/Root/AcroForm/Fields[0]/V", StringComparison.Ordinal)
+            || path.StartsWith("/Root/AcroForm/Fields[0]/AP/N", StringComparison.Ordinal), Plain.Value.FormPage),
         SaveRoutes.Whole("flatten the form", (document, path) =>
         {
             document.FlattenAcroForm();
@@ -42,14 +51,16 @@ public partial class SaveLosesNothingTests
             || InFormPage("/Annots", "/Contents", "/Resources")(change, path), Plain.Value.FormPage),
         SaveRoutes.Whole("redact a word", (document, path) =>
         {
-            document.RedactText(SaveLossFixture.Secret, new RedactionOptions { KeepAttachments = true });
+            document.RedactText(SaveLossFixture.Secret, OnlyTheSecret);
             document.Save(path);
         }, InFormPage("/Contents"), Plain.Value.FormPage),
         SaveRoutes.Whole("redact an area", (document, path) =>
         {
-            document.GetPage(Plain.Value.FormPage + 1).RedactAreaWithReport(new PdfRectangle(5, 45, 95, 62), new RedactionOptions { KeepAttachments = true });
+            document.GetPage(Plain.Value.FormPage + 1).RedactAreaWithReport(new PdfRectangle(5, 45, 95, 62), OnlyTheSecret);
             document.Save(path);
-        }, InFormPage("/Contents"), Plain.Value.FormPage),
+        }, (change, path) => InFormPage("/Contents")(change, path)
+            // Marking an area cannot say which words to look for in the metadata, so all of it goes.
+            || path.StartsWith("/Info/", StringComparison.Ordinal) || path.EndsWith("/Metadata", StringComparison.Ordinal), Plain.Value.FormPage),
     ];
 
     public static TheoryData<string, string> RoutesAndVersions()
@@ -88,8 +99,8 @@ public partial class SaveLosesNothingTests
                 }
             });
 
-            differences.Select(d => d.ToString()).Should().BeEmpty("\"{0}\" must keep everything in the file", routeName);
-            drawnDifferently.Should().BeEmpty("\"{0}\" must not change how a page looks", routeName);
+            string.Join('\n', differences.Select(d => d.ToString()).Concat(drawnDifferently.Select(page => "Drawn differently: " + page)))
+                .Should().BeEmpty("\"{0}\" must keep everything in the file and draw its pages the same", routeName);
         });
     }
 

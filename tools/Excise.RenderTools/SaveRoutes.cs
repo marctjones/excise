@@ -1,6 +1,7 @@
 using Excise.Core.Document;
 using Excise.Core.Encryption;
 using Excise.Core.Operations;
+using Excise.Core.Primitives;
 using Excise.Core.Writing;
 using Excise.Rendering;
 using SkiaSharp;
@@ -140,8 +141,7 @@ internal static class SaveRoutes
         {
             using var document = Open(source, password);
             using var other = OtherDocument();
-            for (var i = 0; i < document.PageCount; i++)
-                other.Pages.Insert(i, document.GetPage(i + 1));
+            other.Pages.InsertCopies(0, document.GetPages().ToList());
             return [Written(other, directory, Enumerable.Range(0, document.PageCount).Select(page => (page, page)))];
         }, SaveRules.Exact),
     ];
