@@ -228,6 +228,75 @@ internal static class UnsafeFeatureFixtures
         return pdf.Build();
     }
 
+    // ─── Hidden content ────────────────────────────────────────────────────
+
+    /// <summary>In <see cref="HiddenContent"/>, what does not appear on paper.</summary>
+    public static readonly string[] NotOnPaper =
+    [
+        "HiddenScript", "HiddenAttachment", "HiddenMetadata", "HiddenBookmark", "HiddenAppData", "HiddenTag",
+        "HiddenFieldAnswer", "HiddenScreenOnlyAnswer", "HiddenAnswerWithoutABox", "HiddenComment", "HiddenNoteText",
+        "HiddenPopupText", "HiddenAuthor", "HiddenTooltip", "HiddenAddress", "HiddenFormData", "HiddenPageFile",
+    ];
+
+    /// <summary>In <see cref="HiddenContent"/>, what does.</summary>
+    public static readonly string[] OnPaper =
+        ["PaperOnlyAnswer", "SharedAnswer", "ShownComment", "ClipPicture", FieldValue, PageText];
+
+    /// <summary>A document with hidden content of each kind a print copy leaves out, and content that must stay.</summary>
+    public static byte[] HiddenContent()
+    {
+        var pdf = new Pdf("http://HiddenAddress.invalid");
+        string Shows(string text) => pdf.AddStream(
+            "/Type /XObject /Subtype /Form /BBox [0 0 200 20] /Resources << /Font << /F1 6 0 R >> >>",
+            $"q BT /F1 12 Tf 0 g 2 6 Td ({text}) Tj ET Q");
+        string Box(string name, string answer, int flags, int y) =>
+            $"<< /Type /Annot /Subtype /Widget /F {flags} /FT /Tx /P 3 0 R /Rect [72 {y} 272 {y + 20}] /T ({name}) /V ({answer}) "
+            + $"/TU (HiddenTooltip) /DA (/F1 12 Tf 0 g) /AP << /N {Shows(answer)} >> >>";
+
+        // F: 2 hidden, 4 prints, 32 not on screen.
+        pdf.AddField(Box("Hidden", "HiddenFieldAnswer", 6, 600));
+        pdf.AddField(Box("ScreenOnly", "HiddenScreenOnlyAnswer", 0, 560));
+        pdf.AddField(Box("PaperOnly", "PaperOnlyAnswer", 36, 520));
+        pdf.AddFieldOnly(pdf.Add("<< /FT /Tx /T (NoBox) /V (HiddenAnswerWithoutABox) >>"));
+
+        // One field with two boxes, of which one prints.
+        var shared = pdf.Reserve();
+        string SharedBox(int flags, int y) => pdf.Annotate(
+            $"<< /Type /Annot /Subtype /Widget /F {flags} /Parent {shared} /P 3 0 R /Rect [72 {y} 272 {y + 20}] /AP << /N {Shows("SharedAnswer")} >> >>");
+        pdf.Set(shared, $"<< /FT /Tx /T (Shared) /V (SharedAnswer) /DA (/F1 12 Tf 0 g) /Kids [{SharedBox(4, 480)} {SharedBox(2, 440)}] >>");
+        pdf.AddFieldOnly(shared);
+
+        pdf.Annotate("<< /Type /Annot /Subtype /Text /F 2 /Rect [300 600 320 620] /Contents (HiddenComment) /T (HiddenAuthor) >>");
+        var highlight = pdf.Reserve();
+        var popup = pdf.Annotate($"<< /Type /Annot /Subtype /Popup /F 4 /Rect [400 500 500 560] /Parent {highlight} /Contents (HiddenPopupText) >>");
+        pdf.Set(highlight, "<< /Type /Annot /Subtype /Highlight /F 4 /Rect [72 715 120 735] /QuadPoints [72 735 120 735 72 715 120 715] "
+            + $"/C [1 1 0] /Contents (HiddenNoteText) /T (HiddenAuthor) /Popup {popup} >>");
+        pdf.AnnotateWith(highlight);
+        pdf.Annotate("<< /Type /Annot /Subtype /FreeText /F 4 /Rect [300 440 500 460] /Contents (ShownComment) /T (HiddenAuthor) "
+            + $"/DA (/F1 12 Tf 0 g) /AP << /N {Shows("ShownComment")} >> >>");
+        pdf.Annotate("<< /Type /Annot /Subtype /Link /F 4 /Rect [300 700 400 720] /Border [0 0 0] /A << /S /URI /URI (http://HiddenAddress.invalid/) >> >>");
+
+        var script = pdf.Add("<< /S /JavaScript /JS (HiddenScript) >>");
+        var file = pdf.Add($"<< /Type /Filespec /F (HiddenAttachment.txt) /EF << /F {pdf.AddStream("/Type /EmbeddedFile", "HiddenAttachment")} >> >>");
+        // A paper clip on the page prints; the file behind it does not.
+        pdf.Annotate($"<< /Type /Annot /Subtype /FileAttachment /F 4 /Rect [300 400 500 420] /FS {file} /AP << /N {Shows("ClipPicture")} >> >>");
+
+        var outline = pdf.Reserve();
+        var bookmark = pdf.Add($"<< /Title (HiddenBookmark) /Parent {outline} /Dest [3 0 R /Fit] >>");
+        pdf.Set(outline, $"<< /Type /Outlines /First {bookmark} /Last {bookmark} /Count 1 >>");
+        pdf.Catalog = $"/OpenAction {script} /Outlines {outline} "
+            + $"/Names << /JavaScript << /Names [(Start) {script}] >> /EmbeddedFiles << /Names [(HiddenAttachment.txt) {file}] >> >> "
+            + $"/Metadata {pdf.AddStream("/Type /Metadata /Subtype /XML", "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">HiddenMetadata</x:xmpmeta>")} "
+            + "/PieceInfo << /Example << /Private (HiddenAppData) >> >> "
+            + "/StructTreeRoot << /Type /StructTreeRoot /K << /S /Figure /Alt (HiddenTag) >> >>";
+        pdf.Form = $"/XFA {pdf.AddStream("", "<HiddenFormData/>")}";
+        pdf.FirstPage = $"/AA << /O {script} >>";
+        pdf.Field = $"/AA << /K {script} >>";
+        pdf.XObject = pdf.AddStream("/Type /XObject /Subtype /Form /BBox [0 0 1 1] "
+            + $"/Ref << /F {LocalFile("HiddenPageFile.pdf")} /Page 0 >>", "0 0 1 1 re f");
+        return pdf.Build();
+    }
+
     // ─── XFA 3.3 ───────────────────────────────────────────────────────────
 
     public static byte[] XfaLinkedImage(string web = ExampleAddress) => Xfa(
@@ -289,6 +358,7 @@ internal static class UnsafeFeatureFixtures
         public string Catalog { get; set; } = "";
         public string FirstPage { get; set; } = "";
         public string Field { get; set; } = "";
+        public string Form { get; set; } = "";
         public string MoreContent { get; set; } = "";
         public string XObject { get; set; } = "";
 
@@ -314,6 +384,10 @@ internal static class UnsafeFeatureFixtures
 
         public void AddField(string body) => _fields.Add(Annotate(body));
 
+        public void AddFieldOnly(string reference) => _fields.Add(reference);
+
+        public void AnnotateWith(string reference) => _annotations.Add(reference);
+
         private static string Stream(string entries, string data) =>
             $"<< {entries} /Length {data.Length} >>\nstream\n{data}\nendstream";
 
@@ -322,7 +396,7 @@ internal static class UnsafeFeatureFixtures
             var draw = XObject.Length == 0 ? "" : " q 100 0 0 100 300 600 cm /X1 Do Q";
             var xobjects = XObject.Length == 0 ? "" : $" /XObject << /X1 {XObject} >>";
             _objects[0] = $"<< /Type /Catalog /Pages 2 0 R /URI << /Base ({Web}/) >> "
-                + $"/AcroForm << /Fields [{string.Join(' ', _fields)}] /DA (/F1 12 Tf 0 g) /DR << /Font << /F1 6 0 R >> >> >> {Catalog} >>";
+                + $"/AcroForm << /Fields [{string.Join(' ', _fields)}] /DA (/F1 12 Tf 0 g) /DR << /Font << /F1 6 0 R >> >> {Form} >> {Catalog} >>";
             _objects[1] = "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>";
             _objects[2] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
                 + $"/Resources << /Font << /F1 6 0 R >>{xobjects} >> /Contents [5 0 R {MoreContent}] "
