@@ -62,6 +62,12 @@ public class SignatureVerificationResult
     /// <summary>A document timestamp (ISO 32000-2 §12.8.5): a service's word for the date, not a person's signature.</summary>
     internal bool IsTimestamp { get; set; }
 
+    /// <summary>What else was added before the next signature. The next signer signed it, this one did not (#2712).</summary>
+    internal AdditionBeforeNextSignature AddedBeforeNext { get; set; }
+
+    /// <summary>The issuer is trusted, but issued the certificate for something else, such as a website (#2713).</summary>
+    internal bool IsForAnotherPurpose { get; set; }
+
     public string StatusMessage { get; internal set; } = string.Empty;
     public bool CoversWholeDocument { get; internal set; }
     public bool ByteRangeStructureChecked { get; internal set; }
@@ -163,6 +169,7 @@ public class SignatureVerificationService
                 if (SignedFieldDetector.IsSignatureField(document, field))
                     CheckSignatureField(document, field, fullName, file, results, cancellationToken);
             }
+            CompareSignedVersions(pdfPath, userPassword, results, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -179,6 +186,46 @@ public class SignatureVerificationService
         }
 
         return results;
+    }
+
+    /// <summary>Look for additions between each intact signature and the next (#2712).</summary>
+    private void CompareSignedVersions(
+        string pdfPath, string? userPassword, List<SignatureVerificationResult> results, CancellationToken cancellationToken)
+    {
+        var intact = results.Where(r => r.IsValid).OrderBy(r => r.SignedLength).ToList();
+        if (intact.Count < 2)
+            return;
+
+        PdfDocument? earlier = null;
+        try
+        {
+            foreach (var (signature, next) in intact.Zip(intact.Skip(1)))
+            {
+                PdfDocument? later = null;
+                try
+                {
+                    earlier ??= OpenVersion(signature.SignedLength);
+                    later = OpenVersion(next.SignedLength);
+                    signature.AddedBeforeNext = SignedVersionComparer.Compare(earlier, later, cancellationToken);
+                }
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
+                {
+                    // Unknown is not unchanged.
+                    _diagnostics?.Invoke($"Could not compare what {signature.SignatureName} and {next.SignatureName} cover: {ex}");
+                    signature.AddedBeforeNext = AdditionBeforeNextSignature.Other;
+                }
+                earlier?.Dispose();
+                earlier = later;
+            }
+        }
+        finally
+        {
+            earlier?.Dispose();
+        }
+
+        PdfDocument OpenVersion(long length) => PdfDocument.Open(
+            new SignedVersionStream(pdfPath, length),
+            new PdfOpenOptions { UserPassword = userPassword, OwnsStream = true });
     }
 
     private void CheckSignatureField(
@@ -513,6 +560,16 @@ public class SignatureVerificationService
             var trust = _trustEvaluator.Evaluate(signerCertificate.GetEncoded(), candidates);
             result.TrustStatus = trust.Status;
             result.TrustDetails = trust.Details;
+            if (trust.Status != SignatureTrustStatus.Trusted)
+                return;
+            using var certificate = System.Security.Cryptography.X509Certificates.X509CertificateLoader
+                .LoadCertificate(signerCertificate.GetEncoded());
+            if (!SigningPurpose.Allows(certificate, result.IsTimestamp))
+            {
+                result.IsForAnotherPurpose = true;
+                result.TrustStatus = SignatureTrustStatus.Untrusted;
+                result.TrustDetails = "the certificate was not issued for " + (result.IsTimestamp ? "timestamps" : "signing documents");
+            }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {

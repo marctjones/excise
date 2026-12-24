@@ -14,6 +14,15 @@ internal enum SignatureFinding
     /// <summary>Intact, but this computer does not recognise who issued the certificate.</summary>
     SignerNotConfirmed,
 
+    /// <summary>Intact, but the certificate was issued for something else, such as a website (#2713).</summary>
+    NotForSigning,
+
+    /// <summary>Intact, but the next signer put a box on a page this one had already signed (#2712).</summary>
+    BoxAddedByNext,
+
+    /// <summary>Intact, but something was added before the next signature, which covers it (#2712).</summary>
+    AddedToBeforeNext,
+
     /// <summary>Intact, and the file has more in it than the last signature covers.</summary>
     AddedTo,
 
@@ -26,23 +35,36 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
 {
     internal string? Signer => Result.SignerName;
 
-    /// <summary>One sentence for the notice and the window: what holds, and what does not.</summary>
+    /// <summary>Why the signer is not confirmed, to go inside a sentence.</summary>
+    internal string Doubt
+    {
+        get
+        {
+            var certificate = Signer is { } name ? $"{name}'s certificate" : "the signer's certificate";
+            return Result.IsForAnotherPurpose
+                ? $"{certificate} was not issued for {(Result.IsTimestamp ? "timestamps" : "signing documents")}"
+                : $"this computer does not recognise who issued {certificate}";
+        }
+    }
+
+    /// <summary>What holds, and what does not, for the notice and the window.</summary>
     internal string Sentence
     {
         get
         {
-            var issuer = Signer is { } name ? $"{name}'s certificate" : "the signer's certificate";
+            var intact = Result.CoversWholeDocument ? "The file has not changed since signing" : "What was signed has not changed";
+            var doubt = Result.State == SignatureVerificationState.ValidTrusted ? "" : $", and {Doubt}";
             return Finding switch
             {
                 // An earlier signer's part is intact, but the file has the later signatures in it too.
                 SignatureFinding.Confirmed when !Result.CoversWholeDocument => "What was signed has not changed.",
                 SignatureFinding.Confirmed => "Not changed since signing.",
-                SignatureFinding.SignerNotConfirmed =>
-                    $"{(Result.CoversWholeDocument ? "The file has not changed since signing" : "What was signed has not changed")}, but this computer does not recognise who issued {issuer}.",
-                SignatureFinding.AddedTo when Result.State == SignatureVerificationState.ValidTrusted =>
-                    "Something was added to the file after this signature.",
-                SignatureFinding.AddedTo =>
-                    $"Something was added to the file after this signature, and this computer does not recognise who issued {issuer}.",
+                SignatureFinding.SignerNotConfirmed or SignatureFinding.NotForSigning => $"{intact}, but {Doubt}.",
+                SignatureFinding.BoxAddedByNext =>
+                    $"The next signer added a signature box after this signature{doubt}. Check that the box hides nothing.",
+                SignatureFinding.AddedToBeforeNext =>
+                    $"Something was added to the file after this signature and before the next one{doubt}.",
+                SignatureFinding.AddedTo => $"Something was added to the file after this signature{doubt}.",
                 SignatureFinding.DoesNotMatch =>
                     $"The file changed after {Signer ?? "it"} {(Signer == null ? "was signed" : "signed it")}, or the signature is damaged.",
                 _ => $"Excise could not check it: {Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(Result.StatusMessage).TrimEnd('.')}.",
@@ -83,7 +105,10 @@ internal sealed class SignatureReport
         SignatureVerificationState.Invalid => SignatureFinding.DoesNotMatch,
         SignatureVerificationState.Indeterminate => SignatureFinding.CouldNotCheck,
         _ when isLast && !result.CoversWholeDocument => SignatureFinding.AddedTo,
+        _ when !isLast && result.AddedBeforeNext == AdditionBeforeNextSignature.Other => SignatureFinding.AddedToBeforeNext,
+        _ when !isLast && result.AddedBeforeNext == AdditionBeforeNextSignature.SignatureBox => SignatureFinding.BoxAddedByNext,
         SignatureVerificationState.ValidTrusted => SignatureFinding.Confirmed,
+        _ when result.IsForAnotherPurpose => SignatureFinding.NotForSigning,
         _ => SignatureFinding.SignerNotConfirmed,
     };
 
@@ -110,12 +135,42 @@ internal sealed class SignatureReport
                     signatures.Any(s => s.Finding == SignatureFinding.SignerNotConfirmed || s.Result.State != SignatureVerificationState.ValidTrusted)
                         ? "Signed, then added to" : $"{signedBy}, then added to",
                     worst.Sentence),
-            SignatureFinding.SignerNotConfirmed =>
+            SignatureFinding.AddedToBeforeNext =>
+                (NoticeSeverity.Warning,
+                    IsEveryoneConfirmed(signatures) ? $"{signedBy}, added to in between" : "Signed, added to in between",
+                    BetweenSignatures(signatures, worst, (first, next) =>
+                        $"{first} signed an earlier version. The file was added to before {next} signed it.")),
+            SignatureFinding.BoxAddedByNext =>
+                (NoticeSeverity.Warning,
+                    IsEveryoneConfirmed(signatures) ? signedBy : "Signed, not every signer confirmed",
+                    BetweenSignatures(signatures, worst, (first, next) =>
+                        $"{next}'s signature box was added after {first} signed. Check that it hides nothing.")),
+            SignatureFinding.NotForSigning when !isOne =>
+                (NoticeSeverity.Warning, "Signed, not every signer confirmed",
+                    $"The file has not changed since the last signature, but {worst.Doubt}."),
+            SignatureFinding.SignerNotConfirmed or SignatureFinding.NotForSigning =>
                 (NoticeSeverity.Warning, isOne ? "Signed, signer not confirmed" : "Signed, not every signer confirmed",
                     isOne ? worst.Sentence
                         : "The file has not changed since the last signature, but this computer does not recognise who issued every certificate."),
             _ => (NoticeSeverity.Success, signedBy, isOne ? worst.Sentence : LastCoversAll),
         };
+    }
+
+    private static bool IsEveryoneConfirmed(IReadOnlyList<CheckedSignature> signatures) =>
+        signatures.All(s => s.Result.State == SignatureVerificationState.ValidTrusted);
+
+    /// <summary>
+    /// Name the two signers an addition is between. A name is only given as a fact when both certificates
+    /// are recognised, and a timestamp service is nobody.
+    /// </summary>
+    private static string BetweenSignatures(
+        IReadOnlyList<CheckedSignature> signatures, CheckedSignature first, Func<string, string, string> named)
+    {
+        var next = signatures.SkipWhile(s => !ReferenceEquals(s, first)).Skip(1).FirstOrDefault();
+        return next != null && IsEveryoneConfirmed(signatures) && !first.Result.IsTimestamp && !next.Result.IsTimestamp
+            && first.Signer is { } a && next.Signer is { } b
+            ? named(a, b)
+            : first.Sentence;
     }
 
     private const string LastCoversAll = "The last signature covers the whole file.";
