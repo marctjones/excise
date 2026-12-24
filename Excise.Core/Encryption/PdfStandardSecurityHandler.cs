@@ -498,7 +498,7 @@ internal sealed class PdfStandardSecurityHandler
         var validationSalt = new byte[8];
         Array.Copy(u, 32, validationSalt, 0, 8);
         var userValidation = ComputeR5R6Hash(userPassword, validationSalt, Array.Empty<byte>(), r);
-        if (!ConstantTimeEquals(userValidation, 0, u, 0, 32))
+        if (!CryptographicOperations.FixedTimeEquals(userValidation, u.AsSpan(0, 32)))
         {
             // Algorithm 12: try the owner password (rare for empty-pwd files).
             // For now we support user passwords only; throw a clear error.
@@ -696,13 +696,6 @@ internal sealed class PdfStandardSecurityHandler
             offset += p.Length;
         }
         return output;
-    }
-
-    private static bool ConstantTimeEquals(byte[] a, int aOffset, byte[] b, int bOffset, int length)
-    {
-        int diff = 0;
-        for (int i = 0; i < length; i++) diff |= a[aOffset + i] ^ b[bOffset + i];
-        return diff == 0;
     }
 
     /// <summary>
