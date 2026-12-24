@@ -86,6 +86,9 @@ internal sealed class SaveLossFixture
         Picture("ASCII hex over Flate", Grey8 + "/Filter [/ASCIIHexDecode /FlateDecode]", Ascii(Convert.ToHexString(Flate(grey)) + ">"));
         Picture("ASCII 85 over LZW with a predictor",
             Grey8 + $"/Filter [/ASCII85Decode /LZWDecode] /DecodeParms [null << /Predictor 2 /Colors 1 /Columns {Side} >>]", Ascii85(Lzw(TiffDifferences(grey, 1))));
+        Picture("Flate named in an object of its own", Grey8 + $"/Filter {Object("[/FlateDecode]")} 0 R", Flate(grey));
+        Picture("Flate and its predictor named in objects of their own",
+            Rgb8 + $"/Filter [{Object("/FlateDecode")} 0 R] /DecodeParms [{Object($"<< /Predictor 15 /Colors 3 /Columns {Side} >>")} 0 R]", Flate(PngUp(rgb, Side * 3)));
         Picture("JPEG, grey", Grey8 + "/Filter /DCTDecode", Convert.FromBase64String(JpegGrey));
         Picture("JPEG, colour, with its own settings", Rgb8 + "/Filter /DCTDecode /DecodeParms << /ColorTransform 1 >> /Interpolate true /Intent /Perceptual", Convert.FromBase64String(JpegRgb));
         Picture("JPEG inside Flate", Rgb8 + "/Filter [/FlateDecode /DCTDecode] /DecodeParms [null null]", Flate(Convert.FromBase64String(JpegRgb)));
