@@ -457,6 +457,29 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         recovered.HasUnsavedDocumentChanges.Should().BeTrue();
     }
 
+    /// <summary>The window, its viewer and the timer as they are in the app; the other tests stand in for them.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TextBeingTypedInAFieldOnThePage_IsKeptAFewSecondsLater()
+    {
+        await OpenAsync(); // makes the file
+        using var harness = new MultiDocumentSessionTests.Harness();
+        var session = harness.OpenWindow();
+        await session.ViewModel.LoadDocumentAsync(Source);
+        TextBox? Input() => session.Window!.GetVisualDescendants().OfType<TextBox>()
+            .FirstOrDefault(b => b.Tag is PdfField { FullName: "name" } && b.IsEffectivelyVisible);
+        await Eventually(() => Input() != null);
+        Input()!.Focus();
+        Input()!.Text = Typed;
+
+        var recovery = session.ViewModel.Recovery!;
+        await Eventually(() => recovery.CopyPath != null && recovery.Writing.IsCompleted);
+
+        Input()!.Text.Should().Be(Typed, "keeping a copy leaves the typing alone");
+        session.ViewModel.HasUnsavedDocumentChanges.Should().BeFalse("nothing was stored in the field");
+        await using var stream = File.OpenRead(recovery.CopyPath!);
+        RecoveryFile.Read(stream, password: null).State.FieldTexts.Should().ContainSingle().Which.Text.Should().Be(Typed);
+    }
+
     private static async Task Eventually(Func<bool> condition)
     {
         for (var i = 0; i < 200 && !condition(); i++)
