@@ -16,7 +16,7 @@ namespace Excise.App.ViewModels;
 /// The check starts once the first page is up, runs off the UI thread and ends when the file closes.
 /// It reads the file on disk: that is what was signed, whatever has been edited since.
 /// </summary>
-internal sealed class SignatureNoticeViewModel : ViewModelBase
+internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
 {
     private readonly ILogger _logger;
     private readonly PdfDocumentService _documentService;
@@ -118,6 +118,9 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase
         IsSignatureNoticeOpen = false;
         SetSignatureReport(null);
     }
+
+    /// <summary>The window's session is over; closing its document has already stopped the check.</summary>
+    public void Dispose() => _signatureCheckCancellation?.Dispose();
 
     /// <summary>Tools ▸ Check Certificate Signatures…: check the file on disk again, then show the result.</summary>
     public async Task CheckAgainAsync()
