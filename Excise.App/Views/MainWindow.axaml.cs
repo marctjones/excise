@@ -1102,21 +1102,8 @@ internal partial class MainWindow : Window
     /// Document ▸ Attachments (#1563): the ViewModel has already shown the
     /// pane; move keyboard focus into it once layout has made it visible.
     /// </summary>
-    private void OnAttachmentsPaneFocusRequested(object? sender, EventArgs e)
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            // The ListBox itself is not focusable; its rows are. Focus the
-            // selected row, else the first, so arrow keys work straight away.
-            // An empty pane has nothing to focus and is left alone.
-            if (!AttachmentsList.IsEffectivelyVisible || AttachmentsList.ItemCount == 0)
-                return;
-            var index = AttachmentsList.SelectedIndex >= 0 ? AttachmentsList.SelectedIndex : 0;
-            AttachmentsList.ScrollIntoView(index);
-            AttachmentsList.UpdateLayout();
-            AttachmentsList.ContainerFromIndex(index)?.Focus(NavigationMethod.Tab);
-        }, DispatcherPriority.Background);
-    }
+    private void OnAttachmentsPaneFocusRequested(object? sender, EventArgs e) =>
+        Dispatcher.UIThread.Post(AttachmentsPanel.FocusList, DispatcherPriority.Background);
 
     /// <summary>
     /// A click on the outline entry that is already selected goes to its page again (the reader

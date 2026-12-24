@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             xmlns:models="using:Excise.App.Models"
+             xmlns:access="using:Excise.App.Automation"
+             x:Class="Excise.App.Views.AttachmentsPaneView"
+             x:DataType="vm:MainWindowViewModel"
+             Focusable="False">
+
+    <!-- #1563: Attachments pane, offered only when the document has
+         attachments (#2452); the open banner says they are there.
+         excise never opens or runs an attachment; Save writes the
+         bytes to a place the user picks. -->
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border Grid.Row="0" Classes="pane-header"
+                ToolTip.Tip="{Binding AttachmentsSummary}">
+            <DockPanel>
+                <TextBlock Classes="pane-title" Text="Attachments"/>
+                <TextBlock Classes="caption" Text="{Binding AttachmentsCountText}"
+                           HorizontalAlignment="Right"/>
+            </DockPanel>
+        </Border>
+
+        <ListBox x:Name="AttachmentsList" Classes="pane-list"
+                 Grid.Row="1"
+                 ItemsSource="{Binding Attachments}"
+                 SelectedItem="{Binding SelectedAttachment, Mode=TwoWay}"
+                 IsVisible="{Binding HasAttachments}"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 AutomationProperties.Name="Attachments">
+            <!-- The row container is what a screen reader lands
+                 on, so it carries "name, size" (#1563). -->
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem" x:DataType="models:AttachmentEntry">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+                </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:AttachmentEntry">
+                    <StackPanel Spacing="2" ToolTip.Tip="{Binding ToolTipText}">
+                        <DockPanel HorizontalSpacing="8">
+                            <TextBlock Classes="caption" DockPanel.Dock="Right"
+                                       Text="{Binding SizeDisplay}"/>
+                            <TextBlock Classes="pane-text" Text="{Binding DisplayName}"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <TextBlock Classes="caption" Text="{Binding DetailText}"
+                                   IsVisible="{Binding HasDetail}"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <WrapPanel Grid.Row="2" Classes="pane-actions"
+                   IsVisible="{Binding HasAttachments}">
+            <Button x:Name="SaveAttachmentButton" Classes="compact"
+                    Content="Save…"
+                    Command="{Binding SaveSelectedAttachmentCommand}"
+                    IsEnabled="{Binding SelectedAttachment, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    access:CommandAccessibility.CommandId="document.saveAttachment"
+                    ToolTip.Tip="Save the selected attachment to a location you choose. excise never opens or runs attachments."
+                    AutomationProperties.Name="Save Attachment"/>
+            <Button x:Name="SaveAllAttachmentsButton" Classes="compact"
+                    Content="Save All…"
+                    Command="{Binding SaveAllAttachmentsCommand}"
+                    access:CommandAccessibility.CommandId="document.saveAllAttachments"
+                    ToolTip.Tip="Save every attachment into a folder you choose. Existing files are never overwritten."
+                    AutomationProperties.Name="Save All Attachments"/>
+            <Button x:Name="RemoveAllAttachmentsButton" Classes="compact"
+                    Content="Remove All"
+                    Command="{Binding RemoveAllAttachmentsCommand}"
+                    access:CommandAccessibility.CommandId="document.removeAllAttachments"
+                    ToolTip.Tip="Strip the document's embedded files. Undoable; save afterwards to keep the change."
+                    AutomationProperties.Name="Remove All Attachments"/>
+        </WrapPanel>
+    </Grid>
+</UserControl>

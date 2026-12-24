@@ -47,7 +47,7 @@ public class GuiToggleStateRegressionTests
             var switcher = Required<Border>(window, "SidebarPaneSwitcher");
             var outlinePanel = Required<Grid>(window, "OutlinePanel");
             var thumbnailsPanel = Required<Grid>(window, "ThumbnailsPanel");
-            var attachmentsPanel = Required<Grid>(window, "AttachmentsPanel");
+            var attachmentsPanel = Required<Control>(window, "AttachmentsPanel");
             var taskPanelHost = Required<Border>(window, "TaskPanelHost");
 
             foreach (var item in new[] { continuous, sidebar, outline, thumbnails, attachments, copyHistory })
