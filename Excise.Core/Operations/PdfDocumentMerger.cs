@@ -53,6 +53,10 @@ public static class PdfDocumentMerger
             MergeAcroForm(target, doc, cloner, ClonedRefsFor(clonedRefsBySource, doc), usedTopLevelFieldNames);
         }
 
+        // Last of the copying, so layers used only by a form field are found too.
+        foreach (var (doc, _) in sources)
+            LayerSettings.Copy(target, doc, cloner, ClonedRefsFor(clonedRefsBySource, doc));
+
         // Phase 5 (#1056/#1058): conserve the PRIMARY (first) source's
         // page-independent catalog identity — chiefly /Metadata (XMP pdfaid) and
         // /OutputIntents (ICC), whose silent loss stripped a merged document's
@@ -68,7 +72,7 @@ public static class PdfDocumentMerger
     /// <summary>Catalog entries the assembler rebuilds or merges specially, so
     /// they must NOT be blind-copied from the source.</summary>
     private static readonly HashSet<string> AssemblerOwnedCatalogKeys =
-        new(StringComparer.Ordinal) { "Type", "Pages", "Outlines", "AcroForm" };
+        new(StringComparer.Ordinal) { "Type", "Pages", "Outlines", "AcroForm", "OCProperties" };
 
     /// <summary>PAGE-INDEPENDENT catalog entries safe to carry verbatim into an
     /// assembled output. Chiefly the PDF/A carriers /Metadata and /OutputIntents.
@@ -97,8 +101,7 @@ public static class PdfDocumentMerger
     /// <c>/PageLabels</c> is keyed by page index, so a subset mislabels;
     /// <c>/StructTreeRoot</c> + <c>/MarkInfo</c> travel together (a Marked claim
     /// with no tree is false, and remapping the tree is out of scope — #1059
-    /// notes the accessibility loss); <c>/OCProperties</c> is tied to page
-    /// content; <c>/Perms</c> may carry a DocMDP certification invalid over any
+    /// notes the accessibility loss); <c>/Perms</c> may carry a DocMDP certification invalid over any
     /// assembled output. Remapping these is a separate, larger effort.</para>
     /// </summary>
     internal static IReadOnlyList<string> ConserveCatalogIdentity(

@@ -25,9 +25,35 @@ namespace Excise.Core.Primitives;
 /// never uses exponent notation (invalid in PDF syntax) and always uses
 /// <see cref="CultureInfo.InvariantCulture"/>.
 /// </para>
+/// <para>
+/// A number read from a file is not rounded: its digits are the same on every platform, and in a small
+/// number, such as the 0.00048828125 of a font matrix, the seventh decimal shows on the page.
+/// </para>
 /// </remarks>
 internal static class PdfNumberFormatter
 {
+    /// <summary>Exactly for a number read from a file, rounded for one Excise worked out.</summary>
+    internal static string Format(PdfReal number) => number.FromFile ? FormatExactly(number.Value) : Format(number.Value);
+
+    /// <summary>The shortest digits that read back as the same value, without an exponent.</summary>
+    private static string FormatExactly(double value)
+    {
+        var text = value.ToString("R", CultureInfo.InvariantCulture);
+        if (text == "-0")
+            return "0";
+        var e = text.IndexOf('E', StringComparison.Ordinal);
+        if (e < 0)
+            return text;
+
+        var exponent = int.Parse(text.AsSpan(e + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+        var sign = value < 0 ? "-" : "";
+        // One digit stands before the point: d.ddd.
+        var digits = text[sign.Length..e].Replace(".", "", StringComparison.Ordinal);
+        return exponent < 0
+            ? sign + "0." + new string('0', -exponent - 1) + digits
+            : sign + digits.PadRight(exponent + 1, '0');
+    }
+
     /// <summary>
     /// Format a PDF real number deterministically: invariant culture, at
     /// most six decimal places, trailing zeros trimmed, no exponent

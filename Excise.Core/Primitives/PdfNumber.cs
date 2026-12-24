@@ -73,11 +73,17 @@ public sealed class PdfReal : PdfObject
     /// </summary>
     public PdfReal(double value) => Value = value;
 
+    /// <summary>
+    /// True for a number read from a file, which is written back exactly. A number Excise worked out is
+    /// rounded instead, see <see cref="PdfNumberFormatter"/>.
+    /// </summary>
+    internal bool FromFile { get; init; }
+
     /// <inheritdoc />
     public override PdfObjectType ObjectType => PdfObjectType.Real;
 
     /// <inheritdoc />
-    public override string ToString() => PdfNumberFormatter.Format(Value);
+    public override string ToString() => PdfNumberFormatter.Format(this);
 
     /// <summary>
     /// Implicit conversion from double.
