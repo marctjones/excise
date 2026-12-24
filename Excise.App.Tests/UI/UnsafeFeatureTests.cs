@@ -66,6 +66,10 @@ public class UnsafeFeatureTests : IDisposable
 
             await vm.PrintCommand.Execute();
             _printer.Requests.Should().ContainSingle("the user printed once");
+            var copy = _printer.CopyBytes[^1];
+            foreach (var asksFor in new[]
+                     { Web, "JavaScript", "/Launch", "/SubmitForm", "/ImportData", "/GoToR", "/GoToE", "/EmbeddedFile", UnsafeFeatureFixtures.MissingFile, UnsafeFeatureFixtures.MissingProgram })
+                SavedPdfLeakScanner.FindTerm(copy, asksFor).Should().BeEmpty("the print system gets only the page");
             _printer.Requests.Clear();
             (FieldValue(vm) ?? UnsafeFeatureFixtures.FieldValue).Should().Be(UnsafeFeatureFixtures.FieldValue);
 

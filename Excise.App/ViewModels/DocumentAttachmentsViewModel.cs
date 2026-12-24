@@ -31,7 +31,8 @@ namespace Excise.App.ViewModels;
 /// excise never opens or runs an attachment. An embedded file is arbitrary
 /// content chosen by whoever made the PDF; handing it to the operating system
 /// to "open with" is the attack that made PDF attachments notorious. Saving to
-/// a location the user picks is the only way an attachment leaves excise.
+/// a location the user picks is the only way an attachment leaves excise, and the saved file is
+/// marked as downloaded (<see cref="DownloadedFileMark"/>).
 /// </para>
 /// <para>
 /// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
@@ -222,6 +223,7 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
         try
         {
             await File.WriteAllBytesAsync(outputPath, file.Bytes);
+            DownloadedFileMark.Apply(outputPath, _logger);
             _logger.LogInformation("Saved attachment {Name} to {Path}", entry.Name, outputPath);
             _toastService.ShowSuccess($"Saved {Path.GetFileName(outputPath)}");
             return true;
@@ -302,6 +304,7 @@ internal sealed class DocumentAttachmentsViewModel : ViewModelBase
                 // uniqueness check, fail rather than overwrite it.
                 await using (var stream = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                     await stream.WriteAsync(file.Bytes);
+                DownloadedFileMark.Apply(target, _logger);
                 saved++;
                 _logger.LogInformation("Saved attachment {Name} to {Path}", file.Name, target);
             }
