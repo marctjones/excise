@@ -73,6 +73,17 @@ internal sealed class PdfDocumentRedactionLedger
         if (!_widthNotes.Contains(note)) _widthNotes.Add(note);
     }
 
+    private readonly List<string> _markedLettersLeft = new();
+
+    /// <summary>
+    /// Pages where letters an area redaction covered are still drawn after it. Recorded here because the GUI
+    /// drops the area report.
+    /// </summary>
+    internal IReadOnlyList<string> MarkedLettersLeft => _markedLettersLeft;
+
+    internal void RecordMarkedLettersLeft(int page, int count) => _markedLettersLeft.Add(
+        $"{count} marked {(count == 1 ? "character is" : "characters are")} still on page {page}");
+
     private readonly List<Excise.Core.Redaction.CarrierResult> _annotationCutRefusals = new();
 
     /// <summary>

@@ -63,15 +63,27 @@ internal sealed class SearchedTermRedaction
             reviewed.Count > 0 ? ReviewedRedaction.Prepare(document, reviewed) : null, redaction);
     }
 
-    /// <summary>The marked matches that one of <paramref name="areas"/> touches, as areas themselves.</summary>
+    /// <summary>
+    /// The marked matches that one of <paramref name="areas"/> touches, as areas themselves. Where gaps close to
+    /// nothing, also those beside one: the word before the area would run into the match, which is then no longer
+    /// found as a word.
+    /// </summary>
     public IEnumerable<PdfPageRect> MarkedUnder(IReadOnlyList<PdfPageRect> areas) =>
         _marked.Where(box => areas.Any(area => area.PageNumber == box.PageNumber && Touches(area, box)));
 
     private bool Touches(PdfPageRect area, PdfPageRect box)
     {
         var page = _document.GetPage(box.PageNumber);
-        return PdfCoordinateMapper.ToContentPoints(page, area).ToPdfRectangle().Normalize()
-            .IntersectsWith(PdfCoordinateMapper.ToContentPoints(page, box).ToPdfRectangle().Normalize());
+        var match = PdfCoordinateMapper.ToContentPoints(page, box).ToPdfRectangle().Normalize();
+        if (_redaction.Width == WidthPolicy.CloseGap)
+        {
+            // The match's line height is about an em, more than a space, whichever way the line runs.
+            var reach = Math.Min(match.Width, match.Height);
+            match = match.Width >= match.Height
+                ? new PdfRectangle(match.Left - reach, match.Bottom, match.Right + reach, match.Top)
+                : new PdfRectangle(match.Left, match.Bottom - reach, match.Right, match.Top + reach);
+        }
+        return PdfCoordinateMapper.ToContentPoints(page, area).ToPdfRectangle().Normalize().IntersectsWith(match);
     }
 
     /// <summary>Redact each term once.</summary>
@@ -168,9 +180,12 @@ internal sealed class SearchedTermRedaction
             .Where(p => pagesGoingOut == null || pagesGoingOut.Contains(p - 1)).ToList();
         if (pictures.Count > 0)
             notes.Add($"Text inside pictures was not searched. {Capital(Pages(pictures))} {(pictures.Count == 1 ? "has" : "have")} pictures.");
-        // #1715: with the spacing kept, the gap is as wide as what was in it.
-        if (_redaction.Width != WidthPolicy.CloseGap)
+        // #1715: with the spacing kept, the gap is as wide as what was in it. The other settings close it, or
+        // leave a gap that is not as wide as the text was.
+        if (!_redaction.CloseWidth)
             notes.Add("The spacing of the lines was kept, so the size of a gap can hint at how long the removed text was.");
+        else if (_redaction.Width == WidthPolicy.QuantizeGap)
+            notes.Add("Gaps were rounded up, so the size of one can still hint roughly at how long the removed text was.");
         return notes;
     }
 

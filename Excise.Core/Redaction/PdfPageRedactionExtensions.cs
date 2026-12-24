@@ -210,7 +210,7 @@ public static class PdfPageRedactionExtensions
         bool removeAttachments,
         bool markerIsArea = false,
         bool removeWordDecorations = false,
-        bool areasAreTextRuns = false,
+        System.Collections.Generic.IReadOnlyList<PdfRectangle>? textRunAreas = null,
         System.Collections.Generic.IDictionary<int, (double Dx, double Dy)>? markerShifts = null)
     {
         ArgumentNullException.ThrowIfNull(page);
@@ -305,7 +305,7 @@ public static class PdfPageRedactionExtensions
         // Pass 1: text glyph removal (if there's any text on the page).
         var letters = page.Letters;
         // #1905: read before the glyph pass removes them.
-        var runs = areasAreTextRuns ? TextRunsIn(letters, new[] { glyphArea with { Box = area } }, strategy) : null;
+        var runs = textRunAreas is { Count: > 0 } ? TextRunsIn(letters, GlyphArea.Of(textRunAreas), strategy) : null;
         GlyphRemover? remover = null;
         if (letters.Count > 0)
         {
@@ -332,6 +332,8 @@ public static class PdfPageRedactionExtensions
         ImageRedactor.PruneUnusedImageXObjects(page, working);
 
         page.SetContentStream(new ContentStream(working) { SourceBytes = content.SourceBytes, SourceArrayBoundaries = content.SourceArrayBoundaries });
+        if (markerIsArea && remover?.Ledger != null)
+            RecordMarkedLettersLeft(page, letters, new[] { glyphArea with { Box = area } }, strategy);
         originals.AddRange(touchedImages);
         return new ImageRedactionCounts(imgRegionEdited, imgRemoved, originals, unscrubbedSharedCarriers, decorations);
     }
@@ -369,7 +371,10 @@ public static class PdfPageRedactionExtensions
         System.Collections.Generic.IEnumerable<PdfRectangle> areas,
         RedactionOptions options,
         bool listUnexamined)
-        => page.RedactAreasWithReportCore(areas, options, areasAreTextRuns: false, listUnexamined);
+    {
+        ArgumentNullException.ThrowIfNull(areas);
+        return page.RedactMarksWithReport(areas.ToList(), [], options, listUnexamined);
+    }
 
     /// <summary>
     /// #1905: <see cref="RedactAreasWithReport"/> for areas that are a text
@@ -385,13 +390,21 @@ public static class PdfPageRedactionExtensions
         System.Collections.Generic.IEnumerable<PdfRectangle> areas,
         RedactionOptions options,
         bool listUnexamined = true)
-        => page.RedactAreasWithReportCore(areas, options, areasAreTextRuns: true, listUnexamined);
+    {
+        ArgumentNullException.ThrowIfNull(areas);
+        var list = areas.ToList();
+        return page.RedactMarksWithReport(list, list, options, listUnexamined);
+    }
 
-    private static RedactionReport RedactAreasWithReportCore(
+    /// <summary>
+    /// Redact <paramref name="areas"/> in one pass, so what goes is decided from the page as it was marked.
+    /// </summary>
+    /// <param name="textRuns">Those of the areas that are text selections, see <see cref="RedactTextRunsWithReport"/>.</param>
+    internal static RedactionReport RedactMarksWithReport(
         this PdfPage page,
-        System.Collections.Generic.IEnumerable<PdfRectangle> areas,
+        System.Collections.Generic.IReadOnlyList<PdfRectangle> areas,
+        System.Collections.Generic.IReadOnlyList<PdfRectangle> textRuns,
         RedactionOptions options,
-        bool areasAreTextRuns,
         bool listUnexamined)
     {
         ArgumentNullException.ThrowIfNull(page);
@@ -414,12 +427,17 @@ public static class PdfPageRedactionExtensions
         // procedure draws, stay in the saved file.
         _ = page.Letters;
         var nestedTextCarriers = page.NestedTextCarriers;
+        var lettersLeftBefore = page.Document.RedactionLedger.MarkedLettersLeft.Count;
+        var markerShifts = new Dictionary<int, (double Dx, double Dy)>();
         var imageCounts = page.RedactAreasInternal(GlyphArea.Of(list), list, options.Strategy,
             options.ScrubDocumentCarriers, options.Width,
             removeAttachments: !options.KeepAttachments,
             markerIsArea: true,
-            areasAreTextRuns: areasAreTextRuns);
+            textRunAreas: textRuns.Select(a => a.Normalize()).ToList(),
+            markerShifts: markerShifts);
         var carriers = new System.Collections.Generic.List<CarrierResult>();
+        carriers.AddRange(page.Document.RedactionLedger.MarkedLettersLeft.Skip(lettersLeftBefore)
+            .Select(left => new CarrierResult("marked text", false, left)));
         // #2037: what this call's XFA pass did (decision 17's flatten, decision 5's removal), as
         // RedactText reports it; a library caller has no other way to learn of it.
         foreach (var xfaRow in page.Document.RedactionLedger.XfaRemovals.Skip(xfaRowsBefore))
@@ -430,8 +448,12 @@ public static class PdfPageRedactionExtensions
             page.Document, annotationCutBefore, annotationRefusalsBefore, removals, carriers);
         // #1834: RedactText's box rule. A closed gap reflows the rest of the
         // line into the area, so only FixedMarker still draws there.
+        // With several areas on a line, a box follows the room kept for it.
         if (options.DrawBox && (options.FixedMarker || !options.CloseWidth))
-            PdfDocumentRedactionExtensions.AppendBlackRectangles(page, list, options.BoxColor);
+            PdfDocumentRedactionExtensions.AppendBlackRectangles(page,
+                list.Select((area, i) => markerShifts.TryGetValue(i, out var shift)
+                    ? PdfDocumentRedactionExtensions.Shifted(area, shift.Dx, shift.Dy) : area).ToList(),
+                options.BoxColor);
         // #1863, from the walk before the profile pass: not a form that pass freed (#1868).
         var reachable = page.UndecodableForms.Count == 0 ? null : page.Document.ComputeReachableObjects();
         carriers.AddRange(PdfDocumentRedactionExtensions.UndecodableFormResults(page.UndecodableForms
@@ -611,7 +633,7 @@ public static class PdfPageRedactionExtensions
         bool removeAttachments,
         bool markerIsArea = false,
         bool removeWordDecorations = false,
-        bool areasAreTextRuns = false,
+        System.Collections.Generic.IReadOnlyList<PdfRectangle>? textRunAreas = null,
         System.Collections.Generic.IDictionary<int, (double Dx, double Dy)>? markerShifts = null)
     {
         ArgumentNullException.ThrowIfNull(page);
@@ -625,7 +647,7 @@ public static class PdfPageRedactionExtensions
             return page.RedactAreaInternal(
                 glyphList[0], imageList.Count > 0 ? imageList[0] : list[0],
                 strategy, scrubDocumentCarriers, width, removeAttachments, markerIsArea, removeWordDecorations,
-                areasAreTextRuns, markerShifts);
+                textRunAreas, markerShifts);
         }
 
         // #1572/#1547/#1574/#2037 — see RedactAreaInternal.
@@ -667,7 +689,7 @@ public static class PdfPageRedactionExtensions
 
         IReadOnlyList<ContentOperator> working = content.Operators;
         var letters = page.Letters;
-        var runs = areasAreTextRuns ? TextRunsIn(letters, glyphList, strategy) : null;   // #1905
+        var runs = textRunAreas is { Count: > 0 } ? TextRunsIn(letters, GlyphArea.Of(textRunAreas), strategy) : null;   // #1905
         GlyphRemover? remover = null;
         if (letters.Count > 0)
         {
@@ -698,7 +720,41 @@ public static class PdfPageRedactionExtensions
 
         ImageRedactor.PruneUnusedImageXObjects(page, working);
         page.SetContentStream(new ContentStream(working) { SourceBytes = content.SourceBytes, SourceArrayBoundaries = content.SourceArrayBoundaries });
+        if (markerIsArea && remover?.Ledger != null)
+            RecordMarkedLettersLeft(page, letters, glyphList, strategy);
         return imageCounts;
+    }
+
+    /// <summary>
+    /// Count the page again after a pass that moved text: every letter the areas covered must be gone. Only the
+    /// letters are counted, not where they are, because closing a gap moves them. What is left goes on the ledger.
+    /// </summary>
+    private static void RecordMarkedLettersLeft(
+        PdfPage page, IReadOnlyList<Letter> before, IReadOnlyList<GlyphArea> areas, GlyphRemovalStrategy strategy)
+    {
+        var allowed = new Dictionary<char, int>();
+        foreach (var letter in before.Where(l => !PdfDocumentRedactionExtensions.IsInteractive(l)
+                     && !areas.Any(area => strategy.Selects(l, area))))
+            foreach (var c in Characters(letter)) allowed[c] = allowed.GetValueOrDefault(c) + 1;
+        var left = 0;
+        foreach (var letter in page.Letters.Where(l => !PdfDocumentRedactionExtensions.IsInteractive(l)))
+            foreach (var c in Characters(letter))
+            {
+                var count = allowed.GetValueOrDefault(c);
+                if (count > 0) allowed[c] = count - 1;
+                else left++;
+            }
+        if (left > 0) page.Document.RedactionLedger.RecordMarkedLettersLeft(page.PageNumber, left);
+
+        // Decomposed, so a ligature counts as the letters it stands for.
+        static IEnumerable<char> Characters(Letter letter) =>
+            (letter.Value.All(char.IsAscii) ? letter.Value : Decomposed(letter.Value)).Where(c => !char.IsWhiteSpace(c));
+
+        static string Decomposed(string value)
+        {
+            try { return value.Normalize(System.Text.NormalizationForm.FormKD); }
+            catch (ArgumentException) { return value; }   // an unpaired surrogate from a damaged font
+        }
     }
 
     /// <summary>
@@ -775,7 +831,7 @@ public static class PdfPageRedactionExtensions
 /// </summary>
 internal readonly record struct AreaRedactionMark(PdfPage Page, PdfRectangle Area, bool IsTextSelection);
 
-/// <summary>What a batch of area marks did: each pass's report (one mark, or marks that overlap on a line that closes), and the fonts the one font edit could not touch.</summary>
+/// <summary>What a batch of area marks did: each pass's report (one mark, or a page's marks where the width policy closes gaps), and the fonts the one font edit could not touch.</summary>
 internal sealed record AreaRedactionBatchReport(
     IReadOnlyList<RedactionReport> Marks, IReadOnlyList<CarrierResult> FontRefusals);
 
@@ -792,8 +848,8 @@ internal static class AreaRedactionBatch
     /// instead of 2N. A later batch takes its own snapshot.
     /// </summary>
     /// <remarks>
-    /// Where the width policy closes gaps, removing one mark moves the text to its right from under the marks
-    /// there. So the marks then go from right to left, and those that overlap go in one pass (#2569).
+    /// Where the width policy closes gaps, removing one mark moves other text on its line: to the right of it, and
+    /// on both sides of it on a centred or right-aligned line (#2569). So a page's marks then go in one pass.
     /// </remarks>
     internal static AreaRedactionBatchReport Apply(
         PdfDocument document, IReadOnlyList<AreaRedactionMark> marks, RedactionOptions options)
@@ -810,34 +866,25 @@ internal static class AreaRedactionBatch
         var fontUsageBefore = options.ScrubFontGlyphs ? FontGlyphUsage.Collect(document) : null;
         var perMark = options with { ScrubFontGlyphs = false };
         var reports = new List<RedactionReport>(marks.Count);
-        foreach (var pass in options.CloseWidth ? RightToLeft(marks) : marks.Select(m => new List<AreaRedactionMark> { m }))
+        // The safety report of the finished copy lists what was not searched, once (#2661).
+        if (options.CloseWidth)
         {
-            var mark = pass[0];
-            // The safety report of the finished copy lists what was not searched, once (#2661).
-            reports.Add(pass.Exists(m => m.IsTextSelection)
-                ? mark.Page.RedactTextRunsWithReport(pass.Select(m => m.Area), perMark, listUnexamined: false)
-                : pass.Count == 1
-                    ? mark.Page.RedactAreaWithReport(mark.Area, perMark, listUnexamined: false)
-                    : mark.Page.RedactAreasWithReport(pass.Select(m => m.Area), perMark, listUnexamined: false));
+            foreach (var onPage in marks.GroupBy(m => m.Page.PageNumber))
+                reports.Add(onPage.First().Page.RedactMarksWithReport(
+                    onPage.Select(m => m.Area).ToList(),
+                    onPage.Where(m => m.IsTextSelection).Select(m => m.Area).ToList(),
+                    perMark, listUnexamined: false));
+        }
+        else
+        {
+            foreach (var mark in marks)
+                reports.Add(mark.IsTextSelection
+                    ? mark.Page.RedactTextRunsWithReport(new[] { mark.Area }, perMark, listUnexamined: false)
+                    : mark.Page.RedactAreaWithReport(mark.Area, perMark, listUnexamined: false));
         }
         var fontRefusals = fontUsageBefore != null
             ? PdfPageRedactionExtensions.ScrubFontGlyphs(document, fontUsageBefore)
             : System.Array.Empty<CarrierResult>();
         return new AreaRedactionBatchReport(reports, fontRefusals);
-    }
-
-    /// <summary>The marks in sets that overlap, the rightmost set first.</summary>
-    private static List<List<AreaRedactionMark>> RightToLeft(IReadOnlyList<AreaRedactionMark> marks)
-    {
-        var passes = new List<List<AreaRedactionMark>>();
-        foreach (var mark in marks)
-        {
-            var area = mark.Area.Normalize();
-            var touching = passes.FindAll(pass => pass.Exists(m =>
-                ReferenceEquals(m.Page, mark.Page) && m.Area.Normalize().IntersectsWith(area)));
-            passes.RemoveAll(touching.Contains);
-            passes.Add([.. touching.SelectMany(pass => pass), mark]);
-        }
-        return passes.OrderByDescending(pass => pass.Min(m => m.Area.Normalize().Left)).ToList();
     }
 }

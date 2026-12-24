@@ -384,6 +384,23 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
         MutoolReads(document).Should().Contain("end").And.Contain("gamma Smith delta").And.NotContain("omega");
     }
 
+    /// <summary>The word before a drawn area ends up against the match after it, which must go all the same.</summary>
+    [Fact]
+    public void ApplyToDocument_AnAreaBesideAMarkedMatch_WithTheGapClosed_LeavesNoneOfTheMatch()
+    {
+        using var document = OpenSearchedLine();
+        var options = RedactionOptions.Default with { Width = WidthPolicy.CloseGap };
+        var marks = MarksOf(document, options, [], 0, 1, 2);
+        var match = document.FindTextMatches("Smith", options).Matches[1].Boxes[0];
+        var before = document.FindTextMatches("gamma", options).Matches[0].Boxes[0];
+        marks.MarkArea(PdfPageRect.FromContentPoints(
+            1, new PdfRectangle(before.Right - 8, before.Bottom, match.Left - 0.5, before.Top)), "a ");
+
+        Apply(document, marks, options);
+
+        MutoolReads(document).Should().NotContain("mith").And.Contain("gam").And.Contain("delta");
+    }
+
     [Fact]
     public void ApplyToDocument_TypedTextThatHoldsTheTerm_IsNamed_NotCountedAsAFailedRemoval()
     {
