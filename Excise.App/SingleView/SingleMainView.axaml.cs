@@ -28,7 +28,7 @@ namespace Excise.App.SingleView;
 /// </summary>
 /// <remarks>
 /// What the main window also connects and this does not, because the screen has nothing for it
-/// yet: sticky notes, typing on the page, placing a signature, redaction marks.
+/// yet: sticky notes, typing on the page, redaction marks.
 /// </remarks>
 internal partial class SingleMainView : UserControl
 {
@@ -116,6 +116,8 @@ internal partial class SingleMainView : UserControl
                 Bars.IsVisible = true; // a new document starts with its bars on show
                 _pagesTab = 0;
             }
+            else if (e.PropertyName == nameof(MainWindowViewModel.Placement))
+                ShowPlacement(viewModel);
             else if (e.PropertyName == nameof(MainWindowViewModel.IsSearchVisible))
                 ShowFind(viewModel.IsSearchVisible);
             else if (e.PropertyName == nameof(MainWindowViewModel.DisplayPageNumber))
@@ -135,6 +137,7 @@ internal partial class SingleMainView : UserControl
 
         ConnectViewer(viewModel);
         ConnectMarks(viewModel);
+        ConnectPlacement(viewModel);
         ShowFind(viewModel.IsSearchVisible);
     }
 
@@ -268,6 +271,13 @@ internal partial class SingleMainView : UserControl
     private void OnPageTapped(object? sender, TappedEventArgs e)
     {
         _tapTimer?.Stop();
+        // Quicker than dragging, where the item starts far from its place.
+        if (_placement is { } placement)
+        {
+            if (Viewer.TryGetPagePoint(e.GetPosition(Viewer), out var page, out var x, out var y))
+                placement.PutDownAt(page, x, y);
+            return;
+        }
         // A tap beside the field being filled in ends that and nothing else.
         if (e.Handled || FormBar.IsVisible || IsOnControl(e.Source))
             return;
@@ -294,7 +304,7 @@ internal partial class SingleMainView : UserControl
     private void OnPageDoubleTapped(object? sender, TappedEventArgs e)
     {
         _tapTimer?.Stop();
-        if (IsOnControl(e.Source) || _connected is not { } viewModel)
+        if (_placement != null || IsOnControl(e.Source) || _connected is not { } viewModel)
             return;
         if (viewModel.Navigation.FitMode == ZoomFitMode.FitWidth)
             Viewer.ZoomAt(viewModel.ZoomLevel * 2, e.GetPosition(Viewer));
@@ -381,9 +391,10 @@ internal partial class SingleMainView : UserControl
         _ = Panels.CreateSheet("Find options", new FindOptions()).ShowAsync<object?>();
     }
 
-    /// <summary>The page's part of the screen: between the bars of Find or of a form, and otherwise all of it.</summary>
+    /// <summary>The page's part of the screen: between the bars of Find, of a form or of placing, and otherwise all of it.</summary>
     private void UpdateViewerMargin() =>
         Viewer.Margin = Find.IsVisible ? Find.Covered
+            : PlacementBar.IsVisible ? new Thickness(0, TopBar.Bounds.Height, 0, PlacementBar.Bounds.Height)
             : FormBar.IsVisible ? new Thickness(0, TopBar.Bounds.Height, 0, FormBar.Bounds.Height)
             : default;
 
@@ -477,14 +488,20 @@ internal partial class SingleMainView : UserControl
     }
 
     /// <summary>
-    /// Back closes the open panel, the text selection, the form bar or Find, then the document, and only then leaves the app. Decided before
-    /// anything is awaited: an unhandled Back leaves at once, with the question still on screen.
+    /// Back closes the open panel, drops what is being placed, closes the text selection, the form bar or Find, then
+    /// the document, and only then leaves the app. Decided before anything is awaited: an unhandled Back leaves at
+    /// once, with the question still on screen.
     /// </summary>
     private void OnBackRequested(object? sender, RoutedEventArgs e)
     {
         if (Panels.CloseTop())
         {
             e.Handled = true;
+        }
+        else if (_placement != null)
+        {
+            e.Handled = true;
+            _connected?.Placing.Cancel();
         }
         else if (SelectionMenu.IsVisible)
         {

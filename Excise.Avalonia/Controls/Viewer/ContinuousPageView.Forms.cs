@@ -85,6 +85,8 @@ internal sealed partial class ContinuousPageView
             if (input == null) continue;
 
             input.Classes.Add(ContinuousFormFieldClass);
+            if (_viewer.OnlyScrolls)
+                input.IsHitTestVisible = false;
             Canvas.SetLeft(input, dips.X);
             Canvas.SetTop(input, dips.Y);
             slot.FormFieldControls.Add(input);
@@ -125,6 +127,12 @@ internal sealed partial class ContinuousPageView
             slot.FieldsAwaitDrawing = true;
         }
         RenderVisibleContinuousTiles();
+    }
+
+    internal void LetFieldsTakePresses(bool take)
+    {
+        foreach (var input in (_continuousSlots ?? []).SelectMany(slot => slot.FormFieldControls))
+            input.IsHitTestVisible = take;
     }
 
     private static void ClearContinuousFormFields(PdfPageSlot slot)

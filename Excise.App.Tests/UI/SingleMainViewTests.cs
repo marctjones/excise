@@ -9,6 +9,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Excise.App.Services;
 using Excise.App.SingleView;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
@@ -190,8 +191,9 @@ public class SingleMainViewTests
     {
         var path = Path.Combine(Directory.CreateTempSubdirectory("excise-single-").FullName, "document.pdf");
         write(path);
-        var vm = MainWindowViewModelTestFactory.Create();
-        var view = new SingleMainView { DataContext = vm };
+        var host = new SingleViewHost();
+        var vm = MainWindowViewModelTestFactory.Create(dialogPresenter: new PanelDialogPresenter(host, new ToastService()));
+        var view = host.View = new SingleMainView { DataContext = vm };
         var window = new Window { Content = view, Width = 412, Height = 860 };
         window.Show();
         await vm.LoadDocumentAsync(path);

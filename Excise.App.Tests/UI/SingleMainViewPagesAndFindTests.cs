@@ -206,17 +206,17 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         view.Viewer.GetVisualDescendants().OfType<SearchHighlightLayer>()
             .Where(layer => layer.IsEffectivelyVisible).Sum(layer => layer.Highlights?.Count ?? 0);
 
-    private static Button? ButtonWith(Visual parent, string content) =>
+    internal static Button? ButtonWith(Visual parent, string content) =>
         parent.GetVisualDescendants().OfType<Button>().SingleOrDefault(b => b.Content is string text && text == content);
 
-    private static Control? Named(Visual parent, string name) =>
+    internal static Control? Named(Visual parent, string name) =>
         parent.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c is Button && c.IsEffectivelyVisible && AutomationProperties.GetName(c) == name);
 
     private static bool OnScreen(Control control, Window window) =>
         control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window) is { } at
         && new Rect(window.ClientSize).Contains(at);
 
-    private static async Task TapAsync(Window window, Func<Control?> find)
+    internal static async Task TapAsync(Window window, Func<Control?> find)
     {
         (await UiWait.UntilAsync(() => find() is { IsEffectivelyVisible: true, Bounds.Height: > 0 } shown && OnScreen(shown, window), window))
             .Should().BeTrue("there is something to tap");

@@ -32,6 +32,26 @@ public partial class PdfViewerControl
     /// </summary>
     public event EventHandler<FingerSelectionChangedEventArgs>? FingerSelectionChanged;
 
+    /// <summary>
+    /// While true the pages only scroll and zoom: no link is followed, no form field entered and no text
+    /// selected. For a host that has something of its own open over the page.
+    /// </summary>
+    public bool OnlyScrolls
+    {
+        get => _onlyScrolls;
+        set
+        {
+            if (_onlyScrolls == value)
+                return;
+            _onlyScrolls = value;
+            // A field takes the focus even from a press that is handled.
+            SinglePagePart.FormFieldsLayer?.IsHitTestVisible = !value;
+            ContinuousPart.LetFieldsTakePresses(!value);
+        }
+    }
+
+    private bool _onlyScrolls;
+
     private bool IsFingerReading(PointerEventArgs e) =>
         e.Pointer.Type == PointerType.Touch && InteractionMode == InteractionMode.None;
 
@@ -41,6 +61,8 @@ public partial class PdfViewerControl
     private void WireTouch()
     {
         GestureRecognizers.Add(_fingers);
+        // A handled press starts no selection and opens no note; the scroll and zoom gestures still see it.
+        AddHandler(PointerPressedEvent, (_, e) => e.Handled |= OnlyScrolls, RoutingStrategies.Tunnel);
         AddHandler(ScrollGestureEvent, (_, e) => _fingers.Scrolled(e.Delta), RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(TappedEvent, OnViewerTapped);
         AddHandler(HoldingEvent, OnViewerHolding);
@@ -53,7 +75,7 @@ public partial class PdfViewerControl
     /// <summary>Handled when the tap did something, so that the host does nothing more with it.</summary>
     private void OnViewerTapped(object? sender, TappedEventArgs e)
     {
-        if (e.Pointer.Type != PointerType.Touch || InteractionMode != InteractionMode.None)
+        if (OnlyScrolls || e.Pointer.Type != PointerType.Touch || InteractionMode != InteractionMode.None)
             return;
         if (IsSelectionHandleEvent(e))
         {
@@ -107,7 +129,7 @@ public partial class PdfViewerControl
         if (e.PointerType != PointerType.Touch || e.HoldingState != HoldingState.Started ||
             InteractionMode != InteractionMode.None)
             return;
-        if (_fingers.Pinched || IsSelectionHandleEvent(e))
+        if (OnlyScrolls || _fingers.Pinched || IsSelectionHandleEvent(e))
         {
             e.Handled = true; // no menu either
             return;

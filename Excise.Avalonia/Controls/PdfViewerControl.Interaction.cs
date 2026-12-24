@@ -78,7 +78,7 @@ public partial class PdfViewerControl
             return;
 
         // A finger scrolls; a tap and a long press come as gestures of their own (#2680).
-        if (IsFingerReading(e))
+        if (IsFingerReading(e) || OnlyScrolls)
             return;
 
         // Middle-button is reserved for pan (#827, handled in the dedicated pan

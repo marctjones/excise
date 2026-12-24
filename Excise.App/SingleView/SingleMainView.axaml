@@ -84,6 +84,11 @@
             </StackPanel>
         </StackPanel>
 
+        <!-- What is being put on the page (#2693), under the bars. -->
+        <Canvas>
+            <single:PlacementFrame x:Name="Frame" IsVisible="False" Accent="{DynamicResource BrandPrimaryBrush}"/>
+        </Canvas>
+
         <Panel x:Name="Bars">
             <!-- Find has a field and a list in place of these two (#2692). -->
             <Border x:Name="TopBar" VerticalAlignment="Top"
@@ -117,7 +122,6 @@
                 </Grid>
             </Border>
 
-            <!-- Sign takes its place here when it is made. -->
             <Border x:Name="BottomBar" VerticalAlignment="Bottom"
                     Background="{DynamicResource AppBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4">
@@ -132,6 +136,8 @@
                             Click="OnPagesClicked"/>
                     <Button Classes="toolbar-button bar-button" Content="Find" HorizontalAlignment="Center"
                             Command="{Binding ShowSearchCommand}"/>
+                    <Button Classes="toolbar-button bar-button" Content="Sign" HorizontalAlignment="Center"
+                            Click="OnSignClicked"/>
                     <Button Classes="toolbar-button bar-button" Content="More" HorizontalAlignment="Center"
                             Click="OnMoreClicked"/>
                 </UniformGrid>
@@ -150,6 +156,20 @@
                                TextTrimming="CharacterEllipsis" TextAlignment="Center" VerticalAlignment="Center"/>
                     <Button Grid.Column="3" Classes="toolbar-button bar-button" Focusable="False" Content="Done"
                             Click="OnDoneFillingClicked"/>
+                </Grid>
+            </Border>
+
+            <!-- While something is put on the page (#2693). -->
+            <Border x:Name="PlacementBar" VerticalAlignment="Bottom" IsVisible="False"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                    <TextBlock Classes="help" Margin="8,0,0,0" VerticalAlignment="Center"
+                               Text="Drag to move. Drag a corner to change the size."/>
+                    <Button Grid.Column="1" Classes="toolbar-button bar-button" Content="Cancel"
+                            Click="OnPlacementCancelClicked"/>
+                    <Button Grid.Column="2" Classes="accent bar-button" Content="Done"
+                            Click="OnPlacementDoneClicked"/>
                 </Grid>
             </Border>
         </Panel>

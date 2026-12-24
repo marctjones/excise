@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             xmlns:ctl="using:Excise.App.Controls"
+             x:Class="Excise.App.SingleView.NewSignaturePanel"
+             x:DataType="vm:NewSignatureDialogViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Button">
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="CheckBox">
+            <Setter Property="VerticalContentAlignment" Value="Top"/>
+            <Setter Property="Padding" Value="8,8,0,0"/>
+        </Style>
+    </UserControl.Styles>
+
+    <!-- New Signature for a narrow screen: the choice of ink is under the picture and not beside its buttons. -->
+    <Grid RowDefinitions="*,Auto">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="dialog-body" Spacing="12">
+          <TabControl SelectedIndex="{Binding SelectedTab}" Padding="0,12,0,0" AutomationProperties.Name="How to make it">
+            <TabItem Header="Draw">
+              <StackPanel Spacing="8">
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Height="180">
+                  <ctl:SignaturePad x:Name="Pad" Strokes="{Binding Strokes}" Ink="{Binding Ink}"
+                                    StrokeCommand="{Binding AddStrokeCommand}"
+                                    AutomationProperties.Name="Sign here with a finger or pen"/>
+                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                  <Button Content="Undo" MinHeight="48" Command="{Binding UndoStrokeCommand}" IsEnabled="{Binding HasStrokes}"
+                          AutomationProperties.Name="Undo the last stroke"/>
+                  <Button Content="Clear" MinHeight="48" Command="{Binding ClearStrokesCommand}" IsEnabled="{Binding HasStrokes}"
+                          AutomationProperties.Name="Clear the drawing"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <RadioButton GroupName="DrawInk" MinHeight="48" Content="Black ink" IsChecked="{Binding IsBlackInk}"/>
+                  <RadioButton GroupName="DrawInk" MinHeight="48" Content="Blue ink" IsChecked="{Binding IsBlueInk}"/>
+                </StackPanel>
+              </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Type">
+              <StackPanel Spacing="8">
+                <TextBox Text="{Binding TypedText}" PlaceholderText="{Binding TypePrompt}" MinHeight="48"
+                         VerticalContentAlignment="Center" AutomationProperties.Name="{Binding TypePrompt}"/>
+                <Border Background="White" Padding="16" Height="120" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                  <Image Source="{Binding TypedPreview}" Stretch="Uniform" StretchDirection="DownOnly"
+                         AutomationProperties.Name="How it will look"/>
+                </Border>
+                <TextBlock Classes="error" Text="{Binding TypedProblem}"
+                           IsVisible="{Binding TypedProblem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           AutomationProperties.LiveSetting="Polite"/>
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                  <RadioButton GroupName="TypeInk" MinHeight="48" Content="Black ink" IsChecked="{Binding IsBlackInk}"/>
+                  <RadioButton GroupName="TypeInk" MinHeight="48" Content="Blue ink" IsChecked="{Binding IsBlueInk}"/>
+                </StackPanel>
+              </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Import">
+              <StackPanel Spacing="8">
+                <Border Background="White" Padding="16" Height="180" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                  <Image Source="{Binding ImportPreview}" Stretch="Uniform" StretchDirection="DownOnly"
+                         AutomationProperties.Name="How it will look"/>
+                </Border>
+                <TextBlock Classes="error" Text="{Binding ImportProblem}"
+                           IsVisible="{Binding ImportProblem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           AutomationProperties.LiveSetting="Polite"/>
+                <Button Content="Choose Picture..." MinHeight="48" Command="{Binding ImportCommand}"/>
+                <CheckBox Content="Remove the white paper" MinHeight="48" IsChecked="{Binding RemovesPaper}"/>
+              </StackPanel>
+            </TabItem>
+          </TabControl>
+
+          <TextBlock Classes="help"
+                     Text="This is a picture, not a certificate signature. Excise saves it on this device and never sends it anywhere."/>
+          <CheckBox Content="Keep for next time" MinHeight="48" IsVisible="{Binding IsPlacing}" IsChecked="{Binding KeepsForNextTime}"/>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Border Grid.Row="1" Classes="dialog-footer">
+        <ctl:DialogButtonPanel>
+          <Button ctl:DialogButtonPanel.Role="Cancel" Content="Cancel" Classes="dialog-button"
+                  IsCancel="True" Command="{Binding CancelCommand}"/>
+          <Button x:Name="Confirm" ctl:DialogButtonPanel.Role="Primary" Content="{Binding ConfirmText}" Classes="dialog-button accent"
+                  Command="{Binding ConfirmCommand}" IsEnabled="{Binding CanConfirm}"/>
+        </ctl:DialogButtonPanel>
+      </Border>
+    </Grid>
+</UserControl>

@@ -219,6 +219,7 @@ namespace Excise.Avalonia.Controls
         public System.Windows.Input.ICommand? LinkClickedCommand { get; set; }
         public System.Windows.Input.ICommand? LinkHoveredCommand { get; set; }
         public int MostVisiblePage { get; }
+        public bool OnlyScrolls { get; set; }
         public System.Func<int, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>>? PageFormFieldsProvider { get; set; }
         public Excise.Avalonia.Controls.PdfPageSpread PageSpread { get; set; }
         public Excise.Avalonia.Controls.PathCaptureKind PathCaptureKind { get; set; }
