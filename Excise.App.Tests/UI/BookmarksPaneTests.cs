@@ -225,7 +225,7 @@ public sealed class BookmarksPaneTests : IDisposable
         await BookmarkAsync(vm, 2);
         await BookmarkAsync(vm, 4);
         await vm.ToggleBookmarksCommand.Execute();
-        var list = window.FindControl<ListBox>("BookmarksList")!;
+        var list = window.BookmarksPanel.BookmarksList;
         (await UiWait.UntilAsync(() => list.IsEffectivelyVisible && list.GetVisualDescendants().OfType<ListBoxItem>().Count() == 2, window))
             .Should().BeTrue();
         list.SelectedIndex = 1;

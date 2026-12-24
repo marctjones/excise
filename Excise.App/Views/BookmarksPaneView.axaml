@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             xmlns:models="using:Excise.App.Models"
+             x:Class="Excise.App.Views.BookmarksPaneView"
+             x:DataType="vm:MainWindowViewModel"
+             Focusable="False">
+
+    <!-- #2379: the reader's bookmarks, offered once there is one. Choosing a row goes to
+         its page; the name is edited in the row (F2, a double click or Rename). -->
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Classes="pane-header">
+            <TextBlock Classes="pane-title" Text="Bookmarks"/>
+        </Border>
+        <ListBox x:Name="BookmarksList" Classes="pane-list"
+                 Grid.Row="1"
+                 ItemsSource="{Binding BookmarksPane.Rows}"
+                 SelectedItem="{Binding BookmarksPane.Selected, Mode=TwoWay}"
+                 Tapped="OnBookmarkTapped"
+                 DoubleTapped="OnBookmarkDoubleTapped"
+                 KeyDown="OnBookmarksListKeyDown"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 AutomationProperties.Name="Bookmarks">
+            <ListBox.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="_Rename" InputGesture="F2" Command="{Binding BookmarksPane.RenameCommand}"
+                              IsEnabled="{Binding BookmarksPane.HasSelection}"/>
+                    <MenuItem Header="_Delete Bookmark" InputGesture="Delete" Command="{Binding BookmarksPane.DeleteCommand}"
+                              IsEnabled="{Binding BookmarksPane.HasSelection}"/>
+                </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem" x:DataType="models:ReaderBookmark">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+                </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:ReaderBookmark">
+                    <Panel>
+                        <DockPanel IsVisible="{Binding !IsRenaming}" HorizontalSpacing="8">
+                            <TextBlock Classes="caption" DockPanel.Dock="Right"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding PageText}" IsVisible="{Binding HasName}"/>
+                            <TextBlock Classes="pane-text" Text="{Binding Heading}" ToolTip.Tip="{Binding Heading}"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <TextBox Classes="compact" IsVisible="{Binding IsRenaming}"
+                                 Text="{Binding EditedName}"
+                                 PlaceholderText="Name"
+                                 PropertyChanged="OnBookmarkNameBoxPropertyChanged"
+                                 LostFocus="OnBookmarkNameBoxLostFocus"
+                                 AutomationProperties.Name="Bookmark name"/>
+                    </Panel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</UserControl>
