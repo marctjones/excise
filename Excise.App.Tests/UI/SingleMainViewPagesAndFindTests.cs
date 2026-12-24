@@ -62,8 +62,8 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
     }
 
     /// <summary>
-    /// The page is what counts here, not its number: with the last two pages wholly in view, the viewer's
-    /// rule (#2438) names the upper one, so the count says 5.
+    /// The last two pages are wholly in view together. The page gone to is the one counted and bookmarked, and
+    /// not the one above it.
     /// </summary>
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task TheLastThumbnail_BringsTheLastPageOntoTheScreen()
@@ -76,7 +76,12 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         {
             last = view.Viewer.GetViewerPositionForPageRect(6, new PdfRectangle(72, 72, 540, 720));
             return last is { } at && at.Top >= 0 && at.Bottom <= view.Viewer.Bounds.Height;
-        }, window)).Should().BeTrue($"all of the last page is on the screen; it is at {last}, the count says {vm.DisplayPageNumber}, the screen is {view.Viewer.Bounds}");
+        }, window)).Should().BeTrue($"all of the last page is on the screen; it is at {last}, the screen is {view.Viewer.Bounds}");
+        view.Viewer.GetViewerPositionForPageRect(5, vm.PdfCoreDocument!.GetPage(5).EffectiveCropBox)!.Value.Top
+            .Should().BeGreaterThanOrEqualTo(-1, "all of the page above is on the screen too, or this tests nothing");
+        await UiWait.UntilAsync(() => false, window, TimeSpan.FromMilliseconds(300));
+        vm.DisplayPageNumber.Should().Be(6);
+        view.Viewer.MostVisiblePage.Should().Be(6, "Bookmark This Page asks for this one");
         window.Close();
     }
 

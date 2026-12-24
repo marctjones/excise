@@ -128,6 +128,38 @@ internal sealed partial class ContinuousPageView
     /// is set, scroll events must not derive CurrentPage from the stale offset.
     /// </summary>
     private int? _pendingContinuousPage;
+
+    /// <summary>
+    /// The page last gone to and the offset that landed at. Until the reader scrolls, it is the reader's page when
+    /// it is as wholly in view as any other: where two short pages show together at the end of a document, going to
+    /// the last one used to name the one above it, and Bookmark This Page took that one (#2692).
+    /// </summary>
+    private (int Page, double OffsetY)? _landed;
+
+    private void Land(int page)
+    {
+        _pendingContinuousPage = null;
+        _landed = (page, ContinuousScrollViewer!.Offset.Y);
+    }
+
+    /// <summary>The reader's page now; the caller has checked that there are slots and a scroller.</summary>
+    private int ReadingPage(IReadOnlyList<PdfPageSlot> slots)
+    {
+        var offsetY = ContinuousScrollViewer!.Offset.Y;
+        var viewportHeight = ContinuousScrollViewer.Viewport.Height;
+        var reading = FindReadingContinuousPage(slots, offsetY, viewportHeight);
+        if (_landed is not { } landed || landed.Page > slots.Count || Math.Abs(landed.OffsetY - offsetY) >= 1)
+            return reading;
+        return ShareInView(landed.Page) >= ShareInView(reading) ? landed.Page : reading;
+
+        double ShareInView(int page)
+        {
+            var slot = slots[page - 1];
+            var visible = Math.Min(slot.TopDip + slot.RowHeightDip, offsetY + viewportHeight) - Math.Max(slot.TopDip, offsetY);
+            // To within a dip, as FindReadingContinuousPage compares them.
+            return visible >= slot.RowHeightDip - 1 ? 1 : visible / slot.RowHeightDip;
+        }
+    }
     private int _pendingContinuousAttempts;
     private bool _continuousRenderPassScheduled;
     // True once the control has left the visual tree — hard-stops all continuous
@@ -381,6 +413,7 @@ internal sealed partial class ContinuousPageView
         CancelContinuousCellRenders();
         _continuousRenderPassScheduled = false;
         _pendingContinuousPage = null;
+        _landed = null;
         // Clear each slot's composite (released once its binding has moved,
         // #1466) and dispose every cached tile (#1467). The slots themselves are
         // rebuilt by RebuildContinuous. A reload that keeps its slots (#1876)
@@ -971,6 +1004,7 @@ internal sealed partial class ContinuousPageView
         var slot = _continuousSlots[pageNumber - 1];
         var targetY = slot.TopDip + intraPageFraction * slot.DisplayHeight;
         var x = ContinuousScrollViewer.Offset.X;
+        _pendingContinuousPage = pageNumber; // setting the offset calls OnContinuousScrolled before it returns
         ContinuousScrollViewer.Offset = new Vector(x, targetY);
 
         // A ScrollViewer CLAMPS Offset to its extent. Before layout has run the
@@ -988,12 +1022,11 @@ internal sealed partial class ContinuousPageView
         // offset, and we retry once layout gives the viewer a real extent.
         if (!ReachedContinuousTarget(targetY))
         {
-            _pendingContinuousPage = pageNumber;
             Dispatcher.UIThread.Post(RetryPendingContinuousScroll, DispatcherPriority.Loaded);
         }
         else
         {
-            _pendingContinuousPage = null;
+            Land(pageNumber);
         }
     }
 
@@ -1037,7 +1070,7 @@ internal sealed partial class ContinuousPageView
         var targetY = slot.TopDip + _pendingContinuousFraction * slot.DisplayHeight;
         if (ReachedContinuousTarget(targetY))
         {
-            _pendingContinuousPage = null;
+            Land(page);
             return;
         }
 
@@ -1046,7 +1079,7 @@ internal sealed partial class ContinuousPageView
 
         if (ReachedContinuousTarget(targetY))
         {
-            _pendingContinuousPage = null;
+            Land(page);
         }
         else if (!ContinuousScrollViewer.Offset.Y.Equals(before))
         {
@@ -1106,8 +1139,7 @@ internal sealed partial class ContinuousPageView
         // The reader's page (#2438), the same page MostVisiblePage gives the "current
         // page" commands, so the status bar's page box and those commands agree. The reading position across a rebuild is kept as this
         // page plus a fraction that may be negative (its top below the viewport's top).
-        int reading = FindReadingContinuousPage(
-            _continuousSlots, ContinuousScrollViewer.Offset.Y, ContinuousScrollViewer.Viewport.Height);
+        int reading = ReadingPage(_continuousSlots);
 
         if (reading != CurrentPage)
         {
@@ -1773,10 +1805,7 @@ internal sealed partial class ContinuousPageView
             if (_pendingContinuousPage is not null)
                 return CurrentPage;
 
-            return FindReadingContinuousPage(
-                slots,
-                ContinuousScrollViewer.Offset.Y,
-                ContinuousScrollViewer.Viewport.Height);
+            return ReadingPage(slots);
         }
     }
 
