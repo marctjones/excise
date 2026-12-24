@@ -344,6 +344,7 @@
 
             <!-- VIEW MENU (#2456: after Edit, as on every platform) -->
             <MenuItem Header="_View">
+                <!-- Everyday commands stay at the top level; the rest are one level down, never two. -->
                 <MenuItem Header="_Zoom In" Command="{Binding ZoomInCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl++"
                           access:CommandAccessibility.CommandId="view.zoomIn"/>
                 <MenuItem Header="Zoom _Out" Command="{Binding ZoomOutCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+-"
@@ -355,40 +356,36 @@
                 <MenuItem Header="Fit _Page" Command="{Binding ZoomFitPageCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+D0"
                           access:CommandAccessibility.CommandId="view.zoomFitPage"/>
                 <Separator/>
-                <MenuItem Header="_Go to Page..." Command="{Binding FocusPageBoxCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+G"
-                          access:CommandAccessibility.CommandId="view.goToPage"/>
-                <MenuItem Header="Go _Back" Command="{Binding GoBackCommand}" IsEnabled="{Binding Navigation.CanGoBack}" InputGesture="Alt+Left"
-                          access:CommandAccessibility.CommandId="view.goBack"/>
-                <MenuItem Header="Go _Forward" Command="{Binding GoForwardCommand}" IsEnabled="{Binding Navigation.CanGoForward}" InputGesture="Alt+Right"
-                          access:CommandAccessibility.CommandId="view.goForward"/>
-                <!-- #2379: the reader's own bookmarks, kept by Excise and not in the PDF. -->
-                <MenuItem x:Name="ViewBookmarkPageMenuItem"
-                          Header="Bookmar_k This Page"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding BookmarksPane.IsCurrentPageBookmarked, Mode=OneWay}"
-                          Command="{Binding BookmarksPane.ToggleCurrentPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
-                          InputGesture="Ctrl+D"
-                          access:CommandAccessibility.CommandId="view.bookmarkPage"/>
-                <Separator/>
-                <MenuItem x:Name="ViewContinuousMenuItem"
-                          Header="_Continuous Scroll"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsContinuousView, Mode=OneWay}"
-                          Command="{Binding ToggleContinuousViewCommand}" IsEnabled="{Binding IsDocumentLoaded}"
-                          InputGesture="Ctrl+Shift+C"
-                          access:CommandAccessibility.CommandId="view.toggleContinuous"/>
-                <MenuItem x:Name="ViewTwoPagesMenuItem"
-                          Header="_Two Pages"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsTwoPageView, Mode=OneWay}"
-                          Command="{Binding ToggleTwoPageViewCommand}" IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="view.toggleTwoPages"/>
-                <MenuItem x:Name="ViewCoverPageMenuItem"
-                          Header="Show Co_ver Page Alone"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding ShowCoverPageAlone, Mode=OneWay}"
-                          Command="{Binding ToggleCoverPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="view.toggleCoverPage"/>
+                <MenuItem Header="Page _Layout" IsEnabled="{Binding IsDocumentLoaded}">
+                    <MenuItem x:Name="ViewContinuousMenuItem"
+                              Header="_Continuous Scroll"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding IsContinuousView, Mode=OneWay}"
+                              Command="{Binding ToggleContinuousViewCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              InputGesture="Ctrl+Shift+C"
+                              access:CommandAccessibility.CommandId="view.toggleContinuous"/>
+                    <MenuItem x:Name="ViewTwoPagesMenuItem"
+                              Header="_Two Pages"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding IsTwoPageView, Mode=OneWay}"
+                              Command="{Binding ToggleTwoPageViewCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="view.toggleTwoPages"/>
+                    <MenuItem x:Name="ViewCoverPageMenuItem"
+                              Header="Show Co_ver Page Alone"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding ShowCoverPageAlone, Mode=OneWay}"
+                              Command="{Binding ToggleCoverPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="view.toggleCoverPage"/>
+                </MenuItem>
+                <!-- #2324: turns what is shown; the Document menu's Rotate Page changes the file. -->
+                <MenuItem Header="_Rotate View (Not Saved)" IsEnabled="{Binding IsDocumentLoaded}">
+                    <MenuItem Header="_Left 90°" Command="{Binding RotateViewLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+L"
+                              access:CommandAccessibility.CommandId="view.rotateLeft"/>
+                    <MenuItem Header="_Right 90°" Command="{Binding RotateViewRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+R"
+                              access:CommandAccessibility.CommandId="view.rotateRight"/>
+                    <MenuItem Header="_As in the Document" Command="{Binding ResetViewRotationCommand}" IsEnabled="{Binding IsViewRotated}"
+                              access:CommandAccessibility.CommandId="view.resetRotation"/>
+                </MenuItem>
                 <MenuItem x:Name="ViewFullScreenMenuItem"
                           Header="F_ull Screen"
                           ToggleType="CheckBox"
@@ -402,14 +399,23 @@
                           IsChecked="{Binding IsDarkPages, Mode=OneWay}"
                           Command="{Binding ToggleDarkPagesCommand}"
                           access:CommandAccessibility.CommandId="view.toggleDarkPages"/>
-                <!-- #2324: turns what is shown; the Document menu's Rotate Page changes the file. -->
-                <MenuItem Header="_Rotate View (Not Saved)" IsEnabled="{Binding IsDocumentLoaded}">
-                    <MenuItem Header="_Left 90°" Command="{Binding RotateViewLeftCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+L"
-                              access:CommandAccessibility.CommandId="view.rotateLeft"/>
-                    <MenuItem Header="_Right 90°" Command="{Binding RotateViewRightCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+Shift+R"
-                              access:CommandAccessibility.CommandId="view.rotateRight"/>
-                    <MenuItem Header="_As in the Document" Command="{Binding ResetViewRotationCommand}" IsEnabled="{Binding IsViewRotated}"
-                              access:CommandAccessibility.CommandId="view.resetRotation"/>
+                <Separator/>
+                <MenuItem Header="_Navigation" IsEnabled="{Binding IsDocumentLoaded}">
+                    <MenuItem Header="_Go to Page..." Command="{Binding FocusPageBoxCommand}" IsEnabled="{Binding IsDocumentLoaded}" InputGesture="Ctrl+G"
+                              access:CommandAccessibility.CommandId="view.goToPage"/>
+                    <MenuItem Header="Go _Back" Command="{Binding GoBackCommand}" IsEnabled="{Binding Navigation.CanGoBack}" InputGesture="Alt+Left"
+                              access:CommandAccessibility.CommandId="view.goBack"/>
+                    <MenuItem Header="Go _Forward" Command="{Binding GoForwardCommand}" IsEnabled="{Binding Navigation.CanGoForward}" InputGesture="Alt+Right"
+                              access:CommandAccessibility.CommandId="view.goForward"/>
+                    <Separator/>
+                    <!-- #2379: the reader's own bookmarks, kept by Excise and not in the PDF. -->
+                    <MenuItem x:Name="ViewBookmarkPageMenuItem"
+                              Header="Bookmar_k This Page"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding BookmarksPane.IsCurrentPageBookmarked, Mode=OneWay}"
+                              Command="{Binding BookmarksPane.ToggleCurrentPageCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              InputGesture="Ctrl+D"
+                              access:CommandAccessibility.CommandId="view.bookmarkPage"/>
                 </MenuItem>
                 <Separator/>
                 <!-- #2452: one sidebar. Sidebar shows or hides it; the pane items choose what
@@ -421,79 +427,52 @@
                           IsChecked="{Binding IsSidebarOpen, Mode=OneWay}"
                           Command="{Binding ToggleSidebarCommand}"
                           access:CommandAccessibility.CommandId="view.toggleSidebar"/>
-                <MenuItem x:Name="ViewThumbnailsMenuItem"
-                          Header="_Thumbnails"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsThumbnailsSidebarVisible, Mode=OneWay}"
-                          Command="{Binding ToggleThumbnailsCommand}"
-                          InputGesture="Ctrl+Shift+T"
-                          access:CommandAccessibility.CommandId="view.toggleThumbnails"/>
-                <MenuItem x:Name="ViewOutlineMenuItem"
-                          Header="_Outline"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsOutlineSidebarVisible, Mode=OneWay}"
-                          Command="{Binding ToggleOutlineCommand}"
-                          IsEnabled="{Binding HasOutline}"
-                          InputGesture="Ctrl+Shift+O"
-                          access:CommandAccessibility.CommandId="view.toggleOutline"/>
-                <MenuItem x:Name="ViewBookmarksMenuItem"
-                          Header="Boo_kmarks"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsBookmarksSidebarVisible, Mode=OneWay}"
-                          Command="{Binding ToggleBookmarksCommand}"
-                          IsEnabled="{Binding HasBookmarks}"
-                          access:CommandAccessibility.CommandId="view.toggleBookmarks"/>
-                <MenuItem x:Name="ViewCommentsMenuItem"
-                          Header="Co_mments"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsCommentsSidebarVisible, Mode=OneWay}"
-                          Command="{Binding ToggleCommentsCommand}"
-                          IsEnabled="{Binding HasComments}"
-                          access:CommandAccessibility.CommandId="view.toggleComments"/>
-                <MenuItem x:Name="ViewAttachmentsMenuItem"
-                          Header="Atta_chments"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsAttachmentsSidebarVisible, Mode=OneWay}"
-                          Command="{Binding ToggleAttachmentsCommand}"
-                          IsEnabled="{Binding HasAttachments}"
-                          access:CommandAccessibility.CommandId="view.toggleAttachments"/>
-                <!-- #2540: off until chosen here; then the sidebar's switcher offers it too. -->
-                <MenuItem x:Name="ViewCopyHistoryMenuItem"
-                          Header="Copy Histor_y"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding IsCopyHistorySidebarVisible, Mode=OneWay}"
-                          Command="{Binding ToggleCopyHistoryCommand}"
-                          IsEnabled="{Binding IsDocumentLoaded}"
-                          access:CommandAccessibility.CommandId="view.toggleCopyHistory"/>
-                <Separator/>
-                <MenuItem x:Name="ViewAnnotationsMenuItem"
-                          Header="Show _Annotations"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding AreAnnotationsVisible, Mode=OneWay}"
-                          Command="{Binding ToggleAnnotationsCommand}"
-                          access:CommandAccessibility.CommandId="view.toggleAnnotations"/>
-                <MenuItem x:Name="ViewHighlightFormFieldsMenuItem"
-                          Header="_Highlight Form Fields"
-                          ToggleType="CheckBox"
-                          IsChecked="{Binding AreFormFieldsHighlighted, Mode=OneWay}"
-                          Command="{Binding ToggleFormFieldHighlightingCommand}"
-                          access:CommandAccessibility.CommandId="view.toggleFormFieldHighlighting"/>
-                <!-- #2410: the finer annotation filters, one level down. -->
-                <MenuItem Header="Annotation T_ypes">
-                    <MenuItem x:Name="ViewCommentAnnotationsMenuItem"
-                              Header="Show C_omments"
+                <MenuItem Header="Sidebar Pan_es">
+                    <MenuItem x:Name="ViewThumbnailsMenuItem"
+                              Header="_Thumbnails"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding AreCommentAnnotationsVisible, Mode=OneWay}"
-                              Command="{Binding ToggleCommentAnnotationsCommand}"
-                              access:CommandAccessibility.CommandId="view.toggleCommentAnnotations"/>
-                    <MenuItem x:Name="ViewFieldAndLinkAnnotationsMenuItem"
-                              Header="Show Form _Fields and Links"
+                              IsChecked="{Binding IsThumbnailsSidebarVisible, Mode=OneWay}"
+                              Command="{Binding ToggleThumbnailsCommand}"
+                              InputGesture="Ctrl+Shift+T"
+                              access:CommandAccessibility.CommandId="view.toggleThumbnails"/>
+                    <MenuItem x:Name="ViewOutlineMenuItem"
+                              Header="_Outline"
                               ToggleType="CheckBox"
-                              IsChecked="{Binding AreFieldAndLinkAnnotationsVisible, Mode=OneWay}"
-                              Command="{Binding ToggleFieldAndLinkAnnotationsCommand}"
-                              access:CommandAccessibility.CommandId="view.toggleFieldAndLinkAnnotations"/>
+                              IsChecked="{Binding IsOutlineSidebarVisible, Mode=OneWay}"
+                              Command="{Binding ToggleOutlineCommand}"
+                              IsEnabled="{Binding HasOutline}"
+                              InputGesture="Ctrl+Shift+O"
+                              access:CommandAccessibility.CommandId="view.toggleOutline"/>
+                    <MenuItem x:Name="ViewBookmarksMenuItem"
+                              Header="Boo_kmarks"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding IsBookmarksSidebarVisible, Mode=OneWay}"
+                              Command="{Binding ToggleBookmarksCommand}"
+                              IsEnabled="{Binding HasBookmarks}"
+                              access:CommandAccessibility.CommandId="view.toggleBookmarks"/>
+                    <MenuItem x:Name="ViewCommentsMenuItem"
+                              Header="Co_mments"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding IsCommentsSidebarVisible, Mode=OneWay}"
+                              Command="{Binding ToggleCommentsCommand}"
+                              IsEnabled="{Binding HasComments}"
+                              access:CommandAccessibility.CommandId="view.toggleComments"/>
+                    <MenuItem x:Name="ViewAttachmentsMenuItem"
+                              Header="Atta_chments"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding IsAttachmentsSidebarVisible, Mode=OneWay}"
+                              Command="{Binding ToggleAttachmentsCommand}"
+                              IsEnabled="{Binding HasAttachments}"
+                              access:CommandAccessibility.CommandId="view.toggleAttachments"/>
+                    <!-- #2540: off until chosen here; then the sidebar's switcher offers it too. -->
+                    <MenuItem x:Name="ViewCopyHistoryMenuItem"
+                              Header="Copy Histor_y"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding IsCopyHistorySidebarVisible, Mode=OneWay}"
+                              Command="{Binding ToggleCopyHistoryCommand}"
+                              IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="view.toggleCopyHistory"/>
                 </MenuItem>
-                <Separator/>
                 <!-- #2410: purpose-specific toolbar rows, each off by default. -->
                 <MenuItem Header="Tool_bars">
                     <MenuItem x:Name="ViewAnnotationToolbarMenuItem"
@@ -508,6 +487,34 @@
                               IsChecked="{Binding IsFormsToolbarVisible, Mode=OneWay}"
                               Command="{Binding ToggleFormsToolbarCommand}"
                               access:CommandAccessibility.CommandId="view.toggleFormsToolbar"/>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="Annotations and _Form Fields">
+                    <MenuItem x:Name="ViewAnnotationsMenuItem"
+                              Header="Show _Annotations"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding AreAnnotationsVisible, Mode=OneWay}"
+                              Command="{Binding ToggleAnnotationsCommand}"
+                              access:CommandAccessibility.CommandId="view.toggleAnnotations"/>
+                    <MenuItem x:Name="ViewCommentAnnotationsMenuItem"
+                              Header="Show C_omments"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding AreCommentAnnotationsVisible, Mode=OneWay}"
+                              Command="{Binding ToggleCommentAnnotationsCommand}"
+                              access:CommandAccessibility.CommandId="view.toggleCommentAnnotations"/>
+                    <MenuItem x:Name="ViewFieldAndLinkAnnotationsMenuItem"
+                              Header="Show Form _Fields and Links"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding AreFieldAndLinkAnnotationsVisible, Mode=OneWay}"
+                              Command="{Binding ToggleFieldAndLinkAnnotationsCommand}"
+                              access:CommandAccessibility.CommandId="view.toggleFieldAndLinkAnnotations"/>
+                    <Separator/>
+                    <MenuItem x:Name="ViewHighlightFormFieldsMenuItem"
+                              Header="_Highlight Form Fields"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding AreFormFieldsHighlighted, Mode=OneWay}"
+                              Command="{Binding ToggleFormFieldHighlightingCommand}"
+                              access:CommandAccessibility.CommandId="view.toggleFormFieldHighlighting"/>
                 </MenuItem>
             </MenuItem>
 
@@ -2765,7 +2772,7 @@
                         </Style>
                     </Border.Styles>
                     <!-- The view mode, named; a click switches continuous scrolling, as
-                         View > Continuous Scroll does. While a tool is armed it names the
+                         View > Page Layout > Continuous Scroll does. While a tool is armed it names the
                          tool and takes no clicks. -->
                     <Button x:Name="ViewModeStatusButton"
                             Classes="status-mode"

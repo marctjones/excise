@@ -12,6 +12,7 @@ semantic versioning.
 - **Enter saves a copy** when the first Save asks whether to replace the file you opened (#2617), as it already did when closing. Replacing the original takes a click.
 - **Apache PDFBox is credited** for the part of the JBIG2 decoder that follows its code, with its licence.
 - **RC4, needed for old password-protected PDFs, now comes from BouncyCastle** instead of our own code.
+- **A shorter View menu.** Zoom, Full Screen, Dark Pages and Sidebar stay at the top level. The rest is one level down, in Page Layout, Rotate View, Navigation, Sidebar Panes, Toolbars, and Annotations and Form Fields. Every command and keyboard shortcut is still there.
 
 ### Fixed
 
