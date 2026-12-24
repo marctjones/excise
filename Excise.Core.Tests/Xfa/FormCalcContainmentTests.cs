@@ -4,7 +4,7 @@ using Xunit;
 namespace Excise.Core.Tests.Xfa;
 
 /// <summary>
-/// #1570: scripts run when a form is opened, or laid out again after a fill (#2029), and nowhere else.
+/// #1570: scripts run when a form is opened, or a field is filled (#2029, #2690), and nowhere else.
 /// Redaction, save, print-copy creation and every command but <c>fill-form</c> must never execute one,
 /// and nothing outside the XFA layout may reach the interpreter. This reads the sources, so a new caller fails here and has to be argued for.
 /// </summary>
@@ -43,6 +43,19 @@ public class FormCalcContainmentTests
         var offenders = Sources("Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia")
             .Where(s => s.Text.Contains("XfaScripts.Run(", StringComparison.Ordinal)
                         && Path.GetFileName(s.Path) is not ("PdfXfaLayout.cs" or "XfaScripts.cs"))
+            .Select(s => s.Path).ToList();
+        offenders.Should().BeEmpty();
+    }
+
+    /// <summary>#2690: a field's change, click, exit and validate scripts run when that field is filled, and at no other time.</summary>
+    [Fact]
+    public void OnlyFillingAFieldRunsItsEventScripts()
+    {
+        var offenders = Sources("Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia", "Excise.Redaction")
+            .Where(s => (s.Text.Contains("XfaScripts.RunEvent(", StringComparison.Ordinal)
+                         || s.Text.Contains("XfaScripts.RunCheck(", StringComparison.Ordinal)
+                         || s.Text.Contains("PdfXfaLayout.MergeForEvents(", StringComparison.Ordinal))
+                        && Path.GetFileName(s.Path) != "XfaDynamicFill.cs")
             .Select(s => s.Path).ToList();
         offenders.Should().BeEmpty();
     }

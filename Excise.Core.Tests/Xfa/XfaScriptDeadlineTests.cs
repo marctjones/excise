@@ -27,7 +27,7 @@ public class XfaScriptDeadlineTests
         // Exercise the transaction boundary with an exactly timed interruption,
         // without exporting a test-only model or relying on thread scheduling (#1923).
         var modelType = typeof(XfaScripts).GetNestedType("ScriptModel", BindingFlags.NonPublic)!;
-        var model = Activator.CreateInstance(modelType, root, report)!;
+        var model = Activator.CreateInstance(modelType, root, report, null)!;
         var nodes = (IList)modelType.GetProperty("Nodes")!.GetValue(model)!;
         Action deadline = () =>
         {

@@ -229,11 +229,17 @@ internal sealed class FormFieldActions : ViewModelBase
         _fileState.FormFieldEditsCount++;
         NotifyFormDirtyStateChanged();
         var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName);
+        // #2690: the form's own scripts changed more than this field, so the step puts all of the form's data back.
+        var scripted = xfa ? document.XfaFillSession?.LastChange : null;
         _history.Push(
             $"Edit field '{shownName}'",
-            undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1,
-                linked.Select(c => (c.Field, c.OldValue)).ToList(), held: true),
-            redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1, totals),
+            undo: () => scripted != null
+                ? RestoreXfaDataAsync(document, scripted.Before, dirtyDelta: -1)
+                : ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1,
+                    linked.Select(c => (c.Field, c.OldValue)).ToList(), held: true),
+            redo: () => scripted != null
+                ? RestoreXfaDataAsync(document, scripted.After, dirtyDelta: +1)
+                : ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1, totals),
             isFormAnswer: true);
         _logger.LogInformation("Form field '{Field}' set to '{Value}'", shownName, newValue);
 
@@ -244,7 +250,7 @@ internal sealed class FormFieldActions : ViewModelBase
         if (xfa)
         {
             WarnAboutValidation(document, field.FullName, newValue);
-            XfaRefresh = RefreshAfterXfaFillAsync();
+            XfaRefresh = RefreshAfterXfaFillAsync(document);
         }
         else if (field.FieldType == PdfFieldType.Button)
         {
@@ -281,10 +287,10 @@ internal sealed class FormFieldActions : ViewModelBase
     /// run inside the input's LostFocus or KeyDown handler: the rebuild replaces that input and the one
     /// a Tab just focused, and the overlay gives the focus back by field name.
     /// </summary>
-    private async Task RefreshAfterXfaFillAsync()
+    private async Task RefreshAfterXfaFillAsync(PdfDocument document)
     {
         await Task.Yield();
-        RefreshXfaRowSections();
+        AfterXfaLayout(document);
         await _host.RefreshAfterContentChangeAsync();
     }
 
@@ -410,28 +416,49 @@ internal sealed class FormFieldActions : ViewModelBase
         NotifyFormDirtyStateChanged();
         _history.Push(
             description,
-            undo: () => RestoreXfaRowsAsync(document, done.Before, dirtyDelta: -1),
-            redo: () => RestoreXfaRowsAsync(document, done.After, dirtyDelta: +1));
+            undo: () => RestoreXfaDataAsync(document, done.Before, dirtyDelta: -1),
+            redo: () => RestoreXfaDataAsync(document, done.After, dirtyDelta: +1));
         _logger.LogInformation("{Change}", description);
-        await AfterXfaRowsChangedAsync();
+        AfterXfaLayout(document);
+        await _host.RefreshAfterContentChangeAsync();
         return true;
     }
 
-    private async Task RestoreXfaRowsAsync(PdfDocument document, Excise.Core.Xfa.XfaDataSnapshot snapshot, int dirtyDelta)
+    /// <summary>Undo or redo of a row change, or of a fill whose scripts changed other fields (#2690).</summary>
+    private async Task RestoreXfaDataAsync(PdfDocument document, Excise.Core.Xfa.XfaDataSnapshot snapshot, int dirtyDelta)
     {
         if (!ReferenceEquals(_host.PdfCoreDocument, document))
             throw new InvalidOperationException("The form has been closed or saved since.");
         XfaRowService.Restore(document, snapshot);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
-        await AfterXfaRowsChangedAsync();
-    }
-
-    private async Task AfterXfaRowsChangedAsync()
-    {
-        RefreshXfaRowSections();
+        AfterXfaLayout(document);
         await _host.RefreshAfterContentChangeAsync();
     }
+
+    /// <summary>
+    /// The form was laid out again, which ran its calculations: list its rows again, bring its notice up to
+    /// date, and say which of its scripts did not finish since the last time (#2689).
+    /// </summary>
+    private void AfterXfaLayout(PdfDocument document)
+    {
+        RefreshXfaRowSections();
+        _host.RefreshXfaWarnings();
+
+        const int shown = 5;
+        var problems = document.XfaFillSession?.TakeNewScriptProblems() ?? [];
+        if (problems.Count == 0)
+            return;
+        // Script errors quote the form's own names.
+        var lines = problems.Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay).ToList();
+        _logger.LogWarning("XFA form scripts did not finish: {Problems}", string.Join("; ", lines));
+        if (lines.Count > shown)
+            lines = [.. lines.Take(shown), $"and {lines.Count - shown} more"];
+        _toastService.ShowWarning(ScriptProblemToastTitle, string.Join(Environment.NewLine, lines));
+    }
+
+    /// <summary>#2689: a formula, or a script a fill set off (#2690), failed.</summary>
+    internal const string ScriptProblemToastTitle = "Part of the form may not be up to date: one of its scripts failed";
 
     /// <summary>
     /// Called by MainWindow when the viewer raises FormFieldRectDrawn.
@@ -645,8 +672,8 @@ internal sealed class FormFieldActions : ViewModelBase
             ApplyFormFieldValue(other, otherValue, calculated: other.IsReadOnly);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
-        if (xfa)
-            RefreshXfaRowSections();
+        if (xfa && _host.PdfCoreDocument is { } document)
+            AfterXfaLayout(document);
         // The page draws a check box's state (#2286) and a field's text (#2537).
         await _host.RefreshAfterContentChangeAsync();
     }

@@ -6,6 +6,14 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Dynamic XFA forms react as you fill them** (#2690). When you fill a field, Excise runs that field's own FormCalc scripts for changing, clicking, leaving and checking it: ticking Yes can clear No, and an answer can show or hide a section. One Undo takes back your answer and everything the scripts changed. A script that fails is undone and your answer is kept. JavaScript and scripts on buttons still never run.
+
+### Fixed
+
+- **A form says when a formula fails after you fill a field** (#2689). Before, only a formula that failed as the form opened was reported, so a total could be blank or out of date without a word.
+
 ## [3.25.0] - 2026-12-24
 
 ### Added

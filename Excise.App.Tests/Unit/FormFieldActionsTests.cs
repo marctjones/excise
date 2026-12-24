@@ -66,6 +66,8 @@ public sealed class FormFieldActionsTests : IDisposable
             return Task.CompletedTask;
         }
 
+        public void RefreshXfaWarnings() { }
+
         public bool CanSaveFlattenedCopy { get; set; }
         public Task OpenSavedFileAsync(string path) => Task.CompletedTask;
 
