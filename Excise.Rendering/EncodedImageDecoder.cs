@@ -79,22 +79,7 @@ internal static class EncodedImageDecoder
             return null;
 
         var full = codec.Info;
-        if (target.Width >= full.Width || target.Height >= full.Height)
-            return null;
-
-        SKSizeI? chosen = null;
-        foreach (var denominator in new[] { 8, 4, 2 })
-        {
-            var dims = codec.GetScaledDimensions(1f / denominator);
-            if (dims.Width >= target.Width && dims.Height >= target.Height &&
-                dims.Width < full.Width && dims.Height < full.Height)
-            {
-                chosen = dims;
-                break;
-            }
-        }
-
-        if (chosen is not { } size)
+        if (ReducedSize(codec, target) is not { } size)
             return null;
 
         var info = new SKImageInfo(
@@ -103,6 +88,35 @@ internal static class EncodedImageDecoder
             SKImageInfo.PlatformColorType,
             full.AlphaType == SKAlphaType.Opaque ? SKAlphaType.Opaque : SKAlphaType.Premul);
         return SKBitmap.Decode(codec, info);
+    }
+
+    /// <summary>
+    /// The size <see cref="DecodeReducedScale"/> decodes <paramref name="bytes"/> at for
+    /// <paramref name="target"/>, or null when it does not reduce. Targets with the same size
+    /// here have the same decode.
+    /// </summary>
+    internal static SKSizeI? ReducedSize(byte[] bytes, SKSizeI target)
+    {
+        using var stream = new SKMemoryStream(bytes);
+        using var codec = SKCodec.Create(stream);
+        return codec == null ? null : ReducedSize(codec, target);
+    }
+
+    private static SKSizeI? ReducedSize(SKCodec codec, SKSizeI target)
+    {
+        var full = codec.Info;
+        if (target.Width >= full.Width || target.Height >= full.Height)
+            return null;
+
+        foreach (var denominator in new[] { 8, 4, 2 })
+        {
+            var dims = codec.GetScaledDimensions(1f / denominator);
+            if (dims.Width >= target.Width && dims.Height >= target.Height &&
+                dims.Width < full.Width && dims.Height < full.Height)
+                return dims;
+        }
+
+        return null;
     }
 
     /// <summary>

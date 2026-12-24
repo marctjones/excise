@@ -762,9 +762,21 @@ internal partial class RenderContext
             return bitmap;
         }
 
+        // A picture drawn in several places can round to sizes a pixel apart (#2529), which
+        // the codec decodes alike.
+        var sharedKey = SharedJpegKey(imageStream, key);
+        if (sharedKey is { } shared && _resourceScope.TryGetDecodedImage(imageStream, shared, out bitmap))
+        {
+            _resourceScope.CacheDecodedImage(imageStream, key, bitmap);
+            ImageBitmapCacheHits++;
+            return bitmap;
+        }
+
         ImageBitmapCacheMisses++;
         bitmap = DecodeImageBitmap(imageStream, width, height, bitsPerComponent, colorSpace, window);
         _resourceScope.CacheDecodedImage(imageStream, key, bitmap);
+        if (sharedKey is { } reduced && bitmap?.Width == reduced.TargetWidth && bitmap.Height == reduced.TargetHeight)
+            _resourceScope.CacheDecodedImage(imageStream, reduced, bitmap);
         // The bitmap is all the rest of this draw needs from the samples.
         var released = _resourceScope.ReleaseImageSamplesEarly(imageStream);
 
@@ -1029,6 +1041,29 @@ internal partial class RenderContext
         }
 
         return bitmap;
+    }
+
+    /// <summary>
+    /// <paramref name="key"/> with the size the codec reduces this JPEG to in place of the size
+    /// asked for, or null when <see cref="DecodeImageBitmap"/> does not decode it that way.
+    /// </summary>
+    private ImageBitmapCacheKey? SharedJpegKey(PdfStream imageStream, ImageBitmapCacheKey key)
+    {
+        var filters = imageStream.Filters;
+        if (key.ImageMask || key.DctColorTransform != null || !IsTerminalDctFilter(filters))
+            return null;
+
+        try
+        {
+            return TryResolveColorantSampleColorSpace(imageStream) == null &&
+                EncodedImageDecoder.ReducedSize(
+                    GetTerminalDctData(imageStream, filters),
+                    GetDecodeSize(key.Width, key.Height, key.TargetWidth, key.TargetHeight)) is { } size
+                ? key with { TargetWidth = size.Width, TargetHeight = size.Height }
+                : null;
+        }
+        // DecodeImageBitmap meets the same fault, and reports it.
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return null; }
     }
 
     private ImageBitmapCacheKey CreateImageBitmapCacheKey(

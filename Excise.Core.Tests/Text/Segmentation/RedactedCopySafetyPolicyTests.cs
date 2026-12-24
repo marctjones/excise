@@ -341,6 +341,69 @@ public sealed class RedactedCopySafetyPolicyTests
         report.RemainingTermCount.Should().Be(1);
     }
 
+    /// <summary>
+    /// #2670: the two checks that read every page share one reading, on a document with more
+    /// pages than keep their letters. What they say, and in which order, does not depend on that.
+    /// </summary>
+    [Fact]
+    public void Evaluate_ManyPages_NamesEveryLeftover()
+    {
+        using var document = PdfDocument.Open(SixPages(
+            "(Plain) Tj",
+            "(The K\\002E\\002STREL flies) Tj",
+            "(Plain) Tj",
+            "(Plain) Tj",
+            "/Span << /ActualText (Harmless) >> BDC (KESTREL) Tj EMC",
+            "(Plain) Tj"));
+
+        var report = RedactedCopySafetyPolicy.Evaluate(document,
+            RedactedCopySafetyRequest.ForTerms(["KESTREL", "Osprey"], RedactionOptions.Default, VerifyOnly));
+
+        report.Warnings.Should().HaveCount(3);
+        report.Warnings[0].Should().StartWith("Carrier content stream 16 0 R that no page uses: ");
+        report.Warnings[1].Should().StartWith("Carrier text split by unprintable characters on page 2: ");
+        report.Warnings[2].Should().Be("1 requested redaction term(s) still appear in extracted page text.");
+        report.CheckedTermCount.Should().Be(2);
+        report.RemainingTermCount.Should().Be(1);
+        report.FailedStages.Should().BeEmpty();
+        Enumerable.Range(1, 6).Select(p => document.GetPage(p).TextWalkCount).Should().AllBeEquivalentTo(1);
+    }
+
+    /// <summary>Six pages in Helvetica, and content stream 16 that no page uses, which shows KESTREL.</summary>
+    private static byte[] SixPages(params string[] shown)
+    {
+        var pdf = new StringBuilder("%PDF-1.7\n");
+        var offsets = new List<int>();
+        void Obj(string body)
+        {
+            offsets.Add(pdf.Length);
+            pdf.Append($"{offsets.Count} 0 obj\n{body}\nendobj\n");
+        }
+        void Content(string text)
+        {
+            var content = $"BT /F1 12 Tf 72 700 Td {text} ET";
+            Obj($"<< /Length {content.Length} >>\nstream\n{content}\nendstream");
+        }
+
+        Obj("<< /Type /Catalog /Pages 2 0 R /Extra 16 0 R >>");
+        Obj("<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R 12 0 R 14 0 R] /Count 6 >>");
+        Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+        foreach (var text in shown)
+        {
+            Obj($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {offsets.Count + 2} 0 R " +
+                "/Resources << /Font << /F1 3 0 R >> >> >>");
+            Content(text);
+        }
+        Content("(KESTREL) Tj");
+
+        var xref = pdf.Length;
+        pdf.Append($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets)
+            pdf.Append($"{offset:D10} 00000 n \n");
+        pdf.Append($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.Latin1.GetBytes(pdf.ToString());
+    }
+
     [Fact]
     public void Evaluate_ATrackingSpacedTermTrulyRemoved_Verifies()
     {

@@ -299,14 +299,19 @@ public static class RedactedCopySafetyPolicy
 
         // #2572-#2575: what a damaged file kept from the redaction. RedactText reports the
         // same rows itself, and its callers switch this verification off.
+        // A hand-drawn mark over a reviewed word captured that word; the reviewed check covers it.
+        var termsToVerify = terms.Except(reviewedTerms, StringComparer.OrdinalIgnoreCase).ToArray();
+        // #2670: both checks read every page, and a page's letters are not kept for the second.
+        var pageTexts = new Dictionary<int, string[]>();
         if (options.VerifyRequestedTerms && (terms.Length > 0 || request.RedactionAreas.Count > 0))
             AddUnreadText(document, new UnreadTextAudit.Search(
-                terms, CaseSensitive: false, redaction.WholeWord, redaction.Separators), warnings, failedStages);
+                terms, CaseSensitive: false, redaction.WholeWord, redaction.Separators),
+                termsToVerify.Any(IsLongEnoughToVerify) ? pageTexts : null, warnings, failedStages);
 
-        // A hand-drawn mark over a reviewed word captured that word; the reviewed check covers it.
         var contentStatus = VerifyRequestedTerms(
             document,
-            terms.Except(reviewedTerms, StringComparer.OrdinalIgnoreCase).ToArray(),
+            termsToVerify,
+            pageTexts,
             options,
             redaction.Separators,
             out var checkedTermCount,
@@ -423,18 +428,27 @@ public static class RedactedCopySafetyPolicy
         }
     }
 
+    /// <param name="pageTexts">Filled with <see cref="PageTexts"/> of each page read, when given.</param>
     private static void AddUnreadText(
         PdfDocument document,
         UnreadTextAudit.Search search,
+        Dictionary<int, string[]>? pageTexts,
         List<string> warnings,
         List<RedactedCopySafetyFailureStage> failedStages)
     {
         try
         {
             var rows = UnreadTextAudit.Inspect(document, search);
-            for (var page = 1; page <= document.PageCount && search.Terms.Count > 0; page++)
-                if (UnreadTextAudit.SplitTerm(document.GetPage(page).Letters, page, search) is { } split)
+            for (var number = 1; number <= document.PageCount && search.Terms.Count > 0; number++)
+            {
+                var page = document.GetPage(number);
+                if (UnreadTextAudit.SplitTerm(page.Letters, number, search) is { } split)
                     rows.Add(split);
+                if (pageTexts == null) continue;
+                try { pageTexts[number] = PageTexts(page); }
+                // The verification reads this page itself, and reports what it cannot read.
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { }
+            }
             foreach (var row in rows)
                 warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
         }
@@ -451,6 +465,7 @@ public static class RedactedCopySafetyPolicy
     private static RedactedContentVerificationStatus VerifyRequestedTerms(
         PdfDocument document,
         IReadOnlyList<string> terms,
+        IReadOnlyDictionary<int, string[]> pageTexts,
         RedactedCopySafetyOptions options,
         Excise.Core.Text.SeparatorMatching separators,
         out int checkedTermCount,
@@ -467,7 +482,7 @@ public static class RedactedCopySafetyPolicy
             return RedactedContentVerificationStatus.NotChecked;
 
         var checkedTerms = terms
-            .Where(term => term.Length >= MinimumTermLength)
+            .Where(IsLongEnoughToVerify)
             .ToArray();
         skippedShortTermCount = terms.Count - checkedTerms.Length;
 
@@ -482,7 +497,7 @@ public static class RedactedCopySafetyPolicy
             // should have removed ('café' for 'cafe') does not either. #2246:
             // with separators left out, so a survivor the page text reads as
             // spaced letters ('S E C R E T') does not verify clean.
-            var documentText = ExtractDocumentText(document);
+            var documentText = ExtractDocumentText(document, pageTexts);
             checkedTermCount = checkedTerms.Length;
             remainingTermCount = checkedTerms.Count(term =>
                 TermMatch.Holds(documentText, [term], caseSensitive: false, wholeWord: false, separators.IgnoringSeparators));
@@ -678,16 +693,21 @@ public static class RedactedCopySafetyPolicy
         }
     }
 
-    private static string ExtractDocumentText(PdfDocument document)
+    private static bool IsLongEnoughToVerify(string term) => term.Length >= MinimumTermLength;
+
+    /// <summary>#2607: the page as <c>/ActualText</c> reads it and, where that differs, as its glyphs do.</summary>
+    private static string[] PageTexts(PdfPage page)
+    {
+        var text = page.Text;
+        var painted = page.PaintedText;
+        return painted == text ? [text] : [text, painted];
+    }
+
+    private static string ExtractDocumentText(PdfDocument document, IReadOnlyDictionary<int, string[]> pageTexts)
     {
         var parts = new List<string>();
-        for (var pageNumber = 1; pageNumber <= document.PageCount; pageNumber++)
-        {
-            // #2607: the page as /ActualText reads it, and as its glyphs do.
-            var page = document.GetPage(pageNumber);
-            parts.Add(page.Text);
-            if (page.PaintedText is var painted && painted != page.Text) parts.Add(painted);
-        }
+        for (var number = 1; number <= document.PageCount; number++)
+            parts.AddRange(pageTexts.TryGetValue(number, out var read) ? read : PageTexts(document.GetPage(number)));
         // #1854: a span's /ActualText is page text to every other extractor,
         // also where it encloses no glyphs, so no page text above holds it.
         parts.AddRange(Excise.Core.Redaction.Recovery.MarkedContentTextRecovery.Scan(document).Select(hit => hit.Text));
