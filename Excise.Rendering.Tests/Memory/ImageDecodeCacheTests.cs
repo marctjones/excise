@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using SkiaSharp;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Memory;
@@ -40,9 +41,43 @@ public class ImageDecodeCacheTests
             "the second draw of the same image must be served from the cache, not re-decoded");
     }
 
-    // Minimal PDF: one 2x2 DeviceRGB image XObject, drawn twice at different
-    // positions on the page. Binary image samples are written straight to the
-    // stream (an ASCII StreamWriter would corrupt them).
+    /// <summary>Places a pixel apart in size ask the codec for the same reduced decode (#2529).</summary>
+    [Fact]
+    public void JpegDrawnAtSizesAPixelApartIsDecodedOnce()
+    {
+        using var picture = new SKBitmap(800, 800);
+        using (var canvas = new SKCanvas(picture))
+        {
+            canvas.Clear(SKColors.SteelBlue);
+            canvas.DrawCircle(400, 400, 300, new SKPaint { Color = SKColors.Orange });
+        }
+        using var jpeg = picture.Encode(SKEncodedImageFormat.Jpeg, 90);
+        const string first = "q 90 0 0 90 100 100 cm /Im1 Do Q ";
+        const string second = "q 91 0 0 91 300 400 cm /Im1 Do Q";
+        const string entries = "/Width 800 /Height 800 /Filter /DCTDecode";
+
+        RenderContext.ImageBitmapCacheMisses = 0;
+        using var both = Render(first + second);
+        RenderContext.ImageBitmapCacheMisses.Should().Be(1);
+
+        // The second place looks as it does when it is the only one.
+        using var alone = Render(second);
+        var place = new SKRectI(300, 280, 410, 400);
+        using var fromBoth = new SKBitmap();
+        using var fromAlone = new SKBitmap();
+        both.ExtractSubset(fromBoth, place).Should().BeTrue();
+        alone.ExtractSubset(fromAlone, place).Should().BeTrue();
+        fromBoth.Pixels.Should().Equal(fromAlone.Pixels);
+        fromBoth.Pixels.Should().Contain(color => color != SKColors.White);
+
+        SKBitmap Render(string content)
+        {
+            using var doc = PdfDocument.Open(BuildSingleImagePdf(content, entries, jpeg.ToArray()));
+            return new SkiaRenderer().RenderPage(doc.GetPage(1), new RenderOptions { Dpi = 72 });
+        }
+    }
+
+    // One 2x2 DeviceRGB image XObject, drawn twice at different positions on the page.
     private static byte[] BuildTwoDrawSingleImagePdf()
     {
         // 2x2 RGB: red, green, blue, white.
@@ -56,7 +91,13 @@ public class ImageDecodeCacheTests
         const string content =
             "q 100 0 0 100 100 100 cm /Im1 Do Q " +
             "q 100 0 0 100 300 400 cm /Im1 Do Q";
+        return BuildSingleImagePdf(content, "/Width 2 /Height 2", image);
+    }
 
+    // Binary image samples are written straight to the stream (an ASCII StreamWriter
+    // would corrupt them).
+    private static byte[] BuildSingleImagePdf(string content, string imageEntries, byte[] image)
+    {
         using var ms = new MemoryStream();
         var offsets = new long[6];
 
@@ -78,7 +119,7 @@ public class ImageDecodeCacheTests
         Ascii($"4 0 obj\n<< /Length {content.Length} >>\nstream\n{content}\nendstream\nendobj\n");
 
         offsets[5] = ms.Position;
-        Ascii("5 0 obj\n<< /Type /XObject /Subtype /Image /Width 2 /Height 2 " +
+        Ascii($"5 0 obj\n<< /Type /XObject /Subtype /Image {imageEntries} " +
               $"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Length {image.Length} >>\nstream\n");
         Write(ms, image);
         Ascii("\nendstream\nendobj\n");

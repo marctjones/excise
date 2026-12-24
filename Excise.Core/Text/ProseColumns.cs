@@ -10,13 +10,28 @@ namespace Excise.Core.Text;
 /// the narrow gutters of newspaper-style pages (12 points on the IRS instructions, less than
 /// <see cref="TextSelectionEngine.EstimateColumnGap"/> asks for), because the word gaps of
 /// justified text can be that wide on one line but never line up down a column.
-/// Used for selection and copy only; <c>PdfPage.Text</c>, which redaction searches, does not
-/// come through here.
+/// Failing that, a short bulleted list beside running text or another list is told apart from it
+/// too (#2675), but only over the lines beside the list.
+/// Used for selection, copy and the text a drawn redaction mark lists
+/// (<see cref="TextSelectionEngine.SelectInRectangle"/>); <c>PdfPage.Text</c>, which search and
+/// redaction by term read, does not come through here.
 /// </summary>
 internal static class ProseColumns
 {
     /// <summary>Lines of text a gutter needs on each side.</summary>
     private const int MinimumLines = 6;
+
+    /// <summary>
+    /// Bulleted lines that make a list, which may be shorter than running text. Only a bullet
+    /// counts: numbers and dashes also start table cells, and forms use a black square as a tick box.
+    /// </summary>
+    private const int MinimumBullets = 3;
+
+    // The last two are the private codes of Word's bullets from the Symbol and Wingdings fonts.
+    private const string Bullets = "•‣◦⁃∙▪●◆►\uF0B7\uF0A7";
+
+    /// <summary>The widest space between a bullet and its text, in letter heights.</summary>
+    private const double MaximumBulletIndent = 4;
 
     /// <summary>Letters a line needs, at the median, for its side to be running text and not table cells.</summary>
     private const int MinimumProseLetters = 12;
@@ -24,10 +39,15 @@ internal static class ProseColumns
     /// <summary>How much of its column a line must fill to count as a full line of running text.</summary>
     private const double FullLineShare = 0.7;
 
-    /// <summary>A stretch of one line with no gap as wide as a gutter.</summary>
-    private readonly record struct Fragment(double Left, double Right, double Bottom, double Top, int Letters)
+    /// <summary>
+    /// A stretch of one line with no gap as wide as a gutter, except the one after its bullet.
+    /// </summary>
+    private readonly record struct Fragment(
+        double Left, double Right, double Bottom, double Top, int Letters, bool StartsWithBullet)
     {
         public double CentreY => (Bottom + Top) * 0.5;
+
+        public bool IsBulletedLine => StartsWithBullet && Letters > 1;
     }
 
     private readonly record struct Gutter(double X, double Bottom, double Top)
@@ -39,7 +59,11 @@ internal static class ProseColumns
     /// <paramref name="letters"/> column by column, or null when the page has no such gutter
     /// and the caller's own ordering stands.
     /// </summary>
-    public static List<Letter>? TrySort(IReadOnlyList<Letter> letters)
+    /// <param name="letters">The page's letters.</param>
+    /// <param name="byLists">
+    /// Whether a bulleted list is enough where no gutter has running text on both sides.
+    /// </param>
+    public static List<Letter>? TrySort(IReadOnlyList<Letter> letters, bool byLists)
     {
         // Copy puts right-to-left lines back in order by their height on the page, so column
         // order would not survive it.
@@ -47,7 +71,7 @@ internal static class ProseColumns
             return null;
 
         var minimumWidth = MinimumGutterWidth(letters);
-        if (minimumWidth <= 0 || FindTallestGutter(letters, minimumWidth) is not { } gutter)
+        if (minimumWidth <= 0 || FindTallestGutter(letters, minimumWidth, byLists) is not { } gutter)
             return null;
 
         var result = new List<Letter>(letters.Count);
@@ -71,7 +95,7 @@ internal static class ProseColumns
         foreach (var part in parts)
         {
             // Both sides of a gutter hold text, so every part is smaller than the whole.
-            if (FindTallestGutter(part, minimumWidth) is { } inner)
+            if (FindTallestGutter(part, minimumWidth, byLists: true) is { } inner)
                 Append(part, inner, minimumWidth, result);
             else
                 result.AddRange(TextSelectionEngine.SortSimple(part));
@@ -82,23 +106,87 @@ internal static class ProseColumns
         // Half of what a gutter needs when its width is the only evidence.
         TextSelectionEngine.EstimateColumnGap(letters) is var gap && double.IsFinite(gap) ? gap * 0.5 : 0;
 
-    private static Gutter? FindTallestGutter(IReadOnlyList<Letter> letters, double minimumWidth)
+    private static Gutter? FindTallestGutter(IReadOnlyList<Letter> letters, double minimumWidth, bool byLists)
     {
         var fragments = Fragments(letters, minimumWidth);
-        if (fragments.Count < MinimumLines * 2)
+        if (fragments.Count < MinimumBullets * 2)
             return null;
 
-        Gutter? best = null;
-        foreach (var x in ColumnLeftEdges(fragments))
+        var strips = ColumnLeftEdges(fragments)
+            .SelectMany(x => ClearStrips(fragments, x, minimumWidth))
+            .OrderByDescending(strip => strip.Height)
+            .ToList();
+        foreach (var strip in strips)
         {
-            foreach (var gutter in ClearStrips(fragments, x, minimumWidth))
+            var (left, right) = SidesOf(fragments, strip);
+            if (IsProse(left) && IsProse(right)) return strip;
+        }
+        if (!byLists) return null;
+        return strips.SelectMany(strip => BesideLists(fragments, strip))
+            .OrderByDescending(gutter => gutter.Height)
+            .Cast<Gutter?>()
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// The parts of <paramref name="strip"/> beside a bulleted list with running text or another
+    /// list across from it. Each part goes on over the lines that have nothing across from them, so
+    /// a column does not stop where the list beside it starts.
+    /// </summary>
+    private static IEnumerable<Gutter> BesideLists(List<Fragment> fragments, Gutter strip)
+    {
+        var (left, right) = SidesOf(fragments, strip);
+        foreach (var (side, across) in new[] { (left, right), (right, left) })
+        {
+            foreach (var (first, last) in ListsIn(side))
             {
-                if ((best is null || gutter.Height > best.Value.Height) && HasProseOnBothSides(fragments, gutter))
-                    best = gutter;
+                // Lines across from the first and last may sit a little higher or lower.
+                var ends = across.Where(f => SameLine(f, first) || SameLine(f, last))
+                    .Append(first).Append(last).Select(f => f.CentreY).ToList();
+                var list = strip with { Bottom = ends.Min() - 0.5, Top = ends.Max() + 0.5 };
+                var facing = Within(across, list);
+                if (!IsMostlyBulleted(Within(side, list)) ||
+                    !(IsMostlyBulleted(facing) || (IsProse(across) && IsProse(facing, MinimumBullets))))
+                    continue;
+
+                var paired = left.Where(l => right.Any(r => SameLine(l, r))).ToList();
+                var above = paired.Where(f => f.CentreY > list.Top).Select(f => f.Bottom);
+                var below = paired.Where(f => f.CentreY < list.Bottom).Select(f => f.Top);
+                yield return strip with
+                {
+                    Bottom = below.Append(strip.Bottom).Max(),
+                    Top = above.Append(strip.Top).Min(),
+                };
             }
         }
-        return best;
     }
+
+    /// <summary>
+    /// The first and last line of each list in a column: bulleted lines and the lines between or
+    /// after them that start further right, with no wide space between two lines.
+    /// </summary>
+    private static IEnumerable<(Fragment First, Fragment Last)> ListsIn(List<Fragment> column)
+    {
+        Fragment? first = null;
+        Fragment last = default;
+        foreach (var line in column.OrderByDescending(f => f.CentreY))
+        {
+            if (first is { } start && line.Left > start.Left - 1 &&
+                (line.IsBulletedLine || line.Left > start.Left + 1) &&
+                last.CentreY - line.CentreY <= 3 * (last.Top - last.Bottom))
+            {
+                last = line;
+                continue;
+            }
+            if (first is { } done) yield return (done, last);
+            first = line.IsBulletedLine ? line : null;
+            last = line;
+        }
+        if (first is { } open) yield return (open, last);
+    }
+
+    private static List<Fragment> Within(List<Fragment> column, Gutter part) =>
+        column.Where(f => f.CentreY >= part.Bottom && f.CentreY <= part.Top).ToList();
 
     private static List<Fragment> Fragments(IReadOnlyList<Letter> letters, double minimumWidth)
     {
@@ -112,30 +200,47 @@ internal static class ProseColumns
             foreach (var letter in line)
             {
                 var r = letter.GlyphRectangle;
-                if (open is { } f && r.Left - f.Right < minimumWidth)
+                var isBullet = IsBullet(letter);
+                if (open is { } f && (r.Left - f.Right < minimumWidth || IsTextOfBullet(f, letter, isBullet)))
                 {
                     open = new Fragment(f.Left, Math.Max(f.Right, r.Right),
-                        Math.Min(f.Bottom, r.Bottom), Math.Max(f.Top, r.Top), f.Letters + 1);
+                        Math.Min(f.Bottom, r.Bottom), Math.Max(f.Top, r.Top), f.Letters + 1, f.StartsWithBullet);
                     continue;
                 }
                 if (open is { } done) result.Add(done);
-                open = new Fragment(r.Left, r.Right, r.Bottom, r.Top, 1);
+                open = new Fragment(r.Left, r.Right, r.Bottom, r.Top, 1, isBullet);
             }
             if (open is { } last) result.Add(last);
         }
         return result;
     }
 
-    /// <summary>X positions where enough fragments start to be the left edge of a column.</summary>
+    private static bool IsBullet(Letter letter) =>
+        letter.Value.Length == 1 && Bullets.Contains(letter.Value[0], StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether <paramref name="letter"/> begins the text of the lone bullet <paramref name="open"/>.
+    /// The space between them can be as wide as a gutter and lines up down a list just as one does.
+    /// </summary>
+    private static bool IsTextOfBullet(Fragment open, Letter letter, bool isBullet) =>
+        open.StartsWithBullet && open.Letters == 1 && !isBullet &&
+        letter.GlyphRectangle.Left - open.Right < MaximumBulletIndent * letter.GlyphRectangle.Height;
+
+    /// <summary>
+    /// X positions where enough fragments start to be the left edge of a column. One bullet is
+    /// enough: a list of a few long items has more lines starting at its text than at its bullets.
+    /// </summary>
     private static List<double> ColumnLeftEdges(List<Fragment> fragments)
     {
-        var lefts = fragments.Select(f => f.Left).OrderBy(x => x).ToList();
+        var starts = fragments.OrderBy(f => f.Left).ToList();
         var result = new List<double>();
-        for (var i = 0; i < lefts.Count;)
+        for (var i = 0; i < starts.Count;)
         {
             var end = i;
-            while (end < lefts.Count && lefts[end] - lefts[i] <= 1.0) end++;
-            if (end - i >= MinimumLines / 2) result.Add(lefts[i]);
+            var hasBullet = false;
+            while (end < starts.Count && starts[end].Left - starts[i].Left <= 1.0)
+                hasBullet |= starts[end++].IsBulletedLine;
+            if (hasBullet || end - i >= MinimumLines / 2) result.Add(starts[i].Left);
             i = end;
         }
         return result;
@@ -165,7 +270,7 @@ internal static class ProseColumns
         var beside = fragments
             .Where(f => f.CentreY > bottom && f.CentreY < top)
             .OrderByDescending(f => f.CentreY).ToList();
-        if (beside.Count < MinimumLines * 2) return null;
+        if (beside.Count < MinimumBullets * 2) return null;
 
         var height = beside.Select(f => f.Top - f.Bottom).OrderBy(h => h).ElementAt(beside.Count / 2);
         int first = 0, last = beside.Count - 1;
@@ -180,22 +285,26 @@ internal static class ProseColumns
         return new Gutter(x, beside[last].CentreY - 0.5, beside[first].CentreY + 0.5);
     }
 
-    private static bool HasProseOnBothSides(List<Fragment> fragments, Gutter gutter)
+    /// <summary>What stands on each side of a gutter; of several columns, the one against it.</summary>
+    private static (List<Fragment> Left, List<Fragment> Right) SidesOf(List<Fragment> fragments, Gutter gutter)
     {
-        var beside = fragments.Where(f => f.CentreY >= gutter.Bottom && f.CentreY <= gutter.Top).ToList();
+        var beside = Within(fragments, gutter);
         var left = beside.Where(f => f.Right <= gutter.X).ToList();
         var right = beside.Where(f => f.Left >= gutter.X).ToList();
-        // Of several columns on a side, the one against the gutter decides.
-        return IsProse(left.Where(l => !left.Any(o => o.Left >= l.Right && SameLine(o, l))).ToList()) &&
-               IsProse(right.Where(r => !right.Any(o => o.Right <= r.Left && SameLine(o, r))).ToList());
+        return (left.Where(l => !left.Any(o => o.Left >= l.Right && SameLine(o, l))).ToList(),
+            right.Where(r => !right.Any(o => o.Right <= r.Left && SameLine(o, r))).ToList());
     }
+
+    private static bool IsMostlyBulleted(List<Fragment> lines) =>
+        lines.Count(f => f.IsBulletedLine) is var bulleted &&
+        bulleted >= MinimumBullets && bulleted * 2 >= lines.Count;
 
     private static bool SameLine(Fragment a, Fragment b) =>
         Math.Abs(a.CentreY - b.CentreY) <= 0.5 * Math.Min(a.Top - a.Bottom, b.Top - b.Bottom);
 
-    private static bool IsProse(List<Fragment> column)
+    private static bool IsProse(List<Fragment> column, int minimumLines = MinimumLines)
     {
-        if (column.Count < MinimumLines) return false;
+        if (column.Count < minimumLines) return false;
         var counts = column.Select(f => f.Letters).OrderBy(n => n).ToList();
         if (counts[counts.Count / 2] < MinimumProseLetters) return false;
 

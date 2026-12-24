@@ -29,23 +29,39 @@ namespace Excise.App.Services;
 /// </remarks>
 internal static class PageWordStore
 {
-    private sealed record Entry(int Generation, string Text, IndexedWord[] Words);
+    private sealed record Entry(int Generation, PageText Page);
+
+    /// <summary>A page's text and words.</summary>
+    /// <param name="Text">The page's text.</param>
+    /// <param name="Words">The page's words.</param>
+    /// <param name="ShowsOnlyPictures">
+    /// The page draws something but no text (#2376): a scan, or letters drawn as shapes.
+    /// </param>
+    internal sealed record PageText(string Text, IReadOnlyList<IndexedWord> Words, bool ShowsOnlyPictures)
+    {
+        public bool HasText => !string.IsNullOrWhiteSpace(Text);
+    }
 
     // Keyed weakly by the page object: an entry lives exactly as long as its
     // PdfPage, which lives as long as its document's page collection.
     private static readonly ConditionalWeakTable<PdfPage, Entry> Entries = new();
 
-    internal static (string Text, IReadOnlyList<IndexedWord> Words) Get(
+    internal static PageText Get(
         PdfPage page, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(page);
 
         if (Entries.TryGetValue(page, out var entry) && entry.Generation == page.TextContentGeneration)
-            return (entry.Text, entry.Words);
+            return entry.Page;
 
         var (text, words, generation) = page.ExtractTextAndWordsWithoutRetainingLetters(cancellationToken);
-        var fresh = new Entry(generation, text, IndexedWord.FromWords(words));
-        Entries.AddOrUpdate(page, fresh);
-        return (fresh.Text, fresh.Words);
+        var fresh = new PageText(text, IndexedWord.FromWords(words),
+            ShowsOnlyPictures: string.IsNullOrWhiteSpace(text) && DrawsSomething(page));
+        Entries.AddOrUpdate(page, new Entry(generation, fresh));
+        return fresh;
     }
+
+    private static bool DrawsSomething(PdfPage page) =>
+        !page.TryGetContentStreamBytes(out var content, out _) ||
+        content.Any(b => b != 0 && !char.IsWhiteSpace((char)b));
 }

@@ -11,6 +11,13 @@ semantic versioning.
 - **Undo goes back past a save** (#2617). After saving you can still take back earlier edits, past up to the last five saves. The document then counts as changed, and the next Save writes it without them. Redactions you applied cannot be undone, and saving still clears Redo.
 - **Enter saves a copy** when the first Save asks whether to replace the file you opened (#2617), as it already did when closing. Replacing the original takes a click.
 
+### Fixed
+
+- **Copying a bulleted list beside another column** (#2675). A short list beside a column of text, or beside another list, now copies on its own and in order. Before, each line was mixed with the line beside it.
+- **Find says when there is no text to search** (#2376). Searching a scan said "No matches", as if the word was not there. Now the find bar says that the document has no text to search, or how many of its pages have none.
+- **Plans and other pages that show one photo in several places draw as fast as in 3.23** again.
+- **Applying redactions in a long document is faster** (#2670). The checks and their warnings are the same.
+
 ## [3.24.1] - 2026-12-24
 
 ### Fixed

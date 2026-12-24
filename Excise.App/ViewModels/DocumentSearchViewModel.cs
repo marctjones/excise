@@ -370,25 +370,12 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
             else
                 counter = $"{SearchMatches.Count} matches";
 
-            // #2385: pages the search could not read are named, so "no matches" is not
-            // taken to mean the text is not there.
-            return UnsearchedPageCount switch
-            {
-                0 => counter,
-                1 => $"{counter} (1 page could not be searched)",
-                var n => $"{counter} ({n} pages could not be searched)",
-            };
+            return _coverage.AddTo(counter);
         }
     }
 
-    /// <summary>Pages the last search could not read (#2385).</summary>
-    public int UnsearchedPageCount
-    {
-        get => _unsearchedPageCount;
-        private set => this.RaiseAndSetIfChanged(ref _unsearchedPageCount, value);
-    }
-
-    private int _unsearchedPageCount;
+    // What the last search could not look at.
+    private SearchCoverage _coverage = new();
 
     public bool IsSearchVisible
     {
@@ -640,7 +627,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         SearchMatches = new ObservableCollection<SearchMatch>(result.Matches);
         _matchesAreCurrent = true;
         _patternTimedOut = result.PatternTimedOut;
-        UnsearchedPageCount = result.UnsearchedPages.Count;
+        _coverage = result.Coverage;
         CurrentSearchMatchIndex = SearchMatches.Count > 0 ? 0 : -1;
         this.RaisePropertyChanged(nameof(SearchResultText));
         ClearSearchStatus();
@@ -769,7 +756,7 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
         _matchesByPage.Clear();
         CurrentSearchMatchIndex = -1;
         SearchHighlightsChanged?.Invoke(this, EventArgs.Empty);
-        UnsearchedPageCount = 0;
+        _coverage = new SearchCoverage();
         _patternTimedOut = false;
         ClearSearchStatus();
         this.RaisePropertyChanged(nameof(SearchResultText));
