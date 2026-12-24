@@ -26,7 +26,8 @@ public sealed class FieldTreeLinkSnapshotTests
         doc.RemoveAnnotation(2, widget).Should().BeTrue();
         var cut = doc.SaveToBytes();
         SavedPdfLeakScanner.FindTerm(cut, F.FieldValue).Should().BeEmpty("control: the save cut the field");
-        doc.GetAcroForm()!.Fields.Should().BeEmpty("control: the save cut the emptied field from /Fields");
+        using (var without = PdfDocument.Open(cut))
+            (without.GetAcroForm()?.Fields.Count ?? 0).Should().Be(0, "control: the save cut the emptied field from /Fields");
 
         snapshot.Restore();
         ((PdfArray)doc.Resolve(doc.GetPage(2).Dictionary["Annots"])).Add(doc.GetReferenceTo(widget.RawDictionary)!);

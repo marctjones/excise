@@ -52,7 +52,7 @@ public class ThumbnailAccessibilityTests
             vm.IsThumbnailsSidebarVisible = true;
             vm.CurrentPageIndex = 1;
             await SettleAsync(window);
-            var items = window.FindControl<ItemsControl>("ThumbnailsItemsControl")!;
+            var items = window.ThumbnailsPanel.ThumbnailsItemsControl;
             var thumbs = items.GetRealizedContainers()
                 .OrderBy(c => ((PageThumbnail)c.DataContext!).PageIndex)
                 .Cast<ListBoxItem>()
@@ -91,7 +91,7 @@ public class ThumbnailAccessibilityTests
             await vm.LoadDocumentAsync(path);
             vm.IsThumbnailsSidebarVisible = true;
             await SettleAsync(window);
-            var list = window.FindControl<ListBox>("ThumbnailsItemsControl")!;
+            var list = window.ThumbnailsPanel.ThumbnailsItemsControl;
             list.ContainerFromIndex(0)!.Focus(global::Avalonia.Input.NavigationMethod.Tab);
             await SettleAsync(window);
 

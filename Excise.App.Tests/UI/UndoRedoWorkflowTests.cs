@@ -18,9 +18,7 @@ namespace Excise.App.Tests.UI;
 
 // #782: app-wide in-session undo/redo. Each test round-trips the authoritative
 // model to its exact prior state, verifies redo re-applies, and confirms the
-// stack clears at the save/open lifecycle boundaries. Undo operates only on
-// reversible, pre-flatten editing state — the save-then-nothing-to-undo case
-// proves flattened content is NOT undoable.
+// stack clears when a document opens. UndoPastSaveTests covers saves (#2617).
 [Collection("AvaloniaTests")]
 public class UndoRedoWorkflowTests
 {
@@ -100,7 +98,8 @@ public class UndoRedoWorkflowTests
             reopened.GetPage(1).GetAnnotations()
                 .Should().Contain(a => a.Contents == "NOTE782");
         }
-        vm.CanUndo.Should().BeFalse("save clears the in-session history");
+        vm.CanUndo.Should().BeTrue("undo goes back past a save (#2617)");
+        vm.CanRedo.Should().BeFalse();
 
         window.Close();
         Cleanup(tempDir);
@@ -255,7 +254,7 @@ public class UndoRedoWorkflowTests
             }
         }
 
-        // Removed again (the save cleared the history): the saved copy must not carry it.
+        // Removed again (a new edit after the save): the saved copy must not carry it.
         vm.ContextMenuPageNumber = 2;
         await vm.RemovePagesCommand.Execute();
         vm.TotalPages.Should().Be(2);
@@ -265,40 +264,6 @@ public class UndoRedoWorkflowTests
         var removed = File.ReadAllBytes(redoPath);
         foreach (var token in RemovedPageFixtures.RemovedTokens(back))
             SavedPdfLeakScanner.FindTerm(removed, token).Should().BeEmpty($"{back}: the removed page's {token} must not be in the file");
-
-        window.Close();
-        Cleanup(tempDir);
-    }
-
-    // ── Save flattens; nothing before the save remains undoable, and the
-    //    flattened content is in the file (irreversible by design). ──────────
-    [FixedAvaloniaFact]
-    public async Task Save_ClearsHistory_AndFlattenedContentIsNotUndoable()
-    {
-        var (sourcePath, outputPath, tempDir) = MakePaths();
-        TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "Original text");
-
-        var vm = MainWindowViewModelTestFactory.Create();
-        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 900 };
-        window.Show();
-
-        await vm.LoadDocumentAsync(sourcePath);
-        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
-        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "FLAT782", 1);
-        vm.CanUndo.Should().BeTrue();
-
-        await vm.SaveFileAsAsync(outputPath);
-
-        // The edit flattened into the content stream; the pending edit and the
-        // whole history are gone. There is nothing to undo.
-        vm.TypewriterTextOperations.Should().BeEmpty();
-        vm.CanUndo.Should().BeFalse();
-        vm.CanRedo.Should().BeFalse();
-
-        using (var saved = PdfDocument.Open(outputPath))
-        {
-            saved.GetPage(1).Text.Should().Contain("FLAT782", "the flattened text is baked into the file");
-        }
 
         window.Close();
         Cleanup(tempDir);

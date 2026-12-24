@@ -45,9 +45,9 @@ public class GuiToggleStateRegressionTests
             var sidebarButton = Required<Button>(window, "ToolbarSidebarButton");
             var leftSidebar = Required<Border>(window, "LeftSidebarHost");
             var switcher = Required<Border>(window, "SidebarPaneSwitcher");
-            var outlinePanel = Required<Grid>(window, "OutlinePanel");
-            var thumbnailsPanel = Required<Grid>(window, "ThumbnailsPanel");
-            var attachmentsPanel = Required<Grid>(window, "AttachmentsPanel");
+            var outlinePanel = Required<Control>(window, "OutlinePanel");
+            var thumbnailsPanel = Required<Control>(window, "ThumbnailsPanel");
+            var attachmentsPanel = Required<Control>(window, "AttachmentsPanel");
             var taskPanelHost = Required<Border>(window, "TaskPanelHost");
 
             foreach (var item in new[] { continuous, sidebar, outline, thumbnails, attachments, copyHistory })
@@ -110,7 +110,7 @@ public class GuiToggleStateRegressionTests
             attachmentsPanel.IsVisible.Should().BeTrue("the sidebar reopens on the pane last chosen");
 
             // #2540: Copy History is off until chosen in the menu; then the switcher offers it.
-            var copyHistoryPanel = Required<Grid>(window, "CopyHistoryPanel");
+            var copyHistoryPanel = Required<Control>(window, "CopyHistoryPanel");
             var copyHistoryButton = Required<Button>(window, "SidebarCopyHistoryButton");
             copyHistoryPanel.IsVisible.Should().BeFalse();
             copyHistoryButton.IsVisible.Should().BeFalse("off by default");
@@ -160,7 +160,7 @@ public class GuiToggleStateRegressionTests
             await PumpAsync(window);
 
             Required<Border>(window, "LeftSidebarHost").IsVisible.Should().BeTrue();
-            Required<Grid>(window, "ThumbnailsPanel").IsVisible.Should().BeTrue();
+            Required<Control>(window, "ThumbnailsPanel").IsVisible.Should().BeTrue();
             Required<Border>(window, "SidebarPaneSwitcher").IsVisible.Should().BeFalse(
                 "no outline and no attachments: nothing to switch to");
             Required<MenuItem>(window, "ViewOutlineMenuItem").IsEnabled.Should().BeFalse();

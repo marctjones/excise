@@ -9,7 +9,7 @@
 #                 calls UndoCommand. Annotation adds share one recorder (RecordAnnotationAdd / CommitRectAnnotationAsync),
 #                 so their evidence is the shared mechanism, not one test per annotation kind.
 #   ClearsHistory changes the open document IN PLACE and cannot be undone: clears the history, leaves the document
-#                 reading as changed (#1812). Also Save/Open/Close, which are history boundaries. Evidence: a test that
+#                 reading as changed (#1812). Also Open/Close, and Save, which ends Redo but keeps Undo (#2617) unless redactions were applied. Evidence: a test that
 #                 asserts CanUndo / the cleared history.
 #   WritesCopy    writes a new file; the open document is untouched, so there is nothing to undo.
 #   OwnUndoSurface pending marks with their own per-item removal (redaction marks); not document edits.
@@ -25,8 +25,8 @@
 # id	class	evidence
 app.open	ClearsHistory	UI/UndoRedoWorkflowTests.cs
 app.openInNewTab	NotMutating	-
-app.save	ClearsHistory	UI/UndoRedoWorkflowTests.cs
-app.saveAs	ClearsHistory	UI/UndoRedoWorkflowTests.cs
+app.save	ClearsHistory	UI/UndoPastSaveTests.cs
+app.saveAs	ClearsHistory	UI/UndoPastSaveTests.cs
 app.signDocument	WritesCopy	-
 edit.undo	NotMutating	-
 edit.redo	NotMutating	-

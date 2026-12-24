@@ -20,6 +20,7 @@ internal sealed class PdfDocumentSaveLifecycle
     private readonly PdfDictionary _catalog;
     private readonly string _version;
     private readonly List<Action> _preSaveActions = [];
+    private readonly List<Action> _afterWriteActions = [];
 
     internal PdfDocumentSaveLifecycle(
         PdfDocumentObjectStore objectStore,
@@ -36,10 +37,18 @@ internal sealed class PdfDocumentSaveLifecycle
     internal PdfStandardSecurityHandler? SecurityHandler
         => _objectStore.SecurityHandler;
 
-    internal void RegisterPreSaveAction(Action action)
+    internal void RegisterPreSaveAction(Action action, Action? afterWrite = null)
     {
         ArgumentNullException.ThrowIfNull(action);
         _preSaveActions.Add(action);
+        if (afterWrite != null)
+            _afterWriteActions.Add(afterWrite);
+    }
+
+    internal void EndSave()
+    {
+        foreach (var action in _afterWriteActions)
+            action();
     }
 
     internal PdfReference? GetReferenceTo(PdfObject obj)

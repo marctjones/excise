@@ -233,7 +233,8 @@ internal sealed class FormFieldActions : ViewModelBase
             $"Edit field '{shownName}'",
             undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1,
                 linked.Select(c => (c.Field, c.OldValue)).ToList(), held: true),
-            redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1, totals));
+            redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1, totals),
+            isFormAnswer: true);
         _logger.LogInformation("Form field '{Field}' set to '{Value}'", shownName, newValue);
 
         if (!xfa && field.CalculationProblems.Count > 0)

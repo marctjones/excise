@@ -124,6 +124,28 @@ public sealed class SavePipelineTests : IDisposable
         dialog.Asked.Should().HaveCount(2, "opening the document again asks again");
     }
 
+    /// <summary>#2617: undo after saving over the original, which the older instance still reads from.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task UndoAfterSavingOverTheOriginal_AndSavingAgain_WritesItBack()
+    {
+        var source = Path.Combine(_dir, "original.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(source, pageCount: 3);
+        var dialog = new ReplaceDialog(SaveOverOriginalDecision.Replace);
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, thumbnailPrewarmEnabled: false);
+        await vm.LoadDocumentAsync(source);
+        await vm.RotatePageRightCommand.Execute();
+        await vm.SaveFileCommand.Execute();
+        vm.HasUnsavedDocumentChanges.Should().BeFalse();
+
+        await vm.UndoCommand.Execute();
+        await vm.SaveFileCommand.Execute();
+
+        vm.IsSaveFailed.Should().BeFalse();
+        using var saved = PdfDocument.Open(File.ReadAllBytes(source));
+        saved.GetPage(1).Rotation.Should().Be(0);
+        Enumerable.Range(1, 3).Select(n => saved.GetPage(n).Text).Should().OnlyContain(text => text.Contains("Content"));
+    }
+
     [FixedAvaloniaTheory(Timeout = 60000)]
     [InlineData(false, 0)]
     [InlineData(true, 1)] // Save a Copy opens the picker, which is cancelled here

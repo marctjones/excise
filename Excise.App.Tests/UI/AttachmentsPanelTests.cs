@@ -303,7 +303,7 @@ public class AttachmentsPanelTests : IDisposable
             window.FindControl<Control>("LeftSidebarHost")!.IsVisible.Should().BeTrue();
             window.FindControl<Control>("AttachmentsPanel")!.IsEffectivelyVisible.Should().BeTrue();
 
-            var list = window.FindControl<ListBox>("AttachmentsList")!;
+            var list = window.AttachmentsPanel.AttachmentsList;
             list.IsEffectivelyVisible.Should().BeTrue();
             list.ItemCount.Should().Be(2, "both carriers must render as rows");
 
@@ -316,12 +316,12 @@ public class AttachmentsPanelTests : IDisposable
                 vm.Attachments.Select(a => a.AutomationName),
                 "a screen reader must hear each row's name and size (#1563)");
 
-            window.FindControl<Button>("SaveAllAttachmentsButton")!.IsEffectivelyVisible.Should().BeTrue();
-            window.FindControl<Button>("SaveAttachmentButton")!.IsEffectivelyEnabled.Should().BeFalse(
+            window.AttachmentsPanel.SaveAllAttachmentsButton.IsEffectivelyVisible.Should().BeTrue();
+            window.AttachmentsPanel.SaveAttachmentButton.IsEffectivelyEnabled.Should().BeFalse(
                 "Save needs a selected row");
             vm.SelectedAttachment = vm.Attachments[0];
             await PumpAsync(window);
-            window.FindControl<Button>("SaveAttachmentButton")!.IsEffectivelyEnabled.Should().BeTrue();
+            window.AttachmentsPanel.SaveAttachmentButton.IsEffectivelyEnabled.Should().BeTrue();
         }
         finally
         {
@@ -347,7 +347,7 @@ public class AttachmentsPanelTests : IDisposable
             vm.IsAttachmentsSidebarVisible = true; // #2452: the sidebar opens on Thumbnails
             await PumpAsync(window);
 
-            var list = window.FindControl<ListBox>("AttachmentsList")!;
+            var list = window.AttachmentsPanel.AttachmentsList;
             var pageRowIndex = vm.Attachments.IndexOf(vm.Attachments.Single(a => a.PageNumber == 2));
             var row = (Control)list.ContainerFromIndex(pageRowIndex)!;
             await ClickAsync(window, row);
@@ -356,16 +356,16 @@ public class AttachmentsPanelTests : IDisposable
 
             var savedPath = Path.Combine(_tempDir, "clicked.bin");
             vm.PickAttachmentSavePathOverride = _ => Task.FromResult<string?>(savedPath);
-            await ClickAsync(window, window.FindControl<Button>("SaveAttachmentButton")!);
+            await ClickAsync(window, window.AttachmentsPanel.SaveAttachmentButton);
             await WaitForAsync(() => File.Exists(savedPath));
             (await File.ReadAllBytesAsync(savedPath)).Should().Equal(AnnotationPayload);
 
             var folder = Directory.CreateDirectory(Path.Combine(_tempDir, "clicked-all")).FullName;
             vm.PickFolderOverride = () => Task.FromResult<string?>(folder);
-            await ClickAsync(window, window.FindControl<Button>("SaveAllAttachmentsButton")!);
+            await ClickAsync(window, window.AttachmentsPanel.SaveAllAttachmentsButton);
             await WaitForAsync(() => Directory.GetFiles(folder).Length == 2);
 
-            await ClickAsync(window, window.FindControl<Button>("RemoveAllAttachmentsButton")!);
+            await ClickAsync(window, window.AttachmentsPanel.RemoveAllAttachmentsButton);
             // #1572: Remove All takes the page annotation's file too.
             await WaitForAsync(() => vm.Attachments.Count == 0);
             vm.HasUnsavedDocumentChanges.Should().BeTrue();
@@ -540,7 +540,7 @@ public class AttachmentsPanelTests : IDisposable
             vm.Attachments.Should().ContainSingle("the command re-reads the document rather than trusting stale state");
             focusRequests.Should().Be(1);
             var focused = window.FocusManager?.GetFocusedElement();
-            window.FindControl<ListBox>("AttachmentsList")!.IsKeyboardFocusWithin.Should().BeTrue(
+            window.AttachmentsPanel.AttachmentsList.IsKeyboardFocusWithin.Should().BeTrue(
                 $"the view moves keyboard focus into the pane (focused: {focused?.GetType().Name ?? "nothing"})");
         }
         finally

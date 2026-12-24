@@ -258,13 +258,7 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             _annotationWorkflow.UpdateTextNote(popup.PageNumber, popup.Rect, trimmed, open: false);
             _host.MarkAnnotationEdited();
             if (before is { } previous)
-            {
-                var pageNumber = popup.PageNumber;
-                var rect = popup.Rect;
-                _history.Push("Edit sticky note",
-                    () => ApplyStickyNoteTextAsync(pageNumber, rect, previous.Contents, previous.Open, dirtyDelta: -1),
-                    () => ApplyStickyNoteTextAsync(pageNumber, rect, trimmed, false, dirtyDelta: +1));
-            }
+                RecordNoteEdit(popup, previous.Contents, previous.Open, trimmed, open: false);
             await _host.RefreshAfterDocumentMutationAsync();
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -410,7 +404,11 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
                 var textChanged = before is not { } previous || !SameNoteText(previous.Contents, text);
                 _annotationWorkflow.UpdateTextNote(popup.PageNumber, popup.Rect, text, open: true);
                 if (textChanged)
+                {
                     _host.MarkAnnotationEdited();
+                    if (before is { } held)
+                        RecordNoteEdit(popup, held.Contents, held.Open, text, open: true);
+                }
             }
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
@@ -418,6 +416,15 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
             _logger.LogError(ex, "Error flushing open sticky-note popup before save");
         }
         return true;
+    }
+
+    private void RecordNoteEdit(StickyNotePopupViewModel popup, string oldText, bool wasOpen, string newText, bool open)
+    {
+        var pageNumber = popup.PageNumber;
+        var rect = popup.Rect;
+        _history.Push("Edit sticky note",
+            () => ApplyStickyNoteTextAsync(pageNumber, rect, oldText, wasOpen, dirtyDelta: -1),
+            () => ApplyStickyNoteTextAsync(pageNumber, rect, newText, open, dirtyDelta: +1));
     }
 
     /// <summary>Undo/redo of a sticky-note text edit. Goes straight to the workflow, never the recording path.</summary>

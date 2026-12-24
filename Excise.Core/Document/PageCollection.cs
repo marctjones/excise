@@ -26,6 +26,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
     // taken out of a page's /Annots (#2012).
     private HashSet<int>? _removedPageObjects;
     private HashSet<int>? _removedAnnotationObjects;
+    private readonly ReferenceCutLog _cutsForThisWrite = new();
     private const int MaxRecoverableMalformedPageCountOverage = 128;
 
     /// <summary>
@@ -648,13 +649,14 @@ public class PageCollection : IReadOnlyList<PdfPage>
             return;
         _removedPageObjects = new HashSet<int>();
         _removedAnnotationObjects = new HashSet<int>();
-        _document.RegisterPreSaveAction(ScrubRemovedReferences);
+        _document.RegisterPreSaveAction(ScrubRemovedReferences, afterWrite: _cutsForThisWrite.Restore);
     }
 
     /// <summary>
     /// Pre-save: cut every reference to a removed page that is not back in the
     /// tree, to the annotations only it listed, and to deleted annotations no
-    /// page lists again (#2012). See <see cref="RemovedPageReferenceScrubber"/>.
+    /// page lists again (#2012). See <see cref="RemovedPageReferenceScrubber"/>. The references
+    /// come back after the write, for an undo of the removal (<see cref="ReferenceCutLog"/>).
     /// </summary>
     private void ScrubRemovedReferences()
     {
@@ -666,7 +668,7 @@ public class PageCollection : IReadOnlyList<PdfPage>
                 _removedPageObjects.Remove(live.ObjectNum);
         }
         RemovedPageReferenceScrubber.Scrub(
-            _document, _removedPageObjects, _removedAnnotationObjects, _pages.Select(p => p.Dictionary));
+            _document, _removedPageObjects, _removedAnnotationObjects, _pages.Select(p => p.Dictionary), _cutsForThisWrite);
     }
 
     /// <summary>

@@ -254,11 +254,15 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
     }
 
     private bool _flattenedForSave;
+    private TypedTextBeforeSave? _beforeSave;
 
     /// <summary>A save draws the pending typed text into the pages (#2381).</summary>
     bool Services.ISaveParticipant.PrepareForSave(PdfDocument document)
     {
+        _beforeSave = null;
+        var before = new TypedTextBeforeSave(document, TypewriterTextOperations);
         _flattenedForSave = ApplyPendingTypewriterText(document);
+        _beforeSave = before;
         return _flattenedForSave;
     }
 
@@ -274,7 +278,25 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
     {
         var flattened = _flattenedForSave;
         _flattenedForSave = false;
+        _beforeSave = null;
         return flattened && KeepFlattenedTypewriterAfterFailedSave();
+    }
+
+    /// <summary>The text boxes as they were before the save that just succeeded (#2617).</summary>
+    internal TypedTextBeforeSave? TakeTextBeforeSave()
+    {
+        var before = _beforeSave;
+        _beforeSave = null;
+        return before;
+    }
+
+    /// <summary>Undo or redo past a save (#2617): swap the text boxes with the ones held for its other side.</summary>
+    internal void ExchangeTextBoxes(TypedTextBeforeSave held)
+    {
+        var current = TypewriterTextOperations.ToList();
+        RestoreTypewriterOperations(held.Boxes);
+        held.Boxes = current;
+        _style.ClearActiveTypewriterOperation();
     }
 
     internal void ClearPendingTypewriterText()
@@ -342,5 +364,34 @@ internal sealed class TypewriterActions : ViewModelBase, Services.ISaveParticipa
         _fileState.TypewriterEditsCount = TypewriterTextOperations.Count(o => o.IsPending && o.HasText);
         _host.OnTypewriterEditStateChanged();
         this.RaisePropertyChanged(nameof(HasPendingTypewriterEdits));
+    }
+}
+
+/// <summary>
+/// What a save's drawing of typed text changes (#2617): the text boxes, and the content of the pages
+/// they are drawn on. Undo past the save needs both as they were.
+/// </summary>
+internal sealed class TypedTextBeforeSave
+{
+    private readonly List<(int PageNumber, byte[] Content)> _pages;
+
+    public TypedTextBeforeSave(PdfDocument document, IEnumerable<PdfTypewriterTextOperation> boxes)
+    {
+        Boxes = boxes.ToList();
+        _pages = Boxes
+            .Where(box => box.IsPending && box.HasText && box.PageNumber >= 1 && box.PageNumber <= document.PageCount)
+            .Select(box => box.PageNumber)
+            .Distinct()
+            .Select(number => (number, document.GetPage(number).GetContentStreamBytes()))
+            .ToList();
+    }
+
+    public List<PdfTypewriterTextOperation> Boxes { get; set; }
+
+    /// <summary>Take the drawn text out of <paramref name="document"/>, the instance the save wrote.</summary>
+    public void RestorePages(PdfDocument document)
+    {
+        foreach (var (number, content) in _pages)
+            document.GetPage(number).SetContentStreamBytes(content);
     }
 }

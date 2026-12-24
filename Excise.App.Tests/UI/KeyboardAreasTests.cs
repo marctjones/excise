@@ -35,7 +35,7 @@ public sealed class KeyboardAreasTests : IDisposable
         return (window, vm);
     }
 
-    private static ListBox Thumbnails(Window window) => window.FindControl<ListBox>("ThumbnailsItemsControl")!;
+    private static ListBox Thumbnails(MainWindow window) => window.ThumbnailsPanel.ThumbnailsItemsControl;
 
     private static bool HasFocus(Window window, string area) =>
         window.FindControl<Control>(area)!.IsKeyboardFocusWithin;

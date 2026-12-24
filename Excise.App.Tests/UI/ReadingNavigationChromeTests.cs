@@ -175,7 +175,7 @@ public sealed class ReadingNavigationChromeTests
             vm.IsOutlineSidebarVisible = true;
             await UiWait.UntilAsync(() => FindOutlineRow(window, longTitle) != null, window);
 
-            var tree = window.FindControl<TreeView>("OutlineTree")!;
+            var tree = window.OutlinePanel.OutlineTree;
             var row = FindOutlineRow(window, longTitle)!;
             var rowRight = global::Avalonia.VisualExtensions.TranslatePoint(row, new global::Avalonia.Point(row.Bounds.Width, 0), tree)!.Value.X;
             rowRight.Should().BeLessThanOrEqualTo(tree.Bounds.Width + 0.5, "the entry is trimmed inside the pane, not run past it");
@@ -189,8 +189,8 @@ public sealed class ReadingNavigationChromeTests
         }
     }
 
-    private static TextBlock? FindOutlineRow(Window window, string startsWith) =>
-        window.FindControl<TreeView>("OutlineTree")?.GetVisualDescendants().OfType<TextBlock>()
+    private static TextBlock? FindOutlineRow(MainWindow window, string startsWith) =>
+        window.OutlinePanel.OutlineTree.GetVisualDescendants().OfType<TextBlock>()
             .FirstOrDefault(t => t.Text?.StartsWith(startsWith, StringComparison.Ordinal) == true && t.Bounds.Width > 0);
 
     [FixedAvaloniaFact]

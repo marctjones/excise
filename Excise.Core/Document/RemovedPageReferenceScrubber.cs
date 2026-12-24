@@ -47,11 +47,13 @@ internal static class RemovedPageReferenceScrubber
     /// <paramref name="deletedAnnotations"/> that no page in
     /// <paramref name="livePages"/> lists. Returns the number of references cut.
     /// </summary>
+    /// <param name="undo">Gets what every edit replaced, so the caller can put it back once the file is written.</param>
     internal static int Scrub(
         PdfDocument document,
         IReadOnlySet<int> removedPages,
         IReadOnlySet<int> deletedAnnotations,
-        IEnumerable<PdfDictionary> livePages)
+        IEnumerable<PdfDictionary> livePages,
+        ReferenceCutLog undo)
     {
         if (removedPages.Count == 0 && deletedAnnotations.Count == 0)
             return 0;
@@ -63,14 +65,14 @@ internal static class RemovedPageReferenceScrubber
         var removedObjects = RemovedAnnotations(document, removedPages, deletedAnnotations, live);
         var edited = new HashSet<int>();
         var shrunk = new HashSet<PdfArray>(ReferenceEqualityComparer.Instance);
-        var cut = ScrubStructureTree(document, removedPages, removedObjects, live, edited);
+        var cut = ScrubStructureTree(document, removedPages, removedObjects, live, edited, undo);
 
         // A pruned field can itself be listed elsewhere (/CO, a parent's /Kids),
         // and pruning it can empty its parent: walk again until nothing new.
         while (true)
         {
-            cut += CutReferences(document, removedPages, removedObjects, shrunk, edited);
-            var pruned = FieldsLeftWithoutWidgets(document, shrunk, edited);
+            cut += CutReferences(document, removedPages, removedObjects, shrunk, edited, undo);
+            var pruned = FieldsLeftWithoutWidgets(document, shrunk, edited, undo);
             pruned.ExceptWith(removedObjects);
             if (pruned.Count == 0)
                 break;
@@ -88,7 +90,8 @@ internal static class RemovedPageReferenceScrubber
         IReadOnlySet<int> removedPages,
         HashSet<int> removedObjects,
         HashSet<PdfArray> shrunk,
-        HashSet<int> edited)
+        HashSet<int> edited,
+        ReferenceCutLog undo)
     {
         var visited = new HashSet<int>();
         // (container, the indirect object it lives in, or null for the trailer)
@@ -129,6 +132,7 @@ internal static class RemovedPageReferenceScrubber
                         var value = dictionary[key];
                         if (IsCut(value, out _))
                         {
+                            undo.BeforeSetting(dictionary, key.Value);
                             dictionary[key] = PdfNull.Instance; // removes the entry (§7.3.7)
                             changed = true;
                             cut++;
@@ -147,6 +151,7 @@ internal static class RemovedPageReferenceScrubber
                             Visit(array[i], owner);
                             continue;
                         }
+                        undo.BeforeChanging(array);
                         // A page keeps its slot (a destination is positional);
                         // an annotation or field leaves the list that held it.
                         if (isPage)
@@ -219,7 +224,8 @@ internal static class RemovedPageReferenceScrubber
         IReadOnlySet<int> removedPages,
         HashSet<int> removedObjects,
         IReadOnlyCollection<PdfDictionary> livePages,
-        HashSet<int> edited)
+        HashSet<int> edited,
+        ReferenceCutLog undo)
     {
         if (removedPages.Count == 0 && removedObjects.Count == 0)
             return 0;
@@ -375,6 +381,7 @@ internal static class RemovedPageReferenceScrubber
         var droppedFromRoot = rootKids.Count(k => k.Child is { Dead: true });
         if (droppedFromRoot > 0)
         {
+            undo.BeforeSetting(root, "K");
             root["K"] = new PdfArray(rootKids.Where(k => k.Child is not { Dead: true }).Select(k => k.Raw));
             cut += droppedFromRoot;
             if (rootOwner is { } n)
@@ -387,13 +394,18 @@ internal static class RemovedPageReferenceScrubber
             var keep = node.Kids.Where(k => !k.Removed && k.Child is not { Dead: true }).Select(k => k.Raw).ToList();
             if (keep.Count != node.Kids.Count)
             {
+                undo.BeforeSetting(node.Element, "K");
                 node.Element["K"] = new PdfArray(keep);
                 cut += node.Kids.Count - keep.Count;
             }
             if (node.Element.GetOptional("Pg") is PdfReference own && removedPages.Contains(own.ObjectNum))
+            {
+                undo.BeforeSetting(node.Element, "Pg");
                 node.Element.Remove("Pg");
+            }
             foreach (var carrier in StructureTreeRedactionScrubber.StructureElementTextCarriers)
             {
+                undo.BeforeSetting(node.Element, carrier);
                 if (node.Element.Remove(carrier))
                     cut++;
             }
@@ -480,6 +492,7 @@ internal static class RemovedPageReferenceScrubber
                 if (node.GetOptional(leafKey) is { } leafRaw && Resolve(document, leafRaw) is PdfArray pairs
                     && rewriteLeaf(pairs) is { } rewritten)
                 {
+                    undo.BeforeSetting(node, leafKey);
                     node[leafKey] = rewritten;
                     if (owner is { } n)
                         edited.Add(n);
@@ -584,7 +597,7 @@ internal static class RemovedPageReferenceScrubber
     /// walk to cut wherever it is listed; an inline one is removed from its
     /// parent here.
     /// </summary>
-    private static HashSet<int> FieldsLeftWithoutWidgets(PdfDocument document, HashSet<PdfArray> shrunk, HashSet<int> edited)
+    private static HashSet<int> FieldsLeftWithoutWidgets(PdfDocument document, HashSet<PdfArray> shrunk, HashSet<int> edited, ReferenceCutLog undo)
     {
         var pruned = new HashSet<int>();
         if (shrunk.Count == 0
@@ -623,6 +636,7 @@ internal static class RemovedPageReferenceScrubber
                 }
                 else
                 {
+                    undo.BeforeChanging(kids);
                     kids.RemoveAt(i);
                     shrunk.Add(kids);
                     if (kidsOwner is { } number)
