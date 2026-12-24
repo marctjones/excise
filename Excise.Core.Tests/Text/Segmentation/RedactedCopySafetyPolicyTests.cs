@@ -366,6 +366,7 @@ public sealed class RedactedCopySafetyPolicyTests
         report.CheckedTermCount.Should().Be(2);
         report.RemainingTermCount.Should().Be(1);
         report.FailedStages.Should().BeEmpty();
+        Enumerable.Range(1, 6).Select(p => document.GetPage(p).TextWalkCount).Should().AllBeEquivalentTo(1);
     }
 
     /// <summary>Six pages in Helvetica, and content stream 16 that no page uses, which shows KESTREL.</summary>
