@@ -6,6 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **Undo goes back past a save** (#2617). After saving you can still take back earlier edits, past up to the last five saves. The document then counts as changed, and the next Save writes it without them. Redactions you applied cannot be undone, and saving still clears Redo.
+- **Enter saves a copy** when the first Save asks whether to replace the file you opened (#2617), as it already did when closing. Replacing the original takes a click.
+
 ## [3.24.1] - 2026-12-24
 
 ### Fixed

@@ -48,7 +48,7 @@ namespace Excise.Core.Redaction;
 /// are affected, the value is left in place — over-removal into a surviving
 /// span's accessibility text would be worse than the leak — and that refusal
 /// is reported as a carrier the caller can act on (see
-/// <c>PdfDocumentRedactionExtensions.RedactTextCore</c>'s
+/// <c>PdfDocumentRedactionExtensions.TermRedaction</c>'s
 /// <c>UnscrubbedSharedMarkedContentCarriers</c> handling), never silently
 /// dropped.</para>
 ///

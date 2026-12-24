@@ -58,6 +58,18 @@ public class PdfDocumentWriter
     /// </summary>
     public void Write(Stream stream)
     {
+        try
+        {
+            WriteCore(stream);
+        }
+        finally
+        {
+            _document.EndSaveSession();
+        }
+    }
+
+    private void WriteCore(Stream stream)
+    {
         _saveSession = _document.BeginSaveSession();
         RefuseToDropThePageTree();
 

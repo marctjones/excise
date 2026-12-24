@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -20,6 +21,8 @@ internal class DocumentStateManager : ReactiveObject
     private int _annotationEditsCount;
     private int _appliedRedactionsCount;
     private int _flattenedTypewriterEditsCount;
+    private int _undoneSavedEditsCount;
+    private int _undoneSavedAnswersCount;
 
     public DocumentStateManager() => PropertyChanged += (_, _) => Revision++;
 
@@ -128,6 +131,58 @@ internal class DocumentStateManager : ReactiveObject
     }
 
     /// <summary>
+    /// Edits that are in the file and were undone since (#2617), other than form answers. The
+    /// document differs from the file by them, so they are unsaved changes.
+    /// </summary>
+    public int UndoneSavedEditsCount
+    {
+        get => _undoneSavedEditsCount;
+        private set => this.RaiseAndSetIfChanged(ref _undoneSavedEditsCount, value);
+    }
+
+    /// <summary>Form answers that are in the file and were undone since (#2617).</summary>
+    public int UndoneSavedAnswersCount
+    {
+        get => _undoneSavedAnswersCount;
+        private set => this.RaiseAndSetIfChanged(ref _undoneSavedAnswersCount, value);
+    }
+
+    /// <summary>
+    /// Undo (<paramref name="step"/> +1) or redo (-1) an edit that is in the file (#2617). It counts
+    /// here only: <paramref name="replay"/> also moves the counter of its own kind, as it does for an
+    /// unsaved edit, so those are put back.
+    /// </summary>
+    internal async Task ReplaySavedEditAsync(Func<Task> replay, int step, bool isFormAnswer)
+    {
+        var (removed, pages, fields, annotations) =
+            (RemovedPagesCount, PageEditsCount, FormFieldEditsCount, AnnotationEditsCount);
+        // Before the replay, which asks whether page changes are unsaved.
+        CountUndone(step, isFormAnswer);
+        try
+        {
+            await replay();
+        }
+        catch
+        {
+            CountUndone(-step, isFormAnswer);
+            throw;
+        }
+        finally
+        {
+            (RemovedPagesCount, PageEditsCount, FormFieldEditsCount, AnnotationEditsCount) =
+                (removed, pages, fields, annotations);
+        }
+    }
+
+    private void CountUndone(int step, bool isFormAnswer)
+    {
+        if (isFormAnswer)
+            UndoneSavedAnswersCount = Math.Max(0, UndoneSavedAnswersCount + step);
+        else
+            UndoneSavedEditsCount = Math.Max(0, UndoneSavedEditsCount + step);
+    }
+
+    /// <summary>
     /// Unsaved edits other than redactions (#1989): the "N unsaved changes" count.
     /// Redactions have their own indicator, so they are not counted here.
     /// </summary>
@@ -137,7 +192,9 @@ internal class DocumentStateManager : ReactiveObject
         + FormFieldEditsCount
         + TypewriterEditsCount
         + AnnotationEditsCount
-        + FlattenedTypewriterEditsCount;
+        + FlattenedTypewriterEditsCount
+        + UndoneSavedEditsCount
+        + UndoneSavedAnswersCount;
 
     /// <summary>
     /// The open file is the app's own temporary copy, until it is saved: an image shown as a PDF
@@ -211,7 +268,9 @@ internal class DocumentStateManager : ReactiveObject
         || TypewriterEditsCount > 0
         || AnnotationEditsCount > 0
         || AppliedRedactionsCount > 0
-        || FlattenedTypewriterEditsCount > 0;
+        || FlattenedTypewriterEditsCount > 0
+        || UndoneSavedEditsCount > 0
+        || UndoneSavedAnswersCount > 0;
 
     /// <summary>
     /// User-friendly description of file type
@@ -256,6 +315,8 @@ internal class DocumentStateManager : ReactiveObject
         AnnotationEditsCount = 0;
         AppliedRedactionsCount = 0;
         FlattenedTypewriterEditsCount = 0;
+        UndoneSavedEditsCount = 0;
+        UndoneSavedAnswersCount = 0;
     }
 
     /// <summary>
@@ -298,6 +359,8 @@ internal class DocumentStateManager : ReactiveObject
         AnnotationEditsCount = 0;
         AppliedRedactionsCount = 0;
         FlattenedTypewriterEditsCount = 0;
+        UndoneSavedEditsCount = 0;
+        UndoneSavedAnswersCount = 0;
     }
 
     /// <summary>

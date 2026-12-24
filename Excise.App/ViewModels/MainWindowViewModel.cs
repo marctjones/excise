@@ -1202,6 +1202,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             others.Add("redactions");
         if (others.Count > 0)
             return (null, $"Only answers in a form can be added to a signed file, and you changed {string.Join(" and ", others)}.");
+        if (FileState.UndoneSavedEditsCount > 0) // #2617
+            return (null, "Only answers in a form can be added to a signed file, and you undid a change that was already saved.");
         try
         {
             return _documentService.AnswersForSignedFile();
@@ -1669,9 +1671,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
                 FileState.UpdateCurrentPath(filePath);
                 ReleaseOpenedImage(_openedImage); // #2380: it is a PDF of its own now
             }
-            // Saved edits are committed to the file; nothing before this point
-            // remains reversible in-session (#782).
-            ClearEditHistory();
+            KeepUndoPastSave(outcome.Previous!);
             MarkFileSavedKeepingMarks();
             // #1989: say which file is the output and that the original was left alone.
             if (filePath != null && !EditingStateText.SamePath(filePath, sourcePath))
@@ -1701,9 +1701,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     }
 
     /// <summary>
-    /// Show the instance a save reopened (#1877): <see cref="PdfDocumentService.SaveDocument"/>
-    /// disposed the one on screen. Every save comes here, or the view model and the viewer
-    /// stay on the disposed instance and later edits never reach the next save (#917).
+    /// Show the instance a save reopened (#1877): the one on screen is no longer the current one. Every save comes here, or the view model and the viewer
+    /// stay on the old instance and later edits never reach the next save (#917).
     /// </summary>
     /// <param name="keepPagesOnScreen">
     /// The saved bytes are the pages drawn, so the viewer keeps them up until it has

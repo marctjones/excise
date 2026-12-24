@@ -23,14 +23,19 @@ public partial class PdfDocument
     /// each serialization. Font subsets, tagged structure, and PDF/A policy
     /// all enter the same lifecycle through this seam.
     /// </summary>
-    internal void RegisterPreSaveAction(Action action)
-        => SaveLifecycle.RegisterPreSaveAction(action);
+    /// <param name="afterWrite">Runs when that serialization has ended, written or failed.</param>
+    internal void RegisterPreSaveAction(Action action, Action? afterWrite = null)
+        => SaveLifecycle.RegisterPreSaveAction(action, afterWrite);
 
     /// <summary>
     /// Start one writer-facing view after all registered finalizers have run.
     /// </summary>
     internal PdfDocumentSaveSession BeginSaveSession()
         => SaveLifecycle.BeginSave();
+
+    /// <summary>The write that <see cref="BeginSaveSession"/> started has ended, written or failed.</summary>
+    internal void EndSaveSession()
+        => SaveLifecycle.EndSave();
 
     /// <summary>
     /// Find the indirect reference of a cached object instance by identity.
@@ -157,7 +162,8 @@ public partial class PdfDocument
     /// <summary>
     /// The on-disk state of the file this document reads from, as of the open
     /// or this document's last save onto it; null when it was not opened from
-    /// a file (#1683).
+    /// a file (#1683). An undo that goes back past a save sets it: the document from before the
+    /// save is then the one that writes over the file the save wrote (#2617).
     /// </summary>
-    internal OnDiskFileState? SourceFileState { get; private set; }
+    internal OnDiskFileState? SourceFileState { get; set; }
 }

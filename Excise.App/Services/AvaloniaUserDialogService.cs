@@ -303,7 +303,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
 
     /// <summary>
     /// Replace / Save a Copy / Cancel before the first Save over an opened file (#2599). Enter
-    /// replaces, as Save does in other readers, and Escape cancels.
+    /// saves a copy, which loses nothing (#2617), and Escape cancels.
     /// </summary>
     public async Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync(string title, string message)
     {
@@ -320,10 +320,10 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
 
         var replaceButton = FooterButton(
             "Replace", title, "Save the changes over the file you opened.",
-            DialogButtonRole.Primary, isDefault: true);
+            DialogButtonRole.Primary, isDefault: false);
         var copyButton = FooterButton(
             "Save a Copy…", title, "Choose a new file for the changes and leave the opened file as it was.",
-            DialogButtonRole.Extra, isDefault: false);
+            DialogButtonRole.Primary, isDefault: true);
         var cancelButton = FooterButton(
             "Cancel", title, "Do not save.", DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;

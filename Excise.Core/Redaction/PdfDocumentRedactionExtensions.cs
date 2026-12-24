@@ -95,92 +95,166 @@ public static partial class PdfDocumentRedactionExtensions
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        var pageResults = new List<PageRedactionResult>();
-        var hyphenCandidates = new List<HyphenatedTermCandidate>();
-        var wordWrapCandidates = new List<WordWrapTermCandidate>();
-        var carrierResults = new List<CarrierResult>();
-        var imageCounts = default(ImageRedactionCounts);   // #1187/#1195 surfacing
-        var undecodableForms = new List<(Excise.Core.Primitives.PdfStream Form, int Page)>();   // #1863
-        var nestedTextCarriers = new List<(Excise.Core.Text.NestedTextCarrier Carrier, int Page)>();
-        var unreadText = new UnreadTextAudit.Search([text], options.CaseSensitive, options.WholeWord, options.Separators);
+        return string.IsNullOrEmpty(text)
+            ? EmptyTermReport(document, text, options)
+            : new TermRedaction(document, text, options, progress, depth, kept).Run();
+    }
 
-        if (string.IsNullOrEmpty(text))
-            return new RedactionReport
-            {
-                Term = text ?? "",
-                SourceLoadWarnings = document.LoadWarnings,
-                Pages = pageResults,
-                Carriers = carrierResults,
-                WholeWord = options.WholeWord,
-                MatchHyphenAsSpace = options.MatchHyphenAsSpace,
-                MatchClosedCompounds = options.MatchClosedCompounds,
-                IgnoreAccents = options.IgnoreAccents,
-                MatchWordForms = options.MatchWordForms,
-                Profile = options.Profile,
-            };
+    /// <summary>The report for no term at all: nothing was searched for or changed.</summary>
+    private static RedactionReport EmptyTermReport(PdfDocument document, string? text, RedactionOptions options) => new()
+    {
+        Term = text ?? "",
+        SourceLoadWarnings = document.LoadWarnings,
+        Pages = new List<PageRedactionResult>(),
+        Carriers = new List<CarrierResult>(),
+        WholeWord = options.WholeWord,
+        MatchHyphenAsSpace = options.MatchHyphenAsSpace,
+        MatchClosedCompounds = options.MatchClosedCompounds,
+        IgnoreAccents = options.IgnoreAccents,
+        MatchWordForms = options.MatchWordForms,
+        Profile = options.Profile,
+    };
 
-        // #1920: what every font draws before anything is removed; compared with
-        // what it draws at the end, so only characters this redaction stopped
-        // drawing everywhere leave the fonts.
-        var fontUsageBefore = options.ScrubFontGlyphs ? FontGlyphUsage.Collect(document) : null;
+    /// <summary>
+    /// One run of <see cref="RedactTextCore"/>: the steps of a term redaction, and what they
+    /// hand on to each other and to the report. Used once.
+    /// </summary>
+    private sealed class TermRedaction(
+        PdfDocument document,
+        string text,
+        RedactionOptions options,
+        Action<int, int>? progress,
+        int depth,
+        ReviewedRedaction.Tracker? kept)
+    {
+        // What the report is made of.
+        private readonly List<PageRedactionResult> _pageResults = new();
+        private readonly List<HyphenatedTermCandidate> _hyphenCandidates = new();
+        private readonly List<WordWrapTermCandidate> _wordWrapCandidates = new();
+        private readonly List<CarrierResult> _carrierResults = new();
+        private readonly List<RedactedFeatureRemoval> _profileRemovals = new();
+        private ImageRedactionCounts _imageCounts;   // #1187/#1195 surfacing
 
-        // #1572: attachments. Everything that can refuse runs first, so a
-        // refused redaction leaves the document exactly as it was: a portfolio
-        // (whose attachments ARE the documents) when they would be removed,
-        // and a nested PDF that cannot be redacted when they are kept.
-        List<(Excise.Core.Document.PdfAttachmentGraph.Found File, Excise.Core.Document.AttachmentRedactionResult Result)>? keptAttachments = null;
-        IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> removedAttachments =
-            Array.Empty<Excise.Core.Document.AttachmentRedactionResult>();
-        if (options.KeepAttachments)
-        {
-            // A nested PDF is redacted with exactly these options, its own
-            // attachments included.
-            keptAttachments = AttachmentCarrierScrubber.RedactKept(
-                document, new[] { text }, options.CaseSensitive, options.WholeWord, options.Separators, depth,
-                (nested, term) => RedactTextCore(nested, term, options, null, depth + 1));
-        }
-        else
-        {
-            Excise.Core.Document.PdfAttachmentGraph.ThrowIfPortfolio(document);
-        }
-
-        // #1547/#1574: an XFA packet restates the form — every page of a form
-        // excise laid out, every field value of a static form — and XFA viewers
-        // put it back on the page. It goes before anything else, whatever the
-        // carrier scope: a surviving packet would undo this redaction in the
-        // next viewer. #2037 (decision 17): first, the AcroForm widgets excise
-        // generated for the form are stamped into their pages and removed, so a
-        // hidden or duplicate widget keeps no copy of a value, and the stamped
-        // glyphs are page content the page loop below locates and removes.
-        var xfaPackets = RetainedOriginals.XfaPackets(document);
-        foreach (var xfaRow in Excise.Core.Xfa.PdfXfaLayout.RemoveXfaFormForRedaction(document))
-            carrierResults.Add(new CarrierResult(xfaRow, true, null));
-
-        if (!options.KeepAttachments)
-        {
-            // #1572, decided 2026-09-17: redacted output carries no attachments.
-            removedAttachments = Excise.Core.Document.PdfAttachmentGraph.RemoveAll(document);
-            if (removedAttachments.Count > 0)
-                document.RedactionLedger.RecordRemovedAttachments(removedAttachments);
-        }
-
-        // #1586: the output-profile removals. Before the page loop, so hidden
-        // optional-content the profile deletes is not also walked for glyph
-        // removal, and before the carrier term-scrub below, so a carrier this
-        // deletes outright is not reported as having been scrubbed by term.
-        var profileRemovals = new List<RedactedFeatureRemoval>();
-        if (RedactionFeatureStripper.ApplyMetadataStrip(document, options) is { } metadataRow)
-            profileRemovals.Add(metadataRow);
-        profileRemovals.AddRange(RedactionFeatureStripper.Apply(document, options, carrierResults));
-        // #2045/#1753: what the page loop's annotation removal cut from the structure tree.
-        var annotationCutBefore = document.RedactionLedger.AnnotationStructureItemsCut;
-        var annotationRefusalsBefore = document.RedactionLedger.AnnotationCutRefusals.Count;
-
-        var pageCount = document.PageCount;
-        progress?.Invoke(0, pageCount);
+        // What the page loop finds for the steps after it.
+        private readonly List<(Excise.Core.Primitives.PdfStream Form, int Page)> _undecodableForms = new();   // #1863
+        private readonly List<(Excise.Core.Text.NestedTextCarrier Carrier, int Page)> _nestedTextCarriers = new();
         // #2041: which appearance streams this redaction has rewritten, across pages and passes.
-        var termScrubState = new InteractiveRedactionScrubber.TermScrubState();
-        for (int pageNum = 1; pageNum <= pageCount; pageNum++)
+        private readonly InteractiveRedactionScrubber.TermScrubState _termScrubState = new();
+
+        private readonly UnreadTextAudit.Search _unreadText = new([text], options.CaseSensitive, options.WholeWord, options.Separators);
+
+        // The document as it was before a step changed it.
+        private FontGlyphUsage? _fontUsageBefore;
+        private List<PdfStream> _xfaPackets = [];
+        private int _annotationCutBefore;
+        private int _annotationRefusalsBefore;
+
+        private List<(Excise.Core.Document.PdfAttachmentGraph.Found File, Excise.Core.Document.AttachmentRedactionResult Result)>? _keptAttachments;
+        private IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> _removedAttachments =
+            Array.Empty<Excise.Core.Document.AttachmentRedactionResult>();
+
+        /// <summary>
+        /// What a redaction does, in order. The order matters: a step moved past another can
+        /// leave text in the saved file or make the report wrong. The comments in the steps say why.
+        /// </summary>
+        public RedactionReport Run()
+        {
+            RecordFontUsage();
+            RedactKeptAttachmentsOrRefuse();
+            RemoveXfaForm();
+            RemoveAttachments();
+            RemoveProfileFeatures();
+            RedactPages();
+            RedactNestedTextCarriers();
+            RedactDocumentCarriers();
+            ReportTextLeftInPlace();
+            ReportFurtherRemovals();
+            ScrubFonts();
+            var attachments = AttachmentResults();
+            document.ReplaceFileId();   // #2662
+            return Report(attachments);
+        }
+
+        private void RecordFontUsage()
+        {
+            // #1920: what every font draws before anything is removed; compared with
+            // what it draws at the end, so only characters this redaction stopped
+            // drawing everywhere leave the fonts.
+            _fontUsageBefore = options.ScrubFontGlyphs ? FontGlyphUsage.Collect(document) : null;
+        }
+
+        private void RedactKeptAttachmentsOrRefuse()
+        {
+            // #1572: attachments. Everything that can refuse runs first, so a
+            // refused redaction leaves the document exactly as it was: a portfolio
+            // (whose attachments ARE the documents) when they would be removed,
+            // and a nested PDF that cannot be redacted when they are kept.
+            if (options.KeepAttachments)
+            {
+                // A nested PDF is redacted with exactly these options, its own
+                // attachments included.
+                _keptAttachments = AttachmentCarrierScrubber.RedactKept(
+                    document, new[] { text }, options.CaseSensitive, options.WholeWord, options.Separators, depth,
+                    (nested, term) => RedactTextCore(nested, term, options, null, depth + 1));
+            }
+            else
+            {
+                Excise.Core.Document.PdfAttachmentGraph.ThrowIfPortfolio(document);
+            }
+        }
+
+        private void RemoveXfaForm()
+        {
+            // #1547/#1574: an XFA packet restates the form — every page of a form
+            // excise laid out, every field value of a static form — and XFA viewers
+            // put it back on the page. It goes before anything else, whatever the
+            // carrier scope: a surviving packet would undo this redaction in the
+            // next viewer. #2037 (decision 17): first, the AcroForm widgets excise
+            // generated for the form are stamped into their pages and removed, so a
+            // hidden or duplicate widget keeps no copy of a value, and the stamped
+            // glyphs are page content the page loop locates and removes.
+            _xfaPackets = RetainedOriginals.XfaPackets(document);
+            foreach (var xfaRow in Excise.Core.Xfa.PdfXfaLayout.RemoveXfaFormForRedaction(document))
+                _carrierResults.Add(new CarrierResult(xfaRow, true, null));
+        }
+
+        private void RemoveAttachments()
+        {
+            if (!options.KeepAttachments)
+            {
+                // #1572, decided 2026-09-17: redacted output carries no attachments.
+                _removedAttachments = Excise.Core.Document.PdfAttachmentGraph.RemoveAll(document);
+                if (_removedAttachments.Count > 0)
+                    document.RedactionLedger.RecordRemovedAttachments(_removedAttachments);
+            }
+        }
+
+        private void RemoveProfileFeatures()
+        {
+            // #1586: the output-profile removals. Before the page loop, so hidden
+            // optional-content the profile deletes is not also walked for glyph
+            // removal, and before the carrier term-scrub, so a carrier this
+            // deletes outright is not reported as having been scrubbed by term.
+            if (RedactionFeatureStripper.ApplyMetadataStrip(document, options) is { } metadataRow)
+                _profileRemovals.Add(metadataRow);
+            _profileRemovals.AddRange(RedactionFeatureStripper.Apply(document, options, _carrierResults));
+            // #2045/#1753: what the page loop's annotation removal cut from the structure tree.
+            _annotationCutBefore = document.RedactionLedger.AnnotationStructureItemsCut;
+            _annotationRefusalsBefore = document.RedactionLedger.AnnotationCutRefusals.Count;
+        }
+
+        private void RedactPages()
+        {
+            var pageCount = document.PageCount;
+            progress?.Invoke(0, pageCount);
+            for (int pageNum = 1; pageNum <= pageCount; pageNum++)
+            {
+                RedactPage(pageNum);
+                progress?.Invoke(pageNum, pageCount);
+            }
+        }
+
+        private void RedactPage(int pageNum)
         {
             var page = document.GetPage(pageNum);
             var pageLocated = 0;
@@ -188,7 +262,7 @@ public static partial class PdfDocumentRedactionExtensions
             // page draws BEFORE anything is removed: a removal can stop the
             // page drawing one while the saved file still holds it.
             _ = page.Letters;
-            nestedTextCarriers.AddRange(page.NestedTextCarriers.Select(c => (c, pageNum)));
+            _nestedTextCarriers.AddRange(page.NestedTextCarriers.Select(c => (c, pageNum)));
             // #1101: the window this page actually shows. Letters stays
             // unclipped so REMOVAL keeps full reach into off-page content (a
             // string in the content stream is extractable and therefore a leak,
@@ -201,211 +275,249 @@ public static partial class PdfDocumentRedactionExtensions
             // through — sees 9 times.
             var cropWindow = page.CropBox.Normalize();
             string? previousSearchText = null;
-            // The removals above this loop, or another term's, may have changed the page.
+            // The steps before the page loop, or another term's, may have changed the page.
             kept?.Follow(page, []);
 
             for (var pass = 0; pass < 10; pass++)
             {
-                var letters = page.Letters;
-                if (letters.Count == 0) break;
-
-                // Filter letters based on includeHiddenLayers setting
-                var searchLetters = options.IncludeHiddenLayers
-                    ? letters
-                    : letters.Where(l => !l.IsInHiddenOptionalContent).ToList();
-
-                if (searchLetters.Count == 0) break;
-
-                var searchTextSnapshot = string.Concat(searchLetters.Select(l => l.Value));
-                var matches = FindTextMatchLines(searchLetters, text, options.CaseSensitive, options.WholeWord, options.Separators);
-                if (kept != null)
-                {
-                    var owners = new InteractiveOwners(page, text, options);
-                    matches.RemoveAll(m => kept.Keeps(pageNum, m.Letters, owners));
-                }
-                if (matches.Count == 0) break;
-
-                // #1090: a stalled page STOPS. It used to fall back to
-                // deleting every operator overlapping the match box, which
-                // removed the term and an unbounded amount of its neighbours.
-                // Stopping leaves the match in place and #1089's verification
-                // reports it as RemovalUnverified — the caller is told the
-                // truth instead of handed a quietly mutilated document.
-                var stalled = searchTextSnapshot == previousSearchText;
-                previousSearchText = searchTextSnapshot;
-                if (stalled)
+                if (!RedactPass(page, pageNum, cropWindow, ref previousSearchText, ref pageLocated))
                     break;
-
-                {
-                    var contentAreas = new List<GlyphArea>();
-                    // #1195: the image pass needs the full glyph bbox (real
-                    // height), not the thin glyph-match centreline in
-                    // contentAreas — else region blackout zeroes a 1-sample strip
-                    // and the term stays readable in a scanned image.
-                    var imageAreas = new List<PdfRectangle>();
-                    var markerAreas = new List<PdfRectangle>();
-                    var pageVisibleMatches = 0;
-                    // #1101: centers of matches already tallied on this pass, so
-                    // an OVERPRINT — the identical run drawn twice at the same
-                    // position (issue1350.pdf draws "…your ID" at 252.0 76.976 Td
-                    // twice, faux-bold) — is counted once. This is distinct from
-                    // the cross-page tiling the crop window handles, and from
-                    // issue14297's genuine tiled copies, which sit at DIFFERENT
-                    // positions and stay separate. Two different visible words
-                    // can never share a position, so coincidence ⟺ overprint.
-                    var countedCenters = new List<(double X, double Y)>();
-                    // #2041: the interactive matches of this pass, scrubbed
-                    // together after the loop (one scrub per pass, so a field
-                    // holding the term several times is rewritten once).
-                    var interactiveAreas = new List<PdfRectangle>();
-                    var drawingWidgets = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-                    var unattributedAreas = new List<PdfRectangle>();
-                    var markerContentArea = new List<int>();
-                    foreach (var (matchLetters, matchLines) in matches)
-                    {
-                        var bbox = BoundingBoxOf(matchLetters);
-
-                        // #1101: tally only matches VISIBLE in this page's
-                        // window; removal below is unconditional. Center-in-box,
-                        // not full containment — robust to the horizontal
-                        // advance-width drift (#90) that an edge test would trip
-                        // on, and enough to separate the well-gapped tiled
-                        // windows here. A match off this window is still shown
-                        // (and counted) on whichever page's window does show it.
-                        var cx = (bbox.Left + bbox.Right) / 2.0;
-                        var cy = (bbox.Bottom + bbox.Top) / 2.0;
-                        if (cx >= cropWindow.Left && cx <= cropWindow.Right &&
-                            cy >= cropWindow.Bottom && cy <= cropWindow.Top)
-                        {
-                            // #1101: count coincident boxes once (overprint).
-                            // Tolerance is 2 pt — overprints are pixel-exact
-                            // (same Td), while distinct occurrences of one term
-                            // are line-height or word-width apart. Removal below
-                            // is unconditional regardless of this tally.
-                            const double overprintTol = 2.0;
-                            var overprint = countedCenters.Any(c =>
-                                Math.Abs(c.X - cx) <= overprintTol &&
-                                Math.Abs(c.Y - cy) <= overprintTol);
-                            if (!overprint)
-                            {
-                                countedCenters.Add((cx, cy));
-                                pageVisibleMatches++;
-                            }
-                        }
-
-                        var interactiveOnly = IsInteractiveOnlyMatch(matchLetters);
-                        if (interactiveOnly)
-                        {
-                            // TERM-aware (#1038). The area-only form deletes the
-                            // whole field value; on issue18036.pdf that was 545
-                            // of 568 characters to remove one word. #2041: a
-                            // glyph a widget's appearance drew selects that
-                            // widget's field by identity, wherever it landed;
-                            // only letters no widget drew select by rectangle.
-                            interactiveAreas.Add(bbox);
-                            var unattributed = new List<Letter>();
-                            foreach (var letter in matchLetters)
-                            {
-                                if (letter.SourceWidget is { } widget)
-                                    drawingWidgets.Add(widget);
-                                else
-                                    unattributed.Add(letter);
-                            }
-                            if (unattributed.Count > 0)
-                                unattributedAreas.Add(BoundingBoxOf(unattributed));
-                            // #1751: width closing works on page content. A field's
-                            // value is rewritten without the term and its appearance
-                            // drawn again where its text was, so the gap stays.
-                            // Report it, never hand back a gap that looks closed.
-                            if (options.Width is WidthPolicy.CloseGap or WidthPolicy.FixedMarker or WidthPolicy.QuantizeGap)
-                                document.RedactionLedger.RecordWidthNote(
-                                    $"page {pageNum}, line at y={bbox.Bottom:F1}: form-field text; the term was " +
-                                    "removed from the field, but the gap it left was not closed");
-                        }
-
-                        // #1791: one set of boxes per LINE of the match. A match
-                        // that wraps spans two lines, and one box around it covers
-                        // everything between them (#942).
-                        foreach (var line in matchLines)
-                        {
-                            var lineBox = BoundingBoxOf(line);
-                            // #1904: which content area each marker belongs to, so it
-                            // can follow its line when the glyph pass re-anchors it.
-                            markerContentArea.Add(interactiveOnly ? -1 : contentAreas.Count);
-                            if (!interactiveOnly)
-                            {
-                                contentAreas.Add(GlyphAreaOf(line, lineBox, options.Strategy));
-                                imageAreas.Add(lineBox); // full height for the image pass (#1195)
-                            }
-                            // #1189: under the overshoot policy the covering box is
-                            // widened out toward the surviving neighbours, so its
-                            // width stops being a ruler for the removed string.
-                            // #1755: under FixedMarker the box is a FIXED size —
-                            // never derived from bbox's own width at all, unlike
-                            // overshoot which still rounds UP from it.
-                            markerAreas.Add(options.FixedMarker
-                                ? FixedMarkerBoxFor(lineBox, line)
-                                : options.Width == WidthPolicy.OvershootPreserveLayout
-                                    ? OvershootBoxFor(lineBox, line, searchLetters, cropWindow)
-                                    : lineBox);
-                        }
-                    }
-
-                    if (interactiveAreas.Count > 0)
-                        InteractiveRedactionScrubber.ScrubTerm(
-                            page, interactiveAreas, drawingWidgets, unattributedAreas,
-                            text, options.CaseSensitive, options.WholeWord, termScrubState, options.Separators);
-
-                    if (contentAreas.Count > 0)
-                    {
-                        // scrubDocumentCarriers: false — RedactText owns its own
-                        // carrier policy and applies it once, at the end, BY TERM
-                        // (#896). RedactArea's default is the WHOLESALE strip,
-                        // which exists for callers who have only a rectangle
-                        // (#897); letting it fire here would silently override
-                        // this method's own opt-out and destroy /Info and XMP on
-                        // every RedactText call — including the documented case
-                        // where a term below the sanitizer's 3-character floor
-                        // deliberately leaves carriers alone.
-                        // #1753: word-sized decorations go under EVERY width policy.
-                        // Beside a closed gap one states the word's width; under a
-                        // keep-layout box an underline below it, or an annotation
-                        // drawn on top of it, states the width the box was widened
-                        // to blur. Matched against imageAreas (the word's own
-                        // extent), never the widened marker.
-                        var markerShifts = new Dictionary<int, (double Dx, double Dy)>();
-                        imageCounts += page.RedactAreasInternal(contentAreas, imageAreas, options.Strategy, scrubDocumentCarriers: false, width: options.Width, removeAttachments: false,
-                            removeWordDecorations: true, markerShifts: markerShifts);
-                        // #1904: a centred, right-aligned or justified line was
-                        // re-anchored around its kept gap; its marker moves with it.
-                        if (options.FixedMarker)
-                            for (var m = 0; m < markerAreas.Count; m++)
-                                if (markerContentArea[m] >= 0 && markerShifts.TryGetValue(markerContentArea[m], out var shift))
-                                    markerAreas[m] = Shifted(markerAreas[m], shift.Dx, shift.Dy);
-                    }
-
-                    // A box whose width equals the removed run is itself a
-                    // width-residue oracle (#1140). Plain width-closing
-                    // (CloseGap) therefore draws none at all (#1725: the
-                    // resulting redaction has no visible mark). FixedMarker is
-                    // the exception: its box is ALREADY content-independent —
-                    // exactly the property this guard exists to protect — so it
-                    // draws unconditionally, answering both #1715 and #1725
-                    // instead of trading one for the other (#1755).
-                    if (options.DrawBox && (options.FixedMarker || !options.CloseWidth))
-                        AppendBlackRectangles(page, markerAreas, options.BoxColor);
-
-                    // #1101: count what this page's window shows, not the full
-                    // shared canvas. Removal above already took every match.
-                    // #2166: a later pass re-locates what an earlier pass failed
-                    // to remove, never a new occurrence, so summing the passes
-                    // counted each survivor once per pass and the headline
-                    // claimed removals that never landed. Pass 0 sees them all.
-                    pageLocated = Math.Max(pageLocated, pageVisibleMatches);
-                    kept?.Follow(page, matches.SelectMany(m => m.Letters).ToList());
-                }
             }
 
+            VerifyPage(page, pageNum, pageLocated);
+        }
+
+        /// <summary>
+        /// Finds the term on the page and removes what it finds. Returns false when there is
+        /// nothing left to do on this page, or the last pass changed nothing.
+        /// </summary>
+        private bool RedactPass(
+            PdfPage page, int pageNum, PdfRectangle cropWindow, ref string? previousSearchText, ref int pageLocated)
+        {
+            var letters = page.Letters;
+            if (letters.Count == 0) return false;
+
+            // Filter letters based on includeHiddenLayers setting
+            var searchLetters = options.IncludeHiddenLayers
+                ? letters
+                : letters.Where(l => !l.IsInHiddenOptionalContent).ToList();
+
+            if (searchLetters.Count == 0) return false;
+
+            var searchTextSnapshot = string.Concat(searchLetters.Select(l => l.Value));
+            var matches = FindTextMatchLines(searchLetters, text, options.CaseSensitive, options.WholeWord, options.Separators);
+            if (kept != null)
+            {
+                var owners = new InteractiveOwners(page, text, options);
+                matches.RemoveAll(m => kept.Keeps(pageNum, m.Letters, owners));
+            }
+            if (matches.Count == 0) return false;
+
+            // #1090: a stalled page STOPS. It used to fall back to
+            // deleting every operator overlapping the match box, which
+            // removed the term and an unbounded amount of its neighbours.
+            // Stopping leaves the match in place and #1089's verification
+            // reports it as RemovalUnverified — the caller is told the
+            // truth instead of handed a quietly mutilated document.
+            var stalled = searchTextSnapshot == previousSearchText;
+            previousSearchText = searchTextSnapshot;
+            if (stalled)
+                return false;
+
+            var areas = new PassAreas();
+            foreach (var (matchLetters, matchLines) in matches)
+            {
+                var bbox = BoundingBoxOf(matchLetters);
+                CountIfVisible(bbox, cropWindow, areas);
+                var interactiveOnly = IsInteractiveOnlyMatch(matchLetters);
+                if (interactiveOnly)
+                    AddInteractiveMatch(matchLetters, bbox, pageNum, areas);
+                AddLineAreas(matchLines, interactiveOnly, searchLetters, cropWindow, areas);
+            }
+
+            if (areas.Interactive.Count > 0)
+                InteractiveRedactionScrubber.ScrubTerm(
+                    page, areas.Interactive, areas.DrawingWidgets, areas.Unattributed,
+                    text, options.CaseSensitive, options.WholeWord, _termScrubState, options.Separators);
+
+            if (areas.Content.Count > 0)
+                RemovePageContent(page, areas);
+
+            // A box whose width equals the removed run is itself a
+            // width-residue oracle (#1140). Plain width-closing
+            // (CloseGap) therefore draws none at all (#1725: the
+            // resulting redaction has no visible mark). FixedMarker is
+            // the exception: its box is ALREADY content-independent —
+            // exactly the property this guard exists to protect — so it
+            // draws unconditionally, answering both #1715 and #1725
+            // instead of trading one for the other (#1755).
+            if (options.DrawBox && (options.FixedMarker || !options.CloseWidth))
+                AppendBlackRectangles(page, areas.Markers, options.BoxColor);
+
+            // #1101: count what this page's window shows, not the full
+            // shared canvas. Removal above already took every match.
+            // #2166: a later pass re-locates what an earlier pass failed
+            // to remove, never a new occurrence, so summing the passes
+            // counted each survivor once per pass and the headline
+            // claimed removals that never landed. Pass 0 sees them all.
+            pageLocated = Math.Max(pageLocated, areas.VisibleMatches);
+            kept?.Follow(page, matches.SelectMany(m => m.Letters).ToList());
+            return true;
+        }
+
+        /// <summary>Where one pass over a page found the term, and what each step of the pass needs of it.</summary>
+        private sealed class PassAreas
+        {
+            public List<GlyphArea> Content { get; } = new();
+            // #1195: the image pass needs the full glyph bbox (real
+            // height), not the thin glyph-match centreline in
+            // Content — else region blackout zeroes a 1-sample strip
+            // and the term stays readable in a scanned image.
+            public List<PdfRectangle> Images { get; } = new();
+            public List<PdfRectangle> Markers { get; } = new();
+            // #1904: which content area each marker belongs to, so it
+            // can follow its line when the glyph pass re-anchors it.
+            public List<int> MarkerContent { get; } = new();
+
+            public int VisibleMatches { get; set; }
+
+            // #1101: centers of matches already tallied on this pass, so
+            // an OVERPRINT — the identical run drawn twice at the same
+            // position (issue1350.pdf draws "…your ID" at 252.0 76.976 Td
+            // twice, faux-bold) — is counted once. This is distinct from
+            // the cross-page tiling the crop window handles, and from
+            // issue14297's genuine tiled copies, which sit at DIFFERENT
+            // positions and stay separate. Two different visible words
+            // can never share a position, so coincidence ⟺ overprint.
+            public List<(double X, double Y)> CountedCenters { get; } = new();
+
+            // #2041: the interactive matches of this pass, scrubbed
+            // together after all are found (one scrub per pass, so a field
+            // holding the term several times is rewritten once).
+            public List<PdfRectangle> Interactive { get; } = new();
+            public HashSet<PdfDictionary> DrawingWidgets { get; } = new(ReferenceEqualityComparer.Instance);
+            public List<PdfRectangle> Unattributed { get; } = new();
+        }
+
+        private static void CountIfVisible(PdfRectangle bbox, PdfRectangle cropWindow, PassAreas areas)
+        {
+            // #1101: tally only matches VISIBLE in this page's
+            // window; the removal is unconditional. Center-in-box,
+            // not full containment — robust to the horizontal
+            // advance-width drift (#90) that an edge test would trip
+            // on, and enough to separate the well-gapped tiled
+            // windows here. A match off this window is still shown
+            // (and counted) on whichever page's window does show it.
+            var cx = (bbox.Left + bbox.Right) / 2.0;
+            var cy = (bbox.Bottom + bbox.Top) / 2.0;
+            if (cx >= cropWindow.Left && cx <= cropWindow.Right &&
+                cy >= cropWindow.Bottom && cy <= cropWindow.Top)
+            {
+                // #1101: count coincident boxes once (overprint).
+                // Tolerance is 2 pt — overprints are pixel-exact
+                // (same Td), while distinct occurrences of one term
+                // are line-height or word-width apart. The removal
+                // is unconditional regardless of this tally.
+                const double overprintTol = 2.0;
+                var overprint = areas.CountedCenters.Any(c =>
+                    Math.Abs(c.X - cx) <= overprintTol &&
+                    Math.Abs(c.Y - cy) <= overprintTol);
+                if (!overprint)
+                {
+                    areas.CountedCenters.Add((cx, cy));
+                    areas.VisibleMatches++;
+                }
+            }
+        }
+
+        private void AddInteractiveMatch(List<Letter> matchLetters, PdfRectangle bbox, int pageNum, PassAreas areas)
+        {
+            // TERM-aware (#1038). The area-only form deletes the
+            // whole field value; on issue18036.pdf that was 545
+            // of 568 characters to remove one word. #2041: a
+            // glyph a widget's appearance drew selects that
+            // widget's field by identity, wherever it landed;
+            // only letters no widget drew select by rectangle.
+            areas.Interactive.Add(bbox);
+            var unattributed = new List<Letter>();
+            foreach (var letter in matchLetters)
+            {
+                if (letter.SourceWidget is { } widget)
+                    areas.DrawingWidgets.Add(widget);
+                else
+                    unattributed.Add(letter);
+            }
+            if (unattributed.Count > 0)
+                areas.Unattributed.Add(BoundingBoxOf(unattributed));
+            // #1751: width closing works on page content. A field's
+            // value is rewritten without the term and its appearance
+            // drawn again where its text was, so the gap stays.
+            // Report it, never hand back a gap that looks closed.
+            if (options.Width is WidthPolicy.CloseGap or WidthPolicy.FixedMarker or WidthPolicy.QuantizeGap)
+                document.RedactionLedger.RecordWidthNote(
+                    $"page {pageNum}, line at y={bbox.Bottom:F1}: form-field text; the term was " +
+                    "removed from the field, but the gap it left was not closed");
+        }
+
+        private void AddLineAreas(
+            List<List<Letter>> matchLines, bool interactiveOnly, IReadOnlyList<Letter> searchLetters, PdfRectangle cropWindow, PassAreas areas)
+        {
+            // #1791: one set of boxes per LINE of the match. A match
+            // that wraps spans two lines, and one box around it covers
+            // everything between them (#942).
+            foreach (var line in matchLines)
+            {
+                var lineBox = BoundingBoxOf(line);
+                areas.MarkerContent.Add(interactiveOnly ? -1 : areas.Content.Count);
+                if (!interactiveOnly)
+                {
+                    areas.Content.Add(GlyphAreaOf(line, lineBox, options.Strategy));
+                    areas.Images.Add(lineBox); // full height for the image pass (#1195)
+                }
+                // #1189: under the overshoot policy the covering box is
+                // widened out toward the surviving neighbours, so its
+                // width stops being a ruler for the removed string.
+                // #1755: under FixedMarker the box is a FIXED size —
+                // never derived from bbox's own width at all, unlike
+                // overshoot which still rounds UP from it.
+                areas.Markers.Add(options.FixedMarker
+                    ? FixedMarkerBoxFor(lineBox, line)
+                    : options.Width == WidthPolicy.OvershootPreserveLayout
+                        ? OvershootBoxFor(lineBox, line, searchLetters, cropWindow)
+                        : lineBox);
+            }
+        }
+
+        private void RemovePageContent(PdfPage page, PassAreas areas)
+        {
+            // scrubDocumentCarriers: false — RedactText owns its own
+            // carrier policy and applies it once, at the end, BY TERM
+            // (#896). RedactArea's default is the WHOLESALE strip,
+            // which exists for callers who have only a rectangle
+            // (#897); letting it fire here would silently override
+            // RedactText's own opt-out and destroy /Info and XMP on
+            // every RedactText call — including the documented case
+            // where a term below the sanitizer's 3-character floor
+            // deliberately leaves carriers alone.
+            // #1753: word-sized decorations go under EVERY width policy.
+            // Beside a closed gap one states the word's width; under a
+            // keep-layout box an underline below it, or an annotation
+            // drawn on top of it, states the width the box was widened
+            // to blur. Matched against areas.Images (the word's own
+            // extent), never the widened marker.
+            var markerShifts = new Dictionary<int, (double Dx, double Dy)>();
+            _imageCounts += page.RedactAreasInternal(areas.Content, areas.Images, options.Strategy, scrubDocumentCarriers: false, width: options.Width, removeAttachments: false,
+                removeWordDecorations: true, markerShifts: markerShifts);
+            // #1904: a centred, right-aligned or justified line was
+            // re-anchored around its kept gap; its marker moves with it.
+            if (options.FixedMarker)
+                for (var m = 0; m < areas.Markers.Count; m++)
+                    if (areas.MarkerContent[m] >= 0 && markerShifts.TryGetValue(areas.MarkerContent[m], out var shift))
+                        areas.Markers[m] = Shifted(areas.Markers[m], shift.Dx, shift.Dy);
+        }
+
+        private void VerifyPage(PdfPage page, int pageNum, int pageLocated)
+        {
             // #1089 VERIFICATION. Re-read the page and count what is STILL
             // findable. This is the difference between "excise tried" and
             // "excise checked", and the whole reason the old int return was a
@@ -415,259 +527,283 @@ public static partial class PdfDocumentRedactionExtensions
             // is not the next line of the same block. Detected after removal so
             // it describes what is still in the output, and reported.
             FindWrappedCandidates(page.Letters, text, options.CaseSensitive, options.WholeWord, pageNum,
-                hyphenCandidates, wordWrapCandidates, options.Separators);
-            if (UnreadTextAudit.SplitTerm(page.Letters, pageNum, unreadText) is { } split)
-                carrierResults.Add(split);
+                _hyphenCandidates, _wordWrapCandidates, options.Separators);
+            if (UnreadTextAudit.SplitTerm(page.Letters, pageNum, _unreadText) is { } split)
+                _carrierResults.Add(split);
 
             var remaining = CountOccurrences(page, text, options, kept);
-            undecodableForms.AddRange(page.UndecodableForms.Select(form => (form, pageNum)));
-            nestedTextCarriers.AddRange(page.NestedTextCarriers.Select(c => (c, pageNum)));
-            pageResults.Add(new PageRedactionResult(
+            _undecodableForms.AddRange(page.UndecodableForms.Select(form => (form, pageNum)));
+            _nestedTextCarriers.AddRange(page.NestedTextCarriers.Select(c => (c, pageNum)));
+            _pageResults.Add(new PageRedactionResult(
                 pageNum,
                 pageLocated,
                 remaining,
                 remaining > 0 ? RedactionOutcome.RemovalUnverified
                 : pageLocated > 0 ? RedactionOutcome.RemovedVerified
                 : RedactionOutcome.NothingToRemove));
-            progress?.Invoke(pageNum, pageCount);
         }
 
-        // The term inside a tiling-pattern cell, soft-mask group or Type3
-        // glyph procedure: cut out of that stream in its own space, exactly as
-        // a widget appearance's is (#2041), or reported when it cannot be.
-        // Before the document-carrier scrub: its #2257 backstop counts every
-        // content stream that still spells the term, so a carrier rewritten
-        // after it was reported as an unscrubbed residual.
-        var rewroteNested = false;
-        if (nestedTextCarriers.Count > 0)
-            carrierResults.AddRange(NestedTextCarrierResults(nestedTextCarriers, text, options.CaseSensitive,
-                document.ComputeReachableObjects(),
-                rewrite: (carrier, pageNum) =>
-                {
-                    if (AppearanceStreamRedactor.RewrittenContent(document.GetPage(pageNum), carrier.Stream,
-                            carrier.Resources, text, options.CaseSensitive, options.WholeWord, options.Separators) is not { } content)
-                        return false;
-                    carrier.Stream.DecodedData = content;
-                    rewroteNested = true;
-                    return true;
-                },
-                options.Separators));
-        // A page's letters do not hold the carrier's text, but its record of
-        // what each carrier draws does: the next walk must read the rewrite.
-        if (rewroteNested)
-            foreach (var pageNum in nestedTextCarriers.Select(d => d.Page).Distinct())
-                document.GetPage(pageNum).InvalidateTextExtractionCache();
-
-        // #896: document-level carriers are part of redaction, not part of a
-        // caller's save workflow.
-        //
-        // Everything above this line rewrites PAGE CONTENT. A PDF restates the
-        // same string in /Info, the XMP packet, outline titles and annotation
-        // /Contents — the four carriers #608 was filed for after they shipped a
-        // leak past a fully green suite. Scrubbing them lived in Excise.App, so
-        // the GUI was complete and every other consumer was not: `excise redact`
-        // and batch `redaction.apply` left the term in SEVEN of eight carriers
-        // while reporting success.
-        //
-        // Doing it here rather than in each caller is the actual fix. A
-        // guarantee re-established by every front end is a guarantee that holds
-        // until someone writes a new front end.
-        //
-        // Runs even when no page matched: "redact this term" means remove it
-        // from the document, and a term present only in the title is exactly
-        // the case a page-content match count cannot see.
-        //
-        // NOTE: ScrubTerms ignores terms shorter than 3 characters — excising
-        // 1-2 character fragments from every metadata string would corrupt
-        // unrelated values for no security benefit. Page content is still
-        // redacted for such terms; their document-level carriers are not.
-        if (options.ScrubDocumentCarriers)
+        private void RedactNestedTextCarriers()
         {
-            // #999: the scrubber ignores terms shorter than 3 characters. That
-            // is deliberate -- excising 1-2 character fragments from every
-            // metadata string would corrupt unrelated values -- but the old int
-            // return could not SAY it, so a caller redacting "Ro" got a success
-            // count while /Info, XMP, outlines and annotation /Contents kept the
-            // term. Reported now, per the decided policy: surface, don't guess.
-            const int minTermLength = 3;
-            // #1586: a sub-floor term is no longer a blanket skip. The floor is
-            // a STRIP rule — excising "of" from every /Alt corrupts unrelated
-            // values — and it does not apply to a carrier the caller set to
-            // RemoveWhole, which drops the value instead of cutting a fragment
-            // out of it. Skipping the whole pass meant Maximum, whose promise is
-            // that no carrier keeps the term, silently kept a 2-character one.
-            // ScrubTerms itself reports the floor per carrier now.
-            var anyRemoveWhole = Excise.Core.Redaction.CarrierScrubPolicy.AllCarriers.Any(
-                c => (options.Carriers & c) != 0
-                     && options.CarrierPolicy.ModeFor(c) == Excise.Core.Redaction.CarrierScrubMode.RemoveWhole);
-            if (text.Length < minTermLength && !anyRemoveWhole)
+            // The term inside a tiling-pattern cell, soft-mask group or Type3
+            // glyph procedure: cut out of that stream in its own space, exactly as
+            // a widget appearance's is (#2041), or reported when it cannot be.
+            // Before the document-carrier scrub: its #2257 backstop counts every
+            // content stream that still spells the term, so a carrier rewritten
+            // after it was reported as an unscrubbed residual.
+            var rewroteNested = false;
+            if (_nestedTextCarriers.Count > 0)
+                _carrierResults.AddRange(NestedTextCarrierResults(_nestedTextCarriers, text, options.CaseSensitive,
+                    document.ComputeReachableObjects(),
+                    rewrite: (carrier, pageNum) =>
+                    {
+                        if (AppearanceStreamRedactor.RewrittenContent(document.GetPage(pageNum), carrier.Stream,
+                                carrier.Resources, text, options.CaseSensitive, options.WholeWord, options.Separators) is not { } content)
+                            return false;
+                        carrier.Stream.DecodedData = content;
+                        rewroteNested = true;
+                        return true;
+                    },
+                    options.Separators));
+            // A page's letters do not hold the carrier's text, but its record of
+            // what each carrier draws does: the next walk must read the rewrite.
+            if (rewroteNested)
+                foreach (var pageNum in _nestedTextCarriers.Select(d => d.Page).Distinct())
+                    document.GetPage(pageNum).InvalidateTextExtractionCache();
+        }
+
+        private void RedactDocumentCarriers()
+        {
+            // #896: document-level carriers are part of redaction, not part of a
+            // caller's save workflow.
+            //
+            // Every step before this one rewrites PAGE CONTENT. A PDF restates the
+            // same string in /Info, the XMP packet, outline titles and annotation
+            // /Contents — the four carriers #608 was filed for after they shipped a
+            // leak past a fully green suite. Scrubbing them lived in Excise.App, so
+            // the GUI was complete and every other consumer was not: `excise redact`
+            // and batch `redaction.apply` left the term in SEVEN of eight carriers
+            // while reporting success.
+            //
+            // Doing it here rather than in each caller is the actual fix. A
+            // guarantee re-established by every front end is a guarantee that holds
+            // until someone writes a new front end.
+            //
+            // Runs even when no page matched: "redact this term" means remove it
+            // from the document, and a term present only in the title is exactly
+            // the case a page-content match count cannot see.
+            //
+            // NOTE: ScrubTerms ignores terms shorter than 3 characters — excising
+            // 1-2 character fragments from every metadata string would corrupt
+            // unrelated values for no security benefit. Page content is still
+            // redacted for such terms; their document-level carriers are not.
+            if (options.ScrubDocumentCarriers)
             {
-                foreach (var (carrier, _) in DocumentCarriers)
-                    carrierResults.Add(new CarrierResult(carrier, false,
-                        $"term is {text.Length} characters; the carrier scrub floor is {minTermLength}"));
+                // #999: the scrubber ignores terms shorter than 3 characters. That
+                // is deliberate -- excising 1-2 character fragments from every
+                // metadata string would corrupt unrelated values -- but the old int
+                // return could not SAY it, so a caller redacting "Ro" got a success
+                // count while /Info, XMP, outlines and annotation /Contents kept the
+                // term. Reported now, per the decided policy: surface, don't guess.
+                const int minTermLength = 3;
+                // #1586: a sub-floor term is no longer a blanket skip. The floor is
+                // a STRIP rule — excising "of" from every /Alt corrupts unrelated
+                // values — and it does not apply to a carrier the caller set to
+                // RemoveWhole, which drops the value instead of cutting a fragment
+                // out of it. Skipping the whole pass meant Maximum, whose promise is
+                // that no carrier keeps the term, silently kept a 2-character one.
+                // ScrubTerms itself reports the floor per carrier now.
+                var anyRemoveWhole = Excise.Core.Redaction.CarrierScrubPolicy.AllCarriers.Any(
+                    c => (options.Carriers & c) != 0
+                         && options.CarrierPolicy.ModeFor(c) == Excise.Core.Redaction.CarrierScrubMode.RemoveWhole);
+                if (text.Length < minTermLength && !anyRemoveWhole)
+                {
+                    foreach (var (carrier, _) in DocumentCarriers)
+                        _carrierResults.Add(new CarrierResult(carrier, false,
+                            $"term is {text.Length} characters; the carrier scrub floor is {minTermLength}"));
+                }
+                else
+                {
+                    ScrubCarriersByPolicy();
+                }
             }
             else
             {
-                var policy = options.CarrierPolicy;
-                var outcome = Excise.Core.Redaction.PdfDocumentSanitizer.ScrubTerms(
-                    document, new[] { text }, options.CaseSensitive, options.Carriers, policy, options.WholeWord, options.Separators);
-
-                // #1188/#1169: the report says WHICH POLICY RAN on each carrier,
-                // not just "scrubbed". A ReportOnly carrier still holds the term
-                // — reporting it as scrubbed would be the "reported success
-                // anyway" failure this report type exists to end.
-                foreach (var (carrier, flag) in DocumentCarriers)
-                {
-                    if ((options.Carriers & flag) == 0)
-                    {
-                        carrierResults.Add(new CarrierResult(carrier, false,
-                            "carrier disabled via RedactionOptions.Carriers (#1188)"));
-                        continue;
-                    }
-
-                    var row = outcome.For(flag);
-                    if (row?.RefusedReason != null)
-                    {
-                        carrierResults.Add(new CarrierResult(carrier, false, row.RefusedReason));
-                        continue;
-                    }
-
-                    var mode = row?.Mode ?? Excise.Core.Redaction.CarrierScrubMode.Strip;
-                    if (mode == Excise.Core.Redaction.CarrierScrubMode.ReportOnly)
-                    {
-                        // A ReportOnly carrier that does NOT hold the term is a
-                        // clean outcome and must carry no RefusedReason:
-                        // IsCleanSuccess keys off that field, so flagging it
-                        // would report a leak-free run as unclean and train the
-                        // user to ignore the one field that matters.
-                        carrierResults.Add(new CarrierResult(carrier, false,
-                            row is { TermFound: true }
-                                ? "ReportOnly (#1169): this carrier HOLDS THE TERM and was deliberately left unchanged"
-                                : null));
-                        continue;
-                    }
-
-                    carrierResults.Add(new CarrierResult(carrier, true, null));
-                }
-
-                // #1188: a carrier this report does not name individually can
-                // still REFUSE a requested mode, or hold the term under
-                // ReportOnly. Dropping those rows because the carrier is absent
-                // from the summary list is exactly the silent skip the carrier
-                // policy exists to prevent — append whatever needs attention.
-                var named = DocumentCarriers.Aggregate(
-                    Excise.Core.Redaction.RedactionCarriers.None,
-                    (acc, c) => acc | c.Flag);
-                foreach (var extra in outcome.NeedingAttention)
-                {
-                    if ((extra.Carrier & named) != 0) continue;
-                    carrierResults.Add(new CarrierResult(
-                        $"/{extra.Carrier}",
-                        false,
-                        extra.RefusedReason
-                            ?? $"{extra.Mode} (#1169): this carrier HOLDS THE TERM and was deliberately left unchanged"));
-                }
+                foreach (var (carrier, _) in DocumentCarriers)
+                    _carrierResults.Add(new CarrierResult(carrier, false,
+                        "scrubDocumentCarriers: false was requested by the caller"));
             }
         }
-        else
-        {
-            foreach (var (carrier, _) in DocumentCarriers)
-                carrierResults.Add(new CarrierResult(carrier, false,
-                    "scrubDocumentCarriers: false was requested by the caller"));
-        }
 
-        // #1493: an image region-redacted (or dropped) on one page is replaced on
-        // THAT page only. Every page that still references the same image
-        // object keeps the original pixels, including the redacted area's, and
-        // the writer saves them. Reported per the carrier policy rather than
-        // silently redacted on pages the caller did not ask about. Runs after
-        // every page, so a page this call also redacted is not named.
-        carrierResults.AddRange(RetainedOriginals.Report(document, xfaPackets.Concat(imageCounts.TouchedOriginals ?? [])));
-        carrierResults.AddRange(UndecodableFormResults(undecodableForms));
-        carrierResults.AddRange(UnreadTextAudit.Inspect(document, unreadText));
-        carrierResults.AddRange(RestatedFieldValues.StillShown(document, document.RedactionLedger.RestatedXfaValues, text, options));
-        // #1599: a NAMED marked-content property list (/Span /P1 BDC) this
-        // redaction could not scrub because a span that SURVIVES it still
-        // references the same dictionary — scrubbing it would have corrupted
-        // that surviving span's /ActualText, the over-removal #1182 deferred
-        // this case over. Reported rather than silently left behind: the
-        // report must not claim clean over a carrier the engine refused to
-        // touch (rule 6).
-        if (imageCounts.UnscrubbedSharedMarkedContentCarriers is { Count: > 0 } sharedNames)
+        private void ScrubCarriersByPolicy()
         {
-            foreach (var name in sharedNames)
+            var policy = options.CarrierPolicy;
+            var outcome = Excise.Core.Redaction.PdfDocumentSanitizer.ScrubTerms(
+                document, new[] { text }, options.CaseSensitive, options.Carriers, policy, options.WholeWord, options.Separators);
+
+            // #1188/#1169: the report says WHICH POLICY RAN on each carrier,
+            // not just "scrubbed". A ReportOnly carrier still holds the term
+            // — reporting it as scrubbed would be the "reported success
+            // anyway" failure this report type exists to end.
+            foreach (var (carrier, flag) in DocumentCarriers)
             {
-                carrierResults.Add(new CarrierResult(
-                    $"marked-content /Properties /{name}",
+                if ((options.Carriers & flag) == 0)
+                {
+                    _carrierResults.Add(new CarrierResult(carrier, false,
+                        "carrier disabled via RedactionOptions.Carriers (#1188)"));
+                    continue;
+                }
+
+                var row = outcome.For(flag);
+                if (row?.RefusedReason != null)
+                {
+                    _carrierResults.Add(new CarrierResult(carrier, false, row.RefusedReason));
+                    continue;
+                }
+
+                var mode = row?.Mode ?? Excise.Core.Redaction.CarrierScrubMode.Strip;
+                if (mode == Excise.Core.Redaction.CarrierScrubMode.ReportOnly)
+                {
+                    // A ReportOnly carrier that does NOT hold the term is a
+                    // clean outcome and must carry no RefusedReason:
+                    // IsCleanSuccess keys off that field, so flagging it
+                    // would report a leak-free run as unclean and train the
+                    // user to ignore the one field that matters.
+                    _carrierResults.Add(new CarrierResult(carrier, false,
+                        row is { TermFound: true }
+                            ? "ReportOnly (#1169): this carrier HOLDS THE TERM and was deliberately left unchanged"
+                            : null));
+                    continue;
+                }
+
+                _carrierResults.Add(new CarrierResult(carrier, true, null));
+            }
+
+            // #1188: a carrier this report does not name individually can
+            // still REFUSE a requested mode, or hold the term under
+            // ReportOnly. Dropping those rows because the carrier is absent
+            // from the summary list is exactly the silent skip the carrier
+            // policy exists to prevent — append whatever needs attention.
+            var named = DocumentCarriers.Aggregate(
+                Excise.Core.Redaction.RedactionCarriers.None,
+                (acc, c) => acc | c.Flag);
+            foreach (var extra in outcome.NeedingAttention)
+            {
+                if ((extra.Carrier & named) != 0) continue;
+                _carrierResults.Add(new CarrierResult(
+                    $"/{extra.Carrier}",
                     false,
-                    "a shared named property list (#1599): another span not covered by this " +
-                    "redaction still references it, so its /ActualText/Alt/E was left in place " +
-                    "to avoid corrupting that span"));
+                    extra.RefusedReason
+                        ?? $"{extra.Mode} (#1169): this carrier HOLDS THE TERM and was deliberately left unchanged"));
             }
         }
 
-        // #1572: a kept attachment the term-based carrier scrub removed after
-        // all (its name or description held the term) is reported as removed.
-        // #1753: an underline, box or highlight sized to a removed word went with it.
-        if (imageCounts.DecorationsRemoved > 0)
-            profileRemovals.Add(DecorationRemovalRow(imageCounts.DecorationsRemoved));
-
-        // #2045: an annotation the page loop removed is out of the file only once
-        // the structure tree stops naming it; one the graph still reaches is refused.
-        AddAnnotationCutRows(document, annotationCutBefore, annotationRefusalsBefore, profileRemovals, carrierResults);
-
-        // #2043: a scrubbed field's pressed (/D) or hovered (/R) appearance that
-        // could not be rewritten free of the term (its font reads as something
-        // else, or it is not one stream) was dropped, not kept and counted clean.
-        if (termScrubState.DroppedStateAppearances > 0)
-            profileRemovals.Add(new RedactedFeatureRemoval(
-                "pressed or hovered appearance of a redacted form field", termScrubState.DroppedStateAppearances,
-                "its text could not be rewritten free of the term; the field shows its normal appearance instead"));
-
-        // #2059: a scrubbed field's widget whose normal appearance neither read
-        // the term nor could be shown free of it was dropped, not kept.
-        if (termScrubState.DroppedUndecidedAppearances > 0)
-            profileRemovals.Add(new RedactedFeatureRemoval(
-                "appearance of a redacted form field's widget", termScrubState.DroppedUndecidedAppearances,
-                "it could not be shown free of the term, or the field formats the value it shows"));
-
-        // #2369: a value stored in another form than the page showed it in.
-        if (termScrubState.DroppedFormattedValues > 0)
-            profileRemovals.Add(new RedactedFeatureRemoval(
-                "stored value of a redacted form field", termScrubState.DroppedFormattedValues,
-                "the field formats its value, so the stored text restates what the page showed"));
-
-        // #1920: the removed characters' glyphs, widths and /ToUnicode entries,
-        // from every font that no longer draws them anywhere in the document.
-        if (fontUsageBefore != null)
-            carrierResults.AddRange(FontGlyphScrubber.Scrub(document, fontUsageBefore, FontGlyphUsage.Collect(document)));
-
-        var attachmentResults = keptAttachments != null
-            ? AttachmentCarrierScrubber.Reconcile(document, keptAttachments)
-            : removedAttachments.ToList();
-
-        document.ReplaceFileId();   // #2662
-        return new RedactionReport
+        private void ReportTextLeftInPlace()
         {
-            Attachments = attachmentResults,
-            SourceLoadWarnings = document.LoadWarnings,
-            Term = text,
-            Pages = pageResults,
-            Carriers = carrierResults,
-            WholeWord = options.WholeWord,
-            MatchHyphenAsSpace = options.MatchHyphenAsSpace,
-            MatchClosedCompounds = options.MatchClosedCompounds,
-            IgnoreAccents = options.IgnoreAccents,
-            MatchWordForms = options.MatchWordForms,
-            ImageRegionsRedacted = imageCounts.RegionEdited,
-            ImagesDroppedWhole = imageCounts.RemovedWhole,
-            HyphenatedCandidates = hyphenCandidates,
-            WordWrapCandidates = wordWrapCandidates,
-            Profile = options.Profile,
-            Removals = profileRemovals,
-            AccessibilityAndInteractivityRemoved =
-                RedactionFeatureStripper.DestroysAccessibility(options),
-        };
+            // #1493: an image region-redacted (or dropped) on one page is replaced on
+            // THAT page only. Every page that still references the same image
+            // object keeps the original pixels, including the redacted area's, and
+            // the writer saves them. Reported per the carrier policy rather than
+            // silently redacted on pages the caller did not ask about. Runs after
+            // every page, so a page this call also redacted is not named.
+            _carrierResults.AddRange(RetainedOriginals.Report(document, _xfaPackets.Concat(_imageCounts.TouchedOriginals ?? [])));
+            _carrierResults.AddRange(UndecodableFormResults(_undecodableForms));
+            _carrierResults.AddRange(UnreadTextAudit.Inspect(document, _unreadText));
+            _carrierResults.AddRange(RestatedFieldValues.StillShown(document, document.RedactionLedger.RestatedXfaValues, text, options));
+            // #1599: a NAMED marked-content property list (/Span /P1 BDC) this
+            // redaction could not scrub because a span that SURVIVES it still
+            // references the same dictionary — scrubbing it would have corrupted
+            // that surviving span's /ActualText, the over-removal #1182 deferred
+            // this case over. Reported rather than silently left behind: the
+            // report must not claim clean over a carrier the engine refused to
+            // touch (rule 6).
+            if (_imageCounts.UnscrubbedSharedMarkedContentCarriers is { Count: > 0 } sharedNames)
+            {
+                foreach (var name in sharedNames)
+                {
+                    _carrierResults.Add(new CarrierResult(
+                        $"marked-content /Properties /{name}",
+                        false,
+                        "a shared named property list (#1599): another span not covered by this " +
+                        "redaction still references it, so its /ActualText/Alt/E was left in place " +
+                        "to avoid corrupting that span"));
+                }
+            }
+        }
+
+        private void ReportFurtherRemovals()
+        {
+            // #1753: an underline, box or highlight sized to a removed word went with it.
+            if (_imageCounts.DecorationsRemoved > 0)
+                _profileRemovals.Add(DecorationRemovalRow(_imageCounts.DecorationsRemoved));
+
+            // #2045: an annotation the page loop removed is out of the file only once
+            // the structure tree stops naming it; one the graph still reaches is refused.
+            AddAnnotationCutRows(document, _annotationCutBefore, _annotationRefusalsBefore, _profileRemovals, _carrierResults);
+
+            // #2043: a scrubbed field's pressed (/D) or hovered (/R) appearance that
+            // could not be rewritten free of the term (its font reads as something
+            // else, or it is not one stream) was dropped, not kept and counted clean.
+            if (_termScrubState.DroppedStateAppearances > 0)
+                _profileRemovals.Add(new RedactedFeatureRemoval(
+                    "pressed or hovered appearance of a redacted form field", _termScrubState.DroppedStateAppearances,
+                    "its text could not be rewritten free of the term; the field shows its normal appearance instead"));
+
+            // #2059: a scrubbed field's widget whose normal appearance neither read
+            // the term nor could be shown free of it was dropped, not kept.
+            if (_termScrubState.DroppedUndecidedAppearances > 0)
+                _profileRemovals.Add(new RedactedFeatureRemoval(
+                    "appearance of a redacted form field's widget", _termScrubState.DroppedUndecidedAppearances,
+                    "it could not be shown free of the term, or the field formats the value it shows"));
+
+            // #2369: a value stored in another form than the page showed it in.
+            if (_termScrubState.DroppedFormattedValues > 0)
+                _profileRemovals.Add(new RedactedFeatureRemoval(
+                    "stored value of a redacted form field", _termScrubState.DroppedFormattedValues,
+                    "the field formats its value, so the stored text restates what the page showed"));
+        }
+
+        private void ScrubFonts()
+        {
+            // #1920: the removed characters' glyphs, widths and /ToUnicode entries,
+            // from every font that no longer draws them anywhere in the document.
+            if (_fontUsageBefore != null)
+                _carrierResults.AddRange(FontGlyphScrubber.Scrub(document, _fontUsageBefore, FontGlyphUsage.Collect(document)));
+        }
+
+        private List<Excise.Core.Document.AttachmentRedactionResult> AttachmentResults()
+        {
+            // #1572: a kept attachment the term-based carrier scrub removed after
+            // all (its name or description held the term) is reported as removed.
+            return _keptAttachments != null
+                ? AttachmentCarrierScrubber.Reconcile(document, _keptAttachments)
+                : _removedAttachments.ToList();
+        }
+
+        private RedactionReport Report(IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> attachments)
+        {
+            return new RedactionReport
+            {
+                Attachments = attachments,
+                SourceLoadWarnings = document.LoadWarnings,
+                Term = text,
+                Pages = _pageResults,
+                Carriers = _carrierResults,
+                WholeWord = options.WholeWord,
+                MatchHyphenAsSpace = options.MatchHyphenAsSpace,
+                MatchClosedCompounds = options.MatchClosedCompounds,
+                IgnoreAccents = options.IgnoreAccents,
+                MatchWordForms = options.MatchWordForms,
+                ImageRegionsRedacted = _imageCounts.RegionEdited,
+                ImagesDroppedWhole = _imageCounts.RemovedWhole,
+                HyphenatedCandidates = _hyphenCandidates,
+                WordWrapCandidates = _wordWrapCandidates,
+                Profile = options.Profile,
+                Removals = _profileRemovals,
+                AccessibilityAndInteractivityRemoved =
+                    RedactionFeatureStripper.DestroysAccessibility(options),
+            };
+        }
     }
 
     /// <summary>#1753/#1905: the report row for the decorations sized to a redacted word that went with it.</summary>

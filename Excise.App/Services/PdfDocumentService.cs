@@ -125,7 +125,7 @@ internal class PdfDocumentService
 
     /// <summary>
     /// Raised after this service has let go of a loaded document (#1481): the
-    /// instance was disposed and is no longer <see cref="GetCurrentDocument"/>.
+    /// instance is no longer <see cref="GetCurrentDocument"/>, and is disposed unless a save released it.
     /// Raised on the thread that released it, which for an open is a pool thread. The
     /// argument is the released instance (#2384), so work still running on it can be awaited.
     /// </summary>
@@ -264,7 +264,14 @@ internal class PdfDocumentService
     /// one, which the caller must show from then on (#1877).
     /// </summary>
     /// <param name="answers">The only changes to a signed form: added to the file, which keeps its signatures valid (#2593).</param>
-    public void SaveDocument(string? filePath = null, FormAnswers? answers = null)
+    public void SaveDocument(string? filePath = null, FormAnswers? answers = null) =>
+        SaveKeepingPrevious(filePath, answers).Dispose();
+
+    /// <summary>
+    /// <see cref="SaveDocument"/>, but the instance that was written comes back open, so that Undo can
+    /// return to it (#2617). The caller owns it: <see cref="Exchange"/> it or dispose it.
+    /// </summary>
+    internal HeldDocument SaveKeepingPrevious(string? filePath, FormAnswers? answers)
     {
         if (_currentDocument == null)
             throw new InvalidOperationException("No document loaded");
@@ -282,14 +289,27 @@ internal class PdfDocumentService
         LastSaveStaleXfaAnswers = _currentDocument.XfaStaticDataSync?.NotUpdated.ToArray() ?? Array.Empty<string>();
 
         // Reload to reset in-memory state from the persisted bytes.
-        var saved = _currentDocument;
-        saved.Dispose();
+        var previous = new HeldDocument(_currentDocument, XfaLayout);
         _currentDocument = OpenCurrent(savePath, _currentUserPassword);
         _currentFilePath = savePath;
         // #1547: the saved copy is marked (so this is a no-op re-check), or a
         // redaction removed its XFA form (so the result goes back to null).
         XfaLayout = LayOutDynamicXfa(_currentDocument);
-        DocumentReleased?.Invoke(DocumentReleaseReason.SaveReload, saved);
+        DocumentReleased?.Invoke(DocumentReleaseReason.SaveReload, previous.Document);
+        return previous;
+    }
+
+    /// <summary>
+    /// Make the document in <paramref name="held"/> the current one and hold the current one there
+    /// instead (#2617). The file stays the same, and so does what is known of it on disk.
+    /// </summary>
+    internal void Exchange(HeldDocument held)
+    {
+        var current = _currentDocument ?? throw new InvalidOperationException("No document loaded");
+        held.Document.SourceFileState = current.SourceFileState;
+        _currentDocument = held.Document;
+        (held.XfaLayout, XfaLayout) = (XfaLayout, held.XfaLayout);
+        held.Document = current;
     }
 
     /// <summary>Remove a single page by 0-based index.</summary>
@@ -629,6 +649,15 @@ internal class PdfDocumentService
     }
 }
 
+/// <summary>An open document that is not the current one, kept so that Undo can go back past a save (#2617).</summary>
+internal sealed class HeldDocument(PdfDocument document, XfaLayoutResult? xfaLayout) : IDisposable
+{
+    public PdfDocument Document { get; set; } = document;
+    public XfaLayoutResult? XfaLayout { get; set; } = xfaLayout;
+
+    public void Dispose() => Document.Dispose();
+}
+
 /// <summary>Why <see cref="PdfDocumentService"/> released a document (#1481).</summary>
 internal enum DocumentReleaseReason
 {
@@ -638,6 +667,6 @@ internal enum DocumentReleaseReason
     /// <summary>The document was closed.</summary>
     Closed,
 
-    /// <summary>A save reopened the document from the bytes it just wrote.</summary>
+    /// <summary>A save reopened the document from the bytes it just wrote. Undo may still hold the released one (#2617).</summary>
     SaveReload,
 }

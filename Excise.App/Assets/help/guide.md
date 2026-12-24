@@ -145,7 +145,7 @@ Select pages in the sidebar first. Hold Shift for a run of pages. With none sele
 - **Cut into several files:** **Document > Split Document**.
 - **Number every page:** **Document > Bates Numbering**.
 
-{key:edit.undo} takes back any of these. Nothing changes in the file until you save.
+{key:edit.undo} takes back any of these, also after you save. Nothing changes in the file until you save.
 
 ## Crop is not remove
 
@@ -211,7 +211,7 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 
 {key:app.save} saves to the file you opened. The first time, Excise asks whether to replace the original or save a copy. If you close a changed file first, one question offers both. **File > Save As** ({key:app.saveAs}) always asks for a name.
 
-{key:edit.undo} undoes the last change and can go back many steps.
+{key:edit.undo} undoes the last change and can go back many steps, also past a save. Save again to put the undone change in the file. Redactions you applied cannot be undone.
 
 ## Print
 

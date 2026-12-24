@@ -38,6 +38,12 @@ internal interface ISaveParticipant
 internal sealed record SaveOutcome(Exception? Failure, bool ChangedBeforeWrite, bool NeedsRerender)
 {
     public bool Succeeded => Failure is null;
+
+    /// <summary>
+    /// After a success: the instance that was written, still open so that Undo can go back to it
+    /// (#2617). The caller keeps it or disposes it.
+    /// </summary>
+    public HeldDocument? Previous { get; init; }
 }
 
 /// <summary>
@@ -80,6 +86,7 @@ internal sealed class DocumentSaver
 
         var prepared = new List<ISaveParticipant>(_participants.Count);
         var changed = false;
+        SaveOutcome saved;
         try
         {
             foreach (var participant in _participants)
@@ -87,7 +94,10 @@ internal sealed class DocumentSaver
                 changed |= participant.PrepareForSave(document);
                 prepared.Add(participant);
             }
-            _documentService.SaveDocument(filePath, answers);
+            saved = new SaveOutcome(null, changed, NeedsRerender: false)
+            {
+                Previous = _documentService.SaveKeepingPrevious(filePath, answers),
+            };
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -100,6 +110,6 @@ internal sealed class DocumentSaver
 
         foreach (var participant in _participants)
             participant.SaveCommitted();
-        return new SaveOutcome(null, changed, NeedsRerender: false);
+        return saved;
     }
 }
