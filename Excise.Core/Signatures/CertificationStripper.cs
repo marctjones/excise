@@ -84,14 +84,26 @@ internal static class CertificationStripper
             return;
         var record = new List<string>();
         document.CertificationRemovals = record;
-        document.RegisterPreSaveAction(() =>
-        {
-            foreach (var line in Strip(document))
+        var signatures = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        var signatureObjects = new HashSet<int>();
+        document.RegisterPreSaveAction(
+            () =>
             {
-                if (!record.Contains(line))
-                    record.Add(line);
-            }
-        });
+                foreach (var line in Strip(document, signatures, signatureObjects))
+                {
+                    if (!record.Contains(line))
+                        record.Add(line);
+                }
+            },
+            // A signature field of a removed page was cut before the strip could reach it, and the cut is for the
+            // file only (ReferenceCutLog): once the field is back in the open document, unsign it there too.
+            afterWrite: () =>
+            {
+                if (signatures.Count > 0 || signatureObjects.Count > 0)
+                    UnsignFields(document, signatures, signatureObjects);
+                signatures.Clear();
+                signatureObjects.Clear();
+            });
     }
 
     /// <summary>
@@ -99,6 +111,10 @@ internal static class CertificationStripper
     /// catalog's <c>/Perms</c> names no DocMDP or UR3 signature (a second call finds nothing).
     /// </summary>
     internal static IReadOnlyList<string> Strip(PdfDocument document)
+        => Strip(document, new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance), new HashSet<int>());
+
+    /// <param name="signatures">Gets the signature dictionaries removed; <paramref name="signatureObjects"/> their object numbers.</param>
+    private static List<string> Strip(PdfDocument document, HashSet<PdfDictionary> signatures, HashSet<int> signatureObjects)
     {
         ArgumentNullException.ThrowIfNull(document);
         var removed = new List<string>();
@@ -107,8 +123,6 @@ internal static class CertificationStripper
         if (document.Resolve(permsEntry ?? PdfNull.Instance) is not PdfDictionary perms)
             return removed;
 
-        var signatures = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        var signatureObjects = new HashSet<int>();
         bool docMdp = false;
         foreach (var key in CertificationKeys)
         {
