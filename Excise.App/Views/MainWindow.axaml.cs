@@ -160,11 +160,6 @@ internal partial class MainWindow : Window
             thumbStrip.PointerCaptureLost += (_, _) => _thumbnailReorder?.Cancel();
         }
 
-        // #2445: only a left click follows an outline entry. TreeViewItem selects on a right press
-        // too, and selecting navigates, so the press is stopped on the tunnel, before the row sees it.
-        this.FindControl<TreeView>("OutlineTree")?.AddHandler(PointerPressedEvent, (_, e) =>
-            e.Handled |= !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed, RoutingStrategies.Tunnel);
-
         // #1788: "click away to collapse" for the sticky-note popup. Tunnel so
         // this runs BEFORE PdfViewerControl's own press handler — the popup is
         // committed first, then the SAME press continues on to place a new
@@ -1104,20 +1099,6 @@ internal partial class MainWindow : Window
     /// </summary>
     private void OnAttachmentsPaneFocusRequested(object? sender, EventArgs e) =>
         Dispatcher.UIThread.Post(AttachmentsPanel.FocusList, DispatcherPriority.Background);
-
-    /// <summary>
-    /// A click on the outline entry that is already selected goes to its page again (the reader
-    /// scrolled away and wants to go back): the selection binding only sees changes. A click on
-    /// the arrow that opens an entry only opens it.
-    /// </summary>
-    private void OnOutlineEntryTapped(object? sender, TappedEventArgs e)
-    {
-        var source = e.Source as Visual;
-        if (DataContext is MainWindowViewModel vm
-            && source?.FindAncestorOfType<ToggleButton>(includeSelf: true) == null
-            && source?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext is Excise.App.Models.OutlineNode node)
-            vm.JumpToOutline(node);
-    }
 
     /// <summary>
     /// Fires whenever a thumbnail Image's effective visible area changes

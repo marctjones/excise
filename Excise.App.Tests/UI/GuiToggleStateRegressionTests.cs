@@ -45,7 +45,7 @@ public class GuiToggleStateRegressionTests
             var sidebarButton = Required<Button>(window, "ToolbarSidebarButton");
             var leftSidebar = Required<Border>(window, "LeftSidebarHost");
             var switcher = Required<Border>(window, "SidebarPaneSwitcher");
-            var outlinePanel = Required<Grid>(window, "OutlinePanel");
+            var outlinePanel = Required<Control>(window, "OutlinePanel");
             var thumbnailsPanel = Required<Grid>(window, "ThumbnailsPanel");
             var attachmentsPanel = Required<Control>(window, "AttachmentsPanel");
             var taskPanelHost = Required<Border>(window, "TaskPanelHost");

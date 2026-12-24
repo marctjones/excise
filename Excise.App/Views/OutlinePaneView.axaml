@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             xmlns:models="using:Excise.App.Models"
+             x:Class="Excise.App.Views.OutlinePaneView"
+             x:DataType="vm:MainWindowViewModel"
+             Focusable="False">
+
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Classes="pane-header">
+            <TextBlock Classes="pane-title" Text="Outline"/>
+        </Border>
+        <!-- Bind SelectedItem to VM. The setter on
+             SelectedOutlineNode jumps the viewer; this is the
+             simplest cross-platform pattern that works inside
+             TreeView's container chain (a per-row Button.Command
+             binding does NOT reliably resolve $parent[Window]
+             through the templated ItemContainer hierarchy). -->
+        <!-- Tapped: a click on the entry already selected goes back to its page, which
+             the selection binding cannot see. -->
+        <!-- No horizontal scrolling: a long entry ends in "…" with the full title
+             in its tooltip, instead of running past the pane's edge. -->
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <TreeView Name="OutlineTree"
+                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                      ItemsSource="{Binding OutlineNodes}"
+                      SelectedItem="{Binding SelectedOutlineNode, Mode=TwoWay}"
+                      Tapped="OnOutlineEntryTapped"
+                      Background="Transparent"
+                      BorderThickness="0">
+                <TreeView.ItemTemplate>
+                    <TreeDataTemplate x:DataType="models:OutlineNode"
+                                      ItemsSource="{Binding Children}">
+                        <TextBlock Classes="pane-text" Text="{Binding DisplayText}"
+                                   ToolTip.Tip="{Binding DisplayText}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Cursor="Hand"/>
+                    </TreeDataTemplate>
+                </TreeView.ItemTemplate>
+            </TreeView>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
