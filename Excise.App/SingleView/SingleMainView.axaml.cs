@@ -43,6 +43,7 @@ internal partial class SingleMainView : UserControl
     private bool _backToPageWidth;
     private bool _formBarUpdatePosted;
     private int _pagesTab;
+    private bool _wentToMatch; // since Find was opened
 
     /// <summary>The zoom a field is filled in at when the page was smaller: its real size.</summary>
     private const double FillInZoom = 1.0;
@@ -151,10 +152,12 @@ internal partial class SingleMainView : UserControl
         // Once the page change that comes with it has been laid out, as in the main window (#2523).
         EventHandler<PdfPageRect> reveal = (_, area) =>
             Dispatcher.UIThread.Post(() => Viewer.RevealPageArea(area), DispatcherPriority.Background);
+        EventHandler<PdfPageRect> matchReached = (_, _) => _wentToMatch = true;
         EventHandler focusField = (_, _) => Find.FocusField();
 
         search.SearchHighlightsChanged += matchesChanged;
         search.SearchMatchRevealRequested += reveal;
+        search.SearchMatchRevealRequested += matchReached;
         search.SearchFocusRequested += focusField;
         comments.PropertyChanged += commentsChanged;
         comments.RevealRequested += reveal;
@@ -162,6 +165,7 @@ internal partial class SingleMainView : UserControl
         {
             search.SearchHighlightsChanged -= matchesChanged;
             search.SearchMatchRevealRequested -= reveal;
+            search.SearchMatchRevealRequested -= matchReached;
             search.SearchFocusRequested -= focusField;
             comments.PropertyChanged -= commentsChanged;
             comments.RevealRequested -= reveal;
@@ -357,7 +361,12 @@ internal partial class SingleMainView : UserControl
             FinishFillingIn();
         Find.IsVisible = show;
         if (!show)
+        {
             Viewer.Focus(); // the keyboard goes with the field
+            if (_wentToMatch)
+                Bars.IsVisible = false; // the page moves up to the top of the screen, and the title would cover the match
+        }
+        _wentToMatch = false;
         UpdateLayout();
         UpdateViewerMargin();
     }

@@ -76,6 +76,9 @@ internal sealed class SearchHighlightLayer : Control
                 new Point(LayoutHelper.RoundLayoutValue(h.X, scale), LayoutHelper.RoundLayoutValue(h.Y, scale)),
                 LayoutHelper.RoundLayoutSizeUp(new Size(h.Width, h.Height), scale))
             : new Rect(h.X, h.Y, h.Width, h.Height);
+        // On a page shown as small as a phone shows it, the full edge would cover the word (#2692).
+        if (edge.Thickness > MatchEdge.Thickness && rect.Height / 8 < edge.Thickness)
+            edge = new ImmutablePen(edge.Brush?.ToImmutable(), Math.Max(rect.Height / 8, MatchEdge.Thickness));
         // A Shape's stroke sits inside its bounds and is drawn on its geometry: the same here.
         context.DrawGeometry(fill, edge, new RectangleGeometry(rect.Deflate(edge.Thickness / 2)));
     }

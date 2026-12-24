@@ -127,6 +127,7 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         await UiWait.UntilAsync(() => MarksOnScreen(view) == 0, window);
         view.Find.IsVisible.Should().BeFalse();
         view.Viewer.Margin.Should().Be(default(Thickness));
+        view.Bars.IsVisible.Should().BeFalse("the title would cover the match just read");
         MarksOnScreen(view).Should().Be(0);
         vm.IsDocumentLoaded.Should().BeTrue();
         window.Close();
