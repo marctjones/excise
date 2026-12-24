@@ -205,6 +205,11 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                     }
                     break;
                 case PdfStream stream:
+                    // A stream the store put in place of the reference to it (/JBIG2Globals). By identity:
+                    // a new stream made from an old one's dictionary still carries the old number.
+                    if (stream.ObjectNumber is { } own
+                        && _objectCache.TryGetValue(own, out var cached) && ReferenceEquals(cached, stream))
+                        reachable.Add(own);
                     foreach (var value in stream.Values)
                         stack.Push(value);
                     break;

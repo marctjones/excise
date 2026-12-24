@@ -52,6 +52,35 @@ public class Jbig2GlobalsResolutionTests
         image.GetOptional("DecodeParms").Should().BeOfType<PdfDictionary>();
     }
 
+    /// <summary>
+    /// The store holds the globals stream itself in place of the reference to it. A save must write the
+    /// reference and the stream, or the picture cannot be read from the saved file. Read here from the
+    /// saved objects, before the store resolves anything.
+    /// </summary>
+    [Fact]
+    public void OpenedFile_Saved_StillNamesItsGlobals()
+    {
+        using var doc = PdfDocument.Open(BuildPdfWithJbig2Image(globalsTarget: 4));
+        AssertGlobalsReachable(doc.SaveToBytes());
+    }
+
+    [Fact]
+    public void PageInsertedIntoAnotherDocument_BringsItsGlobals()
+    {
+        using var source = PdfDocument.Open(BuildPdfWithJbig2Image(globalsTarget: 4));
+        using var target = PdfDocument.CreateNew();
+        target.Pages.Insert(0, source.GetPage(1));
+        AssertGlobalsReachable(target.SaveToBytes());
+    }
+
+    private static void AssertGlobalsReachable(byte[] saved)
+    {
+        using var reopened = PdfDocument.Open(saved);
+        var globals = reopened.GetPage(1).GetXObject("Im1").Should().BeOfType<PdfStream>().Subject
+            .GetDictionary("DecodeParms").GetOptional("JBIG2Globals");
+        globals.Should().BeOfType<PdfStream>().Subject.EncodedData.Should().Equal(1, 2, 3, 4, 5, 6, 7, 8);
+    }
+
     // ── Corpus regressions (gitignored fixtures) ────────
 
     [Fact]

@@ -20,6 +20,12 @@ semantic versioning.
 - **Attachments you save are marked as downloaded** on macOS and Windows (#2683), so the system can warn you before a program that came inside a PDF runs.
 - **Printing leaves out what does not appear on paper** (#2685). The copy sent to the print system no longer holds scripts, link targets, attachments, document details, bookmarks, or fields and comments that do not print. Fields meant only for paper still print. Layers that do not print, and covered text, are still in that copy.
 
+## [3.24.2] - 2026-12-24
+
+### Fixed
+
+- **Saving no longer damages some black-and-white scans** (#2691). In scans whose pages share one JBIG2 symbol table, as many scanners write them, a saved file lost that table. Its pages then came out blank or with parts missing, in every PDF reader and without a warning. The same happened when such pages were put into another PDF. Other pictures are not affected. **If you edited and saved a scan with an earlier version, open the saved file and look at every page.** A damaged file cannot be repaired, so keep the original scan and make the changes again from it.
+
 ## [3.24.1] - 2026-12-24
 
 ### Fixed
