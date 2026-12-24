@@ -1,0 +1,180 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:Excise.App.Models"
+             xmlns:single="using:Excise.App.SingleView"
+             xmlns:conv="using:Excise.App.Converters"
+             x:Class="Excise.App.SingleView.PagesSheet"
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
+
+    <UserControl.Styles>
+        <Style Selector="TabStripItem">
+            <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <!-- 48 is the smallest target Android recommends for a finger. -->
+        <Style Selector="Button.sheet-row">
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.thumbnail">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="2"/>
+        </Style>
+        <Style Selector="Border.thumbnail.current">
+            <Setter Property="BorderBrush" Value="{DynamicResource BrandPrimaryBrush}"/>
+            <Setter Property="BorderThickness" Value="3"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="Border.row-ground.current">
+            <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
+        </Style>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontWeight" Value="Medium"/>
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The Pages panel (#2692). It only goes to places: moving, rotating and deleting pages, and
+         writing comments, are not in the phone's first version. -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="8" Margin="16,0">
+        <TabStrip x:Name="Tabs">
+            <TabStrip.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1"/>
+                </ItemsPanelTemplate>
+            </TabStrip.ItemsPanel>
+            <TabStripItem Content="Thumbnails"/>
+            <TabStripItem Content="Outline"/>
+            <TabStripItem Content="Bookmarks"/>
+            <TabStripItem Content="Comments"/>
+        </TabStrip>
+
+        <Panel x:Name="Contents" Grid.Row="1">
+            <ScrollViewer>
+                <ItemsControl x:Name="Thumbnails">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="single:ThumbnailRow">
+                            <ItemsControl ItemsSource="{Binding Pages}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:PageThumbnail">
+                                        <Button Classes="toolbar-button" Click="OnThumbnailClicked"
+                                                Padding="4" HorizontalAlignment="Center"
+                                                AutomationProperties.Name="{Binding AccessibleName}">
+                                            <StackPanel Spacing="4">
+                                                <Border Classes="thumbnail" Classes.current="{Binding IsSelected}">
+                                                    <Image Source="{Binding ThumbnailImage}" Width="100" Height="132" Stretch="Uniform"/>
+                                                </Border>
+                                                <TextBlock Classes="caption" Text="{Binding PageNumber}" HorizontalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <Panel>
+                <TextBlock x:Name="NoOutline" Classes="help" Text="This document has no outline."/>
+                <ScrollViewer>
+                    <ItemsControl x:Name="Outline">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="single:OutlineRow">
+                                <Border Classes="row-ground" Classes.current="{Binding IsCurrent}">
+                                    <!-- An entry that names no page goes nowhere. -->
+                                    <Button Classes="toolbar-button sheet-row" Click="OnOutlineClicked"
+                                            IsEnabled="{Binding GoesSomewhere}"
+                                            AutomationProperties.Name="{Binding Node.DisplayText}">
+                                        <DockPanel HorizontalSpacing="8">
+                                            <Border Width="{Binding Indent}"/>
+                                            <TextBlock Classes="caption" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                       Text="{Binding Node.PageNumber}"/>
+                                            <TextBlock Classes.heading="{Binding IsTopLevel}" VerticalAlignment="Center"
+                                                       Text="{Binding Node.DisplayTitle}" TextWrapping="Wrap"/>
+                                        </DockPanel>
+                                    </Button>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Panel>
+
+            <Panel>
+                <TextBlock x:Name="NoBookmarks" Classes="help"
+                           Text="You have no bookmarks in this document. To add one, go to a page and choose Bookmark This Page under More."/>
+                <ScrollViewer>
+                    <ItemsControl x:Name="Bookmarks">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:ReaderBookmark">
+                                <Button Classes="toolbar-button sheet-row" Click="OnBookmarkClicked"
+                                        AutomationProperties.Name="{Binding AutomationName}">
+                                    <DockPanel HorizontalSpacing="8">
+                                        <TextBlock Classes="caption" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                   Text="{Binding PageText}" IsVisible="{Binding HasName}"/>
+                                        <TextBlock Text="{Binding Heading}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    </DockPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Panel>
+
+            <Panel>
+                <TextBlock x:Name="NoComments" Classes="help" Text="This document has no comments."/>
+                <ScrollViewer>
+                    <ItemsControl x:Name="Comments">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:CommentEntry">
+                                <Button Classes="toolbar-button sheet-row" Click="OnCommentClicked"
+                                        AutomationProperties.Name="{Binding AutomationName}">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Border Width="{Binding Indent}"/>
+                                        <!-- The whole comment: nowhere else on the phone shows it. -->
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                            <DockPanel HorizontalSpacing="8">
+                                                <Border DockPanel.Dock="Left" Width="8" Height="8" CornerRadius="4"
+                                                        VerticalAlignment="Center"
+                                                        BorderBrush="{DynamicResource TextSecondaryBrush}" BorderThickness="0.5"
+                                                        IsVisible="{Binding HasColor}"
+                                                        Background="{Binding Color, Converter={x:Static conv:ArgbColorToBrushConverter.Instance}}"/>
+                                                <TextBlock Classes="caption" DockPanel.Dock="Right" Text="{Binding PageText}"/>
+                                                <TextBlock Classes="heading" Text="{Binding Heading}" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                            <TextBlock Classes="caption" Text="{Binding DetailText}" IsVisible="{Binding HasDetail}"/>
+                                            <TextBlock Text="{Binding Text}" IsVisible="{Binding HasText}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Panel>
+        </Panel>
+    </Grid>
+</UserControl>

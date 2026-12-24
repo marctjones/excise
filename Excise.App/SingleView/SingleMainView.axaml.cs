@@ -28,7 +28,7 @@ namespace Excise.App.SingleView;
 /// </summary>
 /// <remarks>
 /// What the main window also connects and this does not, because the screen has nothing for it
-/// yet: search matches, sticky notes, typing on the page, placing a signature, redaction marks.
+/// yet: sticky notes, typing on the page, placing a signature, redaction marks.
 /// </remarks>
 internal partial class SingleMainView : UserControl
 {
@@ -42,6 +42,7 @@ internal partial class SingleMainView : UserControl
     private PdfField? _fieldBeingFilledIn;
     private bool _backToPageWidth;
     private bool _formBarUpdatePosted;
+    private int _pagesTab;
 
     /// <summary>The zoom a field is filled in at when the page was smaller: its real size.</summary>
     private const double FillInZoom = 1.0;
@@ -110,7 +111,14 @@ internal partial class SingleMainView : UserControl
             if (e.PropertyName == nameof(MainWindowViewModel.Appearance))
                 AppearanceService.Apply(Application.Current, viewModel.Appearance);
             else if (e.PropertyName == nameof(MainWindowViewModel.IsDocumentLoaded))
+            {
                 Bars.IsVisible = true; // a new document starts with its bars on show
+                _pagesTab = 0;
+            }
+            else if (e.PropertyName == nameof(MainWindowViewModel.IsSearchVisible))
+                ShowFind(viewModel.IsSearchVisible);
+            else if (e.PropertyName == nameof(MainWindowViewModel.DisplayPageNumber))
+                UpdateSinglePageMarks(viewModel);
         };
         viewModel.PropertyChanged += propertyChanged;
         _disconnect.Add(() => viewModel.PropertyChanged -= propertyChanged);
@@ -125,6 +133,64 @@ internal partial class SingleMainView : UserControl
         });
 
         ConnectViewer(viewModel);
+        ConnectMarks(viewModel);
+        ShowFind(viewModel.IsSearchVisible);
+    }
+
+    /// <summary>The matches, and the comment chosen in the Pages panel: marked on the page and brought into view (#2692).</summary>
+    private void ConnectMarks(MainWindowViewModel viewModel)
+    {
+        var search = viewModel.Search;
+        var comments = viewModel.CommentsPane;
+        EventHandler matchesChanged = (_, _) => UpdateMarks(viewModel);
+        PropertyChangedEventHandler commentsChanged = (_, e) =>
+        {
+            if (e.PropertyName == nameof(CommentsPaneViewModel.SelectedArea))
+                UpdateMarks(viewModel);
+        };
+        // Once the page change that comes with it has been laid out, as in the main window (#2523).
+        EventHandler<PdfPageRect> reveal = (_, area) =>
+            Dispatcher.UIThread.Post(() => Viewer.RevealPageArea(area), DispatcherPriority.Background);
+        EventHandler focusField = (_, _) => Find.FocusField();
+
+        search.SearchHighlightsChanged += matchesChanged;
+        search.SearchMatchRevealRequested += reveal;
+        search.SearchFocusRequested += focusField;
+        comments.PropertyChanged += commentsChanged;
+        comments.RevealRequested += reveal;
+        _disconnect.Add(() =>
+        {
+            search.SearchHighlightsChanged -= matchesChanged;
+            search.SearchMatchRevealRequested -= reveal;
+            search.SearchFocusRequested -= focusField;
+            comments.PropertyChanged -= commentsChanged;
+            comments.RevealRequested -= reveal;
+        });
+        UpdateMarks(viewModel);
+    }
+
+    private void UpdateMarks(MainWindowViewModel viewModel)
+    {
+        var (marksOn, current) = Marks(viewModel);
+        Viewer.SetSearchHighlights(marksOn, current);
+        UpdateSinglePageMarks(viewModel);
+    }
+
+    /// <summary>For a document that asks to be shown one page at a time.</summary>
+    private void UpdateSinglePageMarks(MainWindowViewModel viewModel)
+    {
+        var (marksOn, current) = Marks(viewModel);
+        Viewer.SetCurrentPageSearchHighlights(marksOn?.Invoke(viewModel.DisplayPageNumber) ?? [], current);
+    }
+
+    private static (Func<int, IReadOnlyList<PdfPageRect>>? On, IReadOnlyList<PdfPageRect> Current) Marks(MainWindowViewModel viewModel)
+    {
+        var search = viewModel.Search;
+        if (search.SearchMatches.Count > 0)
+            return (search.GetPageSearchHighlights, search.CurrentSearchMatchArea);
+        if (viewModel.CommentsPane.SelectedArea is { } comment)
+            return (page => page == comment.PageNumber ? [comment] : [], [comment]);
+        return (null, []);
     }
 
     private void ConnectViewer(MainWindowViewModel viewModel)
@@ -201,6 +267,10 @@ internal partial class SingleMainView : UserControl
         // A tap beside the field being filled in ends that and nothing else.
         if (e.Handled || FormBar.IsVisible || IsOnControl(e.Source))
             return;
+        if (_connected is { } viewModel)
+            viewModel.CommentsPane.Selected = null; // its mark has been seen
+        if (Find.IsVisible)
+            return;
         if (_tapTimer == null)
         {
             _tapTimer = new DispatcherTimer
@@ -237,8 +307,11 @@ internal partial class SingleMainView : UserControl
     private void OnFingerSelectionChanged(object? sender, FingerSelectionChangedEventArgs e)
     {
         const double gap = 8, handle = 24;
-        var top = Bars.IsVisible ? TopBar.Bounds.Bottom : 0;
-        var bottom = Bars.IsVisible ? BottomBar.Bounds.Top : Viewer.Bounds.Bottom;
+        var covered = Find.IsVisible ? Find.Covered
+            : Bars.IsVisible ? new Thickness(0, TopBar.Bounds.Height, 0, BottomBar.Bounds.Height)
+            : default;
+        var top = covered.Top;
+        var bottom = Overlay.Bounds.Height - covered.Bottom;
         if (e.Bounds?.Translate((Vector)Viewer.Bounds.Position) is not { } selection || selection.Bottom < top || selection.Top > bottom)
         {
             SelectionMenu.IsVisible = false;
@@ -265,6 +338,45 @@ internal partial class SingleMainView : UserControl
         await viewModel.CopyTextCommand.Execute();
         Viewer.ClearTextSelection();
     }
+
+    private void OnFindSelectionClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_connected is not { } viewModel)
+            return;
+        viewModel.UseSelectionForFindCommand.Execute().Subscribe();
+        Viewer.ClearTextSelection();
+    }
+
+    // ── find ────────────────────────────────────────────────────────────────
+
+    private void ShowFind(bool show)
+    {
+        if (Find.IsVisible == show)
+            return;
+        if (show && FormBar.IsVisible)
+            FinishFillingIn();
+        Find.IsVisible = show;
+        if (!show)
+            Viewer.Focus(); // the keyboard goes with the field
+        UpdateLayout();
+        UpdateViewerMargin();
+    }
+
+    private void OnFindCoverageChanged(object? sender, EventArgs e) => UpdateViewerMargin();
+
+    /// <summary>Puts the keyboard away, which leaves room for the page above the matches.</summary>
+    private void OnFindTypingFinished(object? sender, EventArgs e) => Viewer.Focus();
+
+    private void OnFindOptionsRequested(object? sender, EventArgs e)
+    {
+        _ = Panels.CreateSheet("Find options", new FindOptions()).ShowAsync<object?>();
+    }
+
+    /// <summary>The page's part of the screen: between the bars of Find or of a form, and otherwise all of it.</summary>
+    private void UpdateViewerMargin() =>
+        Viewer.Margin = Find.IsVisible ? Find.Covered
+            : FormBar.IsVisible ? new Thickness(0, TopBar.Bounds.Height, 0, FormBar.Bounds.Height)
+            : default;
 
     // ── filling in a form ───────────────────────────────────────────────────
 
@@ -300,19 +412,25 @@ internal partial class SingleMainView : UserControl
             || (!FormBar.IsVisible && focused is not TextBox))
         {
             FormBar.IsVisible = false;
-            Viewer.Margin = default;
+            UpdateViewerMargin();
             _fieldBeingFilledIn = null;
             return;
         }
 
         if (!FormBar.IsVisible)
         {
+            // The form's bar and the list of matches need the same place, and the field was tapped last.
+            if (Find.IsVisible)
+            {
+                viewModel.CloseSearchCommand?.Execute().Subscribe();
+                input.Focus();
+            }
             _backToPageWidth = viewModel.Navigation.FitMode == ZoomFitMode.FitWidth;
             Bars.IsVisible = true;
             FormBar.IsVisible = true;
             // The first field of a form is at the top of its page, where the bar would hide it.
             UpdateLayout();
-            Viewer.Margin = new Thickness(0, TopBar.Bounds.Height, 0, FormBar.Bounds.Height);
+            UpdateViewerMargin();
             UpdateLayout();
         }
         FormFieldName.Text = AutomationProperties.GetName(input);
@@ -350,7 +468,7 @@ internal partial class SingleMainView : UserControl
     }
 
     /// <summary>
-    /// Back closes the open panel, the text selection or the form bar, then the document, and only then leaves the app. Decided before
+    /// Back closes the open panel, the text selection, the form bar or Find, then the document, and only then leaves the app. Decided before
     /// anything is awaited: an unhandled Back leaves at once, with the question still on screen.
     /// </summary>
     private void OnBackRequested(object? sender, RoutedEventArgs e)
@@ -368,6 +486,11 @@ internal partial class SingleMainView : UserControl
         {
             e.Handled = true;
             FinishFillingIn();
+        }
+        else if (Find.IsVisible)
+        {
+            e.Handled = true;
+            _connected?.CloseSearchCommand?.Execute().Subscribe();
         }
         else if (_closing || _connected?.IsDocumentLoaded == true)
         {
@@ -404,6 +527,29 @@ internal partial class SingleMainView : UserControl
         }
     }
 
+    private void OnPagesClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_connected is not { } viewModel)
+            return;
+
+        Action close = () => { };
+        var pages = new PagesSheet(viewModel, _pagesTab, jump =>
+        {
+            close();
+            jump();
+            Bars.IsVisible = false; // or they would cover the top and bottom of the page gone to
+        });
+        var sheet = Panels.CreateSheet("Pages", pages, tall: true);
+        close = () => sheet.Close();
+        _ = ShowAsync();
+
+        async Task ShowAsync()
+        {
+            await sheet.ShowAsync<object?>();
+            _pagesTab = pages.SelectedTab; // the next look at the outline starts there
+        }
+    }
+
     private void OnMoreClicked(object? sender, RoutedEventArgs e)
     {
         if (_connected is not { } viewModel)
@@ -434,6 +580,8 @@ internal partial class SingleMainView : UserControl
         Add("Save", viewModel.SaveFileCommand);
         Add("Save As...", viewModel.SaveAsCommand);
         Add("Open...", viewModel.OpenFileCommand);
+        Add(viewModel.BookmarksPane.IsCurrentPageBookmarked ? "Remove Bookmark" : "Bookmark This Page",
+            viewModel.BookmarksPane.ToggleCurrentPageCommand);
         Add("Document Properties...", viewModel.DocumentPropertiesCommand);
         _ = sheet.ShowAsync<object?>();
     }

@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             xmlns:models="using:Excise.App.Models"
+             xmlns:single="using:Excise.App.SingleView"
+             x:Class="Excise.App.SingleView.FindView"
+             x:DataType="vm:MainWindowViewModel"
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Styles/Icons.axaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!-- Find on the phone (#2692): the field in place of the top bar and the matches in place of the
+         bottom one. Between them nothing covers the page, so it still takes the finger. -->
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border x:Name="Bar" Background="{DynamicResource AppBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="4">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                <Button Classes="toolbar-button bar-button" Command="{Binding CloseSearchCommand}"
+                        AutomationProperties.Name="Close Find">
+                    <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronLeft}"/>
+                </Button>
+                <TextBox x:Name="SearchBox" Grid.Column="1" MinHeight="40" VerticalAlignment="Center"
+                         VerticalContentAlignment="Center"
+                         Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         PlaceholderText="Find in document"
+                         TextInputOptions.ReturnKeyType="Search"
+                         KeyDown="OnSearchBoxKeyDown"
+                         AutomationProperties.Name="Find in document"/>
+                <!-- Not focusable, so the keyboard stays as it is. -->
+                <Button Grid.Column="2" Classes="toolbar-button bar-button" Focusable="False"
+                        Command="{Binding FindPreviousCommand}" IsEnabled="{Binding SearchMatches.Count}"
+                        AutomationProperties.Name="Previous match">
+                    <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronDown}" RenderTransform="rotate(180deg)"/>
+                </Button>
+                <Button Grid.Column="3" Classes="toolbar-button bar-button" Focusable="False"
+                        Command="{Binding FindNextCommand}" IsEnabled="{Binding SearchMatches.Count}"
+                        AutomationProperties.Name="Next match">
+                    <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronDown}"/>
+                </Button>
+            </Grid>
+        </Border>
+
+        <Border x:Name="List" Grid.Row="2" Classes="panel sheet"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Grid RowDefinitions="Auto,Auto,*">
+                <single:SheetHandle x:Name="Handle"/>
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="16,0,4,0">
+                    <Panel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding SearchProgressText}" IsVisible="{Binding IsSearching}"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="ResultText" Text="{Binding SearchResultText}" TextWrapping="Wrap">
+                            <TextBlock.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="!IsSearching"/>
+                                    <Binding Path="SearchText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
+                                </MultiBinding>
+                            </TextBlock.IsVisible>
+                        </TextBlock>
+                    </Panel>
+                    <Button Grid.Column="1" Classes="toolbar-button bar-button" Focusable="False"
+                            Content="{Binding SearchOptionsText}" Click="OnOptionsClicked"/>
+                </Grid>
+                <!-- As the desktop's list: the selection is the current match, and Previous and Next move it. -->
+                <ListBox x:Name="Matches" Grid.Row="2"
+                         ItemsSource="{Binding SearchMatches}"
+                         SelectedItem="{Binding SelectedSearchMatch, Mode=TwoWay}"
+                         Tapped="OnMatchTapped"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         Background="Transparent" BorderThickness="0"
+                         AutomationProperties.Name="Matches">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem" x:DataType="models:SearchMatch">
+                            <Setter Property="MinHeight" Value="48"/>
+                            <Setter Property="Padding" Value="12,8"/>
+                            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:SearchMatch">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <TextBlock Classes="caption" MinWidth="24" Text="{Binding PageNumber}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center"><Run Text="{Binding ContextBefore, Mode=OneWay}"/><Run Text="{Binding ContextMatch, Mode=OneWay}" FontWeight="Bold"/><Run Text="{Binding ContextAfter, Mode=OneWay}"/></TextBlock>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -92,6 +92,18 @@
         <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}"/>
         <Setter Property="ClipToBounds" Value="True"/>
     </Style>
+    <!-- Along the bottom edge, from side to side. The top corners are OverlayCornerRadius. -->
+    <Style Selector="Border.panel-scrim.sheet">
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style Selector="Border.panel.sheet">
+        <Setter Property="CornerRadius" Value="8,8,0,0"/>
+    </Style>
+    <Style Selector="Border.sheet-grip">
+        <Setter Property="Background" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="Opacity" Value="0.5"/>
+        <Setter Property="CornerRadius" Value="2"/>
+    </Style>
     <Style Selector="TextBlock.panel-title">
         <Setter Property="Margin" Value="24,24,24,0"/>
     </Style>

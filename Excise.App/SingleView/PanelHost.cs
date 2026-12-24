@@ -25,11 +25,15 @@ internal sealed class PanelHost : Panel, IDialogSurface
 
     /// <inheritdoc />
     public IShownDialog CreateDialog(string title, Control content) =>
-        new PanelDialog(this, title, content, VerticalAlignment.Center);
+        new PanelDialog(this, title, content, isSheet: false);
 
-    /// <summary>A panel along the bottom edge, in reach of a thumb.</summary>
-    internal IShownDialog CreateSheet(string title, Control content) =>
-        new PanelDialog(this, title, content, VerticalAlignment.Bottom);
+    /// <summary>
+    /// A panel along the bottom edge, in reach of a thumb. Dragging it down or a tap above it closes
+    /// it. <paramref name="name"/> is for a screen reader. <paramref name="tall"/> gives it most of the
+    /// screen whatever it holds, so it keeps its size while what it shows changes.
+    /// </summary>
+    internal IShownDialog CreateSheet(string name, Control content, bool tall = false) =>
+        new PanelDialog(this, name, content, isSheet: true, tall);
 
     /// <summary>Close the panel on top as Cancel would. False when none is open.</summary>
     internal bool CloseTop()
@@ -76,22 +80,21 @@ internal sealed class PanelHost : Panel, IDialogSurface
         private readonly PanelHost _host;
         private readonly Border _card;
 
-        internal PanelDialog(PanelHost host, string title, Control content, VerticalAlignment position)
+        /// <summary>How much of the screen's height a sheet can take, so the page still shows above it.</summary>
+        private const double SheetShare = 0.82;
+
+        internal PanelDialog(PanelHost host, string title, Control content, bool isSheet, bool tall = false)
         {
             _host = host;
 
-            var heading = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap };
-            heading.Classes.Add("dialog-title");
-            heading.Classes.Add("panel-title");
-            AutomationProperties.SetHeadingLevel(heading, 1);
-
+            Control top = isSheet ? Handle() : Heading(title);
             Grid.SetRow(content, 1);
             _card = new Border
             {
                 MaxWidth = 440,
-                VerticalAlignment = position,
+                VerticalAlignment = isSheet ? VerticalAlignment.Bottom : VerticalAlignment.Center,
                 Focusable = true, // takes focus from the page when no control inside asks for it
-                Child = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { heading, content } },
+                Child = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { top, content } },
             };
             _card.Classes.Add("panel");
             AutomationProperties.SetName(_card, title);
@@ -100,6 +103,45 @@ internal sealed class PanelHost : Panel, IDialogSurface
             // Fills the screen, so the page behind takes no touches while the panel is open.
             View = new Border { Child = _card };
             View.Classes.Add("panel-scrim");
+            if (!isSheet)
+                return;
+
+            _card.Classes.Add("sheet");
+            View.Classes.Add("sheet");
+            View.SizeChanged += (_, e) =>
+            {
+                _card.MaxHeight = e.NewSize.Height * SheetShare;
+                if (tall)
+                    _card.Height = _card.MaxHeight;
+            };
+            View.Tapped += (_, e) =>
+            {
+                if (ReferenceEquals(e.Source, View))
+                    Close();
+            };
+        }
+
+        private static TextBlock Heading(string title)
+        {
+            var heading = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap };
+            heading.Classes.Add("dialog-title");
+            heading.Classes.Add("panel-title");
+            AutomationProperties.SetHeadingLevel(heading, 1);
+            return heading;
+        }
+
+        private SheetHandle Handle()
+        {
+            const double farEnoughToClose = 80;
+            var handle = new SheetHandle();
+            handle.Dragged += (_, distance) => _card.RenderTransform = new TranslateTransform(0, Math.Max(0, distance));
+            handle.Dropped += (_, distance) =>
+            {
+                _card.RenderTransform = null;
+                if (distance > farEnoughToClose)
+                    Close();
+            };
+            return handle;
         }
 
         internal Border View { get; }

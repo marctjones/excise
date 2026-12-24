@@ -468,6 +468,7 @@ internal class PdfSearchService
         int matchLength,
         string source)
     {
+        var (context, start) = GetContext(fullText, matchIndex, matchLength);
         return new SearchMatch
         {
             PageIndex = pageIndex,
@@ -479,7 +480,8 @@ internal class PdfSearchService
             Y = Math.Min(rect.Bottom, rect.Top),
             Width = Math.Abs(rect.Right - rect.Left),
             Height = Math.Abs(rect.Top - rect.Bottom),
-            Context = GetContext(fullText, matchIndex, matchLength) + $" [in {source}]",
+            Context = $"{context} [in {source}]",
+            ContextMatchStart = start,
         };
     }
 
@@ -687,17 +689,22 @@ internal class PdfSearchService
     }
 
     private static SearchMatch PageMatch(
-        int pageIndex, string text, int index, int length, PdfRectangle first, IReadOnlyList<PdfRectangle> further) => new()
+        int pageIndex, string text, int index, int length, PdfRectangle first, IReadOnlyList<PdfRectangle> further)
     {
-        PageIndex = pageIndex,
-        MatchedText = text.Substring(index, length),
-        X = first.Left,
-        Y = first.Bottom,
-        Width = first.Width,
-        Height = first.Height,
-        FurtherLines = further,
-        Context = GetContext(text, index, length)
-    };
+        var (context, start) = GetContext(text, index, length);
+        return new SearchMatch
+        {
+            PageIndex = pageIndex,
+            MatchedText = text.Substring(index, length),
+            X = first.Left,
+            Y = first.Bottom,
+            Width = first.Width,
+            Height = first.Height,
+            FurtherLines = further,
+            Context = context,
+            ContextMatchStart = start,
+        };
+    }
 
     /// <summary>
     /// The boxes of the words under [<paramref name="startIndex"/>, +<paramref name="length"/>):
@@ -771,7 +778,7 @@ internal class PdfSearchService
     /// <summary>
     /// Get surrounding context for a match
     /// </summary>
-    private static string GetContext(string pageText, int matchIndex, int matchLength, int contextChars = 30)
+    private static (string Text, int MatchStart) GetContext(string pageText, int matchIndex, int matchLength, int contextChars = 30)
     {
         int start = Math.Max(0, matchIndex - contextChars);
         int end = Math.Min(pageText.Length, matchIndex + matchLength + contextChars);
@@ -779,6 +786,6 @@ internal class PdfSearchService
         string prefix = start > 0 ? "..." : "";
         string suffix = end < pageText.Length ? "..." : "";
 
-        return string.Concat(prefix, pageText.AsSpan(start, end - start), suffix);
+        return (string.Concat(prefix, pageText.AsSpan(start, end - start), suffix), prefix.Length + matchIndex - start);
     }
 }

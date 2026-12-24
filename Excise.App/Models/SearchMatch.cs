@@ -21,6 +21,15 @@ internal sealed class SearchMatch
 
     public string Context { get; init; } = string.Empty;
 
+    /// <summary>Where in <see cref="Context"/> the match starts.</summary>
+    public int ContextMatchStart { get; init; }
+
+    public string ContextBefore => Context[..ContextMatchStart];
+    public string ContextMatch => Context[ContextMatchStart..ContextMatchEnd];
+    public string ContextAfter => Context[ContextMatchEnd..];
+
+    private int ContextMatchEnd => Math.Min(Context.Length, ContextMatchStart + MatchedText.Length);
+
     /// <summary>What a screen reader says for the row in the results list (#2472).</summary>
     public string AccessibleName => $"{MatchedText}, page {PageNumber}: {Context}";
 }

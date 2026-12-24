@@ -85,9 +85,16 @@
         </StackPanel>
 
         <Panel x:Name="Bars">
-            <Border x:Name="TopBar" VerticalAlignment="Top" IsVisible="{Binding IsDocumentLoaded}"
+            <!-- Find has a field and a list in place of these two (#2692). -->
+            <Border x:Name="TopBar" VerticalAlignment="Top"
                     Background="{DynamicResource AppBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="4">
+                <Border.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsDocumentLoaded"/>
+                        <Binding Path="!IsSearchVisible"/>
+                    </MultiBinding>
+                </Border.IsVisible>
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
                     <Button Classes="toolbar-button bar-button" Click="OnCloseDocumentClicked"
                             AutomationProperties.Name="Close Document">
@@ -110,12 +117,24 @@
                 </Grid>
             </Border>
 
-            <!-- Pages, Find and Sign take their places here as each is made. -->
-            <Border x:Name="BottomBar" VerticalAlignment="Bottom" IsVisible="{Binding IsDocumentLoaded}"
+            <!-- Sign takes its place here when it is made. -->
+            <Border x:Name="BottomBar" VerticalAlignment="Bottom"
                     Background="{DynamicResource AppBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4">
-                <Button Classes="toolbar-button bar-button" Content="More" HorizontalAlignment="Right"
-                        Click="OnMoreClicked"/>
+                <Border.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsDocumentLoaded"/>
+                        <Binding Path="!IsSearchVisible"/>
+                    </MultiBinding>
+                </Border.IsVisible>
+                <UniformGrid Rows="1">
+                    <Button Classes="toolbar-button bar-button" Content="Pages" HorizontalAlignment="Center"
+                            Click="OnPagesClicked"/>
+                    <Button Classes="toolbar-button bar-button" Content="Find" HorizontalAlignment="Center"
+                            Command="{Binding ShowSearchCommand}"/>
+                    <Button Classes="toolbar-button bar-button" Content="More" HorizontalAlignment="Center"
+                            Click="OnMoreClicked"/>
+                </UniformGrid>
             </Border>
 
             <!-- While a form is filled in, over the bar above (#2680). -->
@@ -148,13 +167,19 @@
             </TextBlock>
         </Border>
 
-        <!-- For text selected with a finger. Find takes its place here when the phone has a Find. -->
-        <Canvas>
+        <single:FindView x:Name="Find" IsVisible="False" CoverageChanged="OnFindCoverageChanged"
+                         OptionsRequested="OnFindOptionsRequested" TypingFinished="OnFindTypingFinished"/>
+
+        <!-- For text selected with a finger. -->
+        <Canvas x:Name="Overlay">
             <Border x:Name="SelectionMenu" IsVisible="False" Background="{DynamicResource OverlayBrush}"
                     CornerRadius="{DynamicResource OverlayCornerRadius}">
                 <StackPanel Orientation="Horizontal">
                     <Button Classes="toolbar-button bar-button" Focusable="False"
                             Foreground="{DynamicResource OverlayTextBrush}" Content="Copy" Click="OnCopySelectionClicked"/>
+                    <Button Classes="toolbar-button bar-button" Focusable="False"
+                            Foreground="{DynamicResource OverlayTextBrush}" Content="Find" Click="OnFindSelectionClicked"
+                            IsVisible="{Binding HasTextSelection}"/>
                     <Button Classes="toolbar-button bar-button" Focusable="False"
                             Foreground="{DynamicResource OverlayTextBrush}" Content="Select All"
                             Command="{Binding SelectAllTextCommand}"/>
