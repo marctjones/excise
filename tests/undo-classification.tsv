@@ -176,5 +176,6 @@ text.letters	CliOnly	-
 render.page	CliOnly	-
 automation.batch	CliOnly	-
 audit.hiddenText	NotMutating	-
+tools.reviewHiddenContent	NotMutating	-
 tools.revealHiddenText	NotMutating	-
 tools.verifySignatures	NotMutating	-

@@ -63,7 +63,12 @@ internal static class HiddenContentCleaner
             after, notRemoved, hadSignatures);
     }
 
-    private static HiddenContentReport Check(byte[] bytes, Part progress, CancellationToken cancellationToken)
+    /// <summary>
+    /// What is hidden in a document saved as <paramref name="bytes"/>, not encrypted; the fields that a dynamic XFA
+    /// form hides are included. Run it on a background thread.
+    /// </summary>
+    public static HiddenContentReport Check(
+        byte[] bytes, IProgress<HiddenContentProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         using var document = PdfDocument.Open(bytes);
         // The fields a dynamic form hides are known only once it is laid out.

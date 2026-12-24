@@ -556,12 +556,17 @@ internal partial class MainWindow : Window
         // #2372: the Comments pane scrolls the chosen comment into view and marks it as a match is marked.
         var comments = viewModel.CommentsPane;
         comments.RevealRequested += OnSearchMatchRevealRequested;
-        viewModel.PropertyChanged += OnMarkedCommentChanged;
+        viewModel.PropertyChanged += OnMarkedPlaceChanged;
         _viewModelUnsubscribers.Add(() =>
         {
             comments.RevealRequested -= OnSearchMatchRevealRequested;
-            viewModel.PropertyChanged -= OnMarkedCommentChanged;
+            viewModel.PropertyChanged -= OnMarkedPlaceChanged;
         });
+
+        // #2687: the Hidden Content pane, likewise.
+        var hidden = viewModel.HiddenContent;
+        hidden.RevealRequested += OnSearchMatchRevealRequested;
+        _viewModelUnsubscribers.Add(() => hidden.RevealRequested -= OnSearchMatchRevealRequested);
 
         // #2568: the review of matches to redact, likewise.
         var review = viewModel.RedactionReview;
@@ -1019,10 +1024,10 @@ internal partial class MainWindow : Window
             return;
         }
 
-        if (MarkedComment(viewModel) is { } comment)
+        if (MarkedPlace(viewModel) is { } place)
         {
             _pdfViewerControl.SetCurrentPageSearchHighlights(
-                comment.PageNumber == viewModel.DisplayPageNumber ? [comment] : [], comment);
+                place.PageNumber == viewModel.DisplayPageNumber ? [place] : [], place);
             return;
         }
 
@@ -1048,9 +1053,9 @@ internal partial class MainWindow : Window
             _pdfViewerControl.SetSearchHighlights(review.AreasOn, review.SelectedArea);
             return;
         }
-        if (MarkedComment(viewModel) is { } comment)
+        if (MarkedPlace(viewModel) is { } place)
         {
-            _pdfViewerControl.SetSearchHighlights(page => page == comment.PageNumber ? [comment] : [], comment);
+            _pdfViewerControl.SetSearchHighlights(page => page == place.PageNumber ? [place] : [], place);
             return;
         }
         var search = viewModel.Search;
@@ -1059,21 +1064,26 @@ internal partial class MainWindow : Window
             search.CurrentSearchMatchArea);
     }
 
-    /// <summary>The comment chosen in the Comments pane (#2372); the find bar's matches take its place while there are any.</summary>
-    private static PdfPageRect? MarkedComment(MainWindowViewModel viewModel) =>
-        viewModel.Search.SearchMatches.Count > 0 ? null : viewModel.MarkedCommentArea;
+    /// <summary>
+    /// The place chosen in the Comments (#2372) or Hidden Content (#2687) pane; the find bar's matches take its
+    /// place while there are any.
+    /// </summary>
+    private static PdfPageRect? MarkedPlace(MainWindowViewModel viewModel) =>
+        viewModel.Search.SearchMatches.Count > 0 ? null : viewModel.MarkedCommentArea ?? viewModel.MarkedHiddenContentArea;
 
-    private PdfPageRect? _markedComment;
+    private PdfPageRect? _markedPlace;
 
-    private void OnMarkedCommentChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnMarkedPlaceChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(MainWindowViewModel.MarkedCommentArea)
-            || sender is not MainWindowViewModel viewModel
-            || Equals(viewModel.MarkedCommentArea, _markedComment))
+        if (e.PropertyName is not (nameof(MainWindowViewModel.MarkedCommentArea) or nameof(MainWindowViewModel.MarkedHiddenContentArea))
+            || sender is not MainWindowViewModel viewModel)
         {
             return;
         }
-        _markedComment = viewModel.MarkedCommentArea;
+        var place = viewModel.MarkedCommentArea ?? viewModel.MarkedHiddenContentArea;
+        if (place == _markedPlace)
+            return;
+        _markedPlace = place;
         OnSearchResultsChanged(sender, EventArgs.Empty);
     }
 

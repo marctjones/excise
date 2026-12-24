@@ -6,6 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Review Hidden Content** (#2687, #2697), in Tools > Audit, lists in the sidebar what the whole document holds and does not show: covered, cut-off, invisible and background-colored text, hidden and print-only form fields and annotations, layers that are not shown, content outside the visible page, attachments, scripts and document details. Choose a line to go to its place. Hidden text can be marked for redaction from the list. Text inside pictures is not checked.
+- **Save Cleaned Copy** (#2688), in the same list, writes a new file without the kinds of hidden content you tick, checks it again and says what is still there. The open document does not change.
+
 ### Fixed
 
 - **Apply Redactions no longer makes visible content disappear** when it removes a hidden layer that another layer's visibility rule depends on (#2737). The hidden layer's content still goes, and the layer that stays for the rule loses its name.

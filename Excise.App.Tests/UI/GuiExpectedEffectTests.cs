@@ -208,6 +208,8 @@ public class GuiExpectedEffectTests
         new("ToggleAttachmentsCommand", null),
         // #2540: Copy History takes the sidebar from Thumbnails.
         new("ToggleCopyHistoryCommand", Panel.Thumbnails),
+        // #2687: Hidden Content takes the sidebar from Copy History, so no panel listed here changes.
+        new("ReviewHiddenContentCommand", null),
         // The find bar brings its results list into the task panel (#2452: nothing else
         // held that panel open any more, so opening search now shows it).
         new("ToggleSearchCommand", Panel.Search, Panel.TaskPanel),

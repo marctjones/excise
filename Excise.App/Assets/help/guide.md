@@ -207,7 +207,30 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 ## Check what goes along
 
 - **File > Document Properties** shows the title and author saved in the file.
+- **Tools > Audit > Review Hidden Content** checks the whole document for what it holds and does not show. See below.
 - **View > Sidebar Panes > Attachments** lists files hidden inside the PDF. It is offered only when there are some. A file you save from there is marked as downloaded, so Windows or macOS may warn you before a program runs.
+
+## Find and remove hidden content
+
+**Tools > Audit > Review Hidden Content** opens a list in the sidebar:
+
+- text that is covered, cut off, invisible or in the color of the page
+- hidden form fields and annotations, and those that only print
+- layers that are not shown
+- content outside the visible page
+- attachments, scripts and document details
+
+Choose a line to go to its place on the page. The list includes changes you have not saved yet.
+
+To share the document without these things:
+
+1. Tick what to remove. What is meant for paper, and the searchable text of scans, starts without a tick.
+2. Choose **Save Cleaned Copy** and give the copy a name. The document you have open does not change.
+3. Read what the message says is still in the copy.
+
+Covered text is not removed this way, because the page could look different. Choose it, then **Mark for Redaction**, and apply the redactions.
+
+A form can stop calculating without its hidden fields or scripts, and signatures are not valid in the copy. Text inside pictures, such as a scan, is not checked.
 
 # Save and print
 
