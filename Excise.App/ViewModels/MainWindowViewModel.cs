@@ -2148,7 +2148,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
                 return;
 
             var filePath = DocumentPath;
-            var zoom = ZoomLevel;
+            // On a phone (#2679), 0 leaves the page fitted to the screen, which may have been turned by then.
+            var zoom = Copies != null && Navigation.FitMode != ZoomFitMode.Manual ? 0 : ZoomLevel;
             var pageIndex = CurrentPageIndex;
             _settingsStore.Update(settings => settings.UpdateDocumentState(filePath, zoom, pageIndex));
             _logger.LogDebug("Document state saved for {FilePath}: Zoom={Zoom}, Page={Page}",

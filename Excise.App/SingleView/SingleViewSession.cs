@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
@@ -107,7 +108,9 @@ internal sealed class SingleViewSession
 
     private async Task StartAsync()
     {
-        // A document another app asks for goes before the one that was open last.
+        // A document another app asks for goes before the one that was open last. Android names it
+        // only after the screen is up.
+        await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Background);
         if (_openFirst == null)
             await RestoreAsync();
         _restored = true;

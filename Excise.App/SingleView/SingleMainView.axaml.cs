@@ -273,6 +273,9 @@ internal partial class SingleMainView : UserControl
         Toast.IsOpen = true;
 
         _toastTimer?.Stop();
+        // Nothing else on this screen says that a save failed, so that stays until it is closed.
+        if (e.Severity is ToastService.ToastSeverity.Error or ToastService.ToastSeverity.Warning)
+            return;
         _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(e.Action == null ? 5 : 8) };
         _toastTimer.Tick += (_, _) => CloseToast();
         _toastTimer.Start();

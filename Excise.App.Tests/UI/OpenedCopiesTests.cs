@@ -96,7 +96,7 @@ public sealed class OpenedCopiesTests : IDisposable
 
         await viewModel.SaveFileCommand.Execute();
 
-        dialogs.Confirmed.Should().ContainSingle().Which.Should().Contain("not change it");
+        dialogs.Confirmed.Should().ContainSingle().Which.Should().Contain("can't change");
         picker.LastSaveRequest!.IsSaveAs.Should().BeTrue();
         PagesAt(chosen).Should().Be(3);
         _documents.Contents[Address].Should().BeSameAs(before);

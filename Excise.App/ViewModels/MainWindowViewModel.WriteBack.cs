@@ -51,7 +51,7 @@ internal partial class MainWindowViewModel
 
     private Task<bool> ConfirmSaveCopyOfReadOnlyAsync() => _dialogService.ShowConfirmAsync(
         "Save a Copy?",
-        "The app this document came from lets Excise read it but not change it. "
+        "Excise can't change this document where it is kept. "
         + "You can save it with your changes as a new file.");
 
     private async Task AbandonSaveAsAsync(string path)
