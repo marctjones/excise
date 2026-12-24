@@ -18,6 +18,9 @@ public class PdfDocumentWriter
     private readonly PdfDocument _document;
     private readonly PdfEncryptionOptions? _encryptionOptions;
     private readonly Dictionary<int, long> _objectOffsets = new();
+
+    /// <summary>The generation of each object whose generation is not 0. References name it, so the cross-reference table must too.</summary>
+    private readonly Dictionary<int, int> _objectGenerations = new();
     private readonly Dictionary<int, (int ObjectStreamNumber, int Index)> _compressedObjectEntries = new();
 
     private PdfDocumentSaveSession? _saveSession;
@@ -365,6 +368,7 @@ public class PdfDocumentWriter
     private void WriteObjects(BinaryWriter writer)
     {
         _objectOffsets.Clear();
+        _objectGenerations.Clear();
         _compressedObjectEntries.Clear();
         foreach (var (objNum, gen, obj) in SaveSession.Objects)
         {
@@ -380,6 +384,7 @@ public class PdfDocumentWriter
                 continue;
 
             _objectOffsets[objNum] = writer.BaseStream.Position;
+            if (gen != 0) _objectGenerations[objNum] = gen;
             WriteIndirectObject(writer, objNum, gen, obj, isEncryptDict: false);
         }
 
@@ -397,6 +402,7 @@ public class PdfDocumentWriter
     private bool WriteObjectsCompressed(BinaryWriter writer)
     {
         _objectOffsets.Clear();
+        _objectGenerations.Clear();
         _compressedObjectEntries.Clear();
 
         var allObjects = SaveSession.Objects
@@ -417,6 +423,7 @@ public class PdfDocumentWriter
         foreach (var (objNum, gen, obj) in topLevel)
         {
             _objectOffsets[objNum] = writer.BaseStream.Position;
+            if (gen != 0) _objectGenerations[objNum] = gen;
             WriteIndirectObject(writer, objNum, gen, obj, isEncryptDict: false);
         }
 
@@ -726,7 +733,7 @@ public class PdfDocumentWriter
             {
                 writer.Write(Encoding.ASCII.GetBytes($"{first} {count}\n"));
                 for (var i = first; i < first + count; i++)
-                    writer.Write(Encoding.ASCII.GetBytes(i == 0 ? "0000000000 65535 f \n" : $"{_objectOffsets[i]:D10} 00000 n \n"));
+                    writer.Write(Encoding.ASCII.GetBytes(i == 0 ? "0000000000 65535 f \n" : $"{_objectOffsets[i]:D10} {_objectGenerations.GetValueOrDefault(i):D5} n \n"));
             }
 
             return xrefOffset;
@@ -743,7 +750,7 @@ public class PdfDocumentWriter
             if (_objectOffsets.TryGetValue(i, out var offset))
             {
                 // In-use object
-                var entry = $"{offset:D10} 00000 n \n";
+                var entry = $"{offset:D10} {_objectGenerations.GetValueOrDefault(i):D5} n \n";
                 writer.Write(Encoding.ASCII.GetBytes(entry));
             }
             else
@@ -797,7 +804,7 @@ public class PdfDocumentWriter
             else if (_compressedObjectEntries.TryGetValue(objNum, out var compressed))
                 WriteXRefRow(raw, 2, compressed.ObjectStreamNumber, compressed.Index, w2, w3);
             else if (_objectOffsets.TryGetValue(objNum, out var offset))
-                WriteXRefRow(raw, 1, offset, 0, w2, w3);
+                WriteXRefRow(raw, 1, offset, _objectGenerations.GetValueOrDefault(objNum), w2, w3);
             else
                 WriteXRefRow(raw, 0, 0, 65535, w2, w3);
         }
