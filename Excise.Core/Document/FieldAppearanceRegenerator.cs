@@ -28,16 +28,31 @@ internal static class FieldAppearanceRegenerator
     private const int FlagPassword = 1 << 13;
     private const int FlagCombo = 1 << 17;
     private const int FlagComb = 1 << 24;
+    private const int FlagRichText = 1 << 25;
 
     /// <summary>Default size for an auto-sized (<c>0 Tf</c>) multiline field, before shrinking to fit.</summary>
     private const double AutoSizeMultilineStart = 12;
     private const double AutoSizeMinimum = 2;
     private static readonly char[] DaWhitespace = { ' ', '\t', '\r', '\n', '\f', '\0' };
 
+    /// <summary>What to do about an answer too long for its box at the size the field asks for.</summary>
+    internal enum Fit
+    {
+        /// <summary>Keep the size, as on screen, where the rest can be scrolled to.</summary>
+        AsSet,
+        /// <summary>Draw it smaller, for a page that cannot be scrolled.</summary>
+        Shrink,
+        /// <summary>As <see cref="Shrink"/>, but refuse an answer that is not cut off: its appearance will do.</summary>
+        OnlyWhenCutOff,
+    }
+
     internal static bool TryRegenerate(PdfDocument document, PdfField field, PdfDictionary widget, string? value,
-        PdfDictionary? previousAppearanceResources, string? colorOverride = null)
+        PdfDictionary? previousAppearanceResources, string? colorOverride = null, Fit fit = Fit.AsSet)
     {
         var flags = field.Flags;
+        // A rich answer has a layout of its own, which the plain text would lose.
+        if (fit == Fit.OnlyWhenCutOff && (string.IsNullOrEmpty(value) || (flags & FlagRichText) != 0))
+            return false;
         var isChoice = field.FieldType == PdfFieldType.Choice;
         if (isChoice && (flags & FlagCombo) == 0)
             return false; // list box: its appearance draws every option
@@ -117,6 +132,32 @@ internal static class FieldAppearanceRegenerator
         var ascent = metrics.Ascent / 1000.0;
         var descent = metrics.Descent / 1000.0; // negative
         var lineFactor = Math.Max(1.0, ascent - descent);
+
+        if (fit != Fit.AsSet && daSize > 0 && !comb && codes.Length > 0)
+        {
+            var fitting = SizeThatFits(daSize);
+            if (fitting == daSize && fit == Fit.OnlyWhenCutOff) return false;
+            daSize = fitting;
+        }
+        else if (fit == Fit.OnlyWhenCutOff)
+        {
+            return false;
+        }
+
+        // The largest size, from the field's own down, at which the last line is inside the box.
+        double SizeThatFits(double size)
+        {
+            while (size > AutoSizeMinimum)
+            {
+                var fits = multiline
+                    ? Wrap(codes, metrics, size, availW).Count is var count
+                        && height - inset - 1 - ascent * size - (count - 1) * size * lineFactor >= inset
+                    : metrics.Width(codes) * size / 1000 <= availW + 1;
+                if (fits) return size;
+                size = Math.Max(AutoSizeMinimum, size - 0.5);
+            }
+            return size;
+        }
 
         content.Append("/Tx BMC\n");
         if (codes.Length > 0)

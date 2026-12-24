@@ -101,13 +101,8 @@ public class AppearanceTextEncodingOracleTests : IDisposable
         MutoolTextExtractor.ExtractPage(SaveTemp(saved), 1).Should().Contain(Text);
 
         using var reopened = PdfDocument.Open(saved);
-        var content = Encoding.Latin1.GetString(reopened.GetPage(1).GetContentStreamBytes());
-        content.Should().Contain(TextAsWinAnsiLiteral);
-
-        var fontName = System.Text.RegularExpressions.Regex.Match(content, @"/(\S+) 10 Tf").Groups[1].Value;
-        var fonts = (PdfDictionary)reopened.Resolve(reopened.GetPage(1).Resources!["Font"]);
-        ((PdfDictionary)reopened.Resolve(fonts[fontName])).GetName("Encoding").Should().Be("WinAnsiEncoding");
-
+        var drawn = (PdfDictionary)reopened.Resolve(reopened.GetPage(1).Resources!["XObject"]);
+        AssertWinAnsiAppearance(reopened, (PdfStream)reopened.Resolve(drawn["FlatAP0"]));
     }
 
     [Fact]
@@ -142,7 +137,11 @@ public class AppearanceTextEncodingOracleTests : IDisposable
     private static void AssertWinAnsiAppearance(PdfDocument doc, PdfDictionary annotation)
     {
         var ap = (PdfDictionary)doc.Resolve(annotation["AP"]);
-        var stream = (PdfStream)doc.Resolve(ap["N"]);
+        AssertWinAnsiAppearance(doc, (PdfStream)doc.Resolve(ap["N"]));
+    }
+
+    private static void AssertWinAnsiAppearance(PdfDocument doc, PdfStream stream)
+    {
         Encoding.ASCII.GetString(stream.DecodedData).Should().Contain(TextAsWinAnsiLiteral);
 
         var fonts = (PdfDictionary)((PdfDictionary)stream["Resources"])["Font"];

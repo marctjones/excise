@@ -1,68 +1,74 @@
 using System.Text;
+using Excise.Core.Content;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Document;
 
 /// <summary>
-/// Bakes AcroForm field values into static page content streams and removes
-/// widget annotations. Used by <see cref="PdfDocument.FlattenAcroForm"/>.
-///
-/// Render rules (MVP):
-///   • Text and Choice fields: drawn as a single line of Helvetica at /DA-derived
-///     size when parseable, else 10 pt. Multiline strings get one line per /n.
-///   • Button fields: when value is anything other than "Off"/null, draws an
-///     "X" centred in the rect using ZapfDingbats-equivalent glyph (a Helvetica
-///     "X" — close enough for MVP and avoids an extra font dependency).
-///   • Signature fields: skipped (the visible signature appearance, if any,
-///     is left in /AP and the widget annotation is preserved).
-///
-/// What's intentionally not supported in this MVP:
-///   • Full /DA parsing (font, color, size beyond the size token)
-///   • Word wrapping inside the rect
-///   • Right/centre alignment (/Q)
-///   • Combo-box dropdowns / multi-select list-boxes
-///
-/// Anything unsupported falls back to "draw the value as left-aligned plain
-/// text", which is the de-facto behaviour Acrobat shows when /NeedAppearances
-/// is true.
+/// Draws each form field into its page as it is seen, and takes the widgets off. Used by
+/// <see cref="PdfDocument.FlattenAcroForm"/>.
 /// </summary>
+/// <remarks>
+/// <para>Every widget is drawn where it is, from its own <c>/AP /N</c>: what a normal save writes and what is on
+/// screen. A text field or combo box without one, or whose form asks for new ones (<c>/NeedAppearances</c>), gets
+/// one from <see cref="FieldAppearanceRegenerator"/>, and plain Helvetica where that refuses. An answer too long
+/// for its box is drawn smaller, so that none of it is cut off.</para>
+/// <para>A widget nobody sees on screen (Hidden, NoView, or in a hidden layer) is removed without being drawn,
+/// and a password shows as asterisks: the page would otherwise state a value the form kept to itself.</para>
+/// <para>Signature fields are left as they are.</para>
+/// </remarks>
 internal static class AcroFormFlattener
 {
-    private sealed record FieldDrawTarget(PdfField Field, PdfRectangle Rect, string? ExportValue, PdfDictionary? Widget);
+    private const PdfAnnotationFlags NotSeen = PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView;
+    private const int PasswordFlag = 1 << 13;
+    private const int ComboFlag = 1 << 17;
+    private const double SmallestTextSize = 2;
+
+    private sealed record FieldDrawTarget(PdfField Field, PdfRectangle Rect, string? ExportValue, PdfDictionary Widget);
 
     public static void Flatten(PdfDocument document, PdfAcroForm form)
     {
-        // Group fields by host page so we append once per page rather than
-        // rewriting the same content stream many times.
-        var byPage = new Dictionary<int, List<FieldDrawTarget>>();
+        var needsAppearances = document.Catalog.GetOptional("AcroForm") is { } raw
+            && document.Resolve(raw) is PdfDictionary dictionary && dictionary.GetBool("NeedAppearances");
+
+        // Each page's content is rewritten once, however many fields it holds.
+        var byPage = new SortedDictionary<int, List<FieldDrawTarget>>();
+        var removed = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         foreach (var field in form.Fields)
         {
             if (field.FieldType == PdfFieldType.Signature) continue;
 
-            if (field.FieldType == PdfFieldType.Button && field.Widgets.Count > 0)
+            removed.UnionWith(field.WidgetDictionaries);
+            foreach (var target in TargetsOf(field))
             {
-                for (var i = 0; i < field.Widgets.Count; i++)
-                {
-                    var widget = field.Widgets[i];
-                    if (widget.PageNumber is not int widgetPageNumber) continue;
-                    var widgetDict = i < field.WidgetDictionaries.Count ? field.WidgetDictionaries[i] : null;
-                    AddTarget(byPage, widgetPageNumber, new FieldDrawTarget(field, widget.Rect, widget.ExportValue, widgetDict));
-                }
-                continue;
+                if (target.Page is not int page) continue;
+                if (!byPage.TryGetValue(page, out var onPage)) byPage[page] = onPage = [];
+                if (IsSeen(document, target.Drawing.Widget)) onPage.Add(target.Drawing);
             }
-
-            if (field.PageNumber is int pageNumber && field.Rect is PdfRectangle rect)
-                AddTarget(byPage, pageNumber, new FieldDrawTarget(field, rect, ExportValue: null, Widget: null));
         }
 
         foreach (var (pageNumber, targets) in byPage)
         {
             var page = document.GetPage(pageNumber);
-            AppendFieldDrawing(document, page, targets);
-            RemoveWidgetAnnotations(document, page, targets.Select(t => t.Field));
+            if (targets.Count > 0) AppendFieldDrawing(document, page, targets, needsAppearances);
+            RemoveWidgetAnnotations(document, page, removed);
         }
     }
+
+    private static IEnumerable<(int? Page, FieldDrawTarget Drawing)> TargetsOf(PdfField field)
+    {
+        if (field.Widgets.Count > 0)
+            return field.Widgets.Select(w =>
+                (w.PageNumber, new FieldDrawTarget(field, w.Rect, w.ExportValue, w.Dictionary ?? field.RawDictionary)));
+        return field.Rect is { } rect
+            ? [(field.PageNumber, new FieldDrawTarget(field, rect, ExportValue: null, field.RawDictionary))]
+            : [];
+    }
+
+    private static bool IsSeen(PdfDocument document, PdfDictionary widget) =>
+        ((PdfAnnotationFlags)widget.GetInt("F", 0) & NotSeen) == 0
+        && (widget.GetOptional("OC") is not { } layer || OptionalContentVisibility.IsVisibleByDefault(document, layer));
 
     /// <summary>
     /// Stamp each widget's normal appearance (by <c>/AS</c> for a state dictionary) into the page
@@ -75,12 +81,7 @@ internal static class AcroFormFlattener
     {
         if (widgets.Count == 0)
             return;
-        var existing = page.GetContentStreamBytes();
-        var sb = new StringBuilder();
-        sb.Append("q\n");
-        sb.Append(Encoding.Latin1.GetString(existing));
-        if (existing.Length > 0 && existing[^1] != (byte)'\n') sb.Append('\n');
-        sb.Append("Q\n");
+        var sb = ClosedOffContent(page);
         foreach (var widget in widgets)
         {
             if (TryGetNumbers(document, document.Resolve(widget.GetOptional("Rect") ?? PdfNull.Instance) as PdfArray, 4, out var r))
@@ -92,51 +93,107 @@ internal static class AcroFormFlattener
         page.SetContentStreamBytes(Encoding.Latin1.GetBytes(sb.ToString()));
     }
 
-    private static void AddTarget(
-        Dictionary<int, List<FieldDrawTarget>> byPage,
-        int pageNumber,
-        FieldDrawTarget target)
+    /// <summary>The page's content, ended so that nothing it leaves on changes what is drawn after it.</summary>
+    private static StringBuilder ClosedOffContent(PdfPage page)
     {
-        if (!byPage.TryGetValue(pageNumber, out var list))
-            byPage[pageNumber] = list = new List<FieldDrawTarget>();
-        list.Add(target);
+        PageContentIsolation.Isolate(page, always: true);
+        var existing = page.GetContentStreamBytes();
+        var sb = new StringBuilder(Encoding.Latin1.GetString(existing));
+        if (existing.Length > 0 && existing[^1] != (byte)'\n') sb.Append('\n');
+        return sb;
     }
 
-    private static void AppendFieldDrawing(PdfDocument document, PdfPage page, List<FieldDrawTarget> targets)
+    private static void AppendFieldDrawing(
+        PdfDocument document, PdfPage page, List<FieldDrawTarget> targets, bool needsAppearances)
     {
-        // We need a Helvetica entry in the page's font resources to draw the
-        // field text. Reuse if present; add a fresh /F-Flat entry otherwise.
-        var fontResourceName = EnsureHelveticaResource(page);
-
-        var existing = page.GetContentStreamBytes();
-        var sb = new StringBuilder();
-
-        // Wrap original page content in q…Q so any graphics state our
-        // appended draws make doesn't leak. (PDF readers tolerate q without
-        // a balanced Q, but adding our own balanced pair is cleaner.)
-        sb.Append("q\n");
-        sb.Append(Encoding.Latin1.GetString(existing));
-        if (existing.Length > 0 && existing[^1] != (byte)'\n') sb.Append('\n');
-        sb.Append("Q\n");
-
+        var sb = ClosedOffContent(page);
         foreach (var target in targets)
         {
-            // A pushbutton has no /V to draw — its entire visible content is
-            // the widget's /AP /N appearance stream (e.g. the "Clear Form"
-            // label). Removing the widget without stamping that appearance
-            // erased visible ink (#962, found by the #945 conservation
-            // gates). Stamp it into the page before the widget goes.
-            if (target.Field.IsPushButton && target.Widget != null)
+            switch (target.Field.FieldType)
             {
-                StampWidgetAppearance(document, page, sb, target.Widget, target.Rect);
-                continue;
+                // A pushbutton has no value: all it shows is its appearance (#962).
+                case PdfFieldType.Button when target.Field.IsPushButton:
+                    StampWidgetAppearance(document, page, sb, target.Widget, target.Rect);
+                    break;
+                case PdfFieldType.Button:
+                    DrawToggle(document, page, sb, target);
+                    break;
+                default:
+                    DrawAnswer(document, page, sb, target, needsAppearances);
+                    break;
             }
-
-            DrawField(sb, target, fontResourceName);
         }
+        page.SetContentStreamBytes(Encoding.Latin1.GetBytes(sb.ToString()));
+    }
 
-        var bytes = Encoding.Latin1.GetBytes(sb.ToString());
-        page.SetContentStreamBytes(bytes);
+    /// <summary>A check box or radio button: the state it is in, or an X where the file draws no states.</summary>
+    private static void DrawToggle(PdfDocument document, PdfPage page, StringBuilder sb, FieldDrawTarget target)
+    {
+        var value = target.Field.Value;
+        var isOn = !string.IsNullOrEmpty(value) && ShouldDrawButtonMark(target.Field, target, value);
+        if (NormalAppearance(document, target.Widget) is not { } normal)
+        {
+            if (isOn) DrawCheckmark(sb, target.Rect, EnsureHelveticaResource(page));
+            return;
+        }
+        // Without /AS, the state the value names. Never just any state: that could tick an empty box.
+        if (normal is not PdfStream && target.Widget.GetNameOrNull("AS") == null)
+        {
+            var on = ((PdfDictionary)normal).Keys.FirstOrDefault(k => k.Value != "Off");
+            if (!isOn || on == null) return;
+            target.Widget["AS"] = on;
+        }
+        // On, in a state the file has no drawing for.
+        if (!StampWidgetAppearance(document, page, sb, target.Widget, target.Rect)
+            && isOn && target.Widget.GetNameOrNull("AS") != "Off")
+            DrawCheckmark(sb, target.Rect, EnsureHelveticaResource(page));
+    }
+
+    /// <summary>A text field, a combo box or a list.</summary>
+    private static void DrawAnswer(
+        PdfDocument document, PdfPage page, StringBuilder sb, FieldDrawTarget target, bool needsAppearances)
+    {
+        var (field, widget) = (target.Field, target.Widget);
+        var isPassword = field.FieldType == PdfFieldType.Text && (field.Flags & PasswordFlag) != 0;
+        var isList = field.FieldType == PdfFieldType.Choice && (field.Flags & ComboFlag) == 0;
+        var shown = field.DisplayText ?? field.Value;
+        var hasAppearance = NormalAppearance(document, widget) is PdfStream;
+
+        // An appearance is what the user sees, unless the form asks for new ones, or it cuts the answer off. A
+        // password's could spell it out. A list's draws the whole list, which only the file can.
+        var redraw = isPassword || !hasAppearance || needsAppearances
+            ? FieldAppearanceRegenerator.Fit.Shrink
+            : FieldAppearanceRegenerator.Fit.OnlyWhenCutOff;
+        var isRedrawn = !(isList && hasAppearance) && FieldAppearanceRegenerator.TryRegenerate(
+            document, field, widget, shown, AppearanceResources(document, widget),
+            field.IsDisplayedRed ? "1 0 0 rg" : null, redraw);
+        if ((isRedrawn || (hasAppearance && !isPassword && (isList || !needsAppearances)))
+            && StampWidgetAppearance(document, page, sb, widget, target.Rect))
+            return;
+
+        if (string.IsNullOrEmpty(shown)) return;
+        if (isPassword) shown = new string('*', new System.Globalization.StringInfo(shown).LengthInTextElements);
+        DrawText(sb, target.Rect, shown, EnsureHelveticaResource(page), field.DefaultAppearanceFontSize ?? 10.0,
+            Quadding(document, widget), field.IsDisplayedRed);
+    }
+
+    private static PdfObject? NormalAppearance(PdfDocument document, PdfDictionary widget) =>
+        widget.ResolveDictionary(document, "AP")?.GetOptional("N") is { } normal
+        && document.Resolve(normal) is PdfDictionary appearance ? appearance : null;
+
+    private static PdfDictionary? AppearanceResources(PdfDocument document, PdfDictionary widget) =>
+        NormalAppearance(document, widget) is PdfStream stream ? stream.ResolveDictionary(document, "Resources") : null;
+
+    /// <summary><c>/Q</c>: 0 left, 1 centred, 2 right. From the widget, its field or the form.</summary>
+    private static int Quadding(PdfDocument document, PdfDictionary widget)
+    {
+        var current = widget;
+        for (var depth = 0; depth < 64 && current != null; depth++)
+        {
+            if (current.GetOptional("Q") is { } own && document.Resolve(own).TryGetNumber(out var q)) return (int)q;
+            current = current.ResolveDictionary(document, "Parent");
+        }
+        return document.Catalog.ResolveDictionary(document, "AcroForm")?.GetInt("Q", 0) ?? 0;
     }
 
     /// <summary>
@@ -147,12 +204,13 @@ internal static class AcroFormFlattener
     /// reference) goes into the page's XObject resources unchanged, so the
     /// stream is shared, not copied.
     /// </summary>
-    private static void StampWidgetAppearance(
+    /// <returns>Whether there was an appearance to stamp.</returns>
+    private static bool StampWidgetAppearance(
         PdfDocument document, PdfPage page, StringBuilder sb, PdfDictionary widget, PdfRectangle rect)
     {
         var rawAp = widget.GetOptional("AP");
         if (rawAp == null || document.Resolve(rawAp) is not PdfDictionary ap)
-            return;
+            return false;
 
         var rawAppearance = ap.GetOptional("N");
         var resolved = rawAppearance == null ? null : document.Resolve(rawAppearance);
@@ -163,17 +221,23 @@ internal static class AcroFormFlattener
         if (resolved is PdfDictionary states && resolved is not PdfStream)
         {
             var stateName = widget.GetNameOrNull("AS");
-            rawAppearance = (stateName != null ? states.GetOptional(stateName) : null)
-                ?? states.Values.FirstOrDefault();
+            rawAppearance = stateName != null ? states.GetOptional(stateName) : states.Values.FirstOrDefault();
             resolved = rawAppearance == null ? null : document.Resolve(rawAppearance);
         }
 
         if (resolved is not PdfStream appearance || rawAppearance == null)
-            return;
+            return false;
 
         // §12.5.5 Algorithm 8.1: the page draws `A cm`, then `Do` applies the form's /Matrix.
         if (!AppearanceMapping.TryMap(document, appearance, rect, out _, out var a))
-            return;
+            return false;
+        // An annotation's appearance is drawn without /Subtype, a form XObject is not. Text without its own
+        // fonts finds them in the form's /DR, which goes with the form.
+        if (!appearance.ContainsKey("Subtype"))
+            appearance.SetName("Subtype", "Form");
+        if (!appearance.ContainsKey("Resources")
+            && document.Catalog.ResolveDictionary(document, "AcroForm")?.GetOptional("DR") is { } formResources)
+            appearance["Resources"] = formResources;
         var (sx, sy, ox, oy) = a;
 
         var name = AddXObjectResource(document, page, rawAppearance);
@@ -185,6 +249,7 @@ internal static class AcroFormFlattener
           .Append(PdfNumberFormatter.Format(oy)).Append(" cm\n");
         sb.Append('/').Append(name).Append(" Do\n");
         sb.Append("Q\n");
+        return true;
     }
 
     private static bool TryGetNumbers(PdfDocument document, PdfArray? array, int count, out double[] values)
@@ -221,28 +286,6 @@ internal static class AcroFormFlattener
         return page.AddFont(PdfFont.Helvetica(10));
     }
 
-    private static void DrawField(StringBuilder sb, FieldDrawTarget target, string fontResourceName)
-    {
-        var field = target.Field;
-        var rect = target.Rect;
-        var value = field.Value;
-        if (string.IsNullOrEmpty(value)) return;
-
-        switch (field.FieldType)
-        {
-            case PdfFieldType.Button:
-                if (ShouldDrawButtonMark(field, target, value))
-                    DrawCheckmark(sb, rect, fontResourceName);
-                break;
-
-            case PdfFieldType.Text:
-            case PdfFieldType.Choice:
-            default:
-                DrawText(sb, rect, field.DisplayText ?? value!, fontResourceName, ParseFontSize(field), field.IsDisplayedRed);
-                break;
-        }
-    }
-
     private static bool ShouldDrawButtonMark(PdfField field, FieldDrawTarget target, string value)
     {
         if (string.Equals(value, "Off", StringComparison.OrdinalIgnoreCase))
@@ -254,15 +297,24 @@ internal static class AcroFormFlattener
         return string.Equals(target.ExportValue, value, StringComparison.Ordinal);
     }
 
-    private static void DrawText(StringBuilder sb, PdfRectangle rect, string value, string fontResourceName, double fontSize, bool isRed)
+    private static void DrawText(
+        StringBuilder sb, PdfRectangle rect, string value, string fontResourceName, double fontSize, int quadding, bool isRed)
     {
-        // Split on newline so multiline text fields get one line per row,
-        // top-down. PDF y grows upward, so the first line sits highest.
-        var lines = WrapLines(value.Replace("\r\n", "\n").Replace('\r', '\n'), rect, fontSize).ToList();
-        var leading = fontSize * 1.2;
+        // One line per line of the answer, top-down, wrapped at the box and in a size at which they all fit.
+        value = value.Replace("\r\n", "\n").Replace('\r', '\n');
+        var width = Math.Max(1, rect.Width - 4);
+        int Fitting(double size) => Math.Max(1, (int)Math.Floor(Math.Max(1, rect.Height - 4) / (size * 1.2)));
         var font = PdfFont.Helvetica(fontSize);
+        var lines = WrapLines(value, font, width);
+        while (fontSize > SmallestTextSize
+               && (lines.Count > Fitting(fontSize) || lines.Exists(line => font.MeasureWidth(line) > width)))
+        {
+            fontSize = Math.Max(SmallestTextSize, fontSize - 0.5);
+            font = PdfFont.Helvetica(fontSize);
+            lines = WrapLines(value, font, width);
+        }
+        var leading = fontSize * 1.2;
 
-        var x = rect.Left + 2.0;
         var firstY = rect.Top - fontSize;     // top-aligned baseline
         if (firstY < rect.Bottom + 2.0)
             firstY = rect.Bottom + 2.0;       // single-line: sit just above the bottom edge
@@ -278,46 +330,41 @@ internal static class AcroFormFlattener
           .Append(PdfNumberFormatter.Format(fontSize))
           .Append(" Tf\n");
         sb.Append(isRed ? "1 0 0 rg\n" : "0 g\n");
-        sb.Append(PdfNumberFormatter.Format(x)).Append(' ')
-          .Append(PdfNumberFormatter.Format(firstY))
-          .Append(" Td\n");
 
-        var maxLines = Math.Max(1, (int)Math.Floor(Math.Max(1, rect.Height - 4) / leading));
-        for (int i = 0; i < Math.Min(lines.Count, maxLines); i++)
+        double x = 0, y = 0;
+        for (var i = 0; i < lines.Count; i++)
         {
-            if (i > 0)
-            {
-                sb.Append("0 ").Append(PdfNumberFormatter.Format(-leading)).Append(" Td\n");
-            }
+            var room = width - font.MeasureWidth(lines[i]);
+            var nextX = rect.Left + 2.0 + quadding switch { 1 => room / 2, 2 => room, _ => 0 };
+            var nextY = firstY - i * leading;
+            sb.Append(PdfNumberFormatter.Format(nextX - x)).Append(' ')
+              .Append(PdfNumberFormatter.Format(nextY - y)).Append(" Td\n");
             sb.Append(font.EncodeString(lines[i])).Append(" Tj\n");
+            (x, y) = (nextX, nextY);
         }
 
         sb.Append("ET\n");
         sb.Append("Q\n");
     }
 
-    private static IEnumerable<string> WrapLines(string value, PdfRectangle rect, double fontSize)
+    private static List<string> WrapLines(string value, PdfFont font, double width)
     {
-        var maxChars = Math.Max(1, (int)Math.Floor(Math.Max(1, rect.Width - 4) / Math.Max(1, fontSize * 0.5)));
-        foreach (var rawLine in value.Split('\n'))
+        var lines = new List<string>();
+        foreach (var paragraph in value.Split('\n'))
         {
-            if (rawLine.Length <= maxChars)
+            var line = paragraph;
+            while (line.Length > 1 && font.MeasureWidth(line) > width)
             {
-                yield return rawLine;
-                continue;
-            }
-
-            var line = rawLine;
-            while (line.Length > maxChars)
-            {
-                var breakAt = line.LastIndexOf(' ', Math.Min(maxChars, line.Length - 1));
-                if (breakAt <= 0) breakAt = maxChars;
-                yield return line[..breakAt].TrimEnd();
+                var fits = 1;
+                while (fits < line.Length && font.MeasureWidth(line[..(fits + 1)]) <= width) fits++;
+                var breakAt = line.LastIndexOf(' ', fits);
+                if (breakAt <= 0) breakAt = fits;
+                lines.Add(line[..breakAt].TrimEnd());
                 line = line[breakAt..].TrimStart();
             }
-
-            yield return line;
+            lines.Add(line);
         }
+        return lines;
     }
 
     private static void DrawCheckmark(StringBuilder sb, PdfRectangle rect, string fontResourceName)
@@ -341,32 +388,18 @@ internal static class AcroFormFlattener
         sb.Append("Q\n");
     }
 
-    /// <summary>
-    /// The field's /DA font size, or 10pt when it's missing or unparseable.
-    /// Doesn't try to honor the font or color — those would require
-    /// resolving the AcroForm's /DR resources.
-    /// </summary>
-    private static double ParseFontSize(PdfField field) => field.DefaultAppearanceFontSize ?? 10.0;
-
-    private static void RemoveWidgetAnnotations(PdfDocument document, PdfPage page, IEnumerable<PdfField> fields)
+    private static void RemoveWidgetAnnotations(PdfDocument document, PdfPage page, HashSet<PdfDictionary> widgets)
     {
         var annotsObj = page.Dictionary.GetOptional("Annots");
         if (annotsObj == null) return;
         if (document.Resolve(annotsObj) is not PdfArray annots) return;
 
-        // Collect widget dictionaries we need to drop. Identity comparison via
-        // ReferenceEquals is enough — same instance traveled through the
-        // parser into the field.
-        var widgetSet = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-        foreach (var f in fields)
-            foreach (var w in f.WidgetDictionaries)
-                widgetSet.Add(w);
-
         for (int i = annots.Count - 1; i >= 0; i--)
         {
             var resolved = document.Resolve(annots[i]);
-            if (resolved is PdfDictionary annotDict && widgetSet.Contains(annotDict))
+            if (resolved is PdfDictionary annotDict && widgets.Contains(annotDict))
                 annots.RemoveAt(i);
         }
+        page.InvalidateTextExtractionCache();   // a widget's appearance is page text
     }
 }
