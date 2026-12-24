@@ -113,6 +113,24 @@ internal static class ApplicationComposition
         return services;
     }
 
+    /// <summary>
+    /// Replace what needs windows and file paths, for a system that gives the app one screen (#2678).
+    /// Call it after <see cref="AddExciseApplicationServices"/>: the last registration wins.
+    /// </summary>
+    internal static IServiceCollection UseSingleView(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<IWindowHost>(_ => new SingleView.SingleViewHost());
+        services.AddScoped<IFilePicker>(provider => new SingleView.SingleViewFilePicker(
+            provider.GetRequiredService<IWindowHost>(),
+            provider.GetRequiredService<ToastService>(),
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.SingleViewFilePicker>>()));
+        services.AddScoped<IDialogPresenter>(provider => new SingleView.PanelDialogPresenter(
+            provider.GetRequiredService<IWindowHost>(),
+            provider.GetRequiredService<ToastService>()));
+        return services;
+    }
+
     private static MainWindowViewModel CreateMainWindowViewModel(
         IServiceProvider services) =>
         new(

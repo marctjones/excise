@@ -23,8 +23,6 @@ internal sealed class PanelHost : Panel, IDialogSurface
 
     public PanelHost() => IsVisible = false;
 
-    internal bool HasOpenPanel => _open.Count > 0;
-
     /// <inheritdoc />
     public IShownDialog CreateDialog(string title, Control content) =>
         new PanelDialog(this, title, content, VerticalAlignment.Center);

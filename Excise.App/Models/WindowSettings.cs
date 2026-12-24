@@ -178,6 +178,12 @@ internal class WindowSettings
     /// <summary>The forms toolbar row (#2410): Form Authoring and Auto-detect Fields. Off by default.</summary>
     public bool FormsToolbarVisible { get; set; }
 
+    /// <summary>
+    /// The document on screen when the system last put the app in the background, to open again if
+    /// it then ended the app (#2678). Written only where the app has one screen and no windows.
+    /// </summary>
+    public string? OpenDocument { get; set; }
+
     // ── Preferences → Performance ────────────────────────────────────────────
     // Read through PerformanceSettings.FromWindowSettings, written through
     // PerformanceSettings.WriteTo. Every default below is the Balanced value,

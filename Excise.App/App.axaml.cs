@@ -40,6 +40,7 @@ internal partial class App : Application
     }
 
     private Workspace.DocumentWorkspace? _workspace;
+    private SingleView.SingleViewSession? _singleView;
 
     // #1551: the app menu acts on the document in the ACTIVE window, not on
     // whichever window the lifetime calls "main".
@@ -58,6 +59,8 @@ internal partial class App : Application
         // Configure dependency injection and logging
         var services = new ServiceCollection();
         ConfigureServices(services);
+        if (HasOneView)
+            services.UseSingleView();
         _serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
         {
             ValidateOnBuild = true,
@@ -279,9 +282,31 @@ internal partial class App : Application
                 desktop.Startup += (_, _) => PostStartupOpen(vm, pathsToOpen, logger);
             }
         }
+        else if (HasOneView)
+        {
+            var session = _singleView = new SingleView.SingleViewSession(_serviceProvider, logger);
+            mainViewModel = session.ViewModel;
+            if (ResolveActivatableLifetime(this) is { } background)
+            {
+                background.Deactivated += (_, e) =>
+                {
+                    if (e.Kind == ActivationKind.Background)
+                        session.SavePlace();
+                };
+            }
+
+            // Android makes a new activity, and asks for a new view, while the app keeps running.
+            if (ApplicationLifetime is IActivityApplicationLifetime activities)
+                activities.MainViewFactory = session.CreateView;
+            else if (ApplicationLifetime is ISingleViewApplicationLifetime single)
+                single.MainView = session.CreateView();
+        }
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    /// <summary>The system gives the app one screen to fill and no windows (#2678).</summary>
+    private bool HasOneView => ApplicationLifetime is IActivityApplicationLifetime or ISingleViewApplicationLifetime;
 
     /// <summary>
     /// The session an OS-delivered open should start from: the active one, or
@@ -525,7 +550,10 @@ internal partial class App : Application
     private void NotifyActiveWindow(string title, string message)
     {
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            _singleView?.ViewModel.ToastService.ShowError(title, message);
             return;
+        }
         var window = desktop.Windows.FirstOrDefault(w => w.IsActive) ?? desktop.MainWindow;
         if (window?.DataContext is MainWindowViewModel vm)
             vm.ToastService.ShowError(title, message);
