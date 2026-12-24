@@ -14,6 +14,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.TestSupport;
 
 namespace Excise.App.Tests.UI;
@@ -66,7 +67,7 @@ public class UnsafeFeatureTests : IDisposable
             await vm.PrintCommand.Execute();
             _printer.Requests.Should().ContainSingle("the user printed once");
             _printer.Requests.Clear();
-            FieldValue(vm).Should().BeOneOf(null, UnsafeFeatureFixtures.FieldValue);
+            (FieldValue(vm) ?? UnsafeFeatureFixtures.FieldValue).Should().Be(UnsafeFeatureFixtures.FieldValue);
 
             await vm.CloseDocumentCommand.Execute();
             await PumpAsync(window);
