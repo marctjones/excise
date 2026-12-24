@@ -79,6 +79,7 @@ internal sealed class PdfDocumentSaveSession
 {
     private readonly PdfDocumentObjectStore _objectStore;
     private IReadOnlyList<(int ObjectNumber, int Generation, PdfObject Object)>? _objects;
+    private HashSet<int>? _named;
 
     internal PdfDocumentSaveSession(
         PdfDocumentObjectStore objectStore,
@@ -94,7 +95,6 @@ internal sealed class PdfDocumentSaveSession
         ExistingIdArray = trailer.TryGetArray("ID", out var idArray)
             ? idArray
             : null;
-        NextFreeObjectNumber = objectStore.NextFreeObjectNumber;
     }
 
     internal PdfDictionary Catalog { get; }
@@ -107,7 +107,20 @@ internal sealed class PdfDocumentSaveSession
 
     internal PdfArray? ExistingIdArray { get; }
 
-    internal int NextFreeObjectNumber { get; }
+    /// <summary>The first number for an object the writer adds that <see cref="UnusedNumberFrom"/> allows.</summary>
+    internal int NextFreeObjectNumber => UnusedNumberFrom(_objectStore.NextFreeObjectNumber);
+
+    /// <summary>
+    /// <paramref name="number"/>, or the next one no reference names. A file may refer to an object it does not
+    /// have, which means null; an object the writer adds must not take that number and become the target.
+    /// </summary>
+    internal int UnusedNumberFrom(int number)
+    {
+        _ = Objects;
+        while (_named!.Contains(number))
+            number = checked(number + 1);
+        return number;
+    }
 
     internal IReadOnlyList<(int ObjectNumber, int Generation, PdfObject Object)> Objects
         => _objects ??= BuildReachableObjectSnapshot();
@@ -122,7 +135,7 @@ internal sealed class PdfDocumentSaveSession
         if (InfoReference != null)
             roots.Add(InfoReference);
 
-        var reachable = _objectStore.ComputeReachableObjects(roots);
+        var reachable = _named = _objectStore.ComputeReachableObjects(roots);
         return _objectStore.GetAllObjects()
             .Where(item => reachable.Contains(item.ObjectNumber))
             .OrderBy(item => item.ObjectNumber)

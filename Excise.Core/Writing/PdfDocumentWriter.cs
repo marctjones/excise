@@ -439,14 +439,14 @@ public class PdfDocumentWriter
         var maxExisting = allObjects.Count == 0 ? 0 : allObjects.Max(o => o.ObjectNumber);
         if (_encryptionOptions != null)
             maxExisting = Math.Max(maxExisting, _encryptObjNum);
-        var objectStreamNumber = checked(maxExisting + 1);
+        var objectStreamNumber = SaveSession.UnusedNumberFrom(checked(maxExisting + 1));
         var perStream = OptimizeForSize ? MaxObjectsPerCompactObjectStream : MaxObjectsPerObjectStream;
         foreach (var chunk in packable.Chunk(perStream))
         {
             var objectStream = BuildObjectStream(chunk, objectStreamNumber);
             _objectOffsets[objectStreamNumber] = writer.BaseStream.Position;
             WriteIndirectObject(writer, objectStreamNumber, 0, objectStream, isEncryptDict: false);
-            objectStreamNumber = checked(objectStreamNumber + 1);
+            objectStreamNumber = SaveSession.UnusedNumberFrom(checked(objectStreamNumber + 1));
         }
 
         // Reserve the xref stream number now; WriteXRefStream fills the real
