@@ -320,7 +320,19 @@ public partial class PdfPage
     /// what a check that a redacted term is gone must also search, because an
     /// <c>/ActualText</c> can say something else over glyphs that spell the term.
     /// </summary>
-    internal string PaintedText => JoinPageText(Letters);
+    internal string PaintedText
+    {
+        get
+        {
+            // Without an /ActualText the two readings are one, and Text keeps it.
+            var generation = Volatile.Read(ref _textCacheGeneration);
+            var letters = Letters;
+            return _cachedText is { } text && ReferenceEquals(Excise.Core.Text.ActualTextReading.Read(letters), letters) &&
+                generation == Volatile.Read(ref _textCacheGeneration)
+                ? text
+                : JoinPageText(letters);
+        }
+    }
 
     private string BuildPageText(IReadOnlyList<Excise.Core.Graphics.Letter> letters) =>
         JoinPageText(Excise.Core.Text.ActualTextReading.Read(letters));

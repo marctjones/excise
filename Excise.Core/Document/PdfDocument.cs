@@ -1000,11 +1000,14 @@ public partial class PdfDocument : IDisposable
         // catalog no longer points at it.
         Catalog.Remove("Metadata");
         // #2657: a page, picture, form or font can have a packet of its own (§14.3.2).
-        foreach (var (owner, key) in ObjectMetadata())
+        var dictionaries = Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(this);
+        foreach (var (owner, key) in ObjectMetadata(dictionaries))
             owner.Remove(key);
-        // One that something still reaches under another key loses its content.
-        foreach (var packet in EnumerateMetadataStreams().Where(IsMetadataPacket).ToList())
-            packet.ReplaceEncoding([], [], filter: null);
+        // One that something still reaches under another key loses its content. With the entries
+        // gone only a stream typed as metadata can be one, so without any there is no second walk (#2670).
+        if (dictionaries.Any(d => d is PdfStream && d.GetNameOrNull("Type") == "Metadata"))
+            foreach (var packet in EnumerateMetadataStreams().Where(IsMetadataPacket).ToList())
+                packet.ReplaceEncoding([], [], filter: null);
         InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
 
         // Optionally scrub embedded files (portfolios, associated files).
@@ -1017,7 +1020,10 @@ public partial class PdfDocument : IDisposable
     /// named "Metadata" too, so the stream has to be one.
     /// </summary>
     internal List<(PdfDictionary Owner, string Key)> ObjectMetadata() =>
-        Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(this)
+        ObjectMetadata(Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(this));
+
+    private List<(PdfDictionary Owner, string Key)> ObjectMetadata(List<PdfDictionary> dictionaries) =>
+        dictionaries
             .Where(d => d.GetOptional("Metadata") is { } value && Resolve(value) is PdfStream packet && IsMetadataPacket(packet))
             .Select(d => (d, "Metadata")).ToList();
 

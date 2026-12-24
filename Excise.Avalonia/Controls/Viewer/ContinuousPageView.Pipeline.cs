@@ -347,6 +347,9 @@ internal sealed partial class ContinuousPageView
         if (ContinuousItems != null) ContinuousItems.ItemsSource = null;
         _continuousSlots = null;
         _continuousRows = null;
+        // The next document must not start from this one's scroll position: the page it is on is read
+        // back from the offset, before the scroll to its own page has run (#2678).
+        if (ContinuousScrollViewer != null) ContinuousScrollViewer.Offset = default;
         RefreshContinuousByteMirrors();
     }
 
