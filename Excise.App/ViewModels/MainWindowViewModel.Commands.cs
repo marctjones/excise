@@ -46,8 +46,8 @@ internal partial class MainWindowViewModel
                 {
                     PathAnnotationKind.Line => "╱ Line Mode",
                     PathAnnotationKind.Arrow => "➤ Arrow Mode",
-                    PathAnnotationKind.Polygon => "⬠ Polygon Mode — click to add points, double-click or Enter to finish",
-                    PathAnnotationKind.PolyLine => "⌇ Polyline Mode — click to add points, double-click or Enter to finish",
+                    PathAnnotationKind.Polygon => "⬠ Polygon Mode",
+                    PathAnnotationKind.PolyLine => "⌇ Polyline Mode",
                     _ => "✒ Draw Mode",
                 };
             }
@@ -78,7 +78,8 @@ internal partial class MainWindowViewModel
     /// <c>active</c> class to it (#1797).
     /// </summary>
     public string? ArmedAnnotationTool =>
-        IsStickyNoteToolActive ? "StickyNote"
+        Placement is { Request.Repeats: true } ? "Shape.Stamp" // check marks and dates, from the Stamp button
+        : IsStickyNoteToolActive ? "StickyNote"
         : IsPathAnnotationMode ? $"Path.{PathAnnotationKind}"
         : IsShapeAnnotationMode ? $"Shape.{ShapeAnnotationKind}"
         : IsMarkupAnnotationMode ? $"Markup.{MarkupAnnotationKind}"

@@ -64,11 +64,10 @@
                                     <Image x:Name="PdfImage" Stretch="Fill"
                                            HorizontalAlignment="Left" VerticalAlignment="Top" />
 
-                                    <!-- Overlay canvases for annotations. -->
+                                    <!-- Overlay canvases. The page itself draws its annotations. -->
                                     <Canvas x:Name="OverlayCanvas"
                                             Background="Transparent"
                                             IsHitTestVisible="True">
-                                        <Canvas x:Name="AnnotationsLayer" />
                                         <controls:SearchHighlightLayer x:Name="SearchHighlightsLayer" />
                                         <Canvas x:Name="AppliedRedactionsLayer" />
                                         <Canvas x:Name="PendingRedactionsLayer" />

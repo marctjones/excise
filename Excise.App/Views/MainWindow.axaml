@@ -1179,178 +1179,6 @@
             </Grid>
         </Border>
 
-        <!-- #1988: the context strip. Shown only while a tool with settings or actions of
-             its own is active (Type, Redact, Form), so those appear with their tool and no
-             control in the main row moves. Its few items fit at any window width the
-             main toolbar supports; the hint gives way first (it trims). -->
-        <Border x:Name="ToolContextStrip"
-                toolbar:ToolStrip.IsOneTabStop="True"
-                Classes="tool-strip fade-in"
-                IsVisible="{Binding IsToolContextStripVisible}"
-                AutomationProperties.Name="Tool options">
-            <DockPanel LastChildFill="True" HorizontalSpacing="8">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                    <!-- #781: style inspector for the ACTIVE type-over box.
-                         Available only in typewriter mode with a box active.
-                         Every control routes through WithStyle on the active
-                         PdfTypewriterTextOperation (MainWindowViewModel.TypewriterStyle.cs).
-
-                         #1476 follow-up: the WHOLE inspector — size, alignment
-                         AND the eight colour presets — lives in ONE FLYOUT.
-                         Inline, the three controls cost the toolbar ~330 px
-                         whenever a type-over box was active, which pushed the
-                         whole row past icon-only even on a 1600 px window: the
-                         user lost every unrelated label for the duration of a
-                         text edit. One button costs ~50 px instead. The flyout
-                         content keeps the old inline layout, the old x:Names and
-                         the old automation names.
-
-                         The button shows the active colour beside the glyph, so
-                         the one piece of state the inspector used to display on
-                         the toolbar is still visible without opening anything.
-
-                         ⚠️ Do NOT put Classes="toolbar-label" on anything inside
-                         the flyout: flyout content is logically parented to the
-                         toolbar, so the :icon-only style would hide it while the
-                         flyout is open. -->
-                    <Button x:Name="TypewriterStyleFlyoutButton"
-                            IsVisible="{Binding IsTypewriterStyleInspectorVisible}"
-                            Classes="toolbar-button"
-                            VerticalAlignment="Center"
-                            AutomationProperties.Name="Typewriter Text Style"
-                            AutomationProperties.HelpText="Font size, alignment and colour of the active type-over text box"
-                            ToolTip.Tip="Text size, alignment and color of the active text box">
-                        <StackPanel Classes="icon-label" Orientation="Horizontal">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconTextStyle}"/>
-                            <Border Width="10" Height="16" CornerRadius="2"
-                                    BorderThickness="1"
-                                    BorderBrush="{DynamicResource DividerBrush}"
-                                    Background="{Binding TypewriterColor, Converter={x:Static conv:ArgbColorToBrushConverter.Instance}}"
-                                    AutomationProperties.Name="Active Typewriter Text Color"/>
-                            <TextBlock Classes="toolbar-label" Text="Style" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <Button.Flyout>
-                            <Flyout>
-                                <StackPanel Spacing="8" Width="184">
-                                    <TextBlock Classes="pane-text" Text="Text style" FontWeight="Medium"/>
-                                    <StackPanel x:Name="TypewriterFontSizeGroup"
-                                                Orientation="Horizontal" Spacing="8"
-                                                VerticalAlignment="Center">
-                                        <TextBlock Classes="caption" Text="Size" VerticalAlignment="Center"/>
-                                        <NumericUpDown x:Name="TypewriterFontSizeUpDown"
-                                                       Value="{Binding TypewriterFontSize}"
-                                                       Minimum="4" Maximum="96" Increment="1"
-                                                       FormatString="0" Width="130"
-                                                       VerticalAlignment="Center"
-                                                       AutomationProperties.Name="Typewriter Font Size"
-                                                       AutomationProperties.HelpText="Font size of the active type-over text box"
-                                                       ToolTip.Tip="Font size of the active text box"/>
-                                    </StackPanel>
-                                    <ComboBox x:Name="TypewriterAlignmentComboBox"
-                                              SelectedIndex="{Binding TypewriterAlignmentIndex}"
-                                              HorizontalAlignment="Stretch"
-                                              MinWidth="92" VerticalAlignment="Center"
-                                              AutomationProperties.Name="Typewriter Text Alignment"
-                                              AutomationProperties.HelpText="Text alignment of the active type-over text box"
-                                              ToolTip.Tip="Text alignment of the active text box">
-                                        <ComboBoxItem Content="Left"/>
-                                        <ComboBoxItem Content="Center"/>
-                                        <ComboBoxItem Content="Right"/>
-                                    </ComboBox>
-                                    <TextBlock Classes="caption" Text="Color" FontWeight="Medium"/>
-                                    <!-- #1476: the same eight presets are in Edit > Typewriter Text
-                                         Color and in MacNativeMenuBuilder; TypewriterColorPresetAccessibilityTests
-                                         keeps the three lists equal AND keeps each one named.
-
-                                         Each swatch carries its OWN command id, so CommandAccessibility
-                                         gives it a distinct accessible name and tooltip from the registry
-                                         — do NOT add AutomationProperties.Name or ToolTip.Tip here: they
-                                         are overwritten at runtime and would drift from the registry
-                                         silently. The x:Name is what identifies the swatch in
-                                         tests/gui-interaction-registry.json, which reads the XAML rather
-                                         than the runtime tree and so cannot see the registry's label. -->
-                                    <WrapPanel ItemSpacing="4" LineSpacing="4">
-                                        <Button x:Name="TypewriterColorSwatchBlack" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
-                                                access:CommandAccessibility.CommandId="typewriter.setColor.black"
-                                                CommandParameter="#000000">
-                                            <Border Background="#000000"/>
-                                        </Button>
-                                        <Button x:Name="TypewriterColorSwatchGray" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
-                                                access:CommandAccessibility.CommandId="typewriter.setColor.gray"
-                                                CommandParameter="#555555">
-                                            <Border Background="#555555"/>
-                                        </Button>
-                                        <Button x:Name="TypewriterColorSwatchRed" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
-                                                access:CommandAccessibility.CommandId="typewriter.setColor.red"
-                                                CommandParameter="#D0021B">
-                                            <Border Background="#D0021B"/>
-                                        </Button>
-                                        <Button x:Name="TypewriterColorSwatchOrange" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
-                                                access:CommandAccessibility.CommandId="typewriter.setColor.orange"
-                                                CommandParameter="#F5A623">
-                                            <Border Background="#F5A623"/>
-                                        </Button>
-                                        <Button x:Name="TypewriterColorSwatchGreen" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
-                                                access:CommandAccessibility.CommandId="typewriter.setColor.green"
-                                                CommandParameter="#2E7D32">
-                                            <Border Background="#2E7D32"/>
-                                        </Button>
-                                        <Button x:Name="TypewriterColorSwatchBlue" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
-                                                access:CommandAccessibility.CommandId="typewriter.setColor.blue"
-                                                CommandParameter="#1565C0">
-                                            <Border Background="#1565C0"/>
-                                        </Button>
-                                        <Button x:Name="TypewriterColorSwatchPurple" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
-                                                access:CommandAccessibility.CommandId="typewriter.setColor.purple"
-                                                CommandParameter="#6A1B9A">
-                                            <Border Background="#6A1B9A"/>
-                                        </Button>
-                                        <Button x:Name="TypewriterColorSwatchWhite" Classes="color-swatch"
-                                                Command="{Binding SetTypewriterColorCommand}"
-                                                access:CommandAccessibility.CommandId="typewriter.setColor.white"
-                                                CommandParameter="#FFFFFF">
-                                            <Border Background="#FFFFFF"/>
-                                        </Button>
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Flyout>
-                        </Button.Flyout>
-                    </Button>
-
-                    <ComboBox x:Name="FormFieldTypeComboBox"
-                              Classes="enum-labels"
-                              IsVisible="{Binding IsFormAuthoringMode}"
-                              ItemsSource="{Binding AuthorableFieldTypes}"
-                              SelectedItem="{Binding FormAuthoringFieldType}"
-                              IsEnabled="{Binding IsDocumentLoaded}"
-                              ToolTip.Tip="Field type for the next drag"
-                              MinWidth="100"/>
-
-                    <Button x:Name="ToolContextApplyButton"
-                            IsVisible="{Binding IsRedactionMode}"
-                            Command="{Binding ApplyAllRedactionsCommand}"
-                            Classes="danger toolbar-button labelled"
-                            IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
-                            access:CommandAccessibility.CommandId="redaction.applyAll">
-                        <StackPanel Classes="icon-label" Orientation="Horizontal">
-                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconCheck}"/>
-                            <TextBlock Classes="toolbar-label" Text="Apply Redactions…"/>
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-                <TextBlock Classes="status-text" x:Name="ToolContextHintText"
-                           Text="{Binding ToolContextHint}"
-                           TextTrimming="CharacterEllipsis"/>
-            </DockPanel>
-        </Border>
-
         <!-- #1789: the optional second annotation toolbar row — off by default,
              toggled from View ▸ Annotation Toolbar. Every one of the 15
              annotation commands lives here regardless of what the main toolbar
@@ -1583,6 +1411,178 @@
                     <PathIcon Classes="toolbar-icon icon-note"/>
                 </toolbar:ToolbarToggleButton>
             </toolbar:PriorityToolbarPanel>
+        </Border>
+
+        <!-- #1988: the context strip. Shown only while a tool with settings or actions of
+             its own is active (Type, Redact, Form), so those appear with their tool and no
+             control in the main row moves. Its few items fit at any window width the
+             main toolbar supports; the hint gives way first (it trims). -->
+        <Border x:Name="ToolContextStrip"
+                toolbar:ToolStrip.IsOneTabStop="True"
+                Classes="tool-strip fade-in"
+                IsVisible="{Binding IsToolContextStripVisible}"
+                AutomationProperties.Name="Tool options">
+            <DockPanel LastChildFill="True" HorizontalSpacing="8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <!-- #781: style inspector for the ACTIVE type-over box.
+                         Available only in typewriter mode with a box active.
+                         Every control routes through WithStyle on the active
+                         PdfTypewriterTextOperation (MainWindowViewModel.TypewriterStyle.cs).
+
+                         #1476 follow-up: the WHOLE inspector — size, alignment
+                         AND the eight colour presets — lives in ONE FLYOUT.
+                         Inline, the three controls cost the toolbar ~330 px
+                         whenever a type-over box was active, which pushed the
+                         whole row past icon-only even on a 1600 px window: the
+                         user lost every unrelated label for the duration of a
+                         text edit. One button costs ~50 px instead. The flyout
+                         content keeps the old inline layout, the old x:Names and
+                         the old automation names.
+
+                         The button shows the active colour beside the glyph, so
+                         the one piece of state the inspector used to display on
+                         the toolbar is still visible without opening anything.
+
+                         ⚠️ Do NOT put Classes="toolbar-label" on anything inside
+                         the flyout: flyout content is logically parented to the
+                         toolbar, so the :icon-only style would hide it while the
+                         flyout is open. -->
+                    <Button x:Name="TypewriterStyleFlyoutButton"
+                            IsVisible="{Binding IsTypewriterStyleInspectorVisible}"
+                            Classes="toolbar-button"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="Typewriter Text Style"
+                            AutomationProperties.HelpText="Font size, alignment and colour of the active type-over text box"
+                            ToolTip.Tip="Text size, alignment and color of the active text box">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconTextStyle}"/>
+                            <Border Width="10" Height="16" CornerRadius="2"
+                                    BorderThickness="1"
+                                    BorderBrush="{DynamicResource DividerBrush}"
+                                    Background="{Binding TypewriterColor, Converter={x:Static conv:ArgbColorToBrushConverter.Instance}}"
+                                    AutomationProperties.Name="Active Typewriter Text Color"/>
+                            <TextBlock Classes="toolbar-label" Text="Style" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout>
+                                <StackPanel Spacing="8" Width="184">
+                                    <TextBlock Classes="pane-text" Text="Text style" FontWeight="Medium"/>
+                                    <StackPanel x:Name="TypewriterFontSizeGroup"
+                                                Orientation="Horizontal" Spacing="8"
+                                                VerticalAlignment="Center">
+                                        <TextBlock Classes="caption" Text="Size" VerticalAlignment="Center"/>
+                                        <NumericUpDown x:Name="TypewriterFontSizeUpDown"
+                                                       Value="{Binding TypewriterFontSize}"
+                                                       Minimum="4" Maximum="96" Increment="1"
+                                                       FormatString="0" Width="130"
+                                                       VerticalAlignment="Center"
+                                                       AutomationProperties.Name="Typewriter Font Size"
+                                                       AutomationProperties.HelpText="Font size of the active type-over text box"
+                                                       ToolTip.Tip="Font size of the active text box"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="TypewriterAlignmentComboBox"
+                                              SelectedIndex="{Binding TypewriterAlignmentIndex}"
+                                              HorizontalAlignment="Stretch"
+                                              MinWidth="92" VerticalAlignment="Center"
+                                              AutomationProperties.Name="Typewriter Text Alignment"
+                                              AutomationProperties.HelpText="Text alignment of the active type-over text box"
+                                              ToolTip.Tip="Text alignment of the active text box">
+                                        <ComboBoxItem Content="Left"/>
+                                        <ComboBoxItem Content="Center"/>
+                                        <ComboBoxItem Content="Right"/>
+                                    </ComboBox>
+                                    <TextBlock Classes="caption" Text="Color" FontWeight="Medium"/>
+                                    <!-- #1476: the same eight presets are in Edit > Typewriter Text
+                                         Color and in MacNativeMenuBuilder; TypewriterColorPresetAccessibilityTests
+                                         keeps the three lists equal AND keeps each one named.
+
+                                         Each swatch carries its OWN command id, so CommandAccessibility
+                                         gives it a distinct accessible name and tooltip from the registry
+                                         — do NOT add AutomationProperties.Name or ToolTip.Tip here: they
+                                         are overwritten at runtime and would drift from the registry
+                                         silently. The x:Name is what identifies the swatch in
+                                         tests/gui-interaction-registry.json, which reads the XAML rather
+                                         than the runtime tree and so cannot see the registry's label. -->
+                                    <WrapPanel ItemSpacing="4" LineSpacing="4">
+                                        <Button x:Name="TypewriterColorSwatchBlack" Classes="color-swatch"
+                                                Command="{Binding SetTypewriterColorCommand}"
+                                                access:CommandAccessibility.CommandId="typewriter.setColor.black"
+                                                CommandParameter="#000000">
+                                            <Border Background="#000000"/>
+                                        </Button>
+                                        <Button x:Name="TypewriterColorSwatchGray" Classes="color-swatch"
+                                                Command="{Binding SetTypewriterColorCommand}"
+                                                access:CommandAccessibility.CommandId="typewriter.setColor.gray"
+                                                CommandParameter="#555555">
+                                            <Border Background="#555555"/>
+                                        </Button>
+                                        <Button x:Name="TypewriterColorSwatchRed" Classes="color-swatch"
+                                                Command="{Binding SetTypewriterColorCommand}"
+                                                access:CommandAccessibility.CommandId="typewriter.setColor.red"
+                                                CommandParameter="#D0021B">
+                                            <Border Background="#D0021B"/>
+                                        </Button>
+                                        <Button x:Name="TypewriterColorSwatchOrange" Classes="color-swatch"
+                                                Command="{Binding SetTypewriterColorCommand}"
+                                                access:CommandAccessibility.CommandId="typewriter.setColor.orange"
+                                                CommandParameter="#F5A623">
+                                            <Border Background="#F5A623"/>
+                                        </Button>
+                                        <Button x:Name="TypewriterColorSwatchGreen" Classes="color-swatch"
+                                                Command="{Binding SetTypewriterColorCommand}"
+                                                access:CommandAccessibility.CommandId="typewriter.setColor.green"
+                                                CommandParameter="#2E7D32">
+                                            <Border Background="#2E7D32"/>
+                                        </Button>
+                                        <Button x:Name="TypewriterColorSwatchBlue" Classes="color-swatch"
+                                                Command="{Binding SetTypewriterColorCommand}"
+                                                access:CommandAccessibility.CommandId="typewriter.setColor.blue"
+                                                CommandParameter="#1565C0">
+                                            <Border Background="#1565C0"/>
+                                        </Button>
+                                        <Button x:Name="TypewriterColorSwatchPurple" Classes="color-swatch"
+                                                Command="{Binding SetTypewriterColorCommand}"
+                                                access:CommandAccessibility.CommandId="typewriter.setColor.purple"
+                                                CommandParameter="#6A1B9A">
+                                            <Border Background="#6A1B9A"/>
+                                        </Button>
+                                        <Button x:Name="TypewriterColorSwatchWhite" Classes="color-swatch"
+                                                Command="{Binding SetTypewriterColorCommand}"
+                                                access:CommandAccessibility.CommandId="typewriter.setColor.white"
+                                                CommandParameter="#FFFFFF">
+                                            <Border Background="#FFFFFF"/>
+                                        </Button>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <ComboBox x:Name="FormFieldTypeComboBox"
+                              Classes="enum-labels"
+                              IsVisible="{Binding IsFormAuthoringMode}"
+                              ItemsSource="{Binding AuthorableFieldTypes}"
+                              SelectedItem="{Binding FormAuthoringFieldType}"
+                              IsEnabled="{Binding IsDocumentLoaded}"
+                              ToolTip.Tip="Field type for the next drag"
+                              MinWidth="100"/>
+
+                    <Button x:Name="ToolContextApplyButton"
+                            IsVisible="{Binding IsRedactionMode}"
+                            Command="{Binding ApplyAllRedactionsCommand}"
+                            Classes="danger toolbar-button labelled"
+                            IsEnabled="{Binding RedactionWorkflow.HasPendingRedactions}"
+                            access:CommandAccessibility.CommandId="redaction.applyAll">
+                        <StackPanel Classes="icon-label" Orientation="Horizontal">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconCheck}"/>
+                            <TextBlock Classes="toolbar-label" Text="Apply Redactions…"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock Classes="status-text" x:Name="ToolContextHintText"
+                           Text="{Binding ToolContextHint}"
+                           TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
         </Border>
 
         <!-- #2410: the Forms toolbar row (View > Toolbars > Forms), off by default. Form
@@ -2176,42 +2176,6 @@
                         </controls:PdfViewerControl.ContextMenu>
                     </controls:PdfViewerControl>
 
-                    <!-- #1788: the interactive sticky-note card. An overlay in
-                         the SAME window as the viewer (not a second OS Window)
-                         so "click away to collapse" is ordinary same-window
-                         routed-event handling — see OnDocumentAreaPointerPressedTunnel
-                         in the code-behind. Positioned AND SIZED in code-behind
-                         from PdfViewerControl.GetViewerPositionForPageRect
-                         whenever StickyNotePopup or ZoomLevel changes — #1794
-                         reworked this to be the note's real post-it-card
-                         appearance at its actual on-page rect (matching
-                         SkiaRenderer's resting-state rendering, "no visual
-                         jump"), not a small popup offset beside an icon.
-
-                         The ContentControl (not a plain child) is deliberate:
-                         with StickyNotePopup null (no card open, the default
-                         state) it realises NO visual/logical child at all, so
-                         StickyNotePopupView's controls do not exist in
-                         MainWindow's logical tree for CommandBindingSweepTests
-                         to walk — the same "swept when realised" exemption
-                         #1789 already relies on for the floating palette,
-                         rather than a plain Border+IsVisible=False, which
-                         would still contain a live control bound to a null
-                         DataContext. -->
-                    <Border x:Name="StickyNotePopupHost"
-                            IsVisible="{Binding StickyNotePopup, Converter={x:Static ObjectConverters.IsNotNull}}"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Top"
-                            ZIndex="30">
-                        <ContentControl Content="{Binding StickyNotePopup}">
-                            <ContentControl.ContentTemplate>
-                                <DataTemplate>
-                                    <views:StickyNotePopupView/>
-                                </DataTemplate>
-                            </ContentControl.ContentTemplate>
-                        </ContentControl>
-                    </Border>
-
                     <!-- #2455: a text box being typed on the page. Same overlay shape, light
                          dismiss and "no child while null" ContentControl as the note card above. -->
                     <Border x:Name="FreeTextEditorHost"
@@ -2244,6 +2208,53 @@
                     </Border>
                 </Grid>
             </Border>
+
+            <!-- #1788: the interactive sticky-note card. An overlay in
+                 the SAME window as the viewer (not a second OS Window)
+                 so "click away to collapse" is ordinary same-window
+                 routed-event handling — see OnDocumentAreaPointerPressedTunnel
+                 in the code-behind. Positioned AND SIZED in code-behind
+                 from PdfViewerControl.GetViewerPositionForPageRect
+                 whenever StickyNotePopup or ZoomLevel changes — #1794
+                 reworked this to be the note's real post-it-card
+                 appearance at its actual on-page rect (matching
+                 SkiaRenderer's resting-state rendering, "no visual
+                 jump"), not a small popup offset beside an icon.
+
+                 The ContentControl (not a plain child) is deliberate:
+                 with StickyNotePopup null (no card open, the default
+                 state) it realises NO visual/logical child at all, so
+                 StickyNotePopupView's controls do not exist in
+                 MainWindow's logical tree for CommandBindingSweepTests
+                 to walk — the same "swept when realised" exemption
+                 #1789 already relies on for the floating palette,
+                 rather than a plain Border+IsVisible=False, which
+                 would still contain a live control bound to a null
+                 DataContext.
+
+                 #1647: the card can be dragged anywhere over the panes, so its
+                 layer spans them all rather than sitting inside DocumentArea,
+                 which clips. Until it is dragged, MainWindow.StickyNoteCard.cs
+                 clips the layer to DocumentArea, so a card scrolled away with
+                 its page does not cover a pane. Notices stay above it. -->
+            <Panel x:Name="StickyNoteLayer"
+                   Grid.ColumnSpan="3"
+                   ZIndex="5"
+                   ClipToBounds="True">
+                <Border x:Name="StickyNotePopupHost"
+                        IsVisible="{Binding StickyNotePopup, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        ZIndex="30">
+                    <ContentControl Content="{Binding StickyNotePopup}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate>
+                                <views:StickyNotePopupView/>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </Border>
+            </Panel>
 
             <!-- Notices pop over the page and never push it down (Marc, 2026-12-22). -->
             <StackPanel x:Name="NoticeOverlay"

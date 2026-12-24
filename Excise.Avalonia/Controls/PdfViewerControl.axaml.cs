@@ -320,8 +320,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     }
 
     /// <summary>
-    /// PDF annotations from the current page. When set, the AnnotationsLayer
-    /// canvas is redrawn with coloured rectangles per annotation subtype.
+    /// PDF annotations from the current page. The page's own drawing shows them; the viewer lays
+    /// nothing over them.
     /// </summary>
     public static readonly StyledProperty<System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfAnnotation>?> AnnotationsProperty =
         AvaloniaProperty.Register<PdfViewerControl, System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfAnnotation>?>(nameof(Annotations));
@@ -691,8 +691,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             control.SinglePagePart.OnErrorStateChanged());
         ErrorMessageProperty.Changed.AddClassHandler<PdfViewerControl>((control, e) =>
             control.SinglePagePart.OnErrorMessageChanged());
-        AnnotationsProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
-            control.SinglePagePart.RedrawAnnotationsLayer());
         FormFieldsProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
         {
             control.SinglePagePart.RedrawFormFieldsLayer();
@@ -878,9 +876,10 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
 
     /// <summary>
-    /// A vertex path in progress belongs to the mode and gesture that started
+    /// A path in progress belongs to the mode and gesture that started
     /// it. Leaving draw mode — or switching Polygon to Ink — must not leave a
-    /// half-built path to be committed later by an unrelated click.
+    /// half-built path to be committed later by an unrelated click. A host that
+    /// wants to keep it calls <see cref="FinishPathInProgress"/> first.
     /// </summary>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -896,13 +895,22 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             InvalidateArrange();
 
         if (change.Property == DocumentProperty || change.Property == ZoomLevelProperty ||
-            change.Property == InteractionModeProperty || change.Property == ViewModeProperty)
+            change.Property == InteractionModeProperty || change.Property == ViewModeProperty ||
+            change.Property == ShowAnnotationsProperty || change.Property == ShowCommentAnnotationsProperty)
             HideLockBadge();
 
-        if (change.Property == InteractionModeProperty ||
+        if (change.Property == DocumentProperty ||
+            change.Property == InteractionModeProperty ||
             change.Property == PathCaptureKindProperty)
         {
-            CancelVertexPath();
+            CancelPathInProgress();
+        }
+
+        // Turning the page ends a path being clicked out, on the page it was drawn on.
+        if (change.Property == CurrentPageProperty)
+        {
+            FinishPathInProgress();
+            if (_segmentAwaitsEnd) CancelPathInProgress();
         }
 
         // Toggling annotations changes the PIXELS, so cached page bands are
@@ -1217,10 +1225,10 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right && e.Source is Control { Tag: Excise.Core.Document.PdfField })
             return;
 
-        // Enter / Escape / Backspace terminate a vertex path (#934 F). Checked
+        // Enter / Escape / Backspace terminate a path drawn by clicks (#934 F). Checked
         // first and only while one is in progress, so these keys stay available
         // to everything else the rest of the time.
-        if (HandleVertexPathKey(e.Key))
+        if (HandlePathInProgressKey(e.Key))
         {
             e.Handled = true;
             return;

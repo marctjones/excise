@@ -49,7 +49,7 @@ public class ViewerTemplatePartsTests
             Control[] singleParts =
             [
                 single.PdfScrollViewer, single.ZoomHost, single.ContentGrid, single.PdfImage,
-                single.OverlayCanvas, single.AnnotationsLayer, single.SearchHighlightsLayer,
+                single.OverlayCanvas, single.SearchHighlightsLayer,
                 single.AppliedRedactionsLayer, single.PendingRedactionsLayer, single.TextSelectionLayer,
                 single.HiddenTextRevealLayer, single.FormFieldsLayer, single.InteractionLayer,
                 single.TypewriterLayer, single.LoadingProgressBar, single.LoadingOverlay,

@@ -43,7 +43,6 @@ namespace Excise.Avalonia.Controls;
 [TemplatePart(nameof(ContentGrid), typeof(Grid), IsRequired = true)]
 [TemplatePart(nameof(PdfImage), typeof(Image), IsRequired = true)]
 [TemplatePart(nameof(OverlayCanvas), typeof(Canvas), IsRequired = true)]
-[TemplatePart(nameof(AnnotationsLayer), typeof(Canvas), IsRequired = true)]
 [TemplatePart(nameof(SearchHighlightsLayer), typeof(SearchHighlightLayer), IsRequired = true)]
 [TemplatePart(nameof(AppliedRedactionsLayer), typeof(Canvas), IsRequired = true)]
 [TemplatePart(nameof(PendingRedactionsLayer), typeof(Canvas), IsRequired = true)]
@@ -76,7 +75,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal Image PdfImage { get; private set; } = null!;
     internal PageInversionLayer InversionLayer { get; private set; } = null!;
     internal Canvas OverlayCanvas { get; private set; } = null!;
-    internal Canvas AnnotationsLayer { get; private set; } = null!;
     internal SearchHighlightLayer SearchHighlightsLayer { get; private set; } = null!;
     internal Canvas AppliedRedactionsLayer { get; private set; } = null!;
     internal Canvas PendingRedactionsLayer { get; private set; } = null!;
@@ -111,7 +109,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
         PdfImage = e.NameScope.Get<Image>(nameof(PdfImage));
         InversionLayer = e.NameScope.Get<PageInversionLayer>(nameof(InversionLayer));
         OverlayCanvas = e.NameScope.Get<Canvas>(nameof(OverlayCanvas));
-        AnnotationsLayer = e.NameScope.Get<Canvas>(nameof(AnnotationsLayer));
         SearchHighlightsLayer = e.NameScope.Get<SearchHighlightLayer>(nameof(SearchHighlightsLayer));
         AppliedRedactionsLayer = e.NameScope.Get<Canvas>(nameof(AppliedRedactionsLayer));
         PendingRedactionsLayer = e.NameScope.Get<Canvas>(nameof(PendingRedactionsLayer));
@@ -169,7 +166,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     private bool RevealHiddenAnnotations => _state.RevealHiddenAnnotations;
     private bool HighlightFormFields => _state.HighlightFormFields;
     private bool ShowExtendedOptionalContent => _state.ShowExtendedOptionalContent;
-    private IEnumerable<PdfAnnotation>? Annotations => _state.Annotations;
     private IReadOnlyList<PdfField>? FormFields => _state.FormFields;
     private IEnumerable<HiddenTextHighlight>? HiddenTextHighlights => _state.HiddenTextHighlights;
     private IEnumerable<PdfTypewriterTextOperation>? TypewriterTextOperations => _state.TypewriterTextOperations;

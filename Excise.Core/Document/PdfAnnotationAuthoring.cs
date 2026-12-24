@@ -222,6 +222,55 @@ public static class PdfAnnotationAuthoring
     }
 
     /// <summary>
+    /// Give a note's card the rectangle <paramref name="popupRect"/>, creating its <c>/Popup</c>
+    /// (§12.5.6.14) when another program saved the note without one (#1647). Null takes the
+    /// <c>/Popup</c> away again, which undoes creating it.
+    /// </summary>
+    internal static void SetTextAnnotationPopupRect(
+        this PdfDocument document,
+        int pageNumber,
+        PdfAnnotation existing,
+        PdfRectangle? popupRect)
+    {
+        var raw = existing.RawDictionary;
+        var linked = raw.GetOptional("Popup") is { } popupRef && document.Resolve(popupRef) is PdfDictionary;
+        if (popupRect is { } rect && linked)
+        {
+            document.MoveTextAnnotationPopup(existing, rect);
+            return;
+        }
+
+        var annots = GetOrCreateAnnotsArray(document, document.GetPage(pageNumber).Dictionary);
+        if (popupRect is not { } newRect)
+        {
+            if (linked)
+            {
+                var popup = document.Resolve(raw.GetOptional("Popup")!);
+                for (var i = annots.Count - 1; i >= 0; i--)
+                {
+                    if (ReferenceEquals(document.Resolve(annots[i]), popup))
+                        annots.RemoveAt(i);
+                }
+                raw.Remove("Popup");
+            }
+            return;
+        }
+
+        var normalized = newRect.Normalize();
+        ValidateRect(normalized);
+        for (var i = 0; i < annots.Count; i++)
+        {
+            if (!ReferenceEquals(document.Resolve(annots[i]), raw))
+                continue;
+            // /Parent has to be a reference, so a note written directly in /Annots becomes an object of its own.
+            if (annots[i] is not PdfReference)
+                annots[i] = document.AddIndirectObject(raw);
+            annots.Add(AddPopup(document, raw, annots[i], normalized, open: false, document.GetPageReference(pageNumber)));
+            return;
+        }
+    }
+
+    /// <summary>
     /// Add a rectangular Highlight text-markup annotation to a page.
     /// </summary>
     public static PdfAnnotation AddHighlightAnnotation(
@@ -2415,6 +2464,20 @@ public static class PdfAnnotationAuthoring
         // wherever it was last dragged to, while textRect (the note's TRUE
         // anchor) never moves. A caller with no opinion passes textRect back
         // as popupRect — the popup starts exactly where the note is placed.
+        var popupRef = AddPopup(document, textAnnot, textRef, popupRect, open, pageRef);
+
+        var annots = GetOrCreateAnnotsArray(document, page.Dictionary);
+        annots.Add(textRef);
+        annots.Add(popupRef);
+
+        return page.GetAnnotations().LastOrDefault(a => ReferenceEquals(a.RawDictionary, textAnnot))
+            ?? page.GetAnnotations().First(a => ReferenceEquals(a.RawDictionary, textAnnot));
+    }
+
+    /// <summary>A new /Popup linked with its note both ways; the caller lists it in the page's /Annots.</summary>
+    private static PdfObject AddPopup(
+        PdfDocument document, PdfDictionary textAnnot, PdfObject textRef, PdfRectangle popupRect, bool open, PdfObject? pageRef)
+    {
         var popup = NewAnnotationDict("Popup", popupRect);
         popup.SetBool("Open", open);
         popup["Parent"] = textRef;
@@ -2423,13 +2486,7 @@ public static class PdfAnnotationAuthoring
 
         var popupRef = document.AddIndirectObject(popup);
         textAnnot["Popup"] = popupRef;
-
-        var annots = GetOrCreateAnnotsArray(document, page.Dictionary);
-        annots.Add(textRef);
-        annots.Add(popupRef);
-
-        return page.GetAnnotations().LastOrDefault(a => ReferenceEquals(a.RawDictionary, textAnnot))
-            ?? page.GetAnnotations().First(a => ReferenceEquals(a.RawDictionary, textAnnot));
+        return popupRef;
     }
 
     private static PdfArray GetOrCreateAnnotsArray(PdfDocument document, PdfDictionary pageDict)

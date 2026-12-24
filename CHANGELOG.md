@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **An open sticky note can be resized and moved** (#1647). Drag the corner at its bottom right to resize it; the size is saved in the PDF and can be undone. Drag the strip along its top to move the open note anywhere in the window, over the sidebar too, without moving the note on the page or changing the file. A note its author locked keeps its size.
+
 ### Changed
 
 - **Undo goes back past a save** (#2617). After saving you can still take back earlier edits, past up to the last five saves. The document then counts as changed, and the next Save writes it without them. Redactions you applied cannot be undone, and saving still clears Redo.
@@ -13,6 +17,7 @@ semantic versioning.
 - **Apache PDFBox is credited** for the part of the JBIG2 decoder that follows its code, with its licence.
 - **RC4, needed for old password-protected PDFs, now comes from BouncyCastle** instead of our own code.
 - **A shorter View menu.** Zoom, Full Screen, Dark Pages and Sidebar stay at the top level. The rest is one level down, in Page Layout, Rotate View, Navigation, Sidebar Panes, Toolbars, and Annotations and Form Fields. Every command and keyboard shortcut is still there.
+- **Lines are easier to draw.** Draw a line or an arrow by dragging, or by clicking its two ends. While you draw a polyline or a polygon, a line under the toolbar says how to finish: double-click or press Enter. Clicking the last point again works too, and a polygon also closes when you click its first corner.
 
 ### Fixed
 
@@ -25,6 +30,11 @@ semantic versioning.
 - **More fax pages open correctly.** Fax pictures of the older Group 3 kind that pad their rows, or whose rows are blank and at least 1792 dots wide, could come out garbled or cut short.
 - **Some tightly packed JBIG2 pictures are whole again.** Since 3.24.0, a picture whose encoder had left off the last bytes it could do without was drawn wrong.
 - **A damaged TIFF gets the usual message** in three more cases, instead of an unexpected error.
+- **A note that another program saved without a window size opens at the normal size** (#1647). Before, it opened about as small as its icon.
+- **Turning a drawing tool off keeps what you drew.** An unfinished polyline or polygon used to disappear when you turned the tool off, picked another tool, turned the page or saved. Now it is finished and kept.
+- **Check, Cross, Dot and Today's Date stop when you pick another tool.** They went on placing marks on every click until you pressed Esc. The Stamp button now shows while they are on.
+- **No more gray and colored boxes over annotations.** They appeared while a drawing or editing tool was on, and stayed when annotations were hidden. A hidden annotation also no longer shows its text, its lock or its menu when you point at it.
+- **A plain click no longer selects the nearest letter.** With Highlight on, a click on an empty part of the page used to mark a letter somewhere else.
 
 ## [3.24.2] - 2026-12-24
 
