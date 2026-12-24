@@ -166,7 +166,12 @@ internal sealed class PdfObjectCloner
             if (isAnnotation && key == "P")
                 continue;
 
-            var cloned = CloneObject(sourceDocument, kvp.Value, clonedRefs);
+            // A stream the source's store put in place of the reference to it (/JBIG2Globals) is an
+            // object of its own in the copy too.
+            var value = kvp.Value is PdfStream { ObjectNumber: { } number } stream
+                ? new PdfReference(number, stream.GenerationNumber ?? 0)
+                : kvp.Value;
+            var cloned = CloneObject(sourceDocument, value, clonedRefs);
             if (cloned is not PdfNull)
                 clone[key] = cloned;
         }
