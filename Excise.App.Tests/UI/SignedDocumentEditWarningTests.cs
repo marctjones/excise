@@ -233,6 +233,27 @@ public class SignedDocumentEditWarningTests : IDisposable
         dialog.LastMessage.Should().Contain("you changed comments").And.Contain("Ann Lee's signature");
     }
 
+    /// <summary>#2617: an undone page change is not something the file on disk can be appended with.</summary>
+    [Fact]
+    public async Task UndoingASavedPageChange_InASignedForm_IsNotSavedAsAnswersOnly()
+    {
+        var (vm, dialog) = Open(CreateSignedForm());
+        dialog.ConfirmResult = true;
+        await vm.RotatePageRightCommand.Execute();
+        var output = Path.Combine(_tempDir, "rotated.pdf");
+        await vm.SaveFileAsAsync(output);
+        FillIn(vm, "Name", "Bo Ek");
+        await vm.SaveFileCommand.Execute();
+
+        await vm.UndoCommand.Execute();
+        await vm.UndoCommand.Execute();
+        await vm.SaveFileCommand.Execute();
+
+        using var reopened = PdfDocument.Open(File.ReadAllBytes(output));
+        reopened.GetPage(1).Rotation.Should().Be(0);
+        reopened.GetAcroForm()!.FindField("Name")!.Value.Should().NotBe("Bo Ek");
+    }
+
     [Fact]
     public async Task AnAnswerTheSignerLocked_IsRefused()
     {

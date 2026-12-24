@@ -129,11 +129,20 @@ internal sealed class BookmarksPaneViewModel : ViewModelBase
     /// </summary>
     internal void DocumentSaved(string filePath, PdfDocument saved)
     {
+        ShowInstance(saved);
         _pagesChanged = false;
-        _all.RemoveAll(b => b.PageNumber == 0);
-        foreach (var bookmark in _all)
-            bookmark.PageIdentity = saved.Pages[bookmark.PageNumber - 1].Dictionary;
         Store(filePath);
+    }
+
+    /// <summary>
+    /// The document on screen is another instance with the same pages: after a save, or an undo or
+    /// redo past one (#2617). A bookmark of a removed page keeps its old node, where undo finds it.
+    /// </summary>
+    internal void ShowInstance(PdfDocument document)
+    {
+        _pagesChanged = _host.HasUnsavedPageChanges;
+        foreach (var bookmark in _all.Where(b => b.PageNumber > 0 && b.PageNumber <= document.PageCount))
+            bookmark.PageIdentity = document.Pages[bookmark.PageNumber - 1].Dictionary;
     }
 
     /// <summary>Put <paramref name="bookmark"/>'s typed name in place; blank goes back to the page number.</summary>

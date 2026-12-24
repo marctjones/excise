@@ -24,5 +24,6 @@ internal partial class MainWindowViewModel : IBookmarksPaneHost
 
     string IBookmarksPaneHost.PageLabel(int pageNumber) => Navigation.LabelOf(pageNumber);
 
-    bool IBookmarksPaneHost.HasUnsavedPageChanges => FileState.RemovedPagesCount > 0 || FileState.PageEditsCount > 0;
+    bool IBookmarksPaneHost.HasUnsavedPageChanges =>
+        FileState.RemovedPagesCount > 0 || FileState.PageEditsCount > 0 || FileState.UndoneSavedEditsCount > 0;
 }

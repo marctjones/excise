@@ -217,6 +217,7 @@ internal sealed class UnsavedChangesGuard
         Add(_fileState.FormFieldEditsCount, "form field edit", "form field edits");
         Add(_fileState.TypewriterEditsCount, "typewriter edit", "typewriter edits");
         Add(_fileState.AnnotationEditsCount, "annotation edit", "annotation edits");
+        Add(_fileState.UndoneSavedEditsCount + _fileState.UndoneSavedAnswersCount, "undone change", "undone changes");
 
         // AppliedRedactionsCount (#1501 item 2) can make _fileState.HasUnsavedChanges
         // true with every counter above still at zero, so this fallback is

@@ -208,22 +208,25 @@ public sealed class RemovedPageUndoTests
         doc.GetPage(2).Dictionary.Should().BeSameAs(captured.Dictionary);
     }
 
-    [Fact]
-    public void RemovePage_Save_ThenUndo_Save_PageComesBackValid()
+    [Theory]
+    [InlineData(Back.Outline)]
+    [InlineData(Back.NamedDestination)]
+    [InlineData(Back.LinkOnKeptPage)]
+    [InlineData(Back.OpenAction)]
+    [InlineData(Back.StructureElement)]
+    [InlineData(Back.AcroFormFieldKids)]
+    public void RemovePage_Save_ThenUndo_Save_BringsBackWhatPointedAtThePage(Back back)
     {
-        // Core callers can save between remove and re-insert (the App clears its
-        // history on save). The first save already cut the bookmark; the page
-        // itself comes back and the file stays readable.
-        using var doc = PdfDocument.Open(F.Build(Back.Outline, "1.7"));
+        // Undo goes back past a save (#2617). The first save writes a file without
+        // the bookmark but leaves it in the document, so the second file has it.
+        using var doc = PdfDocument.Open(F.Build(back, "1.7"));
         var captured = doc.GetPage(2);
         doc.Pages.RemoveAt(1);
-        doc.SaveToBytes();
+        var without = doc.SaveToBytes();
+        foreach (var token in F.RemovedTokens(back))
+            SavedPdfLeakScanner.FindTerm(without, token).Should().BeEmpty($"{back}: {token} left with the page");
         doc.Pages.Insert(1, captured);
-        var saved = doc.SaveToBytes();
-
-        using var reopened = PdfDocument.Open(saved);
-        reopened.PageCount.Should().Be(3);
-        reopened.GetPage(2).Text.Should().Contain(F.PageText);
+        AssertRestored(doc.SaveToBytes(), back, $"{back}");
     }
 
     // ── Assertions ──────────────────────────────────────────────────────

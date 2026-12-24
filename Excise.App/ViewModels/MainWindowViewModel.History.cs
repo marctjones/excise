@@ -9,11 +9,9 @@ using System.Threading.Tasks;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// App-wide, in-session undo/redo (#782). Reversible pre-commit editing state —
-/// type-over boxes, annotation authoring, and page reorder/rotate/delete — is
-/// routed through <see cref="_history"/>; content already flattened/baked into
-/// the content stream on save is irreversible by design and is never recorded
-/// (the stack is cleared on every open, close, and save).
+/// App-wide, in-session undo/redo (#782). Type-over boxes, annotation authoring,
+/// and page reorder/rotate/delete are routed through <see cref="_history"/>. Undo
+/// goes back past a save (#2617); opening, closing and applied redactions clear it.
 /// </summary>
 internal partial class MainWindowViewModel
 {
@@ -55,7 +53,11 @@ internal partial class MainWindowViewModel
             this.RaisePropertyChanged(nameof(RedoMenuHeader));
             this.RaisePropertyChanged(nameof(UndoLabel));
             this.RaisePropertyChanged(nameof(RedoLabel));
+            // #2617: undoing a saved edit changes what is unsaved.
+            this.RaisePropertyChanged(nameof(SaveButtonText));
+            this.RaisePropertyChanged(nameof(StatusBarText));
         };
+        _history.ReplaySavedEdit = FileState.ReplaySavedEditAsync;
 
         // Executability is surfaced to the UI through the CanUndo/CanRedo
         // bindings (menu IsEnabled); the commands themselves stay always-
@@ -71,10 +73,54 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>
-    /// Drop all undo/redo history. Invoked on document open/close and after a
-    /// successful save (once edits are flattened they are no longer reversible).
+    /// Drop all undo/redo history: redactions were applied, and what they removed must not come back.
     /// </summary>
     private void ClearEditHistory() => _history.Clear();
+
+    /// <summary>
+    /// After a save reopened the file (#2617): keep <paramref name="previous"/>, the instance that was
+    /// written, so Undo can still take back the edits made on it. Call it before the unsaved-edit
+    /// counts are cleared.
+    /// </summary>
+    private void KeepUndoPastSave(Services.HeldDocument previous)
+    {
+        var typedText = Typewriter.TakeTextBeforeSave();
+        // An edit no undo step knows of would be lost by going back to an earlier instance.
+        var unrecordedEdit = _history.IsLatestEditSaved
+            && FileState.RemovedPagesCount + FileState.PageEditsCount + FileState.FormFieldEditsCount
+                + FileState.AnnotationEditsCount + FileState.FlattenedTypewriterEditsCount > 0;
+        if (typedText == null || unrecordedEdit || FileState.AppliedRedactionsCount > 0)
+        {
+            ClearEditHistory();
+            previous.Dispose();
+            return;
+        }
+
+        var save = new Services.SavePoint(
+            exchange: () => ExchangeDocument(previous, typedText),
+            show: RefreshAfterDocumentMutationAsync,
+            release: previous.Dispose);
+        if (_history.DocumentSaved(save))
+            typedText.RestorePages(previous.Document);
+        else
+            previous.Dispose();
+    }
+
+    /// <summary>
+    /// Undo or redo past a save: the instance on its other side becomes the open document. Both have
+    /// the same pages in the same order, so everything tied to a page follows by its number.
+    /// </summary>
+    private void ExchangeDocument(Services.HeldDocument held, TypedTextBeforeSave typedText)
+    {
+        var pageIndex = CurrentPageIndex;
+        _documentService.Exchange(held);
+        var document = _documentService.GetCurrentDocument()!;
+        Typewriter.ExchangeTextBoxes(typedText);
+        RedactionWorkflow.DocumentSaved(document);
+        BookmarksPane.ShowInstance(document);
+        PdfCoreDocument = document;
+        CurrentPageIndex = pageIndex;
+    }
 
     // ── Annotation authoring (#782) ─────────────────────────────────────────
 
