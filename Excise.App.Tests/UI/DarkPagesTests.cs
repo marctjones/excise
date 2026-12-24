@@ -66,14 +66,16 @@ public sealed class DarkPagesTests : IDisposable
     public async Task DarkPages_ShowLightTextOnADarkPage_AndTheOwnColoursInRedactionMode(bool continuous)
     {
         var (window, vm) = await ShowAsync(continuous);
-        var images = window.GetVisualDescendants().OfType<Image>().Select(i => i.Source).ToList();
+        // A thumbnail may still be loading; only a picture already there must stay the same one.
+        var images = window.GetVisualDescendants().OfType<Image>()
+            .Where(i => i.Source != null).Select(i => (Image: i, i.Source)).ToList();
 
         await vm.ToggleDarkPagesCommand.Execute();
 
         var (paper, ink) = PageShades(window);
         paper.Should().BeInRange(0x0E, 0x16);
         ink.Should().BeGreaterThan(0xB0);
-        window.GetVisualDescendants().OfType<Image>().Select(i => i.Source).Should().Equal(images, "no page is rendered again");
+        images.Should().OnlyContain(i => ReferenceEquals(i.Image.Source, i.Source), "no page is rendered again");
 
         vm.IsRedactionMode = true;
         (await UiWait.UntilAsync(() => PageShades(window).Paper == 0xFF, window)).Should().BeTrue();

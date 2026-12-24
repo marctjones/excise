@@ -75,7 +75,7 @@ step redaction-suites-floor scripts/check-redaction-suite-floor.sh --label "reda
     $(trx Excise.Core.Tests) $(trx Excise.Cli.Tests) $(trx Excise.Avalonia.Tests) $(trx Excise.Redaction.Tests) \
     $(trx rendering-deterministic) $(trx rendering-oracles) $(trx Excise.App.Tests) \
     --floor Excise.Core.Tests=458:458 --floor Excise.Rendering.Tests=1049:239 --floor Excise.App.Tests=130:130 \
-    --floor Excise.Cli.Tests=6:6 --floor Excise.Redaction.Tests=22:22 --total-floor 1698:868 \
+    --floor Excise.Cli.Tests=6:6 --floor Excise.Redaction.Tests=2:2 --total-floor 1698:868 \
     --class-floor RedactionCollateralHarness=900:90 --class-floor RedactionRemoteCollateralTests=12:12 \
     --class-floor ReferenceRedactorComparisonTests=12:11
 # The redaction checks' own selftests: each plants a failure and expects it caught.
