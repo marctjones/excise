@@ -573,7 +573,6 @@ public partial class PdfViewerControl
     {
         if (!TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY))
             return null;
-
         var links = _pageCaches.Links(pageNumber);
         return links.Count == 0 ? null : FindLinkAt(links, pdfX, pdfY);
     }
