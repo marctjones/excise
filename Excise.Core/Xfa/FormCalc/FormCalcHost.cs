@@ -41,6 +41,12 @@ internal interface IFcHost
     /// localeSet and the prevailing locale (#2033). Null when there is none: en_US.
     /// </summary>
     System.Xml.Linq.XElement? PictureContext => null;
+
+    /// <summary>
+    /// What the script writes is stored as an answer (#2690): asking several objects at once for one value is an
+    /// error, not a blank.
+    /// </summary>
+    bool Strict => false;
 }
 
 /// <summary>An ordered set of objects: the value of <c>a.b[*]</c> or of a name that matched several.</summary>

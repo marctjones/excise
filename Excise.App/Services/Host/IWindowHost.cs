@@ -61,6 +61,9 @@ internal interface IWindowHost
     /// <summary>The owner window for modal dialogs, or null if there is none.</summary>
     Window? MainWindow { get; }
 
+    /// <summary>Where the app's dialogs appear, or null when there is nowhere to show one.</summary>
+    IDialogSurface? DialogSurface => MainWindow is { } owner ? new WindowDialogSurface(owner) : null;
+
     /// <summary>
     /// The storage provider for file and folder pickers, or null when there is
     /// no window to host one.

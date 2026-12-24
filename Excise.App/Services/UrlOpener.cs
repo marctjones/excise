@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 
 namespace Excise.App.Services;
@@ -59,7 +57,7 @@ internal static class UrlOpener
 
     private static async Task<bool> LaunchAsync(ILauncher? launcher, Func<ILauncher, Task<bool>> launch)
     {
-        launcher ??= MainWindowLauncher();
+        launcher ??= Host.MainTopLevel.Current?.Launcher;
         if (launcher == null)
             return false;
         try
@@ -72,8 +70,4 @@ internal static class UrlOpener
             return false;
         }
     }
-
-    // The launcher used when a caller passes none: the main window's.
-    private static ILauncher? MainWindowLauncher() =>
-        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow?.Launcher;
 }

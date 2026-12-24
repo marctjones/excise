@@ -263,8 +263,8 @@ public class VisualPolishAuditTests
         // The service creates its windows itself, so the app styles go on the
         // application for the duration rather than on each window.
         var theme = new Fluent2Theme();
-        var controls = new StyleInclude(new Uri("avares://Excise.App/"))
-        { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") };
+        var controls = new StyleInclude(new Uri("avares://Excise.App.Shared/"))
+        { Source = new Uri("avares://Excise.App.Shared/Styles/Controls.axaml") };
         var app = Application.Current!;
         var variant = app.RequestedThemeVariant;
         app.Styles.Add(theme);
@@ -358,8 +358,8 @@ public class VisualPolishAuditTests
 
     private static ResourceInclude AddAppResources()
     {
-        var resources = new ResourceInclude(new Uri("avares://Excise.App/"))
-        { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") };
+        var resources = new ResourceInclude(new Uri("avares://Excise.App.Shared/"))
+        { Source = new Uri("avares://Excise.App.Shared/Styles/Brushes.axaml") };
         Application.Current!.Resources.MergedDictionaries.Add(resources);
         return resources;
     }
@@ -370,8 +370,8 @@ public class VisualPolishAuditTests
         // Mirror App.axaml's Fluent2Theme: the system accent, which a
         // headless host does not have, so the theme's default shows.
         window.Styles.Add(new Fluent2Theme());
-        window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App/"))
-        { Source = new Uri("avares://Excise.App/Styles/Controls.axaml") });
+        window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App.Shared/"))
+        { Source = new Uri("avares://Excise.App.Shared/Styles/Controls.axaml") });
         return window;
     }
 

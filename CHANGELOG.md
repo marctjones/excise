@@ -9,6 +9,22 @@ semantic versioning.
 ### Added
 
 - **Unsaved work comes back after a crash** (#2664). Excise keeps your unsaved changes on this computer while you work, text still being typed and areas marked for redaction included. If it stops unexpectedly, the start screen offers them the next time it opens. For a document with a password they are encrypted. They go as soon as you save or close the document, and after 14 days if you do not recover them. You can turn this off in Preferences.
+- **Dynamic XFA forms react as you fill them** (#2690). When you fill a field, Excise runs that field's own FormCalc scripts for changing, clicking, leaving and checking it: ticking Yes can clear No, and an answer can show or hide a section. One Undo takes back your answer and everything the scripts changed. A script that fails is undone and your answer is kept. JavaScript and scripts on buttons still never run.
+
+### Fixed
+
+- **A form says when a formula fails after you fill a field** (#2689). Before, only a formula that failed as the form opened was reported, so a total could be blank or out of date without a word.
+- **Hidden layers stay hidden when pages are copied** (#2720). Extracting, splitting, combining or inserting pages made layers visible that the original file had switched off. The new file now keeps those settings.
+- **Saving keeps numbers exactly as they were** (#2721). A number read from the file was rounded to six decimals when it was saved, which changed very small ones.
+- **Links between inserted pages still work.** When you insert several pages together, a link from one to another keeps its destination, and a font they share is copied once.
+- **A reference to an object the file does not have stays empty after a save.** Before, it could end up pointing at something the save had added.
+- **Saved files list the right generation number for each object.** Before, strict PDF readers could fail to find some objects.
+- **Text and fonts compressed in one unusual way are now read.**
+
+## [3.25.0] - 2026-12-24
+
+### Added
+
 - **An open sticky note can be resized and moved** (#1647). Drag the corner at its bottom right to resize it; the size is saved in the PDF and can be undone. Drag the strip along its top to move the open note anywhere in the window, over the sidebar too, without moving the note on the page or changing the file. A note its author locked keeps its size.
 
 ### Changed

@@ -195,7 +195,7 @@ else
     # collide either.
     AOT_ARTIFACTS_DIR="$OUTPUT/aot-artifacts"
     rm -rf "$AOT_ARTIFACTS_DIR"
-    dotnet publish Excise.App/Excise.App.csproj \
+    dotnet publish Excise.Desktop/Excise.Desktop.csproj \
         -c "$CONFIG" \
         -r "$RID" \
         --self-contained true \

@@ -27,8 +27,8 @@ public sealed class NoticeContrastTests
     {
         var theme = themeName == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
         // The app's order: Application.Resources (our brushes) before the theme's styles.
-        var appBrushes = new global::Avalonia.Markup.Xaml.Styling.ResourceInclude(new Uri("avares://Excise.App/"))
-        { Source = new Uri("avares://Excise.App/Styles/Brushes.axaml") };
+        var appBrushes = new global::Avalonia.Markup.Xaml.Styling.ResourceInclude(new Uri("avares://Excise.App.Shared/"))
+        { Source = new Uri("avares://Excise.App.Shared/Styles/Brushes.axaml") };
         var fluent = new Fluent2Theme();
 
         Color Resolve(string key)

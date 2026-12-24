@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The program for Android (#2678). The app is in Excise.App. Not in excise.sln: building it needs
+       the Android workload, a JDK and the Android SDK, which the desktop does not.
+
+         dotnet build Excise.Android -c Release -p:JavaSdkDirectory=<JDK 17 folder> -p:AndroidSdkDirectory=<SDK folder> -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android36.0</TargetFramework>
+    <!-- Android 12 -->
+    <SupportedOSPlatformVersion>31</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Excise.Android</RootNamespace>
+    <ApplicationId>cl.skpt.excise</ApplicationId>
+    <ApplicationTitle>Excise</ApplicationTitle>
+    <ApplicationDisplayVersion>$(VersionPrefix)</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" />
+    <!-- For printing on Windows only, and Android's compiler cannot compile it. -->
+    <PackageReference Include="System.Drawing.Common" ExcludeAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.App\Excise.App.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AndroidResource Include="..\Excise.App\Assets\excise_logo_256.png" Link="Resources\mipmap-xxxhdpi\appicon.png" />
+  </ItemGroup>
+
+</Project>

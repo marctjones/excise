@@ -70,7 +70,7 @@ fi
 
 echo "▶ Publishing Excise.App ($RID, self-contained$([ "$AOT" = "1" ] && printf ', Native AOT'))"
 PUBLISH_ARGS=(
-    "$ROOT/Excise.App/Excise.App.csproj"
+    "$ROOT/Excise.Desktop/Excise.Desktop.csproj"
     -c Release -r "$RID" --self-contained true
     -p:PublishSingleFile=false
     # Stamp the assemblies with the same version the Info.plist gets. Without
@@ -94,7 +94,7 @@ if [ "$AOT" = "1" ]; then
     # release.yml can check the bundled runtime version against the pin
     # (scripts/check-bundled-runtime.py). Outside the bundle: it is not shipped.
     mkdir -p "$ROOT/artifacts/macos-build"
-    cp "$AOT_ARTIFACTS_DIR/bin/Excise.App/release_$RID/Excise.App.deps.json" "$ROOT/artifacts/macos-build/"
+    cp "$AOT_ARTIFACTS_DIR/bin/Excise.Desktop/release_$RID/Excise.App.deps.json" "$ROOT/artifacts/macos-build/"
 
     echo "▶ Splitting AOT symbols into $SYMBOLS_OUT"
     rm -rf "$SYMBOLS_OUT"

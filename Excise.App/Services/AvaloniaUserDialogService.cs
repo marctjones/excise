@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Excise.App.Controls;
+using Excise.App.Services.Host;
 using Microsoft.Extensions.Logging;
 using System.Threading.Tasks;
 
@@ -12,7 +13,7 @@ namespace Excise.App.Services;
 internal sealed class AvaloniaUserDialogService : IUserDialogService
 {
     private readonly ILogger<AvaloniaUserDialogService> _logger;
-    private readonly System.Func<Window?>? _ownerResolver;
+    private readonly IWindowHost? _windowHost;
 
     public AvaloniaUserDialogService(ILogger<AvaloniaUserDialogService> logger)
     {
@@ -24,17 +25,16 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     /// as <paramref name="windowHost"/> resolves it. With no host, or no window
     /// yet, the desktop main window is the owner, as before.
     /// </summary>
-    internal AvaloniaUserDialogService(ILogger<AvaloniaUserDialogService> logger, Host.IWindowHost? windowHost)
+    internal AvaloniaUserDialogService(ILogger<AvaloniaUserDialogService> logger, IWindowHost? windowHost)
         : this(logger)
     {
-        if (windowHost != null)
-            _ownerResolver = () => windowHost.MainWindow;
+        _windowHost = windowHost;
     }
 
     public async Task ShowMessageAsync(string title, string message)
     {
-        var mainWindow = GetMainWindow();
-        if (mainWindow == null)
+        var surface = GetSurface();
+        if (surface == null)
         {
             _logger.LogWarning("Could not show message dialog: Main window not found. Message was: {Message}", message);
             return;
@@ -47,16 +47,16 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         var okButton = FooterButton("OK", title, "Close this message.", DialogButtonRole.Primary, isDefault: true);
         okButton.IsCancel = true;
 
-        var dialog = CreateDialog(title, messageText, null, okButton);
+        var dialog = CreateDialog(surface, title, messageText, null, okButton);
         okButton.Click += (_, _) => dialog.Close();
 
-        await dialog.ShowOwnedDialog(mainWindow);
+        await dialog.ShowAsync<object?>();
     }
 
     public async Task<string?> PromptTextAsync(string title, string message, string? defaultValue = null)
     {
-        var mainWindow = GetMainWindow();
-        if (mainWindow == null)
+        var surface = GetSurface();
+        if (surface == null)
         {
             _logger.LogWarning("Could not show text prompt: Main window not found. Prompt was: {Message}", message);
             return defaultValue;
@@ -78,7 +78,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
 
         // The input sits below the scrolling message: a long prompt scrolls, the
         // field the user has to type in never scrolls away (#1622).
-        var dialog = CreateDialog(title, Body(message), textBox, okButton, cancelButton);
+        var dialog = CreateDialog(surface, title, Body(message), textBox, okButton, cancelButton);
         okButton.Click += (_, _) => dialog.Close(textBox.Text);
         cancelButton.Click += (_, _) => dialog.Close(null);
         dialog.Opened += (_, _) =>
@@ -87,13 +87,13 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             textBox.SelectAll();
         };
 
-        return await dialog.ShowOwnedDialog<string?>(mainWindow);
+        return await dialog.ShowAsync<string?>();
     }
 
     public async Task<string?> PromptPasswordAsync(string title, string message)
     {
-        var mainWindow = GetMainWindow();
-        if (mainWindow == null)
+        var surface = GetSurface();
+        if (surface == null)
         {
             _logger.LogWarning("Could not show password prompt: Main window not found. Prompt was: {Message}", message);
             return null;
@@ -106,12 +106,12 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         var okButton = FooterButton("OK", title, "Accept the entered password.", DialogButtonRole.Primary, isDefault: true);
         var cancelButton = FooterButton("Cancel", title, "Close this password prompt without applying a password.", DialogButtonRole.Cancel, isDefault: false);
 
-        var dialog = CreateDialog(title, Body(message), passwordBox, okButton, cancelButton);
+        var dialog = CreateDialog(surface, title, Body(message), passwordBox, okButton, cancelButton);
         okButton.Click += (_, _) => dialog.Close(passwordBox.Text ?? string.Empty);
         cancelButton.Click += (_, _) => dialog.Close(null);
         dialog.Opened += (_, _) => passwordBox.Focus();
 
-        return await dialog.ShowOwnedDialog<string?>(mainWindow);
+        return await dialog.ShowAsync<string?>();
     }
 
     /// <summary>
@@ -125,8 +125,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     /// </summary>
     public async Task<bool> ShowConfirmAsync(string title, string message)
     {
-        var mainWindow = GetMainWindow();
-        if (mainWindow == null)
+        var surface = GetSurface();
+        if (surface == null)
         {
             _logger.LogWarning("Could not show confirm dialog: Main window not found. Message was: {Message}", message);
             return false;
@@ -140,11 +140,11 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         var cancelButton = FooterButton("Cancel", title, "Do not proceed with this action.", DialogButtonRole.Cancel, isDefault: true);
         cancelButton.IsCancel = true;
 
-        var dialog = CreateDialog(title, messageText, null, continueButton, cancelButton);
+        var dialog = CreateDialog(surface, title, messageText, null, continueButton, cancelButton);
         continueButton.Click += (_, _) => dialog.Close(true);
         cancelButton.Click += (_, _) => dialog.Close(false);
 
-        return await dialog.ShowOwnedDialog<bool>(mainWindow);
+        return await dialog.ShowAsync<bool>();
     }
 
     /// <summary>
@@ -157,8 +157,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         int defaultIndex, string actionText)
     {
         ArgumentNullException.ThrowIfNull(options);
-        var mainWindow = GetMainWindow();
-        if (mainWindow == null)
+        var surface = GetSurface();
+        if (surface == null)
         {
             _logger.LogWarning("Could not show choice dialog: Main window not found. Message was: {Message}", message);
             return null;
@@ -182,7 +182,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         var cancelButton = FooterButton("Cancel", title, null, DialogButtonRole.Cancel, isDefault: false);
 
         var dialog = CreateDialog(
-            title, new StackPanel { Spacing = 8, Children = { messageText, choices } }, null, actionButton, cancelButton);
+            surface, title, new StackPanel { Spacing = 8, Children = { messageText, choices } }, null, actionButton, cancelButton);
         actionButton.Click += (_, _) =>
             dialog.Close(radios.FindIndex(r => r.IsChecked == true) is var chosen and >= 0 ? chosen : (int?)null);
         cancelButton.Click += (_, _) => dialog.Close(null);
@@ -192,7 +192,7 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
                 radios[defaultIndex].Focus();
         };
 
-        return await dialog.ShowOwnedDialog<int?>(mainWindow);
+        return await dialog.ShowAsync<int?>();
     }
 
     /// <summary>
@@ -224,8 +224,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     public async Task<UnsavedChangesDecision> ShowUnsavedChangesAsync(
         string title, string message, string saveActionText)
     {
-        var mainWindow = GetMainWindow();
-        if (mainWindow == null)
+        var surface = GetSurface();
+        if (surface == null)
         {
             // Fail-closed toward keeping the document: never report "discard"
             // just because there was nobody to ask.
@@ -251,13 +251,13 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
-        var dialog = CreateDialog(title, messageText, null, saveButton, discardButton, cancelButton);
+        var dialog = CreateDialog(surface, title, messageText, null, saveButton, discardButton, cancelButton);
         dialog.Width = 480;
         saveButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Save);
         discardButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Discard);
         cancelButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Cancel);
 
-        return await dialog.ShowOwnedDialog<UnsavedChangesDecision>(mainWindow);
+        return await dialog.ShowAsync<UnsavedChangesDecision>();
     }
 
     /// <summary>
@@ -266,8 +266,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     /// </summary>
     public async Task<UnsavedChangesDecision> AskToSaveOriginalAsync(string title, string message)
     {
-        var mainWindow = GetMainWindow();
-        if (mainWindow == null)
+        var surface = GetSurface();
+        if (surface == null)
         {
             _logger.LogWarning("Could not show save-original dialog: Main window not found. Message was: {Message}", message);
             return UnsavedChangesDecision.Cancel;
@@ -291,14 +291,14 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
-        var dialog = CreateDialog(title, messageText, null, replaceButton, copyButton, discardButton, cancelButton);
+        var dialog = CreateDialog(surface, title, messageText, null, replaceButton, copyButton, discardButton, cancelButton);
         dialog.Width = 580;
         replaceButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.ReplaceOriginal);
         copyButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.SaveCopy);
         discardButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Discard);
         cancelButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Cancel);
 
-        return await dialog.ShowOwnedDialog<UnsavedChangesDecision>(mainWindow);
+        return await dialog.ShowAsync<UnsavedChangesDecision>();
     }
 
     /// <summary>
@@ -307,8 +307,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     /// </summary>
     public async Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync(string title, string message)
     {
-        var mainWindow = GetMainWindow();
-        if (mainWindow == null)
+        var surface = GetSurface();
+        if (surface == null)
         {
             _logger.LogWarning("Could not show replace-original dialog: Main window not found. Message was: {Message}", message);
             return SaveOverOriginalDecision.Cancel;
@@ -328,13 +328,13 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             "Cancel", title, "Do not save.", DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
-        var dialog = CreateDialog(title, messageText, null, replaceButton, copyButton, cancelButton);
+        var dialog = CreateDialog(surface, title, messageText, null, replaceButton, copyButton, cancelButton);
         dialog.Width = 480;
         replaceButton.Click += (_, _) => dialog.Close(SaveOverOriginalDecision.Replace);
         copyButton.Click += (_, _) => dialog.Close(SaveOverOriginalDecision.SaveCopy);
         cancelButton.Click += (_, _) => dialog.Close(SaveOverOriginalDecision.Cancel);
 
-        return await dialog.ShowOwnedDialog<SaveOverOriginalDecision>(mainWindow);
+        return await dialog.ShowAsync<SaveOverOriginalDecision>();
     }
 
     /// <summary>
@@ -343,8 +343,8 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     /// </summary>
     public async Task<MarkedAreasDecision> AskAboutMarkedAreasAsync(string title, string message)
     {
-        var mainWindow = GetMainWindow();
-        if (mainWindow == null)
+        var surface = GetSurface();
+        if (surface == null)
         {
             _logger.LogWarning("Could not show marked-areas dialog: Main window not found. Message was: {Message}", message);
             return MarkedAreasDecision.Cancel;
@@ -364,20 +364,20 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             "Cancel", title, "Do not write a new file.", DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
-        var dialog = CreateDialog(title, messageText, null, redactButton, keepButton, cancelButton);
+        var dialog = CreateDialog(surface, title, messageText, null, redactButton, keepButton, cancelButton);
         dialog.Width = 520;
         redactButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Redact);
         keepButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Keep);
         cancelButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Cancel);
 
-        return await dialog.ShowOwnedDialog<MarkedAreasDecision>(mainWindow);
+        return await dialog.ShowAsync<MarkedAreasDecision>();
     }
 
     /// <summary>Apply Redactions / Save Anyway / Cancel (#2617). Enter applies them; Escape cancels.</summary>
     public async Task<MarkedAreasDecision> AskToSaveMarkedAreasAsync(string title, string message)
     {
-        var mainWindow = GetMainWindow();
-        if (mainWindow == null)
+        var surface = GetSurface();
+        if (surface == null)
         {
             _logger.LogWarning("Could not show save-marked-areas dialog: Main window not found. Message was: {Message}", message);
             return MarkedAreasDecision.Cancel;
@@ -393,20 +393,20 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             "Cancel", title, "Do not save.", DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
-        var dialog = CreateDialog(title, messageText, null, applyButton, keepButton, cancelButton);
+        var dialog = CreateDialog(surface, title, messageText, null, applyButton, keepButton, cancelButton);
         dialog.Width = 520;
         applyButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Redact);
         keepButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Keep);
         cancelButton.Click += (_, _) => dialog.Close(MarkedAreasDecision.Cancel);
 
-        return await dialog.ShowOwnedDialog<MarkedAreasDecision>(mainWindow);
+        return await dialog.ShowAsync<MarkedAreasDecision>();
     }
 
     /// <summary>Apply Redactions / Save Anyway / Don't Save / Cancel, when closing (#2617).</summary>
     public async Task<UnsavedChangesDecision> AskToSaveMarkedOnCloseAsync(string title, string message)
     {
-        var mainWindow = GetMainWindow();
-        if (mainWindow == null)
+        var surface = GetSurface();
+        if (surface == null)
         {
             _logger.LogWarning("Could not show save-marked-on-close dialog: Main window not found. Message was: {Message}", message);
             return UnsavedChangesDecision.Cancel;
@@ -426,14 +426,14 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
             DialogButtonRole.Cancel, isDefault: false);
         cancelButton.IsCancel = true;
 
-        var dialog = CreateDialog(title, messageText, null, applyButton, keepButton, discardButton, cancelButton);
+        var dialog = CreateDialog(surface, title, messageText, null, applyButton, keepButton, discardButton, cancelButton);
         dialog.Width = 580;
         applyButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.ApplyRedactions);
         keepButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.SaveWithMarks);
         discardButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Discard);
         cancelButton.Click += (_, _) => dialog.Close(UnsavedChangesDecision.Cancel);
 
-        return await dialog.ShowOwnedDialog<UnsavedChangesDecision>(mainWindow);
+        return await dialog.ShowAsync<UnsavedChangesDecision>();
     }
 
     private static Button ApplyRedactionsButton(string title) => FooterButton(
@@ -443,13 +443,6 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     private static Button SaveAnywayButton(string title) => FooterButton(
         "Save Anyway", title, "Save the file with the marked content still in it.",
         DialogButtonRole.Extra, isDefault: false);
-
-    /// <summary>
-    /// The tallest a message dialog may grow before its text starts scrolling
-    /// instead. Well under any modern display, and the message is scrollable
-    /// past it, so this cannot hide content.
-    /// </summary>
-    private const double MaxDialogHeight = 640;
 
     /// <summary>Message body text: wraps, and is selectable so a long report can be copied.</summary>
     private static SelectableTextBlock Body(string message) => new()
@@ -486,30 +479,16 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
     /// <para>#1622: a LONG message cannot push the buttons off the bottom of the
     /// window. The grid is <c>*,Auto,Auto</c>, so the input and footer rows are
     /// measured FIRST and the scrolling message gets only what is left, and the
-    /// window sizes to its content up to <see cref="MaxDialogHeight"/>. A
+    /// window sizes to its content up to a limit. A
     /// StackPanel would give the message unbounded height and the buttons would
     /// go off-screen with it, as the #1586 redaction report once did.</para>
     /// <para>The dialog is as tall as its content: a one-line message opens as a
     /// compact alert, as native ones do, instead of a fixed-height window with
     /// empty space above its buttons.</para>
     /// </remarks>
-    private static Window CreateDialog(string title, Control message, Control? input, params Button[] buttons)
+    private static IShownDialog CreateDialog(
+        IDialogSurface surface, string title, Control message, Control? input, params Button[] buttons)
     {
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 440,
-            SizeToContent = SizeToContent.Height,
-            MaxHeight = MaxDialogHeight,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            // #2482: an alert, not a document window: no resize, minimise or
-            // zoom, centred on its owner, sized to its content.
-            CanResize = false,
-            CanMinimize = false,
-            CanMaximize = false,
-            ShowInTaskbar = false,
-        };
-
         var scroller = new ScrollViewer
         {
             Content = message,
@@ -543,20 +522,16 @@ internal sealed class AvaloniaUserDialogService : IUserDialogService
         Grid.SetRow(footer, 1);
         grid.Children.Add(body);
         grid.Children.Add(footer);
-        dialog.Content = grid;
-        return dialog;
+        return surface.CreateDialog(title, grid);
     }
 
-    private Window? GetMainWindow()
+    private IDialogSurface? GetSurface()
     {
-        if (_ownerResolver?.Invoke() is { } owner)
-            return owner;
+        if (_windowHost?.DialogSurface is { } surface)
+            return surface;
 
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            return desktop.MainWindow;
-        }
-
-        return null;
+        return Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window }
+            ? new WindowDialogSurface(window)
+            : null;
     }
 }

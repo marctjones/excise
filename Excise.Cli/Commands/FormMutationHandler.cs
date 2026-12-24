@@ -50,6 +50,7 @@ internal static class FormMutationHandler
 
         var updated = 0;
         var formNotes = new List<string>();
+        var checkNotes = new List<string>();
         foreach (var raw in request.Fields)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -74,6 +75,8 @@ internal static class FormMutationHandler
             // Only the last fill's totals are what the saved form holds (#2369).
             formNotes.Clear();
             formNotes.AddRange(field.CalculationProblems);
+            // #2690: a dynamic XFA form's own FormCalc check of the value, which is kept either way.
+            checkNotes.AddRange((document.XfaFillSession?.LastCheckProblems ?? []).Select(p => $"XFA: '{name}': {p}"));
             updated++;
         }
 
@@ -97,6 +100,10 @@ internal static class FormMutationHandler
             .Concat(layoutNotes)
             .Concat(document.XfaFillSession?.Notes.Select(n => n.StartsWith("XFA", StringComparison.Ordinal) ? n : $"XFA layout: {n}")
                 ?? Enumerable.Empty<string>())
+            // #2689: as the form is after the last fill; an earlier one may have left a formula without its values.
+            .Concat((document.XfaFillSession?.CalculationProblems ?? [])
+                .Select(p => p.StartsWith("FormCalc:", StringComparison.Ordinal) ? $"XFA: {p}" : $"XFA: a formula of the form failed: {p}"))
+            .Concat(checkNotes)
             .Concat(formNotes)
             .Distinct()
             .Concat(Excise.Core.Signatures.CertificationStripper.Describe(document.CertificationRemovals))

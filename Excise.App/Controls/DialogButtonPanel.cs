@@ -35,6 +35,9 @@ internal sealed class DialogButtonPanel : Panel
     public static readonly StyledProperty<double> SpacingProperty =
         AvaloniaProperty.Register<DialogButtonPanel, double>(nameof(Spacing), 8);
 
+    public static readonly StyledProperty<bool> StacksWhenNarrowProperty =
+        AvaloniaProperty.Register<DialogButtonPanel, bool>(nameof(StacksWhenNarrow));
+
     public static readonly AttachedProperty<DialogButtonRole> RoleProperty =
         AvaloniaProperty.RegisterAttached<DialogButtonPanel, Control, DialogButtonRole>("Role", DialogButtonRole.Primary);
 
@@ -43,7 +46,7 @@ internal sealed class DialogButtonPanel : Panel
 
     static DialogButtonPanel()
     {
-        AffectsMeasure<DialogButtonPanel>(SpacingProperty);
+        AffectsMeasure<DialogButtonPanel>(SpacingProperty, StacksWhenNarrowProperty);
         AffectsParentMeasure<DialogButtonPanel>(RoleProperty);
     }
 
@@ -51,6 +54,16 @@ internal sealed class DialogButtonPanel : Panel
     {
         get => GetValue(SpacingProperty);
         set => SetValue(SpacingProperty, value);
+    }
+
+    /// <summary>
+    /// Whether buttons too wide for one row go one above the other, the main action on top
+    /// (#2678). Off for the dialog windows, which are made wide enough for their buttons.
+    /// </summary>
+    public bool StacksWhenNarrow
+    {
+        get => GetValue(StacksWhenNarrowProperty);
+        set => SetValue(StacksWhenNarrowProperty, value);
     }
 
     public static DialogButtonRole GetRole(Control element) => element.GetValue(RoleProperty);
@@ -105,11 +118,29 @@ internal sealed class DialogButtonPanel : Panel
             visible++;
         }
         width += Math.Max(0, visible - 1) * Spacing;
-        return new Size(width, height);
+        return IsTooWide(width, availableSize.Width)
+            ? new Size(
+                Children.Where(c => c.IsVisible).Max(c => c.DesiredSize.Width),
+                Children.Where(c => c.IsVisible).Sum(c => c.DesiredSize.Height) + (visible - 1) * Spacing)
+            : new Size(width, height);
     }
+
+    private bool IsTooWide(double rowWidth, double available) => StacksWhenNarrow && rowWidth > available + 0.5;
 
     protected override Size ArrangeOverride(Size finalSize)
     {
+        var shown = Children.Where(c => c.IsVisible).ToList();
+        if (IsTooWide(shown.Sum(c => c.DesiredSize.Width) + Math.Max(0, shown.Count - 1) * Spacing, finalSize.Width))
+        {
+            var y = 0.0;
+            foreach (var child in shown.OrderBy(c => Rank(GetRole(c), windows: true)))
+            {
+                child.Arrange(new Rect(0, y, finalSize.Width, child.DesiredSize.Height));
+                y += child.DesiredSize.Height + Spacing;
+            }
+            return finalSize;
+        }
+
         var left = Children.Where(c => c.IsVisible && IsLeftGroup(c)).ToList();
         var right = Children.Where(c => c.IsVisible && !IsLeftGroup(c)).ToList();
 

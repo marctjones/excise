@@ -103,6 +103,8 @@ internal partial class MainWindowViewModel : IFormFieldHost
         RequestViewerRenderRefresh();
     }
 
+    void IFormFieldHost.RefreshXfaWarnings() => XfaNotice.RefreshWarnings();
+
     void IFormFieldHost.ReportCertificationRemovals(IReadOnlyList<string>? removals) =>
         ReportCertificationRemovals(removals);
 

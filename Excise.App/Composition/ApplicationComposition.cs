@@ -3,6 +3,7 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using System;
 
@@ -116,6 +117,26 @@ internal static class ApplicationComposition
         return services;
     }
 
+    /// <summary>
+    /// Replace what needs windows and file paths, for a system that gives the app one screen (#2678).
+    /// Call it after <see cref="AddExciseApplicationServices"/>: the last registration wins.
+    /// </summary>
+    internal static IServiceCollection UseSingleView(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<IWindowHost>(_ => new SingleView.SingleViewHost());
+        services.AddScoped<IFilePicker>(provider => new SingleView.SingleViewFilePicker(
+            provider.GetRequiredService<IWindowHost>(),
+            provider.GetRequiredService<ToastService>(),
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.SingleViewFilePicker>>()));
+        services.AddScoped<IDialogPresenter>(provider => new SingleView.PanelDialogPresenter(
+            provider.GetRequiredService<IWindowHost>(),
+            provider.GetRequiredService<ToastService>()));
+        // #2664: nothing on this screen offers work back yet, so none is kept.
+        services.RemoveAll<Services.Recovery.UnsavedWorkList>();
+        return services;
+    }
+
     private static MainWindowViewModel CreateMainWindowViewModel(
         IServiceProvider services) =>
         new(
@@ -145,5 +166,5 @@ internal static class ApplicationComposition
             services.GetRequiredService<SignatureStore>(),
             services.GetRequiredService<IInstalledCertificates>(),
             services.GetRequiredService<IDialogPresenter>(),
-            services.GetRequiredService<Services.Recovery.UnsavedWorkList>());
+            services.GetService<Services.Recovery.UnsavedWorkList>());
 }

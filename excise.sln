@@ -45,6 +45,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.ReferenceTools", "Ex
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.LibJpeg", "Excise.LibJpeg\Excise.LibJpeg.csproj", "{B497A626-C528-4F24-94DC-9338ABF16EF0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.Desktop", "Excise.Desktop\Excise.Desktop.csproj", "{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -295,6 +297,18 @@ Global
 		{B497A626-C528-4F24-94DC-9338ABF16EF0}.Release|x64.Build.0 = Release|Any CPU
 		{B497A626-C528-4F24-94DC-9338ABF16EF0}.Release|x86.ActiveCfg = Release|Any CPU
 		{B497A626-C528-4F24-94DC-9338ABF16EF0}.Release|x86.Build.0 = Release|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Debug|x64.Build.0 = Debug|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Debug|x86.Build.0 = Debug|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Release|x64.ActiveCfg = Release|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Release|x64.Build.0 = Release|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Release|x86.ActiveCfg = Release|Any CPU
+		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

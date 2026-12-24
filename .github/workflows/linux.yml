@@ -62,10 +62,10 @@ jobs:
 
       - name: Publish linux-x64
         run: |
-          dotnet publish Excise.App/Excise.App.csproj -c Release -r linux-x64 \
+          dotnet publish Excise.Desktop/Excise.Desktop.csproj -c Release -r linux-x64 \
             --self-contained false \
             -o artifacts/publish/linux-x64-framework-dependent
-          dotnet publish Excise.App/Excise.App.csproj -c Release -r linux-x64 \
+          dotnet publish Excise.Desktop/Excise.Desktop.csproj -c Release -r linux-x64 \
             --self-contained true \
             -o artifacts/publish/linux-x64-self-contained
           dotnet publish Excise.Cli/Excise.Cli.csproj -c Release -r linux-x64 \
@@ -151,7 +151,7 @@ jobs:
           OUT="$GITHUB_WORKSPACE/artifacts/gui-smoke"
           APP_HOME="$GITHUB_WORKSPACE/artifacts/gui-smoke-home"
           mkdir -p "$OUT" "$APP_HOME"
-          EXE=Excise.App/bin/Debug/net10.0/Excise.App
+          EXE=Excise.Desktop/bin/Debug/net10.0/Excise.App
           test -x "$EXE" || { echo "no Debug build of the app at $EXE"; exit 1; }
           PDF=Excise.App.Tests/Resources/sample-pdfs/birth-certificate-request-scrambled.pdf
           set +e

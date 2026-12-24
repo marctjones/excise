@@ -131,7 +131,7 @@ internal class PdfParser : IDisposable
                 return ParsePossibleReference(token);
 
             case PdfTokenType.Real:
-                return new PdfReal(ParseDoubleToken(token, "real number"));
+                return new PdfReal(ParseDoubleToken(token, "real number")) { FromFile = true };
 
             case PdfTokenType.LiteralString:
                 return new PdfString(System.Text.Encoding.GetEncoding("ISO-8859-1").GetBytes(token.Value), isHex: false);

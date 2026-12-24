@@ -479,12 +479,12 @@ internal class PdfDocumentService
         var cursor = insertAtIndex;
         foreach (var (source, _) in sources)
         {
-            foreach (var index in chosen ?? Enumerable.Range(0, source.PageCount).ToList())
-            {
-                if (index < 0 || index >= source.PageCount) continue;
-                document.Pages.Insert(cursor, source.GetPage(index + 1));
-                cursor++;
-            }
+            var pages = (chosen ?? Enumerable.Range(0, source.PageCount))
+                .Where(index => index >= 0 && index < source.PageCount)
+                .Select(index => source.GetPage(index + 1))
+                .ToList();
+            document.Pages.InsertCopies(cursor, pages);
+            cursor += pages.Count;
         }
 
         _logger.LogInformation(

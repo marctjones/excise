@@ -152,14 +152,14 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel VerticalAlignment="Center">
-                                        <Label Content="Run form calculations (FormCalc)" Target="{Binding #RunFormCalcCheckBox}" Classes="field-label"/>
+                                        <Label Content="Run form calculations and scripts (FormCalc)" Target="{Binding #RunFormCalcCheckBox}" Classes="field-label"/>
                                         <TextBlock Text="Dynamic XFA forms compute their totals and show the fields their author meant. JavaScript never runs." Classes="help"/>
                                     </StackPanel>
                                     <CheckBox x:Name="RunFormCalcCheckBox" Grid.Column="1"
                                               VerticalAlignment="Center"
                                               IsChecked="{Binding RunFormCalc}"
                                               AutomationProperties.Name="Run Form Calculations"
-                                              AutomationProperties.HelpText="Run a dynamic XFA form's FormCalc calculations when it opens."/>
+                                              AutomationProperties.HelpText="Run a dynamic XFA form's FormCalc calculations when it opens, and its FormCalc scripts when you fill a field. JavaScript never runs."/>
                                 </Grid>
                                 <ToggleButton x:Name="DetailsToggle2" Content="Details" Classes="details-toggle"
                                               AutomationProperties.Name="Details"

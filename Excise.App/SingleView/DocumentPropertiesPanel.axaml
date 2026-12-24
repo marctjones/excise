@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             xmlns:ctl="using:Excise.App.Controls"
+             x:Class="Excise.App.SingleView.DocumentPropertiesPanel"
+             x:DataType="vm:DocumentPropertiesDialogViewModel">
+
+    <!-- Document Properties for a narrow screen: each label is above its field. -->
+    <Grid RowDefinitions="*,Auto">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="dialog-body" Spacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="field-label" Text="Title"/>
+            <TextBox Text="{Binding Title}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="Title"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="field-label" Text="Author"/>
+            <TextBox Text="{Binding Author}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="Author"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="field-label" Text="Subject"/>
+            <TextBox Text="{Binding Subject}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="Subject"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="field-label" Text="Keywords"/>
+            <TextBox Text="{Binding Keywords}" IsReadOnly="{Binding IsReadOnly}" AutomationProperties.Name="Keywords"/>
+          </StackPanel>
+
+          <Separator/>
+
+          <ItemsControl ItemsSource="{Binding Details}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="8"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DocumentPropertyRow">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="help" Text="{Binding Label}"/>
+                  <SelectableTextBlock TextWrapping="Wrap" Text="{Binding Value}"
+                                       AutomationProperties.Name="{Binding Label}"/>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Border Grid.Row="1" Classes="dialog-footer">
+        <ctl:DialogButtonPanel>
+          <Button ctl:DialogButtonPanel.Role="Cancel" Content="Cancel" Classes="dialog-button"
+                  IsCancel="True" Command="{Binding CancelCommand}"
+                  AutomationProperties.Name="Cancel Document Properties"/>
+          <Button ctl:DialogButtonPanel.Role="Primary" Content="OK" Classes="dialog-button accent"
+                  IsDefault="True" Command="{Binding ConfirmCommand}"
+                  AutomationProperties.Name="Keep these properties"/>
+        </ctl:DialogButtonPanel>
+      </Border>
+    </Grid>
+</UserControl>

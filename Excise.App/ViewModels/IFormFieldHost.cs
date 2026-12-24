@@ -39,6 +39,9 @@ internal interface IFormFieldHost
     /// </summary>
     Task RefreshAfterContentChangeAsync();
 
+    /// <summary>A dynamic XFA form was laid out again (#2689): its notice says whether its calculations worked.</summary>
+    void RefreshXfaWarnings();
+
     /// <summary>There is a form or a signature picture to fix in place (#2589).</summary>
     bool CanSaveFlattenedCopy { get; }
 

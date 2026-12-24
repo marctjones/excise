@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:sys="using:System"
+        xmlns:ctl="using:Excise.App.Controls"
         xmlns:conv="using:Excise.App.Converters">
 
     <!-- What the theme does not have: classes for text, dialogs, settings rows and icons. The
@@ -79,6 +80,26 @@
         <Setter Property="Padding">
             <OnPlatform x:TypeArguments="Thickness" Default="24,4,24,20" Windows="24,16"/>
         </Setter>
+    </Style>
+
+    <!-- A dialog as a panel over the page, where the app has one screen and no windows (#2678). -->
+    <Style Selector="Border.panel-scrim">
+        <Setter Property="Background" Value="#66000000"/>
+        <Setter Property="Padding" Value="16"/>
+    </Style>
+    <Style Selector="Border.panel">
+        <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/>
+        <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}"/>
+        <Setter Property="ClipToBounds" Value="True"/>
+    </Style>
+    <Style Selector="TextBlock.panel-title">
+        <Setter Property="Margin" Value="24,24,24,0"/>
+    </Style>
+    <Style Selector="Border.panel ctl|DialogButtonPanel">
+        <Setter Property="StacksWhenNarrow" Value="True"/>
+    </Style>
+    <Style Selector="Border.panel Button.dialog-button">
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
     </Style>
 
     <Style Selector="Button.dialog-button">

@@ -34,7 +34,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     private readonly object _parseLock = new();
     private readonly StreamDecompressor _decompressor = new();
     private readonly Dictionary<int, ObjectStreamCacheEntry> _objectStreamCache = new();
-    private readonly HashSet<int> _jbig2GlobalsResolutionsInFlight = new();
+    private readonly HashSet<int> _decodeResolutionsInFlight = new();
     private readonly HashSet<int> _lengthResolutionsInFlight = new();
 
     /// <summary>
@@ -462,6 +462,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// <summary>Resolve what a stream's filters need, then decode it, or leave that to its first reader.</summary>
     private void PrepareFilteredStream(PdfStream filteredStream)
     {
+        ResolveFilterReferences(filteredStream);
         ResolveJbig2GlobalsReferences(filteredStream);
 
         // #1468: an image XObject's samples are decoded when someone
@@ -876,40 +877,68 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         };
     }
 
+    /// <summary>
+    /// /Filter, /DecodeParms and their items may be objects of their own (ISO 32000-2 §7.3.8.2). A decode must
+    /// not resolve anything, so their values take the place of the references here. Left alone, the stream
+    /// would read as unfiltered and its packed bytes pass for its data.
+    /// </summary>
+    private void ResolveFilterReferences(PdfStream stream)
+    {
+        foreach (var key in new[] { "Filter", "DecodeParms" })
+        {
+            var value = stream.GetOptional(key);
+            if (value is PdfReference reference)
+                value = ResolveForDecoding(reference);
+            if (value is PdfArray items && items.Any(item => item is PdfReference))
+            {
+                var resolved = new PdfArray(items.Select(item => item is PdfReference r ? ResolveForDecoding(r) ?? r : item));
+                resolved.MarkPristine(); // not an edit (#2664)
+                value = resolved;
+            }
+            if (value != null && !ReferenceEquals(value, stream.GetOptional(key)))
+                stream[key] = value;
+        }
+    }
+
+    /// <summary>The object, or null when it cannot be read or is what is being resolved already.</summary>
+    private PdfObject? ResolveForDecoding(PdfReference reference)
+    {
+        if (_decodeResolutionsInFlight.Count >= MaxNestedStreamResolutions
+            || !_decodeResolutionsInFlight.Add(reference.ObjectNum))
+            return null;
+        try
+        {
+            return GetObject(reference.ObjectNum);
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            // Left unresolved, for decoding to classify.
+            return null;
+        }
+        finally
+        {
+            _decodeResolutionsInFlight.Remove(reference.ObjectNum);
+        }
+    }
+
     private void ResolveJbig2GlobalsReferences(PdfStream stream)
     {
         foreach (var parameters in stream.DecodeParams)
         {
-            if (parameters?.GetOptional("JBIG2Globals") is not PdfReference reference)
-                continue;
-            if (_jbig2GlobalsResolutionsInFlight.Count >= MaxNestedStreamResolutions
-                || !_jbig2GlobalsResolutionsInFlight.Add(reference.ObjectNum))
-                continue;
-
-            try
+            if (parameters?.GetOptional("JBIG2Globals") is PdfReference reference
+                && ResolveForDecoding(reference) is PdfStream globals)
             {
-                if (GetObject(reference.ObjectNum) is PdfStream globals)
-                {
-                    // Globals are read DURING another stream's decode, and a
-                    // decode must never wait on a second stream's lock (see
-                    // DecodeDeferredStream). So a globals stream that happens to
-                    // be shaped like an image is decoded now, at resolve time,
-                    // under _parseLock — the only lock order that exists is
-                    // _parseLock → stream lock (#1468).
-                    globals.TryEnsureDecoded();
-                    var wasPristine = parameters.IsPristine;
-                    parameters["JBIG2Globals"] = globals;
-                    if (wasPristine)
-                        parameters.MarkPristine();
-                }
-            }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-            {
-                // Leave unusable globals unresolved and let decoding classify it.
-            }
-            finally
-            {
-                _jbig2GlobalsResolutionsInFlight.Remove(reference.ObjectNum);
+                // Globals are read DURING another stream's decode, and a
+                // decode must never wait on a second stream's lock (see
+                // DecodeDeferredStream). So a globals stream that happens to
+                // be shaped like an image is decoded now, at resolve time,
+                // under _parseLock — the only lock order that exists is
+                // _parseLock → stream lock (#1468).
+                globals.TryEnsureDecoded();
+                var wasPristine = parameters.IsPristine;
+                parameters["JBIG2Globals"] = globals;
+                if (wasPristine)
+                    parameters.MarkPristine();
             }
         }
     }

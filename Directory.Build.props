@@ -42,7 +42,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <VersionPrefix>3.24.2</VersionPrefix>
+    <VersionPrefix>3.25.0</VersionPrefix>
   </PropertyGroup>
 
   <!--
@@ -54,8 +54,9 @@
     SDK's bundled default is older than the fix, so pin the runtime pack to the patched release
     for those publishes only. Framework-dependent builds, tests and `dotnet run` are unchanged and
     keep running on the installed runtime. Raise it, never lower it.
+    Excise.Android is left out: Android's runtime packs have versions of their own, set by the workload.
   -->
-  <PropertyGroup Condition="'$(SelfContained)' == 'true' Or '$(PublishAot)' == 'true'">
+  <PropertyGroup Condition="('$(SelfContained)' == 'true' Or '$(PublishAot)' == 'true') And '$(MSBuildProjectName)' != 'Excise.Android'">
     <RuntimeFrameworkVersion Condition="'$(RuntimeFrameworkVersion)' == ''">10.0.16</RuntimeFrameworkVersion>
   </PropertyGroup>
 

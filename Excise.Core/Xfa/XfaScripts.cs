@@ -13,7 +13,8 @@ namespace Excise.Core.Xfa;
 /// <remarks>
 /// A script can write two things, a field's value and any object's presence, and nothing else. Each script
 /// is a transaction: if it fails, whatever it wrote is undone and it is reported, and the rest carry on.
-/// JavaScript, validate scripts and every event but initialize and calculate are not run.
+/// JavaScript is never run. A field's own change, click, exit and validate scripts run after a person fills
+/// it (#2690, <see cref="XfaEventScripts"/>); no other event runs.
 /// </remarks>
 internal static class XfaScripts
 {
@@ -26,7 +27,9 @@ internal static class XfaScripts
     /// <summary>Wall-clock time for all scripts of one form.</summary>
     internal static readonly TimeSpan TotalTimeLimit = TimeSpan.FromSeconds(5);
 
-    public static void Run(XfaFormNode root, XfaBudget budget, XfaReport report, CancellationToken cancellation)
+    /// <param name="presence">What event scripts showed or hid (<see cref="ApplyPresence"/>); a calculation may still change it.</param>
+    public static void Run(XfaFormNode root, XfaBudget budget, XfaReport report, CancellationToken cancellation,
+        IReadOnlyDictionary<string, string>? presence = null)
     {
         var model = new ScriptModel(root, report);
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -60,6 +63,9 @@ internal static class XfaScripts
             }
         }
 
+        if (presence != null)
+            ApplyPresence(root, presence, budget);
+
         // 2. calculate, until the values settle. A script that failed is not run again.
         var failed = new HashSet<ScriptNode>();
         for (var pass = 1; pass <= MaxCalculatePasses; pass++)
@@ -80,6 +86,18 @@ internal static class XfaScripts
             if (!changed) return;
             if (pass == MaxCalculatePasses)
                 report.Note($"FormCalc: calculations were still changing after {MaxCalculatePasses} passes");
+        }
+    }
+
+    /// <summary>Show or hide the objects <paramref name="presence"/> names by SOM path; one that is not in the form is passed over.</summary>
+    public static void ApplyPresence(XfaFormNode root, IReadOnlyDictionary<string, string> presence, XfaBudget budget)
+    {
+        if (presence.Count == 0)
+            return;
+        foreach (var (node, path) in XfaFormSom.Paths(root, budget))
+        {
+            if (presence.TryGetValue(path, out var value))
+                node.PresenceOverride = value;
         }
     }
 
@@ -126,11 +144,108 @@ internal static class XfaScripts
         }
     }
 
+    // Event scripts (#2690) ---------------------------------------------------------------------
+
+    /// <summary>
+    /// Properties real forms use that excise does not give a script. Reading one in an event script is an
+    /// error; any other unknown name is an object that is not there, as in a calculation.
+    /// </summary>
+    private static readonly HashSet<string> UnsupportedProperties = new(StringComparer.Ordinal)
+    {
+        "access", "border", "caption", "editValue", "fillColor", "font", "fontColor", "formattedValue", "h", "index",
+        "instanceIndex", "instanceManager", "isNull", "items", "mandatory", "mandatoryMessage", "margin", "maxH", "maxW",
+        "minH", "minW", "parent", "relevant", "selectedIndex", "somExpression", "ui", "validationMessage", "value", "w", "x", "y",
+    };
+
+    private static FormCalcRuntimeException NotAvailable(string name) => new($"excise does not give scripts '{name}'.");
+
+    /// <summary>The script text when it is FormCalc and meant to run here, not on a server.</summary>
+    internal static string? ClientSource(XElement? script) =>
+        script?.AttrOr("runAt", "client") == "server" ? null : FormCalcSource(script);
+
+    /// <summary>An exclusion group's value: the on value of the member that is on, blank when none is.</summary>
+    private static string? GroupValue(XfaFormNode group) =>
+        group.Value ?? group.Children.FirstOrDefault(m => m.Kind == XfaNodeKind.Field
+            && m.Value is { Length: > 0 } value && value == XfaValues.OnValue(m))?.Value;
+
+    /// <summary>
+    /// Run one event script on <paramref name="root"/>, a merged form with its calculations done. When it
+    /// fails the form is as it was; else the form holds what it wrote, which the result lists.
+    /// </summary>
+    public static XfaEventRun RunEvent(XfaFormNode root, XfaEventScript script, string? newText, string? oldText,
+        XfaBudget budget, CancellationToken cancellation)
+    {
+        var failed = RunOnce(root, script, newText, oldText, budget, cancellation, keep: true, out var run, out _);
+        return failed == null ? run! : XfaEventRun.Failed(failed);
+    }
+
+    /// <summary>
+    /// Ask a <c>validate</c> script whether the form's value is good. Whatever it writes is undone. A script
+    /// that gives no answer does not object. <paramref name="failure"/> says why a script did not finish.
+    /// </summary>
+    public static bool RunCheck(XfaFormNode root, XfaEventScript script, string? text, XfaBudget budget,
+        CancellationToken cancellation, out string? failure)
+    {
+        failure = RunOnce(root, script, text, text, budget, cancellation, keep: false, out _, out var answer);
+        return failure != null || answer == null || FormCalcValue.IsTrue(answer);
+    }
+
+    /// <returns>Why the script failed; null when it ran to the end.</returns>
+    private static string? RunOnce(XfaFormNode root, XfaEventScript script, string? newText, string? oldText,
+        XfaBudget budget, CancellationToken cancellation, bool keep, out XfaEventRun? run, out object? answer)
+    {
+        run = null;
+        answer = null;
+        var paths = XfaFormSom.Paths(root, budget);
+        var ev = new EventObject(newText ?? "", oldText ?? "");
+        var model = new ScriptModel(root, new XfaReport(), ev);
+        if (model.Nodes.FirstOrDefault(n => paths.GetValueOrDefault(n.Form!) == script.Path) is not { } node)
+            return $"{script.Activity} on '{script.Path}': the object is no longer in the form.";
+
+        var what = $"{script.Activity} on '{(node.Name.Length > 0 ? node.Name : script.Path)}'";
+        model.BeginScript();
+        try
+        {
+            answer = FormCalcValue.Scalar(FormCalcInterpreter.Evaluate(
+                script.Source, new Host(model, node, ev), new FcLimits(), cancellation, budget.CheckTimeAndCancellation));
+            var values = new List<XfaValueChange>();
+            var presence = new List<(string, string)>();
+            foreach (var (written, value, shown) in model.Written)
+            {
+                var form = written.Form!;
+                if (!paths.TryGetValue(form, out var path) || path.Length == 0)
+                    throw new FormCalcRuntimeException("it changes a part of the form that has no name.");
+                if (!string.Equals(form.Value ?? "", value ?? "", StringComparison.Ordinal))
+                    values.Add(new XfaValueChange(path, value, form.Value));
+                if (form.PresenceOverride is { } now && now != shown)
+                    presence.Add((path, now));
+            }
+            run = new XfaEventRun(values, presence, null);
+            if (keep)
+                model.EndScript();
+            else
+                model.AbortScript();
+            return null;
+        }
+        catch (Exception ex) when (ex is FormCalcSyntaxException or FormCalcRuntimeException)
+        {
+            model.AbortScript();
+            return $"{what}: {ex.Message}";
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or XfaLayoutException)
+        {
+            model.AbortScript();
+            throw;
+        }
+    }
+
     // The form as a script sees it ---------------------------------------------------------------
 
-    private sealed class Host(ScriptModel model, ScriptNode context) : IFcHost
+    private sealed class Host(ScriptModel model, ScriptNode context, EventObject? ev = null) : IFcHost
     {
         public IFcObject Context => context;
+
+        public bool Strict => ev != null;
 
         public System.Xml.Linq.XElement? PictureContext => context.Form?.Element;
 
@@ -138,6 +253,9 @@ internal static class XfaScripts
         {
             "xfa" => model.Xfa,
             "$form" => model.FormRoot,
+            "$event" when ev != null => ev,
+            // An event script changes answers for good, so it never carries on with a blank in place of a value.
+            _ when ev != null => throw NotAvailable(name),
             _ => null,
         };
     }
@@ -148,9 +266,10 @@ internal static class XfaScripts
         private readonly List<(ScriptNode Node, string? Value, XElement? Rich, string? Presence)> _undo = new();
         private bool _changed;
 
-        public ScriptModel(XfaFormNode root, XfaReport report)
+        public ScriptModel(XfaFormNode root, XfaReport report, EventObject? ev = null)
         {
             _report = report;
+            ForEvents = ev != null;
             var top = Wrap(root, parent: null, Nodes);
             // xfa -> form -> <root subform>: what SOM paths like xfa.form.form1.field expect.
             var form = new ScriptNode(this, null, "form", "form", parent: null);
@@ -161,7 +280,16 @@ internal static class XfaScripts
             top.SetParent(form);
             FormRoot = form;
             Xfa = xfa;
+            if (ev != null)
+                xfa.AddChild(ev);
         }
+
+        /// <summary>An event script runs: a property excise does not have is an error, and an exclusion group has a value.</summary>
+        public bool ForEvents { get; }
+
+        /// <summary>What the running script has changed: each object once, with what it held before.</summary>
+        public IEnumerable<(ScriptNode Node, string? Value, string? Presence)> Written =>
+            _undo.DistinctBy(u => u.Node).Select(u => (u.Node, u.Value, u.Presence));
 
         public List<ScriptNode> Nodes { get; } = new();
         public ScriptNode FormRoot { get; }
@@ -205,7 +333,7 @@ internal static class XfaScripts
         public bool Write(ScriptNode node, string? value)
         {
             var form = node.Form;
-            if (form is not { Kind: XfaNodeKind.Field }) return false;
+            if (form is not { Kind: XfaNodeKind.Field } && !(ForEvents && form is { Kind: XfaNodeKind.ExclGroup })) return false;
             if (string.Equals(form.Value, value, StringComparison.Ordinal) && form.RichValue == null) return true;
             _undo.Add((node, form.Value, form.RichValue, form.PresenceOverride));
             form.Value = value;
@@ -247,7 +375,7 @@ internal static class XfaScripts
         public IFcObject? Parent { get; private set; }
         public IReadOnlyList<IFcObject> Children => _children;
 
-        public void AddChild(ScriptNode child) => _children.Add(child);
+        public void AddChild(IFcObject child) => _children.Add(child);
         public void SetParent(ScriptNode parent) => Parent = parent;
 
         public bool TryGetProperty(string name, out object? value)
@@ -256,6 +384,11 @@ internal static class XfaScripts
             switch (name)
             {
                 case "rawValue":
+                    if (_model.ForEvents && Form is { Kind: XfaNodeKind.ExclGroup })
+                    {
+                        value = GroupValue(Form);
+                        return true;
+                    }
                     if (Form is not { Kind: XfaNodeKind.Field or XfaNodeKind.Draw }) return false;
                     value = Form.Value;
                     return true;
@@ -265,7 +398,10 @@ internal static class XfaScripts
                     return true;
                 case "name": value = Name; return true;
                 case "className": value = ClassName; return true;
-                default: return false;
+                default:
+                    if (_model.ForEvents && (Form == null || UnsupportedProperties.Contains(name)))
+                        throw NotAvailable(name);
+                    return false;
             }
         }
 
@@ -281,5 +417,28 @@ internal static class XfaScripts
             "presence" => _model.WritePresence(this, FormCalcValue.ToText(value)),
             _ => false,
         };
+    }
+
+    /// <summary><c>$event</c>: the text the person entered and what was there before. Read-only.</summary>
+    private sealed class EventObject(string newText, string prevText) : IFcObject
+    {
+        public string Name => "event";
+        public string ClassName => "eventPseudoModel";
+        public IFcObject? Parent => null;
+        public IReadOnlyList<IFcObject> Children => [];
+
+        public bool TryGetProperty(string name, out object? value)
+        {
+            value = name switch
+            {
+                "newText" => newText,
+                "prevText" => prevText,
+                "name" => Name,
+                _ => throw NotAvailable("event." + name),
+            };
+            return true;
+        }
+
+        public bool TrySetProperty(string name, object? value) => false;
     }
 }

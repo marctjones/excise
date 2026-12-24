@@ -3562,7 +3562,7 @@ internal sealed class ContentStreamWalker
         {
             if (double.TryParse(text, System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out var d))
-                return new PdfReal(d);
+                return new PdfReal(d) { FromFile = true };
         }
         else
         {

@@ -280,7 +280,7 @@ public class PageCollectionTests
         var copiedPage = target.Pages[0];
         copiedPage.Width.Should().Be(321);
         copiedPage.Height.Should().Be(654);
-        copiedPage.Dictionary.ContainsKey("SourcePageRef").Should().BeFalse("source page references should not survive copy");
+        copiedPage.Dictionary.Get<PdfReference>("SourcePageRef").Should().Be(copiedPage.Reference, "a page that names itself must name the copy");
         copiedPage.GetContentStreamBytes().Should().Equal(contentBytes);
 
         var copiedContentRef = copiedPage.Dictionary.Get<PdfReference>("Contents");
