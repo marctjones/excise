@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +22,10 @@ internal sealed class SingleViewSession
     private readonly ISettingsStore _settings;
     private readonly ILogger _logger;
     private bool _started;
+    private readonly OpenedCopies _copies;
+    private readonly ToastService _toasts;
     private bool _restored;
+    private string? _openFirst;
 
     internal SingleViewSession(IServiceProvider services, ILogger logger)
     {
@@ -30,6 +34,8 @@ internal sealed class SingleViewSession
         ViewModel = _scope.ServiceProvider.GetRequiredService<MainWindowViewModel>();
         _host = (SingleViewHost)_scope.ServiceProvider.GetRequiredService<IWindowHost>();
         _settings = _scope.ServiceProvider.GetRequiredService<ISettingsStore>();
+        _toasts = _scope.ServiceProvider.GetRequiredService<ToastService>();
+        _copies = ViewModel.Copies = _scope.ServiceProvider.GetRequiredService<OpenedCopies>();
     }
 
     internal MainWindowViewModel ViewModel { get; }
@@ -82,6 +88,7 @@ internal sealed class SingleViewSession
                 if (path != null)
                     settings.UpdateDocumentState(path, zoom, page);
             });
+            _copies.Tidy(path, ViewModel.RecentFiles);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -89,11 +96,65 @@ internal sealed class SingleViewSession
         }
     }
 
+    /// <summary>Another app asks for the document at <paramref name="address"/> to be opened (#2679).</summary>
+    internal void Open(string address)
+    {
+        if (_restored)
+            _ = OpenAddressAsync(address);
+        else
+            _openFirst = address;
+    }
+
     private async Task StartAsync()
     {
-        if (_settings.Load().OpenDocument is { Length: > 0 } path && File.Exists(path) && !ViewModel.IsDocumentLoaded)
-            await App.OpenPathAsync(ViewModel, path, _logger);
+        // A document another app asks for goes before the one that was open last.
+        if (_openFirst == null)
+            await RestoreAsync();
         _restored = true;
+        if (_openFirst is { } address)
+        {
+            _openFirst = null;
+            await OpenAddressAsync(address);
+        }
         ViewModel.AllowStartScreen();
+    }
+
+    private async Task RestoreAsync()
+    {
+        try
+        {
+            var unfinished = OpenedCopies.FindUnfinished();
+            if ((unfinished ?? _settings.Load().OpenDocument) is not { Length: > 0 } path)
+                return;
+            // The document may have changed where it is kept. If it cannot be read there now, the
+            // copy still shows it.
+            if (OpenedCopies.Owns(path))
+                await _copies.RefreshAsync(path);
+            if (!File.Exists(path) || ViewModel.IsDocumentLoaded)
+                return;
+            await App.OpenPathAsync(ViewModel, path, _logger);
+            if (unfinished != null && ViewModel.IsDocumentLoaded)
+                _toasts.ShowWarning("The last save did not finish", "Your changes are here. Save the document again.");
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogWarning(ex, "Could not open the last document again");
+        }
+    }
+
+    private async Task OpenAddressAsync(string address)
+    {
+        string path;
+        try
+        {
+            path = await _copies.CopyInAsync(address);
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogError(ex, "Could not read the document another app handed over");
+            _toasts.ShowError("The file could not be read");
+            return;
+        }
+        await App.OpenPathAsync(ViewModel, path, _logger);
     }
 }

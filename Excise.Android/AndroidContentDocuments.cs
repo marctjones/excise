@@ -1,0 +1,113 @@
+using System;
+using System.IO;
+using Android.Content;
+using Android.Content.PM;
+using Android.OS;
+using Android.Provider;
+using Android.Runtime;
+using Excise.App.SingleView;
+using AndroidUri = Android.Net.Uri;
+
+namespace Excise.Android;
+
+/// <summary>Android's documents, by their <c>content:</c> addresses (#2679).</summary>
+internal sealed class AndroidContentDocuments(Context context) : IContentDocuments
+{
+    private const ActivityFlags Read = ActivityFlags.GrantReadUriPermission;
+    private const ActivityFlags Change = ActivityFlags.GrantWriteUriPermission;
+
+    private ContentResolver Resolver => context.ContentResolver!;
+
+    public string NameOf(string address) =>
+        Column(Parse(address), IOpenableColumns.DisplayName) is { Length: > 0 } name ? name : "Document.pdf";
+
+    public bool CanWrite(string address)
+    {
+        var uri = Parse(address);
+        if (context.CheckUriPermission(uri, Process.MyPid(), Process.MyUid(), Change) != Permission.Granted)
+            return false;
+        // The permission says that Excise may, and the flag says that the document can be.
+        return !DocumentsContract.IsDocumentUri(context, uri)
+            || (int.TryParse(Column(uri, DocumentsContract.Document.ColumnFlags), out var flags)
+                && ((DocumentContractFlags)flags).HasFlag(DocumentContractFlags.SupportsWrite));
+    }
+
+    public bool Keep(string address) => TryKeep(address, Read | Change) || TryKeep(address, Read);
+
+    public void Forget(string address)
+    {
+        try
+        {
+            Resolver.ReleasePersistableUriPermission(Parse(address), Read | Change);
+        }
+        catch (Java.Lang.SecurityException)
+        {
+            // Android had already taken it back.
+        }
+    }
+
+    public Stream OpenRead(string address) =>
+        Resolver.OpenInputStream(Parse(address)) ?? throw new IOException("The document could not be opened.");
+
+    public void Write(string address, Stream content, Action opened)
+    {
+        var uri = Parse(address);
+        // "t" empties the document first; without it, the end of a longer one would stay.
+        using (var file = Resolver.OpenFileDescriptor(uri, "wt") ?? throw new IOException("The document could not be opened."))
+        {
+            opened();
+            using var output = new OutputStreamInvoker(new ParcelFileDescriptor.AutoCloseOutputStream(file));
+            content.CopyTo(output);
+            output.Flush();
+            try
+            {
+                file.FileDescriptor?.Sync();
+            }
+            catch (Java.IO.SyncFailedException)
+            {
+                // A pipe to the app that keeps the document. Closing it is all there is to do.
+            }
+        }
+
+        if (SizeOf(uri) is { } size && size != content.Length)
+            throw new IOException("The document was not completely written.");
+    }
+
+    public void DeleteIfEmpty(string address)
+    {
+        var uri = Parse(address);
+        if (SizeOf(uri) == 0 && DocumentsContract.IsDocumentUri(context, uri))
+            DocumentsContract.DeleteDocument(Resolver, uri);
+    }
+
+    private bool TryKeep(string address, ActivityFlags access)
+    {
+        try
+        {
+            Resolver.TakePersistableUriPermission(Parse(address), access);
+            return true;
+        }
+        catch (Java.Lang.SecurityException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The document's length, or null when the app that keeps it does not say.</summary>
+    private long? SizeOf(AndroidUri uri)
+    {
+        using var file = Resolver.OpenFileDescriptor(uri, "r");
+        return file?.StatSize is >= 0 and var size ? size : null;
+    }
+
+    private string? Column(AndroidUri uri, string name)
+    {
+        using var cursor = Resolver.Query(uri, [name], null, null, null);
+        return cursor?.MoveToFirst() == true && cursor.GetColumnIndex(name) is >= 0 and var index
+            ? cursor.GetString(index)
+            : null;
+    }
+
+    private static AndroidUri Parse(string address) =>
+        AndroidUri.Parse(address) ?? throw new IOException("The document has no usable address.");
+}

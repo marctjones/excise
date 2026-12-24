@@ -141,7 +141,8 @@ internal partial class MainWindowViewModel
         _logger.LogInformation(">>> STEP 3: Setting current file and document state");
         _currentFilePath = filePath;
         FileState.SetDocument(filePath);
-        FileState.IsTemporaryCopy = PrivateTempFile.Owns(filePath) || SingleView.OpenedCopies.Owns(filePath);
+        FileState.IsTemporaryCopy = PrivateTempFile.Owns(filePath) || Copies?.IsReadOnly(filePath) == true;
+        FileState.IsNotWrittenBack = SingleView.OpenedCopies.IsUnfinished(filePath);
         ResetEditingStateForNewDocument(); // #1989
         this.RaisePropertyChanged(nameof(DocumentName));
         this.RaisePropertyChanged(nameof(StatusBarText));
@@ -255,7 +256,9 @@ internal partial class MainWindowViewModel
         var redactCountTask = AnnotationInventory.RefreshAsync();
         this.RaisePropertyChanged(nameof(IsDocumentLoaded));
 
-        if (!FileState.IsTemporaryCopy || _openedImage != null)
+        if (SingleView.OpenedCopies.Owns(filePath)
+                ? SingleView.OpenedCopies.IsKept(filePath)
+                : !FileState.IsTemporaryCopy || _openedImage != null)
             AddToRecentFiles(filePath);
 
         // #1414: attachments are invisible in the page view, so a document can

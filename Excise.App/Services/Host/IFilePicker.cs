@@ -82,6 +82,12 @@ internal sealed record SaveFileRequest
     /// pick.
     /// </summary>
     public string? SuggestedStartDirectory { get; init; }
+
+    /// <summary>
+    /// The file becomes the open document. Where documents have no paths, that is the only save
+    /// that reaches the place the user picked (#2679).
+    /// </summary>
+    public bool IsSaveAs { get; init; }
 }
 
 /// <summary>

@@ -89,7 +89,7 @@ internal sealed class RecentFilesList
     {
         try
         {
-            foreach (var path in _store.Load().Take(MaxCount).Where(File.Exists))
+            foreach (var path in _store.Load().Take(MaxCount).Where(SingleView.OpenedCopies.CanReopen))
                 Files.Add(path);
             _logger.LogInformation("Loaded {Count} recent files", Files.Count);
         }

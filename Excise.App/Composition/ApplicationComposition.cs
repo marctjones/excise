@@ -117,12 +117,17 @@ internal static class ApplicationComposition
     /// Replace what needs windows and file paths, for a system that gives the app one screen (#2678).
     /// Call it after <see cref="AddExciseApplicationServices"/>: the last registration wins.
     /// </summary>
-    internal static IServiceCollection UseSingleView(this IServiceCollection services)
+    internal static IServiceCollection UseSingleView(
+        this IServiceCollection services, SingleView.IContentDocuments? documents)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddScoped<IWindowHost>(_ => new SingleView.SingleViewHost());
+        services.AddSingleton(provider => new SingleView.OpenedCopies(
+            documents ?? throw new InvalidOperationException("Nothing supplies this system's documents."),
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.OpenedCopies>>()));
         services.AddScoped<IFilePicker>(provider => new SingleView.SingleViewFilePicker(
             provider.GetRequiredService<IWindowHost>(),
+            provider.GetRequiredService<SingleView.OpenedCopies>(),
             provider.GetRequiredService<ToastService>(),
             provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.SingleViewFilePicker>>()));
         services.AddScoped<IDialogPresenter>(provider => new SingleView.PanelDialogPresenter(

@@ -42,6 +42,9 @@ internal partial class App : Application
     private Workspace.DocumentWorkspace? _workspace;
     private SingleView.SingleViewSession? _singleView;
 
+    /// <summary>Set before the app starts, on a system whose documents have no paths (#2679).</summary>
+    internal static SingleView.IContentDocuments? ContentDocuments { get; set; }
+
     // #1551: the app menu acts on the document in the ACTIVE window, not on
     // whichever window the lifetime calls "main".
     private MainWindowViewModel? CurrentMainViewModel =>
@@ -60,7 +63,7 @@ internal partial class App : Application
         var services = new ServiceCollection();
         ConfigureServices(services);
         if (HasOneView)
-            services.UseSingleView();
+            services.UseSingleView(ContentDocuments);
         _serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
         {
             ValidateOnBuild = true,
@@ -292,6 +295,12 @@ internal partial class App : Application
                 {
                     if (e.Kind == ActivationKind.Background)
                         session.SavePlace();
+                };
+                background.Activated += (_, e) =>
+                {
+                    // Not Uri.ToString(), which undoes the escaping the address depends on.
+                    if (e is FileActivatedEventArgs { Files: [{ Path: { Scheme: "content" } address }, ..] })
+                        session.Open(address.OriginalString);
                 };
             }
 

@@ -1248,6 +1248,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return false;
         }
 
+        // The last save is in the app's copy and did not get further (#2679): saving again would
+        // change nothing in it, and could break its signatures.
+        if (FileState.IsNotWrittenBack && !FileState.DiffersFromFile && !FileState.IsTemporaryCopy)
+            return await WriteBackAsync(_currentFilePath);
+
         // #2617: a file made with Save As is written over as it is, marked content included. An
         // original with marks takes the redacted-copy route below, so there is nothing to ask.
         if (FileState.SaveRoute == SaveRoute.InPlace)
@@ -1280,6 +1285,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
                 return false;
             case SaveRoute.SaveAsCopy:
                 _logger.LogInformation("The open file must not be written over - triggering Save As workflow");
+                if (Copies?.IsReadOnly(_currentFilePath) == true && !await ConfirmSaveCopyOfReadOnlyAsync())
+                    return false;
                 await SaveAsAsync();
                 return false;
             case SaveRoute.AskToReplaceOriginal:
@@ -1620,7 +1627,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         // directly, which cannot catch the command being mis-wired.
         var filePath = await PickSavePdfPathAsync("Save PDF As", _openedImage != null
             ? System.IO.Path.GetFileName(SuggestionPath)
-            : _filenameSuggestionService.SuggestCopyFilename(_currentFilePath));
+            : _filenameSuggestionService.SuggestCopyFilename(_currentFilePath), isSaveAs: true);
 
         if (string.IsNullOrWhiteSpace(filePath))
         {
@@ -1640,6 +1647,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         if (!proceed)
         {
             _logger.LogInformation("Save cancelled: user declined the signed-document warning");
+            await AbandonSaveAsAsync(filePath);
             return;
         }
 
@@ -1662,12 +1670,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             {
                 // #1803: a failed save was silent. #1989: say why and what to do next.
                 RecordSaveFailure(target, outcome.Failure!);
+                if (filePath != null)
+                    await AbandonSaveAsAsync(filePath);
                 if (outcome.NeedsRerender)
                     await RefreshAfterDocumentMutationAsync();
                 return false;
             }
 
             var sourcePath = FileState.OriginalFilePath;
+            var previousPath = _currentFilePath;
             if (filePath != null)
             {
                 _currentFilePath = filePath;
@@ -1687,10 +1698,18 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             ShowSavedDocument(keepPagesOnScreen: !outcome.ChangedBeforeWrite);
             BookmarksPane.DocumentSaved(target, _documentService.GetCurrentDocument()!);
             _logger.LogInformation("Document saved to: {FilePath}", target);
-            if (filePath == null)
+            if (filePath == null && Copies == null)
                 _toastService.ShowSuccess("Document saved");
             ReportCertificationRemovals(_documentService.LastSaveCertificationRemovals);
             XfaNotice.ReportStaleAnswers(_documentService.LastSaveStaleXfaAnswers);
+            if (!await WriteBackAsync(target))
+                return false;
+            if (filePath != null && Copies != null)
+            {
+                SingleView.OpenedCopies.ForgetUnfinished(previousPath);
+                if (SingleView.OpenedCopies.IsKept(filePath))
+                    AddToRecentFiles(filePath);
+            }
             return true;
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -1864,7 +1883,17 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return;
         }
 
-        if (!System.IO.File.Exists(filePath))
+        if (Copies is { } copies && SingleView.OpenedCopies.Owns(filePath))
+        {
+            // #2679: only its address was kept.
+            if (!await copies.RefreshAsync(filePath))
+            {
+                _toastService.ShowError("The file could not be opened", "It may have been moved or deleted.");
+                RemoveFromRecentFiles(filePath);
+                return;
+            }
+        }
+        else if (!System.IO.File.Exists(filePath))
         {
             _logger.LogWarning("Recent file not found: {FilePath}", filePath);
             // Issue #25: Remove deleted file from recent files list
@@ -1982,7 +2011,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// null if cancelled / unavailable. Honors
     /// <see cref="PickSavePdfPathOverride"/> in tests.
     /// </summary>
-    private async Task<string?> PickSavePdfPathAsync(string title, string suggestedName)
+    private async Task<string?> PickSavePdfPathAsync(string title, string suggestedName, bool isSaveAs = false)
     {
         if (PickSavePdfPathOverride != null)
             return await PickSavePdfPathOverride();
@@ -1993,6 +2022,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             DefaultExtension = "pdf",
             SuggestedFileName = suggestedName,
             Filters = new[] { FilePickerFilters.Pdf },
+            IsSaveAs = isSaveAs,
         });
     }
 

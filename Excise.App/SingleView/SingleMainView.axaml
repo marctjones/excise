@@ -58,10 +58,25 @@
                                    PageChanged="OnPageChanged"/>
 
         <StackPanel IsVisible="{Binding IsStartScreenVisible}"
-                    VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16">
+                    VerticalAlignment="Center" Margin="16" Spacing="16">
             <TextBlock Classes="dialog-title" Text="Open a PDF" HorizontalAlignment="Center"/>
             <Button Classes="accent bar-button" Command="{Binding OpenFileCommand}" Content="Open File"
                     HorizontalAlignment="Center"/>
+            <StackPanel Spacing="4" IsVisible="{Binding HasRecentFiles}">
+                <TextBlock Classes="field-label" Text="Recent files"/>
+                <ItemsControl ItemsSource="{Binding StartScreenFiles}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RecentDocument">
+                            <Button Classes="toolbar-button bar-button"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).LoadRecentFileCommand}"
+                                    CommandParameter="{Binding Path}">
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </StackPanel>
 
         <Panel x:Name="Bars">

@@ -250,6 +250,8 @@ internal partial class SingleMainView : UserControl
             items.Children.Add(button);
         }
 
+        Add("Save", viewModel.SaveFileCommand);
+        Add("Save As...", viewModel.SaveAsCommand);
         Add("Open...", viewModel.OpenFileCommand);
         Add("Document Properties...", viewModel.DocumentPropertiesCommand);
         _ = sheet.ShowAsync<object?>();

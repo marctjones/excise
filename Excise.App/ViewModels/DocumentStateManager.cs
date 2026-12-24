@@ -23,6 +23,7 @@ internal class DocumentStateManager : ReactiveObject
     private int _flattenedTypewriterEditsCount;
     private int _undoneSavedEditsCount;
     private int _undoneSavedAnswersCount;
+    private bool _isNotWrittenBack;
 
     public DocumentStateManager() => PropertyChanged += (_, _) => Revision++;
 
@@ -148,6 +149,16 @@ internal class DocumentStateManager : ReactiveObject
     }
 
     /// <summary>
+    /// The open file is the app's copy of a document kept elsewhere, and it is saved but not yet
+    /// written there (#2679).
+    /// </summary>
+    public bool IsNotWrittenBack
+    {
+        get => _isNotWrittenBack;
+        set => this.RaiseAndSetIfChanged(ref _isNotWrittenBack, value);
+    }
+
+    /// <summary>
     /// Undo (<paramref name="step"/> +1) or redo (-1) an edit that is in the file (#2617). It counts
     /// here only: <paramref name="replay"/> also moves the counter of its own kind, as it does for an
     /// unsaved edit, so those are put back.
@@ -260,7 +271,10 @@ internal class DocumentStateManager : ReactiveObject
     /// <summary>
     /// True if there are any unsaved changes (redactions or page modifications)
     /// </summary>
-    public bool HasUnsavedChanges =>
+    public bool HasUnsavedChanges => IsNotWrittenBack || DiffersFromFile;
+
+    /// <summary>The document has edits that the open file does not.</summary>
+    internal bool DiffersFromFile =>
         PendingRedactionsCount > 0
         || RemovedPagesCount > 0
         || PageEditsCount > 0
@@ -317,6 +331,7 @@ internal class DocumentStateManager : ReactiveObject
         FlattenedTypewriterEditsCount = 0;
         UndoneSavedEditsCount = 0;
         UndoneSavedAnswersCount = 0;
+        IsNotWrittenBack = false;
     }
 
     /// <summary>
@@ -361,6 +376,7 @@ internal class DocumentStateManager : ReactiveObject
         FlattenedTypewriterEditsCount = 0;
         UndoneSavedEditsCount = 0;
         UndoneSavedAnswersCount = 0;
+        IsNotWrittenBack = false;
     }
 
     /// <summary>
