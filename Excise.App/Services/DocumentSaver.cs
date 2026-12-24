@@ -86,7 +86,7 @@ internal sealed class DocumentSaver
 
         var prepared = new List<ISaveParticipant>(_participants.Count);
         var changed = false;
-        HeldDocument previous;
+        SaveOutcome saved;
         try
         {
             foreach (var participant in _participants)
@@ -94,7 +94,10 @@ internal sealed class DocumentSaver
                 changed |= participant.PrepareForSave(document);
                 prepared.Add(participant);
             }
-            previous = _documentService.SaveKeepingPrevious(filePath, answers);
+            saved = new SaveOutcome(null, changed, NeedsRerender: false)
+            {
+                Previous = _documentService.SaveKeepingPrevious(filePath, answers),
+            };
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -107,6 +110,6 @@ internal sealed class DocumentSaver
 
         foreach (var participant in _participants)
             participant.SaveCommitted();
-        return new SaveOutcome(null, changed, NeedsRerender: false) { Previous = previous };
+        return saved;
     }
 }
