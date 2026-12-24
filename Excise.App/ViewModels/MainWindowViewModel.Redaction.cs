@@ -191,6 +191,8 @@ internal partial class MainWindowViewModel
                 document.LoadWarnings);
             OperationStatus = "Applying redactions…";
             RedactedCopyResult result;
+            var sourcePath = DocumentPath;
+            var edits = EditRevision;
             _isApplyingRedactions = true;
             try
             {
@@ -203,7 +205,11 @@ internal partial class MainWindowViewModel
                 if (OperationStatus == "Applying redactions…")
                     OperationStatus = string.Empty;
             }
-            await PublishRedactedCopySuccessAsync(result);
+            // Opening the copy would drop what was changed since, or replace another file opened since.
+            if (EditRevision == edits && ReferenceEquals(document, _documentService.GetCurrentDocument()))
+                await PublishRedactedCopySuccessAsync(result);
+            else
+                await ReportRedactedCopyWithoutLaterEditsAsync(result, sourcePath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -245,6 +251,20 @@ internal partial class MainWindowViewModel
         }
         return true;
     }
+
+    /// <summary>The redacted copy is written, but the open document has moved on: it, its marks and its edits stay as they are.</summary>
+    private async Task ReportRedactedCopyWithoutLaterEditsAsync(RedactedCopyResult result, string sourcePath)
+    {
+        _logger.LogInformation("The document changed while redactions were applied; {Path} is not opened", result.OutputPath);
+        await _dialogService.ShowMessageAsync(
+            RedactedCopyDialogFormatter.Title(result.Application.SafetyReport),
+            (DocumentPath == sourcePath ? RedactedCopyWithoutLaterEdits + "\n\n" : string.Empty)
+            + _redactedCopyDialogFormatter.Format(result.OutputPath, result.Application.SafetyReport, sourcePath));
+    }
+
+    internal const string RedactedCopyWithoutLaterEdits =
+        "You changed the document while the redacted copy was being made. The copy doesn't have those changes. "
+        + "They are still in the open document, with your marks: choose Apply Redactions again to include them.";
 
     private async Task PublishRedactedCopySuccessAsync(RedactedCopyResult result)
     {

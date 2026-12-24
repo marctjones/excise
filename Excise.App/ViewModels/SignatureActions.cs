@@ -287,7 +287,7 @@ internal sealed class SignatureActions
     private async Task MoveAgainAsync(PdfAnnotationLocator locator, PdfRectangle rect, int dirtyDelta)
     {
         if (_documentService.GetCurrentDocument() is not { } document || locator.Find(document) is not { } target)
-            return;
+            throw new InvalidOperationException("The signature is no longer in the document.");
         PdfSignaturePictures.MoveTo(target, rect);
         _host.AdjustAnnotationBookkeeping(dirtyDelta);
         await _host.RefreshAfterDocumentMutationAsync();

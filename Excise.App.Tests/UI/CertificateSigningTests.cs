@@ -259,6 +259,73 @@ public sealed class CertificateSigningTests : IDisposable
         MustBeValid(Output);
     }
 
+    /// <summary>Capitals alone don't make another file on macOS and Windows.</summary>
+    [FixedAvaloniaFact]
+    public async Task ANameThatDiffersOnlyInCapitals_IsTheFileBeingSigned()
+    {
+        Assert.SkipWhen(OperatingSystem.IsLinux(), "Linux tells the two names apart");
+        var contract = Contract();
+        var before = File.ReadAllBytes(contract);
+        var vm = await OpenAsync(contract);
+        WillChoose(CertificateFile("Ann Lee"), w => w.Shows = SignatureShows.Nothing);
+        _picker.WillSave(Path.Combine(_dir, "CONTRACT.pdf")).WillSave(null);
+
+        await vm.SignDocumentAsync();
+
+        File.ReadAllBytes(contract).Should().Equal(before);
+        _asker.Messages.Should().Equal("Choose Another Name");
+    }
+
+    [FixedAvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFileAnotherProgramChanged_IsNotSigned(bool whilePlacing)
+    {
+        var contract = Contract();
+        var vm = await OpenAsync(contract);
+        WillChoose(CertificateFile("Ann Lee"));
+        _picker.WillSave(Output);
+        void Change()
+        {
+            using var other = PdfDocument.Open(File.ReadAllBytes(contract));
+            other.Pages.AddBlank();
+            File.WriteAllBytes(contract, other.SaveToBytes());
+        }
+
+        if (!whilePlacing) Change();
+        await vm.SignDocumentAsync();
+        if (whilePlacing)
+        {
+            vm.Placing.ClickPage(1, 300, 400);
+            Change();
+            vm.Placing.Finish();
+            await vm.Signing;
+        }
+
+        _dialogs.Shown.Should().HaveCount(whilePlacing ? 1 : 0);
+        File.Exists(Output).Should().BeFalse();
+    }
+
+    /// <summary>One edit taken back and another made leave the same number of unsaved changes.</summary>
+    [FixedAvaloniaFact]
+    public async Task AnotherEditWhilePlacing_IsNotSignedOver()
+    {
+        var vm = await OpenAsync(Contract());
+        vm.FileState.AnnotationEditsCount = 1;
+        _asker.Unsaved = UnsavedChangesDecision.Discard;
+        WillChoose(CertificateFile("Ann Lee"));
+        _picker.WillSave(Output);
+        await vm.SignDocumentAsync();
+        vm.Placing.ClickPage(1, 300, 400);
+
+        vm.FileState.AnnotationEditsCount = 0;
+        vm.FileState.AnnotationEditsCount = 1;
+        vm.Placing.Finish();
+        await vm.Signing;
+
+        File.Exists(Output).Should().BeFalse();
+    }
+
     [FixedAvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]

@@ -63,12 +63,27 @@ internal partial class MainWindowViewModel
         // deliberately avoided — it forces ReactiveUI's global initialization,
         // which the rest of this VM (and the headless test host) does not rely
         // on, and an empty undo/redo is a harmless no-op regardless.
-        UndoCommand = ReactiveCommand.CreateFromTask(_history.UndoAsync);
-        RedoCommand = ReactiveCommand.CreateFromTask(_history.RedoAsync);
-
-        UndoCommand.ThrownExceptions.Subscribe(ex => _logger.LogError(ex, "UndoCommand threw exception"));
-        RedoCommand.ThrownExceptions.Subscribe(ex => _logger.LogError(ex, "RedoCommand threw exception"));
+        UndoCommand = ReactiveCommand.CreateFromTask(() => ReplayAsync(_history.UndoAsync, "undo", _history.UndoDescription));
+        RedoCommand = ReactiveCommand.CreateFromTask(() => ReplayAsync(_history.RedoAsync, "redo", _history.RedoDescription));
     }
+
+    private async Task ReplayAsync(Func<Task> replay, string verb, string? description)
+    {
+        try
+        {
+            await replay();
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not {Verb} {Description}", verb, description);
+            _toastService.ShowError($"Couldn't {verb} \"{description}\"", ex.Message);
+        }
+#pragma warning restore CA1031
+    }
+
+    /// <summary>Moves with every edit, undo and redo, so that two equal ones mean the document is as it was.</summary>
+    private (int, int) EditRevision => (FileState.Revision, _history.Revision);
 
     /// <summary>
     /// Drop all undo/redo history. Invoked on document open/close and after a

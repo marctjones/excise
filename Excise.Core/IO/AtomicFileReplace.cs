@@ -224,11 +224,15 @@ internal readonly record struct OnDiskFileState(string FullPath, long Length, Da
     /// </summary>
     internal void ThrowIfChangedOnDisk()
     {
-        var now = new FileInfo(FullPath);
-        if (!now.Exists)
-            return;
-        if (now.Length != Length || now.LastWriteTimeUtc != LastWriteTimeUtc)
+        if (HasChangedOnDisk())
             throw new FileChangedOnDiskException(FullPath);
+    }
+
+    /// <summary>Whether another version of the file is there now. False when there is none.</summary>
+    internal bool HasChangedOnDisk()
+    {
+        var now = new FileInfo(FullPath);
+        return now.Exists && (now.Length != Length || now.LastWriteTimeUtc != LastWriteTimeUtc);
     }
 }
 

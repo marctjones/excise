@@ -42,6 +42,8 @@ internal partial class MainWindowViewModel
         }
 
         FinishTypingOnPage();
+        if (WarnedThatFileChangedOnDisk())
+            return;
         if (await ReadyToSignAsync(fieldName) is not var (field, answers, signers))
             return;
 
@@ -82,7 +84,7 @@ internal partial class MainWindowViewModel
 
         var plan = new SigningPlan(
             _currentFilePath, field, answers, certificate, dialog.Shows, dialog.ShowsPicture ? picture : null,
-            dialog.Reason.Trim(), dialog.Location.Trim(), FileState.UnsavedEditCount);
+            dialog.Reason.Trim(), dialog.Location.Trim(), EditRevision);
         if (isNew && plan.Shows != SignatureShows.Nothing)
             await PlaceCertificateSignatureAsync(plan, settings.SignatureTextSize, startAt: null);
         else
@@ -90,10 +92,10 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>Everything decided before the signature is placed and saved.</summary>
-    /// <param name="UnsavedEdits">How many edits were unsaved when the user was asked about them.</param>
+    /// <param name="EditRevision">The edits there were when the user was asked about them.</param>
     private sealed record SigningPlan(
         string InputPath, string Field, FormAnswers? Answers, SigningCertificate Certificate, SignatureShows Shows,
-        DecodedStampImage? Picture, string Reason, string Location, int UnsavedEdits)
+        DecodedStampImage? Picture, string Reason, string Location, (int, int) EditRevision)
     {
         internal SignatureBox Box(DateTimeOffset time) => new(Certificate.Name, time, Reason, Location, Picture);
     }
@@ -134,13 +136,8 @@ internal partial class MainWindowViewModel
         var isPlacedAgain = false;
         try
         {
-            if (_currentFilePath != plan.InputPath || FileState.UnsavedEditCount != plan.UnsavedEdits
-                || FileState.PendingRedactionsCount > 0)
-            {
-                _toastService.ShowWarning("The document changed while you were signing",
-                    "Choose Sign with Certificate again, so that your signature covers what you see.");
+            if (WarnedThatDocumentChanged(plan))
                 return;
-            }
 
             if (plan.Shows != SignatureShows.Nothing && box is { } shown
                 && _documentService.GetCurrentDocument()?.GetPage(shown.PageNumber) is { } page)
@@ -160,7 +157,7 @@ internal partial class MainWindowViewModel
                 }
             }
 
-            if (await SignedCopyPathAsync(plan.InputPath) is { } outputPath)
+            if (await SignedCopyPathAsync(plan.InputPath) is { } outputPath && !WarnedThatDocumentChanged(plan))
                 await SignToAsync(plan, place, outputPath);
         }
         catch (Exception ex) when (SigningCertificate.WasCancelled(ex))
@@ -180,6 +177,29 @@ internal partial class MainWindowViewModel
             if (!isPlacedAgain)
                 plan.Certificate.Dispose();
         }
+    }
+
+    /// <summary>True, and the user told, when the file no longer is what they chose to sign.</summary>
+    private bool WarnedThatDocumentChanged(SigningPlan plan)
+    {
+        if (_currentFilePath == plan.InputPath && EditRevision == plan.EditRevision && FileState.PendingRedactionsCount == 0)
+            return WarnedThatFileChangedOnDisk();
+        _toastService.ShowWarning("The document changed while you were signing",
+            "Choose Sign with Certificate again, so that your signature covers what you see.");
+        return true;
+    }
+
+    /// <summary>
+    /// True, and the user told, when another program has written the open file: the signature covers the
+    /// file, and the window shows the version before.
+    /// </summary>
+    private bool WarnedThatFileChangedOnDisk()
+    {
+        if (_documentService.GetCurrentDocument()?.SourceFileState is not { } opened || !opened.HasChangedOnDisk())
+            return false;
+        _toastService.ShowWarning("Another program changed this file",
+            "Your signature would cover a version you haven't seen. Open the file again, then sign it.");
+        return true;
     }
 
     /// <summary>Where the signed copy goes: never over the file being signed. Null when cancelled.</summary>

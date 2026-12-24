@@ -180,6 +180,23 @@ public sealed class FormFieldActionsTests : IDisposable
         s.FileState.FormFieldEditsCount.Should().Be(1);
     }
 
+    /// <summary>A value the field refuses leaves the step to undo, and the count, as they were.</summary>
+    [FixedAvaloniaFact]
+    public async Task AnUndoTheFieldRefuses_IsNotCountedAsDone()
+    {
+        var s = CreateWithDocument();
+        s.Forms.OnFormFieldRectDrawn(FieldRect, pageNumber: 1);
+        var field = s.Forms.CurrentPageFormFields.Single();
+        field.SetValue("typed");
+        s.Forms.OnFormFieldEdited(field, "typed", oldValue: "before");
+        s.Host.PdfCoreDocument!.Dispose();
+
+        await s.History.Invoking(h => h.UndoAsync()).Should().ThrowAsync<Exception>();
+
+        s.History.UndoDescription.Should().Be("Edit field 'Text1'");
+        s.FileState.FormFieldEditsCount.Should().Be(2);
+    }
+
     [FixedAvaloniaFact]
     public async Task FlattenedCopy_OfAPdfWithoutFields_AsksForNothing()
     {

@@ -48,6 +48,15 @@ internal sealed class EditHistoryService
     /// <summary>Raised whenever the stacks change (push, undo, redo, clear).</summary>
     public event EventHandler? Changed;
 
+    /// <summary>Moves with every change to the stacks, so also with an edit that no counter of unsaved changes shows.</summary>
+    public int Revision { get; private set; }
+
+    private void OnChanged()
+    {
+        Revision++;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     public bool CanUndo => _undo.Count > 0;
     public bool CanRedo => _redo.Count > 0;
 
@@ -65,7 +74,7 @@ internal sealed class EditHistoryService
         _undo.Push(entry);
         if (_redo.Count > 0)
             _redo.Clear();
-        Changed?.Invoke(this, EventArgs.Empty);
+        OnChanged();
         return entry;
     }
 
@@ -84,44 +93,33 @@ internal sealed class EditHistoryService
             () => { redo(); return Task.CompletedTask; });
     }
 
-    public async Task UndoAsync()
+    /// <summary>Take back the latest step. When that fails it stays the latest step, and the failure is thrown.</summary>
+    public Task UndoAsync() => ReplayAsync(_undo, _redo, entry => entry.UndoAsync());
+
+    /// <summary>Apply again the step undone last. When that fails it can still be redone, and the failure is thrown.</summary>
+    public Task RedoAsync() => ReplayAsync(_redo, _undo, entry => entry.RedoAsync());
+
+    private async Task ReplayAsync(
+        Stack<EditHistoryEntry> from, Stack<EditHistoryEntry> to, Func<EditHistoryEntry, Task> replay)
     {
-        if (_undo.Count == 0)
+        if (_isReplaying || !from.TryPeek(out var entry))
             return;
 
-        var entry = _undo.Pop();
         _isReplaying = true;
         try
         {
-            await entry.UndoAsync();
+            await replay(entry);
         }
         finally
         {
             _isReplaying = false;
         }
 
-        _redo.Push(entry);
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
-
-    public async Task RedoAsync()
-    {
-        if (_redo.Count == 0)
+        // The document may have been closed or saved meanwhile, which cleared the history.
+        if (!from.TryPeek(out var latest) || !ReferenceEquals(latest, entry))
             return;
-
-        var entry = _redo.Pop();
-        _isReplaying = true;
-        try
-        {
-            await entry.RedoAsync();
-        }
-        finally
-        {
-            _isReplaying = false;
-        }
-
-        _undo.Push(entry);
-        Changed?.Invoke(this, EventArgs.Empty);
+        to.Push(from.Pop());
+        OnChanged();
     }
 
     /// <summary>Drop all history. Called on document open/close and after save/flatten.</summary>
@@ -132,6 +130,6 @@ internal sealed class EditHistoryService
 
         _undo.Clear();
         _redo.Clear();
-        Changed?.Invoke(this, EventArgs.Empty);
+        OnChanged();
     }
 }
