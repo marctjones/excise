@@ -5,6 +5,9 @@ using System.Text;
 using Avalonia.Controls;
 using Microsoft.Win32.SafeHandles;
 
+// This library's calls into system libraries load them from the system's own folder, never the app's.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace Excise.App.Workspace;
 
 /// <summary>

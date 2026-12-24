@@ -10,9 +10,9 @@ namespace Excise.App.Workspace;
 /// opens the folder with the file selected. macOS and Windows are asked through their own calls, Linux
 /// over D-Bus, so a file name is never part of a command.
 /// </summary>
-internal static class FileManagerReveal
+internal sealed class DesktopFileManager(ILogger logger) : IFileManager
 {
-    internal static void Reveal(string path, ILogger? logger)
+    public void Reveal(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
             return;
@@ -29,7 +29,7 @@ internal static class FileManagerReveal
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            logger?.LogWarning(ex, "Could not reveal {Path} in the file manager", path);
+            logger.LogWarning(ex, "Could not reveal {Path} in the file manager", path);
         }
     }
 }

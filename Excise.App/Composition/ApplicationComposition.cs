@@ -53,14 +53,11 @@ internal static class ApplicationComposition
         // cache-trim coordinators (OS pressure), so their requests coalesce.
         services.AddSingleton(_ => new ReleasedMemoryReclaimer());
 
-        // #1545: printing. The platform half is chosen here (PDFKit on macOS,
-        // PrintDlgEx + PrintDocument on Windows (#1546), an honest refusal
-        // elsewhere); the workflow that writes
-        // and deletes the print copy is platform-neutral. Explicit factories
-        // for the same reason as the host adapters below: internal types.
-        services.AddSingleton<Excise.App.Services.Printing.IDocumentPrinter>(provider =>
-            Excise.App.Services.Printing.DocumentPrinterFactory.CreateForCurrentPlatform(
-                provider.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()));
+        // The program that starts the app replaces these two with the system's own (Excise.Desktop's
+        // DesktopServices). Explicit factories below for the same reason as the host adapters: internal types.
+        services.AddSingleton<Excise.App.Services.Printing.IDocumentPrinter>(
+            _ => new Excise.App.Services.Printing.UnsupportedDocumentPrinter());
+        services.AddSingleton<Workspace.IFileManager>(_ => new Workspace.NoFileManager());
         services.AddSingleton(provider => new Excise.App.Services.Printing.DocumentPrintWorkflowService(
             provider.GetRequiredService<RedactionWorkflowService>(),
             provider.GetRequiredService<Excise.App.Services.Printing.IDocumentPrinter>(),
@@ -108,7 +105,8 @@ internal static class ApplicationComposition
         services.AddSingleton(provider => new Workspace.DocumentWorkspace(
             provider.GetRequiredService<Workspace.DocumentSessionFactory>(),
             provider.GetRequiredService<ISettingsStore>(),
-            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Workspace.DocumentWorkspace>>()));
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Workspace.DocumentWorkspace>>(),
+            provider.GetRequiredService<Workspace.IFileManager>()));
 
         return services;
     }

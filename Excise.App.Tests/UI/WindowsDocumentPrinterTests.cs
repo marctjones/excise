@@ -470,7 +470,7 @@ public class WindowsDocumentPrinterTests : IDisposable
     [Fact]
     public void Factory_PicksThePlatformPrinter_AndLoadsSystemDrawingOnlyOnWindows()
     {
-        var printer = DocumentPrinterFactory.CreateForCurrentPlatform(NullLoggerFactory.Instance);
+        var printer = DesktopServices.CreatePrinter(NullLoggerFactory.Instance);
 
         if (OperatingSystem.IsWindows())
         {

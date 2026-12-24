@@ -717,7 +717,7 @@ public class DocumentPrintingTests : IDisposable
     [Fact]
     public void Factory_PicksThePlatformsPrinter_AndTheHonestRefusalElsewhere()
     {
-        var printer = DocumentPrinterFactory.CreateForCurrentPlatform(NullLoggerFactory.Instance);
+        var printer = DesktopServices.CreatePrinter(NullLoggerFactory.Instance);
         if (OperatingSystem.IsMacOS())
         {
             printer.Should().BeOfType<MacPdfKitDocumentPrinter>();

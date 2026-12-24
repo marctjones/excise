@@ -406,7 +406,7 @@ public class LinuxCupsDocumentPrinterTests : IDisposable
     [Fact]
     public void Factory_PicksTheLinuxPrinterOnLinuxOnly()
     {
-        var printer = DocumentPrinterFactory.CreateForCurrentPlatform(NullLoggerFactory.Instance);
+        var printer = DesktopServices.CreatePrinter(NullLoggerFactory.Instance);
 
         if (OperatingSystem.IsLinux())
         {

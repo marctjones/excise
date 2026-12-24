@@ -6,27 +6,32 @@ semantic versioning.
 
 ## [Unreleased]
 
-## [3.25.0] - 2026-12-24
-
 ### Added
 
 - **File > Print to PDF** (#2374) saves a new PDF that holds only what would be on paper, drawn and written by Excise. Visible text can be searched. Covered and invisible text, bookmarks, links, attachments, scripts and areas marked for redaction are not in it. A password-protected document gives a password-protected copy.
 - **A preview before printing on Windows and Linux** (#2374). Windows shows its current print dialog, with a preview of each sheet. On Linux, Excise shows the sheets with a choice of paper and scaling, and then the desktop's own print dialog opens. Where the system has no such dialog, printing works as before; on Linux the preview is there too.
-- **An open sticky note can be resized and moved** (#1647). Drag the corner at its bottom right to resize it; the size is saved in the PDF and can be undone. Drag the strip along its top to move the open note anywhere in the window, over the sidebar too, without moving the note on the page or changing the file. A note its author locked keeps its size.
 
 ### Changed
 
 - **Printing on macOS and Linux uses Excise's own drawing of the pages** (#2374, #2715), as on Windows, so the paper matches the screen. Until now the print system drew the document itself. Text and lines stay sharp, and visible text in a PDF saved from the macOS print sheet can be searched. Covered, invisible and off-page text, the covered part of a picture, and layers that do not print are left out. The status bar counts the pages while they are prepared.
 - **Layers print by their own print setting** (#2685), also on Windows. A layer can be set to show on screen and not print, or the other way round.
+- **Show in folder asks the file manager directly** (#2716) instead of starting a program. On Linux it now selects the file, where it used to open only the folder.
+- **On Linux the page keeps its size and place** (#2374). Excise lays each page out for the paper you choose, so Shrink Oversized works there too.
+
+## [3.25.0] - 2026-12-24
+
+### Added
+
+- **An open sticky note can be resized and moved** (#1647). Drag the corner at its bottom right to resize it; the size is saved in the PDF and can be undone. Drag the strip along its top to move the open note anywhere in the window, over the sidebar too, without moving the note on the page or changing the file. A note its author locked keeps its size.
+
+### Changed
+
 - **Undo goes back past a save** (#2617). After saving you can still take back earlier edits, past up to the last five saves. The document then counts as changed, and the next Save writes it without them. Redactions you applied cannot be undone, and saving still clears Redo.
 - **Enter saves a copy** when the first Save asks whether to replace the file you opened (#2617), as it already did when closing. Replacing the original takes a click.
 - **Apache PDFBox is credited** for the part of the JBIG2 decoder that follows its code, with its licence.
 - **RC4, needed for old password-protected PDFs, now comes from BouncyCastle** instead of our own code.
 - **A shorter View menu.** Zoom, Full Screen, Dark Pages and Sidebar stay at the top level. The rest is one level down, in Page Layout, Rotate View, Navigation, Sidebar Panes, Toolbars, and Annotations and Form Fields. Every command and keyboard shortcut is still there.
 - **Lines are easier to draw.** Draw a line or an arrow by dragging, or by clicking its two ends. While you draw a polyline or a polygon, a line under the toolbar says how to finish: double-click or press Enter. Clicking the last point again works too, and a polygon also closes when you click its first corner.
-
-- **Show in folder asks the file manager directly** (#2716) instead of starting a program. On Linux it now selects the file, where it used to open only the folder.
-- **On Linux the page keeps its size and place** (#2374). Excise lays each page out for the paper you choose, so Shrink Oversized works there too.
 
 ### Removed
 

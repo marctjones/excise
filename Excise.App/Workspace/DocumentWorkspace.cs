@@ -33,6 +33,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
 
     private readonly DocumentSessionFactory _factory;
     private readonly ISettingsStore _settingsStore;
+    private readonly IFileManager _fileManager;
     private readonly ILogger _logger;
     private readonly List<DocumentSession> _sessions = new();
     private readonly List<MainWindow> _windows = new();
@@ -43,11 +44,13 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     internal DocumentWorkspace(
         DocumentSessionFactory factory,
         ISettingsStore settingsStore,
-        ILogger<DocumentWorkspace> logger)
+        ILogger<DocumentWorkspace> logger,
+        IFileManager fileManager)
     {
         _factory = factory ?? throw new ArgumentNullException(nameof(factory));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _fileManager = fileManager ?? throw new ArgumentNullException(nameof(fileManager));
     }
 
     /// <summary>
@@ -490,7 +493,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     }
 
     void DocumentTabsViewModel.ITabsHost.RevealInFileManager(string path) =>
-        FileManagerReveal.Reveal(path, _logger);
+        _fileManager.Reveal(path);
 
     /// <summary>
     /// Take <paramref name="session"/> out of its window's tabs into a window

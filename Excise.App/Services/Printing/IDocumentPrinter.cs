@@ -110,23 +110,3 @@ internal sealed class UnsupportedDocumentPrinter : IDocumentPrinter
     public Task<DocumentPrintResult> PrintAsync(DocumentPrintRequest request) =>
         Task.FromResult(DocumentPrintResult.Fail(DefaultReason));
 }
-
-/// <summary>Chooses the printer for the running OS.</summary>
-internal static class DocumentPrinterFactory
-{
-    internal static IDocumentPrinter CreateForCurrentPlatform(ILoggerFactory loggerFactory)
-    {
-        ArgumentNullException.ThrowIfNull(loggerFactory);
-
-        // Inline OperatingSystem checks, so the platform analyzer (CA1416)
-        // can see the Windows-only factory is reached only on Windows.
-        // Nothing from System.Drawing.Common is touched on any other OS.
-        if (OperatingSystem.IsMacOS())
-            return new MacPdfKitDocumentPrinter(loggerFactory.CreateLogger<MacPdfKitDocumentPrinter>());
-        if (OperatingSystem.IsWindows())
-            return WindowsDocumentPrinter.CreateNative(loggerFactory.CreateLogger<WindowsDocumentPrinter>());
-        if (OperatingSystem.IsLinux())
-            return LinuxDocumentPrinter.CreateNative(loggerFactory.CreateLogger<LinuxDocumentPrinter>());
-        return new UnsupportedDocumentPrinter();
-    }
-}
