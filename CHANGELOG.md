@@ -6,6 +6,20 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.24.1] - 2026-12-23
+
+### Fixed
+
+- **Redaction with closed or rounded gaps.** With one of these spacing settings and several marks on one line, some marked text could stay in the file. All of it is removed now, and the report warns if any marked letter is left. If you redacted a file with these settings in an earlier version, check it.
+- **Black boxes, typed text, Bates numbers and watermarks land where they belong** on pages whose own content leaves a scale or a flip switched on, such as PDFs printed from Chrome.
+- **Save Flattened Copy shows a form the way you saw it.** Long answers are made smaller instead of cut off, a field shown in several places is drawn in each, and right-aligned and centred answers stay so. Hidden fields are not drawn and passwords appear as asterisks. If you flattened a form with hidden fields or passwords in an earlier version, check the copy.
+- **Changes made while Apply Redactions is running are kept.** The redacted copy is still written, your document stays open with your changes and marks, and a message says the copy does not have them.
+- **A certificate signature covers what you see.** If the document was edited while you were signing, or another program changed the file since you opened it, Excise says so and does not sign.
+- **A signed copy cannot replace the original on macOS** when the two names differ only in capital letters.
+- **An undo or redo that fails says so**, and stays available to try again.
+- **Forms with XFA data:** saving now lists the answers whose XFA copy could not be updated, as the notice on the form says.
+- The redaction report describes the gaps the way your spacing setting left them, and a form field that could not be added gives a message.
+
 ## [3.24.0] - 2026-12-23
 
 ### Added
