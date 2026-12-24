@@ -186,7 +186,7 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
             Directory.Delete(folder, recursive: true);
     }
 
-    private string NewPath(string name) => Path.Combine(Root, Guid.NewGuid().ToString("N"), SafeName(name));
+    private static string NewPath(string name) => Path.Combine(Root, Guid.NewGuid().ToString("N"), SafeName(name));
 
     private static string SafeName(string name) => AttachmentFileNames.ToSafeFileName(name, ordinal: 1);
 

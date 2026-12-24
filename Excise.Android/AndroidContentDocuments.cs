@@ -56,7 +56,8 @@ internal sealed class AndroidContentDocuments(Context context) : IContentDocumen
         using (var file = Resolver.OpenFileDescriptor(uri, "wt") ?? throw new IOException("The document could not be opened."))
         {
             opened();
-            using var output = new OutputStreamInvoker(new ParcelFileDescriptor.AutoCloseOutputStream(file));
+            using var stream = new ParcelFileDescriptor.AutoCloseOutputStream(file);
+            using var output = new OutputStreamInvoker(stream);
             content.CopyTo(output);
             output.Flush();
             try
