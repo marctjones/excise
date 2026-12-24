@@ -509,34 +509,45 @@ public class PageCollection : IReadOnlyList<PdfPage>
         if (TryRelinkRemovedPage(index, page))
             return;
 
-        // Clone the page dictionary and any indirect objects the page owns
-        // (content streams, resources, annotations) via the shared cloner
-        // (#628 — also used by document-merge for outline/AcroForm subtrees).
-        // Without this, copying a page between documents can leave dangling
-        // references to source-doc object numbers that do not exist in the
-        // target. No PageMap is set here, so any /Type Page reference this
-        // page's own annotations happen to carry (e.g. a same-document
-        // internal link) resolves to null, exactly as before — resolving it
-        // correctly requires the multi-page merge context in
-        // PdfDocumentMerger, which knows about every page being copied, not
-        // just this one in isolation.
-        var cloner = new PdfObjectCloner(_document);
-        var clonedRefs = new Dictionary<(int, int), PdfReference>();
-        var newPageDict = cloner.ClonePageDictionary(page, clonedRefs);
-        newPageDict["Parent"] = _document.Catalog.GetReference("Pages");
+        InsertCopies(index, [page]);
+    }
 
-        // Register as an indirect object (matching AddBlank's convention)
-        // so the page has a stable identity other objects (links, outline
-        // entries added later) could reference — previously this stored
-        // the dict inline in /Kids, which the loader already tolerated
-        // (ResolvePageTreeKid handles both) but gave the page no reference
-        // of its own.
-        var pageRef = _document.AddIndirectObject(newPageDict);
-        _kidsArray.Insert(index, pageRef);
+    /// <summary>
+    /// Insert copies of several pages, in order, starting at <paramref name="index"/>. A link from one of them
+    /// to another leads to that page's copy, and a font or picture they share is copied once. A link to a page
+    /// that is not among them is left without a destination.
+    /// </summary>
+    internal void InsertCopies(int index, IReadOnlyList<PdfPage> pages)
+    {
+        if (index < 0 || index > _pages.Count)
+            throw new ArgumentOutOfRangeException(nameof(index), $"Insert index must be between 0 and {_pages.Count}");
+        if (pages.Count == 0)
+            return;
+
+        ThrowIfRecoveredByScan();
+        EnsureFlatKids();
+
+        // Every page gets its place before any content is copied, so a link to a later page finds it.
+        var references = pages.Select(_ => _document.AddIndirectObject(PdfNull.Instance)).ToList();
+        var cloner = new PdfObjectCloner(_document) { PageMap = new() };
+        for (var i = 0; i < pages.Count; i++)
+            cloner.PageMap[pages[i].Dictionary] = references[i];
+
+        var copied = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        var clonedBySource = new Dictionary<PdfDocument, Dictionary<(int, int), PdfReference>>();
+        for (var i = 0; i < pages.Count; i++)
+        {
+            // A page listed twice gets annotations and fields of its own each time.
+            if (!copied.Add(pages[i].Dictionary) || !clonedBySource.TryGetValue(pages[i].Document, out var clonedRefs))
+                clonedBySource[pages[i].Document] = clonedRefs = [];
+            var copy = cloner.ClonePageDictionary(pages[i], clonedRefs);
+            copy["Parent"] = _document.Catalog.GetReference("Pages");
+            _document.ReplaceIndirectObject(references[i].ObjectNum, copy);
+            _kidsArray.Insert(index + i, references[i]);
+        }
+
         _pagesDict["Kids"] = _kidsArray;
-
-        // Update Count
-        _pagesDict.SetInt("Count", _pages.Count + 1);
+        _pagesDict.SetInt("Count", _pages.Count + pages.Count);
 
         // Reload pages to get correct page numbers
         ReloadAfterStructureMutation();
