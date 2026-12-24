@@ -118,5 +118,7 @@
 
     <!-- #2316: behind dark pages in either theme; lighter than the page (#121212), so its edges show. -->
     <SolidColorBrush x:Key="DarkPagesCanvasBrush" Color="#2B2B2B"/>
+    <!-- #2678: dims the page behind a dialog shown as a panel, in either theme. -->
+    <SolidColorBrush x:Key="PanelScrimBrush" Color="#66000000"/>
 
 </ResourceDictionary>

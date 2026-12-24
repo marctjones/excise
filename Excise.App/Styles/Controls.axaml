@@ -84,7 +84,7 @@
 
     <!-- A dialog as a panel over the page, where the app has one screen and no windows (#2678). -->
     <Style Selector="Border.panel-scrim">
-        <Setter Property="Background" Value="#66000000"/>
+        <Setter Property="Background" Value="{DynamicResource PanelScrimBrush}"/>
         <Setter Property="Padding" Value="16"/>
     </Style>
     <Style Selector="Border.panel">
