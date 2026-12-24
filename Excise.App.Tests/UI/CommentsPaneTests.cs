@@ -126,7 +126,7 @@ public sealed class CommentsPaneTests : IDisposable
         await vm.LoadDocumentAsync(CommentedPdf());
         (await UiWait.UntilAsync(() => vm.HasComments, window)).Should().BeTrue();
         await vm.ToggleCommentsCommand.Execute();
-        var list = window.FindControl<ListBox>("CommentsList")!;
+        var list = window.CommentsPanel.CommentsList;
         (await UiWait.UntilAsync(() => list.IsEffectivelyVisible && list.GetVisualDescendants().OfType<ListBoxItem>().Count() == 4, window))
             .Should().BeTrue("the pane lists the four rows");
         PdfPageRect? revealed = null;

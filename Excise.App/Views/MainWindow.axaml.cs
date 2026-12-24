@@ -1066,13 +1066,6 @@ internal partial class MainWindow : Window
             viewModel.BookmarksPane.CommitRename(bookmark);
     }
 
-    /// <summary>A click on the comment already chosen goes back to it (#2372): the selection does not change, so the binding says nothing.</summary>
-    private void OnCommentTapped(object? sender, TappedEventArgs e)
-    {
-        if (DataContext is MainWindowViewModel viewModel && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) != null)
-            viewModel.CommentsPane.RevealSelected();
-    }
-
     /// <summary>The matches to redact are listed (#2568): the keyboard goes to the chosen one, so arrows and Space work.</summary>
     private void OnRedactionReviewReady(object? sender, EventArgs e)
     {
