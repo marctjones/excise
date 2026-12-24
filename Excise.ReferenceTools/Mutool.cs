@@ -1,11 +1,9 @@
 namespace Excise.Rendering.Verification;
 
 /// <summary>
-/// <c>mutool</c>, MuPDF's command-line tool, as an optional runtime dependency of the shipped
-/// app (#2367). Excise never links or bundles it: when it is on PATH, the redaction confidence
-/// check and <c>unredact</c>'s width corroboration run it as a separate process for an
-/// extraction independent of excise's own. Without it the confidence check falls back to OCR,
-/// and the report names which checker ran (<c>RedactionConfidenceReport.Oracle</c>).
+/// <c>mutool</c>, MuPDF's command-line tool, as a reference for tests and developer tools.
+/// Always run as a separate process, never linked or bundled (it is AGPL). Nothing Excise
+/// ships runs it (#2686).
 /// </summary>
 internal static class Mutool
 {

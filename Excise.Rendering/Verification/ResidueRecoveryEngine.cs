@@ -28,12 +28,12 @@ namespace Excise.Rendering.Verification;
 /// concern) only reorders within the admissible set; it never adds or removes a
 /// candidate. So recall@N is a property of the width bound alone, reproducible.</para>
 ///
-/// <para>Cross-checked against <see cref="MutoolGlyphPositions"/>: excise must
-/// not be the only witness that a gap of a given width exists. No-self-oracle.</para>
+/// <para>Excise is the only witness that a gap exists, so callers must label the
+/// result as uncorroborated.</para>
 /// </summary>
 internal static class ResidueRecoveryEngine
 {
-    public enum WidthMetricSource { Standard14Exact, MutoolPositionTolerance, Unknown }
+    public enum WidthMetricSource { Standard14Exact, PositionTolerance, Unknown }
 
     /// <summary>
     /// How the gap was found. <see cref="TwoAnchor"/>: an unusually wide gulf
@@ -62,8 +62,7 @@ internal static class ResidueRecoveryEngine
     public sealed record Options(
         double ExactTolerancePt = 0.5,
         double FallbackTolerancePt = 2.0,
-        int MaxCandidates = 500,
-        bool RequireMutoolCorroboration = true);
+        int MaxCandidates = 500);
 
     /// <summary>
     /// Recover candidates for every redaction gap on page 1 of
@@ -108,41 +107,19 @@ internal static class ResidueRecoveryEngine
 
         if (letters.Count < 1) return results;
 
-        // Independent witness that a same-width hole sits where excise says.
-        // Null (mutool absent) is not "no gap" — it downgrades corroboration
-        // to unavailable, it does not fabricate a clean result.
-        var mutool = opt.RequireMutoolCorroboration
-            ? MutoolGlyphPositions.ExtractPage(pdfPath, 1)
-            : null;
-
         var twoAnchor = letters.Count >= 2
             ? DetectGaps(letters, baseFontOf).ToList()
             : new List<Gap>();
         foreach (var gap in twoAnchor)
-        {
-            var corroborated = mutool == null || MutoolAgrees(mutool, gap);
-            // A gap only excise sees is not scored as a recovery — it is far
-            // more likely a detector artifact than a real redaction.
-            if (opt.RequireMutoolCorroboration && mutool != null && !corroborated)
-                continue;
-
             results.Add(Rank(gap, dictionary, opt));
-        }
 
         // #1140: box gaps SUPPLEMENT the two-anchor gaps — only where a
         // two-anchor gulf did not already cover the same span (a width-preserving
         // redaction with both anchors present draws a box AND leaves a gulf; the
-        // gulf already handled it). Corroboration for a box is ABSENCE of text in
-        // its span, not a glyph-void between neighbours: a single-anchor box has
-        // no right neighbour, and mutool showing text inside the box means the
-        // glyphs are still there (a highlight, not a removal).
+        // gulf already handled it).
         foreach (var gap in DetectBoxGaps(letters, fills, baseFontOf))
         {
             if (twoAnchor.Any(t => Overlaps(t, gap))) continue;
-            var corroborated = mutool == null || MutoolConfirmsBoxIsEmpty(mutool, gap);
-            if (opt.RequireMutoolCorroboration && mutool != null && !corroborated)
-                continue;
-
             results.Add(Rank(gap, dictionary, opt));
         }
         return results;
@@ -289,17 +266,6 @@ internal static class ResidueRecoveryEngine
         }
     }
 
-    /// <summary>
-    /// Box corroboration is ABSENCE: mutool must show no glyph centre inside the
-    /// box's x-span on its baseline. Text there means the glyphs survive (a
-    /// highlight), so it is not a removal to recover. Distinct from
-    /// <see cref="MutoolAgrees"/>, which needs a glyph-void between two
-    /// neighbours — a single-anchor box has no right neighbour to bound.
-    /// </summary>
-    private static bool MutoolConfirmsBoxIsEmpty(
-        IReadOnlyList<MutoolGlyphPositions.Glyph> glyphs, Gap gap)
-        => !glyphs.Any(g => g.X > gap.X0 + 0.5 && g.X < gap.X1 - 0.5);
-
     private static Recovery Rank(Gap gap, IReadOnlyList<string> dictionary, Options opt)
     {
         if (gap.MetricSource == WidthMetricSource.Unknown)
@@ -330,7 +296,7 @@ internal static class ResidueRecoveryEngine
     private static (WidthMetricSource, double) SourceFor(string font)
         => StandardFontMetrics.TryGetWidth(font, 'M', out _)
             ? (WidthMetricSource.Standard14Exact, 0.5)
-            : (WidthMetricSource.MutoolPositionTolerance, 2.0);
+            : (WidthMetricSource.PositionTolerance, 2.0);
 
     private static double RenderedWidthPt(string s, string font, double size)
     {
@@ -347,22 +313,6 @@ internal static class ResidueRecoveryEngine
         => StandardFontMetrics.TryGetWidth(font, ' ', out var w)
             ? w / 1000.0 * size
             : 0.25 * size;   // reasonable default when the font is unknown
-
-    private static bool MutoolAgrees(IReadOnlyList<MutoolGlyphPositions.Glyph> glyphs, Gap gap)
-    {
-        // mutool must show a comparable horizontal void near the same x. Coarse
-        // on purpose: it is a corroboration, not a second measurement.
-        var xs = glyphs.Select(g => g.X).OrderBy(x => x).ToList();
-        if (xs.Count < 2) return false;
-        for (var i = 0; i < xs.Count - 1; i++)
-        {
-            var void_ = xs[i + 1] - xs[i];
-            if (void_ >= gap.GapWidthPt * 0.5 &&
-                xs[i] <= gap.X1 + 5 && xs[i + 1] >= gap.X0 - 5)
-                return true;
-        }
-        return false;
-    }
 
     private static double Bits(int n) => Math.Log2(Math.Max(1, n));
 }

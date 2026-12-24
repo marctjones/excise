@@ -48,7 +48,7 @@ public class UnredactNameTreeKeyTests
         {
             var outcome = UnredactCommandHandler.Execute(
                 new UnredactCommandInput(path, "certain", DictionaryPath: null, Tolerance: 0.5,
-                    MaxCandidates: 200, NoCorroboration: false),
+                    MaxCandidates: 200),
                 TestContext.Current.CancellationToken);
 
             outcome.Report!.Certain.Should().ContainSingle(f => f.Text == key && f.HiddenBy == "name-tree key /Dests")

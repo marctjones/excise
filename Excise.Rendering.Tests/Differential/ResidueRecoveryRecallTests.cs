@@ -109,8 +109,7 @@ public sealed class ResidueRecoveryRecallTests
 
             var dict = DictionaryFor(c.Dictionary);
 
-            var recs = ResidueRecoveryEngine.Recover(pdf, dict,
-                new ResidueRecoveryEngine.Options(RequireMutoolCorroboration: false));
+            var recs = ResidueRecoveryEngine.Recover(pdf, dict);
 
             // Best rank of the true answer across all gaps the engine found, and
             // the bits/metric of the gap that carried it (or, if not found, the
@@ -191,7 +190,7 @@ public sealed class ResidueRecoveryRecallTests
         // ── recall stratified by width-metric rung (#1135): an "exact" band's
         //    recall must not be inflated by fallback cases sneaking in. If a
         //    Standard14Exact-labelled band is actually recovering on the
-        //    MutoolPositionTolerance rung, that shows here. ─────────────────
+        //    PositionTolerance rung, that shows here. ─────────────────
         _out.WriteLine("");
         _out.WriteLine("recall@5 by width-metric rung (exact must not borrow the fallback's number):");
         foreach (var mg in scored.Where(s => s.Rank > 0)

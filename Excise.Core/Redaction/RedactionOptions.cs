@@ -131,11 +131,6 @@ public enum WidthPolicy
 /// silent-fallback sin this project forbids. The remaining redaction knobs live
 /// where they can actually execute:</para>
 /// <list type="table">
-///   <item><term>Confidence gate</term><description>refuse/warn/proceed on low
-///   extraction coverage — enforced by the CLI (<c>--strict</c> /
-///   <c>--allow-low-confidence</c>) and the App via
-///   <c>Excise.Redaction.RedactionConfidenceChecker</c>, which runs mutool out of
-///   process.</description></item>
 ///   <item><term>Scorched-earth carrier scrub</term><description>the engine-level
 ///   per-carrier surface SHIPPED with #1188 — see <see cref="Carriers"/> (scope)
 ///   and <see cref="CarrierPolicy"/> (mode).</description></item>

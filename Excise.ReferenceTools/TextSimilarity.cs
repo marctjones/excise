@@ -7,9 +7,8 @@ namespace Excise.Rendering.Verification;
 /// <summary>
 /// Text-comparison primitives shared by every place in the repo that
 /// measures how much excise's own extraction agrees with an independent
-/// oracle (mutool, OCR): the release-gate extraction-parity tests and the
-/// runtime redaction-confidence checker (#650). One formula, not three
-/// copies silently drifting apart.
+/// oracle: the extraction-parity tests and the redaction fuzz target. One
+/// formula, not copies silently drifting apart.
 /// </summary>
 internal static class TextSimilarity
 {

@@ -143,7 +143,7 @@ public class UnredactRestoreTests
 
     private static UnredactCommandInput Input(string path, string? restore = null) => new(
         path, "certain", DictionaryPath: null, Tolerance: 0.5,
-        MaxCandidates: 200, NoCorroboration: false, RestorePath: restore);
+        MaxCandidates: 200, RestorePath: restore);
 
     private static int CountOccurrences(string haystack, string needle)
     {

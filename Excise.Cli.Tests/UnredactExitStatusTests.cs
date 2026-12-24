@@ -112,7 +112,7 @@ public class UnredactExitStatusTests
 
     private static UnredactCommandInput Input(string path) => new(
         path, "certain", DictionaryPath: null, Tolerance: 0.5,
-        MaxCandidates: 200, NoCorroboration: false);
+        MaxCandidates: 200);
 
     private static string WriteBoxOverText(string text, bool drawBox = true)
     {

@@ -6,6 +6,13 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Removed
+
+- **Excise no longer runs `mutool`** (#2686). If MuPDF's `mutool` was installed, the `excise` command line tool ran it on your PDF for a second opinion. Nothing Excise ships does that now; only its tests do.
+  - `excise redact` does not compare its reading of the text with another program any more, and no longer warns when there is none. It can only remove text it can read, so open an important file in another PDF reader and search it for what you removed.
+  - The options `--strict` and `--allow-low-confidence` of `excise redact`, and `--no-corroboration` of `excise unredact`, are gone. A script that still passes one stops with an error.
+  - `excise unredact --mode residue` marks its candidates as an uncorroborated width estimate. With `mutool` installed it now lists more gaps, including ordinary wide spaces that are not redactions; without `mutool` the list is the same as before. In its JSON output, `metricSource` says `PositionTolerance` where it said `MutoolPositionTolerance`.
+
 ## [3.24.2] - 2026-12-24
 
 ### Fixed
