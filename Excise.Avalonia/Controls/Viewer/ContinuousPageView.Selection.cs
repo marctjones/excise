@@ -206,7 +206,13 @@ internal sealed partial class ContinuousPageView
 
     // ── selecting with a finger (#2680) ─────────────────────────────────────
 
-    /// <summary>Select the word at a content point of a page and draw it; the caller reports it. False when there is none.</summary>
+    /// <summary>The word a long press selected, all of which stays selected while that finger extends the selection.</summary>
+    private (int Page, Letter First, Letter Last)? _pressedWord;
+
+    /// <summary>
+    /// Select the word at a content point of a page and draw it; the caller reports it. False when there is
+    /// none. <see cref="ExtendSelectionTo"/> then goes on from the word, either way.
+    /// </summary>
     internal bool SelectWordAt(int pageNumber, double pdfX, double pdfY)
     {
         var letters = GetContinuousPageLetters(pageNumber);
@@ -216,6 +222,7 @@ internal sealed partial class ContinuousPageView
         _continuousSelectionPage = _continuousSelectionFocusPage = pageNumber;
         _continuousSelectionAnchor = word.First;
         _continuousSelectionFocus = word.Last;
+        _pressedWord = (pageNumber, word.First, word.Last);
         DrawContinuousSelectionSpan();
         return true;
     }
@@ -243,6 +250,7 @@ internal sealed partial class ContinuousPageView
     {
         if (SelectionEnds() is not { } ends)
             return;
+        _pressedWord = null;
         var (held, moving) = first ? (ends.First, ends.Last) : (ends.Last, ends.First);
         (_continuousSelectionPage, _continuousSelectionAnchor) = held;
         (_continuousSelectionFocusPage, _continuousSelectionFocus) = moving;
@@ -251,11 +259,23 @@ internal sealed partial class ContinuousPageView
     internal void ExtendSelectionTo(int pageNumber, double pdfX, double pdfY)
     {
         if (_continuousSelectionAnchor == null ||
-            TextSelectionEngine.HitTest(GetContinuousPageLetters(pageNumber).Raw, pdfX, pdfY) is not { } letter ||
-            (pageNumber == _continuousSelectionFocusPage && ReferenceEquals(letter, _continuousSelectionFocus)))
+            TextSelectionEngine.HitTest(GetContinuousPageLetters(pageNumber).Raw, pdfX, pdfY) is not { } letter)
             return;
-        _continuousSelectionFocusPage = pageNumber;
-        _continuousSelectionFocus = letter;
+        var focus = (Page: pageNumber, Letter: letter);
+        if (_pressedWord is { } word)
+        {
+            var reading = GetContinuousPageLetters(pageNumber).Reading;
+            var before = pageNumber < word.Page ||
+                         (pageNumber == word.Page && reading.IndexOf(letter) < reading.IndexOf(word.First));
+            var after = pageNumber > word.Page ||
+                        (pageNumber == word.Page && reading.IndexOf(letter) > reading.IndexOf(word.Last));
+            (_continuousSelectionPage, _continuousSelectionAnchor) = (word.Page, before ? word.Last : word.First);
+            if (!before && !after)
+                focus = (word.Page, word.Last);
+        }
+        if (focus.Page == _continuousSelectionFocusPage && ReferenceEquals(focus.Letter, _continuousSelectionFocus))
+            return;
+        (_continuousSelectionFocusPage, _continuousSelectionFocus) = focus;
         DrawContinuousSelectionSpan();
     }
 

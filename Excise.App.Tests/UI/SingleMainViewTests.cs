@@ -69,6 +69,8 @@ public class SingleMainViewTests
         (await UiWait.UntilAsync(() => vm.SelectedText.Length > 0, window)).Should().BeTrue();
         vm.SelectedText.Should().Be("shall");
         view.SelectionMenu.IsVisible.Should().BeFalse("the finger is still down");
+        window.TouchMove(finger, On(8) + new Vector(0.5, 0));
+        vm.SelectedText.Should().Be("shall", "no finger is ever quite still");
         window.TouchEnd(finger, On(8));
         (await UiWait.UntilAsync(() => view.SelectionMenu.IsVisible, window)).Should().BeTrue();
 

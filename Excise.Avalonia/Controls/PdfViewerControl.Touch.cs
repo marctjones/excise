@@ -125,7 +125,6 @@ public partial class PdfViewerControl
         if (ContextMenu == null && ContextFlyout == null)
         {
             // No menu will take the finger: until it lifts, it extends the selection.
-            ContinuousPart.HoldSelectionEnd(first: true);
             _extendingSelection = true;
             _fingers.Take();
             e.Handled = true;

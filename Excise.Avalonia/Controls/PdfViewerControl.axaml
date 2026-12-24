@@ -51,12 +51,20 @@
              Android recommends for a finger; the dot in it is what shows. -->
         <Canvas x:Name="SelectionHandleLayer" IsVisible="False" ClipToBounds="True">
             <Border x:Name="FirstSelectionHandle" Width="48" Height="48" Background="Transparent">
-                <Ellipse Width="20" Height="20" VerticalAlignment="Top"
-                         Fill="{DynamicResource SystemControlHighlightAccentBrush}" />
+                <Ellipse Width="20" Height="20" VerticalAlignment="Top">
+                    <Ellipse.Fill>
+                        <!-- The color: not every theme has a brush for it under the same name. -->
+                        <SolidColorBrush Color="{DynamicResource SystemAccentColor}" />
+                    </Ellipse.Fill>
+                </Ellipse>
             </Border>
             <Border x:Name="LastSelectionHandle" Width="48" Height="48" Background="Transparent">
-                <Ellipse Width="20" Height="20" VerticalAlignment="Top"
-                         Fill="{DynamicResource SystemControlHighlightAccentBrush}" />
+                <Ellipse Width="20" Height="20" VerticalAlignment="Top">
+                    <Ellipse.Fill>
+                        <!-- The color: not every theme has a brush for it under the same name. -->
+                        <SolidColorBrush Color="{DynamicResource SystemAccentColor}" />
+                    </Ellipse.Fill>
+                </Ellipse>
             </Border>
         </Canvas>
     </Grid>

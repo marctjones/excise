@@ -328,7 +328,10 @@ internal partial class SingleMainView : UserControl
 
     private void OnDoneFillingClicked(object? sender, RoutedEventArgs e) => FinishFillingIn();
 
-    /// <summary>The keyboard's Next key, which arrives as Enter.</summary>
+    /// <summary>
+    /// The keyboard's arrow key, which arrives as Enter. It is asked for as Go: for Next, Avalonia on Android
+    /// moves the focus itself and sends Enter too, which is two moves.
+    /// </summary>
     private void OnViewerKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter || !FormBar.IsVisible || e.Source is not TextBox { AcceptsReturn: false })

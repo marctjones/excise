@@ -56,7 +56,7 @@
                                    DangerousLinkClickedCommand="{Binding DangerousLinkClickedCommand}"
                                    FormFieldEditedCommand="{Binding FormFields.EditedCommand}"
                                    FormFieldEditRejectedCommand="{Binding FormFields.EditRejectedCommand}"
-                                   TextInputOptions.ReturnKeyType="Next"
+                                   TextInputOptions.ReturnKeyType="Go"
                                    Tapped="OnPageTapped"
                                    DoubleTapped="OnPageDoubleTapped"
                                    FingerSelectionChanged="OnFingerSelectionChanged"
