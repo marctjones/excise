@@ -66,6 +66,9 @@ internal sealed class SigningRules
             : null;
     }
 
+    /// <summary>Whether a signer said that the form may be filled in; false also when nobody said anything.</summary>
+    internal bool SaysFillingIsAllowed => _permission is 2 or 3;
+
     /// <summary>Why a form field cannot be filled in without breaking a signature, or null when it can.</summary>
     internal string? RefusalToFill(string fieldName)
     {
