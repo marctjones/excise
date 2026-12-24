@@ -81,6 +81,7 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost
     private Task CommitTypingAsync()
     {
         CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
+        FinishDrawing();
         return CommitOpenOnPageEditorsAsync();
     }
 

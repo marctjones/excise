@@ -207,18 +207,34 @@ public partial class PdfViewerControl
                 _isDragging = false;
 
                 // A double-click FINISHES the path; it must not also plant the
-                // duplicate vertex its first click already planted.
-                if (e.ClickCount >= 2) FinishVertexPath();
-                else AppendVertex(point);
+                // duplicate vertex its first click already planted. A slow second
+                // click on the last point is the same wish, and a click back on the
+                // first point closes the shape.
+                if (e.ClickCount >= 2 || (_vertexDips.Count >= 2 && IsSameSpot(point, _vertexDips[^1])))
+                {
+                    FinishVertexPath();
+                }
+                else if (_vertexDips.Count >= 3 && IsSameSpot(point, _vertexDips[0]))
+                {
+                    AppendVertex(_vertexDips[0]);
+                    FinishVertexPath();
+                }
+                else
+                {
+                    AppendVertex(point);
+                }
 
                 e.Handled = true;
                 return;
             }
 
-            BeginFreehandStroke(point);
+            // The second click of a line drawn by two clicks ends it on release.
+            if (_segmentAwaitsEnd) ExtendFreehandStroke(point);
+            else BeginFreehandStroke(point);
         }
         else if (IsSelectingText)
         {
+            _textSelectionPress = e.GetPosition(this);
             if (ViewMode == PdfViewMode.Continuous)
             {
                 // Continuous reading view: select on the page under the pointer,
@@ -347,6 +363,12 @@ public partial class PdfViewerControl
             return;
         }
 
+        if (_segmentAwaitsEnd && !_isDragging)
+        {
+            ExtendFreehandStroke(GetPressPoint(e));
+            return;
+        }
+
         if (!_isDragging || (InteractionMode == InteractionMode.None && !_ambientTextSelection))
             return;
 
@@ -417,8 +439,7 @@ public partial class PdfViewerControl
         if (_noToolClickStart is { } clickStart)
         {
             _noToolClickStart = null;
-            var moved = e.GetPosition(this) - clickStart;
-            if (Math.Abs(moved.X) + Math.Abs(moved.Y) < LeftPanStartDistance)
+            if (IsWithinClick(e.GetPosition(this) - clickStart))
                 ClearTextSelectionAfterClick();
         }
 
@@ -489,8 +510,20 @@ public partial class PdfViewerControl
         }
         else if (InteractionMode == InteractionMode.PathAnnotation)
         {
-            ExtendFreehandStroke(GetPressPoint(e));
-            EndFreehandStroke();
+            var endPoint = GetPressPoint(e);
+            ExtendFreehandStroke(endPoint);
+            if (PathCaptureKind == PathCaptureKind.Segment && _freehandDips.Count > 0 &&
+                IsSameSpot(_freehandDips[0], endPoint))
+            {
+                // A click, not a drag: the first one starts the line and the next one ends
+                // it. A second click on the start drops it.
+                if (_segmentAwaitsEnd) CancelPathInProgress();
+                else _segmentAwaitsEnd = true;
+            }
+            else
+            {
+                EndFreehandStroke();
+            }
         }
         else if (InteractionMode == InteractionMode.Typewriter)
         {
@@ -503,6 +536,12 @@ public partial class PdfViewerControl
             // post-normalize rect, which is never sub-4, so a click already
             // slipped through — now it is an intentional, documented path.
             SinglePagePart.CreateTypewriterTextFromPointer(_dragStart, endPoint);
+        }
+        else if (selectingText && IsWithinClick(e.GetPosition(this) - _textSelectionPress))
+        {
+            // A click selects nothing. It used to take the nearest letter, however far away, and
+            // an armed Highlight marked it.
+            ClearTextSelectionAfterClick();
         }
         else if (selectingText && ViewMode == PdfViewMode.Continuous)
         {
@@ -596,6 +635,7 @@ public partial class PdfViewerControl
             if (a.Subtype == PdfAnnotationSubtype.Link || a.IsThreadedReply) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.Hidden)) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.NoView)) continue;
+            if (!IsCategoryShown(a)) continue;
             if (a.IsReadOnly) continue; // #2508: ReadOnly shows no hover text
             if (string.IsNullOrWhiteSpace(a.Contents) && string.IsNullOrWhiteSpace(a.Author))
                 continue;
@@ -625,6 +665,7 @@ public partial class PdfViewerControl
             if (a.Subtype is PdfAnnotationSubtype.Link or PdfAnnotationSubtype.Popup or PdfAnnotationSubtype.Widget) continue;
             if (a.IsThreadedReply) continue; // #2372: drawn in its thread, not on the page
             if (a.Flags.HasFlag(PdfAnnotationFlags.Hidden) || a.Flags.HasFlag(PdfAnnotationFlags.NoView)) continue;
+            if (!IsCategoryShown(a)) continue;
             if (a.IsReadOnly) continue; // #2508: ReadOnly does not respond to clicks
             if (ContainsPoint(a, pageNumber, pdfX, pdfY)) return a;
         }
@@ -657,6 +698,7 @@ public partial class PdfViewerControl
             if (a.Subtype != PdfAnnotationSubtype.Text || a.IsThreadedReply) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.Hidden)) continue;
             if (a.Flags.HasFlag(PdfAnnotationFlags.NoView)) continue;
+            if (!IsCategoryShown(a)) continue;
             if (a.IsReadOnly) continue; // #2508: a ReadOnly note neither opens nor moves
             if (ContainsPoint(a, pageNumber, pdfX, pdfY)) return a;
         }
@@ -810,6 +852,15 @@ public partial class PdfViewerControl
         return x >= r.Left && x <= r.Right && y >= r.Bottom && y <= r.Top;
     }
 
+    /// <summary>
+    /// Whether the page is drawing annotations of this kind. One the user has hidden shows no
+    /// hover text or lock and takes no click.
+    /// </summary>
+    private bool IsCategoryShown(PdfAnnotation a) =>
+        ShowAnnotations && (a.Subtype is PdfAnnotationSubtype.Widget or PdfAnnotationSubtype.Link
+            ? ShowFieldAndLinkAnnotations
+            : ShowCommentAnnotations);
+
     private PdfAnnotation? _lastHoveredAnnotation;
 
     /// <summary>
@@ -920,6 +971,11 @@ public partial class PdfViewerControl
     /// </summary>
     private bool IsSelectingText =>
         InteractionMode == InteractionMode.TextSelection || _ambientTextSelection;
+
+    /// <summary>Where the press that began selecting text was.</summary>
+    private Point _textSelectionPress;
+
+    private static bool IsWithinClick(Vector moved) => Math.Abs(moved.X) + Math.Abs(moved.Y) < LeftPanStartDistance;
 
     /// <summary>A no-tool press landed on text and is selecting it (#2320).</summary>
     private bool _ambientTextSelection;
@@ -1202,9 +1258,27 @@ public partial class PdfViewerControl
     /// </summary>
     private const double FreehandMinSampleDistance = 2.0;
 
+    /// <summary>A line's first click is down and its second has not come yet.</summary>
+    private bool _segmentAwaitsEnd;
+
+    /// <summary>The page a path drawn by clicks was begun on: the user can turn the page before finishing it.</summary>
+    private int _pathPage;
+
+    /// <summary>How far apart, in DIPs on the screen, two clicks still count as one spot.</summary>
+    private const double SameSpotDistance = 5.0;
+
+    private bool IsSameSpot(Point a, Point b)
+    {
+        // Press points are before the zoom; the hand's precision is not.
+        var scale = ZoomLevel > 0 ? ZoomLevel : 1;
+        var (dx, dy) = ((a.X - b.X) * scale, (a.Y - b.Y) * scale);
+        return (dx * dx) + (dy * dy) <= SameSpotDistance * SameSpotDistance;
+    }
+
     private void BeginFreehandStroke(Point start)
     {
         _freehandDips.Clear();
+        _pathPage = CurrentPage;
         _freehandDips.Add(start);
         DrawTemporaryFreehandPath();
     }
@@ -1241,8 +1315,7 @@ public partial class PdfViewerControl
     private void EndFreehandStroke()
     {
         var dips = _freehandDips.ToList();
-        _freehandDips.Clear();
-        ClearTemporaryDrawings();
+        CancelPathInProgress();
 
         // A click is not a stroke. Core rejects a stroke of fewer than two
         // points outright, so filtering here is what keeps a stray click from
@@ -1250,7 +1323,7 @@ public partial class PdfViewerControl
         if (dips.Count < 2 || Document == null)
             return;
 
-        var pageNumber = CurrentPage;
+        var pageNumber = _pathPage;
         if (pageNumber < 1 || pageNumber > Document.PageCount)
             return;
 
@@ -1321,6 +1394,7 @@ public partial class PdfViewerControl
 
     private void AppendVertex(Point point)
     {
+        if (_vertexDips.Count == 0) _pathPage = CurrentPage;
         _vertexDips.Add(point);
         DrawTemporaryVertexPath(point);
     }
@@ -1335,10 +1409,27 @@ public partial class PdfViewerControl
     }
 
     /// <summary>Abandon the path in progress (Escape), planting nothing.</summary>
-    private void CancelVertexPath()
+    private void CancelPathInProgress()
     {
         _vertexDips.Clear();
+        _freehandDips.Clear();
+        _segmentAwaitsEnd = false;
+        _isDragging = false;
         ClearTemporaryDrawings();
+    }
+
+    /// <summary>
+    /// Keep what has been clicked so far of a polygon or polyline: raises
+    /// <see cref="AnnotationPathDrawn"/> as a double-click would. For a host about to change the
+    /// tool or save. With fewer than <paramref name="minimumPoints"/> there is no shape yet, and
+    /// the points are dropped.
+    /// </summary>
+    public void FinishPathInProgress(int minimumPoints = 2)
+    {
+        if (_vertexDips.Count == 0)
+            return;
+        if (_vertexDips.Count < minimumPoints) CancelPathInProgress();
+        else FinishVertexPath();
     }
 
     /// <summary>
@@ -1351,12 +1442,12 @@ public partial class PdfViewerControl
     private void FinishVertexPath()
     {
         var dips = _vertexDips.ToList();
-        CancelVertexPath();
+        CancelPathInProgress();
 
         if (dips.Count < 2 || Document == null)
             return;
 
-        var pageNumber = CurrentPage;
+        var pageNumber = _pathPage;
         if (pageNumber < 1 || pageNumber > Document.PageCount)
             return;
 
@@ -1394,11 +1485,17 @@ public partial class PdfViewerControl
     }
 
     /// <summary>
-    /// Keyboard terminators for the vertex gesture. Returns true when the key
-    /// was consumed.
+    /// Keyboard terminators for the vertex gesture, and for a line waiting for its
+    /// second click. Returns true when the key was consumed.
     /// </summary>
-    private bool HandleVertexPathKey(Key key)
+    private bool HandlePathInProgressKey(Key key)
     {
+        if (_segmentAwaitsEnd && key is (Key.Escape or Key.Back))
+        {
+            CancelPathInProgress();
+            return true;
+        }
+
         if (InteractionMode != InteractionMode.PathAnnotation ||
             PathCaptureKind != PathCaptureKind.Vertices ||
             _vertexDips.Count == 0)
@@ -1412,7 +1509,7 @@ public partial class PdfViewerControl
                 FinishVertexPath();
                 return true;
             case Key.Escape:
-                CancelVertexPath();
+                CancelPathInProgress();
                 return true;
             case Key.Back:
                 RemoveLastVertex();

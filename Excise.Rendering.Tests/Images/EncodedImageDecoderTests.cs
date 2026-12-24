@@ -15,25 +15,24 @@ public sealed class EncodedImageDecoderTests
         EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(new byte[] { 1, 2, 3, 4 })).Should().BeNull();
     }
 
-    [Fact]
-    public void ValidPayloadFallsBackToIntrinsicSizeWhenCodecDoesNotScale()
+    // #2711: SkiaSharp picks its decoder from the bytes, so data that only claims to be a JPEG
+    // would reach whichever decoder the file chose.
+    [Theory]
+    [InlineData(SKEncodedImageFormat.Png)]
+    [InlineData(SKEncodedImageFormat.Webp)]
+    public void DataThatIsNotAJpegIsRefusedBeforeSkiaSharpSeesIt(SKEncodedImageFormat format)
     {
-        using var source = new SKBitmap(2, 2, SKColorType.Rgba8888, SKAlphaType.Premul);
-        source.SetPixel(0, 0, SKColors.Red);
-        source.SetPixel(1, 0, SKColors.Green);
-        source.SetPixel(0, 1, SKColors.Blue);
-        source.SetPixel(1, 1, SKColors.White);
+        using var source = new SKBitmap(64, 64, SKColorType.Rgba8888, SKAlphaType.Premul);
+        source.Erase(SKColors.Red);
         using var image = SKImage.FromBitmap(source);
-        using var encoded = image.Encode(SKEncodedImageFormat.Png, quality: 100);
+        var bytes = image.Encode(format, quality: 100).ToArray();
+        using (var readable = SKBitmap.Decode(bytes))
+            readable.Should().NotBeNull("the data itself is a valid picture");
 
-        using var decoded = EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(
-            encoded.ToArray(),
-            new SKSizeI(1, 1)));
-
-        decoded.Should().NotBeNull();
-        decoded!.Width.Should().Be(2,
-            "Skia may ignore a preferred decode size for codecs without scaled decode support");
-        decoded.Height.Should().Be(2);
+        EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(bytes)).Should().BeNull();
+        EncodedImageDecoder.Decode(new EncodedImageDecodeRequest(bytes, new SKSizeI(8, 8))).Should().BeNull();
+        EncodedImageDecoder.DecodeReducedScale(bytes, new SKSizeI(8, 8)).Should().BeNull();
+        EncodedImageDecoder.DecodeGraySamplesAtScale(bytes, 64, 64, 1).Should().BeNull();
     }
 
     [Fact]

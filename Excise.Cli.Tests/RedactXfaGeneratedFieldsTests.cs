@@ -104,7 +104,7 @@ public class RedactXfaGeneratedFieldsTests : IDisposable
         int exitCode;
         try
         {
-            exitCode = await Program.RunAsync(new[] { "redact", input, output, Secret, "--allow-low-confidence" });
+            exitCode = await Program.RunAsync(new[] { "redact", input, output, Secret });
         }
         finally
         {

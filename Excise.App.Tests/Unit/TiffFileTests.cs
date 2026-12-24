@@ -133,6 +133,27 @@ public sealed class TiffFileTests : IDisposable
         topRight.Red.Should().BeGreaterThan(200);
     }
 
+    /// <summary>
+    /// Found by fuzzing: JPEG tables of a type that is not bytes, more extra samples described than the
+    /// pixels have, and a file that ends in its header. Each threw something other than the refusal.
+    /// </summary>
+    [Fact]
+    public void ADamagedDirectory_IsReadOrRefusedCleanly()
+    {
+        byte[][] files = [File.ReadAllBytes(Fixture("damaged-jpeg-tables.tif")), File.ReadAllBytes(Fixture("damaged-extra-samples.tif")), [.. "II*\0"u8, 86, 2]];
+        foreach (var file in files)
+        {
+            try
+            {
+                _ = new TiffFile(file).Image(0);
+            }
+            catch (InvalidDataException)
+            {
+                // the one refusal the app shows as it is
+            }
+        }
+    }
+
     /// <summary>Every fixture cut at every length: a refusal or a page, never another exception or a hang.</summary>
     [Fact]
     public void ACutOrCorruptedFile_IsRefusedCleanly()

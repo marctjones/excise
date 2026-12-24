@@ -7,6 +7,8 @@ namespace Excise.Rendering;
 /// Context-free decoding of an encoded raster payload. PDF filter selection,
 /// color policy, masks, caching, diagnostics, and canvas placement remain with
 /// the render execution layer.
+/// <para>Only JPEG data reaches SkiaSharp (#2711). It picks its decoder from the bytes, whatever the
+/// PDF's filter says, so a file could otherwise choose any decoder the library carries.</para>
 /// </summary>
 internal static class EncodedImageDecoder
 {
@@ -21,7 +23,7 @@ internal static class EncodedImageDecoder
         reducedForCeiling = false;
         request.CancellationToken.ThrowIfCancellationRequested();
         var bytes = request.Bytes;
-        if (bytes == null || bytes.Length == 0)
+        if (bytes == null || !IsJpeg(bytes))
             return null;
 
         try
@@ -65,6 +67,9 @@ internal static class EncodedImageDecoder
         }
     }
 
+    /// <summary>The marker every JPEG starts with, and the test SkiaSharp itself uses to pick its JPEG decoder.</summary>
+    internal static bool IsJpeg(ReadOnlySpan<byte> bytes) => bytes.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]);
+
     /// <summary>
     /// Decode <paramref name="bytes"/> at the deepest reduction the codec supports whose
     /// dimensions still cover <paramref name="target"/> (so a later downscale, never an
@@ -73,6 +78,8 @@ internal static class EncodedImageDecoder
     /// </summary>
     internal static SKBitmap? DecodeReducedScale(byte[] bytes, SKSizeI target)
     {
+        if (!IsJpeg(bytes))
+            return null;
         using var stream = new SKMemoryStream(bytes);
         using var codec = SKCodec.Create(stream);
         if (codec == null)
@@ -97,6 +104,8 @@ internal static class EncodedImageDecoder
     /// </summary>
     internal static SKSizeI? ReducedSize(byte[] bytes, SKSizeI target)
     {
+        if (!IsJpeg(bytes))
+            return null;
         using var stream = new SKMemoryStream(bytes);
         using var codec = SKCodec.Create(stream);
         return codec == null ? null : ReducedSize(codec, target);
@@ -128,6 +137,8 @@ internal static class EncodedImageDecoder
     internal static (byte[] Samples, int Width, int Height)? DecodeGraySamplesAtScale(
         byte[] bytes, int sourceWidth, int sourceHeight, int denominator)
     {
+        if (!IsJpeg(bytes))
+            return null;
         using var stream = new SKMemoryStream(bytes);
         using var codec = SKCodec.Create(stream);
         if (codec == null ||

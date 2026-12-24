@@ -114,9 +114,21 @@ internal static class PdfObjectWriter
             sb.Append(' ');
             SerializeName(kvp.Key, sb);
             sb.Append(' ');
-            SerializeObject(kvp.Value, sb, encryptString);
+            SerializeValue(kvp.Value, sb, encryptString);
         }
         sb.Append(" >>");
+    }
+
+    /// <summary>
+    /// Write a value inside an array or dictionary. A stream is always an object of its own (§7.3.8.1):
+    /// where the store put one in place of the reference to it (/JBIG2Globals), write the reference.
+    /// </summary>
+    private static void SerializeValue(PdfObject value, StringBuilder sb, Func<byte[], byte[]>? encryptString)
+    {
+        if (value is PdfStream { ObjectNumber: { } number } stream)
+            sb.Append(CultureInfo.InvariantCulture, $"{number} {stream.GenerationNumber ?? 0} R");
+        else
+            SerializeObject(value, sb, encryptString);
     }
 
     private static void SerializeName(PdfName name, StringBuilder sb)
@@ -208,7 +220,7 @@ internal static class PdfObjectWriter
         {
             if (i > 0)
                 sb.Append(' ');
-            SerializeObject(array[i], sb, encryptString);
+            SerializeValue(array[i], sb, encryptString);
         }
         sb.Append(']');
     }
@@ -221,7 +233,7 @@ internal static class PdfObjectWriter
             sb.Append(' ');
             SerializeName(kvp.Key, sb);
             sb.Append(' ');
-            SerializeObject(kvp.Value, sb, encryptString);
+            SerializeValue(kvp.Value, sb, encryptString);
         }
         sb.Append(" >>");
     }

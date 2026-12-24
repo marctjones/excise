@@ -20,7 +20,10 @@ namespace Excise.App.Services;
 /// only render the pages the user actually looks at (the View triggers
 /// loads via <see cref="EffectiveViewportChanged"/> on each item).
 ///
-/// Cache layout: <c>{cacheRoot}/thumbnails/v3/{fileIdentity}/p{NNNNN}.webp</c>
+/// Nothing is written to disk for an encrypted PDF, and the pictures of a
+/// file's earlier versions are deleted when it is opened or saved (#2709).
+///
+/// Cache layout: <c>{cacheRoot}/thumbnails/v4/{path}-{fileIdentity}/p{NNNNN}.webp</c>
 /// Cache root is OS-conventional:
 ///   Linux:   $XDG_CACHE_HOME/excise (default $HOME/.cache/excise)
 ///   macOS:   $HOME/Library/Caches/excise
@@ -32,6 +35,11 @@ internal sealed class ThumbnailCacheService : IDisposable
     private readonly SkiaRenderer _renderer = new();
     private readonly ILogger _logger;
     private readonly string _cacheDir;
+    private readonly bool _keepsOnDisk;
+
+    // Guards the moment a finished picture gets its final name against Dispose, so
+    // that no late write brings back a folder a newer version of the file deleted.
+    private readonly object _publishLock = new();
 
     // Renders are serialised on a single SemaphoreSlim because the
     // underlying PdfDocument's parser holds shared lexer state — two
@@ -97,8 +105,9 @@ internal sealed class ThumbnailCacheService : IDisposable
         _doc = doc ?? throw new ArgumentNullException(nameof(doc));
         _logger = logger;
         _thumbnailDpi = thumbnailDpi;
-        var identity = BuildCacheIdentity(pdfPath, thumbnailDpi, RendererCacheIdentity, cacheSalt);
-        var versionRoot = Path.Combine(AppPaths.ThumbnailCacheRoot, "thumbnails", "v3");
+        _keepsOnDisk = !doc.IsEncrypted;
+        var identity = PathPrefix(pdfPath) + BuildCacheIdentity(pdfPath, thumbnailDpi, RendererCacheIdentity, cacheSalt);
+        var versionRoot = VersionRoot;
         _cacheDir = Path.Combine(versionRoot, identity);
         _logger.LogInformation("Thumbnail cache for {File} → {Dir}",
             Path.GetFileName(pdfPath), _cacheDir);
@@ -113,8 +122,61 @@ internal sealed class ThumbnailCacheService : IDisposable
         // replaced document alive past the #1481 collection that was queued to
         // free it (measured: still reachable 300 ms after open, gone by 600 ms).
         var trimLogger = _logger;
-        _ = Task.Run(() => TrimCacheRoot(versionRoot, DefaultCacheCapBytes, protectDir, trimLogger));
+        // Listed now, so that a folder a later instance makes is never among them.
+        var outdated = OutdatedFolders(pdfPath, keep: _keepsOnDisk ? identity : null);
+        _ = Task.Run(() =>
+        {
+            DeleteFolders(outdated, trimLogger);
+            TrimCacheRoot(versionRoot, DefaultCacheCapBytes, protectDir, trimLogger);
+        });
     }
+
+    private const string LayoutVersion = "v4";
+
+    private static string VersionRoot =>
+        Path.Combine(AppPaths.ThumbnailCacheRoot, "thumbnails", LayoutVersion);
+
+    /// <summary>Delete every picture kept for <paramref name="pdfPath"/>: the file there was replaced (#2709).</summary>
+    internal static void Forget(string pdfPath, ILogger? logger = null) =>
+        DeleteFolders(OutdatedFolders(pdfPath, keep: null), logger);
+
+    /// <summary>
+    /// The folders of <paramref name="pdfPath"/> other than <paramref name="keep"/>, and the caches of
+    /// earlier layouts, whose folders do not say which PDFs were encrypted (#2709).
+    /// </summary>
+    private static List<string> OutdatedFolders(string pdfPath, string? keep)
+    {
+        var folders = new List<string>();
+        try
+        {
+            var root = VersionRoot;
+            if (Directory.Exists(root))
+                folders.AddRange(Directory.EnumerateDirectories(root, PathPrefix(pdfPath) + "*")
+                    .Where(folder => Path.GetFileName(folder) != keep));
+            if (Directory.GetParent(root) is { Exists: true } layouts)
+                folders.AddRange(layouts.EnumerateDirectories()
+                    .Where(folder => folder.Name != LayoutVersion).Select(folder => folder.FullName));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* tried again at the next open */ }
+        return folders;
+    }
+
+    private static void DeleteFolders(List<string> folders, ILogger? logger)
+    {
+        foreach (var folder in folders)
+        {
+            try { Directory.Delete(folder, recursive: true); }
+            catch (DirectoryNotFoundException) { /* already gone */ }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger?.LogWarning(ex, "Could not delete outdated thumbnails in {Folder}", folder);
+            }
+        }
+    }
+
+    private static string PathPrefix(string pdfPath) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(pdfPath))), 0, 8)
+            .ToLowerInvariant() + "-";
 
     /// <summary>Disk budget for the whole thumbnail cache across all files (#690).</summary>
     internal const long DefaultCacheCapBytes = 500L * 1024 * 1024;
@@ -212,7 +274,7 @@ internal sealed class ThumbnailCacheService : IDisposable
     /// </remarks>
     internal async Task WarmAsync(int pageIndex, CancellationToken cancellationToken = default)
     {
-        if (_disposed || pageIndex < 0 || pageIndex >= _doc.PageCount)
+        if (!_keepsOnDisk || _disposed || pageIndex < 0 || pageIndex >= _doc.PageCount)
             return;
 
         var cachePath = CachePathFor(pageIndex);
@@ -402,7 +464,7 @@ internal sealed class ThumbnailCacheService : IDisposable
         {
             // 1) Disk cache hit. Common path on re-open.
             var cachePath = CachePathFor(pageIndex);
-            if (File.Exists(cachePath))
+            if (_keepsOnDisk && File.Exists(cachePath))
             {
                 try
                 {
@@ -474,6 +536,9 @@ internal sealed class ThumbnailCacheService : IDisposable
     // master or a caller's copy.
     private void QueueCacheWrite(string path, SKBitmap bmp)
     {
+        if (!_keepsOnDisk)
+            return;
+
         var cacheBitmap = bmp.Copy();
         if (cacheBitmap == null)
             return;
@@ -505,7 +570,12 @@ internal sealed class ThumbnailCacheService : IDisposable
             tempPath = path + ".tmp-" + Guid.NewGuid().ToString("N");
             using (var fs = File.Create(tempPath))
                 data.SaveTo(fs);
-            File.Move(tempPath, path, overwrite: true);
+            lock (_publishLock)
+            {
+                if (_disposed)
+                    return;
+                File.Move(tempPath, path, overwrite: true);
+            }
             tempPath = null;
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
@@ -526,7 +596,8 @@ internal sealed class ThumbnailCacheService : IDisposable
 
     public void Dispose()
     {
-        _disposed = true;
+        lock (_publishLock)
+            _disposed = true;
         _renderGate.Dispose();
     }
 

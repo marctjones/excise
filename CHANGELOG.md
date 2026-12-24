@@ -6,10 +6,27 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.25.0] - 2026-12-24
+
+### Added
+
+- **An open sticky note can be resized and moved** (#1647). Drag the corner at its bottom right to resize it; the size is saved in the PDF and can be undone. Drag the strip along its top to move the open note anywhere in the window, over the sidebar too, without moving the note on the page or changing the file. A note its author locked keeps its size.
+
 ### Changed
 
 - **Undo goes back past a save** (#2617). After saving you can still take back earlier edits, past up to the last five saves. The document then counts as changed, and the next Save writes it without them. Redactions you applied cannot be undone, and saving still clears Redo.
 - **Enter saves a copy** when the first Save asks whether to replace the file you opened (#2617), as it already did when closing. Replacing the original takes a click.
+- **Apache PDFBox is credited** for the part of the JBIG2 decoder that follows its code, with its licence.
+- **RC4, needed for old password-protected PDFs, now comes from BouncyCastle** instead of our own code.
+- **A shorter View menu.** Zoom, Full Screen, Dark Pages and Sidebar stay at the top level. The rest is one level down, in Page Layout, Rotate View, Navigation, Sidebar Panes, Toolbars, and Annotations and Form Fields. Every command and keyboard shortcut is still there.
+- **Lines are easier to draw.** Draw a line or an arrow by dragging, or by clicking its two ends. While you draw a polyline or a polygon, a line under the toolbar says how to finish: double-click or press Enter. Clicking the last point again works too, and a polygon also closes when you click its first corner.
+
+### Removed
+
+- **Excise no longer runs `mutool`** (#2686). If MuPDF's `mutool` was installed, the `excise` command line tool ran it on your PDF for a second opinion. Nothing Excise ships does that now; only its tests do.
+  - `excise redact` does not compare its reading of the text with another program any more, and no longer warns when there is none. It can only remove text it can read, so open an important file in another PDF reader and search it for what you removed.
+  - The options `--strict` and `--allow-low-confidence` of `excise redact`, and `--no-corroboration` of `excise unredact`, are gone. A script that still passes one stops with an error.
+  - `excise unredact --mode residue` marks its candidates as an uncorroborated width estimate. With `mutool` installed it now lists more gaps, including ordinary wide spaces that are not redactions; without `mutool` the list is the same as before. In its JSON output, `metricSource` says `PositionTolerance` where it said `MutoolPositionTolerance`.
 
 ### Fixed
 
@@ -19,6 +36,26 @@ semantic versioning.
 - **Applying redactions in a long document is faster** (#2670). The checks and their warnings are the same.
 - **Attachments you save are marked as downloaded** on macOS and Windows (#2683), so the system can warn you before a program that came inside a PDF runs.
 - **Printing leaves out what does not appear on paper** (#2685). The copy sent to the print system no longer holds scripts, link targets, attachments, document details, bookmarks, or fields and comments that do not print. Fields meant only for paper still print. Layers that do not print, and covered text, are still in that copy.
+- **More fax pages open correctly.** Fax pictures of the older Group 3 kind that pad their rows, or whose rows are blank and at least 1792 dots wide, could come out garbled or cut short.
+- **Some tightly packed JBIG2 pictures are whole again.** Since 3.24.0, a picture whose encoder had left off the last bytes it could do without was drawn wrong.
+- **A damaged TIFF gets the usual message** in three more cases, instead of an unexpected error.
+- **A note that another program saved without a window size opens at the normal size** (#1647). Before, it opened about as small as its icon.
+- **Turning a drawing tool off keeps what you drew.** An unfinished polyline or polygon used to disappear when you turned the tool off, picked another tool, turned the page or saved. Now it is finished and kept.
+- **Check, Cross, Dot and Today's Date stop when you pick another tool.** They went on placing marks on every click until you pressed Esc. The Stamp button now shows while they are on.
+- **No more gray and colored boxes over annotations.** They appeared while a drawing or editing tool was on, and stayed when annotations were hidden. A hidden annotation also no longer shows its text, its lock or its menu when you point at it.
+- **A plain click no longer selects the nearest letter.** With Highlight on, a click on an empty part of the page used to mark a letter somewhere else.
+- **A file changed between two certificate signatures no longer gets a green notice** (#2712). When somebody added to a signed file and a second person then signed it, the notice said only that both had signed. It is yellow now and says that the first person signed an earlier version. This includes form answers filled in between the signatures. When the second signer put a new signature box on the page, Excise asks you to check that it hides nothing.
+- **A certificate that was not issued for signing documents, such as a website's, no longer confirms a signer** (#2713). The notice is yellow and says why.
+- **Page pictures of encrypted PDFs are no longer kept on disk** (#2709). Excise keeps small pictures of the pages so the sidebar opens quickly, and did so for password-protected files too. For other files, the pictures of earlier versions are deleted when the file is opened, saved or replaced by a redacted copy. The pictures kept by earlier versions of Excise are deleted once.
+- **The question before a link opens names the site** (#2710). It says so when the name has letters from another alphabet, which can look like another site's name, and when the part before an @ is not the site. Pointing at such a link shows the site too.
+- **Printing on Linux and showing a file in its folder start only installed programs** (#2708). Before, a program with the same name in the folder Excise was started from could run instead.
+- **A picture that a PDF labels as JPEG is drawn only if it is one** (#2711). A picture in another format under that label is reported and not drawn.
+
+## [3.24.2] - 2026-12-24
+
+### Fixed
+
+- **Saving no longer damages some black-and-white scans** (#2691). In scans whose pages share one JBIG2 symbol table, as many scanners write them, a saved file lost that table. Its pages then came out blank or with parts missing, in every PDF reader and without a warning. The same happened when such pages were put into another PDF. Other pictures are not affected. **If you edited and saved a scan with an earlier version, open the saved file and look at every page.** A damaged file cannot be repaired, so keep the original scan and make the changes again from it.
 
 ## [3.24.1] - 2026-12-24
 

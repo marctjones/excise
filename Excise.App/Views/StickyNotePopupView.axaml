@@ -26,16 +26,26 @@
         on the page (MainWindowViewModel.CommitOpenStickyNotePopup, MainWindow's
         light-dismiss handler) or Escape both commit and collapse it back to
         the icon.
+
+        The darker strip along the top moves the open card and the corner at the bottom right
+        resizes it (#1647); MainWindow.StickyNoteCard.cs handles both drags by these two names.
     -->
     <Border Background="#FFF59D"
             BorderBrush="#E6D866"
             BorderThickness="1.5"
             CornerRadius="{DynamicResource OverlayCornerRadius}"
-            Padding="12"
             Width="{Binding CardWidthDips}"
             Height="{Binding CardHeightDips}"
             BoxShadow="2 3 10 0 #40000000">
+      <Panel>
+        <Border x:Name="NoteMoveStrip"
+                Height="14"
+                VerticalAlignment="Top"
+                Background="#F2E27A"
+                CornerRadius="7,7,0,0"
+                Cursor="SizeAll"/>
         <TextBox x:Name="NoteTextBox"
+                 Margin="12,14,12,12"
                  Text="{Binding Text, Mode=TwoWay}"
                  IsReadOnly="{Binding IsReadOnly}"
                  FlowDirection="{Binding IsRightToLeft, Converter={x:Static conv:RightToLeftFlowDirectionConverter.Instance}}"
@@ -66,5 +76,19 @@
                 <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent"/>
             </TextBox.Resources>
         </TextBox>
+        <Border x:Name="NoteResizeGrip"
+                IsVisible="{Binding CanResize}"
+                Width="18"
+                Height="18"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Background="Transparent"
+                Cursor="BottomRightCorner">
+            <Path Data="M 14,4 L 4,14 M 14,9 L 9,14"
+                  Stroke="{StaticResource StickyNoteInkBrush}"
+                  StrokeThickness="1.2"
+                  Opacity="0.6"/>
+        </Border>
+      </Panel>
     </Border>
 </UserControl>

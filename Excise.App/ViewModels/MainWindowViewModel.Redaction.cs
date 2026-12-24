@@ -198,6 +198,8 @@ internal partial class MainWindowViewModel
             {
                 var runner = _redactedCopyRunnerForTests ?? _redactionWorkflowService.CreateRedactedCopy;
                 result = await Task.Run(() => runner(request));
+                // #2709: the copy may have replaced a file whose page pictures are still kept.
+                Services.ThumbnailCacheService.Forget(saveFilePath, _logger);
             }
             finally
             {

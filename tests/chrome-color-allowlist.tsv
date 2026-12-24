@@ -10,6 +10,7 @@ Excise.App/Views/MainWindow.axaml	#6A1B9A	1	typewriter ink swatch: document data
 Excise.App/Views/MainWindow.axaml	#FFFFFF	1	typewriter ink swatch: document data
 Excise.App/Views/StickyNotePopupView.axaml	#FFF59D	1	sticky-note annotation colour: the note looks like the annotation it edits
 Excise.App/Views/StickyNotePopupView.axaml	#E6D866	1	sticky-note annotation colour
+Excise.App/Views/StickyNotePopupView.axaml	#F2E27A	1	sticky-note annotation colour: the strip that moves the open card
 Excise.App/Views/StickyNotePopupView.axaml	#3A2E00	1	text on the sticky-note colour
 Excise.App/Views/FreeTextEditorView.axaml	Black	1	text box ink: the colour the saved FreeText annotation draws its text in (#2455)
 Excise.App/Views/DocumentTabStrip.axaml	#F3F3F3	1	tab strip's local palette (headless tests load no app tokens), Default theme, mirrors Brushes.axaml

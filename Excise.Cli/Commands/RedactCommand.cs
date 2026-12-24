@@ -67,19 +67,6 @@ internal static class RedactCommand
                 "flag is the explicit opt-out that drops the protection instead.",
             DefaultValueFactory = _ => false,
         };
-        var strictOption = new Option<bool>("--strict")
-        {
-            Description = "Require an independent extraction-confidence check (mutool) " +
-                "to run at all — fail rather than proceed unverified when it is not on PATH.",
-            DefaultValueFactory = _ => false,
-        };
-        var allowLowConfidenceOption = new Option<bool>("--allow-low-confidence")
-        {
-            Description = "Proceed even when the extraction-confidence check (#650) finds excise's own " +
-                "text extraction disagrees sharply with an independent oracle on this document — the " +
-                "same signature as a real redaction leak. Without this flag, that case fails closed.",
-            DefaultValueFactory = _ => false,
-        };
         var noBoxOption = new Option<bool>("--no-box")
         {
             Description = "Remove the text but draw NO covering rectangle (glyph removal is unchanged).",
@@ -195,7 +182,8 @@ internal static class RedactCommand
 
         var command = new Command(
             "redact",
-            "Remove text from a PDF (glyph-level removal; text extraction will not find it)")
+            "Remove text from a PDF (glyph-level removal). Excise can only remove text it can read, and no other " +
+            "program checks the result: open an important file in another PDF reader and search it for the text.")
         {
             inputArgument,
             outputArgument,
@@ -207,8 +195,6 @@ internal static class RedactCommand
             quantizeGapOption,
             passwordOption,
             allowDecryptOption,
-            strictOption,
-            allowLowConfidenceOption,
             noBoxOption,
             boxColorOption,
             profileOption,
@@ -236,8 +222,6 @@ internal static class RedactCommand
             var fixedMarker = parseResult.GetValue(fixedMarkerOption);
             var quantizeGap = parseResult.GetValue(quantizeGapOption);
             var preserveLayout = parseResult.GetValue(preserveLayoutOption);
-            var strict = parseResult.GetValue(strictOption);
-            var allowLowConfidence = parseResult.GetValue(allowLowConfidenceOption);
 
             if (!input.Exists)
             {
@@ -332,8 +316,6 @@ internal static class RedactCommand
                     text,
                     parseResult.GetValue(caseSensitiveOption),
                     parseResult.GetValue(allowDecryptOption),
-                    strict,
-                    allowLowConfidence,
                     parseResult.GetValue(passwordOption),
                     closeWidth,
                     DrawBox: !noBox,

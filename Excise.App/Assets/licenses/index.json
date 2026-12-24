@@ -65,6 +65,21 @@
       "version": "2.0"
     },
     {
+      "copyright": "Copyright 2022 The Apache Software Foundation",
+      "description": "Parts of the decoder for JBIG2 scans, translated to C# and changed for Excise.",
+      "id": "Apache PDFBox JBIG2 decoder",
+      "licenseName": "Apache License 2.0",
+      "spdx": "Apache-2.0",
+      "texts": [
+        {
+          "file": "Apache-PDFBox-JBIG2-decoder-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/apache/pdfbox-jbig2",
+      "version": "3.0.4"
+    },
+    {
       "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
       "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
       "id": "Avalonia",

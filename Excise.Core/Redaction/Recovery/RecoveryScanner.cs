@@ -13,10 +13,9 @@ namespace Excise.Core.Redaction.Recovery;
 /// assembles the one <see cref="RecoveryReport"/>.
 ///
 /// <para><b>What is NOT here, and why that is deliberate.</b> The width-residue
-/// channel needs a renderer's glyph positions to corroborate a gap, so it lives
-/// outside this assembly. Rather than pull that dependency into the engine, the
-/// caller adds its findings to
-/// the same builder. The report is one model either way — which is the point of
+/// channel needs a word list and lives outside this assembly
+/// (<c>ResidueRecoveryEngine</c> in Excise.Rendering); the caller adds its
+/// findings to the same builder. The report is one model either way — which is the point of
 /// #1587 — and a caller that runs fewer channels says so through
 /// <see cref="RecoveryReportBuilder.ChannelSkipped"/> instead of producing a
 /// report that silently reads like full coverage.</para>

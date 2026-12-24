@@ -264,6 +264,19 @@ internal partial class MainWindowViewModel : IAnnotationHost
     internal event EventHandler? CommitFormFieldTypingRequested;
 
     /// <summary>
+    /// Raised when a polygon or polyline still being clicked out must be kept now; the window hands
+    /// it to its viewer, which owns the points. The argument is the fewest points the armed kind needs.
+    /// </summary>
+    internal event EventHandler<int>? FinishDrawingRequested;
+
+    /// <summary>Keep the polygon or polyline being clicked out on the page, if there is one.</summary>
+    public void FinishDrawing()
+    {
+        if (IsPathAnnotationMode)
+            FinishDrawingRequested?.Invoke(this, PathAnnotationKind == PathAnnotationKind.Polygon ? 3 : 2);
+    }
+
+    /// <summary>
     /// Put whatever is being typed on the page (a form field, a text box or a note) into the
     /// document and its unsaved-changes count (#2284). Synchronous, for the checks that decide
     /// whether to ask before closing and where a save writes: both read the count first, so text
@@ -272,6 +285,7 @@ internal partial class MainWindowViewModel : IAnnotationHost
     internal void FinishTypingOnPage()
     {
         CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
+        FinishDrawing();
         Annotations.FlushOpenFreeTextEditor();
         Placing.Finish();
         StickyNotes.FlushOpenStickyNotePopupBeforeSave();

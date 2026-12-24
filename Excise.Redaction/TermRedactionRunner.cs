@@ -20,12 +20,6 @@ public sealed record TermRedactionRequest(
 
     /// <summary>Write an unprotected copy of an encrypted source (#643).</summary>
     public bool AllowDecrypt { get; init; }
-
-    /// <summary>Refuse when no independent extraction oracle is installed (#650).</summary>
-    public bool Strict { get; init; }
-
-    /// <summary>Proceed when the confidence check says Severe (#650).</summary>
-    public bool AllowLowConfidence { get; init; }
 }
 
 /// <summary>
@@ -73,24 +67,13 @@ public sealed record TermRedactionResult(
 }
 
 /// <summary>
-/// A typed refusal lets automation translate confidence failures without
-/// matching exception text.
-/// </summary>
-public sealed class LowConfidenceExtractionException(string message)
-    : InvalidOperationException(message);
-
-/// <summary>
-/// The one redact-a-file workflow (#1501): confidence gate, Core's term
-/// redaction, carrier reporting,
-/// re-encryption and save. <c>excise redact</c>, automation batches and the
+/// The one redact-a-file workflow (#1501): Core's term redaction, carrier
+/// reporting, re-encryption and save. <c>excise redact</c>, automation batches and the
 /// GUI scripting harness all call it, so what a scripted redaction reports is
 /// exactly what the CLI reports.
 /// </summary>
 /// <remarks>
-/// It lives here, not in Core, because the confidence gate needs the
-/// independent oracle (mutool) that Core's
-/// <see cref="RedactionOptions"/> remark assigns to this layer. It throws
-/// on failure; each front end maps exceptions to its own surface.
+/// It throws on failure; each front end maps exceptions to its own surface.
 /// </remarks>
 public static class TermRedactionRunner
 {
@@ -135,13 +118,6 @@ public static class TermRedactionRunner
                 "the same password (#643). Pass --allow-decrypt to write an unprotected copy instead.");
         }
 
-        var confidence = new RedactionConfidenceChecker().CheckDocument(
-            document,
-            sourceFilePath: input.FullName);
-        diagnostics.AddRange(RedactionConfidencePolicy.Enforce(
-            confidence,
-            request.Strict,
-            request.AllowLowConfidence));
         cancellationToken.ThrowIfCancellationRequested();
 
         // Read before redaction: an image the redaction drops or edits still
@@ -280,62 +256,5 @@ public static class TermRedactionRunner
             cancellationToken.ThrowIfCancellationRequested();
             progress?.Invoke(completed, total);
         };
-    }
-}
-
-internal static class RedactionConfidencePolicy
-{
-    /// <summary>
-    /// Decide what #650's confidence check means for this redaction: refuse,
-    /// warn, or proceed silently. This is pure policy and has no PDF/oracle I/O.
-    /// </summary>
-    internal static IReadOnlyList<string> Enforce(
-        RedactionConfidenceReport confidence,
-        bool strict,
-        bool allowLowConfidence)
-    {
-        if (confidence.Oracle == null)
-        {
-            if (strict)
-            {
-                throw new LowConfidenceExtractionException(
-                    "--strict requires an independent extraction-confidence check, but mutool is not " +
-                    "on PATH. Install mutool (MuPDF), or drop --strict to proceed unverified.");
-            }
-
-            return
-            [
-                "Warning: redaction could not be independently verified — mutool is not installed. " +
-                "excise's own extraction was used as-is.",
-            ];
-        }
-
-        if (confidence.ShouldRefuse)
-        {
-            if (!allowLowConfidence)
-            {
-                throw new LowConfidenceExtractionException(
-                    "excise's own text extraction disagrees sharply with an independent check " +
-                    $"({confidence.Oracle}) on this document — the same signature as a real redaction " +
-                    "leak. This may be a false alarm, but pass --allow-low-confidence to proceed anyway.");
-            }
-
-            return
-            [
-                $"Warning: proceeding despite a low-confidence extraction check ({confidence.Oracle} " +
-                "disagrees sharply with excise's own extraction) — --allow-low-confidence was passed.",
-            ];
-        }
-
-        if (confidence.ShouldWarn)
-        {
-            return
-            [
-                $"Warning: excise's extraction differs somewhat from an independent check ({confidence.Oracle}) " +
-                "on one or more pages of this document. Review the result before relying on it.",
-            ];
-        }
-
-        return [];
     }
 }

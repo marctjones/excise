@@ -45,7 +45,7 @@ echo [OK] Build successful!
 echo ==================================
 echo.
 echo To run the application:
-echo   dotnet run --project Excise.App
+echo   dotnet run --project Excise.Desktop
 echo.
 echo To publish a standalone executable:
 echo   dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true

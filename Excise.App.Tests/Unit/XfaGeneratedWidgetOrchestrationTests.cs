@@ -79,10 +79,7 @@ public sealed class XfaGeneratedWidgetOrchestrationTests : IDisposable
         using (var document = LaidOutForm())
             document.Save(input);
 
-        var result = TermRedactionRunner.Execute(new TermRedactionRequest(input, output, Secret, RedactionOptions.Default)
-        {
-            AllowLowConfidence = true,
-        });
+        var result = TermRedactionRunner.Execute(new TermRedactionRequest(input, output, Secret, RedactionOptions.Default));
 
         result.CarrierNotes.Should().Contain(n => n.Contains("generated XFA fields flattened", StringComparison.Ordinal));
         var saved = File.ReadAllBytes(output);

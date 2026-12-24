@@ -135,8 +135,7 @@ public class UnredactCommandTests
                     "certain",
                     DictionaryPath: null,
                     Tolerance: 0.5,
-                    MaxCandidates: 200,
-                    NoCorroboration: false),
+                    MaxCandidates: 200),
                 TestContext.Current.CancellationToken);
 
             outcome.ExitCode.Should().Be(3);
@@ -168,8 +167,7 @@ public class UnredactCommandTests
                 mode,
                 dictionary,
                 Tolerance: 0.5,
-                MaxCandidates: 200,
-                NoCorroboration: false);
+                MaxCandidates: 200);
 
             var invalidMode = UnredactCommandHandler.Execute(
                 Input("wrong"),
@@ -229,7 +227,7 @@ public class UnredactCommandTests
         }
 
         var residueReport = new UnredactReport(
-            new UnredactQuantification(1, 0, 1, 1, 0, "mutool (independent)"),
+            new UnredactQuantification(1, 0, 1, 1, 0, "none — uncorroborated width estimate"),
             Array.Empty<UnredactCertainFinding>(),
             new[]
             {
@@ -327,15 +325,14 @@ public class UnredactCommandTests
                     "residue",
                     dict,
                     Tolerance: 0.5,
-                    MaxCandidates: 200,
-                    NoCorroboration: false),
+                    MaxCandidates: 200),
                 TestContext.Current.CancellationToken);
 
             outcome.ExitCode.Should().Be(4);
             outcome.Report!.Certain.Should().BeEmpty();
             outcome.Report.Residue.Should().Contain(
                 finding => finding.Candidates.Contains(answer));
-            outcome.Report.Quantification.Corroboration.Should().Be("mutool (independent)");
+            outcome.Report.Quantification.Corroboration.Should().Be("none — uncorroborated width estimate");
         }
         finally { File.Delete(redacted); File.Delete(dict); }
     }
