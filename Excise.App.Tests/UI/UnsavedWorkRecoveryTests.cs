@@ -12,6 +12,9 @@ using Excise.App.ViewModels;
 using Excise.Core.Document;
 using Excise.Core.Encryption;
 using Excise.Core.Primitives;
+using Excise.Core.Redaction;
+using Excise.App.Tests.Unit;
+using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -145,6 +148,18 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
                 field.Fill(Typed);
                 vm.OnFormFieldEdited(field, field.Value, before);
                 break;
+            case "insert pages":
+                var other = TestPdfGenerator.CreateSimpleTextPdf(Path.Combine(Path.GetDirectoryName(vm.CurrentFilePath)!, "other.pdf"), "INSERTED");
+                await vm.PageOrganization.InsertPagesFromFilesAsync([other], 1);
+                break;
+            case "blank page": await vm.InsertBlankPageAfterCommand.Execute(); break;
+            case "new field": vm.OnFormFieldRectDrawn(new PdfRectangle(72, 500, 300, 524), 1); break;
+            case "highlight":
+                vm.CurrentTextSelectionPageArea = PdfPageRect.ViewerDips(1, 120, 120, 180, 30, MainWindowViewModel.DefaultViewerRenderDpi);
+                vm.SelectedText = "Selected";
+                await vm.AddHighlightAnnotationFromSelectionAsync();
+                break;
+            case "bates": vm.ApplyBatesNumbering(new BatesOptions { Prefix = "BATES-", NumberOfDigits = 6 }); break;
             case "several":
                 foreach (var one in new[] { "field", "note", "rotate", "remove page", "text box" })
                     await EditAsync(vm, one);
@@ -171,6 +186,11 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     [InlineData("move page")]
     [InlineData("remove page")]
     [InlineData("field")]
+    [InlineData("insert pages")]
+    [InlineData("blank page")]
+    [InlineData("new field")]
+    [InlineData("highlight")]
+    [InlineData("bates")]
     [InlineData("several")]
     public async Task RecoveredAndSaved_IsTheFileTheSaveWouldHaveWritten(string edit)
     {
@@ -215,6 +235,106 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         recovered.Annotations.FreeTextEditor!.Text.Should().Be("FREE2664");
         NameField(recovered).Value.Should().Be("FIELD2664");
         recovered.HasUnsavedDocumentChanges.Should().BeTrue();
+    }
+
+    /// <summary>A mark that came back must remove what the mark it came from would have: compared as marks, then applied.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task SearchMarksAndAreasDrawnOnThePage_ComeBackTheSame_AndRemoveTheText()
+    {
+        TestPdfGenerator.CreateTextOnlyPdf(Source, ["ALPHA2664 stays", "SECRET2664 goes", "OMEGA2664 stays"]);
+        using (var document = PdfDocument.Open(File.ReadAllBytes(Source)))
+        {
+            document.Pages[0].Rotation = 90; // drawn areas are in the turned page's own space
+            document.Pages.AddBlank();
+            document.Save(Source);
+        }
+        var vm = await OpenAsync();
+        var term = new SearchTerm("SECRET2664", CaseSensitive: true, WholeWord: true, WordForms: true);
+        vm.RedactionWorkflow.MarkMatches(term, vm.PdfCoreDocument!.FindTextMatches(term.Text, term.Options(RedactionOptions.Default)).Matches)
+            .Should().Be(1);
+        var word = vm.PdfCoreDocument!.FindTextMatches("OMEGA2664", RedactionOptions.Default).Matches.Single().Boxes[0];
+        vm.RedactionWorkflow.MarkArea(PdfPageRect.ToViewerDips(
+            vm.PdfCoreDocument.GetPage(1), PdfPageRect.FromContentPoints(1, word), MainWindowViewModel.DefaultViewerRenderDpi), "OMEGA2664");
+        await vm.MovePageAsync(0, 1);
+
+        var recovered = await RecoverAsync(await CrashAsync(vm));
+
+        var before = vm.RedactionWorkflow.PendingRedactions;
+        var after = recovered.RedactionWorkflow.PendingRedactions;
+        after.Should().HaveCount(2);
+        after.Select(m => (m.PageNumber, m.PageArea, m.PreviewText, m.FromTextSelection, m.MarkedTime))
+            .Should().Equal(before.Select(m => (m.PageNumber, m.PageArea, m.PreviewText, m.FromTextSelection, m.MarkedTime)));
+        after[0].PageNumber.Should().Be(2, "the page moved");
+        after[0].Match!.Term.Should().Be(term);
+        after[0].Match!.Boxes.Should().Equal(before[0].Match!.Boxes);
+        (after[0].Match!.Place, after[0].Match!.Context).Should().Be((before[0].Match!.Place, before[0].Match!.Context));
+
+        var service = new RedactionWorkflowService(
+            new RedactionService(NullLogger<RedactionService>.Instance, NullLoggerFactory.Instance),
+            NullLogger<RedactionWorkflowService>.Instance);
+        var document2 = recovered.PdfCoreDocument!;
+        service.ApplyToDocument(RedactionApplicationRequest.Capture(document2, after, [], RedactionOptions.Default));
+        var output = Path.Combine(_dir, "redacted.pdf");
+        document2.Save(output);
+        var saved = File.ReadAllBytes(output);
+        SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(Source), "SECRET2664").Should().NotBeEmpty("the control");
+        SavedPdfLeakScanner.FindTerm(saved, "SECRET2664").Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(saved, "OMEGA2664").Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(saved, "ALPHA2664").Should().NotBeEmpty();
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task AnImageWithANote_ComesBackAsADocumentOfItsOwn()
+    {
+        var image = Path.Combine(_dir, "scan.tif");
+        File.Copy(TiffFileTests.Fixture("three-pages.tif"), image);
+        var vm = NewViewModel();
+        await vm.LoadDocumentAsync(image);
+        await vm.AddStickyNoteAnnotationAsync(Typed);
+        var item = await CrashAsync(vm);
+        item.Name.Should().Be("scan.tif");
+        vm.Dispose(); // deletes the converted copy, as a restart of the computer may
+
+        var recovered = await RecoverAsync(item);
+
+        recovered.DocumentName.Should().Be("scan.pdf");
+        recovered.FileState.IsTemporaryCopy.Should().BeTrue("Save must ask where");
+        recovered.TotalPages.Should().Be(3);
+        recovered.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().Contain(a => a.Contents == Typed);
+        recovered.HasUnsavedDocumentChanges.Should().BeTrue();
+
+        // Its copy must survive a second crash: it is a temporary file itself now.
+        var again = await RecoverAsync(await CrashAsync(recovered));
+        again.TotalPages.Should().Be(3);
+        again.PdfCoreDocument!.GetPage(1).GetAnnotations().Should().Contain(a => a.Contents == Typed);
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task AFillOfADynamicXfaForm_ComesBack()
+    {
+        var form = TestRepoLayout.FindFile("test-pdfs", "xfa-real", "ohio-expense-report.pdf");
+        Assert.SkipWhen(form == null || !File.Exists(form), "xfa-real corpus (scripts/download-xfa-real-corpus.sh)");
+        File.Copy(form!, Source);
+        var vm = await OpenAsync();
+        vm.IsXfaFormLaidOut.Should().BeTrue();
+        static PdfField Fees(MainWindowViewModel shown) => Enumerable.Range(1, shown.TotalPages)
+            .SelectMany(p => MainWindowViewModel.OverlayFields(shown.PdfCoreDocument!.GetPage(p)))
+            .First(f => f.FullName.EndsWith("Filing_Fees_Primary[0]", StringComparison.Ordinal));
+        var field = Fees(vm);
+        var empty = field.Value;
+        field.SetValue("12.5");
+        vm.OnFormFieldEdited(field, "12.5", empty);
+        await vm.FormFields.XfaRefresh;
+        var item = await CrashAsync(vm);
+
+        var recovered = await RecoverAsync(item);
+
+        recovered.HasUnsavedDocumentChanges.Should().BeTrue();
+        var output = Path.Combine(_dir, "filled.pdf");
+        await recovered.SaveFileAsAsync(output);
+        var reopened = NewViewModel();
+        await reopened.LoadDocumentAsync(output);
+        Fees(reopened).Value.Should().Be("12.5");
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]
@@ -499,6 +619,8 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         TypeInBox(vm, Typed);
         await KeepAsync(vm);
         File.WriteAllText(Path.Combine(folder, "kept"), "");
+        if (Environment.GetEnvironmentVariable(KilledRunVariable + "_THROWS") != null)
+            new Thread(() => throw new InvalidOperationException("the crash")).Start(); // no catch: the process ends itself
         for (var i = 0; ; i++)
         {
             vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, $"{Typed} {i}", 1);
@@ -506,8 +628,11 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         }
     }
 
-    [FixedAvaloniaFact(Timeout = 120000)]
-    public async Task WorkOfAKilledProcess_IsRecovered()
+    /// <param name="throws">The process ends by an error nothing catches, so its exit handlers run, instead of being killed.</param>
+    [FixedAvaloniaTheory(Timeout = 120000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WorkOfAKilledProcess_IsRecovered(bool throws)
     {
         await OpenAsync(); // makes the file
         var start = new ProcessStartInfo(Environment.ProcessPath!)
@@ -520,6 +645,8 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         start.ArgumentList.Add("--filter-method");
         start.ArgumentList.Add($"*{nameof(EditsUntilItIsKilled)}");
         start.Environment[KilledRunVariable] = _dir;
+        if (throws)
+            start.Environment[KilledRunVariable + "_THROWS"] = "1";
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEndAsync();
         _ = process.StandardError.ReadToEndAsync();
@@ -527,10 +654,13 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         {
             for (var i = 0; i < 1200 && !process.HasExited && !File.Exists(Path.Combine(_dir, "kept")); i++)
                 await Task.Delay(50);
-            if (process.HasExited)
+            if (process.HasExited && !File.Exists(Path.Combine(_dir, "kept")))
                 Assert.Fail(await output);
             File.Exists(Path.Combine(_dir, "kept")).Should().BeTrue();
-            await Task.Delay(300); // into the edits that go on
+            if (throws)
+                await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(60));
+            else
+                await Task.Delay(300); // into the edits that go on
         }
         finally
         {
