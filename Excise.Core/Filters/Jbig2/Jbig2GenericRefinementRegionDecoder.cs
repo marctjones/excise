@@ -3,6 +3,10 @@ using System.Collections.Generic;
 
 namespace Excise.Core.Filters.Jbig2;
 
+/// <summary>
+/// Generic refinement regions (T.88 §6.3). The template 0 context follows Apache PDFBox's
+/// jbig2-imageio, Apache License 2.0; changed for Excise. See LICENSE-pdfbox-jbig2.md.
+/// </summary>
 internal static class Jbig2GenericRefinementRegionDecoder
 {
     // Generic refinement regions share the arithmetic context space used by page-level
