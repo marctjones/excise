@@ -58,9 +58,9 @@ public sealed class PlantedProgramTests : IDisposable
         var document = Path.Combine(_folder, "a.pdf");
         File.WriteAllText(document, "");
 
-        FileManagerReveal.Reveal(document, NullLogger.Instance);
+        LinuxFileManager.OpenFolder(document, NullLogger.Instance);
 
-        // Reveal does not wait for the program it starts.
+        // It does not wait for the program it starts.
         System.Threading.Thread.Sleep(300);
         File.Exists(Marker).Should().BeFalse();
     }

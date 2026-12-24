@@ -715,7 +715,7 @@ public class DocumentPrintingTests : IDisposable
     }
 
     [Fact]
-    public void Factory_PicksPdfKitOnMacOs_GdiOnWindows_CupsOnLinux_AndTheHonestRefusalElsewhere()
+    public void Factory_PicksThePlatformsPrinter_AndTheHonestRefusalElsewhere()
     {
         var printer = DocumentPrinterFactory.CreateForCurrentPlatform(NullLoggerFactory.Instance);
         if (OperatingSystem.IsMacOS())
@@ -731,9 +731,7 @@ public class DocumentPrintingTests : IDisposable
         }
         else if (OperatingSystem.IsLinux())
         {
-            // #1710: Linux prints through CUPS. IsSupported depends on `lp` being installed,
-            // so only the type is asserted here; the container test proves the printing.
-            printer.Should().BeOfType<LinuxCupsDocumentPrinter>();
+            printer.Should().BeOfType<LinuxDocumentPrinter>();
         }
         else
         {

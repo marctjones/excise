@@ -34,8 +34,8 @@ namespace Excise.App.Tests.UI;
 /// <c>.github/workflows/windows.yml</c> provisions. Both were observed passing
 /// there on 2026-09-20.
 /// <para>
-/// So <c>PrintDlgExW</c> — the modal dialog — is the only piece still
-/// unexercised by any automated run; it cannot be driven headlessly and stays
+/// So the two dialogs, <c>PrintDlgExW</c> and <c>WindowsPrintSheetUi</c>, are
+/// unexercised by any automated run; they cannot be driven headlessly and stay
 /// a manual check (see the #1546 PR description). This remark said "nothing
 /// here runs on Windows" until 2026-09-20, which was true when written and
 /// has not been since the runner started provisioning a printer.
@@ -423,6 +423,32 @@ public class WindowsDocumentPrinterTests : IDisposable
         var result = await Printer(new ScriptedDialog(Ticket()), spooler).PrintAsync(Request(path));
 
         result.Should().Be(DocumentPrintResult.Printed);
+    }
+
+    /// <summary>#2374: the dialog with a preview comes first, and the older one only where it cannot be shown.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheOlderDialog_IsOnlyTheFallback(bool available)
+    {
+        var older = new ScriptedDialog(Ticket());
+        var spooler = new RasterisingSpooler();
+        var printer = new WindowsDocumentPrinter(
+            older, spooler, NullLogger.Instance, isSupported: true, _ => 42,
+            new ScriptedSheetUi(available ? DocumentPrintResult.Cancelled : null));
+
+        var result = await printer.PrintAsync(Request(ThreePagePdf("fallback.pdf")));
+
+        result.Should().Be(available ? DocumentPrintResult.Cancelled : DocumentPrintResult.Printed);
+        older.Calls.Should().HaveCount(available ? 0 : 1);
+        spooler.Sheets.Should().HaveCount(available ? 0 : 3);
+    }
+
+    private sealed class ScriptedSheetUi(DocumentPrintResult? result) : IWindowsPrintSheetUi
+    {
+        public Task<DocumentPrintResult?> PrintAsync(
+            nint window, double scale, PdfDocument document, PrintScalingMode scaling, string title, CancellationToken cancellationToken) =>
+            Task.FromResult(result);
     }
 
     [Fact]

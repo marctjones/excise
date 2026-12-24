@@ -2,20 +2,65 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
+        xmlns:conv="using:Excise.App.Converters"
+        xmlns:printing="using:Excise.App.Services.Printing"
         x:Class="Excise.App.Views.LinuxPrintDialog"
         x:DataType="vm:LinuxPrintDialogViewModel"
         Title="Print"
-        Width="440" SizeToContent="Height"
+        SizeToContent="WidthAndHeight"
         WindowStartupLocation="CenterOwner"
         CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
         CanResize="False">
 
     <Grid RowDefinitions="*,Auto">
-      <StackPanel Classes="dialog-body" Spacing="16">
+      <StackPanel Classes="dialog-body" Orientation="Horizontal" Spacing="24">
+      <StackPanel Spacing="8" Width="340" IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border Height="400">
+          <Panel>
+            <Border BoxShadow="0 1 4 0 #60000000" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Image x:Name="LinuxPrintPreview" Source="{Binding Preview.Image}" Stretch="Uniform"
+                     RenderOptions.BitmapInterpolationMode="HighQuality"
+                     AutomationProperties.Name="Print preview" AutomationProperties.HelpText="{Binding Preview.Position}"/>
+            </Border>
+            <TextBlock Classes="help" Text="{Binding Preview.Problem}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </Panel>
+        </Border>
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Button x:Name="LinuxPrintPreviousSheet" Content="Previous" Command="{Binding Preview.PreviousCommand}"
+                  AutomationProperties.Name="Previous sheet"/>
+          <TextBlock Grid.Column="1" Text="{Binding Preview.Position}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     AutomationProperties.LiveSetting="Polite"/>
+          <Button x:Name="LinuxPrintNextSheet" Grid.Column="2" Content="Next" Command="{Binding Preview.NextCommand}"
+                  AutomationProperties.Name="Next sheet"/>
+        </Grid>
+      </StackPanel>
+
+      <StackPanel Spacing="16" Width="392">
+
+        <StackPanel Spacing="4">
+          <Label Target="{Binding #LinuxPrintPaperBox}" Classes="field-label" Content="Paper"/>
+          <ComboBox x:Name="LinuxPrintPaperBox" HorizontalAlignment="Stretch"
+                    ItemsSource="{Binding Papers}" SelectedItem="{Binding Paper}"
+                    AutomationProperties.Name="Paper size"/>
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <Label Target="{Binding #LinuxPrintScalingBox}" Classes="field-label" Content="Page scaling"/>
+          <ComboBox x:Name="LinuxPrintScalingBox" HorizontalAlignment="Stretch"
+                    ItemsSource="{Binding Scalings}" SelectedItem="{Binding Scaling}"
+                    AutomationProperties.Name="Page scaling">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="printing:PrintScalingMode">
+                <TextBlock Text="{Binding Converter={x:Static conv:EnumDisplayConverter.Instance}}"/>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <TextBlock Classes="help" TextWrapping="Wrap" IsVisible="{Binding SystemDialog}"
+                   Text="Printer, copies and pages are chosen next."/>
 
         <!-- #2475: a refused entry marks its own field (the view model's INotifyDataErrorInfo),
              so the error is drawn under the field and announced with it. -->
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="8" IsVisible="{Binding ChoosesPrinter}">
           <TextBlock Text="Printer"
                      Classes="dialog-title"/>
 
@@ -25,7 +70,7 @@
                     SelectedItem="{Binding SelectedQueue}"
                     AutomationProperties.Name="Printer queue"/>
         </StackPanel>
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16" IsVisible="{Binding ChoosesPrinter}">
             <Label Grid.Column="0" Target="{Binding #LinuxPrintCopiesBox}" Classes="field-label" VerticalAlignment="Top" Margin="0,6,0,0">
                 <Label.Content>
                     <OnPlatform x:TypeArguments="x:String" Default="Copies" Windows="_Copies"/>
@@ -40,7 +85,7 @@
                       AutomationProperties.Name="Collate copies"/>
         </Grid>
 
-        <StackPanel Spacing="4">
+        <StackPanel Spacing="4" IsVisible="{Binding ChoosesPrinter}">
           <Label Target="{Binding #LinuxPrintPageRangeBox}" Classes="field-label">
               <Label.Content>
                   <OnPlatform x:TypeArguments="x:String" Default="Pages" Windows="_Pages"/>
@@ -56,6 +101,7 @@
                      Text="Leave empty to print every page, or type page numbers like 1-3,7."/>
         </StackPanel>
       </StackPanel>
+      </StackPanel>
 
     <Border Grid.Row="1" Classes="dialog-footer">
         <ctl:DialogButtonPanel>
@@ -63,7 +109,7 @@
                     Classes="dialog-button"
                     IsCancel="True" Command="{Binding CancelCommand}"
                     AutomationProperties.Name="Cancel printing"/>
-            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="LinuxPrintConfirmButton" Content="Print"
+            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="LinuxPrintConfirmButton" Content="{Binding PrintLabel}"
                     Classes="dialog-button accent"
                     IsDefault="True" Command="{Binding PrintCommand}"
                     AutomationProperties.Name="Send the job to the printer"/>

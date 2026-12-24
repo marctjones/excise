@@ -10,55 +10,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services.Printing;
 
-/// <summary>What the user chose in the Linux printer chooser (#1710).</summary>
-internal enum LinuxPrintDialogOutcome
-{
-    Print,
-    Cancelled,
-    Failed,
-}
-
 /// <summary>
-/// The Linux printer chooser's answer (#1710). <paramref name="Ranges"/> is
-/// empty for "All pages". <paramref name="Copies"/> is handed to CUPS as
-/// <c>-n</c>: unlike Windows, excise never produces copies itself, because the
-/// queue's own filters do it.
-/// </summary>
-internal sealed record LinuxPrintTicket(
-    LinuxPrintDialogOutcome Outcome,
-    string QueueName,
-    IReadOnlyList<PrintPageRange> Ranges,
-    int Copies,
-    bool Collate,
-    string? Error = null)
-{
-    internal static LinuxPrintTicket Cancelled { get; } =
-        new(LinuxPrintDialogOutcome.Cancelled, string.Empty, Array.Empty<PrintPageRange>(), 1, true);
-
-    internal static LinuxPrintTicket Fail(string error) =>
-        new(LinuxPrintDialogOutcome.Failed, string.Empty, Array.Empty<PrintPageRange>(), 1, true, error);
-
-    internal static LinuxPrintTicket Print(
-        string queueName,
-        IReadOnlyList<PrintPageRange>? ranges = null,
-        int copies = 1,
-        bool collate = true) =>
-        new(LinuxPrintDialogOutcome.Print, queueName, ranges ?? Array.Empty<PrintPageRange>(), copies, collate);
-}
-
-/// <summary>
-/// Shows the printer chooser (#1710). Linux has no system print dialog excise
-/// can call — Avalonia has no printing support at all, and GTK's and Qt's
-/// dialogs belong to their own toolkits — so excise draws its own. Called on
-/// the UI thread.
-/// </summary>
-internal interface ILinuxPrintDialog
-{
-    Task<LinuxPrintTicket> ShowAsync(Window? owner, IReadOnlyList<CupsPrintQueue> queues, int pageCount);
-}
-
-/// <summary>
-/// Prints on Linux through CUPS (#1710): queues enumerated with
+/// Prints on Linux through CUPS where the desktop has no print portal (#1710): queues enumerated with
 /// <c>lpstat</c>, the job handed to <c>lp</c>.
 /// </summary>
 /// <remarks>
@@ -83,13 +36,8 @@ internal interface ILinuxPrintDialog
 /// platforms.
 /// </para>
 /// <para>
-/// <b>Scaling.</b> CUPS offers <c>fit-to-page</c> and nothing else, so
-/// <see cref="PrintScalingMode.FitToPage"/> sends it and both
-/// <see cref="PrintScalingMode.ActualSize"/> and
-/// <see cref="PrintScalingMode.ShrinkOversized"/> send no option at all and
-/// leave the queue's own filter to place the page. Shrink-only is not
-/// expressible as a CUPS option; claiming it here would be inventing a
-/// behaviour excise cannot deliver.
+/// <b>Pages and scaling.</b> The file sent holds only the chosen pages, already laid out on the chosen
+/// paper by <see cref="PrintSheetPdf"/>, so CUPS is told the paper and to scale nothing.
 /// </para>
 /// </remarks>
 internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
@@ -138,8 +86,8 @@ internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
     }
 
     /// <summary>The production printer: real subprocesses, the real chooser window.</summary>
-    internal static LinuxCupsDocumentPrinter CreateNative(ILogger logger) =>
-        new(new CupsProcessRunner(), new LinuxPrintChooserDialog(), logger);
+    internal static LinuxCupsDocumentPrinter CreateNative(ILinuxPrintDialog dialog, ILogger logger) =>
+        new(new CupsProcessRunner(), dialog, logger);
 
     public bool IsSupported { get; }
 
@@ -201,18 +149,14 @@ internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
 
             // Read the whole copy into memory: no handle stays open on the
             // file, so the workflow can delete it the moment this returns.
-            int pageCount = await Task.Run(
-                () =>
-                {
-                    using var document = PdfDocument.Open(File.ReadAllBytes(request.PdfPath));
-                    return document.PageCount;
-                },
-                cancellationToken);
-            if (pageCount < 1)
+            var pages = await File.ReadAllBytesAsync(request.PdfPath, cancellationToken);
+            using var document = await Task.Run(() => PdfDocument.Open(pages), cancellationToken);
+            if (document.PageCount < 1)
                 return DocumentPrintResult.Fail(NoPagesMessage);
 
             // Back on the caller's (UI) thread for the modal chooser.
-            var ticket = await _dialog.ShowAsync(request.Owner, queues, pageCount);
+            var ticket = await _dialog.ShowAsync(
+                request.Owner, new LinuxPrintOffer(document, queues, request.Scaling, SystemDialog: false));
             switch (ticket.Outcome)
             {
                 case LinuxPrintDialogOutcome.Cancelled:
@@ -223,13 +167,16 @@ internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
 
             if (string.IsNullOrWhiteSpace(ticket.QueueName))
                 return DocumentPrintResult.Fail(NoQueuesMessage);
-            if (PrintPageSequence.Build(pageCount, ticket.Ranges, 1, collate: true).Count == 0)
+            var chosen = PrintPageSequence.Build(document.PageCount, ticket.Ranges, 1, collate: true);
+            if (chosen.Count == 0)
                 return DocumentPrintResult.Fail(NoPagesMessage);
 
-            var arguments = BuildLpArguments(request, ticket);
+            using var sheets = await PrintSheetFile.WriteAsync(
+                request.PdfPath, pages, chosen, ticket.Paper.Area, ticket.Scaling ?? request.Scaling, cancellationToken);
+            var arguments = BuildLpArguments(sheets.Path, request.JobTitle, ticket);
             _logger.LogInformation(
                 "Sending {Pages} page(s) to CUPS queue {Queue}: {Copies} copy/copies, collate={Collate}, scaling {Scaling}",
-                pageCount, ticket.QueueName, ticket.Copies, ticket.Collate, request.Scaling);
+                chosen.Count, ticket.QueueName, ticket.Copies, ticket.Collate, ticket.Scaling ?? request.Scaling);
 
             var submitted = await Task.Run(
                 () => _runner.Run(LpCommand, arguments, SubmitTimeout),
@@ -279,14 +226,14 @@ internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
     /// The <c>lp</c> command line for one job. Pure, so every option it can
     /// emit is pinned by a unit test without a printer.
     /// </summary>
-    internal static IReadOnlyList<string> BuildLpArguments(DocumentPrintRequest request, LinuxPrintTicket ticket)
+    internal static IReadOnlyList<string> BuildLpArguments(string sheetsPath, string? jobTitle, LinuxPrintTicket ticket)
     {
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(sheetsPath);
         ArgumentNullException.ThrowIfNull(ticket);
 
         var arguments = new List<string> { "-d", ticket.QueueName };
 
-        var title = JobTitle(request.JobTitle);
+        var title = JobTitle(jobTitle);
         if (title.Length > 0)
         {
             arguments.Add("-t");
@@ -302,23 +249,12 @@ internal sealed class LinuxCupsDocumentPrinter : IDocumentPrinter
             arguments.Add(ticket.Collate ? "Collate=True" : "Collate=False");
         }
 
-        var ranges = PrintPageRangeText.ToCupsValue(ticket.Ranges);
-        if (ranges != null)
-        {
-            arguments.Add("-o");
-            arguments.Add($"page-ranges={ranges}");
-        }
-
-        // See the class remarks: fit-to-page is the only scaling CUPS has.
-        if (request.Scaling == PrintScalingMode.FitToPage)
-        {
-            arguments.Add("-o");
-            arguments.Add("fit-to-page");
-        }
+        // See the class remarks: the sheets are laid out already.
+        arguments.AddRange(["-o", $"media={ticket.Paper.Name}", "-o", "print-scaling=none"]);
 
         // `--` so a spool path that begins with '-' is still read as a file.
         arguments.Add("--");
-        arguments.Add(request.PdfPath);
+        arguments.Add(sheetsPath);
         return arguments;
     }
 

@@ -9,17 +9,15 @@ using ReactiveUI;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// ViewModel for the Linux printer chooser (#1710). Linux gives excise no
-/// system print dialog — Avalonia has no printing support and GTK's and Qt's
-/// dialogs belong to their own toolkits — so this is the whole print UI:
-/// which queue, how many copies, which pages.
+/// ViewModel for Excise's print window on Linux (#1710, #2374): the sheets as they will print, their paper
+/// and scaling. The desktop's own dialog then asks for printer, copies and pages; without one, this window
+/// asks for those too.
 /// </summary>
 /// <remarks>
 /// It touches no document and starts no process: it validates what the user
 /// typed and hands back a <see cref="LinuxPrintTicket"/>, the same decoupling
-/// <see cref="ReduceFileSizeDialogViewModel"/> uses. The scaling mode is
-/// deliberately absent — it is a Preferences setting on every platform and the
-/// printer maps it onto CUPS itself.
+/// <see cref="ReduceFileSizeDialogViewModel"/> uses. Scaling starts as Preferences
+/// says and changes for this job only.
 /// </remarks>
 internal sealed class LinuxPrintDialogViewModel : FieldValidatingViewModel
 {
@@ -28,6 +26,8 @@ internal sealed class LinuxPrintDialogViewModel : FieldValidatingViewModel
     private string _pageRangeText = string.Empty;
     private bool _collate = true;
     private string? _validationError;
+    private PrintPaper _paper;
+    private PrintScalingMode _scaling;
 
     /// <summary>Raised when the dialog should close; the window's code-behind closes it (#1992).</summary>
     public event EventHandler? CloseRequested;
@@ -38,13 +38,21 @@ internal sealed class LinuxPrintDialogViewModel : FieldValidatingViewModel
     /// <summary>Cancel: close with no ticket.</summary>
     public ReactiveCommand<Unit, Unit> CancelCommand { get; }
 
-    internal LinuxPrintDialogViewModel(IReadOnlyList<CupsPrintQueue> queues, int pageCount)
+    /// <param name="systemDialog">The desktop's own dialog follows and asks for printer, copies and pages.</param>
+    internal LinuxPrintDialogViewModel(
+        IReadOnlyList<CupsPrintQueue> queues, int pageCount, bool systemDialog = false,
+        PrintScalingMode scaling = PrintScalingMode.ShrinkOversized, PrintPaper? paper = null,
+        PrintPreviewViewModel? preview = null)
     {
         ArgumentNullException.ThrowIfNull(queues);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageCount);
 
         Queues = queues.ToArray();
         PageCount = pageCount;
+        SystemDialog = systemDialog;
+        _scaling = scaling;
+        _paper = paper ?? PrintPaper.Usual;
+        Preview = preview;
         // The list is already ordered default-first, so the default is
         // preselected without a second search.
         _selectedQueue = Queues.FirstOrDefault(queue => queue.IsDefault) ?? (Queues.Count > 0 ? Queues[0] : null);
@@ -61,6 +69,43 @@ internal sealed class LinuxPrintDialogViewModel : FieldValidatingViewModel
 
     /// <summary>Every queue CUPS reported, the default first.</summary>
     public IReadOnlyList<CupsPrintQueue> Queues { get; }
+
+    /// <summary>The sheets as they will print, or null when there is nothing to show them from.</summary>
+    public PrintPreviewViewModel? Preview { get; }
+
+    public bool SystemDialog { get; }
+
+    public bool ChoosesPrinter => !SystemDialog;
+
+    public string PrintLabel => SystemDialog ? "Print…" : "Print";
+
+    public IReadOnlyList<PrintPaper> Papers { get; } = PrintPaper.All;
+
+    public PrintPaper Paper
+    {
+        get => _paper;
+        set
+        {
+            // The list clears its selection while it closes.
+            if (value == null)
+                return;
+            this.RaiseAndSetIfChanged(ref _paper, value);
+            Preview?.SetPaper(value);
+        }
+    }
+
+    public IReadOnlyList<PrintScalingMode> Scalings { get; } =
+        [PrintScalingMode.ShrinkOversized, PrintScalingMode.FitToPage, PrintScalingMode.ActualSize];
+
+    public PrintScalingMode Scaling
+    {
+        get => _scaling;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _scaling, value);
+            Preview?.SetScaling(value);
+        }
+    }
 
     /// <summary>How many pages the document being printed has.</summary>
     public int PageCount { get; }
@@ -99,6 +144,8 @@ internal sealed class LinuxPrintDialogViewModel : FieldValidatingViewModel
         {
             this.RaiseAndSetIfChanged(ref _pageRangeText, value);
             SetFieldError(nameof(PageRangeText), null);
+            if (PrintPageRangeText.TryParse(value, PageCount, out var ranges, out _))
+                Preview?.SetPages(PrintPageSequence.Build(PageCount, ranges, 1, collate: true));
         }
     }
 
@@ -130,6 +177,11 @@ internal sealed class LinuxPrintDialogViewModel : FieldValidatingViewModel
     internal bool TryConfirm()
     {
         ClearFieldErrors();
+        if (SystemDialog)
+        {
+            Ticket = LinuxPrintTicket.Print(string.Empty) with { Paper = Paper, Scaling = Scaling };
+            return true;
+        }
 
         var queue = SelectedQueue;
         if (queue == null || string.IsNullOrWhiteSpace(queue.Name))
@@ -148,7 +200,7 @@ internal sealed class LinuxPrintDialogViewModel : FieldValidatingViewModel
         if (ValidationError != null)
             return false;
 
-        Ticket = LinuxPrintTicket.Print(queue!.Name, ranges, copies, Collate);
+        Ticket = LinuxPrintTicket.Print(queue!.Name, ranges, copies, Collate) with { Paper = Paper, Scaling = Scaling };
         return true;
     }
 }

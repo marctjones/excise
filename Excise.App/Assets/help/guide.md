@@ -219,6 +219,8 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 
 **File > Print** ({key:document.print}) prints the document as you see it, with your changes. Anything marked for redaction is removed from the printed copy. So are scripts, attachments, document details, and fields and comments that do not print. Covered and invisible text is left out too.
 
+You see each sheet before it prints. On Linux, choose the paper and the scaling there first; the next window has the printer, copies and pages.
+
 **File > Print to PDF** saves the same thing as a new PDF instead of printing it. Visible text can still be searched. Bookmarks, links and attachments are not in it, and a scan loses its searchable text. To keep those, use **File > Save As**.
 
 ## Excise and the internet

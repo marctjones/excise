@@ -20,6 +20,7 @@ What excise does, by area. For the short version see the [README](../README.md).
 - **Blank pages, cropping and pictures** — insert a blank page beside any page, crop pages by dragging a box (this hides the margins, it does not remove them), and turn JPEG, PNG, TIFF, BMP, GIF and WebP pictures into pages or a new PDF, by menu or by dropping them between the thumbnails; a JPEG is stored without recompression and without its camera or location data
 - **Pictures open like PDFs** — including every page of a TIFF scan or fax; the picture is never changed, and Save as PDF writes a new file
 - **AcroForm editing** — click text, checkbox, radio, or dropdown widgets and edit inline; save filled forms as interactive copies, or save a flattened copy with form values and signature pictures fixed in place
+- **Print with a preview** — through the system's own print dialog; on Linux, Excise shows the preview first
 - **Print to PDF** — save a new PDF with only what would be on paper: visible text stays searchable; hidden text, links, bookmarks, attachments and marked content are left out
 - **Form totals and formats** — sums, products, averages, minimum and maximum, and number, percent, date, time, ZIP, phone and SSN formats that use Acrobat's standard form functions are worked out as you fill, without running JavaScript; a form that uses other scripts says which totals will not update
 - **AcroForm authoring** — drag-rect on a page to create new fields (Text / Checkbox / Choice / Signature); auto-detect underline placeholders and empty squares as fields

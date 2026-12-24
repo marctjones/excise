@@ -148,52 +148,29 @@ public class LinuxCupsDocumentPrinterTests : IDisposable
     // ── the lp command line ────────────────────────────────────────────
 
     [Fact]
-    public void LpArguments_SimplestJob_IsQueueTitleAndFile()
+    public void LpArguments_SimplestJob_KeepsTheSheetsAsExciseLaidThemOut()
     {
-        var path = Path.Combine(_dir, "simple.pdf");
-        var arguments = LinuxCupsDocumentPrinter.BuildLpArguments(
-            Request(path), LinuxPrintTicket.Print("Cups-PDF"));
-
-        arguments.Should().Equal("-d", "Cups-PDF", "-t", "job 1710", "--", path);
-        arguments.Should().NotContain("-n", "one copy is CUPS's default, so excise does not say it");
-        arguments.Should().NotContain(a => a.StartsWith("page-ranges", StringComparison.Ordinal));
+        LinuxCupsDocumentPrinter.BuildLpArguments("/tmp/sheets.pdf", "job 1710", LinuxPrintTicket.Print("Cups-PDF") with { Paper = PrintPaper.A4 })
+            .Should().Equal(
+                "-d", "Cups-PDF", "-t", "job 1710", "-o", "media=A4", "-o", "print-scaling=none", "--", "/tmp/sheets.pdf");
     }
 
     [Fact]
-    public void LpArguments_CopiesRangesAndFitToPage()
+    public void LpArguments_LeaveCopiesToCups_AndPagesToExcise()
     {
-        var path = Path.Combine(_dir, "full.pdf");
-        var arguments = LinuxCupsDocumentPrinter.BuildLpArguments(
-            Request(path, PrintScalingMode.FitToPage),
-            LinuxPrintTicket.Print("Office", [new PrintPageRange(2, 4), new PrintPageRange(7, 7)], copies: 3, collate: false));
-
-        arguments.Should().Equal(
-            "-d", "Office", "-t", "job 1710",
-            "-n", "3", "-o", "Collate=False",
-            "-o", "page-ranges=2-4,7",
-            "-o", "fit-to-page",
-            "--", path);
-    }
-
-    [Theory]
-    [InlineData(PrintScalingMode.ActualSize)]
-    [InlineData(PrintScalingMode.ShrinkOversized)]
-    internal void LpArguments_OnlyFitToPageEmitsAScalingOption(PrintScalingMode scaling)
-    {
-        // CUPS has no shrink-only mode. Emitting fit-to-page for it would
-        // scale small pages UP, which is not what the preference says.
         LinuxCupsDocumentPrinter.BuildLpArguments(
-                Request(Path.Combine(_dir, "s.pdf"), scaling), LinuxPrintTicket.Print("Q"))
-            .Should().NotContain("fit-to-page");
+                "/tmp/sheets.pdf", "job 1710",
+                LinuxPrintTicket.Print("Office", [new PrintPageRange(2, 4)], copies: 3, collate: false) with { Paper = PrintPaper.Letter })
+            .Should().Equal(
+                "-d", "Office", "-t", "job 1710", "-n", "3", "-o", "Collate=False",
+                "-o", "media=Letter", "-o", "print-scaling=none", "--", "/tmp/sheets.pdf");
     }
 
     [Fact]
     public void LpArguments_ClampCopies_AndStripControlCharactersFromTheTitle()
     {
-        var request = new DocumentPrintRequest(
-            Path.Combine(_dir, "t.pdf"), "ti\ntle\u0007", PrintScalingMode.ActualSize, null);
         var arguments = LinuxCupsDocumentPrinter.BuildLpArguments(
-            request, LinuxPrintTicket.Print("Q", copies: 99999));
+            "/tmp/sheets.pdf", "ti\ntle\u0007", LinuxPrintTicket.Print("Q", copies: 99999));
 
         arguments.Should().Contain("title", "a control character in a job name is not sent to CUPS");
         arguments[arguments.ToList().IndexOf("-n") + 1].Should()
@@ -217,7 +194,30 @@ public class LinuxCupsDocumentPrinterTests : IDisposable
         dialog.OfferedQueues.Single().Select(q => q.Name).Should().BeEquivalentTo(["Cups-PDF", "Office"]);
         runner.CommandLines.Should().ContainSingle(c => c.StartsWith("lp -d Office", StringComparison.Ordinal));
         runner.Invocations.Last().Arguments.Should().Contain("-n").And.Contain("2");
-        runner.Invocations.Last().Arguments.Last().Should().Be(path);
+    }
+
+    [Fact]
+    public async Task PrintAsync_SendsOnlyTheChosenPages_OnTheChosenPaper_AndDeletesTheFile()
+    {
+        var runner = FakeCupsProcessRunner.WithQueues("Q");
+        string? sent = null;
+        runner.OnRun = run =>
+        {
+            if (run.FileName != "lp")
+                return;
+            sent = run.Arguments[^1];
+            using var sheets = PdfDocument.Open(File.ReadAllBytes(sent));
+            sheets.PageCount.Should().Be(2);
+            sheets.GetPage(1).VisualWidth.Should().BeApproximately(PrintPaper.A4.Width * 72, 0.01);
+            sheets.GetPage(1).Text.Should().Contain("page 2");
+            sheets.GetPage(2).Text.Should().Contain("page 3");
+        };
+        var ticket = LinuxPrintTicket.Print("Q", [new PrintPageRange(2, 3)]) with { Paper = PrintPaper.A4 };
+
+        var result = await Printer(runner, new ScriptedLinuxPrintDialog(ticket)).PrintAsync(Request(CreatePdf("range.pdf", pages: 5)));
+
+        result.Error.Should().BeNull();
+        File.Exists(sent).Should().BeFalse("the sheets hold the document's content");
     }
 
     [Fact]
@@ -404,19 +404,18 @@ public class LinuxCupsDocumentPrinterTests : IDisposable
     // ── the factory ────────────────────────────────────────────────────
 
     [Fact]
-    public void Factory_PicksTheCupsPrinterOnLinuxOnly()
+    public void Factory_PicksTheLinuxPrinterOnLinuxOnly()
     {
         var printer = DocumentPrinterFactory.CreateForCurrentPlatform(NullLoggerFactory.Instance);
 
         if (OperatingSystem.IsLinux())
         {
-            printer.Should().BeOfType<LinuxCupsDocumentPrinter>();
-            printer.IsSupported.Should().BeTrue("Linux prints through CUPS since #1710");
+            printer.Should().BeOfType<LinuxDocumentPrinter>();
+            printer.IsSupported.Should().BeTrue();
         }
         else
         {
-            printer.Should().NotBeOfType<LinuxCupsDocumentPrinter>(
-                "a CUPS printer on macOS or Windows would shell out to tools that platform does not use");
+            printer.Should().NotBeOfType<LinuxDocumentPrinter>();
         }
     }
 }

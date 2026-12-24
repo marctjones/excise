@@ -64,7 +64,7 @@ internal sealed record DocumentPrintRequest(
 /// <see cref="DocumentPrintWorkflowService"/> are platform-neutral; each OS
 /// supplies one of these. macOS is <see cref="MacPdfKitDocumentPrinter"/>,
 /// Windows is <see cref="WindowsDocumentPrinter"/> (#1546), Linux is
-/// <see cref="LinuxCupsDocumentPrinter"/> (#1710), and every other platform
+/// <see cref="LinuxDocumentPrinter"/> (#1710), and every other platform
 /// gets <see cref="UnsupportedDocumentPrinter"/>.
 /// </summary>
 internal interface IDocumentPrinter
@@ -125,11 +125,8 @@ internal static class DocumentPrinterFactory
             return new MacPdfKitDocumentPrinter(loggerFactory.CreateLogger<MacPdfKitDocumentPrinter>());
         if (OperatingSystem.IsWindows())
             return WindowsDocumentPrinter.CreateNative(loggerFactory.CreateLogger<WindowsDocumentPrinter>());
-        // Linux prints through CUPS (#1710): no native dependency, so no
-        // platform attribute is needed here — only the OS check that keeps a
-        // CUPS printer off macOS and Windows.
         if (OperatingSystem.IsLinux())
-            return LinuxCupsDocumentPrinter.CreateNative(loggerFactory.CreateLogger<LinuxCupsDocumentPrinter>());
+            return LinuxDocumentPrinter.CreateNative(loggerFactory.CreateLogger<LinuxDocumentPrinter>());
         return new UnsupportedDocumentPrinter();
     }
 }

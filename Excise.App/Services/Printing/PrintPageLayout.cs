@@ -119,7 +119,8 @@ internal static class PrintPageLayout
         PrintDeviceGeometry device,
         PrintScalingMode scaling,
         int maxDeviceDpi = MaxDeviceDpi,
-        long maxPagePixels = MaxPagePixels)
+        long maxPagePixels = MaxPagePixels,
+        double zoom = 1)
     {
         if (!IsPositive(pageWidthPt) || !IsPositive(pageHeightPt))
             throw new ArgumentOutOfRangeException(nameof(pageWidthPt), "The page has no printable size.");
@@ -139,6 +140,7 @@ internal static class PrintPageLayout
             PrintScalingMode.FitToPage => fit,
             _ => Math.Min(1.0, fit),
         };
+        scale *= zoom;
 
         double width = pageWidth * scale;
         double height = pageHeight * scale;

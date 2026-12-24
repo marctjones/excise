@@ -20,6 +20,9 @@ internal sealed class FakeCupsProcessRunner : ICupsProcessRunner
         internal string CommandLine => string.Join(' ', new[] { FileName }.Concat(Arguments));
     }
 
+    /// <summary>Called with each invocation, while the file it prints still exists.</summary>
+    internal Action<Invocation>? OnRun { get; set; }
+
     private readonly Dictionary<string, CupsProcessResult> _responses = new(StringComparer.Ordinal);
 
     /// <summary>What an unscripted command returns. Default: a clean empty success.</summary>
@@ -58,6 +61,7 @@ internal sealed class FakeCupsProcessRunner : ICupsProcessRunner
     {
         var invocation = new Invocation(fileName, arguments.ToArray(), timeout);
         Invocations.Add(invocation);
+        OnRun?.Invoke(invocation);
         foreach (var (match, result) in _responses)
         {
             if (invocation.CommandLine.Contains(match, StringComparison.Ordinal))
@@ -80,18 +84,20 @@ internal sealed class ScriptedLinuxPrintDialog(LinuxPrintTicket ticket) : ILinux
     /// <summary>The page counts the chooser was told about, one entry per call.</summary>
     internal List<int> PageCounts { get; } = new();
 
+    /// <summary>Whether the desktop's own dialog was to follow, one entry per call.</summary>
+    internal List<bool> SystemDialogs { get; } = new();
+
     /// <summary>Builds the ticket from what it was offered, when set.</summary>
     internal Func<IReadOnlyList<CupsPrintQueue>, int, LinuxPrintTicket>? Respond { get; set; }
 
     // global:: because this assembly's own Excise.Avalonia.Controls namespace
     // shadows the framework's Avalonia.Controls here.
     public System.Threading.Tasks.Task<LinuxPrintTicket> ShowAsync(
-        global::Avalonia.Controls.Window? owner,
-        IReadOnlyList<CupsPrintQueue> queues,
-        int pageCount)
+        global::Avalonia.Controls.Window? owner, LinuxPrintOffer offer)
     {
-        OfferedQueues.Add(queues);
-        PageCounts.Add(pageCount);
-        return System.Threading.Tasks.Task.FromResult(Respond?.Invoke(queues, pageCount) ?? ticket);
+        OfferedQueues.Add(offer.Queues);
+        PageCounts.Add(offer.Document.PageCount);
+        SystemDialogs.Add(offer.SystemDialog);
+        return System.Threading.Tasks.Task.FromResult(Respond?.Invoke(offer.Queues, offer.Document.PageCount) ?? ticket);
     }
 }
