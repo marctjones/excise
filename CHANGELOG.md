@@ -12,6 +12,8 @@ semantic versioning.
 
 ### Changed
 
+- **Form fields filled in between two certificate signatures are named, not treated as suspicious** (#2719). If the first signer allowed filling in, the notice stays green: "Bo Chen filled in 2 fields before signing, as allowed." If the first signature does not say, the notice is neutral and says so. An answer that was already there and was changed still gets a yellow notice, and so does a field the first signer locked.
+- **Marks that some signing software leaves in a file no longer cause a warning** (#2718), such as a new date in the document's properties or a read-only mark on the box just signed.
 - **Undo goes back past a save** (#2617). After saving you can still take back earlier edits, past up to the last five saves. The document then counts as changed, and the next Save writes it without them. Redactions you applied cannot be undone, and saving still clears Redo.
 - **Enter saves a copy** when the first Save asks whether to replace the file you opened (#2617), as it already did when closing. Replacing the original takes a click.
 - **Apache PDFBox is credited** for the part of the JBIG2 decoder that follows its code, with its licence.
