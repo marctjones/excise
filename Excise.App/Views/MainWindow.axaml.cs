@@ -676,6 +676,10 @@ internal partial class MainWindow : Window
         viewModel.CommitFormFieldTypingRequested += commitFormFieldTyping;
         _viewModelUnsubscribers.Add(() => viewModel.CommitFormFieldTypingRequested -= commitFormFieldTyping);
 
+        EventHandler<int> finishDrawing = (_, minimumPoints) => _pdfViewerControl?.FinishPathInProgress(minimumPoints);
+        viewModel.FinishDrawingRequested += finishDrawing;
+        _viewModelUnsubscribers.Add(() => viewModel.FinishDrawingRequested -= finishDrawing);
+
         // #917: one document means the viewer's Document reference no
         // longer changes on a structural mutation, so nothing tells the
         // continuous view to re-lay-out, nor the single page to re-render

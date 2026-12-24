@@ -61,7 +61,6 @@ internal interface IViewerState
     bool ShowExtendedOptionalContent { get; }
 
     // The host's per-page collections the single-page overlays draw (#1842 step 7).
-    IEnumerable<PdfAnnotation>? Annotations { get; }
     IReadOnlyList<PdfField>? FormFields { get; }
     IEnumerable<HiddenTextHighlight>? HiddenTextHighlights { get; }
     IEnumerable<PdfTypewriterTextOperation>? TypewriterTextOperations { get; }

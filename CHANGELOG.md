@@ -10,9 +10,17 @@ semantic versioning.
 
 - **An open sticky note can be resized and moved** (#1647). Drag the corner at its bottom right to resize it; the size is saved in the PDF and can be undone. Drag the strip along its top to move the open note anywhere in the window, over the sidebar too, without moving the note on the page or changing the file. A note its author locked keeps its size.
 
+### Changed
+
+- **Lines are easier to draw.** Draw a line or an arrow by dragging, or by clicking its two ends. While you draw a polyline or a polygon, a line under the toolbar says how to finish: double-click or press Enter. Clicking the last point again works too, and a polygon also closes when you click its first corner.
+
 ### Fixed
 
 - **A note that another program saved without a window size opens at the normal size** (#1647). Before, it opened about as small as its icon.
+- **Turning a drawing tool off keeps what you drew.** An unfinished polyline or polygon used to disappear when you turned the tool off, picked another tool, turned the page or saved. Now it is finished and kept.
+- **Check, Cross, Dot and Today's Date stop when you pick another tool.** They went on placing marks on every click until you pressed Esc. The Stamp button now shows while they are on.
+- **No more gray and colored boxes over annotations.** They appeared while a drawing or editing tool was on, and stayed when annotations were hidden. A hidden annotation also no longer shows its text, its lock or its menu when you point at it.
+- **A plain click no longer selects the nearest letter.** With Highlight on, a click on an empty part of the page used to mark a letter somewhere else.
 
 ## [3.24.2] - 2026-12-24
 

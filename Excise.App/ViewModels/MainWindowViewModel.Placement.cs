@@ -15,6 +15,8 @@ internal partial class MainWindowViewModel
     internal async System.Threading.Tasks.Task BeginPlacementAsync(PlacementRequest request, int? pageNumber = null)
     {
         await CommitOpenOnPageEditorsAsync();
+        // The frame takes every click on the page, so no other tool is armed while it is open.
+        SetActiveTool(ActiveTool.None);
         Placing.Begin(request, pageNumber ?? CommandTargetPageIndex + 1);
     }
 
@@ -42,6 +44,8 @@ internal partial class MainWindowViewModel
     private void RaisePlacementText()
     {
         this.RaisePropertyChanged(nameof(CurrentModeText));
+        this.RaisePropertyChanged(nameof(ArmedAnnotationTool));
+        RaiseToolSelection();
         this.RaisePropertyChanged(nameof(IsViewModeShown));
         this.RaisePropertyChanged(nameof(CanSaveFlattenedCopy));
     }
