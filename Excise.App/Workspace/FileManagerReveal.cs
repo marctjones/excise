@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using Excise.Core;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Workspace;
@@ -35,9 +36,16 @@ internal static class FileManagerReveal
         if (!File.Exists(path) || CommandFor(path) is not { } command)
             return;
 
+        // Never from the current folder (#2708).
+        if (ProgramPath.Find(command.FileName) is not { } program)
+        {
+            logger?.LogWarning("Could not reveal {Path}: {Program} is not installed", path, command.FileName);
+            return;
+        }
+
         try
         {
-            var info = new ProcessStartInfo(command.FileName);
+            var info = new ProcessStartInfo(program);
             foreach (var argument in command.Arguments)
                 info.ArgumentList.Add(argument);
             using var _ = Process.Start(info);

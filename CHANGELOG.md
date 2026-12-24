@@ -37,6 +37,10 @@ semantic versioning.
 - **A plain click no longer selects the nearest letter.** With Highlight on, a click on an empty part of the page used to mark a letter somewhere else.
 - **A file changed between two certificate signatures no longer gets a green notice** (#2712). When somebody added to a signed file and a second person then signed it, the notice said only that both had signed. It is yellow now and says that the first person signed an earlier version. This includes form answers filled in between the signatures. When the second signer put a new signature box on the page, Excise asks you to check that it hides nothing.
 - **A certificate that was not issued for signing documents, such as a website's, no longer confirms a signer** (#2713). The notice is yellow and says why.
+- **Page pictures of encrypted PDFs are no longer kept on disk** (#2709). Excise keeps small pictures of the pages so the sidebar opens quickly, and did so for password-protected files too. For other files, the pictures of earlier versions are deleted when the file is opened, saved or replaced by a redacted copy. The pictures kept by earlier versions of Excise are deleted once.
+- **The question before a link opens names the site** (#2710). It says so when the name has letters from another alphabet, which can look like another site's name, and when the part before an @ is not the site. Pointing at such a link shows the site too.
+- **Printing on Linux and showing a file in its folder start only installed programs** (#2708). Before, a program with the same name in the folder Excise was started from could run instead.
+- **A picture that a PDF labels as JPEG is drawn only if it is one** (#2711). A picture in another format under that label is reported and not drawn.
 
 ## [3.24.2] - 2026-12-24
 

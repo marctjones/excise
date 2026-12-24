@@ -86,6 +86,44 @@ public class ExternalLinkClickTests
             "the confirmation must show the actual target URL, not just \"open this link?\"");
     }
 
+    // #2710: the site is named, and an address that can pass for another site's says so.
+    [Theory]
+    [InlineData("https://example.com/path", "Site: example.com\n", false, false)]
+    [InlineData("https://\u0430pple.com/id", "Site: xn--pple-43d.com\n", true, false)]
+    [InlineData("https://xn--pple-43d.com/id", "Site: xn--pple-43d.com\n", true, false)]
+    [InlineData("https://www.mybank.com@evil.example/x", "Site: evil.example\n", false, true)]
+    [InlineData("mailto:help@\u0430pple.com", "Email goes to: xn--pple-43d.com\n", true, false)]
+    [InlineData("mailto:someone@example.com", null, false, false)]
+    public async Task OpenExternalLinkCommand_NamesTheSite_AndSaysWhenTheAddressCanMislead(
+        string uri, string? site, bool otherLetters, bool userName)
+    {
+        var (vm, dialog) = CreateViewModel();
+
+        await vm.OpenExternalLinkCommand.Execute(uri).FirstAsync();
+
+        if (site == null)
+            dialog.LastConfirmMessage.Should().NotContain("Site:").And.NotContain("Email goes to:");
+        else
+            dialog.LastConfirmMessage.Should().Contain(site);
+        dialog.LastConfirmMessage!.Contains("outside the basic Latin alphabet", StringComparison.Ordinal).Should().Be(otherLetters);
+        dialog.LastConfirmMessage.Contains("before the @", StringComparison.Ordinal).Should().Be(userName);
+    }
+
+    [Theory]
+    [InlineData("https://example.com/path", "https://example.com/path")]
+    [InlineData("https://\u0430pple.com/id", "https://\u0430pple.com/id (site: xn--pple-43d.com)")]
+    [InlineData("https://www.mybank.com@evil.example/x", "https://www.mybank.com@evil.example/x (site: evil.example)")]
+    [InlineData("mailto:someone@example.com", "mailto:someone@example.com")]
+    [InlineData("Go to page 3", "Go to page 3")]
+    public void HoveredLink_NamesTheSite_OnlyWhenTheAddressCanMislead(string target, string shown)
+    {
+        var (vm, _) = CreateViewModel();
+
+        vm.Links.SetHoveredLinkTarget(target);
+
+        vm.Links.HoveredLinkTarget.Should().Be(shown);
+    }
+
     [Theory]
     [InlineData("file:///etc/passwd")]
     [InlineData("javascript:alert(1)")]
