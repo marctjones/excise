@@ -57,6 +57,9 @@ internal static class PdfAttachmentGraph
         internal PdfDictionary? Owner { get; init; }
         internal string? OwnerKey { get; init; }
 
+        /// <summary>The 1-based page it is attached to; null for the document or a place without a page.</summary>
+        internal int? PageNumber { get; init; }
+
         /// <summary>The key in the document's <c>/EmbeddedFiles</c> name tree, when listed there (#1582).</summary>
         internal string? NameTreeKey { get; init; }
     }
@@ -69,13 +72,14 @@ internal static class PdfAttachmentGraph
         var found = new List<Found>();
         var specs = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         var streams = new HashSet<PdfStream>(ReferenceEqualityComparer.Instance);
+        int? onPage = null;
 
         void AddSpec(PdfDictionary fs, string? key, string location)
         {
             if (!specs.Add(fs)) return;
             var payload = PayloadOf(document, fs);
             if (payload != null && !streams.Add(payload)) return;
-            found.Add(new Found(NameOf(document, fs, key), location, fs, payload) { NameTreeKey = key });
+            found.Add(new Found(NameOf(document, fs, key), location, fs, payload) { NameTreeKey = key, PageNumber = onPage });
         }
 
         void AddSpecArray(PdfObject? value, string location)
@@ -98,6 +102,7 @@ internal static class PdfAttachmentGraph
         for (var pageNumber = 1; pageNumber <= document.PageCount; pageNumber++)
         {
             var page = document.GetPage(pageNumber);
+            onPage = pageNumber;
             AddSpecArray(page.Dictionary.GetOptional("AF"), $"page {pageNumber} (associated file)");
 
             if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annots)
@@ -122,6 +127,7 @@ internal static class PdfAttachmentGraph
                             {
                                 Owner = annot,
                                 OwnerKey = "Sound",
+                                PageNumber = onPage,
                             });
                         }
                         break;
@@ -136,6 +142,8 @@ internal static class PdfAttachmentGraph
                 AddSpecArray(annot.GetOptional("AF"), $"{where}, associated file");
             }
         }
+
+        onPage = null;
 
         // Anything the named routes did not reach: actions, form XObject and
         // structure element /AF, and whatever a future producer invents.

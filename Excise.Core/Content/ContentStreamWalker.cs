@@ -1827,6 +1827,9 @@ internal sealed class ContentStreamWalker
 
     private PathRecorder _path = new();
 
+    /// <summary>The path under construction. In <see cref="IContentStreamSink.OnOperator"/> of a painting operator, the path it paints.</summary>
+    internal PathRecorder CurrentPath => _path;
+
     private void RecordPathOperator(string name, OperandView operands)
     {
         double N(int i) => i < operands.Count ? GetNumber(operands[i]) : 0;

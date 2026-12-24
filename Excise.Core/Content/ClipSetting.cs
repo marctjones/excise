@@ -42,6 +42,11 @@ internal sealed class PathRecorder
 
     public bool IsEmpty => _verbs is not { Count: > 0 };
 
+    /// <summary>As <see cref="ClipSetting.Verbs"/> and <see cref="ClipSetting.Points"/>, valid until the path is painted.</summary>
+    public IReadOnlyList<PathVerb> Verbs => _verbs ?? [];
+
+    public IReadOnlyList<double> Points => _points ?? [];
+
     public void Clear()
     {
         _verbs?.Clear();
