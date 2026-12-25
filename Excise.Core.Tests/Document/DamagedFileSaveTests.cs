@@ -12,6 +12,47 @@ namespace Excise.Core.Tests.Document;
 /// <summary>What a damaged file keeps when it is read and saved, and what Excise says about the rest (#2726-#2728).</summary>
 public class DamagedFileSaveTests
 {
+    [Theory]
+    [InlineData("(one\rtwo)", "one\ntwo")]
+    [InlineData("(one\r\ntwo)", "one\ntwo")]
+    [InlineData("(one\ntwo)", "one\ntwo")]
+    [InlineData("(one\r\rtwo)", "one\n\ntwo")]
+    [InlineData("(one\n\rtwo)", "one\n\ntwo")]
+    [InlineData("(one\\rtwo)", "one\rtwo")]
+    [InlineData("(one\\015two)", "one\rtwo")]
+    [InlineData("(one\\\rtwo)", "onetwo")]
+    [InlineData("(one\\\r\ntwo)", "onetwo")]
+    public void AnEndOfLineInAString_IsOneLineFeed(string written, string read)
+    {
+        using var document = PdfDocument.Open(Pdf(written));
+
+        document.Resolve(document.Catalog.GetOptional("Extra")!).Should().BeOfType<PdfString>()
+            .Which.Bytes.Should().Equal(Encoding.Latin1.GetBytes(read));
+        using var saved = PdfDocument.Open(document.SaveToBytes());
+        saved.Resolve(saved.Catalog.GetOptional("Extra")!).Should().BeOfType<PdfString>()
+            .Which.Bytes.Should().Equal(Encoding.Latin1.GetBytes(read));
+    }
+
+    /// <summary>Encrypted bytes and keys: a writer may have left a carriage return in them unescaped.</summary>
+    [Fact]
+    public void WhereNothingSaysOtherwise_AStringKeepsItsBytes()
+    {
+        using var parser = new PdfParser("(\r\n\r)"u8.ToArray());
+
+        parser.ParseObject().Should().BeOfType<PdfString>().Which.Bytes.Should().Equal("\r\n\r"u8.ToArray());
+    }
+
+    [Fact]
+    public void ACarriageReturnThatIsMeant_SurvivesEncryption()
+    {
+        using var document = PdfDocument.Open(Pdf("(one\\rtwo)"));
+        var bytes = document.SaveToBytes(new PdfEncryptionOptions { UserPassword = "secret" });
+
+        using var saved = PdfDocument.Open(bytes, new PdfOpenOptions { UserPassword = "secret" });
+        saved.Resolve(saved.Catalog.GetOptional("Extra")!).Should().BeOfType<PdfString>()
+            .Which.Bytes.Should().Equal("one\rtwo"u8.ToArray());
+    }
+
     [Fact]
     public void ExtractingAPageTheListDoesNotHave_SaysSo()
     {

@@ -265,6 +265,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         }
     }
 
+    /// <summary>See <see cref="PdfLexer.ReadsLineEndsAsLineFeeds"/>; called when the document is not encrypted.</summary>
+    internal void ReadLineEndsAsLineFeeds() => _parser.Lexer.ReadsLineEndsAsLineFeeds = true;
+
     internal PdfObject GetObject(PdfReference reference)
         => GetObject(reference.ObjectNum);
 
@@ -723,6 +726,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         // all of them to open the file cost 0.4-0.6 s and 418 MB on pdfjs/bug1978317.pdf (#1670).
         // The parser stays with the entry for those later parses; every use is under _parseLock.
         var parser = new PdfParser(data);
+        parser.Lexer.ReadsLineEndsAsLineFeeds = true; // its strings are not encrypted, the stream was
         try
         {
             return ReadObjectStreamIndex(stream, data, parser, count, first);

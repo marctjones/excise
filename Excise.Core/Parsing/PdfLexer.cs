@@ -518,6 +518,13 @@ internal class PdfLexer : IDisposable
     }
 
     /// <summary>
+    /// An unescaped end of line in a literal string counts as one line feed, however the file spells it
+    /// (ISO 32000-2 §7.3.4.2). Off, the string keeps the file's bytes: an encrypted string or an encryption
+    /// key that a careless writer left a carriage return in must not change.
+    /// </summary>
+    internal bool ReadsLineEndsAsLineFeeds { get; set; }
+
+    /// <summary>
     /// Read a literal string (parentheses-delimited).
     /// </summary>
     private PdfToken ReadLiteralString(long startPos)
@@ -592,6 +599,12 @@ internal class PdfLexer : IDisposable
                         }
                         break;
                 }
+            }
+            else if (c == '\r' && ReadsLineEndsAsLineFeeds)
+            {
+                if (PeekByte() == '\n')
+                    ReadByte();
+                bytes.Add((byte)'\n');
             }
             else
             {
