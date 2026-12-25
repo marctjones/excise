@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              xmlns:ctl="using:Excise.App.Controls"
+             xmlns:recovery="using:Excise.App.Services.Recovery"
              xmlns:single="using:Excise.App.SingleView"
              xmlns:controls="using:Excise.Avalonia.Controls"
              x:Class="Excise.App.SingleView.SingleMainView"
@@ -22,11 +23,28 @@
             <Setter Property="MinHeight" Value="48"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+        <Style Selector="Border#SideBar TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Panel.canvas">
+            <Setter Property="Background" Value="{DynamicResource CanvasBrush}"/>
+        </Style>
+        <Style Selector="Panel.canvas.dark-pages">
+            <Setter Property="Background" Value="{DynamicResource DarkPagesCanvasBrush}"/>
+        </Style>
     </UserControl.Styles>
 
     <!-- The app where there is one screen and no windows (#2678). The page fills the screen, and a
          tap on it hides or shows the two bars over it. -->
-    <Panel Background="{DynamicResource CanvasBrush}">
+    <!-- The keyboard takes its height from the screen, so everything stays above it (#2680). -->
+    <InputPaneAwareDecorator x:Name="KeyboardRoom" Behavior="Resize">
+    <Panel x:Name="Backdrop" Classes="canvas" Classes.dark-pages="{Binding ShowsDarkPages}">
+
+        <!-- For the viewer to keep the keyboard with. -->
+        <TextBox x:Name="FocusHolder" Width="1" Height="1" MinWidth="0" MinHeight="0" Opacity="0"
+                 HorizontalAlignment="Left" VerticalAlignment="Top"
+                 IsHitTestVisible="False" IsTabStop="False" AutomationProperties.AccessibilityView="Raw"/>
 
         <controls:PdfViewerControl x:Name="Viewer"
                                    IsVisible="{Binding IsDocumentLoaded}"
@@ -54,21 +72,84 @@
                                    DangerousLinkClickedCommand="{Binding DangerousLinkClickedCommand}"
                                    FormFieldEditedCommand="{Binding FormFields.EditedCommand}"
                                    FormFieldEditRejectedCommand="{Binding FormFields.EditRejectedCommand}"
+                                   TextInputOptions.ReturnKeyType="Go"
                                    Tapped="OnPageTapped"
+                                   DoubleTapped="OnPageDoubleTapped"
+                                   FingerSelectionChanged="OnFingerSelectionChanged"
                                    PageChanged="OnPageChanged"/>
 
-        <StackPanel IsVisible="{Binding IsStartScreenVisible}"
-                    VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16">
+        <ScrollViewer IsVisible="{Binding IsStartScreenVisible}">
+        <StackPanel VerticalAlignment="Center" Margin="16" Spacing="16">
             <TextBlock Classes="dialog-title" Text="Open a PDF" HorizontalAlignment="Center"/>
             <Button Classes="accent bar-button" Command="{Binding OpenFileCommand}" Content="Open File"
                     HorizontalAlignment="Center"/>
+            <Button x:Name="StartDocumentsButton" Classes="toolbar-button bar-button" HorizontalAlignment="Center"
+                    IsVisible="False" Click="OnDocumentsClicked"/>
+            <!-- Work a crash left behind that did not come back by itself (#2664). -->
+            <StackPanel Spacing="4" IsVisible="{Binding HasUnsavedWorkToRecover}">
+                <TextBlock Classes="field-label" Text="Unsaved work"/>
+                <ItemsControl ItemsSource="{Binding UnsavedWork}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="recovery:UnsavedWorkItem">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Classes="help" Text="{Binding Details}"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="toolbar-button bar-button" Content="Recover"
+                                        IsVisible="{Binding CanRecover}"
+                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoverUnsavedWorkCommand}"
+                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding RecoverName}"/>
+                                <Button Grid.Column="2" Classes="toolbar-button bar-button" Content="Delete"
+                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DeleteUnsavedWorkCommand}"
+                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding DeleteName}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <StackPanel Spacing="4" IsVisible="{Binding HasRecentFiles}">
+                <TextBlock Classes="field-label" Text="Recent files"/>
+                <ItemsControl ItemsSource="{Binding StartScreenFiles}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RecentDocument">
+                            <Button Classes="toolbar-button bar-button"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).LoadRecentFileCommand}"
+                                    CommandParameter="{Binding Path}">
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </StackPanel>
+        </ScrollViewer>
+
+        <!-- What is being put on the page (#2693), under the bars. -->
+        <Canvas>
+            <single:PlacementFrame x:Name="Frame" IsVisible="False">
+                <single:PlacementFrame.Accent>
+                    <!-- The same in both themes, for the paper under it is white in both. -->
+                    <SolidColorBrush Color="{DynamicResource SystemAccentColorDark1}"/>
+                </single:PlacementFrame.Accent>
+            </single:PlacementFrame>
+        </Canvas>
 
         <Panel x:Name="Bars">
-            <Border VerticalAlignment="Top" IsVisible="{Binding IsDocumentLoaded}"
+          <!-- With the phone held upright. Sideways, SideBar has their buttons. -->
+          <Panel x:Name="UprightBars">
+            <!-- Find has a field and a list in place of these two (#2692). -->
+            <Border x:Name="TopBar" VerticalAlignment="Top"
                     Background="{DynamicResource AppBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="4">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                <Border.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsDocumentLoaded"/>
+                        <Binding Path="!IsSearchVisible"/>
+                    </MultiBinding>
+                </Border.IsVisible>
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="4">
                     <Button Classes="toolbar-button bar-button" Click="OnCloseDocumentClicked"
                             AutomationProperties.Name="Close Document">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronLeft}"/>
@@ -84,20 +165,173 @@
                             </TextBlock.Text>
                         </TextBlock>
                     </StackPanel>
+                    <Button Grid.Column="2" Classes="accent bar-button" Content="Save"
+                            Command="{Binding SaveFileCommand}">
+                        <Button.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="HasUnsavedDocumentChanges"/>
+                                <Binding Path="!#PlacementBar.IsVisible"/>
+                            </MultiBinding>
+                        </Button.IsVisible>
+                    </Button>
+                    <!-- In place of tabs (#2694). -->
+                    <Button x:Name="DocumentsButton" Grid.Column="3" Classes="toolbar-button bar-button"
+                            IsVisible="{Binding !#PlacementBar.IsVisible}" Click="OnDocumentsClicked">
+                        <Border BorderBrush="{Binding $parent[Button].Foreground}" BorderThickness="1.5"
+                                CornerRadius="{DynamicResource ControlCornerRadius}" MinWidth="24" Padding="4">
+                            <TextBlock x:Name="DocumentCount" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        </Border>
+                    </Button>
                 </Grid>
             </Border>
 
-            <!-- Pages, Find and Sign take their places here as each is made. -->
-            <Border VerticalAlignment="Bottom" IsVisible="{Binding IsDocumentLoaded}"
+            <Border x:Name="BottomBar" VerticalAlignment="Bottom"
                     Background="{DynamicResource AppBackgroundBrush}"
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4">
-                <Button Classes="toolbar-button bar-button" Content="More" HorizontalAlignment="Right"
-                        Click="OnMoreClicked"/>
+                <Border.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsDocumentLoaded"/>
+                        <Binding Path="!IsSearchVisible"/>
+                    </MultiBinding>
+                </Border.IsVisible>
+                <UniformGrid Rows="1">
+                    <Button Classes="toolbar-button bar-button" Content="Pages" HorizontalAlignment="Center"
+                            Click="OnPagesClicked"/>
+                    <Button Classes="toolbar-button bar-button" Content="Find" HorizontalAlignment="Center"
+                            Command="{Binding ShowSearchCommand}"/>
+                    <Button Classes="toolbar-button bar-button" Content="Sign" HorizontalAlignment="Center"
+                            Click="OnSignClicked"/>
+                    <Button Classes="toolbar-button bar-button" Content="More" HorizontalAlignment="Center"
+                            Click="OnMoreClicked"/>
+                </UniformGrid>
+            </Border>
+
+          </Panel>
+
+            <!-- While a form is filled in, over the bar above (#2680). -->
+            <Border x:Name="FormBar" VerticalAlignment="Bottom" IsVisible="False"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="4">
+                    <Button Classes="toolbar-button bar-button" Focusable="False" Content="Previous"
+                            Click="OnPreviousFieldClicked"/>
+                    <Button Grid.Column="1" Classes="toolbar-button bar-button" Focusable="False" Content="Next"
+                            Click="OnNextFieldClicked"/>
+                    <TextBlock x:Name="FormFieldName" Grid.Column="2" Classes="help" TextWrapping="NoWrap"
+                               TextTrimming="CharacterEllipsis" TextAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Grid.Column="3" Classes="toolbar-button bar-button" Focusable="False" Content="Done"
+                            Click="OnDoneFillingClicked"/>
+                </Grid>
+            </Border>
+
+            <!-- While something is put on the page (#2693). -->
+            <Border x:Name="PlacementBar" VerticalAlignment="Bottom" IsVisible="False"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="4">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                    <TextBlock Classes="help" Margin="8,0,0,0" VerticalAlignment="Center"
+                               Text="Drag to move. Drag a corner to change the size."/>
+                    <Button Grid.Column="1" Classes="toolbar-button bar-button" Content="Cancel"
+                            Click="OnPlacementCancelClicked"/>
+                    <Button Grid.Column="2" Classes="accent bar-button" Content="Done"
+                            Click="OnPlacementDoneClicked"/>
+                </Grid>
             </Border>
         </Panel>
+
+        <!-- With the phone held sideways (#2696): height is scarce, so everything goes to the sides and leaves
+             the page the middle. Only the page number lies over it, so nothing has to be hidden to read it. -->
+        <Border x:Name="SideBar" Width="84" HorizontalAlignment="Right" IsVisible="False"
+                Background="{DynamicResource AppBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="4">
+            <UniformGrid Columns="1">
+                <Button x:Name="SideDocumentsButton" Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
+                        Click="OnDocumentsClicked">
+                    <Border BorderBrush="{Binding $parent[Button].Foreground}" BorderThickness="1.5"
+                            CornerRadius="{DynamicResource ControlCornerRadius}" HorizontalAlignment="Center" MinWidth="24" Padding="4">
+                        <TextBlock x:Name="SideDocumentCount" FontWeight="SemiBold"/>
+                    </Border>
+                </Button>
+                <Button Classes="accent bar-button" HorizontalAlignment="Center" VerticalAlignment="Center" Content="Save"
+                        Command="{Binding SaveFileCommand}" IsVisible="{Binding HasUnsavedDocumentChanges}"/>
+                <Button x:Name="SidePagesButton" Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
+                        Click="OnPagesClicked" AutomationProperties.Name="Pages">
+                    <StackPanel>
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconThumbnails}"/>
+                        <TextBlock Text="Pages"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="SideFindButton" Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
+                        Click="OnSideFindClicked" AutomationProperties.Name="Find">
+                    <StackPanel>
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSearch}"/>
+                        <TextBlock Text="Find"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
+                        Click="OnSignClicked" AutomationProperties.Name="Sign">
+                    <StackPanel>
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSignature}"/>
+                        <TextBlock Text="Sign"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
+                        Click="OnMoreClicked" AutomationProperties.Name="More">
+                    <StackPanel>
+                        <Path Data="M2.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 M8.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 M14.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0"
+                              Width="20" Height="20" Fill="{Binding $parent[Button].Foreground}"/>
+                        <TextBlock Text="More"/>
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+        </Border>
+        <Border x:Name="PagesPane" HorizontalAlignment="Left" IsVisible="False"
+                Background="{DynamicResource AppBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0"/>
+
+        <Border x:Name="PageNumber" IsVisible="False"
+                Background="{DynamicResource OverlayBrush}" CornerRadius="{DynamicResource OverlayCornerRadius}" Padding="12,4" Margin="16"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False">
+            <TextBlock Foreground="{DynamicResource OverlayTextBrush}">
+                <TextBlock.Text>
+                    <MultiBinding StringFormat="{}{0} of {1}">
+                        <Binding Path="DisplayPageNumber"/>
+                        <Binding Path="TotalPages"/>
+                    </MultiBinding>
+                </TextBlock.Text>
+            </TextBlock>
+        </Border>
+
+        <!-- A long document takes a while before Android's print screen opens (#2682). -->
+        <Border x:Name="PrintStatus" IsVisible="False"
+                Background="{DynamicResource OverlayBrush}" CornerRadius="{DynamicResource OverlayCornerRadius}" Padding="12,4" Margin="16"
+                HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+            <TextBlock Text="{Binding OperationStatus}" Foreground="{DynamicResource OverlayTextBrush}" TextWrapping="Wrap"/>
+        </Border>
+
+        <single:FindView x:Name="Find" IsVisible="False" CoverageChanged="OnFindCoverageChanged"
+                         OptionsRequested="OnFindOptionsRequested" TypingFinished="OnFindTypingFinished"/>
+
+        <!-- For text selected with a finger. -->
+        <Canvas x:Name="Overlay">
+            <Border x:Name="SelectionMenu" IsVisible="False" Background="{DynamicResource OverlayBrush}"
+                    CornerRadius="{DynamicResource OverlayCornerRadius}">
+                <StackPanel Orientation="Horizontal">
+                    <Button Classes="toolbar-button bar-button" Focusable="False"
+                            Foreground="{DynamicResource OverlayTextBrush}" Content="Copy" Click="OnCopySelectionClicked"/>
+                    <Button Classes="toolbar-button bar-button" Focusable="False"
+                            Foreground="{DynamicResource OverlayTextBrush}" Content="Find" Click="OnFindSelectionClicked"
+                            IsVisible="{Binding HasTextSelection}"/>
+                    <Button Classes="toolbar-button bar-button" Focusable="False"
+                            Foreground="{DynamicResource OverlayTextBrush}" Content="Select All"
+                            Command="{Binding SelectAllTextCommand}"/>
+                </StackPanel>
+            </Border>
+        </Canvas>
 
         <ctl:NoticeBar x:Name="Toast" VerticalAlignment="Top" Margin="16" ActionRequested="OnToastActionRequested"/>
 
         <single:PanelHost x:Name="Panels"/>
     </Panel>
+    </InputPaneAwareDecorator>
 </UserControl>

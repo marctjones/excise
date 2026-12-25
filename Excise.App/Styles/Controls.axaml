@@ -92,8 +92,45 @@
         <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}"/>
         <Setter Property="ClipToBounds" Value="True"/>
     </Style>
+    <!-- Along the bottom edge, from side to side. The top corners are OverlayCornerRadius. -->
+    <Style Selector="Border.panel-scrim.sheet">
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style Selector="Border.panel.sheet">
+        <Setter Property="CornerRadius" Value="8,8,0,0"/>
+    </Style>
+    <!-- What is a sheet on a phone held upright, down the side of the page when it is held sideways. -->
+    <Style Selector="Border.panel.beside">
+        <Setter Property="CornerRadius" Value="0"/>
+    </Style>
+    <!-- One thing to tap in a sheet. 48 is the smallest target Android recommends for a finger. -->
+    <Style Selector="Button.sheet-row">
+        <Setter Property="MinHeight" Value="48"/>
+        <Setter Property="Padding" Value="8"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.sheet-grip">
+        <Setter Property="Background" Value="{DynamicResource TextSecondaryBrush}"/>
+        <Setter Property="Opacity" Value="0.5"/>
+        <Setter Property="CornerRadius" Value="2"/>
+    </Style>
     <Style Selector="TextBlock.panel-title">
         <Setter Property="Margin" Value="24,24,24,0"/>
+    </Style>
+    <!-- Over the keyboard of a phone held sideways, where what is typed matters more than the heading. -->
+    <Style Selector="Border.panel-scrim.low">
+        <Setter Property="Padding" Value="4"/>
+    </Style>
+    <Style Selector="Border.panel-scrim.low TextBlock.panel-title">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="Border.panel-scrim.low :is(Control).dialog-body">
+        <Setter Property="Margin" Value="16,8,16,4"/>
+    </Style>
+    <Style Selector="Border.panel-scrim.low Border.dialog-footer">
+        <Setter Property="Padding" Value="16,4,16,8"/>
     </Style>
     <Style Selector="Border.panel ctl|DialogButtonPanel">
         <Setter Property="StacksWhenNarrow" Value="True"/>

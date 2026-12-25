@@ -26,15 +26,11 @@ internal sealed class OutlineNode
     /// <see cref="Title"/> keeps the document's exact characters for anything
     /// that needs to match or copy them.
     /// </remarks>
-    public string DisplayText
-    {
-        get
-        {
-            var shown = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(
-                Title.TrimEnd('\0')); // Adobe's form designer ends each title with a C string's NUL
-            return PageNumber.HasValue ? $"{shown}  p.{PageNumber}" : shown;
-        }
-    }
+    public string DisplayText => PageNumber.HasValue ? $"{DisplayTitle}  p.{PageNumber}" : DisplayTitle;
+
+    /// <summary><see cref="DisplayText"/> without the page number.</summary>
+    public string DisplayTitle => Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(
+        Title.TrimEnd('\0')); // Adobe's form designer ends each title with a C string's NUL
 
     public OutlineNode(string title, int? pageNumber, ObservableCollection<OutlineNode> children)
     {

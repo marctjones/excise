@@ -1,10 +1,8 @@
 using System;
 using System.Linq;
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Documents;
 using Avalonia.Input;
-using Avalonia.Media;
+using Excise.App.Controls;
 using Excise.App.Models;
 
 namespace Excise.App.Views;
@@ -12,9 +10,6 @@ namespace Excise.App.Views;
 /// <summary>Help ▸ Excise Help (#2467): the <see cref="UserGuide"/>, one task at a time, with a search.</summary>
 internal partial class UserGuideWindow : Window
 {
-    // Set, so a line with a shortcut from another font is no taller than its neighbours.
-    private const double LineHeight = 20;
-
     public UserGuideWindow()
     {
         InitializeComponent();
@@ -41,42 +36,8 @@ internal partial class UserGuideWindow : Window
         PageScroller.Offset = default;
         if (topic == null)
             return;
-        Page.Children.Add(Heading(topic.Title, "dialog-title", level: 1));
-        foreach (var block in topic.Blocks)
-            Page.Children.Add(block.Kind switch
-            {
-                UserGuideBlockKind.Heading => Heading(block.Text, "settings-section", level: 2),
-                UserGuideBlockKind.Bullet => Item("•", block),
-                UserGuideBlockKind.Step => Item($"{block.Number}.", block),
-                _ => Text(block),
-            });
-    }
-
-    private static TextBlock Heading(string text, string style, int level)
-    {
-        var heading = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
-        heading.Classes.Add(style);
-        AutomationProperties.SetHeadingLevel(heading, level);
-        return heading;
-    }
-
-    private static Grid Item(string mark, UserGuideBlock block)
-    {
-        var text = Text(block);
-        Grid.SetColumn(text, 1);
-        return new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("20,*"),
-            Children = { new TextBlock { Text = mark, LineHeight = LineHeight }, text },
-        };
-    }
-
-    private static SelectableTextBlock Text(UserGuideBlock block)
-    {
-        var text = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, LineHeight = LineHeight };
-        foreach (var (part, bold) in block.Runs())
-            text.Inlines!.Add(new Run(part) { FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal });
-        return text;
+        Page.Children.Add(UserGuidePage.Heading(topic.Title, "dialog-title", level: 1));
+        Page.Children.AddRange(UserGuidePage.Build(topic));
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

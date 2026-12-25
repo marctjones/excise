@@ -240,6 +240,27 @@ public class TextSelectionEngineTests
             .Should().Be("سلا");
     }
 
+    [Theory] // #2680
+    [InlineData(0, "Notice")]
+    [InlineData(5, "Notice")]
+    [InlineData(6, " ")]
+    [InlineData(8, "Owner's")]  // the bracket and the comma are not part of the word
+    [InlineData(7, "(Owner's,")] // unless one of them is what was pressed
+    [InlineData(16, "home")]    // no space glyph before it, only a gap; and the next line is another word
+    [InlineData(20, "next")]
+    public void WordAt_IsTheLettersUpToASpaceAGapOrTheLineEnd(int at, string expected)
+    {
+        var letters = new System.Collections.Generic.List<Letter>();
+        void Line(string text, double x, double y) => letters.AddRange(text.Select((c, i) => L(c.ToString(), x + (i * 8), y, 8, 12)));
+        Line("Notice (Owner's,", 10, 100);
+        Line("home", 10 + (16 * 8) + 6, 100);
+        Line("next", 10, 80);
+
+        var word = TextSelectionEngine.WordAt(letters, letters[at])!.Value;
+
+        Text(TextSelectionEngine.RangeBetween(letters, word.First, word.Last)).Should().Be(expected);
+    }
+
     private static string Text(System.Collections.Generic.IEnumerable<Letter> letters) =>
         string.Concat(letters.Select(l => l.Value));
 }

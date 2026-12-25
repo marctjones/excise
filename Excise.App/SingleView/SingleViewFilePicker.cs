@@ -10,12 +10,12 @@ using Microsoft.Extensions.Logging;
 namespace Excise.App.SingleView;
 
 /// <summary>
-/// The file picker where files may have no path (#2678). Opening copies the document in
-/// (<see cref="OpenedCopies"/>). Saving says it is not available until #2679 can write a document
-/// back to where it came from, rather than seem to save it.
+/// The file picker where files may have no path (#2678). The path it returns is then that of a copy
+/// in <see cref="OpenedCopies"/>. Only Save As writes such a copy back to where it belongs (#2679),
+/// so any other save says it is not available, rather than seem to work.
 /// </summary>
 internal sealed class SingleViewFilePicker(
-    IWindowHost host, ToastService toasts, ILogger<SingleViewFilePicker> logger) : IFilePicker
+    IWindowHost host, OpenedCopies copies, ToastService toasts, ILogger<SingleViewFilePicker> logger) : IFilePicker
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<string>> OpenFilesAsync(OpenFilesRequest request)
@@ -36,7 +36,7 @@ internal sealed class SingleViewFilePicker(
 
         try
         {
-            return [files[0].TryGetLocalPath() ?? await OpenedCopies.CopyInAsync(files[0])];
+            return [files[0].TryGetLocalPath() ?? await copies.CopyInAsync(files[0].Path.OriginalString)];
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -47,14 +47,43 @@ internal sealed class SingleViewFilePicker(
     }
 
     /// <inheritdoc />
-    public Task<string?> SaveFileAsync(SaveFileRequest request) => NotAvailable();
+    public async Task<string?> SaveFileAsync(SaveFileRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!request.IsSaveAs)
+            return await NotAvailable();
+        if (host.StorageProvider is not { } storage)
+            return null;
+
+        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = request.Title,
+            SuggestedFileName = request.SuggestedFileName, // with its extension: Android would add another
+            FileTypeChoices = request.Filters
+                .Select(f => new FilePickerFileType(f.Name) { Patterns = f.Patterns, MimeTypes = f.MimeTypes })
+                .ToList(),
+        });
+        if (file == null)
+            return null;
+
+        try
+        {
+            return file.TryGetLocalPath() ?? await copies.NewForAsync(file.Path.OriginalString);
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            logger.LogError(ex, "Could not use the chosen place");
+            toasts.ShowError("The document could not be saved there");
+            return null;
+        }
+    }
 
     /// <inheritdoc />
     public Task<string?> PickFolderAsync(string title) => NotAvailable();
 
     private Task<string?> NotAvailable()
     {
-        toasts.ShowInfo("Saving is not available on this device yet");
+        toasts.ShowInfo("This is not available on this device yet");
         return Task.FromResult<string?>(null);
     }
 }

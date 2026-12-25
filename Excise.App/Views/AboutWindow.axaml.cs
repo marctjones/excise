@@ -1,8 +1,6 @@
-using System;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using Avalonia.Media;
+using Excise.App.Controls;
 using Excise.App.ViewModels;
 
 namespace Excise.App.Views;
@@ -37,7 +35,7 @@ internal partial class AboutWindow : Window
 
         if ((sender as ListBox)?.SelectedItem is not ThirdPartyPackage pkg)
         {
-            detail.Children.Add(Help("Select a component…"));
+            detail.Children.Add(LicensePage.Help("Select a component…"));
             return;
         }
 
@@ -47,63 +45,9 @@ internal partial class AboutWindow : Window
             FontSize = 16,
             FontWeight = FontWeight.SemiBold,
         });
-
-        if (!string.IsNullOrEmpty(pkg.LicenseName))
-            detail.Children.Add(Help($"License: {pkg.LicenseName}"));
-
-        if (!string.IsNullOrEmpty(pkg.Copyright))
-            detail.Children.Add(Help(pkg.Copyright));
-
-        if (!string.IsNullOrEmpty(pkg.Description))
-            detail.Children.Add(new TextBlock
-            {
-                Text = pkg.Description,
-                TextWrapping = TextWrapping.Wrap,
-            });
-
-        if (!string.IsNullOrEmpty(pkg.Url))
-        {
-            var btn = new Button
-            {
-                Content = pkg.Url,
-                FontSize = 11,
-                HorizontalAlignment = HorizontalAlignment.Left,
-            };
-            btn.Click += (_, _) => OpenUrl(pkg.Url);
-            detail.Children.Add(btn);
-        }
-
-        // #831: the verbatim texts themselves, not links to them.
-        foreach (var text in pkg.Texts)
-        {
-            detail.Children.Add(new TextBlock
-            {
-                Text = text.Title,
-                FontWeight = FontWeight.SemiBold,
-                TextWrapping = TextWrapping.Wrap,
-            });
-            detail.Children.Add(new TextBox
-            {
-                Text = text.Read(),
-                IsReadOnly = true,
-                AcceptsReturn = true,
-                TextWrapping = TextWrapping.Wrap,
-                FontFamily = new FontFamily("Consolas, Menlo, Monaco, monospace"),
-                FontSize = 11,
-                MaxHeight = 320,
-            });
-        }
+        detail.Children.AddRange(LicensePage.Build(pkg, OpenUrl));
     }
 
     // The task reports whether the OS took the link; it never throws, so it need not be awaited.
     private void OpenUrl(string? url) => _ = Services.UrlOpener.OpenAsync(url, Launcher);
-
-    // Secondary text takes the shared help style (token colour, platform size)
-    // instead of fading with Opacity (#2006).
-    private static TextBlock Help(string text)
-    {
-        var block = new TextBlock { Text = text };
-        block.Classes.Add("help");
-        return block;
-    }
 }

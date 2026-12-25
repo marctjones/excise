@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Layout;
 using global::Avalonia.Media.Imaging;
 using global::Avalonia.Platform;
 using global::Avalonia.Reactive;
@@ -128,6 +130,38 @@ internal sealed partial class ContinuousPageView
     /// is set, scroll events must not derive CurrentPage from the stale offset.
     /// </summary>
     private int? _pendingContinuousPage;
+
+    /// <summary>
+    /// The page last gone to and the offset that landed at. Until the reader scrolls, it is the reader's page when
+    /// it is as wholly in view as any other: where two short pages show together at the end of a document, going to
+    /// the last one used to name the one above it, and Bookmark This Page took that one (#2692).
+    /// </summary>
+    private (int Page, double OffsetY)? _landed;
+
+    private void Land(int page)
+    {
+        _pendingContinuousPage = null;
+        _landed = (page, ContinuousScrollViewer!.Offset.Y);
+    }
+
+    /// <summary>The reader's page now; the caller has checked that there are slots and a scroller.</summary>
+    private int ReadingPage(IReadOnlyList<PdfPageSlot> slots)
+    {
+        var offsetY = ContinuousScrollViewer!.Offset.Y;
+        var viewportHeight = ContinuousScrollViewer.Viewport.Height;
+        var reading = FindReadingContinuousPage(slots, offsetY, viewportHeight);
+        if (_landed is not { } landed || landed.Page > slots.Count || Math.Abs(landed.OffsetY - offsetY) >= 1)
+            return reading;
+        return ShareInView(landed.Page) >= ShareInView(reading) ? landed.Page : reading;
+
+        double ShareInView(int page)
+        {
+            var slot = slots[page - 1];
+            var visible = Math.Min(slot.TopDip + slot.RowHeightDip, offsetY + viewportHeight) - Math.Max(slot.TopDip, offsetY);
+            // To within a dip, as FindReadingContinuousPage compares them.
+            return visible >= slot.RowHeightDip - 1 ? 1 : visible / slot.RowHeightDip;
+        }
+    }
     private int _pendingContinuousAttempts;
     private bool _continuousRenderPassScheduled;
     // True once the control has left the visual tree — hard-stops all continuous
@@ -221,6 +255,8 @@ internal sealed partial class ContinuousPageView
                     // #2393: a navigation waiting for the layout at a new zoom.
                     if (_pendingContinuousPage is not null)
                         Dispatcher.UIThread.Post(RetryPendingContinuousScroll, DispatcherPriority.Loaded);
+                    if (_viewer.HeldLeft is not null)
+                        Dispatcher.UIThread.Post(() => KeepHeldLeft(), DispatcherPriority.Loaded);
                 }));
         }
     }
@@ -295,6 +331,7 @@ internal sealed partial class ContinuousPageView
         _continuousRows = rows;
         RefreshContinuousByteMirrors();
         ContinuousItems.ItemsSource = rows is null ? slots : rows;
+        _pageListRebuilt = true;
 
         // Re-assert CurrentPage now that the slots exist.
         //
@@ -381,6 +418,7 @@ internal sealed partial class ContinuousPageView
         CancelContinuousCellRenders();
         _continuousRenderPassScheduled = false;
         _pendingContinuousPage = null;
+        _landed = null;
         // Clear each slot's composite (released once its binding has moved,
         // #1466) and dispose every cached tile (#1467). The slots themselves are
         // rebuilt by RebuildContinuous. A reload that keeps its slots (#1876)
@@ -524,7 +562,8 @@ internal sealed partial class ContinuousPageView
 
         // The point to hold still: a pointer gesture (#2390) names one, every other
         // zoom keeps the viewport top. Consumed here so a later zoom does not reuse it.
-        var focus = _nextZoomFocus;
+        var focus = _nextZoomFocus?.From;
+        var landsAt = _nextZoomFocus?.To;
         _nextZoomFocus = null;
         double focusY = focus?.Y ?? 0;
 
@@ -553,6 +592,8 @@ internal sealed partial class ContinuousPageView
         }
 
         ApplyContinuousSlotLayout(_continuousSlots, _continuousRows);
+        if (SelectionEnds() != null)
+            DrawContinuousSelectionSpan(); // its rectangles were for the old zoom
 
         if (anchor.IsValid && ContinuousScrollViewer != null)
         {
@@ -563,14 +604,14 @@ internal sealed partial class ContinuousPageView
             // Extent observable instead.
             _pendingZoomAnchorPage = anchor.Page;
             _pendingZoomAnchorFraction = anchor.Fraction;
-            _pendingZoomFocusY = focusY;
+            _pendingZoomFocusY = landsAt?.Y ?? focusY;
             _pendingZoomFocus = null;
-            if (focus is { } f && oldAnchorHeight > 0)
+            if (landsAt is { } to && oldAnchorHeight > 0)
             {
                 // Horizontally the pages are centred in the scrolled content, so a point's
                 // distance from the centre scales with the zoom (#2390).
                 double ratio = _continuousSlots[anchor.Page - 1].RowHeightDip / oldAnchorHeight;
-                _pendingZoomFocus = (f.X, focusFromCentreX * ratio);
+                _pendingZoomFocus = (to.X, focusFromCentreX * ratio);
             }
             ApplyPendingZoomAnchor();
         }
@@ -640,14 +681,51 @@ internal sealed partial class ContinuousPageView
     /// </summary>
     private (double ViewportX, double FromCentre)? _pendingZoomFocus;
 
-    /// <summary>The viewport point the next <see cref="ApplyContinuousZoom"/> holds still (#2390).</summary>
-    private Point? _nextZoomFocus;
+    /// <summary>
+    /// The viewport point the next <see cref="ApplyContinuousZoom"/> zooms around (#2390), and where it
+    /// puts it: the same place, except in a pinch whose fingers also moved (#2680).
+    /// </summary>
+    private (Point From, Point To)? _nextZoomFocus;
 
     /// <summary>
-    /// Make the next zoom change keep the document point under <paramref name="viewportPoint"/>
-    /// (in the scroller's coordinates) where it is, instead of keeping the viewport top (#2390).
+    /// Make the next zoom change put the document point under <paramref name="from"/> (in the
+    /// scroller's coordinates) at <paramref name="to"/>, instead of keeping the viewport top (#2390).
     /// </summary>
-    internal void SetNextZoomFocus(Point viewportPoint) => _nextZoomFocus = viewportPoint;
+    internal void SetNextZoomFocus(Point from, Point to) => _nextZoomFocus = (from, to);
+
+    /// <summary>
+    /// Scroll sideways back to <see cref="PdfViewerControl.HeldLeft"/> (#2695), whatever scrolled: a finger, a
+    /// search match, or a page of another width that was laid out. False when it is there already.
+    /// </summary>
+    internal bool KeepHeldLeft()
+    {
+        if (_viewer.HeldLeft is not { } left || ViewMode != PdfViewMode.Continuous ||
+            _continuousSlots == null || ContinuousScrollViewer is not { } scroller)
+            return false;
+        var offset = scroller.Offset;
+        var width = Math.Max(scroller.Extent.Width, scroller.Viewport.Width);
+        var x = Math.Clamp((width / 2) + (left * ZoomLevel), 0, width - scroller.Viewport.Width);
+        if (Math.Abs(x - offset.X) < 0.5)
+            return false;
+        scroller.Offset = new Vector(x, offset.Y);
+        return scroller.Offset != offset;
+    }
+
+    /// <summary>Scroll by a finger's movement, also between a zoom and the layout pass that applies it (#2680).</summary>
+    internal void ScrollWithFinger(Vector moved)
+    {
+        if (_pendingZoomAnchorPage > 0)
+        {
+            _pendingZoomFocusY += moved.Y;
+            if (_pendingZoomFocus is { } focus)
+                _pendingZoomFocus = (focus.ViewportX + moved.X, focus.FromCentre);
+            ApplyPendingZoomAnchor();
+        }
+        else if (ContinuousScrollViewer is { } scroller)
+        {
+            scroller.Offset -= moved;
+        }
+    }
 
     /// <summary>
     /// While a pinch runs (#2390), no tiles are rendered: each page's composite stretches
@@ -800,6 +878,9 @@ internal sealed partial class ContinuousPageView
     /// </summary>
     private bool _slotLayoutAwaitingMeasure;
 
+    /// <summary>The display's scale the slots were laid out for; a window can move to another display.</summary>
+    private double _slotLayoutScale = 1;
+
     /// <summary>The ScrollViewer's extent matches the freshly-laid-out slots.</summary>
     private bool ExtentReflectsSlots()
     {
@@ -812,9 +893,10 @@ internal sealed partial class ContinuousPageView
     private void ApplyContinuousSlotLayout(IReadOnlyList<PdfPageSlot> slots, IReadOnlyList<PdfSpreadRow>? rows)
     {
         _slotLayoutAwaitingMeasure = true;
+        _slotLayoutScale = LayoutHelper.GetLayoutScale(this);
         if (rows is not null)
         {
-            ApplySpreadLayout(rows, ZoomLevel);
+            ApplySpreadLayout(rows, ZoomLevel, _slotLayoutScale);
             return;
         }
 
@@ -822,9 +904,17 @@ internal sealed partial class ContinuousPageView
         foreach (var slot in slots)
         {
             slot.ApplyLayout(top, ZoomLevel);
-            top += slot.DisplayHeight + PageGapDip;
+            top += LaidOutHeight(slot.DisplayHeight, _slotLayoutScale);
         }
     }
+
+    /// <summary>
+    /// The height a row takes in the page list, with the gap below it. Layout rounds both to whole screen pixels,
+    /// and over hundreds of pages that adds up to more than a tile's overscan: the far pages stood lower than their
+    /// slots said, and what was in view there was not drawn.
+    /// </summary>
+    private static double LaidOutHeight(double height, double scale) =>
+        LayoutHelper.RoundLayoutValueUp(height, scale) + LayoutHelper.RoundLayoutValue(PageGapDip, scale);
 
     /// <summary>
     /// Lay out two-page rows (#2313): both columns as wide as the row's wider page, each page
@@ -832,7 +922,7 @@ internal sealed partial class ContinuousPageView
     /// apart. Mirrors the row template in ContinuousPageView.axaml, which the hit test and
     /// the tile coverage rely on.
     /// </summary>
-    internal static void ApplySpreadLayout(IReadOnlyList<PdfSpreadRow> rows, double zoom)
+    internal static void ApplySpreadLayout(IReadOnlyList<PdfSpreadRow> rows, double zoom, double scale = 1)
     {
         double top = 0;
         foreach (var row in rows)
@@ -850,7 +940,7 @@ internal sealed partial class ContinuousPageView
             var rowWidth = (2 * column) + PageGapDip;
             row.Left?.ApplyRowGeometry(top, height, (column - row.Left.DisplayWidth) / 2, rowWidth);
             row.Right?.ApplyRowGeometry(top, height, column + PageGapDip + ((column - row.Right.DisplayWidth) / 2), rowWidth);
-            top += height + PageGapDip;
+            top += LaidOutHeight(height, scale);
         }
     }
 
@@ -890,14 +980,12 @@ internal sealed partial class ContinuousPageView
         ContinuousItems?.ContainerFromItem(slot.Row is { } row ? row : (object)slot) != null;
 
     /// <summary>
-    /// The page's left edge in the page list's coordinates, for the tile coverage. In the
-    /// one-page layout it is 0, as it always was (a page narrower than the window is fully in
-    /// view whatever its offset); in two-page rows it is the row's centred position plus the
-    /// page's place in the row (#2313).
+    /// The page's left edge in the page list's coordinates, for the tile coverage: its row's
+    /// centred position plus the page's place in the row (#2313).
     /// </summary>
     private double SlotLeftInItems(PdfPageSlot slot)
     {
-        if (slot.Row is null || ContinuousItems == null)
+        if (ContinuousItems == null)
             return 0;
         return Math.Max(0, (ContinuousItems.Bounds.Width - slot.RowWidthDip) / 2) + slot.RowOffsetDip;
     }
@@ -949,6 +1037,7 @@ internal sealed partial class ContinuousPageView
         var slot = _continuousSlots[pageNumber - 1];
         var targetY = slot.TopDip + intraPageFraction * slot.DisplayHeight;
         var x = ContinuousScrollViewer.Offset.X;
+        _pendingContinuousPage = pageNumber; // setting the offset calls OnContinuousScrolled before it returns
         ContinuousScrollViewer.Offset = new Vector(x, targetY);
 
         // A ScrollViewer CLAMPS Offset to its extent. Before layout has run the
@@ -966,12 +1055,13 @@ internal sealed partial class ContinuousPageView
         // offset, and we retry once layout gives the viewer a real extent.
         if (!ReachedContinuousTarget(targetY))
         {
-            _pendingContinuousPage = pageNumber;
             Dispatcher.UIThread.Post(RetryPendingContinuousScroll, DispatcherPriority.Loaded);
         }
         else
         {
-            _pendingContinuousPage = null;
+            Land(pageNumber);
+            // The handler waited for the landing; a field or a link gone to has not set CurrentPage itself.
+            OnContinuousScrolled();
         }
     }
 
@@ -1015,7 +1105,7 @@ internal sealed partial class ContinuousPageView
         var targetY = slot.TopDip + _pendingContinuousFraction * slot.DisplayHeight;
         if (ReachedContinuousTarget(targetY))
         {
-            _pendingContinuousPage = null;
+            Land(page);
             return;
         }
 
@@ -1024,7 +1114,7 @@ internal sealed partial class ContinuousPageView
 
         if (ReachedContinuousTarget(targetY))
         {
-            _pendingContinuousPage = null;
+            Land(page);
         }
         else if (!ContinuousScrollViewer.Offset.Y.Equals(before))
         {
@@ -1070,6 +1160,8 @@ internal sealed partial class ContinuousPageView
     {
         if (ViewMode != PdfViewMode.Continuous || ContinuousScrollViewer == null || _continuousSlots == null)
             return;
+        if (KeepHeldLeft())
+            return; // that scrolled, and came through here
 
         // A programmatic jump is in flight and hasn't landed. The offset we would
         // read here is the STALE one, so deriving CurrentPage from it would undo
@@ -1084,8 +1176,7 @@ internal sealed partial class ContinuousPageView
         // The reader's page (#2438), the same page MostVisiblePage gives the "current
         // page" commands, so the status bar's page box and those commands agree. The reading position across a rebuild is kept as this
         // page plus a fraction that may be negative (its top below the viewport's top).
-        int reading = FindReadingContinuousPage(
-            _continuousSlots, ContinuousScrollViewer.Offset.Y, ContinuousScrollViewer.Viewport.Height);
+        int reading = ReadingPage(_continuousSlots);
 
         if (reading != CurrentPage)
         {
@@ -1133,6 +1224,9 @@ internal sealed partial class ContinuousPageView
         if (_slotLayoutAwaitingMeasure && !ExtentReflectsSlots())
             ContinuousItems?.ItemsPanelRoot?.InvalidateMeasure();
         _slotLayoutAwaitingMeasure = false;   // #2393: the new slot sizes are measured
+        PlacePagesOfNewList();
+        if (_slotLayoutScale != LayoutHelper.GetLayoutScale(this))
+            Dispatcher.UIThread.Post(ApplyContinuousZoom, DispatcherPriority.Loaded);
         // A zoom anchor waits for this pass (#2390); the extent may not have changed, so
         // nothing else would apply it.
         if (_pendingZoomAnchorPage > 0)
@@ -1154,6 +1248,29 @@ internal sealed partial class ContinuousPageView
             // Layout callback: never throw into the layout manager.
         }
 #pragma warning restore CA1031
+    }
+
+    /// <summary>The page list was given new slots, and no layout pass has placed them yet.</summary>
+    private bool _pageListRebuilt;
+
+    /// <summary>
+    /// The items panel places the first page it realizes from the page height it last knew. After Rotate View
+    /// (#2695) that is the height before the turn, and measuring again keeps the place: the page stood hundreds of
+    /// dips from where its slot says, and the part of it in view was never drawn. Given the list again, the panel
+    /// places it by the height it has now measured.
+    /// </summary>
+    private void PlacePagesOfNewList()
+    {
+        if (!_pageListRebuilt || ContinuousItems?.ItemsSource is not { } pages)
+            return;
+        var first = RealizedSlots().FirstOrDefault();
+        if (first is null || ContinuousItems.ContainerFromItem(first.Row is { } row ? row : (object)first) is not { } container)
+            return;
+        _pageListRebuilt = false;
+        if (Math.Abs(container.Bounds.Y - first.TopDip) < 1)
+            return;
+        ContinuousItems.ItemsSource = null;
+        ContinuousItems.ItemsSource = pages;
     }
 
     /// <summary>Test hook: run what the end of a layout pass runs after a scroll.</summary>
@@ -1751,10 +1868,7 @@ internal sealed partial class ContinuousPageView
             if (_pendingContinuousPage is not null)
                 return CurrentPage;
 
-            return FindReadingContinuousPage(
-                slots,
-                ContinuousScrollViewer.Offset.Y,
-                ContinuousScrollViewer.Viewport.Height);
+            return ReadingPage(slots);
         }
     }
 

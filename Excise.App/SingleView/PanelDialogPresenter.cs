@@ -23,15 +23,26 @@ internal sealed class PanelDialogPresenter(IWindowHost host, ToastService toasts
         if (host.DialogSurface is not { } surface)
             return;
 
-        if (dialogViewModel is not DocumentPropertiesDialogViewModel properties)
+        IShownDialog? dialog = null;
+        void Close(object? sender, EventArgs e) => dialog?.Close();
+        switch (dialogViewModel)
         {
-            NotAvailable();
-            return;
+            case DocumentPropertiesDialogViewModel properties:
+                dialog = surface.CreateDialog("Document Properties", new DocumentPropertiesPanel { DataContext = properties });
+                properties.CloseRequested += Close;
+                break;
+            case SignaturesDialogViewModel signatures:
+                dialog = surface.CreateDialog("Signatures", new SignaturesPanel { DataContext = signatures });
+                signatures.CloseRequested += Close;
+                break;
+            case NewSignatureDialogViewModel made:
+                dialog = surface.CreateDialog(made.Title, new NewSignaturePanel { DataContext = made });
+                made.CloseRequested += Close;
+                break;
+            default:
+                NotAvailable();
+                return;
         }
-
-        var dialog = surface.CreateDialog(
-            "Document Properties", new DocumentPropertiesPanel { DataContext = properties });
-        properties.CloseRequested += (_, _) => dialog.Close();
         await dialog.ShowAsync<object?>();
     }
 

@@ -204,6 +204,81 @@ internal sealed partial class ContinuousPageView
         return result;
     }
 
+    // ── selecting with a finger (#2680) ─────────────────────────────────────
+
+    /// <summary>The word a long press selected, all of which stays selected while that finger extends the selection.</summary>
+    private (int Page, Letter First, Letter Last)? _pressedWord;
+
+    /// <summary>
+    /// Select the word at a content point of a page and draw it; the caller reports it. False when there is
+    /// none. <see cref="ExtendSelectionTo"/> then goes on from the word, either way.
+    /// </summary>
+    internal bool SelectWordAt(int pageNumber, double pdfX, double pdfY)
+    {
+        var letters = GetContinuousPageLetters(pageNumber);
+        if (TextSelectionEngine.HitTest(letters.Raw, pdfX, pdfY) is not { } hit ||
+            TextSelectionEngine.WordAt(letters.Reading, hit) is not { } word)
+            return false;
+        _continuousSelectionPage = _continuousSelectionFocusPage = pageNumber;
+        _continuousSelectionAnchor = word.First;
+        _continuousSelectionFocus = word.Last;
+        _pressedWord = (pageNumber, word.First, word.Last);
+        DrawContinuousSelectionSpan();
+        return true;
+    }
+
+    /// <summary>
+    /// The selection's first and last letter in reading order, each with its page; null with nothing selected
+    /// on screen.
+    /// </summary>
+    internal ((int Page, Letter Letter) First, (int Page, Letter Letter) Last)? SelectionEnds()
+    {
+        if (_continuousSelectionAnchor is not { } anchor || _continuousSelectionFocus is not { } focus ||
+            _continuousSlots?.Any(s => s.SelectionRects.Count > 0) != true)
+            return null;
+        var a = (_continuousSelectionPage, anchor);
+        var f = (_continuousSelectionFocusPage, focus);
+        var anchorFirst = _continuousSelectionPage != _continuousSelectionFocusPage
+            ? _continuousSelectionPage < _continuousSelectionFocusPage
+            : GetContinuousPageLetters(_continuousSelectionPage).Reading is var reading &&
+              reading.IndexOf(anchor) <= reading.IndexOf(focus);
+        return anchorFirst ? (a, f) : (f, a);
+    }
+
+    /// <summary>Hold one end of the selection still, so that <see cref="ExtendSelectionTo"/> moves the other.</summary>
+    internal void HoldSelectionEnd(bool first)
+    {
+        if (SelectionEnds() is not { } ends)
+            return;
+        _pressedWord = null;
+        var (held, moving) = first ? (ends.First, ends.Last) : (ends.Last, ends.First);
+        (_continuousSelectionPage, _continuousSelectionAnchor) = held;
+        (_continuousSelectionFocusPage, _continuousSelectionFocus) = moving;
+    }
+
+    internal void ExtendSelectionTo(int pageNumber, double pdfX, double pdfY)
+    {
+        if (_continuousSelectionAnchor == null ||
+            TextSelectionEngine.HitTest(GetContinuousPageLetters(pageNumber).Raw, pdfX, pdfY) is not { } letter)
+            return;
+        var focus = (Page: pageNumber, Letter: letter);
+        if (_pressedWord is { } word)
+        {
+            var reading = GetContinuousPageLetters(pageNumber).Reading;
+            var before = pageNumber < word.Page ||
+                         (pageNumber == word.Page && reading.IndexOf(letter) < reading.IndexOf(word.First));
+            var after = pageNumber > word.Page ||
+                        (pageNumber == word.Page && reading.IndexOf(letter) > reading.IndexOf(word.Last));
+            (_continuousSelectionPage, _continuousSelectionAnchor) = (word.Page, before ? word.Last : word.First);
+            if (!before && !after)
+                focus = (word.Page, word.Last);
+        }
+        if (focus.Page == _continuousSelectionFocusPage && ReferenceEquals(focus.Letter, _continuousSelectionFocus))
+            return;
+        (_continuousSelectionFocusPage, _continuousSelectionFocus) = focus;
+        DrawContinuousSelectionSpan();
+    }
+
     internal void EndContinuousTextSelection()
     {
         if (Document == null ||

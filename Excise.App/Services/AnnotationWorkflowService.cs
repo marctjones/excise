@@ -225,6 +225,24 @@ internal sealed class AnnotationWorkflowService
             Math.Abs(a.Rect.Right - rect.Right) < RectMatchTolerance &&
             Math.Abs(a.Rect.Top - rect.Top) < RectMatchTolerance);
 
+    /// <summary>As <see cref="PdfSignaturePictures.AddSignaturePicture"/> does for a picture.</summary>
+    private PdfAnnotation AddUprightText(PdfDocument document, AnnotationRectRequest request)
+    {
+        var rotation = document.GetPage(request.PageNumber).Rotation;
+        var box = request.Rect.Normalize();
+        var sideways = rotation is 90 or 270;
+        var annotation = document.AddFreeTextAnnotation(
+            request.PageNumber,
+            sideways ? new PdfRectangle(box.Left, box.Bottom, box.Left + box.Height, box.Bottom + box.Width) : box,
+            request.Value ?? string.Empty,
+            author: AuthorName,
+            fontSize: request.FontSize);
+        if (sideways)
+            PdfSignaturePictures.MoveTo(annotation, box);
+        PdfSignaturePictures.KeepUpright(document, annotation, rotation);
+        return annotation;
+    }
+
     private PdfAnnotation AddRectToDocument(
         PdfDocument document,
         AnnotationRectRequest request) => request.Kind switch
@@ -248,6 +266,7 @@ internal sealed class AnnotationWorkflowService
                 request.PageNumber, request.Rect, request.Value, AuthorName),
             AnnotationRectKind.Circle => document.AddCircleAnnotation(
                 request.PageNumber, request.Rect, request.Value, AuthorName),
+            AnnotationRectKind.FreeText when request.KeepUpright => AddUprightText(document, request),
             AnnotationRectKind.FreeText => document.AddFreeTextAnnotation(
                 request.PageNumber,
                 request.Rect,
@@ -400,7 +419,9 @@ internal sealed record AnnotationRectRequest(
     PdfRectangle? PopupRect = null,
     // #2009: Highlight / Underline / StrikeOut / Squiggly only — one rectangle per selected
     // line run, written as one quad per line. Null means Rect is the single run.
-    IReadOnlyList<PdfRectangle>? LineRects = null);
+    IReadOnlyList<PdfRectangle>? LineRects = null,
+    // #2693: FreeText only — on a page with /Rotate, turn the text so that it is upright as the page is seen.
+    bool KeepUpright = false);
 
 internal sealed record AnnotationRectResult(
     AnnotationRectRequest Request,

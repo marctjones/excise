@@ -9,7 +9,7 @@ using System.Windows.Input;
 namespace Excise.App.Controls;
 
 /// <summary>
-/// The area to sign in with a mouse, trackpad or pen (#2587). It shows <see cref="Strokes"/> and the
+/// The area to sign in with a mouse, trackpad, pen or finger (#2587). It shows <see cref="Strokes"/> and the
 /// one being drawn, and hands each finished stroke to <see cref="StrokeCommand"/>. White in both
 /// themes: the ink is for paper.
 /// </summary>
@@ -55,6 +55,7 @@ internal sealed class SignaturePad : Control
             return;
         _current = [e.GetPosition(this)];
         e.Pointer.Capture(this);
+        e.PreventGestureRecognition(); // or a panel that scrolls would take the finger
         e.Handled = true;
         InvalidateVisual();
     }

@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Excise.App.Controls"
+             x:Class="Excise.App.SingleView.AddTextPanel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBox">
+            <Setter Property="MinHeight" Value="96"/>
+        </Style>
+        <Style Selector="Border.low TextBox">
+            <Setter Property="MinHeight" Value="48"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="*,Auto">
+        <Grid RowDefinitions="*,Auto" RowSpacing="8" Classes="dialog-body">
+            <TextBox x:Name="Typed" AcceptsReturn="True" TextInputOptions.Multiline="True" TextInputOptions.ReturnKeyType="Return" TextWrapping="Wrap" MaxHeight="192"
+                     AutomationProperties.Name="The text to add" TextChanged="OnTextChanged"/>
+            <TextBlock x:Name="Problem" Grid.Row="1" Classes="error" IsVisible="False" AutomationProperties.LiveSetting="Polite"/>
+        </Grid>
+        <Border Grid.Row="1" Classes="dialog-footer">
+            <ctl:DialogButtonPanel>
+                <Button ctl:DialogButtonPanel.Role="Cancel" Content="Cancel" Classes="dialog-button"
+                        IsCancel="True" Click="OnCancelClicked"/>
+                <Button x:Name="PlaceButton" ctl:DialogButtonPanel.Role="Primary" Content="Place" Classes="dialog-button accent"
+                        IsEnabled="False" Click="OnPlaceClicked"/>
+            </ctl:DialogButtonPanel>
+        </Border>
+    </Grid>
+</UserControl>

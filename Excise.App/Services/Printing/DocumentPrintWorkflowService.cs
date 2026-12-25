@@ -132,6 +132,7 @@ internal sealed class DocumentPrintWorkflowService
             {
                 status?.Report(string.Empty);
             }
+            cancellationToken.ThrowIfCancellationRequested(); // after the last page, before the print dialog
             var result = await _printer.PrintAsync(
                 new DocumentPrintRequest(tempPath, job.JobTitle, job.Scaling, job.Owner, cancellationToken));
             _logger.LogInformation("Print finished: {Outcome} {Error}", result.Outcome, result.Error);

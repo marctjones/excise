@@ -32,6 +32,23 @@ public partial class PdfViewerControl
     private bool _pinchDeferredTiles;
     private DispatcherTimer? _pinchIdleTimer;
 
+    /// <summary>
+    /// What stays at the left edge of the view in continuous scrolling, so that a page wider than the view
+    /// scrolls up and down only (#2695): its distance from the middle of the pages, in DIPs at 100 %, negative to
+    /// the left. Null, which a zoom around a point also sets, lets the pages scroll sideways.
+    /// </summary>
+    public double? HeldLeft
+    {
+        get => _heldLeft;
+        set
+        {
+            _heldLeft = value;
+            ContinuousPart.KeepHeldLeft();
+        }
+    }
+
+    private double? _heldLeft;
+
     // The two-finger double-tap toggles: the zoom it left, and the zoom it set.
     private double? _smartZoomReturn;
     private double _smartZoomLevel;
@@ -41,16 +58,27 @@ public partial class PdfViewerControl
     /// point at <paramref name="point"/>, in this control's coordinates, where it is on screen.
     /// The zoom level and the scroll offset change in the same turn, so nothing jumps.
     /// </summary>
-    public void ZoomAt(double zoom, Point point)
+    public void ZoomAt(double zoom, Point point) => ZoomAt(zoom, point, point);
+
+    /// <summary>As the public one, and moves the document point at <paramref name="point"/> to <paramref name="to"/>.</summary>
+    private void ZoomAt(double zoom, Point point, Point to)
     {
         if (double.IsNaN(zoom))
             return;
         zoom = Math.Clamp(zoom, GestureMinimumZoom, GestureMaximumZoom);
         var oldZoom = ZoomLevel;
-        if (Math.Abs(zoom - oldZoom) < 1e-6)
-            return;
-
         var scroller = ActiveViewportScrollViewer();
+        if (Math.Abs(zoom - oldZoom) < 1e-6)
+        {
+            if (point == to || scroller == null)
+                return;
+            if (ViewMode == PdfViewMode.Continuous)
+                ContinuousPart.ScrollWithFinger(to - point);
+            else
+                scroller.Offset -= to - point;
+            return;
+        }
+
         var inViewport = scroller == null ? null : this.TranslatePoint(point, scroller);
         if (scroller == null || inViewport is not { } p || oldZoom <= 0)
         {
@@ -63,7 +91,8 @@ public partial class PdfViewerControl
         {
             // The continuous view re-lays its slots and restores the anchor once the new
             // extent is measured, the same path every other zoom takes (#700).
-            ContinuousPart.SetNextZoomFocus(p);
+            HeldLeft = null;
+            ContinuousPart.SetNextZoomFocus(p, p + (to - point));
             SetCurrentValue(ZoomLevelProperty, zoom);
         }
         else
@@ -73,7 +102,7 @@ public partial class PdfViewerControl
             var fromCentre = scroller.Offset + (Vector)p - (new Vector(scroller.Extent.Width, scroller.Extent.Height) / 2);
             SetCurrentValue(ZoomLevelProperty, zoom);
             scroller.UpdateLayout();
-            var target = (new Vector(scroller.Extent.Width, scroller.Extent.Height) / 2) + (fromCentre * (ZoomLevel / oldZoom)) - (Vector)p;
+            var target = (new Vector(scroller.Extent.Width, scroller.Extent.Height) / 2) + (fromCentre * (ZoomLevel / oldZoom)) - (Vector)p - (to - point);
             scroller.Offset = new Vector(
                 Math.Clamp(target.X, 0, Math.Max(0, scroller.Extent.Width - scroller.Viewport.Width)),
                 Math.Clamp(target.Y, 0, Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height)));

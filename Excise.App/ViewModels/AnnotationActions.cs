@@ -318,6 +318,38 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
             "text box");
     }
 
+    /// <summary>The size of the text placed last, in points, while Excise is open.</summary>
+    private static double _placedTextSize = DefaultFreeTextFontSize;
+
+    /// <summary>
+    /// Text that has been typed already, to put down with the click-to-place frame (#2693): one line for each
+    /// typed, wrapped when longer than <c>widest</c>. Making the frame larger makes the text larger.
+    /// </summary>
+    internal PlacementRequest PlacementForText(string text)
+    {
+        const double widest = 400, padding = 2; // the padding AddFreeTextAnnotation has
+        text = text.Trim();
+        var size = _placedTextSize;
+        var font = Excise.Core.Graphics.PdfFont.Helvetica(size);
+        var longest = text.ReplaceLineEndings("\n").Split('\n').Max(font.MeasureWidth);
+        // A little to spare, or a rounding after resizing could wrap the longest line.
+        var width = Math.Min(widest, (longest * 1.01) + (2 * padding) + 1);
+        var height = Excise.Core.Document.PdfAnnotationAuthoring.FreeTextHeightToFit(text, width, size);
+
+        using var sample = PdfDocument.CreateNew();
+        sample.Pages.AddBlank(width, height);
+        sample.AddFreeTextAnnotation(1, new PdfRectangle(0, 0, width, height), text, fontSize: size);
+        var used = size;
+        return new PlacementRequest("text", SignaturePictures.ToPreview(sample.GetPage(1)), width, height,
+            (page, rect) => _ = CommitRectAnnotationAsync(
+                new AnnotationRectRequest(
+                    AnnotationRectKind.FreeText, page, rect, text, text, FontSize: used, KeepUpright: true),
+                "text"))
+        {
+            SizeUsed = (placed, _) => _placedTextSize = used = size * placed / width,
+        };
+    }
+
     /// <summary>
     /// The dragged box, grown downward when the typed text needs more lines than it holds
     /// (#2455): the saved appearance clips at the box, and the editor grows the same way while

@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Excise.App.SingleView.SignSheet"
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Styles/Icons.axaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="Button.choice">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="4"/>
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The usual signature and initials, and what a form without fields needs besides them. -->
+    <ScrollViewer>
+        <StackPanel Margin="16,0,16,24" Spacing="8">
+            <TextBlock Classes="dialog-title" Text="Sign" AutomationProperties.HeadingLevel="1"/>
+            <Grid ColumnDefinitions="2*,1.1*" ColumnSpacing="12">
+                <Button x:Name="MySignature" Classes="choice" Height="120" Click="OnSignatureClicked"/>
+                <Button x:Name="MyInitials" Grid.Column="1" Classes="choice" Height="120" Click="OnInitialsClicked"/>
+            </Grid>
+            <Button Classes="toolbar-button" MinHeight="48" VerticalContentAlignment="Center" HorizontalAlignment="Right" Content="Edit Signatures"
+                    Click="OnEditClicked"/>
+            <TextBlock Classes="help" Text="Add to the page"/>
+            <UniformGrid Rows="1" ColumnSpacing="8">
+                <Button Classes="choice" Height="76" AutomationProperties.Name="Text" Click="OnTextClicked">
+                    <StackPanel Spacing="8">
+                        <PathIcon Data="{StaticResource IconFreeText}"/>
+                        <TextBlock Text="Text"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="choice" Height="76" AutomationProperties.Name="Check" Tag="Check" Click="OnMarkClicked">
+                    <StackPanel Spacing="8">
+                        <PathIcon Data="{StaticResource IconCheck}"/>
+                        <TextBlock Text="Check"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="choice" Height="76" AutomationProperties.Name="Cross" Tag="Cross" Click="OnMarkClicked">
+                    <StackPanel Spacing="8">
+                        <PathIcon Data="{StaticResource IconDismiss}"/>
+                        <TextBlock Text="Cross"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="choice" Height="76" AutomationProperties.Name="Date" Tag="Date" Click="OnMarkClicked">
+                    <StackPanel Spacing="8">
+                        <PathIcon Data="{StaticResource IconCalendar}"/>
+                        <TextBlock Text="Date"/>
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

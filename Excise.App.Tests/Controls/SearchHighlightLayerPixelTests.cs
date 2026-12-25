@@ -87,6 +87,17 @@ public class SearchHighlightLayerPixelTests
     }
 
     [FixedAvaloniaFact]
+    public void ACurrentMatchInSmallText_HasAThinnerEdge()
+    {
+        var layer = new SearchHighlightLayer { Width = Size, Height = Size, Highlights = [new(10, 10, 40, 8, isCurrent: true)] };
+        var panel = new Panel { Width = Size, Height = Size, Background = Brushes.White };
+        panel.Children.Add(layer);
+        using var bitmap = Render(panel);
+        bitmap.GetPixel(30, 10).Should().NotBe(bitmap.GetPixel(30, 14), "it has an edge");
+        bitmap.GetPixel(30, 11).Should().Be(bitmap.GetPixel(30, 14), "and the full one would cover half the word (#2692)");
+    }
+
+    [FixedAvaloniaFact]
     public void WithoutLayoutRounding_TheLayerDrawsAtTheExactPosition()
     {
         var at = new[] { new PdfSearchHighlight(10.5, 10.5, 20, 20, isCurrent: false) };

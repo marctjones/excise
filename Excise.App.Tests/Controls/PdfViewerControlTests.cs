@@ -867,7 +867,7 @@ public class PdfViewerControlTests
 
         slots[0].TopDip.Should().Be(slots[1].TopDip);
         slots[1].RowHeightDip.Should().Be(slots[0].DisplayHeight);
-        slots[2].TopDip.Should().BeApproximately(slots[0].DisplayHeight + PdfViewerControl.PageGapDip, 1e-9);
+        slots[2].TopDip.Should().Be(Math.Ceiling(slots[0].DisplayHeight) + PdfViewerControl.PageGapDip, "layout gives a page whole pixels");
         PdfViewerControl.FindTopVisibleContinuousPage(slots, slots[2].TopDip + 1).Should().Be(3);
 
         var column = rows[0].ColumnWidth;

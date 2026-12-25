@@ -828,6 +828,40 @@ public static class TextSelectionEngine
     }
 
     /// <summary>
+    /// The word <paramref name="at"/> is in, as its first and last letter (#2680): the letters around it up to
+    /// a space, a word gap or the end of the line, without the punctuation at its ends. A space or a
+    /// punctuation mark on its own is its own word. Null when the letter is not in <paramref name="reading"/>,
+    /// which must be the output of <see cref="SortReadingOrder"/>.
+    /// </summary>
+    internal static (Letter First, Letter Last)? WordAt(IReadOnlyList<Letter> reading, Letter at)
+    {
+        var index = -1;
+        for (int i = 0; i < reading.Count && index < 0; i++)
+        {
+            if (ReferenceEquals(reading[i], at)) index = i;
+        }
+        if (index < 0) return null;
+        if (IsSpaceGlyph(at.Value)) return (at, at);
+
+        var spaceBefore = ComputeWordSpaces(reading);
+        // Whether the letters at i - 1 and i are in one word.
+        bool Joined(int i) =>
+            !spaceBefore[i] && !IsSpaceGlyph(reading[i - 1].Value) && !IsSpaceGlyph(reading[i].Value) &&
+            !WritingModeChanges(reading[i - 1], reading[i]) && SameLine(Frame(reading[i - 1]), Frame(reading[i]));
+        static bool IsMark(Letter l) => l.Value.All(c => char.IsPunctuation(c) || char.IsSymbol(c));
+
+        int first = index, last = index;
+        while (first > 0 && Joined(first)) first--;
+        while (last < reading.Count - 1 && Joined(last + 1)) last++;
+        if (!IsMark(at))
+        {
+            while (IsMark(reading[first])) first++;
+            while (IsMark(reading[last])) last--;
+        }
+        return (reading[first], reading[last]);
+    }
+
+    /// <summary>
     /// Joined text of a letter run in the pre-existing line-faithful mode
     /// (<see cref="WhitespaceMode.LineFaithful"/>). Kept as the parameterless
     /// entry point so every existing call site and test is byte-identical;

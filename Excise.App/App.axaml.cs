@@ -45,6 +45,12 @@ internal partial class App : Application
     private Workspace.DocumentWorkspace? _workspace;
     private SingleView.SingleViewSession? _singleView;
 
+    /// <summary>Set before the app starts, on a system whose documents have no paths (#2679).</summary>
+    internal static SingleView.IContentDocuments? ContentDocuments { get; set; }
+
+    /// <summary>Set before the app starts, on a system that prints in a way of its own (#2682).</summary>
+    internal static Func<ILoggerFactory, Services.Printing.IDocumentPrinter>? CreatePrinter { get; set; }
+
     // #1551: the app menu acts on the document in the ACTIVE window, not on
     // whichever window the lifetime calls "main".
     private MainWindowViewModel? CurrentMainViewModel =>
@@ -64,7 +70,7 @@ internal partial class App : Application
         ConfigureServices(services);
         AddSystemServices?.Invoke(services);
         if (HasOneView)
-            services.UseSingleView();
+            services.UseSingleView(ContentDocuments, CreatePrinter);
         _serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
         {
             ValidateOnBuild = true,
@@ -93,7 +99,8 @@ internal partial class App : Application
         {
             if (mainViewModel != null)
             {
-                OpenPathsOnUiThread(mainViewModel, paths, logger);
+                // Where there is one screen, the first document may have been closed since (#2694).
+                OpenPathsOnUiThread(_singleView?.ViewModel ?? mainViewModel, paths, logger);
                 return;
             }
 
@@ -295,7 +302,13 @@ internal partial class App : Application
                 background.Deactivated += (_, e) =>
                 {
                     if (e.Kind == ActivationKind.Background)
-                        session.SavePlace();
+                        session.SavePlaces();
+                };
+                background.Activated += (_, e) =>
+                {
+                    // Not Uri.ToString(), which undoes the escaping the address depends on.
+                    if (e is FileActivatedEventArgs { Files: [{ Path: { Scheme: "content" } address }, ..] })
+                        session.Open(address.OriginalString);
                 };
             }
 

@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             x:Class="Excise.App.SingleView.FindOptions"
+             x:DataType="vm:MainWindowViewModel"
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
+
+    <!-- The find bar's options on the desktop, with their tooltips as text: a finger shows no tooltip. -->
+    <ScrollViewer>
+        <StackPanel Classes="dialog-body" Spacing="4">
+            <CheckBox IsChecked="{Binding SearchCaseSensitive}" MinHeight="48"
+                      AutomationProperties.Name="Case sensitive"
+                      AutomationProperties.HelpText="Capital and small letters must match. Off: “strasse” also finds Straße and STRASSE.">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Case sensitive"/>
+                    <TextBlock Classes="help" Text="Capital and small letters must match. Off: “strasse” also finds Straße and STRASSE."/>
+                </StackPanel>
+            </CheckBox>
+            <CheckBox IsChecked="{Binding SearchWholeWords}" MinHeight="48"
+                      AutomationProperties.Name="Whole words"
+                      AutomationProperties.HelpText="“Lee” does not find part of “Sleeman”.">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Whole words"/>
+                    <TextBlock Classes="help" Text="“Lee” does not find part of “Sleeman”."/>
+                </StackPanel>
+            </CheckBox>
+            <CheckBox IsChecked="{Binding SearchHyphenAsSpace}" IsEnabled="{Binding !SearchUseRegex}" MinHeight="48"
+                      AutomationProperties.Name="Hyphens match spaces"
+                      AutomationProperties.HelpText="“open source” also finds open-source and a word hyphenated across a line break, and the reverse.">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Hyphens match spaces"/>
+                    <TextBlock Classes="help" Text="“open source” also finds open-source and a word hyphenated across a line break, and the reverse."/>
+                </StackPanel>
+            </CheckBox>
+            <CheckBox IsChecked="{Binding SearchIgnoreAccents}" IsEnabled="{Binding !SearchUseRegex}" MinHeight="48"
+                      AutomationProperties.Name="Ignore accents"
+                      AutomationProperties.HelpText="“cafe” also finds café, and the reverse. Latin, Greek and Cyrillic accents only.">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Ignore accents"/>
+                    <TextBlock Classes="help" Text="“cafe” also finds café, and the reverse. Latin, Greek and Cyrillic accents only."/>
+                </StackPanel>
+            </CheckBox>
+            <CheckBox IsChecked="{Binding SearchMatchClosedCompounds}" IsEnabled="{Binding !SearchUseRegex}" MinHeight="48"
+                      AutomationProperties.Name="Match without spaces"
+                      AutomationProperties.HelpText="“open source” also finds opensource. It can match across words, as “pen nest” in “pennest”.">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Match without spaces"/>
+                    <TextBlock Classes="help" Text="“open source” also finds opensource. It can match across words, as “pen nest” in “pennest”."/>
+                </StackPanel>
+            </CheckBox>
+            <CheckBox IsChecked="{Binding SearchMatchWordForms}" IsEnabled="{Binding !SearchUseRegex}" MinHeight="48"
+                      AutomationProperties.Name="Also match word forms"
+                      AutomationProperties.HelpText="“burn” also finds burnt and burning. English only, and it can find too much: “numb” finds “number”.">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Also match word forms"/>
+                    <TextBlock Classes="help" Text="“burn” also finds burnt and burning. English only, and it can find too much: “numb” finds “number”."/>
+                </StackPanel>
+            </CheckBox>
+            <CheckBox IsChecked="{Binding SearchUseRegex}" MinHeight="48"
+                      AutomationProperties.Name="Regular expression"
+                      AutomationProperties.HelpText="The search text is a pattern: “al.ha” finds alpha.">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Regular expression"/>
+                    <TextBlock Classes="help" Text="The search text is a pattern: “al.ha” finds alpha."/>
+                </StackPanel>
+            </CheckBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -49,6 +49,7 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost
             or nameof(SaveButtonText))
         {
             this.RaisePropertyChanged(nameof(WindowTitle));
+            this.RaisePropertyChanged(nameof(HasUnsavedDocumentChanges));
         }
     }
 

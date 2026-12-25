@@ -3,7 +3,6 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using System;
 
@@ -121,19 +120,29 @@ internal static class ApplicationComposition
     /// Replace what needs windows and file paths, for a system that gives the app one screen (#2678).
     /// Call it after <see cref="AddExciseApplicationServices"/>: the last registration wins.
     /// </summary>
-    internal static IServiceCollection UseSingleView(this IServiceCollection services)
+    internal static IServiceCollection UseSingleView(
+        this IServiceCollection services, SingleView.IContentDocuments? documents,
+        Func<Microsoft.Extensions.Logging.ILoggerFactory, Excise.App.Services.Printing.IDocumentPrinter>? createPrinter = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+        if (createPrinter != null)
+            services.AddSingleton(provider => createPrinter(
+                provider.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()));
         services.AddScoped<IWindowHost>(_ => new SingleView.SingleViewHost());
+        services.AddSingleton(provider => new SingleView.OpenedCopies(
+            documents ?? throw new InvalidOperationException("Nothing supplies this system's documents."),
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.OpenedCopies>>()));
+        services.AddSingleton(provider => new SingleView.SharedCopies(
+            documents ?? throw new InvalidOperationException("Nothing supplies this system's documents."),
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.SharedCopies>>()));
         services.AddScoped<IFilePicker>(provider => new SingleView.SingleViewFilePicker(
             provider.GetRequiredService<IWindowHost>(),
+            provider.GetRequiredService<SingleView.OpenedCopies>(),
             provider.GetRequiredService<ToastService>(),
             provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.SingleViewFilePicker>>()));
         services.AddScoped<IDialogPresenter>(provider => new SingleView.PanelDialogPresenter(
             provider.GetRequiredService<IWindowHost>(),
             provider.GetRequiredService<ToastService>()));
-        // #2664: nothing on this screen offers work back yet, so none is kept.
-        services.RemoveAll<Services.Recovery.UnsavedWorkList>();
         return services;
     }
 

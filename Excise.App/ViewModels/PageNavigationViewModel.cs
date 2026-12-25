@@ -378,6 +378,8 @@ internal sealed class PageNavigationViewModel : ViewModelBase
 
     internal void ApplyZoomTransition(ZoomTransition transition)
     {
+        if (FitMode != ZoomFitMode.FitWidth)
+            HeldLeft = null;
         if (!transition.ZoomChanged)
             return;
 
@@ -427,6 +429,7 @@ internal sealed class PageNavigationViewModel : ViewModelBase
     {
         _logger.LogInformation("Setting zoom to fit width");
         double zoom;
+        double? heldLeft = null;
         if (TryGetMaxPageDimensionsInViewerDips(out var pageW, out _) &&
             ViewportWidth > 0)
         {
@@ -441,6 +444,17 @@ internal sealed class PageNavigationViewModel : ViewModelBase
                 DocumentViewportSession.MaximumZoom);
             _logger.LogDebug("Fit width: viewport={Viewport}, page={Page}, zoom={Zoom:P0}",
                 ViewportWidth, pageW, zoom);
+            if (PrintedColumnToFit() is { } column)
+            {
+                const double beside = 8;
+                var closer = Math.Min(
+                    Math.Max(1.0, ViewportWidth - (2 * beside)) / column.Width, DocumentViewportSession.MaximumZoom);
+                if (closer > zoom)
+                {
+                    zoom = closer;
+                    heldLeft = ((column.Left + column.Right) / 2) - (ViewportWidth / 2 / zoom);
+                }
+            }
         }
         else
         {
@@ -448,7 +462,57 @@ internal sealed class PageNavigationViewModel : ViewModelBase
         }
 
         ApplyZoomTransition(_session.SetAutomaticFitZoom(ZoomFitMode.FitWidth, zoom));
+        HeldLeft = heldLeft;
     }
+
+    // ── Without the blank margins (#2695) ─────────────────────────────────
+
+    /// <summary>Fit Width fits what is printed on the pages and leaves their blank margins off the screen.</summary>
+    internal bool CropsMargins
+    {
+        get => _cropsMargins;
+        set
+        {
+            if (_cropsMargins == value)
+                return;
+            _cropsMargins = value;
+            this.RaisePropertyChanged();
+            ReapplyFitModeIfNeeded();
+        }
+    }
+
+    private bool _cropsMargins;
+
+    /// <summary>For <see cref="PdfViewerControl.HeldLeft"/>.</summary>
+    internal double? HeldLeft
+    {
+        get => _heldLeft;
+        private set => this.RaiseAndSetIfChanged(ref _heldLeft, value);
+    }
+
+    private double? _heldLeft;
+    private PrintedColumn? _printedColumn;
+    private int _printedColumnRotation;
+
+    /// <summary>
+    /// Pages near the reader's have print in <paramref name="column"/>. It only ever gets wider, so that turning
+    /// back and forth between two pages does not change the zoom each time.
+    /// </summary>
+    internal void IncludePrinted(PrintedColumn column, int viewRotation)
+    {
+        var all = _printedColumn is { } known && _printedColumnRotation == viewRotation ? known.Union(column) : column;
+        if (all == _printedColumn && _printedColumnRotation == viewRotation)
+            return;
+        _printedColumn = all;
+        _printedColumnRotation = viewRotation;
+        ReapplyFitModeIfNeeded();
+    }
+
+    private PrintedColumn? PrintedColumnToFit() =>
+        CropsMargins && _session.ViewMode == PdfViewMode.Continuous && PagesAcrossForFit == 1 &&
+        _printedColumnRotation == _host.ShownViewRotation
+            ? _printedColumn
+            : null;
 
     internal void ZoomFitPage()
     {

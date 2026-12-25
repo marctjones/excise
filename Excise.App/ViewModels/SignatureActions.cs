@@ -70,6 +70,10 @@ internal sealed class SignatureActions
             await MakeAndPlaceAsync(initials, box);
     }
 
+    /// <summary>The signature or initials that <see cref="PlaceAsync"/> places, to look at. Null when none is saved.</summary>
+    public global::Avalonia.Media.IImage? UsualPicture(bool initials) =>
+        _store.Usual(initials) is { } usual && _store.LoadPicture(usual.Id) is { } picture ? SignaturePictures.ToPreview(picture) : null;
+
     /// <summary>Annotate ▸ Signatures…: the list, and what was chosen in it.</summary>
     public async Task ManageAsync()
     {

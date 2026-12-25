@@ -127,6 +127,9 @@ internal sealed class PrintActions : ViewModelBase
     public string PrintToPdfToolTip => PrintToPdfTitle + ": " + (PrintDisabledReason
         ?? "save a new PDF with only what would be on paper, without covered text, bookmarks, links or attachments.");
 
+    /// <summary>A print job is being prepared or sent.</summary>
+    internal bool IsPrinting => _printCancellation != null;
+
     /// <summary>Abort a print job still being sent. A no-op when none is.</summary>
     internal void CancelPrintInProgress() => _printCancellation?.Cancel();
 

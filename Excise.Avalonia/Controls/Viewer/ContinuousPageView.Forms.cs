@@ -67,6 +67,8 @@ internal sealed partial class ContinuousPageView
         }
 
         var focused = FormFieldInputFactory.CaptureFocus(slot.FormFieldControls) ?? _viewer.PendingFormFieldFocus;
+        if (focused is { PendingText: null } && slot.FormFieldControls.Any(c => c.IsKeyboardFocusWithin))
+            _viewer.HoldFocus();
         slot.FormFieldControls.Clear();
         var unitsPerPoint = PointsToDip * ZoomLevel;
         var placements = FormFieldInputFactory.Placements(fields, slot.PageNumber);
@@ -85,6 +87,8 @@ internal sealed partial class ContinuousPageView
             if (input == null) continue;
 
             input.Classes.Add(ContinuousFormFieldClass);
+            if (_viewer.OnlyScrolls)
+                input.IsHitTestVisible = false;
             Canvas.SetLeft(input, dips.X);
             Canvas.SetTop(input, dips.Y);
             slot.FormFieldControls.Add(input);
@@ -125,6 +129,12 @@ internal sealed partial class ContinuousPageView
             slot.FieldsAwaitDrawing = true;
         }
         RenderVisibleContinuousTiles();
+    }
+
+    internal void LetFieldsTakePresses(bool take)
+    {
+        foreach (var input in (_continuousSlots ?? []).SelectMany(slot => slot.FormFieldControls))
+            input.IsHitTestVisible = take;
     }
 
     private static void ClearContinuousFormFields(PdfPageSlot slot)
@@ -236,7 +246,7 @@ internal sealed partial class ContinuousPageView
             FocusFieldOnPage(page, field);
     }
 
-    private bool RevealField(string name, int pageNumber)
+    internal bool RevealField(string name, int pageNumber)
     {
         if (PageFormFieldsProvider?.Invoke(pageNumber).FirstOrDefault(f => f.FullName == name) is not { } field
             || FormFieldInputFactory.InputRect(field) is not { } rect)
