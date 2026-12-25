@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.29.0] - 2026-12-25
+
 ### Added
 
 - **Tools > Certificates** makes a certificate to sign with. It is saved in a file with a password, and on macOS and Windows it is also added to the keychain or your Windows account. The same window copies a certificate's fingerprint, saves it without its private key to share, and says when it is about to expire. **Sign with Certificate** has a **New Certificate** button too.
