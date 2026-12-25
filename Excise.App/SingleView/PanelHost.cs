@@ -86,6 +86,12 @@ internal sealed class PanelHost : Panel, IDialogSurface
         /// </summary>
         private const double SheetShare = 0.82;
 
+        /// <summary>
+        /// Below this a dialog leaves out its heading and most of its spacing: over the keyboard of a phone held
+        /// sideways there are some 160.
+        /// </summary>
+        private const double Low = 240;
+
         internal PanelDialog(PanelHost host, string title, Control content, bool isSheet, bool tall = false)
         {
             _host = host;
@@ -107,7 +113,10 @@ internal sealed class PanelHost : Panel, IDialogSurface
             View = new Border { Child = _card };
             View.Classes.Add("panel-scrim");
             if (!isSheet)
+            {
+                View.SizeChanged += (_, e) => View.Classes.Set("low", e.NewSize.Height < Low);
                 return;
+            }
 
             _card.Classes.Add("sheet");
             View.Classes.Add("sheet");

@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.VisualTree;
 using Excise.App.Models;
 using Excise.App.SingleView;
@@ -250,5 +251,38 @@ public sealed class SingleMainViewSidewaysTests : IDisposable
             var corner = box.TranslatePoint(default, view)!.Value;
             new Rect(0, 0, 925, view.FormBar.Bounds.Top + 1).Contains(new Rect(corner, box.Bounds.Size)).Should().BeTrue($"the field is at {corner}");
         }
+    }
+
+    /// <summary>What a phone held sideways leaves over its keyboard.</summary>
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADialogOverTheKeyboard_ShowsItsFieldAndItsButtons(bool addsText)
+    {
+        var (window, view, vm) = await SingleMainViewTests.OpenAsync(path =>
+        {
+            using var document = PdfDocument.CreateNew();
+            document.Pages.AddBlank();
+            document.Save(path);
+        });
+        window.Styles.Add(new StyleInclude(new Uri("avares://Excise.App.Shared/"))
+        { Source = new Uri("avares://Excise.App.Shared/Styles/Controls.axaml") });
+        Control panel = addsText ? new AddTextPanel() : new GoToPagePanel(vm.Navigation, 4);
+        _ = view.Panels.CreateDialog("A title", panel).ShowAsync<object?>();
+        await SettleAsync(window);
+        TextBlock Title() => view.Panels.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "A title");
+        Title().IsVisible.Should().BeTrue();
+
+        (window.Width, window.Height) = (924, 160);
+        await SettleAsync(window);
+        Title().IsVisible.Should().BeFalse();
+        var box = InView(panel.GetVisualDescendants().OfType<TextBox>().Single());
+        var button = InView(panel.GetVisualDescendants().OfType<Button>().Single(b => b.IsVisible && b.Content is "Cancel"));
+        box.Height.Should().BeGreaterThanOrEqualTo(48);
+        box.Bottom.Should().BeLessThanOrEqualTo(button.Top);
+        button.Bottom.Should().BeLessThanOrEqualTo(160);
+        window.Close();
+
+        Rect InView(Control control) => new(control.TranslatePoint(default, window)!.Value, control.Bounds.Size);
     }
 }

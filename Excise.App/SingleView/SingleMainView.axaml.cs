@@ -8,6 +8,7 @@ using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -65,6 +66,13 @@ internal partial class SingleMainView : UserControl
         _settings = settings;
         InitializeComponent();
         Viewer.FocusHolder = FocusHolder;
+        // The buttons at the side stay where they are and the keyboard covers the lower ones: in the room above it
+        // they would lie on top of each other.
+        KeyboardRoom.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Decorator.PaddingProperty)
+                SideBar.Margin = new Thickness(0, 0, 0, -KeyboardRoom.Padding.Bottom);
+        };
         Bars.PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty)
@@ -108,6 +116,12 @@ internal partial class SingleMainView : UserControl
             open.Sheet.Close();
         }
         Arrange();
+        if (turned)
+            Dispatcher.UIThread.Post(() =>
+            {
+                Arrange(); // the bars that have come on show have their height by now
+                MakeRoomForKeyboard();
+            }, DispatcherPriority.Background);
         if (turned && _placement is { IsPlaced: true })
             Dispatcher.UIThread.Post(BringPlacedIntoView, DispatcherPriority.Background);
     }
@@ -139,6 +153,19 @@ internal partial class SingleMainView : UserControl
         ShowPageNumber();
     }
 
+    /// <summary>
+    /// Avalonia asks how high the keyboard is only when it opens or closes. It has another height once the phone is
+    /// turned, and what is at the bottom would be behind it.
+    /// </summary>
+    private void MakeRoomForKeyboard()
+    {
+        if (TopLevel.GetTopLevel(this)?.InputPane is not { State: InputPaneState.Open } keyboard
+            || Math.Abs(keyboard.OccludedRect.Height - KeyboardRoom.Padding.Bottom) < 1)
+            return;
+        KeyboardRoom.Behavior = InputPaneAwareBehavior.None;
+        KeyboardRoom.Behavior = InputPaneAwareBehavior.Resize; // asks again
+    }
+
     private void ShowPageNumber() => PageNumber.IsVisible = _sideways
         ? SideBar.IsVisible && !PagesPane.IsVisible && !Find.IsVisible
         : !Bars.IsVisible;
@@ -167,6 +194,13 @@ internal partial class SingleMainView : UserControl
         if (TopLevel.GetTopLevel(this) is { } topLevel)
         {
             topLevel.BackRequested += OnBackRequested;
+            // Android gives the new size and the new keyboard in either order.
+            EventHandler<SafeAreaChangedArgs> insetsChanged = (_, _) => MakeRoomForKeyboard();
+            if (topLevel.InsetsManager is { } insets)
+            {
+                insets.SafeAreaChanged += insetsChanged;
+                _disconnect.Add(() => insets.SafeAreaChanged -= insetsChanged);
+            }
             topLevel.AddHandler(KeyDownEvent, IgnoreBackAsEscape, RoutingStrategies.Tunnel);
             _disconnect.Add(() =>
             {

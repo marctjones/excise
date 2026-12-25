@@ -37,7 +37,7 @@
     <!-- The app where there is one screen and no windows (#2678). The page fills the screen, and a
          tap on it hides or shows the two bars over it. -->
     <!-- The keyboard takes its height from the screen, so everything stays above it (#2680). -->
-    <InputPaneAwareDecorator Behavior="Resize">
+    <InputPaneAwareDecorator x:Name="KeyboardRoom" Behavior="Resize">
     <Panel x:Name="Backdrop" Classes="canvas" Classes.dark-pages="{Binding ShowsDarkPages}">
 
         <!-- For the viewer to keep the keyboard with. -->
@@ -214,7 +214,7 @@
         </Panel>
 
         <!-- With the phone held sideways (#2696): height is scarce, so everything goes to the sides and leaves
-             the page the middle. Nothing covers the page, so nothing has to be hidden to read it. -->
+             the page the middle. Only the page number lies over it, so nothing has to be hidden to read it. -->
         <Border x:Name="SideBar" Width="84" HorizontalAlignment="Right" IsVisible="False"
                 Background="{DynamicResource AppBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="4">

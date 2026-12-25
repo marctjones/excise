@@ -7,6 +7,7 @@
 - Swipe to go from page to page. Pinch to zoom.
 - Tap the page to hide the bars, and again to bring them back.
 - Tap twice to go closer, and twice again to come back to page width.
+- Turn the phone sideways for larger text. The buttons are then at the right, and **Pages** and **Find** stay open beside the page.
 - The number at the top right is how many documents are open. Tap it to change to another, or to open one more.
 
 ## Find your way

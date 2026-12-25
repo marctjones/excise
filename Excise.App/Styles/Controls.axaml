@@ -119,6 +119,19 @@
     <Style Selector="TextBlock.panel-title">
         <Setter Property="Margin" Value="24,24,24,0"/>
     </Style>
+    <!-- Over the keyboard of a phone held sideways, where what is typed matters more than the heading. -->
+    <Style Selector="Border.panel-scrim.low">
+        <Setter Property="Padding" Value="4"/>
+    </Style>
+    <Style Selector="Border.panel-scrim.low TextBlock.panel-title">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="Border.panel-scrim.low :is(Control).dialog-body">
+        <Setter Property="Margin" Value="16,8,16,4"/>
+    </Style>
+    <Style Selector="Border.panel-scrim.low Border.dialog-footer">
+        <Setter Property="Padding" Value="16,4,16,8"/>
+    </Style>
     <Style Selector="Border.panel ctl|DialogButtonPanel">
         <Setter Property="StacksWhenNarrow" Value="True"/>
     </Style>

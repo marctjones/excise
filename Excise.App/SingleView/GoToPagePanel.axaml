@@ -4,6 +4,7 @@
              x:Class="Excise.App.SingleView.GoToPagePanel">
 
     <Grid RowDefinitions="*,Auto">
+        <ScrollViewer>
         <StackPanel Classes="dialog-body" Spacing="8">
             <TextBlock x:Name="Range" Classes="field-label"/>
             <TextBox x:Name="Typed" MinHeight="48" VerticalContentAlignment="Center" TextInputOptions.ReturnKeyType="Go"
@@ -11,6 +12,7 @@
             <TextBlock x:Name="Problem" Classes="error" Text="There is no such page." IsVisible="False"
                        AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
+        </ScrollViewer>
         <Border Grid.Row="1" Classes="dialog-footer">
             <ctl:DialogButtonPanel>
                 <Button ctl:DialogButtonPanel.Role="Cancel" Content="Cancel" Classes="dialog-button"
