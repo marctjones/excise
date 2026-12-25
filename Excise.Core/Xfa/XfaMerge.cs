@@ -45,6 +45,11 @@ internal sealed class XfaFormNode
     /// </summary>
     public string? PresenceOverride { get; set; }
 
+    /// <summary>
+    /// A text color a script set on this instance (<c>font.fill.color.value</c>, #2633), "r,g,b" with 0 to 255 each.
+    /// </summary>
+    public string? TextColorOverride { get; set; }
+
     public string Presence => PresenceOverride ?? Element.Presence();
 
     /// <summary>Hidden and inactive objects take no space; invisible ones do.</summary>

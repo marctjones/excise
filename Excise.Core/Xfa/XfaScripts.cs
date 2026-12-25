@@ -11,7 +11,8 @@ namespace Excise.Core.Xfa;
 /// every other command never run a script.
 /// </summary>
 /// <remarks>
-/// A script can write two things, a field's value and any object's presence, and nothing else. Each script
+/// A script can write three things, a field's value, any object's presence and the color of a field's or
+/// label's text (#2633), and nothing else. Each script
 /// is a transaction: if it fails, whatever it wrote is undone and it is reported, and the rest carry on.
 /// JavaScript is never run. A field's own change, click, exit and validate scripts run after a person fills
 /// it (#2690, <see cref="XfaEventScripts"/>); no other event runs.
@@ -263,7 +264,7 @@ internal static class XfaScripts
     private sealed class ScriptModel
     {
         private readonly XfaReport _report;
-        private readonly List<(ScriptNode Node, string? Value, XElement? Rich, string? Presence)> _undo = new();
+        private readonly List<(ScriptNode Node, string? Value, XElement? Rich, string? Presence, string? Color)> _undo = new();
         private bool _changed;
 
         public ScriptModel(XfaFormNode root, XfaReport report, EventObject? ev = null)
@@ -321,10 +322,11 @@ internal static class XfaScripts
         {
             for (var i = _undo.Count - 1; i >= 0; i--)
             {
-                var (node, value, rich, presence) = _undo[i];
+                var (node, value, rich, presence, color) = _undo[i];
                 node.Form!.Value = value;
                 node.Form.RichValue = rich;
                 node.Form.PresenceOverride = presence;
+                node.Form.TextColorOverride = color;
             }
             _undo.Clear();
             _changed = false;
@@ -335,7 +337,7 @@ internal static class XfaScripts
             var form = node.Form;
             if (form is not { Kind: XfaNodeKind.Field } && !(ForEvents && form is { Kind: XfaNodeKind.ExclGroup })) return false;
             if (string.Equals(form.Value, value, StringComparison.Ordinal) && form.RichValue == null) return true;
-            _undo.Add((node, form.Value, form.RichValue, form.PresenceOverride));
+            Remember(node, form);
             form.Value = value;
             form.RichValue = null;
             _changed = true;
@@ -348,11 +350,24 @@ internal static class XfaScripts
             var form = node.Form;
             if (form == null || presence is not ("visible" or "hidden" or "invisible" or "inactive")) return false;
             if (form.Presence == presence) return true;
-            _undo.Add((node, form.Value, form.RichValue, form.PresenceOverride));
+            Remember(node, form);
             form.PresenceOverride = presence;
             _changed = true;
             return true;
         }
+
+        public bool WriteTextColor(ScriptNode node, string color)
+        {
+            if (node.Form is not { } form || !XfaColor.TryParse(color, out _)) return false;
+            if (form.TextColorOverride == color) return true;
+            Remember(node, form);
+            form.TextColorOverride = color;
+            _changed = true;
+            return true;
+        }
+
+        private void Remember(ScriptNode node, XfaFormNode form)
+            => _undo.Add((node, form.Value, form.RichValue, form.PresenceOverride, form.TextColorOverride));
     }
 
     private sealed class ScriptNode : IFcObject
@@ -396,6 +411,13 @@ internal static class XfaScripts
                     if (Form == null) return false;
                     value = Form.Presence;
                     return true;
+                // The color of the text only: an event script's writes are stored, and a color has nowhere to be.
+                case "font" when !_model.ForEvents && Form is { Kind: XfaNodeKind.Field or XfaNodeKind.Draw }:
+                    value = new TextColor(this, "font");
+                    return true;
+                case "fontColor" when !_model.ForEvents && Form is { Kind: XfaNodeKind.Field or XfaNodeKind.Draw }:
+                    value = Color;
+                    return true;
                 case "name": value = Name; return true;
                 case "className": value = ClassName; return true;
                 default:
@@ -415,8 +437,39 @@ internal static class XfaScripts
                 _ => null,
             }),
             "presence" => _model.WritePresence(this, FormCalcValue.ToText(value)),
+            "fontColor" when !_model.ForEvents && Form is { Kind: XfaNodeKind.Field or XfaNodeKind.Draw } => SetColor(value),
             _ => false,
         };
+
+        public string Color => Form?.TextColorOverride
+            ?? Form?.Element.Child("font")?.Child("fill")?.Child("color")?.Attr("value") ?? "0,0,0";
+
+        public bool SetColor(object? value) => _model.WriteTextColor(this, FormCalcValue.ToText(value));
+    }
+
+    /// <summary>
+    /// The way to an object's text color, <c>font.fill.color.value</c> (#2633), one object for each step. Nothing
+    /// else about the font can be read or changed.
+    /// </summary>
+    private sealed class TextColor(ScriptNode owner, string step) : IFcObject
+    {
+        public string Name => step;
+        public string ClassName => step;
+        public IFcObject? Parent => null;
+        public IReadOnlyList<IFcObject> Children => [];
+
+        public bool TryGetProperty(string name, out object? value)
+        {
+            value = (step, name) switch
+            {
+                ("font", "fill") or ("fill", "color") => new TextColor(owner, name),
+                ("color", "value") => owner.Color,
+                _ => null,
+            };
+            return value != null;
+        }
+
+        public bool TrySetProperty(string name, object? value) => (step, name) == ("color", "value") && owner.SetColor(value);
     }
 
     /// <summary><c>$event</c>: the text the person entered and what was there before. Read-only.</summary>

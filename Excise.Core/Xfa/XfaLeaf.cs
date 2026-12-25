@@ -135,6 +135,8 @@ internal sealed class XfaLeaf
     {
         var e = node.Element;
         var font = XfaFontSpec.From(e.Child("font"), formFonts);
+        if (XfaColor.TryParse(node.TextColorOverride, out var scriptColor))
+            font = font with { Color = scriptColor };
         var para = XfaParaSpec.From(e.Child("para"));
         var widget = e.Child("ui")?.Elements().FirstOrDefault(w => w.Name.LocalName is not ("extras" or "picture"));
         var kind = widget?.Name.LocalName ?? "textEdit";
