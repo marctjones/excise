@@ -137,6 +137,17 @@ internal static class AlteredEncryptedFixtures
         return file.Build();
     }
 
+    /// <summary>Only the attachment is encrypted, and it is pinned to the page instead of the document.</summary>
+    public static byte[] ProtectedAttachmentOnThePage()
+    {
+        var file = new EncryptedPdf(strings: null, streams: null);
+        file.Pdf.Set(3, RawPdf.Page("/Annots [10 0 R]"));
+        file.SetAttachment(7, AttachedText, filterByReference: false);
+        file.Pdf.Set(8, "<< /Type /Filespec /F (a.txt) /UF (a.txt) /EF << /F 7 0 R >> >>");
+        file.Pdf.Set(10, "<< /Type /Annot /Subtype /FileAttachment /Rect [300 600 320 620] /FS 8 0 R >>");
+        return file.Build();
+    }
+
     private static string Hex(byte[] data) => $"<{Convert.ToHexString(data)}>";
 
     /// <summary>

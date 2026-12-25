@@ -76,27 +76,29 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// </summary>
     internal CryptMethods? LockedMethods { get; set; }
 
+    // Attachments can hang on a page as well as on the document, so look at every object. Such files are rare.
     internal bool HasLockedAttachments
+        => LockedMethods != null && AnyLocked(_xref.Where(entry => entry.Value.InUse).Select(entry => entry.Key).ToArray());
+
+    /// <summary>Whether something reachable from <paramref name="root"/> is locked.</summary>
+    internal bool HasLockedStreamsUnder(PdfObject root)
+        => LockedMethods != null && AnyLocked(ComputeReachableObjects([root]));
+
+    private bool AnyLocked(IEnumerable<int> numbers)
     {
-        // Attachments can hang on a page as well as on the document, so look at every object. Such files are rare.
-        get
+        foreach (var number in numbers)
         {
-            if (LockedMethods == null)
-                return false;
-            foreach (var number in _xref.Where(entry => entry.Value.InUse).Select(entry => entry.Key).ToArray())
+            try
             {
-                try
-                {
-                    if (GetObject(number) is PdfStream stream && IsLocked(stream))
-                        return true;
-                }
-                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-                {
-                    // A damaged object is not an attachment that a password would open.
-                }
+                if (GetObject(number) is PdfStream stream && IsLocked(stream))
+                    return true;
             }
-            return false;
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+            {
+                // A damaged object is not an attachment that a password would open.
+            }
         }
+        return false;
     }
 
     /// <summary>Whether <paramref name="stream"/> holds encrypted bytes that no password was given for.</summary>

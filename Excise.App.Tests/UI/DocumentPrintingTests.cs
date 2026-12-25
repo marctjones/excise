@@ -16,6 +16,7 @@ using Excise.Core.Primitives;
 using Excise.Core.Encryption;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
+using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -127,6 +128,22 @@ public class DocumentPrintingTests : IDisposable
         doc.Pages.AddBlank();
         doc.Save(path);
         return path;
+    }
+
+    /// <summary>Cancel at the password prompt opens the PDF for reading, and reading includes printing (#2742).</summary>
+    [Fact]
+    public async Task APdfWithProtectedAttachments_PrintsWithoutThePassword()
+    {
+        var path = Path.Combine(_tempDir, "attached.pdf");
+        await File.WriteAllBytesAsync(path, AlteredEncryptedFixtures.ProtectedAttachmentOnThePage());
+        var harness = Create();
+        await harness.Vm.LoadDocumentAsync(path);
+
+        await harness.Vm.PrintCommand.Execute();
+
+        harness.Dialog.Messages.Should().BeEmpty();
+        using var printed = PdfDocument.Open(harness.Printer.CopyBytes.Should().ContainSingle().Subject);
+        printed.GetPage(1).Text.Should().Contain(AlteredEncryptedFixtures.PageText);
     }
 
     private string SaveEncrypted(string plainPath, string name, string userPassword, long permissions)

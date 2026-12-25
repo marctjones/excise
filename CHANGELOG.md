@@ -18,6 +18,10 @@ semantic versioning.
 - **Show in folder asks the file manager directly** (#2716) instead of starting a program. On Linux it now selects the file, where it used to open only the folder.
 - **On Linux the page keeps its size and place** (#2374). Excise lays each page out for the paper you choose, so Shrink Oversized works there too.
 
+### Fixed
+
+- **Copying pages no longer writes protected attachments that cannot be opened** (#2742). Extracting, splitting, combining or inserting pages asks for the password when an attachment on them needs it, and says so when it is missing. Such a PDF can still be printed without the password.
+
 ## [3.26.0] - 2026-12-25
 
 ### Added

@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Sockets;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Operations;
 using Excise.Core.Parsing;
+using Excise.Core.Primitives;
 
 namespace Excise.Core.Tests.Security;
 
@@ -42,6 +44,73 @@ public class AlteredEncryptedFileTests
 
         using var locked = PdfDocument.Open(bytes);
         locked.HasLockedAttachments.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("extract")]
+    [InlineData("split")]
+    [InlineData("combine")]
+    [InlineData("insert")]
+    public void WithoutThePassword_CopyingAPageWithAProtectedAttachment_IsRefused(string how)
+    {
+        using var locked = PdfDocument.Open(AlteredEncryptedFixtures.ProtectedAttachmentOnThePage());
+        using var other = PdfDocument.Open(new RawPdf("Other").Build());
+        var copy = () => Copy(how, locked, other);
+
+        copy.Should().Throw<PdfEncryptionNotSupportedException>().WithMessage("*password*");
+
+        other.PageCount.Should().Be(1);
+        using var saved = PdfDocument.Open(other.SaveToBytes());
+        saved.GetPage(1).Text.Should().Contain("Other", "the document that was to get the page is unharmed");
+    }
+
+    [Theory]
+    [InlineData("extract")]
+    [InlineData("split")]
+    [InlineData("combine")]
+    [InlineData("insert")]
+    public void WithThePassword_CopyingAPageKeepsItsAttachment(string how)
+    {
+        using var open = PdfDocument.Open(AlteredEncryptedFixtures.ProtectedAttachmentOnThePage(),
+            new PdfOpenOptions { UserPassword = AlteredEncryptedFixtures.Password });
+        using var other = PdfDocument.Open(new RawPdf("Other").Build());
+
+        using var copy = PdfDocument.Open(Copy(how, open, other));
+
+        copy.GetAllObjects().Select(o => o.Object).OfType<PdfStream>()
+            .Where(s => s.GetNameOrNull("Type") == "EmbeddedFile").Should().ContainSingle()
+            .Which.DecodedDataOrEmpty.Should().Equal(RawPdf.Latin1(AlteredEncryptedFixtures.AttachedText));
+    }
+
+    [Fact]
+    public void WithoutThePassword_TheCopyForPrintingHasAnEmptyAttachment()
+    {
+        using var locked = PdfDocument.Open(AlteredEncryptedFixtures.ProtectedAttachmentOnThePage());
+
+        using var copy = PdfDocument.Open(locked.SaveToBytesWithoutLockedAttachments());
+
+        copy.GetPage(1).Text.Should().Contain(AlteredEncryptedFixtures.PageText);
+        copy.GetAllObjects().Select(o => o.Object).OfType<PdfStream>()
+            .Single(s => s.GetNameOrNull("Type") == "EmbeddedFile").EncodedData.Should().BeEmpty();
+    }
+
+    private static byte[] Copy(string how, PdfDocument source, PdfDocument other)
+    {
+        switch (how)
+        {
+            case "insert":
+                other.Pages.Insert(1, source.GetPage(1));
+                return other.SaveToBytes();
+            case "combine":
+                using (var merged = PdfDocumentMerger.Merge([(other, [0]), (source, [0])]))
+                    return merged.SaveToBytes();
+            case "split":
+                using (var part = PdfDocumentSplitter.SplitToSinglePages(source).Single())
+                    return part.SaveToBytes();
+            default:
+                using (var extracted = PdfDocumentSplitter.ExtractPages(source, [0]))
+                    return extracted.SaveToBytes();
+        }
     }
 
     public static TheoryData<string> Names => new(AlteredEncryptedFixtures.All("").Select(f => f.Name));
