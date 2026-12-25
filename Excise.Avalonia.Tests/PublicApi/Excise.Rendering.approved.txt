@@ -19,10 +19,12 @@ namespace Excise.Rendering
         public int Dpi { get; init; }
         public bool HighlightFormFields { get; init; }
         public long MaxPixelCount { get; init; }
+        public SkiaSharp.SKRectI? PixelRect { get; init; }
         public bool PrintIntent { get; init; }
         public bool ReleaseDecodedImageSamples { get; init; }
         public bool RenderAnnotations { get; init; }
         public bool RevealHiddenAnnotations { get; init; }
+        public double? Scale { get; init; }
         public bool ShowCommentAnnotations { get; init; }
         public bool ShowExtendedOptionalContent { get; init; }
         public bool ShowFieldAndLinkAnnotations { get; init; }
