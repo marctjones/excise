@@ -11,6 +11,7 @@ using Avalonia.VisualTree;
 using Excise.App.Composition;
 using Excise.App.Models;
 using Excise.App.Services.Host;
+using Excise.App.Services.Printing;
 using Excise.App.SingleView;
 using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
@@ -32,6 +33,7 @@ public sealed class SingleMainViewMoreTests : IDisposable
     private readonly string _folder = Directory.CreateTempSubdirectory("excise-more-").FullName;
     private readonly OpenedCopiesTests.FakeDocuments _documents = new();
     private readonly InMemorySettingsStore _settings = new();
+    private readonly FakePrinter _printer = new();
     private SingleViewSession _session = null!;
     private ServiceProvider _services = null!;
     private Window _window = null!;
@@ -212,6 +214,45 @@ public sealed class SingleMainViewMoreTests : IDisposable
         File.Exists(recent).Should().BeTrue();
     }
 
+    // ── Print ───────────────────────────────────────────────────────────────
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Print_GivesTheSystemTextStillBeingTyped_AndKeepsNoCopy()
+    {
+        await StartAsync(Form(encrypted: true));
+        await TypeAsync("Jordan");
+
+        await OpenMoreAsync();
+        await TapAsync("Print");
+        (await UiWait.UntilAsync(() => _printer.Request != null, _window)).Should().BeTrue();
+
+        using (var copy = PdfDocument.Open(_printer.Request!.PdfPath))
+        {
+            copy.GetAcroForm()!.FindField("name")!.Value.Should().Be("Jordan");
+            copy.IsEncrypted.Should().BeFalse("the system's print service has no password");
+        }
+        _printer.Done.SetResult(DocumentPrintResult.Printed);
+        (await UiWait.UntilAsync(() => !File.Exists(_printer.Request.PdfPath), _window)).Should().BeTrue();
+        Model.HasUnsavedDocumentChanges.Should().BeTrue();
+    }
+
+    private sealed class FakePrinter : IDocumentPrinter
+    {
+        internal DocumentPrintRequest? Request { get; private set; }
+
+        internal TaskCompletionSource<DocumentPrintResult> Done { get; } = new();
+
+        public bool IsSupported => true;
+
+        public string UnsupportedReason => "";
+
+        public Task<DocumentPrintResult> PrintAsync(DocumentPrintRequest request)
+        {
+            Request = request;
+            return Done.Task;
+        }
+    }
+
     // ── helpers ─────────────────────────────────────────────────────────────
 
     private MainWindowViewModel Model => _session.ViewModel;
@@ -223,7 +264,7 @@ public sealed class SingleMainViewMoreTests : IDisposable
         _services = new ServiceCollection()
             .AddLogging()
             .AddExciseApplicationServices()
-            .UseSingleView(_documents)
+            .UseSingleView(_documents, _ => _printer)
             .AddSingleton<ISettingsStore>(_settings)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         _session = new SingleViewSession(_services, NullLogger.Instance);

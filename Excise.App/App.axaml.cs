@@ -45,6 +45,9 @@ internal partial class App : Application
     /// <summary>Set before the app starts, on a system whose documents have no paths (#2679).</summary>
     internal static SingleView.IContentDocuments? ContentDocuments { get; set; }
 
+    /// <summary>Set before the app starts, on a system that prints in a way of its own (#2682).</summary>
+    internal static Func<ILoggerFactory, Services.Printing.IDocumentPrinter>? CreatePrinter { get; set; }
+
     // #1551: the app menu acts on the document in the ACTIVE window, not on
     // whichever window the lifetime calls "main".
     private MainWindowViewModel? CurrentMainViewModel =>
@@ -63,7 +66,7 @@ internal partial class App : Application
         var services = new ServiceCollection();
         ConfigureServices(services);
         if (HasOneView)
-            services.UseSingleView(ContentDocuments);
+            services.UseSingleView(ContentDocuments, CreatePrinter);
         _serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
         {
             ValidateOnBuild = true,

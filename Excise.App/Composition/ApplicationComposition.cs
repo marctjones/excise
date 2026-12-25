@@ -118,9 +118,13 @@ internal static class ApplicationComposition
     /// Call it after <see cref="AddExciseApplicationServices"/>: the last registration wins.
     /// </summary>
     internal static IServiceCollection UseSingleView(
-        this IServiceCollection services, SingleView.IContentDocuments? documents)
+        this IServiceCollection services, SingleView.IContentDocuments? documents,
+        Func<Microsoft.Extensions.Logging.ILoggerFactory, Excise.App.Services.Printing.IDocumentPrinter>? createPrinter = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+        if (createPrinter != null)
+            services.AddSingleton(provider => createPrinter(
+                provider.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()));
         services.AddScoped<IWindowHost>(_ => new SingleView.SingleViewHost());
         services.AddSingleton(provider => new SingleView.OpenedCopies(
             documents ?? throw new InvalidOperationException("Nothing supplies this system's documents."),

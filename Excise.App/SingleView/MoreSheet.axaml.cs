@@ -12,6 +12,7 @@ internal enum MoreChoice
     Save,
     SaveAs,
     Share,
+    Print,
     GoToPage,
     RotateView,
     Bookmark,

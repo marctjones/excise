@@ -7,6 +7,7 @@ using Android.Runtime;
 using Avalonia;
 using Avalonia.Android;
 using Excise.App.Threading;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
 namespace Excise.Android;
@@ -23,6 +24,8 @@ internal sealed class ExciseApplication(IntPtr handle, JniHandleOwnership owners
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
         Excise.App.App.ContentDocuments = new AndroidContentDocuments(this);
+        Excise.App.App.CreatePrinter = loggers =>
+            new AndroidDocumentPrinter(() => MainActivity.Current, loggers.CreateLogger<AndroidDocumentPrinter>());
         return base.CustomizeAppBuilder(builder)
             .AfterSetup(_ => RxSchedulers.MainThreadScheduler = AvaloniaDispatcherScheduler.Instance)
             .LogToTrace();
@@ -48,5 +51,16 @@ internal sealed class MainActivity : AvaloniaMainActivity
         if (savedInstanceState != null || Intent?.Flags.HasFlag(ActivityFlags.LaunchedFromHistory) == true)
             Intent = new Intent(Intent.ActionMain);
         base.OnCreate(savedInstanceState);
+        Current = this;
+    }
+
+    /// <summary>The screen, while there is one.</summary>
+    internal static MainActivity? Current { get; private set; }
+
+    protected override void OnDestroy()
+    {
+        if (Current == this)
+            Current = null;
+        base.OnDestroy();
     }
 }

@@ -49,6 +49,13 @@
                     <TextBlock Grid.Column="1" Text="Share" VerticalAlignment="Center"/>
                 </Grid>
             </Button>
+            <Button Classes="toolbar-button sheet-row" Tag="Print" Click="OnRowClicked"
+                    AutomationProperties.Name="Print">
+                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="16">
+                    <PathIcon Classes="toolbar-icon" Data="{StaticResource IconPrint}"/>
+                    <TextBlock Grid.Column="1" Text="Print" VerticalAlignment="Center"/>
+                </Grid>
+            </Button>
             <Separator/>
             <Button Classes="toolbar-button sheet-row" Tag="GoToPage" Click="OnRowClicked"
                     AutomationProperties.Name="Go to Page">
