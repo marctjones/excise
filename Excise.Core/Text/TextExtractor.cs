@@ -111,6 +111,11 @@ public partial class TextExtractor
     public bool IncludeFormFieldValues { get; set; } = true;
 
     /// <summary>
+    /// Leaves out forms in layers that are off. Not for redaction, which has to find all that the file holds.
+    /// </summary>
+    internal bool OnlyAsDrawn { get; init; }
+
+    /// <summary>
     /// Told the pen position and font of each glyph as it is read (#2621). A letter keeps only
     /// the font's resource name, which means nothing outside its own stream's resources.
     /// </summary>
@@ -324,8 +329,7 @@ public partial class TextExtractor
                 hidden.Add(widget);
                 continue;
             }
-            if (_page.Document.Resolve(widget.GetOptional("F") ?? PdfNull.Instance) is PdfObject f
-                && f.TryGetNumber(out var flags) && ((int)flags & (AnnotationFlagHidden | AnnotationFlagNoView)) != 0)
+            if (IsHidden(widget))
             {
                 hidden.Add(widget);
                 continue;
@@ -334,6 +338,10 @@ public partial class TextExtractor
         }
         return letters;
     }
+
+    private bool IsHidden(PdfDictionary annotation) =>
+        _page.Document.Resolve(annotation.GetOptional("F") ?? PdfNull.Instance) is PdfObject f
+        && f.TryGetNumber(out var flags) && ((int)flags & (AnnotationFlagHidden | AnnotationFlagNoView)) != 0;
 
     /// <summary>#2040: whether a field's widget <paramref name="index"/> is on this page; one on no page belongs to the field's first page.</summary>
     private bool WidgetIsOnThisPage(PdfField field, int index)
@@ -1164,6 +1172,8 @@ public partial class TextExtractor
     {
         if (_formXObjectDepth >= MaxFormXObjectDepth)
             return false;
+        if (OnlyAsDrawn && !Document.OptionalContentVisibility.IsVisibleByDefault(_page.Document, stream.GetOptional("OC")))
+            return true;
 
         // #1863: a form whose /Filter cannot be decoded is skipped and
         // recorded, never walked: redaction reports it instead of aborting.

@@ -52,6 +52,26 @@ public class ContentTests
     }
 
     [Fact]
+    public void Words_LeaveOutLayersThatAreOff()
+    {
+        var pdf = new RawPdf();
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [7 0 R] /D << /OFF [7 0 R] >> >> >>");
+        pdf.Set(3, RawPdf.Page(resources: "/Properties << /Off 7 0 R >> /XObject << /Mark 8 0 R >>"));
+        pdf.SetStream(5, "", RawPdf.ShowText("Shown") + " /OC /Off BDC " + RawPdf.ShowText("Hidden", 700) + " EMC /Mark Do");
+        pdf.Set(7, "<< /Type /OCG /Name (Off) >>");
+        pdf.SetStream(8, "/Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /F1 6 0 R >> >> "
+            + "/OC << /Type /OCMD /OCGs [7 0 R] /P /AllOn >>", RawPdf.ShowText("Watermark", 680));
+
+        WordsOf(pdf).Should().Be("Shown");
+    }
+
+    private static string? WordsOf(RawPdf pdf)
+    {
+        using var program = Conversation.About(pdf.Build());
+        return program.Ask("""{"ask":"words","page":0}""")["text"].GetString();
+    }
+
+    [Fact]
     public void WordsOfATurnedPage_ArePlacedAsItShows()
     {
         var pdf = new RawPdf("Hello");

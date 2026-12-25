@@ -161,7 +161,7 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
     private Message Words(Question asked, CancellationToken cancellationToken)
     {
         var page = Page(asked);
-        var (text, positions) = page.GetTextWithPositions(cancellationToken);
+        var (text, positions) = page.GetTextWithPositions(onlyAsShown: true, cancellationToken);
         if (positions.Count > MaxCharacters)
             return Error("too-large");
 
