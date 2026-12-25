@@ -428,12 +428,30 @@ public static class TextSelectionEngine
 
         // Sort each line left-to-right (visual order — see class remarks).
         foreach (var line in lines)
+        {
             line.Sort((a, b) => a.GlyphRectangle.Left.CompareTo(b.GlyphRectangle.Left));
+            MoveStraySpacesToEnd(line);
+        }
 
         // Sort lines top-to-bottom (PDF Y-up: descending centre Y).
         lines.Sort((a, b) => LineCentreY(b).CompareTo(LineCentreY(a)));
 
         return lines.SelectMany(l => l).ToList();
+    }
+
+    /// <summary>
+    /// The space of an empty small line can lie over the first letter of a line in large type. It
+    /// separates no words there (#2796).
+    /// </summary>
+    private static void MoveStraySpacesToEnd(List<Letter> line)
+    {
+        var strays = line.Where(space => string.IsNullOrWhiteSpace(space.Value) && line.Exists(l =>
+            !string.IsNullOrWhiteSpace(l.Value) && Math.Abs(l.StartY - space.StartY) > 0.1 * EmSize(l)
+            && (space.GlyphRectangle.Left + space.GlyphRectangle.Right) * 0.5 is var x
+            && x > l.GlyphRectangle.Left && x < l.GlyphRectangle.Right)).ToList();
+        if (strays.Count == 0) return;
+        line.RemoveAll(strays.Contains);
+        line.AddRange(strays);
     }
 
     /// <summary>
@@ -471,6 +489,8 @@ public static class TextSelectionEngine
         // #2770: the wide spaces of a table are no gutters. Its rows stay whole, as a full-width line does.
         var gutterThreshold = EstimateColumnGap(all);
         var tables = tablesByRow ? TableRows.Find(all, gutterThreshold) : [];
+        if (tablesByRow && tables.Count == 0 && MarginNotes.TrySort(all, rest => SortColumnAware(rest, tablesByRow)) is { } withNotes)
+            return withNotes;
         var boundaries = DetectColumnBoundaries(
             tables.Count == 0 ? all : all.Where(letter => !tables.ContainsKey(letter)).ToList());
         if (boundaries.Count == 0) // #2675: a short list beside a column
@@ -508,7 +528,9 @@ public static class TextSelectionEngine
 
         foreach (var line in lines)
         {
-            if (line.Count > 0 && (spanning.Contains(line[0]) || tables.ContainsKey(line[0])))
+            // A line within one column spans nothing, however wide that column is (#2796).
+            if (line.Count > 0 && ((spanning.Contains(line[0]) && boundaries.Exists(x =>
+                    line.Exists(l => l.GlyphRectangle.Left < x) && line.Exists(l => l.GlyphRectangle.Right > x))) || tables.ContainsKey(line[0])))
             {
                 FlushBand();
                 result.AddRange(SortSimple(line));
@@ -1218,7 +1240,7 @@ public static class TextSelectionEngine
     /// is the walker's em cell through Tm × CTM. Same measure as the
     /// redaction matcher's <c>SizeAt</c>, so copy and redaction scale gaps alike.
     /// </summary>
-    private static double EmSize(Letter l)
+    internal static double EmSize(Letter l)
     {
         var frame = Frame(l);
         return Math.Max(l.FontSize, Math.Abs(frame.Top - frame.Bottom));
@@ -1624,6 +1646,7 @@ public static class TextSelectionEngine
         }
 
         var spaceBefore = ComputeWordSpaces(letters);
+        var isLeftToRight = !letters.Any(l => ContainsStrongRtl(l.Value));
         for (int i = 0; i < letters.Count; i++)
         {
             var cur = Frame(letters[i]);
@@ -1634,7 +1657,9 @@ public static class TextSelectionEngine
                 var prev = Frame(letters[i - 1]);
                 var prevCy = (prev.Bottom + prev.Top) * 0.5;
                 var lineHeight = Math.Min(prev.Top - prev.Bottom, cur.Top - cur.Bottom);
-                if (WritingModeChanges(letters[i - 1], letters[i]) || Math.Abs(prevCy - curCy) > 0.5 * lineHeight)
+                if (WritingModeChanges(letters[i - 1], letters[i]) || Math.Abs(prevCy - curCy) > 0.5 * lineHeight
+                    // From a note in the margin back to the text beside it (#2794).
+                    || (isLeftToRight && prev.Left - cur.Right > 5 * lineHeight && !string.IsNullOrWhiteSpace(letters[i].Value)))
                     Flush();
                 else if (spaceBefore[i])
                     sb.Append(' ');

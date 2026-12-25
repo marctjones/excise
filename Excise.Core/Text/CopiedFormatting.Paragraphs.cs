@@ -52,7 +52,9 @@ internal static partial class CopiedFormatting
     {
         var (start, previous, line) = (lines[first], lines[at - 1], lines[at]);
         if (line.IsMidWord) return IsTopOfColumn(previous, line);
-        if (line.IsRunning != previous.IsRunning) return true;
+        if (line.IsRunning || previous.IsRunning) return true;
+        // Beside the text, as a note in the margin is. A selection can start with the end of a line.
+        if (line.Upright && previous.Upright && ((at > 1 && line.Right < previous.Left) || line.Left > previous.Right)) return true;
         if (line.AfterTable || line.InTable != previous.InTable || line.Item != null || line.StartsWithNote || IsTopOfColumn(previous, line)) return true;
         // Three digits are a page or section number that a wrapped line happens to start with ("at / 708. Because"),
         // and a letter that is not part of a list is a name ("Smith / v. Jones", "by / J. Smith").
@@ -178,9 +180,15 @@ internal static partial class CopiedFormatting
         for (var i = 0; i < wrapped.Length; i++)
             wrapped[i] = block[i + 1].IsMidWord || (text[block[i].End - 1] == SoftHyphen && char.IsLetter(text[block[i + 1].Start])) || (!block[i].EndsHere && right - block[i].Right < Room(block[i], block[i + 1])
                 && !MayBreakKoreanWord(text, block[i].End, block[i + 1].Start));
+        // File names, addresses and codes below each other: text has more than one word on a line (#2798).
+        for (var i = 0; i < wrapped.Length; i++)
+            wrapped[i] &= block[i + 1].IsMidWord || text[block[i].End - 1] == SoftHyphen || !IsOneWord(block[i]) || !IsOneWord(block[i + 1]);
         // Of two lines the longer one is always "full", so the rest of the page or the words have to agree.
         if (count == 2 && !block[1].IsMidWord && !ReachesMargin(page, first, block[1]) && !RunsOn(text, block[0], text[block[1].Start])) return null;
         return wrapped.Count(w => w) * (isNarrow ? 1 : 2) >= wrapped.Length ? wrapped : null;
+
+        // Chinese, Japanese and Thai have no spaces between words.
+        bool IsOneWord(Line line) => !text.AsSpan(line.Start, line.End - line.Start).ContainsAnyExceptInRange('!', '\u024F');
     }
 
     /// <summary>
@@ -204,6 +212,8 @@ internal static partial class CopiedFormatting
         var line = lines[first];
         if (line.IsMidWord) return end.Text == text && end.Last.End == line.Start;
         if (line.IsRunning || end.Last.IsRunning) return false;
+        // The next column is to the right. To the left there is a note in the margin.
+        if (ReferenceEquals(end.Lines, lines) && line.Right < end.Last.Left) return false;
         if (!line.Upright || line.InTable || line.Item != null || line.StartsWithNote || !SameSize(end.Last, line)) return false;
         if (!IsFullAtEnd(end.Lines, end.First, end.Count, line)) return false;
         if (RunsOn(end.Text, end.Last, text[line.Start])) return true;

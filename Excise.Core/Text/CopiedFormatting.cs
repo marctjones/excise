@@ -49,8 +49,8 @@ internal static partial class CopiedFormatting
             var asOnPage = parts.SelectMany(part => Blocks(part, Body.WholePage, null, readLayout: false).Blocks).ToList();
             return (Html(asOnPage), Rtf(asOnPage), string.Join('\n', parts.Select(part => part.Text)));
         }
-        // Headers and footers are left out between the pages of a selection, and copied when they are all there is.
-        // One page keeps them, but not in the middle of its text. A selection within a line has none to look for.
+        // Headers and footers are copied once, where they first stand (#2795), and all of them when they are all there is.
+        // One page keeps its own, but not in the middle of its text. A selection within a line has none to look for.
         var blocks = parts.Count > 1 || parts.Any(part => part.Text.Contains('\n', StringComparison.Ordinal))
             ? Read(new RunningLines(parts[0].Page.Document)) : [];
         if (blocks.Count == 0) blocks = Read(null);
@@ -62,7 +62,8 @@ internal static partial class CopiedFormatting
             OpenEnd? end = null;
             foreach (var part in parts)
             {
-                var (own, last) = Blocks(part, running?.BodyOf(part.Page.PageNumber) ?? Body.WholePage, end, readLayout: true, isOnlyPage: parts.Count == 1);
+                var (own, last) = Blocks(part, running?.BodyOf(part.Page.PageNumber) ?? Body.WholePage, end, readLayout: true,
+                    words => parts.Count == 1 || running?.IsNew(part.Page.PageNumber, words) == true, isOnlyPage: parts.Count == 1);
                 all.AddRange(own);
                 // A page with nothing but its header does not come between two halves of a paragraph.
                 if (own.Count > 0 || last != null) end = last;
@@ -107,10 +108,10 @@ internal static partial class CopiedFormatting
     }
 
     /// <param name="end">The end of the text before this page, which the page may carry on.</param>
-    /// <param name="isOnlyPage">Keep the headers and footers at the start and end of the selection.</param>
+    /// <param name="keepsRunningLine">Whether to copy a header or footer with these words. Null copies none.</param>
     /// <returns>The page's own blocks, and the end that the next page may carry on.</returns>
     private static (List<Block> Blocks, OpenEnd? End) Blocks(
-        CopiedPart part, Body body, OpenEnd? end, bool readLayout, bool isOnlyPage = false)
+        CopiedPart part, Body body, OpenEnd? end, bool readLayout, Func<string, bool>? keepsRunningLine = null, bool isOnlyPage = false)
     {
         var text = part.Text;
         var owners = Match(text, OverprintedGlyphs.Representatives(part.Letters));
@@ -140,7 +141,7 @@ internal static partial class CopiedFormatting
                 // Words taken from inside a line keep the spaces that were selected with them.
                 if (start == 0 && i == text.Length) line = line with { Start = 0, End = i };
                 if (body.Holds(line)) content.AddRange(readLayout ? Rows(text, owners, line) : [line]);
-                else if (isOnlyPage) content.Add(line with { IsRunning = true });
+                else if (keepsRunningLine?.Invoke(text[line.Start..line.End]) == true) content.Add(line with { IsRunning = true });
                 (afterGap, afterTable) = (false, false);
             }
             else if (i > start || (i < text.Length && text[i] == '\n' && i > 0 && text[i - 1] == '\n'))
@@ -149,12 +150,13 @@ internal static partial class CopiedFormatting
             }
             start = i < text.Length && text[i] == '\n' ? i + 1 : i;
         }
-        TakeRunningLinesOutOfText(content, body);
+        TakeRunningLinesOutOfText(content, body, isOnlyPage);
         var lines = content.OfType<Line>().ToList();
         if (readLayout) FindLostHyphens(part.Page, text, lines);
         if (readLayout) FindListItems(lines, text, owners, styles);
 
         var blocks = new List<Block>();
+        var running = 0; // blocks that are headers
         var first = 0;
         for (var (i, at) = (0, 0); i < content.Count; i++)
         {
@@ -182,7 +184,7 @@ internal static partial class CopiedFormatting
         void AddBlock(int from, int count)
         {
             var (runs, item, gap) = (new List<Run>(), lines[from].Item, lines[from].AfterGap);
-            var carriesOn = end != null && (blocks.Count == 0 || IsTopOfColumn(end.Last, lines[from]))
+            var carriesOn = end != null && (blocks.Count == running || IsTopOfColumn(end.Last, lines[from]))
                 && Continues(end, text, styles, lines, from);
             var wrapped = readLayout && !lines[from].InTable ? WrappedLines(text, lines, from, count) : null;
             if (carriesOn) wrapped ??= new bool[count - 1];
@@ -222,7 +224,12 @@ internal static partial class CopiedFormatting
                     paragraph = new Paragraph(runs, runs.Any(r => TextSelectionEngine.ContainsStrongRtl(r.Text.ToString())), gap, item);
                     blocks.Add(paragraph);
                 }
-                // The text goes on after the notes at the foot of the page.
+                // The text goes on after a header or footer, and after the notes at the foot of the page.
+                if (lines[from].IsRunning)
+                {
+                    running++;
+                    return;
+                }
                 if (end == null || !IsNote(text, lines[from], end.Last))
                     end = readLayout ? new OpenEnd(paragraph, text, styles, lines[from + count - 1], lines, from, count) : null;
             }

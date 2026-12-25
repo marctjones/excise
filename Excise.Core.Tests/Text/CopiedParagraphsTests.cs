@@ -61,15 +61,71 @@ public class CopiedParagraphsTests
                          + "(A) the material is made available online by someone other than the service provider, and if the conditions set forth in paragraph (2) are met.");
 
     [Fact]
-    public void AParagraphOverThePageEnd_IsWhole_WithoutHeaderAndFooter()
+    public void AParagraphOverThePageEnd_IsWhole_WithOneHeader()
     {
         var pdf = ReviewedTermRedactionTests.Pages(null,
             Page((72, 750, "Lease of the mill"), (72, 700, One), (72, 120, One), (72, 106, Two), (72, 40, "Page 1 of 2")),
             Page((72, 750, "Lease of the mill"), (72, 700, "to the tenant and to the bank."), (72, 670, "Signed in May."), (72, 40, "Page 2 of 2")));
 
-        Copy(pdf).Should().Be($"{One}\n\n{One} {Two} to the tenant and to the bank.\nSigned in May.");
+        Copy(pdf).Should().Be($"Lease of the mill\n{One}\n\n{One} {Two} to the tenant and to the bank.\nSigned in May.");
         Copy(pdf, 1).Should().Contain("Lease of the mill").And.Contain("Page 1 of 2", "one page is copied as it is");
     }
+
+    [Fact]
+    public void TheStampOnEveryPageOfACourtFiling_IsCopiedOnce_AndSoIsEachOtherHeader()
+    {
+        static string Stamped(int number, string header, string footer) => Page(
+            (72, 760, $"Case 1:16-md-0267 Document 406 Filed 11/27/19 Page {number} of 4"), (72, 746, header),
+            (72, 700, $"The tenant keeps garden {number} in order and asks the owner"), (72, 686, Two), (72, 672, number == 4 ? Three : One), (72, 40, footer));
+
+        var text = Copy(ReviewedTermRedactionTests.Pages(null, Stamped(1, "Opinion", "- 1 -"), Stamped(2, "Smith v. Jones", "- 2 -"),
+            Stamped(3, "Opinion", "- 3 -"), Stamped(4, "Smith v. Jones", "- 4 -")));
+
+        Regex.Count(text, "Document 406").Should().Be(1);
+        Regex.Count(text, "Opinion").Should().Be(1);
+        Regex.Count(text, "Jones").Should().Be(1);
+        text.Should().StartWith("Case 1:16-md-0267 Document 406 Filed 11/27/19 Page 1 of 4").And.NotContain("- 2 -");
+        text.Should().Contain($"{Two} {One} The tenant keeps garden 2", "a header between two pages does not break the paragraph");
+    }
+
+    [Fact]
+    public void ANewDocumentInTheSameFile_KeepsItsOwnStamp()
+    {
+        static string Stamped(int document, int number) => Page((72, 760, $"Case 1:16-md-0267 Document {document} Page {number} of 2"), (72, 700, One));
+
+        Copy(ReviewedTermRedactionTests.Pages(null, Stamped(406, 1), Stamped(406, 2), Stamped(431, 1), Stamped(431, 2)))
+            .Should().Contain("Document 406").And.Contain("Document 431");
+    }
+
+    [Fact]
+    public void FileNamesBelowEachOther_KeepTheirLines() =>
+        Copy(Page((72, 700, One), (72, 686, Three), (90, 660, "scanley-2.3.0-alpha1.tar.gz"), (90, 646, "scanley-2.3.0-alpha2.tar.gz"), (90, 632, "scanley-2.3.0-beta1.tar.gz")))
+            .Should().EndWith("scanley-2.3.0-alpha1.tar.gz\nscanley-2.3.0-alpha2.tar.gz\nscanley-2.3.0-beta1.tar.gz");
+
+    [Theory]
+    [InlineData(398)] // in the right margin
+    [InlineData(32)] // in the left one
+    public void ANoteInTheMargin_IsNotInsideASentence(int x)
+    {
+        var lines = new List<(int, int, string)>();
+        for (var i = 0; i < 4; i++)
+            lines.AddRange([(92, 700 - 60 * i, "The tenant keeps the garden in order and asks the lord"), (72, 686 - 60 * i, Two), (72, 672 - 60 * i, "within ten days.")]);
+        var notes = $"/F1 7 Tf 1 0 0 1 {x} 640 Tm (Deadline.) Tj 1 0 0 1 {x} 580 Tm (46 USC) Tj 1 0 0 1 {x} 572 Tm (note.) Tj ET";
+        var text = Copy(Page([.. lines]).Replace("ET", notes, StringComparison.Ordinal));
+
+        var paragraph = $"The tenant keeps the garden in order and asks the lord {Two} within ten days.";
+        text.Split('\n').Where(l => l == paragraph).Should().HaveCount(4);
+        text.Should().Contain("\nDeadline.\n");
+    }
+
+    [Fact]
+    public void ASelectionFromTheEndOfALine_GoesOnInTheNextLine() =>
+        Copy(Page((330, 700, "asks the landlord"), (72, 686, "before cutting down a tree."))).Should().Be("asks the landlord before cutting down a tree.");
+
+    [Fact]
+    public void TheSpacesOfEmptySmallLines_DoNotSplitWordsInLargeType() =>
+        Copy("BT /F1 18 Tf 1 0 0 1 72 700 Tm (Before the Subcommittee) Tj /F1 8 Tf 1 0 0 1 72 703 Tm ( ) Tj /F1 18 Tf 1 0 0 1 72 676 Tm (Committee on Commerce) Tj ET")
+            .Should().StartWith("Before the Subcommittee");
 
     [Fact]
     public void FootnotesAtThePageEnd_ComeAfterTheParagraphThatGoesOn() =>

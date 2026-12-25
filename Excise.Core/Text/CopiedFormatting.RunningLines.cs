@@ -7,8 +7,8 @@ using Excise.Core.Primitives;
 namespace Excise.Core.Text;
 
 /// <summary>
-/// Running headers, footers and page numbers (#2772), which a copy over several pages leaves out. A copy
-/// from one page keeps them at its start and end, never between two columns (#2791).
+/// Running headers, footers and page numbers (#2772), which a copy over several pages holds
+/// only once (#2795). They stand before or after the text, never between two columns (#2791).
 /// </summary>
 internal static partial class CopiedFormatting
 {
@@ -22,9 +22,9 @@ internal static partial class CopiedFormatting
 
     /// <summary>
     /// Moves the header or footer that stands between two columns of the selected text to the one that the
-    /// selection starts or ends with. Without one, the selection only passes over it, and it is left out.
+    /// selection starts or ends with. Without one, a selection on one page only passes over it, and it is left out.
     /// </summary>
-    private static void TakeRunningLinesOutOfText(List<object> content, Body body)
+    private static void TakeRunningLinesOutOfText(List<object> content, Body body, bool isOnlyPage)
     {
         var first = content.FindIndex(c => c is not Line { IsRunning: true });
         var last = content.FindLastIndex(c => c is not Line { IsRunning: true });
@@ -35,9 +35,9 @@ internal static partial class CopiedFormatting
         var text = content.GetRange(first, last - first + 1).Where(c => c is not Line { IsRunning: true }).ToList();
         content.Clear();
         content.AddRange(before);
-        if (before.OfType<Line>().Any(IsHeader)) content.AddRange(inside.Where(IsHeader));
+        if (!isOnlyPage || before.OfType<Line>().Any(IsHeader)) content.AddRange(inside.Where(IsHeader));
         content.AddRange(text);
-        if (after.OfType<Line>().Any(l => !IsHeader(l))) content.AddRange(inside.Where(l => !IsHeader(l)));
+        if (!isOnlyPage || after.OfType<Line>().Any(l => !IsHeader(l))) content.AddRange(inside.Where(l => !IsHeader(l)));
         content.AddRange(after);
 
         bool IsHeader(Line line) => line.Baseline >= body.Top;
@@ -59,6 +59,20 @@ internal static partial class CopiedFormatting
         private const int MaxLines = 3;
 
         private readonly Dictionary<int, PageEdges> _edges = [];
+        private readonly List<(int Page, string Words)> _copied = [];
+
+        /// <summary>
+        /// Whether a header or footer says something that none before it did, such as the case and document
+        /// number stamped on every page of a court filing (#2795). A page number alone says nothing.
+        /// </summary>
+        public bool IsNew(int pageNumber, string words)
+        {
+            words = string.Concat(words.Where(c => !char.IsWhiteSpace(c)));
+            if (PageNumber().IsMatch(words) || !words.Any(char.IsLetter)
+                || _copied.Exists(c => SameWords(c.Words, words, pageNumber - c.Page))) return false;
+            _copied.Add((pageNumber, words));
+            return true;
+        }
 
         public Body BodyOf(int pageNumber)
         {
@@ -135,6 +149,10 @@ internal static partial class CopiedFormatting
                 && long.TryParse(second, NumberStyles.None, CultureInfo.InvariantCulture, out var b) && b == a + distance;
         }
     }
+
+    // "12", "- xii -", "Page 3 of 10"
+    [GeneratedRegex(@"^\W*(page|pg|p)?\W*([0-9]+|[ivxlc]+)\W*((of|/)\W*[0-9]+)?\W*$", RegexOptions.IgnoreCase)]
+    private static partial Regex PageNumber();
 
     [GeneratedRegex("[0-9]+")]
     private static partial Regex Number();
