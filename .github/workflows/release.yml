@@ -237,6 +237,8 @@ jobs:
 
       # #2783: the page program for other programs. After the checks above, which look for one tarball.
       - name: Build the page program
+        continue-on-error: true   # a release of the app does not wait for it
+        timeout-minutes: 20
         run: scripts/build-pages.py --version "$VERSION" --rid "$RID" --output dist
 
       - name: Checksums
@@ -389,6 +391,8 @@ jobs:
 
       # #2783: the page program for other programs. After the checks above, which look for one zip.
       - name: Build the page program
+        continue-on-error: true   # a release of the app does not wait for it
+        timeout-minutes: 20
         shell: bash
         run: |
           py=$(command -v python || command -v python3)
@@ -485,6 +489,8 @@ jobs:
 
       # #2783: the page program for other programs.
       - name: Build the page program
+        continue-on-error: true   # a release of the app does not wait for it
+        timeout-minutes: 20
         run: scripts/build-pages.py --version "$VERSION" --rid osx-arm64 --output dist
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -540,9 +546,11 @@ jobs:
           # Globs, not exact names: build-deb.sh writes an -rc version as ~rc in the
           # package file name, so an exact match would fail on every rc tag.
           # [0-9] after the name, so that the page program does not stand in for a missing app.
-          for pat in 'excise_*_amd64.deb' 'excise_*_arm64.deb' 'excise-[0-9]*-macos-arm64.zip' 'excise-[0-9]*-win-x64.zip' 'excise-[0-9]*.exe' 'excise-[0-9]*-linux-x64.tar.gz' 'excise-[0-9]*-linux-arm64.tar.gz' \
-                     'excise-pages-*-macos-arm64.zip' 'excise-pages-*-win-x64.zip' 'excise-pages-*-linux-x64.tar.gz' 'excise-pages-*-linux-arm64.tar.gz'; do
+          for pat in 'excise_*_amd64.deb' 'excise_*_arm64.deb' 'excise-[0-9]*-macos-arm64.zip' 'excise-[0-9]*-win-x64.zip' 'excise-[0-9]*.exe' 'excise-[0-9]*-linux-x64.tar.gz' 'excise-[0-9]*-linux-arm64.tar.gz'; do
             compgen -G "$pat" >/dev/null || { echo "MISSING expected asset: $pat"; ls; exit 1; }
+          done
+          for system in macos-arm64.zip win-x64.zip linux-x64.tar.gz linux-arm64.tar.gz; do
+            compgen -G "excise-pages-*-$system" >/dev/null || echo "::warning::no page program for $system in this release"
           done
 
       - name: Release notes from the changelog
