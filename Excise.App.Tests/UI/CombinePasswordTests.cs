@@ -10,6 +10,7 @@ using Excise.Core.Document;
 using Excise.Core.Parsing;
 using Excise.Core.Encryption;
 using Excise.ReferenceTools;
+using Excise.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -95,6 +96,25 @@ public sealed class CombinePasswordTests : IDisposable
             notifications.Should().BeEmpty();
         else
             notifications.Should().ContainSingle().Which.Action!.Label.Should().Be("Undo", "#2598");
+    }
+
+    /// <summary>The pages can be read without the password, but the attachment on one could not be copied (#2742).</summary>
+    [FixedAvaloniaTheory]
+    [InlineData(AlteredEncryptedFixtures.Password, 1)]
+    [InlineData("wrong", 0)]
+    [InlineData(null, 0)]
+    public async Task InsertingAPageWithAProtectedAttachment_AsksForThePassword(string? answer, int inserted)
+    {
+        var source = Path.Combine(_directory, "attached.pdf");
+        await File.WriteAllBytesAsync(source, AlteredEncryptedFixtures.ProtectedAttachmentOnThePage());
+        var dialog = new PasswordDialog(answer);
+        var pages = LoadEditedDocument().PageCount;
+        var vm = CreateViewModel(dialog, [], Path.Combine(_directory, "unused.pdf"), []);
+
+        await vm.InsertDroppedFilesAsync([source], 0);
+
+        dialog.Messages.Should().ContainSingle();
+        _service.GetCurrentDocument()!.PageCount.Should().Be(pages + inserted);
     }
 
     [FixedAvaloniaFact]

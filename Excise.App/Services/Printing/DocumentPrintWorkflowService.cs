@@ -109,7 +109,7 @@ internal sealed class DocumentPrintWorkflowService
         // Serialise the live document here, on the caller's (UI) thread, as
         // the flattened-copy flow does; everything after this touches only
         // the private copy and may run on the pool.
-        var liveBytes = job.Document.SaveToBytes();
+        var liveBytes = job.Document.SaveToBytesWithoutLockedAttachments();
         var tempPath = NewCopyPath();
         RedactedCopySafetyReport? safetyReport = null;
         try

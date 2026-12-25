@@ -54,6 +54,9 @@ public class PdfDocumentWriter
     /// </summary>
     internal bool OptimizeForSize { get; init; }
 
+    /// <summary>See <see cref="PdfDocument.SaveToBytesWithoutLockedAttachments"/>.</summary>
+    internal bool EmptyLockedAttachments { get; init; }
+
     private const int MaxObjectsPerCompactObjectStream = 200;
 
     /// <summary>
@@ -73,7 +76,7 @@ public class PdfDocumentWriter
 
     private void WriteCore(Stream stream)
     {
-        _saveSession = _document.BeginSaveSession();
+        _saveSession = _document.BeginSaveSession(EmptyLockedAttachments);
         RefuseToDropThePageTree();
 
         if (_encryptionOptions != null)

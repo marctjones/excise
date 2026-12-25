@@ -1141,6 +1141,9 @@ public partial class PdfDocument : IDisposable
     /// </summary>
     internal bool HasLockedAttachments => _objectStore.HasLockedAttachments;
 
+    /// <summary>Like <see cref="HasLockedAttachments"/>, for attachments on a page: only those are copied with it.</summary>
+    internal bool HasLockedAttachmentsOnPages => _objectStore.HasLockedStreamsUnder(Catalog.GetReference("Pages"));
+
     internal bool IsLocked(PdfStream stream) => _objectStore.IsLocked(stream);
 
     /// <summary>

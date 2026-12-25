@@ -105,22 +105,34 @@ internal sealed class PageOrganizationWorkflowService
 
     /// <summary>
     /// Open a PDF, asking for its password when it needs one. The document is null when the user
-    /// cancels; a rejected password propagates as an error, not a cancellation.
+    /// cancels; a rejected password propagates as an error, not a cancellation. Attachments on its pages
+    /// come along, so a PDF that protects only those needs its password here too (#2742).
     /// </summary>
     private async Task<(PdfDocument? Document, string? Password)> OpenAskingForPasswordAsync(string path)
     {
         try
         {
-            return (await Task.Run(() => PdfDocument.Open(path)), null);
+            var opened = await Task.Run(() => PdfDocument.Open(path));
+            if (!await Task.Run(() => opened.HasLockedAttachmentsOnPages))
+                return (opened, null);
+            opened.Dispose();
         }
         catch (PdfEncryptionNotSupportedException ex) when (PdfPasswordPrompt.IsPasswordVerificationFailure(ex))
         {
-            var password = await _dialogService.PromptPasswordAsync(
-                "Password Required", $"Enter the password to open {Path.GetFileName(path)}.");
-            if (password is null)
-                return (null, null);
-            return (await Task.Run(() => PdfDocument.Open(path, new PdfOpenOptions { UserPassword = password })), password);
+            // Asked for below.
         }
+
+        var password = await _dialogService.PromptPasswordAsync(
+            "Password Required", $"Enter the password to open {Path.GetFileName(path)}.");
+        if (password is null)
+            return (null, null);
+        var document = await Task.Run(() => PdfDocument.Open(path, new PdfOpenOptions { UserPassword = password }));
+        if (await Task.Run(() => document.HasLockedAttachmentsOnPages))
+        {
+            document.Dispose();
+            throw new PdfEncryptionNotSupportedException("The password was not accepted.");
+        }
+        return (document, password);
     }
 
     /// <summary>The number of pages in the PDF or image at <paramref name="path"/>, for Insert Pages' page choice (#2488).</summary>

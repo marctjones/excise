@@ -24,7 +24,7 @@ semantic versioning.
 - **A reference to an object the file does not have stays empty after a save.** Before, it could end up pointing at something the save had added.
 - **Saved files list the right generation number for each object.** Before, strict PDF readers could fail to find some objects.
 - **Text and fonts compressed in one unusual way are now read.**
-- **Encrypted PDFs that treat text, pages and attachments differently open correctly** (#2742). Titles, comments, pages or attachments came out garbled, and saving kept the damage. When only the attachments are protected, Excise asks for the password; without it the PDF opens for reading and can't be saved, so that the attachments aren't lost.
+- **Encrypted PDFs that treat text, pages and attachments differently open correctly** (#2742). Titles, comments, pages or attachments came out garbled, and saving kept the damage. When only the attachments are protected, Excise asks for the password; without it the PDF opens for reading and can't be saved, so that the attachments aren't lost Its pages can't be copied into another PDF either when a protected attachment is on them.
 
 ### Security
 
