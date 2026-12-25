@@ -24,6 +24,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Closing a file while its page thumbnails load no longer leaves work stuck** (#2749). Each picture still waiting held a thread until Excise was quit, and after enough of them pages drew more slowly.
 - **Unsaved work can be recovered when a backup or copying tool rounded the file's date** (#2748). Excise said the original file had changed, and refused.
 - **A copied paragraph no longer breaks before "v." or an initial** at the start of a line (Smith v. Jones, J. Smith) (#2621).
 - **The signature notice says when a certificate has expired** (#2701), instead of saying that this computer does not recognise its issuer. If both are true, it says both.
