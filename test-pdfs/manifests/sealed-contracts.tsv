@@ -1,0 +1,6 @@
+# Public contracts sealed by DocuSign and Acrobat Sign, for SealedContractTests. Fetched by scripts/download-sealed-contracts.sh.
+# They hold names and signatures of real people: the PDFs are never committed, and nothing from them goes into code, issues or test output.
+name	sha256	url
+docusign	eb6e2d8f9d8c049aa57a5b9db7913fec21a01042e097bc329a4a6538ecf236b9	https://apps.douglas.co.us/gisicons/huber/Public%20Works/IGA/City%20of%20Lone%20Tree/DC_-_IGA_-_City_of_Lone_Tree%20Final.pdf
+acrobat-sign	65c814256a77506dd760bb700331cdbd30bffefdb17d9b334b7b724f6933a8b8	https://santafenm.gov/media/sunshine_contracts/24-0688_Windcave%2C_Inc.pdf
+acrobat-sign-older-name	0bbf054fab98677629d7d8fb9b5425739d58e3f132e156730bc79ec77f88766d	https://apps.des.wa.gov/contracting/EnviroTech.pdf
