@@ -54,6 +54,23 @@ public class XfaTypedValueTests
     public void ANumberThatIsUnclear_IsRefused(string value, string? ui, string locale, string typed)
         => XfaTypedValue.TryRead(Field("numericEdit", value, null, ui, locale), typed, held: false, out _, out _).Should().BeFalse();
 
+    /// <summary>#2674: Canada's IMM 5650 keeps a date as a number, shown through num{zzzz-zz-zz}.</summary>
+    [Theory]
+    [InlineData("num{zzzz-zz-zz}", "2020-01-31", "20200131", "2026-12-31")]
+    [InlineData("num{zzzz-zz-zz}", "20200131", "20200131", "2026-12-31")]
+    [InlineData("num{999-9999}", "555-0143", "5550143", "123-4567")]
+    [InlineData("num{zzz,zz9.99}", "1234.50", "1234.50", "1234.5")]
+    public void ANumberShownInGroups_IsReadThatWay_AndSaysSo(string format, string typed, string canonical, string example)
+    {
+        var field = Field("numericEdit", "decimal", format, null, "en_US");
+
+        XfaTypedValue.TryRead(field, typed, held: false, out var read, out var problem).Should().BeTrue(problem);
+        read.Should().Be(canonical);
+
+        XfaTypedValue.TryRead(field, "hier", held: false, out _, out problem).Should().BeFalse();
+        problem.Should().EndWith($"like {example}");
+    }
+
     [Fact]
     public void AHeldValue_IsTakenAsItIs()
     {

@@ -850,6 +850,63 @@ public class SignatureApplicationServiceTests : IDisposable
         }
     }
 
+    /// <summary>#2663: the last signer locks the document, also over a lock the form's author gave the field.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void SignFile_LockingTheDocument_LetsNobodySignOrFillInAfterwards(bool isSecondSigner, bool hasOtherLock)
+    {
+        var path = CreateBasePdf();
+        using (var document = PdfDocument.Open(File.ReadAllBytes(path)))
+        {
+            document.AddTextField(1, new PdfRectangle(100, 500, 300, 520), "Name");
+            var last = document.AddSignatureField(1, new PdfRectangle(100, 100, 300, 160), "Last");
+            document.AddSignatureField(1, new PdfRectangle(100, 200, 300, 260), "Empty");
+            if (hasOtherLock)
+                last.RawDictionary["Lock"] = document.AddIndirectObject(new PdfDictionary
+                {
+                    ["Action"] = new PdfName("Include"),
+                    ["Fields"] = new PdfArray((PdfObject)new PdfString("Other")),
+                });
+            File.WriteAllBytes(path, document.SaveToBytes());
+        }
+        using var ann = TestSigningCertificates.CreateSelfSigned("Ann Lee");
+        using var bo = TestSigningCertificates.CreateSelfSigned("Bo Chen");
+        string Signed(string from, X509Certificate2 by, SignatureApplicationOptions options)
+        {
+            var to = NewTempPath(".pdf");
+            _tempFiles.Add(to);
+            _signer.SignFile(from, to, by, options);
+            return to;
+        }
+        if (isSecondSigner)
+            path = Signed(path, ann, new SignatureApplicationOptions { FieldName = "Before" });
+
+        var locked = Signed(path, bo, new SignatureApplicationOptions { FieldName = "Last", LockDocument = true });
+
+        CreateVerifier().VerifySignatures(locked).Should().HaveCount(isSecondSigner ? 2 : 1).And.OnlyContain(r => r.IsValid);
+        using (var document = PdfDocument.Open(locked))
+        {
+            var field = document.GetAcroForm()!.FindField("Last")!.RawDictionary;
+            document.Resolve(field["Lock"]).ToString().Should().Contain("/Action /All").And.Contain("/P 1");
+            ((PdfDictionary)document.Resolve(field["V"]))["Reference"].ToString().Should()
+                .Contain("/TransformMethod /FieldMDP").And.Contain("/Action /All").And.Contain("/P 1");
+            document.GetAcroForm()!.FindField("Name")!.IsReadOnly.Should().BeTrue();
+            SigningRules.For(document).RefusalToFill("Name").Should().Be("Bo Chen locked this file when signing.");
+        }
+        var again = () => Signed(locked, ann, new SignatureApplicationOptions { FieldName = "Empty" });
+        again.Should().Throw<InvalidOperationException>()
+            .WithMessage("Bo Chen locked this file when signing. Nobody can add a signature.");
+
+        if (FindPdfsig() is { } pdfsig)
+        {
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(pdfsig, [locked]) { RedirectStandardOutput = true })!;
+            var output = process.StandardOutput.ReadToEnd();
+            output.Split("Signature is Valid.").Should().HaveCount(isSecondSigner ? 3 : 2, output);
+        }
+    }
+
     [Fact]
     public void SignFile_ThatFails_LeavesNoFile()
     {

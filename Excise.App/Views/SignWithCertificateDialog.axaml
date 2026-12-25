@@ -78,6 +78,14 @@
           </StackPanel>
         </Grid>
 
+        <StackPanel Spacing="4">
+          <CheckBox x:Name="SignLocksDocument" Content="Lock the document after signing" IsChecked="{Binding LocksDocument}"/>
+          <TextBlock Classes="help" Text="For the last person to sign. Nobody can sign, fill in or change the signed copy after that without breaking your signature."/>
+          <TextBlock x:Name="SignLockWarning" Classes="warning" Text="{Binding LockWarning}"
+                     IsVisible="{Binding LockWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+
         <Border Background="White" Padding="12" Height="96" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                 IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}">
           <Image x:Name="SignPreview" Source="{Binding Preview}" Stretch="Uniform" StretchDirection="DownOnly"

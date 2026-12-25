@@ -64,8 +64,9 @@ named below), not to this page.
    JavaScript never does.** The
    interpreter is a tree-walker over our own AST under `Excise.Core/Xfa/FormCalc/`
    (no reflection, no dynamic code, no `Get`/`Post`/`Put` and no host functions: absent, not
-   stubbed). A script reaches the form only through `IFcHost`/`IFcObject`, and can write two
-   things: a field's value and any object's `presence` (kept per instance in
+   stubbed). A script reaches the form only through `IFcHost`/`IFcObject`, and can write three
+   things: a field's value, in `initialize` and `calculate` a field's or label's text color
+   (`font.fill.color.value` or `fontColor`, #2633), and any object's `presence` (kept per instance in
    `XfaFormNode.PresenceOverride`, never in the template element that repeated instances
    share). Steps, call depth, string length, list size, `Eval` nesting and wall time are
    bounded; a nested `Eval` spends its parent's remaining budget. Each script is a

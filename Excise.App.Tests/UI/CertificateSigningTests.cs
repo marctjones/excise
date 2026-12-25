@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Avalonia;
+using Avalonia.Controls;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
@@ -109,6 +110,37 @@ public sealed class CertificateSigningTests : IDisposable
 
     private static void MustBeValid(string path) =>
         new SignatureVerificationService(null).VerifySignatures(path).Should().OnlyContain(r => r.IsValid);
+
+    /// <summary>#2663: locking is off until chosen, and says which other signers it shuts out.</summary>
+    [FixedAvaloniaFact]
+    public async Task LockingTheDocument_WarnsOfEmptyBoxes_AndNobodyCanSignTheCopy()
+    {
+        var path = Contract(signatureField: true);
+        using (var document = PdfDocument.Open(File.ReadAllBytes(path)))
+        {
+            document.AddSignatureField(1, new PdfRectangle(320, 100, 500, 140), "Seller");
+            File.WriteAllBytes(path, document.SaveToBytes());
+        }
+        var vm = await OpenAsync(path);
+        WillChoose(CertificateFile("Ann Lee"), w =>
+        {
+            var view = _windows.Show(new SignWithCertificateDialog { DataContext = w });
+            var box = view.FindControl<CheckBox>("SignLocksDocument")!;
+            var warning = view.FindControl<TextBlock>("SignLockWarning")!;
+            (box.IsChecked, warning.IsVisible).Should().Be((false, false));
+            box.IsChecked = true;
+            warning.Text.Should().StartWith("This form has another signature box, which is still empty.");
+            warning.IsVisible.Should().BeTrue();
+            w.Shows = SignatureShows.Nothing;
+        });
+        _picker.WillSave(Output);
+
+        await vm.SignDocumentAsync("Buyer");
+
+        MustBeValid(Output);
+        using var signed = PdfDocument.Open(Output);
+        SigningRules.For(signed).Refusal.Should().Be("Ann Lee locked this file when signing. Nobody can add a signature.");
+    }
 
     [FixedAvaloniaTheory]
     [InlineData(0)]

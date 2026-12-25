@@ -10,6 +10,7 @@ semantic versioning.
 
 - **Move stamps, text boxes, lines, arrows and shapes after placing them** (#2752). With no tool in use, click one to select it and drag it. One Undo puts it back. A locked one stays, and Excise says so.
 - **Cut, copy and paste notes, stamps, signature pictures and shapes** (#2643), on the same page, another page or in another file. A copied stamp, signature or shape can also be pasted into other apps as a picture. Certificate signatures cannot be copied.
+- **Lock a document when you sign it** (#2663). Sign with Certificate has a "Lock the document after signing" box, off by default, for the last person to sign. After that nobody can sign, fill in or change the signed copy without breaking the signature. Excise warns when other signature boxes are still empty.
 - **A PDF opens with the owner's password too** (#2779), in the app and on the command line. It lifts the file's restrictions, and saving keeps both passwords. The one exception is an old kind of AES-256 file (Acrobat 9): a saved copy opens with the owner's password only.
 - **`excise-pages`, a small program without a window that draws PDF pages for other programs** (#2778, #2783). It gets a file through a pipe and answers with pages as pixels, the text with positions, the links and the outline. It is made for Rackmac, and comes as a package of its own for macOS, Windows and Linux. To read PDFs you don't need it.
 - **For programs built on Excise's engine:** drawing at any scale and exactly the pixels wanted (`RenderOptions.Scale` and `PixelRect`, #2780); a link's box for each line, its address whatever the scheme, and how far down the page a link or bookmark leads (#2781); and a position for every character of a page's text (`PdfPage.GetTextWithPositions`, #2782). The app still opens only web and mail links.
@@ -30,6 +31,11 @@ semantic versioning.
 - **Redaction finds more of the redacted text in the attachments you keep.** Names that an XML, HTML or JSON file writes with codes, such as `&amp;` for "&", are cut out (#2763). So are amounts, dates and account numbers that the file writes another way: 529,87 as 529.87, 05.03.2018 as 20180305 (#2764). When Excise is not sure that an attachment is clean, the report says why, and its title is no longer "Success". Attachments are still removed unless you choose to keep them.
 - **The NuGet packages carry their licence texts** (#2541). `Excise.Core` and `Excise.Rendering` now include the licences of the third-party code, data and fonts inside them, in `licenses/`, and all packages include Excise's own.
 - **Entries in XFA forms no longer freeze the window for as long** (#2629). After each entry Excise read the form's whole template three times, and read and embedded the system font again for characters the standard fonts lack. It now does both once. Fonts of earlier entries also no longer pile up in memory and in the recovery file while a form is filled in.
+- **Labels an XFA form turns on their side are drawn that way** (#2676). On IRS Form 941-V the word "Form" now runs up beside the large "941-V" instead of lying over the line below it.
+- **An XFA field that keeps a date as a number shows a date when it refuses an entry** (#2674). Field 8 of Canada's IMM 5650 now asks for something like 2026-12-31, not 1234,5.
+- **Formulas in XFA forms that set a text color run** (#2633). On Ontario's standard lease they stopped with an error.
+- **A drop-down in a form shows its whole value** (#2736), on the desktop and the phone. In a field as low as most forms have, the value was cut off or missing while the field had the focus, and always where the PDF holds no picture of the field.
+- **Zooming while filling in a form leaves you in the field** (#2734). On Android the keyboard closed and the field had to be tapped again. The text typed so far, the cursor and the selection now stay, on the desktop too, and also when the field scrolls out of view.
 
 ## [3.29.0] - 2026-12-25
 

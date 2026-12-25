@@ -166,6 +166,21 @@ internal sealed class XfaPdfWriter
 
     private void DrawLeaf(PageContent content, XfaLeaf leaf, XfaRect rect, PageContent? separateValue = null)
     {
+        if (leaf.Rotation == 0)
+        {
+            DrawUpright(content, leaf, rect, separateValue);
+            return;
+        }
+
+        content.SaveAndTurn(rect, leaf.Rotation);
+        separateValue?.SaveAndTurn(rect, leaf.Rotation);
+        DrawUpright(content, leaf, leaf.Upright(rect), separateValue);
+        separateValue?.Restore();
+        content.Restore();
+    }
+
+    private void DrawUpright(PageContent content, XfaLeaf leaf, XfaRect rect, PageContent? separateValue)
+    {
         DrawBorder(content, rect, XfaBorderSpec.From(leaf.Element.Child("border")));
 
         var regions = leaf.Regions(rect, _budget);
@@ -626,6 +641,15 @@ internal sealed class XfaPdfWriter
         {
             Emit("q");
             Emit($"{F(r.X)} {F(Y(r.Bottom))} {F(r.W)} {F(r.H)} re W n");
+        }
+
+        /// <summary>Turn what follows counterclockwise about the centre of <paramref name="r"/>, by a multiple of 90 degrees.</summary>
+        public void SaveAndTurn(XfaRect r, int degrees)
+        {
+            var (cos, sin) = degrees switch { 90 => (0, 1), 180 => (-1, 0), 270 => (0, -1), _ => (1, 0) };
+            double x = r.X + r.W / 2, y = Y(r.Y + r.H / 2);
+            Emit("q");
+            Emit($"{cos} {sin} {-sin} {cos} {F(x - cos * x + sin * y)} {F(y - sin * x - cos * y)} cm");
         }
 
         public void Restore() => Emit("Q");

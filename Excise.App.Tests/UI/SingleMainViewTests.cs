@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Avalonia;
@@ -209,6 +210,80 @@ public class SingleMainViewTests
         vm.IsDocumentLoaded.Should().BeTrue();
         vm.ZoomLevel.Should().BeApproximately(pageWidth, 0.001);
         vm.PdfCoreDocument!.GetAcroForm()!.FindField("first")!.Value.Should().Be("Ellis");
+        window.Close();
+    }
+
+    /// <summary>#2734: the field keeps the focus, the text typed so far and the caret while two fingers zoom.</summary>
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ZoomingWhileTyping_LeavesTheReaderInTheField(bool typed)
+    {
+        var (window, view, vm) = await OpenAsync(path =>
+        {
+            using var doc = PdfDocument.CreateNew();
+            for (var page = 1; page <= 8; page++)
+            {
+                doc.Pages.AddBlank();
+                doc.AddTextField(page, new PdfRectangle(72, 400, 300, 420), "field" + page);
+            }
+            doc.Save(path);
+        });
+        TextBox? Focused() => window.FocusManager?.GetFocusedElement() as TextBox;
+        string? Field() => (Focused()?.Tag as PdfField)?.FullName;
+        await vm.GoToPageCommand.Execute(1);
+        await UiWait.UntilAsync(() => false, window, TimeSpan.FromMilliseconds(300));
+        var at = view.Viewer.TranslatePoint(
+            view.Viewer.GetViewerPositionForPageRect(2, new PdfRectangle(72, 400, 300, 420))!.Value.Center, window)!.Value;
+        window.TouchEnd(window.TouchBegin(at), at);
+        (await UiWait.UntilAsync(() => view.FormBar.IsVisible && Field() == "field2", window)).Should().BeTrue();
+        if (typed)
+        {
+            window.KeyTextInput("Elis");
+            window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
+            window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
+        }
+
+        // Android puts the keyboard away when nothing to type in has the focus, if only for a moment.
+        var lost = 0;
+        window.AddHandler(InputElement.GotFocusEvent, (_, e) =>
+        {
+            if (e.OldFocusedElement is not TextBox)
+                lost++;
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
+        var before = vm.ZoomLevel;
+        foreach (var spread in new[] { 160, -100 })
+        {
+            Point left = new(180, 300), right = new(spread > 0 ? 220 : 380, 300);
+            var (first, second) = (window.TouchBegin(left), window.TouchBegin(right));
+            for (var step = 1; step <= 8; step++)
+            {
+                window.TouchMove(second, right + new Vector(spread * step / 8.0, 0));
+                await UiWait.UntilAsync(() => false, window, TimeSpan.FromMilliseconds(30));
+            }
+            window.TouchEnd(second, right + new Vector(spread, 0));
+            window.TouchEnd(first, left);
+            await UiWait.UntilAsync(() => false, window, TimeSpan.FromMilliseconds(400));
+            vm.ZoomLevel.Should().NotBe(before);
+            before = vm.ZoomLevel;
+            Field().Should().Be("field2");
+            view.FormBar.IsVisible.Should().BeTrue();
+            lost.Should().Be(0);
+        }
+        // Nor does scrolling its page out of the list.
+        var scroller = view.Viewer.GetVisualDescendants().OfType<ScrollViewer>().First(s => s.Name == "ContinuousScrollViewer");
+        foreach (var y in new[] { scroller.Extent.Height, scroller.Offset.Y })
+        {
+            scroller.Offset = scroller.Offset.WithY(y);
+            await UiWait.UntilAsync(() => false, window, TimeSpan.FromMilliseconds(400));
+            Field().Should().Be("field2");
+            lost.Should().Be(0);
+        }
+        window.KeyTextInput("l");
+        Focused()!.Text.Should().Be(typed ? "Ellis" : "l");
+        PressBack(window).Should().BeTrue();
+        (await UiWait.UntilAsync(() => !view.FormBar.IsVisible, window)).Should().BeTrue();
+        vm.PdfCoreDocument!.GetAcroForm()!.FindField("field2")!.Value.Should().Be(typed ? "Ellis" : "l");
         window.Close();
     }
 
