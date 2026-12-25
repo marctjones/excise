@@ -41,6 +41,18 @@ internal static class Jpeg2000Codec
         long maxDecodedBytes,
         CancellationToken cancellationToken)
     {
+        // Falls through to the whole codestream when the shorter one doesn't decode.
+        if (reduceFactor > 0 && ReducedCodestream.TryCreate(data, reduceFactor) is { } reduced)
+        {
+            try
+            {
+                return Decode(reduced, 0, 0, maxComponents, maxDecodedBytes, cancellationToken);
+            }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && !StreamDecodeLimits.IsResourceGuard(ex))
+            {
+            }
+        }
+
         var configuration = new J2KDecoderConfiguration()
             .WithColorSpace(IsJp2(data))
             .WithVerbose(false)
