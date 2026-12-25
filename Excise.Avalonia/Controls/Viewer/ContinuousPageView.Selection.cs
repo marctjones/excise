@@ -37,8 +37,8 @@ namespace Excise.Avalonia.Controls;
 /// SelectionRects overlay. The combined copied text joins the pages in reading
 /// (page-number) order. Per-page reading order and word spacing still come from
 /// <see cref="TextSelectionEngine"/>; a paragraph that flows across a page break
-/// gets a hard line break at the boundary (the whitespace layer, #824/#826, does
-/// not reflow across pages — a documented limit, not a regression).
+/// gets a hard line break at the boundary in the selected text. What is copied is made from
+/// the same parts by <see cref="CopiedFormatting"/>, which puts it back together (#2772).
 /// </summary>
 internal sealed partial class ContinuousPageView
 {

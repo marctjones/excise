@@ -29,14 +29,15 @@ public sealed class CopiedColumnsAndHyphensTests
         "or sends a letter about the return", "that you and they filed that spring",
     ];
 
-    private static void Put(List<Letter> page, string text, double x, double bottom)
+    private static void Put(
+        List<Letter> page, string text, double x, double bottom, double height = GlyphHeight, double fontSize = GlyphHeight, double space = GlyphWidth)
     {
         foreach (var c in text)
         {
             if (c != ' ')
-                page.Add(new Letter(c.ToString(), new PdfRectangle(x, bottom, x + GlyphWidth, bottom + GlyphHeight),
-                    GlyphHeight, "F", x, bottom, GlyphWidth, c));
-            x += GlyphWidth;
+                page.Add(new Letter(c.ToString(), new PdfRectangle(x, bottom, x + GlyphWidth, bottom + height),
+                    fontSize, "F", x, bottom, GlyphWidth, c));
+            x += c == ' ' ? space : GlyphWidth;
         }
     }
 
@@ -70,6 +71,47 @@ public sealed class CopiedColumnsAndHyphensTests
         var last = page.Last(l => l.StartY == 700 - 7 * Leading && l.StartX < 40 + Left[7].Length * GlyphWidth);
 
         Copy(page, first, last).Should().Be(string.Join("\n", Left));
+    }
+
+    /// <summary>
+    /// Page 1 of Directive 2009/24/EC in the EU's Official Journal: recitals well apart, their numbers beside
+    /// them and a little lower, words spread wider than a gutter, and every font size 1.
+    /// </summary>
+    [Fact]
+    public void NumberedRecitalsInTwoJustifiedColumns_CopyColumnByColumn_EachNumberFirst()
+    {
+        var page = new List<Letter>();
+        string[] recitals = [.. Left, .. Right];
+        List<string>[] expected = [[], []];
+        Put(page, "a title that runs across the whole of the page and over the space between the columns", 40, 760, fontSize: 1);
+        for (var i = 0; i < 12; i++)
+        {
+            for (var side = 0; side < 2; side++)
+            {
+                var (x, y) = (40 + side * 250, 700 - i * Leading - i / 3 * 40);
+                var words = recitals[(i + side * 5) % recitals.Length];
+                if (i % 3 == 0) Put(page, $"({i / 3 + 1 + side * 4})", x, y - 0.4, 8, fontSize: 1);
+                // Every line is as wide as its column.
+                var spaces = words.Count(c => c == ' ');
+                Put(page, words, x + 25, y, fontSize: 1, space: (200.0 - (words.Length - spaces) * GlyphWidth) / spaces);
+                expected[side].Add(i % 3 == 0 ? $"({i / 3 + 1 + side * 4}) {words}" : words);
+            }
+        }
+
+        CopyAllLines(page).Where(line => line.Length > 0).Skip(1).Should().Equal(expected[0].Concat(expected[1]));
+    }
+
+    /// <summary>17 U.S.C. 512 in the US Code: the last line of a column begins with smaller capitals (#2785).</summary>
+    [Fact]
+    public void SmallCapitalsInTheLastLineOfAColumn_StayInTheirLine()
+    {
+        var page = TwoColumnPage();
+        var y = 700 - Left.Length * Leading;
+        Put(page, "TIONS", 40, y, 6, 6);
+        Put(page, ".—a service provider shall", 40 + 5 * GlyphWidth, y);
+        Put(page, "the rest of the other column", 40 + Left.Max(l => l.Length) * GlyphWidth + 12, y);
+
+        CopyAllLines(page).Should().Contain("TIONS.—a service provider shall");
     }
 
     [Fact]

@@ -66,7 +66,7 @@ public class CopiedFormattingTests
 
         text.Should().Be("3. The tenant pays.\n  a. In winter.\n  b. In summer.\n4. The landlord repairs.\n• Water\n\n"
                          + "(a) A clause number stays as typed.\n(b) So does this one.");
-        Bare(html).Should().Contain("<ol type=\"1\" start=\"3\"><li>The tenant pays.<ol type=\"a\" start=\"1\"><li>In winter.</li><li>In summer.</li></ol></li>"
+        Bare(html).Should().Contain("<ol start=\"3\" type=\"1\"><li>The tenant pays.<ol type=\"a\"><li>In winter.</li><li>In summer.</li></ol></li>"
                                     + "<li>The landlord repairs.</li></ol><ul><li>Water</li></ul><p>(a) A clause number stays as typed.");
         rtf.Should().Contain("\\levelnfc0\\leveljc0\\levelfollow0\\levelstartat3").And.Contain("\\levelnfc4\\leveljc0\\levelfollow0\\levelstartat1");
         rtf.Should().Contain("\\ls1\\ilvl1\\fi-360\\li1080\\sa80 {\\listtext b.\\tab }{\\f1\\fs24 In summer.}\\par");
@@ -122,6 +122,17 @@ public class CopiedFormattingTests
     [Fact]
     public void ATableWithoutTags_StaysText() =>
         Copy(TableContent).Html.Should().NotContain("<table").And.Contain("Gross");
+
+    [Fact] // its rows are as wide as the text, as wrapped lines are
+    public void RowsOfATableWithoutTags_KeepTheirLineEnds() =>
+        Copy(Lines(
+            (72, 700, "The prices below hold until the end of the year for all"), (72, 686, "orders."),
+            (72, 672, "Letter"), (240, 672, "0.10"), (370, 672, "0.45"),
+            (72, 658, "Legal"), (240, 658, "0.12"), (370, 658, "0.55"),
+            (72, 644, "Tabloid"), (240, 644, "0.20"), (370, 644, "0.90"),
+            (72, 630, "Tax is included.")))
+            .Text.Should().Be("The prices below hold until the end of the year for all orders.\n"
+                              + "Letter 0.10 0.45\nLegal 0.12 0.55\nTabloid 0.20 0.90\nTax is included.");
 
     [Fact]
     public void LinesAsOnThePage_WhenThatIsThePreference()

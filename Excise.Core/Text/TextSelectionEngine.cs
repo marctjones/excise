@@ -110,6 +110,13 @@ public static class TextSelectionEngine
     /// </list>
     /// </summary>
     public static List<Letter> SortReadingOrder(IEnumerable<Letter> letters, ReadingOrderStrategy strategy)
+        => SortReadingOrder(letters, strategy, tablesByRow: true);
+
+    /// <param name="tablesByRow">
+    /// Whether <see cref="ReadingOrderStrategy.ColumnAware"/> reads tables row by row (#2770).
+    /// </param>
+    private static List<Letter> SortReadingOrder(
+        IEnumerable<Letter> letters, ReadingOrderStrategy strategy, bool tablesByRow)
     {
         if (strategy == ReadingOrderStrategy.RawStream)
             return letters.ToList();
@@ -130,7 +137,7 @@ public static class TextSelectionEngine
 
         var sorted = strategy == ReadingOrderStrategy.Simple
             ? SortSimple(upright)
-            : SortColumnAware(upright);
+            : SortColumnAware(upright, tablesByRow);
         if (turned != null)
             sorted.AddRange(turned);
         return sorted;
@@ -417,7 +424,7 @@ public static class TextSelectionEngine
     /// </summary>
     internal static List<Letter> SortSimple(IEnumerable<Letter> letters)
     {
-        var lines = GroupIntoLines(letters);
+        var lines = GroupIntoLines(letters, byDrawnSize: true);
 
         // Sort each line left-to-right (visual order — see class remarks).
         foreach (var line in lines)
@@ -449,7 +456,7 @@ public static class TextSelectionEngine
     /// engine — for content emitted column-by-column (the common producer
     /// order), producer order already reads correctly top-to-bottom per column.
     /// </summary>
-    private static List<Letter> SortColumnAware(IEnumerable<Letter> letters)
+    private static List<Letter> SortColumnAware(IEnumerable<Letter> letters, bool tablesByRow)
     {
         var all = letters as IReadOnlyList<Letter> ?? letters.ToList();
         // #1915: WMode is authoritative; stacked horizontal glyphs are not vertical text.
@@ -461,7 +468,11 @@ public static class TextSelectionEngine
         if (ProseColumns.TrySort(all, byLists: false) is { } columns)
             return columns;
 
-        var boundaries = DetectColumnBoundaries(all);
+        // #2770: the wide spaces of a table are no gutters. Its rows stay whole, as a full-width line does.
+        var gutterThreshold = EstimateColumnGap(all);
+        var tables = tablesByRow ? TableRows.Find(all, gutterThreshold) : [];
+        var boundaries = DetectColumnBoundaries(
+            tables.Count == 0 ? all : all.Where(letter => !tables.ContainsKey(letter)).ToList());
         if (boundaries.Count == 0) // #2675: a short list beside a column
             return ProseColumns.TrySort(all, byLists: true) ?? SortSimple(all);
 
@@ -472,8 +483,7 @@ public static class TextSelectionEngine
         // into both columns and the header is torn apart.
         double minX = all.Min(l => l.GlyphRectangle.Left);
         double maxX = all.Max(l => l.GlyphRectangle.Right);
-        var gutterThreshold = EstimateColumnGap(all);
-        var lines = GroupIntoLines(all).OrderByDescending(LineCentreY).ToList(); // top→bottom (PDF Y-up)
+        var lines = GroupIntoLines(all, byDrawnSize: true).OrderByDescending(LineCentreY).ToList(); // top→bottom (PDF Y-up)
         var spanning = FindSpanningLineGlyphs(lines, minX, maxX, gutterThreshold);
 
         var result = new List<Letter>(all.Count);
@@ -498,7 +508,7 @@ public static class TextSelectionEngine
 
         foreach (var line in lines)
         {
-            if (line.Count > 0 && spanning.Contains(line[0]))
+            if (line.Count > 0 && (spanning.Contains(line[0]) || tables.ContainsKey(line[0])))
             {
                 FlushBand();
                 result.AddRange(SortSimple(line));
@@ -708,8 +718,17 @@ public static class TextSelectionEngine
     /// callers sort as they need (visual L-R for selection ranges, logical
     /// page order for copied text). Lines themselves are unsorted.
     /// </summary>
-    internal static List<List<Letter>> GroupIntoLines(IEnumerable<Letter> letters)
+    /// <param name="letters">The letters.</param>
+    /// <param name="byDrawnSize">
+    /// Measure letters whose font size is 1 by <see cref="EmSize"/>, for selection (#2784). In files that put the size in the
+    /// text matrix that is every letter, and a number set half a point lower than its line
+    /// became a line of its own. Page text and redaction keep the font size, so what they find stays as it was.
+    /// </param>
+    internal static List<List<Letter>> GroupIntoLines(IEnumerable<Letter> letters, bool byDrawnSize = false)
     {
+        // Any other font size counts: some fonts give letter boxes ten times as high as the letters.
+        double SizeOf(Letter l) => byDrawnSize && l.FontSize <= 1 ? EmSize(l) : l.FontSize;
+
         // Stable descending sort by Top, done by hand (#966). OrderByDescending
         // allocates a source buffer, a key array, an index map and then a List;
         // this allocates the array and the index map and sorts once.
@@ -754,7 +773,7 @@ public static class TextSelectionEngine
         // merely unlikely.
         double maxTol = 4.0;
         foreach (var l in ordered)
-            if (l.FontSize > 0) maxTol = Math.Max(maxTol, 0.5 * l.FontSize);
+            if (SizeOf(l) is var size && size > 0) maxTol = Math.Max(maxTol, 0.5 * size);
         var bucketOf = new Dictionary<long, List<int>>();
         var candidates = new List<int>();
 
@@ -774,7 +793,7 @@ public static class TextSelectionEngine
             {
                 var sample = lines[idx][0];
                 var sampleCy = (sample.GlyphRectangle.Bottom + sample.GlyphRectangle.Top) * 0.5;
-                var tol = 0.5 * Math.Min(l.FontSize, sample.FontSize);
+                var tol = 0.5 * Math.Min(SizeOf(l), SizeOf(sample));
                 if (tol <= 0) tol = 4.0;
                 if (Math.Abs(sampleCy - cy) <= tol) { hostIndex = idx; break; }
             }
@@ -1728,7 +1747,8 @@ public static class TextSelectionEngine
     internal static List<Letter> SelectInRectangle(
         IReadOnlyList<Letter> pageLetters, PdfRectangle area, GlyphRemovalStrategy strategy)
     {
-        var selected = SortReadingOrder(pageLetters)
+        // Tables keep the column order here: the lines of this text are the terms redaction looks for.
+        var selected = SortReadingOrder(pageLetters, ReadingOrderStrategy.ColumnAware, tablesByRow: false)
             .Where(l => strategy.Selects(l.GlyphRectangle, area))
             .ToList();
         return ToLogicalOrder(selected, pageLetters);
@@ -1759,7 +1779,7 @@ public static class TextSelectionEngine
         for (int i = 0; i < logicalPageLetters.Count; i++)
             logicalIndex[logicalPageLetters[i]] = i;
 
-        var lines = GroupIntoLines(selected);
+        var lines = GroupIntoLines(selected, byDrawnSize: true);
         lines.Sort((a, b) => LineCentreY(b).CompareTo(LineCentreY(a)));
 
         var result = new List<Letter>(selected.Count);
@@ -1785,7 +1805,8 @@ public static class TextSelectionEngine
     /// neighbouring column. Cross-column selections (endpoints in different
     /// bands) are left as the plain range — full multi-column reading order is
     /// deferred to #774. Columns are detected as maximal horizontal gaps wider
-    /// than <paramref name="columnGapThreshold"/>.
+    /// than <paramref name="columnGapThreshold"/>. A table the drag enters, leaves or passes over
+    /// keeps all its columns (#2750); only a drag within one column of one table leaves the others out.
     /// </summary>
     internal static List<Letter> ColumnAwareRange(
         IReadOnlyList<Letter> ordered, Letter anchor, Letter focus, double columnGapThreshold)
@@ -1800,11 +1821,14 @@ public static class TextSelectionEngine
             anchorBand != focusBand)
             return range;
 
-        var filtered = new List<Letter>(range.Count);
-        foreach (var l in range)
-            if (bandOf.TryGetValue(l, out var band) && band == anchorBand)
-                filtered.Add(l);
-        return filtered;
+        bool InBand(Letter l) => bandOf.TryGetValue(l, out var band) && band == anchorBand;
+        if (range.TrueForAll(InBand)) return range;
+
+        var tables = TableRows.Find(ordered, columnGapThreshold);
+        var ownTable = tables.TryGetValue(anchor, out var from) && tables.TryGetValue(focus, out var to) && from == to
+            ? from
+            : -1;
+        return range.Where(l => InBand(l) || (tables.TryGetValue(l, out var table) && table != ownTable)).ToList();
     }
 
     /// <summary>

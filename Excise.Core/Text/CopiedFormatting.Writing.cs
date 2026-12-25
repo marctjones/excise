@@ -82,7 +82,10 @@ internal static partial class CopiedFormatting
                 Numbering.LowerLetter => "a", Numbering.UpperLetter => "A",
                 Numbering.LowerRoman => "i", Numbering.UpperRoman => "I", _ => "1",
             };
-            sb.Append(CultureInfo.InvariantCulture, $"<ol type=\"{type}\" start=\"{item.Number}\"{direction}>");
+            // LibreOffice drops a start number that comes after the type, and may number a list that says it
+            // starts at 1 apart from its own next items (#2787).
+            var start = item.Number == 1 ? "" : string.Create(CultureInfo.InvariantCulture, $" start=\"{item.Number}\"");
+            sb.Append(CultureInfo.InvariantCulture, $"<ol{start} type=\"{type}\"{direction}>");
             open.Add((item, "</li></ol>"));
         }
 

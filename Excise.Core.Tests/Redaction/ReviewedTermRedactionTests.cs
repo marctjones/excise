@@ -209,7 +209,7 @@ public class ReviewedTermRedactionTests
 
     private static byte[] Page(string content) => Pages(null, content);
 
-    private static byte[] Pages(string? bookmark, params string[] contents)
+    internal static byte[] Pages(string? bookmark, params string[] contents)
     {
         var bodies = new List<string>
         {
