@@ -97,8 +97,15 @@ internal static class AlteredEncryptedFixtures
     /// </summary>
     private static byte[] GadgetInAHalfOpenObjectStream()
     {
-        var file = new EncryptedPdf();
-        byte[] data = [.. file.Gadget("9 0             "), .. file.Gadget("(http://a.test/?"), .. file.EncryptedContent];
+        EncryptedPdf file;
+        byte[] data;
+        // The noise differs with every key. A parenthesis in it could end the string before the text.
+        do
+        {
+            file = new EncryptedPdf();
+            data = [.. file.Gadget("9 0             "), .. file.Gadget("(http://a.test/?"), .. file.EncryptedContent];
+        }
+        while (file.Decrypt(data).AsSpan(EncryptedPdf.GadgetPlainLength + 16, 16).IndexOfAny((byte)'(', (byte)')', (byte)'\\') >= 0);
         file.Pdf.Set(3, Page("/A << /S /URI /URI 9 0 R >>"));
         // Each gadget is one chosen block and two that decrypt to noise.
         file.Pdf.SetObjectStreamData(8, $"/Type /ObjStm /N 1 /First {EncryptedPdf.GadgetPlainLength}", data, 9);
@@ -224,6 +231,14 @@ internal static class AlteredEncryptedFixtures
 #pragma warning restore CA5358
             var chosen = Encoding.ASCII.GetBytes(block);
             return [.. known.Zip(chosen, (a, b) => (byte)(a ^ b)), .. _keys.Perms!];
+        }
+
+        /// <summary>What a reader with the password gets from <paramref name="data"/>, whose first block is the start value.</summary>
+        public byte[] Decrypt(byte[] data)
+        {
+            using var aes = Aes.Create();
+            aes.Key = _keys.FileKey;
+            return aes.DecryptCbc(data.AsSpan(16), data.AsSpan(0, 16), PaddingMode.None);
         }
 
         public byte[] Build() => Pdf.Build();

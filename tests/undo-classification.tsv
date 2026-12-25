@@ -113,6 +113,7 @@ document.exportCurrentPage	WritesCopy	-
 document.exportAllPages	WritesCopy	-
 document.properties	Recorded	UI/DocumentPropertiesTests.cs
 document.print	NotMutating	-
+document.printToPdf	WritesCopy	-
 document.security	WritesCopy	-
 document.removeRestrictions	WritesCopy	-
 document.attachments	NotMutating	-
