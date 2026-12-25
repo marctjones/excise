@@ -878,6 +878,14 @@
         {
           "file": "HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt",
           "title": "Third-party notices"
+        },
+        {
+          "file": "Apache-2.0.txt",
+          "title": "Wuffs (GIF decoder): Copyright 2017 The Wuffs Authors, Apache License 2.0"
+        },
+        {
+          "file": "SkiaSharp.NativeAssets.Linux-Vulkan-Memory-Allocator.txt",
+          "title": "Vulkan Memory Allocator"
         }
       ],
       "url": "https://go.microsoft.com/fwlink/?linkid=868515",
@@ -897,6 +905,10 @@
         {
           "file": "HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt",
           "title": "Third-party notices"
+        },
+        {
+          "file": "Apache-2.0.txt",
+          "title": "Wuffs (GIF decoder): Copyright 2017 The Wuffs Authors, Apache License 2.0"
         }
       ],
       "url": "https://go.microsoft.com/fwlink/?linkid=868515",
@@ -916,6 +928,22 @@
         {
           "file": "HarfBuzzSharp.NativeAssets.Linux-Third-party-notices.txt",
           "title": "Third-party notices"
+        },
+        {
+          "file": "Apache-2.0.txt",
+          "title": "Wuffs (GIF decoder): Copyright 2017 The Wuffs Authors, Apache License 2.0"
+        },
+        {
+          "file": "SkiaSharp.NativeAssets.Linux-Vulkan-Memory-Allocator.txt",
+          "title": "Vulkan Memory Allocator"
+        },
+        {
+          "file": "SkiaSharp.NativeAssets.Win32-D3D12-Memory-Allocator.txt",
+          "title": "D3D12 Memory Allocator"
+        },
+        {
+          "file": "Apache-2.0.txt",
+          "title": "SPIRV-Cross: Copyright 2015-2021 Arm Limited and 2016-2021 Robert Konrad, Apache License 2.0"
         }
       ],
       "url": "https://go.microsoft.com/fwlink/?linkid=868515",

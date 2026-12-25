@@ -60,6 +60,15 @@ LICENSE_PHRASES = {
     "LicenseRef-CSJ2K-JJ2000": "jj2000 partners",
 }
 
+# Code that Skia compiles into libSkiaSharp and that Microsoft's notices leave out. Which system has what, and
+# the commits, are from BUILD.gn and DEPS of mono/skia at 7dbfc07dd331, the commit of SkiaSharp 3.119.4; its
+# symbols agree. Look again when SkiaSharp changes.
+APACHE = RAW + "spdx/license-list-data/v3.27.0/text/Apache-2.0.txt"
+WUFFS = ("Wuffs (GIF decoder): Copyright 2017 The Wuffs Authors, Apache License 2.0", APACHE)
+VULKAN_ALLOCATOR = ("Vulkan Memory Allocator", RAW + "GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/c788c52156f3ef7bc7ab769cb03c110a53ac8fcb/LICENSE.txt")
+DIRECT3D_ALLOCATOR = ("D3D12 Memory Allocator", RAW + "GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator/169895d529dfce00390a20e69c2f516066fe7a3b/LICENSE.txt")
+SPIRV_CROSS = ("SPIRV-Cross: Copyright 2015-2021 Arm Limited and 2016-2021 Robert Konrad, Apache License 2.0", APACHE)
+
 # Packages whose metadata declares no SPDX id, or one that does not describe the whole package.
 SPDX_OVERRIDES = {
     "Avalonia.Angle.Windows.Natives": "BSD-3-Clause",
@@ -71,13 +80,16 @@ SPDX_OVERRIDES = {
 EXTRA_TEXTS = {
     "Avalonia": [
         ("Roboto font (Avalonia.Dialogs): Copyright 2011 Google Inc., Apache License 2.0",
-         RAW + "spdx/license-list-data/v3.27.0/text/Apache-2.0.txt")],
+         APACHE)],
     "Avalonia.Angle.Windows.Natives": [
         ("xxHash", RAW + "AvaloniaUI/angle/{commit}/src/common/third_party/xxhash/LICENSE"),
         ("ceval", RAW + "AvaloniaUI/angle/{commit}/src/third_party/ceval/LICENSE")],
     "BouncyCastle.Cryptography": [
         ("Modified Bzip2 library: Apache License 2.0",
-         RAW + "spdx/license-list-data/v3.27.0/text/Apache-2.0.txt")],
+         APACHE)],
+    "SkiaSharp.NativeAssets.Linux": [WUFFS, VULKAN_ALLOCATOR],
+    "SkiaSharp.NativeAssets.macOS": [WUFFS],
+    "SkiaSharp.NativeAssets.Win32": [WUFFS, VULKAN_ALLOCATOR, DIRECT3D_ALLOCATOR, SPIRV_CROSS],
 }
 
 # Data and code copied into excise itself. The licence file sits beside it, and is the evidence that it
