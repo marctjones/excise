@@ -59,8 +59,16 @@ public class DocumentContextMenuTests : IDisposable
     }
 
     private static MenuItem Item(PdfViewerControl viewer, string headerContains) =>
-        viewer.ContextMenu!.Items.OfType<MenuItem>()
+        headerContains == "_Copy" ? CopyItems(viewer)[1] : viewer.ContextMenu!.Items.OfType<MenuItem>()
             .Single(i => i.Header is string h && h.Contains(headerContains, StringComparison.Ordinal));
+
+    /// <summary>Copy for the selected annotation (#2643), then Copy for the selected text.</summary>
+    private static MenuItem[] CopyItems(PdfViewerControl viewer)
+    {
+        var items = viewer.ContextMenu!.Items.OfType<MenuItem>().Where(i => "_Copy".Equals(i.Header)).ToArray();
+        items.Should().HaveCount(2);
+        return items;
+    }
 
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task RightClickOnAPage_OpensAMenu_WithPageActionsOnly()
@@ -75,7 +83,7 @@ public class DocumentContextMenuTests : IDisposable
         Item(viewer, "Re_move ").IsVisible.Should().BeTrue();
         Item(viewer, "_Highlight").IsVisible.Should().BeFalse(
             "selection actions are meaningless with nothing selected");
-        Item(viewer, "_Copy").IsVisible.Should().BeFalse();
+        CopyItems(viewer).Should().OnlyContain(i => !i.IsVisible);
 
         window.Close();
     }
@@ -111,6 +119,7 @@ public class DocumentContextMenuTests : IDisposable
             "a right-press must not start a new selection and clear the one the menu acts on");
         foreach (var header in new[] { "_Copy", "_Highlight", "_Underline", "Strike_through", "S_quiggly", "_Redact Selection" })
             Item(viewer, header).IsVisible.Should().BeTrue($"'{header}' is a selection action");
+        CopyItems(viewer)[0].IsVisible.Should().BeFalse("one Copy is enough, and no annotation is selected");
 
         Item(viewer, "_Redact Selection").Command!.Execute(null);
         vm.RedactionWorkflow.PendingCount.Should().Be(1,

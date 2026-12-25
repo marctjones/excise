@@ -269,6 +269,31 @@ public sealed class AnnotationSelectionTests : IDisposable
         Annotations().Should().HaveCount(2);
     }
 
+    /// <summary>One thing is selected at a time: what was pasted replaces the selected text, so Copy is never in doubt.</summary>
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(PdfViewMode.SinglePage)]
+    [InlineData(PdfViewMode.Continuous)]
+    public async Task PastingWhileTextIsSelected_SelectsOnlyWhatWasPasted(PdfViewMode mode)
+    {
+        await OpenAsync(d => Add(d, "Stamp"));
+        _viewer.ViewMode = mode;
+        await PageShownAsync();
+        await ClickAsync(On("Stamp").X, On("Stamp").Y);
+        await _window.PressKeyAsync(Key.C, RawInputModifiers.Control);
+        await UntilAsync(() => _clipboard.Annotation != null, "it is on the clipboard");
+        await DragAsync((155, 595), (290, 595));
+        _vm.SelectedText.Should().Contain("Mark");
+        _vm.AnnotationSelection.Selected.Should().BeNull("selecting text drops the annotation");
+
+        await _window.PressKeyAsync(Key.V, RawInputModifiers.Control);
+        await PageShownAsync();
+
+        Annotations().Should().HaveCount(2);
+        _vm.AnnotationSelection.Selected.Should().NotBeNull();
+        _vm.SelectedText.Should().BeNullOrEmpty();
+        _vm.HasCopyableSelection.Should().BeFalse();
+    }
+
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task ACutStamp_GoesOntoThePageInView_AndEachUndoTakesOneStepBack()
     {
