@@ -44,6 +44,9 @@ internal sealed record ChangesBeforeNextSignature(
         _ => false,
     };
 
+    /// <summary>Nothing a reader sees was added. Only true of versions that were compared.</summary>
+    internal bool IsInvisible => Addition == AdditionBeforeNextSignature.None && FilledIn.Count == 0 && ChangedAnswers.Count == 0;
+
     internal static ChangesBeforeNextSignature None { get; } = new(AdditionBeforeNextSignature.None, [], [], false);
 
     internal static ChangesBeforeNextSignature Other { get; } = None with { Addition = AdditionBeforeNextSignature.Other };

@@ -112,7 +112,7 @@ Fill it in and choose **File > Save**. When answers are all you changed, they ar
 
 ## Check a signature you received
 
-When you open a file signed with a certificate, a message above the page says who signed, whether the file has changed since, and whether your computer recognises who issued the certificate. **Tools > Check Certificate Signatures** shows the details, and can open the file as it was when each person signed. Excise does not check whether a certificate was cancelled, because that needs the internet.
+When you open a file signed with a certificate, a message above the page says who signed, whether the file has changed since, and whether your computer recognises who issued the certificate. **Tools > Check Certificate Signatures** shows the details, and can open the file as it was when each person signed. Excise cannot look up whether a certificate was cancelled, because that needs the internet. Some files carry an answer from the issuer, and then the details show it. They also show the date from a timestamp service if there is one. Without one, the date comes from the signer's own computer.
 
 If you know the person, you can tell Excise to trust their certificate. Choose **Details** in the message, then **Trust**. Ask the person for the fingerprint of their certificate, by phone or in person, and compare it with the one shown. Anyone can make a certificate with somebody else's name on it, but not with the same fingerprint. **Tools > Certificates** lists everyone you trust and can remove them. There you can also trust a certificate file that somebody sent you, or your organization's own issuer.
 

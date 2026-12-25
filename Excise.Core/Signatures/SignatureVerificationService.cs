@@ -80,6 +80,27 @@ public class SignatureVerificationResult
     /// <inheritdoc cref="SignatureTrustResult.IsIssuerRecognised"/>
     internal bool IsIssuerRecognised { get; set; }
 
+    /// <inheritdoc cref="SignatureTrustResult.Valid"/>
+    internal (DateTimeOffset From, DateTimeOffset To)? CertificateValid { get; set; }
+
+    /// <summary>When a timestamp service says the signature existed: one inside the signature.</summary>
+    internal DateTimeOffset? StampedTime { get; set; }
+
+    /// <summary>The name of the service behind <see cref="StampedTime"/>.</summary>
+    internal string? StampedBy { get; set; }
+
+    /// <summary>The service behind <see cref="StampedTime"/> is trusted, so its date is more than a claim.</summary>
+    internal bool IsStampTrusted { get; set; }
+
+    /// <summary>What the certificate's issuer said about cancelling it, in evidence the file carries.</summary>
+    internal CancellationAnswer? Cancellation { get; set; }
+
+    /// <summary>The certificate was cancelled, and nothing proves that the signature is older than that.</summary>
+    internal bool IsCertificateCancelled { get; set; }
+
+    /// <summary>All that follows this signature is evidence for checking it later: nothing a reader sees.</summary>
+    internal bool IsFollowedOnlyByEvidence { get; set; }
+
     /// <summary>The issuer is trusted, but issued the certificate for something else, such as a website (#2713).</summary>
     internal bool IsForAnotherPurpose { get; set; }
 
@@ -178,13 +199,15 @@ public class SignatureVerificationService
 
             // #2590: the whole field tree, with /FT inherited, so this checks every field
             // SignedFieldDetector.HasSignedField counts.
+            var evidence = SignatureEvidence.Of(document);
             foreach (var (field, fullName, _) in SignedFieldDetector.Fields(document))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (SignedFieldDetector.IsSignatureField(document, field))
-                    CheckSignatureField(document, field, fullName, file, results, cancellationToken);
+                    CheckSignatureField(document, field, fullName, file, evidence, results, cancellationToken);
             }
             CompareSignedVersions(pdfPath, userPassword, results, cancellationToken);
+            ApplyEvidence(results);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -253,13 +276,23 @@ public class SignatureVerificationService
             earlier?.Dispose();
         }
 
+        // From the end: a signature is followed by evidence only if all after it is.
+        for (var i = intact.Count - 1; i >= 0; i--)
+        {
+            var (signature, next) = (intact[i], i + 1 < intact.Count ? intact[i + 1] : null);
+            signature.IsFollowedOnlyByEvidence = signature.CoversWholeDocument
+                || (next != null
+                    ? next.IsTimestamp && next.IsFollowedOnlyByEvidence && signature.BeforeNext.IsInvisible
+                    : signature.AfterLast.IsInvisible && SignatureEvidence.EndsWithOwnUpdate(pdfPath, signature.SignedLength));
+        }
+
         PdfDocument OpenVersion(long length) => PdfDocument.Open(
             new SignedVersionStream(pdfPath, length),
             new PdfOpenOptions { UserPassword = userPassword, OwnsStream = true });
     }
 
     private void CheckSignatureField(
-        PdfDocument document, PdfDictionary fieldDict, string fullName, Stream file,
+        PdfDocument document, PdfDictionary fieldDict, string fullName, Stream file, SignatureEvidence evidence,
         List<SignatureVerificationResult> results, CancellationToken cancellationToken)
     {
         var name = fullName.Length == 0 ? "Unknown" : fullName;
@@ -369,8 +402,7 @@ public class SignatureVerificationService
             // bytes specified by /ByteRange. This checks both the signer
             // signature and the message digest for those byte ranges.
             var signedContent = new SignedByteRanges(file, cancellationToken, (range[0], range[1]), (range[2], range[3]));
-            VerifySignatureBytes(contentsRead.CmsBytes, signedContent, subFilter, result);
-
+            VerifySignatureBytes(contentsRead.CmsBytes, signedContent, subFilter, evidence, result);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -465,7 +497,8 @@ public class SignatureVerificationService
     }
 
     private void VerifySignatureBytes(
-        byte[] signatureBytes, SignedByteRanges signedContent, string? subFilter, SignatureVerificationResult result)
+        byte[] signatureBytes, SignedByteRanges signedContent, string? subFilter, SignatureEvidence evidence,
+        SignatureVerificationResult result)
     {
         try
         {
@@ -545,7 +578,8 @@ public class SignatureVerificationService
                         // only a cryptographically valid signature earns a trust
                         // evaluation, and the consolidated State can only reach
                         // ValidTrusted through both checks (#466).
-                        EvaluateTrust(cert, store, result);
+                        EvaluateTrust(cert, store, evidence, result);
+                        ReadEvidence(cms, signer, cert, evidence, result);
                     }
                     else
                     {
@@ -581,13 +615,14 @@ public class SignatureVerificationService
     private void EvaluateTrust(
         X509Certificate signerCertificate,
         Org.BouncyCastle.Utilities.Collections.IStore<X509Certificate> certificateStore,
+        SignatureEvidence evidence,
         SignatureVerificationResult result)
     {
         try
         {
             // Hand the evaluator every certificate embedded in the CMS bundle
             // so intermediates resolve without any network access.
-            var candidates = certificateStore.EnumerateMatches(null)
+            var candidates = certificateStore.EnumerateMatches(null).Concat(evidence.Certificates)
                 .Select(c => c.GetEncoded())
                 .ToList();
             var trust = _trustEvaluator.Evaluate(signerCertificate.GetEncoded(), candidates);
@@ -597,6 +632,7 @@ public class SignatureVerificationService
             result.ExpiredOn = trust.ExpiredOn;
             result.IsIssuerExpired = trust.IsIssuerExpired;
             result.IsIssuerRecognised = trust.IsIssuerRecognised;
+            result.CertificateValid = trust.Valid;
             if (trust.Status != SignatureTrustStatus.Trusted && !trust.IsIssuerRecognised)
                 return;
             using var certificate = System.Security.Cryptography.X509Certificates.X509CertificateLoader
@@ -613,6 +649,59 @@ public class SignatureVerificationService
             _diagnostics?.Invoke($"Trust-chain evaluation failed for signer {result.SignedBy}: {ex}");
             result.TrustStatus = SignatureTrustStatus.Indeterminate;
             result.TrustDetails = $"trust evaluation failed: {ex.Message}";
+        }
+    }
+
+    /// <summary>The timestamp in the signature, and what the file says about its certificate being cancelled.</summary>
+    private void ReadEvidence(
+        CmsSignedData cms, SignerInformation signer, X509Certificate certificate, SignatureEvidence evidence, SignatureVerificationResult result)
+    {
+        evidence = evidence.With(cms, signer);
+        result.Cancellation = evidence.AnswerFor(certificate);
+        if (result.IsTimestamp)
+        {
+            // The service's own clock, not what the PDF says about it.
+            result.ClaimedTime = new DateTimeOffset(DateTime.SpecifyKind(
+                new Org.BouncyCastle.Tsp.TimeStampToken(cms).TimeStampInfo.GenTime, DateTimeKind.Utc));
+            return;
+        }
+        if (evidence.TimestampOf(signer) is not { } stamp)
+            return;
+        result.StampedTime = stamp.Time;
+        result.StampedBy = Excise.Core.Signatures.SignerName.Of(stamp.Service);
+        var service = stamp.Service.GetEncoded();
+        using var platformCertificate = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(service);
+        result.IsStampTrusted = SigningPurpose.Allows(platformCertificate, isTimestamp: true)
+            && _trustEvaluator.Evaluate(service, [.. stamp.Certificates, .. evidence.Certificates.Select(c => c.GetEncoded())]).Status
+                == SignatureTrustStatus.Trusted;
+    }
+
+    /// <summary>
+    /// Let trusted timestamps speak for the signatures they cover: one made before its certificate expired
+    /// or was cancelled stays good.
+    /// </summary>
+    private static void ApplyEvidence(List<SignatureVerificationResult> results)
+    {
+        foreach (var result in results.Where(r => r.IsValid && r.IsIssuerRecognised))
+        {
+            var proven = results
+                .Where(r => r.IsTimestamp && r.State == SignatureVerificationState.ValidTrusted && r.SignedLength > result.SignedLength)
+                .Select(r => r.ClaimedTime)
+                .Append(result.IsStampTrusted ? result.StampedTime : null)
+                .Min();
+            if (!result.IsForAnotherPurpose && result.ExpiredOn != null
+                && proven is { } time && result.CertificateValid is var (from, to) && time >= from && time <= to)
+            {
+                result.TrustStatus = SignatureTrustStatus.Trusted;
+                result.TrustDetails = "a certificate has expired, but a trusted timestamp shows that the signature is older";
+                result.ExpiredOn = null;
+            }
+            if (result.Cancellation?.CancelledOn is { } cancelled && !(proven < cancelled))
+            {
+                result.IsCertificateCancelled = true;
+                result.TrustStatus = SignatureTrustStatus.Untrusted;
+                result.TrustDetails = "the issuer cancelled the certificate, according to evidence in the file";
+            }
         }
     }
 

@@ -24,13 +24,14 @@ internal sealed class CertificateSignatureItem
         Date = result.ClaimedTime is { } time
             ? string.Create(CultureInfo.CurrentCulture, $"{(result.IsTimestamp ? "Dated" : "Signed")} {time.ToLocalTime():f}")
             : null;
+        Evidence = string.Join(' ', new[] { Timestamp(result), Cancellation(result) }.OfType<string>());
         Reason = string.IsNullOrWhiteSpace(result.Reason) ? null : $"Reason: {UnicodeTextSafety.EscapeForDisplay(result.Reason)}";
         TechnicalDetails = technicalDetails;
         CanShow = pageNumber != null;
         CanOpenVersion = result is { SignedLength: > 0, CoversWholeDocument: false };
         // Nothing is left to doubt but who it is. A timestamp service is nobody to telephone.
         CanTrust = result is { State: Excise.Core.Signatures.SignatureVerificationState.ValidUntrusted, IsTimestamp: false,
-            SignerCertificate: not null, IsForAnotherPurpose: false, ExpiredOn: null };
+            SignerCertificate: not null, IsForAnotherPurpose: false, IsCertificateCancelled: false, ExpiredOn: null };
         TrustCommand = ReactiveCommand.Create(() => owner.Trust(result.SignerCertificate!));
         ShowCommand = ReactiveCommand.Create(() => owner.Show(pageNumber!.Value));
         OpenVersionCommand = ReactiveCommand.Create(() => owner.OpenVersion(result.SignedLength));
@@ -48,6 +49,22 @@ internal sealed class CertificateSignatureItem
 
     /// <summary>What the signature says, by the signer's clock.</summary>
     public string? Date { get; }
+
+    /// <summary>What the file itself carries for checking the signature later; empty for nothing.</summary>
+    public string Evidence { get; }
+
+    private static string? Timestamp(Excise.Core.Signatures.SignatureVerificationResult result) =>
+        result.StampedTime is not { } time ? null
+        : string.Create(CultureInfo.CurrentCulture, $"Dated {time.ToLocalTime():f} by {result.StampedBy ?? "a timestamp service"}")
+            + (result.IsStampTrusted ? "." : ", a timestamp service this computer does not recognise.");
+
+    /// <summary>Only for an issuer who is recognised: anyone else's word is worth nothing.</summary>
+    private static string? Cancellation(Excise.Core.Signatures.SignatureVerificationResult result) =>
+        !result.IsIssuerRecognised || result.Cancellation is not { } answer ? null
+        : answer.CancelledOn is { } cancelled
+            ? result.IsCertificateCancelled ? null
+                : string.Create(CultureInfo.CurrentCulture, $"The certificate was cancelled on {cancelled.ToLocalTime():d}, after the signature was made.")
+            : string.Create(CultureInfo.CurrentCulture, $"The certificate had not been cancelled on {answer.AsOf.ToLocalTime():d}, according to evidence in the file.");
 
     public string? Reason { get; }
 

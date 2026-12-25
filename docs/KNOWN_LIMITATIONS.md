@@ -83,10 +83,12 @@ release notes:
   detached CMS signature/digest over the signed bytes, and evaluates the signer
   certificate chain against the OS trust store, reporting a consolidated state
   (valid+trusted / valid-but-untrusted / invalid / indeterminate). Certificate
-  revocation (CRL/OCSP) is deliberately not checked — it would require network
-  access — and LTV (long-term validation) material is not evaluated (#466).
-  A document timestamp is checked like a signature; a timestamp inside a
-  signature is not used, so the date shown is the signer's own claim. When
+  revocation is never looked up, because that needs the network (#466).
+  Saved answers the file carries (CRL, OCSP) are read for the signer's own
+  certificate, not for its issuers' or a timestamp service's. A timestamp
+  counts only when its service is trusted; without one, the date shown is the
+  signer's own claim. A timestamp service whose own certificate has expired is
+  not trusted, even if a later timestamp covers it. When
   something was added after the last signature, excise says so but does not
   work out what: Open Signed Version shows the file as it was signed (#2558).
   A signer's name in letters the standard PDF fonts lack, such as Greek, is

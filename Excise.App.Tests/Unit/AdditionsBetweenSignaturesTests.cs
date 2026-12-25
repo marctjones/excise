@@ -195,9 +195,13 @@ public sealed class AdditionsBetweenSignaturesTests : IDisposable
             "Bo Chen filled in 2 fields after Ann Lee signed. Ann Lee's signature does not say whether that was allowed.");
     }
 
+    [Fact]
+    public void EvidenceAfterASignatureThatAllowsNoChanges_IsGreen() =>
+        // ISO 32000-2 Table 257: evidence for checking later is no change, whatever the signer allowed.
+        Check(AddTo(SignedByAnn(d => AddForm(d, permission: 1)), AddEvidence)).Severity.Should().Be(NoticeSeverity.Success);
+
     [Theory]
     [InlineData(1, "page text", "Ann Lee allowed no changes after signing, but something was added.")]
-    [InlineData(1, "evidence", null)]
     [InlineData(2, "a comment", "Ann Lee allowed only filling in and signing, but something else was added.")]
     [InlineData(2, "answers", null)]
     [InlineData(3, "a comment", null)]
@@ -209,8 +213,6 @@ public sealed class AdditionsBetweenSignaturesTests : IDisposable
         {
             if (what == "answers")
                 FillIn(update);
-            else if (what == "evidence")
-                AddEvidence(update);
             else
                 Add(update, what);
         });

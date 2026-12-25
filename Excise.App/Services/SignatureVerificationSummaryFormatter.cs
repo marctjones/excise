@@ -65,7 +65,7 @@ internal sealed class SignatureVerificationSummaryFormatter
             summary.AppendLine();
         }
 
-        summary.AppendLine("Signer trust is checked against the configured certificate trust store; certificate revocation (CRL/OCSP) is not checked.");
+        summary.AppendLine("Signer trust is checked against the configured certificate trust store; certificate revocation (CRL/OCSP) is not looked up online.");
         return summary.ToString().TrimEnd();
     }
 

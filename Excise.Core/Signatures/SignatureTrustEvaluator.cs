@@ -41,6 +41,12 @@ public sealed class SignatureTrustResult
     /// <summary>It is an issuer's certificate that expired, not the signer's.</summary>
     internal bool IsIssuerExpired { get; init; }
 
+    /// <summary>
+    /// The time in which every certificate in the chain is valid. A signature proven to be from that time
+    /// stays good after a certificate has expired.
+    /// </summary>
+    internal (DateTimeOffset From, DateTimeOffset To)? Valid { get; init; }
+
     /// <summary>The chain ends at a trusted root, whatever the dates in it say.</summary>
     internal bool IsIssuerRecognised { get; init; }
 }
@@ -122,6 +128,10 @@ public class SignatureTrustEvaluator
             {
                 Status = SignatureTrustStatus.Untrusted,
                 IsIssuerRecognised = isIssuerRecognised,
+                Valid = isIssuerRecognised
+                    ? (new DateTimeOffset(undated.ChainElements.Max(e => e.Certificate.NotBefore)),
+                        new DateTimeOffset(undated.ChainElements.Min(e => e.Certificate.NotAfter)))
+                    : null,
                 IsIssuerExpired = signer.NotAfter >= now && expired.Count > 0,
                 ExpiredOn = signer.NotAfter < now ? new DateTimeOffset(signer.NotAfter)
                     : expired.Count > 0 ? new DateTimeOffset(expired.Min()) : null,
