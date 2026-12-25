@@ -38,6 +38,9 @@ internal static partial class CopiedFormatting
     [GeneratedRegex(@"\bnon(?!etheless)\p{Ll}{4,}", RegexOptions.IgnoreCase)]
     private static partial Regex SolidNon();
 
+    [GeneratedRegex(@"-\n[0-9]{1,2} ")]
+    private static partial Regex NumberAfterBreak();
+
     [GeneratedRegex(@"\p{L}+-\n\p{Ll}+")]
     private static partial Regex BrokenWord();
 
@@ -48,7 +51,7 @@ internal static partial class CopiedFormatting
     /// Whether <paramref name="lines"/>[<paramref name="at"/>] cannot belong to the paragraph that starts at
     /// <paramref name="first"/> and holds every line in between.
     /// </summary>
-    private static bool StartsBlock(string text, List<Line> lines, int first, int at)
+    private static bool StartsBlock(string text, Style[] styles, List<Line> lines, int first, int at)
     {
         var (start, previous, line) = (lines[first], lines[at - 1], lines[at]);
         if (line.IsMidWord) return IsTopOfColumn(previous, line);
@@ -61,8 +64,10 @@ internal static partial class CopiedFormatting
         if (TextSelectionEngine.TryGetListMarker(text[line.Start..line.End], out var marker)
             && marker.Count(char.IsDigit) < 3 && !(marker.EndsWith('.') && char.IsLetter(marker[0]))) return true;
         if (!SameSize(previous, line)) return true;
-        // Text back at the margin after the indented lines of a list item.
-        if (start.Item != null && line.Left < start.Left + (previous.Left > start.Left + 0.5 * start.Size ? 0.3 : -0.5) * start.Size) return true;
+        // A heading that fills its line (#2799).
+        if (IsBold(previous) && !IsBold(line) && !IsBoldAt(line.Start) && !RunsOn(text, previous, text[line.Start])) return true;
+        // Text back at the margin after the indented lines of a list item, unless only its first line is set in (#2797).
+        if (start.Item != null && !IsFirstLineSetIn() && line.Left < start.Left + (previous.Left > start.Left + 0.5 * start.Size ? 0.3 : -0.5) * start.Size) return true;
         if (line.InTable || !previous.Upright || !line.Upright) return line.AfterGap;
         // Set in the middle, as a heading is. Words selected from inside a line start further right too.
         if (Math.Abs(line.Left - previous.Left) > 10 * line.Size && (at > 1 || line.Left > previous.Left)) return true;
@@ -89,6 +94,14 @@ internal static partial class CopiedFormatting
 
         return isFull && IsIndented(text, lines, first, at);
 
+        bool IsFirstLineSetIn() => start.Left - line.Left > 0.8 * line.Size && (at - 1 == first
+            ? ReachesMargin(lines, first, line) && !EndsSentence(text, start)
+            : Math.Abs(line.Left - previous.Left) < 0.3 * line.Size);
+
+        bool IsBoldAt(int c) => styles[c].Font?.Bold == true;
+
+        bool IsBold(Line of) => Enumerable.Range(of.Start, of.End - of.Start).All(c => char.IsWhiteSpace(text[c]) || IsBoldAt(c));
+
         // A sign before each of several entries, such as the x of a ticked box.
         char? Mark(Line of) => of.End - of.Start > 2 && text[of.Start + 1] == ' ' && !(char.IsLetterOrDigit(text[of.Start]) && text[of.Start] is not ('x' or 'X'))
             ? text[of.Start] : null;
@@ -99,7 +112,7 @@ internal static partial class CopiedFormatting
     {
         var (previous, line) = (lines[at - 1], lines[at]);
         var by = (line.Left - previous.Left) / line.Size;
-        if (by is < 0.8 or > 8 || lines[first].Item != null || (at - 1 == first && (HasClauseNumber(text, lines[first]) || NoteOf(text, lines[first]) != null))) return false;
+        if (by is < 0.8 or > 8 || (lines[first].Item != null && previous.Left > lines[first].Left - 0.8 * line.Size) || (at - 1 == first && (HasClauseNumber(text, lines[first]) || NoteOf(text, lines[first]) != null))) return false;
         // Two lines at the margin before it: no hanging indent, where only the first line of an entry stands out.
         var afterMargin = at - 2 >= first && Math.Abs(lines[at - 2].Left - previous.Left) < 0.3 * line.Size;
         if (afterMargin) return true;
@@ -262,8 +275,11 @@ internal static partial class CopiedFormatting
         var (last, first) = (before.Words[^2], after.Words[0]);
         if (!char.IsLetter(last) || char.IsUpper(last) != char.IsUpper(first)) return false;
         var broken = (before.Words + "\n" + after.Words).ToLowerInvariant();
-        return !BelongsToWord(broken, before.Words.Length - 1, () => before.Text + "\n" + after.Text)
-            && LineEndHyphens.Join(broken, () => (before.Text + "\n" + after.Text).ToLowerInvariant()).Length == broken.Length - 2;
+        return !BelongsToWord(broken, before.Words.Length - 1, PageText)
+            && LineEndHyphens.Join(broken, () => PageText().ToLowerInvariant()).Length == broken.Length - 2;
+
+        // The number of the next line would hide that a word is broken there.
+        string PageText() => NumberAfterBreak().Replace(before.Text + "\n" + after.Text, "-\n");
     }
 
     private const char SoftHyphen = '\u00AD';

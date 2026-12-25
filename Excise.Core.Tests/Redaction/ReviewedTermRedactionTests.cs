@@ -222,7 +222,7 @@ public class ReviewedTermRedactionTests
         for (var i = 0; i < contents.Length; i++)
         {
             bodies.Add($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {7 + 2 * i} 0 R " +
-                       "/Resources << /Font << /F1 3 0 R >> >> >>");
+                       "/Resources << /Font << /F1 3 0 R /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >> >> >> >>");
             bodies.Add($"<< /Length {contents[i].Length} >>\nstream\n{contents[i]}\nendstream");
         }
 
