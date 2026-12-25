@@ -50,6 +50,20 @@ public class TextPositionsTests
     }
 
     [Fact]
+    public void AHebrewLineDrawnInPieces_ReadsFromRightToLeft_AsShown()
+    {
+        // Each piece is drawn from left to right, the pieces from right to left, and the full stop first.
+        // On the page, from the left: . ד ג 1 5 ב א
+        int[] drawn = ['.', 'ב', 'א', '1', '5', 'ד', 'ג'];
+        int[] places = [100, 180, 194, 152, 166, 114, 128];
+        using var document = PdfDocument.Open(RtlPdfFixtures.PerGlyphAtPositions(drawn, places));
+
+        var (text, _) = document.GetPage(1).GetTextWithPositions(onlyAsShown: true);
+
+        text.Replace(" ", "").Should().Be("אב15גד.");
+    }
+
+    [Fact]
     public void TheBoxesOfALine_AreAsHighAsTheLine()
     {
         var (_, positions) = Read("BT /F1 12 Tf 100 700 Td (A) Tj /F1 9 Tf (b) Tj ET");

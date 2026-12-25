@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Excise.Core.Graphics;
 
@@ -105,8 +106,15 @@ internal static class BidiReorderer
         return copy;
     }
 
+    /// <summary>
+    /// <see cref="ReorderVisualRtlRuns"/> for a reader of the page: a line without left-to-right letters is
+    /// read from right to left by where its letters stand, in whatever pieces and order it was drawn.
+    /// Redaction pairs a drawing instruction's text with the page's text and expects the other order.
+    /// </summary>
+    internal static void ReorderByPlace(List<Letter> letters) => ReorderRuns(letters, ascending: true, byPlace: true);
+
     /// <summary>Turn round the runs whose X positions ascend, or those whose X positions descend.</summary>
-    private static void ReorderRuns(List<Letter> letters, bool ascending)
+    private static void ReorderRuns(List<Letter> letters, bool ascending, bool byPlace = false)
     {
         int n = letters.Count;
         if (n == 0) return;
@@ -121,10 +129,36 @@ internal static class BidiReorderer
         {
             if (i == n || !IsSameLine(letters[i - 1], letters[i]))
             {
-                ReorderLineSegment(letters, classes, segStart, i - 1, ascending);
+                if (!byPlace || !TryReadByPlace(letters, classes, segStart, i - 1))
+                    ReorderLineSegment(letters, classes, segStart, i - 1, ascending);
                 segStart = i;
             }
         }
+    }
+
+    /// <summary>False when the line has left-to-right letters or none from right to left, or when letters
+    /// stand on each other (a shadow, a vowel mark), so that their places don't give an order.</summary>
+    private static bool TryReadByPlace(List<Letter> letters, BidiClass[] classes, int start, int end)
+    {
+        var line = classes.AsSpan(start, end - start + 1);
+        if (!line.Contains(BidiClass.StrongRtl) || line.Contains(BidiClass.Other)) return false;
+
+        var fromLeft = letters.GetRange(start, line.Length).OrderBy(letter => 2 * letter.StartX + letter.Width).ToList();
+        Letter? previous = null;
+        foreach (var letter in fromLeft)
+        {
+            if (string.IsNullOrWhiteSpace(letter.Value)) continue;
+            if (previous is not null && previous.StartX + previous.Width - letter.StartX
+                > Math.Min(previous.Width, letter.Width) / 2)
+                return false;
+            previous = letter;
+        }
+
+        var map = BuildRunReversalMap(
+            0, fromLeft.Count - 1, k => Classify(fromLeft[k]), k => IsNumberSeparatorLetter(fromLeft[k]));
+        for (int k = 0; k < fromLeft.Count; k++)
+            letters[start + map[k]] = fromLeft[k];
+        return true;
     }
 
     private static void ReorderLineSegment(

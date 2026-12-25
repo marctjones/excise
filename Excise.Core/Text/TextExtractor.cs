@@ -111,7 +111,7 @@ public partial class TextExtractor
     public bool IncludeFormFieldValues { get; set; } = true;
 
     /// <summary>
-    /// Leaves out forms in layers that are off, and reads fields and notes as they are drawn: a value or a note's text that the appearance already
+    /// Leaves out forms in layers that are off, reads right-to-left lines by place, and reads fields and notes as they are drawn: a value or a note's text that the appearance already
     /// draws, or draws otherwise, isn't given beside it, and hidden ones are left out. Not for redaction,
     /// which has to find all that the file holds.
     /// </summary>
@@ -162,7 +162,10 @@ public partial class TextExtractor
         // and therefore RedactText — silently miss the word. Applied only to
         // content-stream letters: the synthetic AcroForm/annotation letters
         // emitted below are laid out from logical-order source strings.
-        BidiReorderer.ReorderVisualRtlRuns(_letters);
+        if (OnlyAsDrawn)
+            BidiReorderer.ReorderByPlace(_letters);
+        else
+            BidiReorderer.ReorderVisualRtlRuns(_letters);
         if (IncludeFormFieldValues)
         {
             EmitFormFieldLetters();
