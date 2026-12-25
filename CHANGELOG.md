@@ -8,6 +8,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Apply Redactions no longer makes visible content disappear** when it removes a hidden layer that another layer's visibility rule depends on (#2737). The hidden layer's content still goes, and the layer that stays for the rule loses its name.
 - **The page no longer turns blank** in continuous view when you mark the first area for redaction outside redaction mode (#2738).
 
 ## [3.25.0] - 2026-12-24
