@@ -17,8 +17,8 @@ public class OutsideReachTests
 {
     private static readonly string[] ShippingProjects =
     [
-        "Excise.App", "Excise.Avalonia", "Excise.Cli", "Excise.Core", "Excise.LibJpeg", "Excise.Native",
-        "Excise.Redaction", "Excise.Rendering",
+        "Excise.Android", "Excise.App", "Excise.Avalonia", "Excise.Cli", "Excise.Core", "Excise.Desktop",
+        "Excise.LibJpeg", "Excise.Native", "Excise.Redaction", "Excise.Rendering",
     ];
 
     /// <summary>Tests, samples and development tools, which users do not get.</summary>
