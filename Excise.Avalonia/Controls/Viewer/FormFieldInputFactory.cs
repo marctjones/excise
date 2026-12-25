@@ -47,10 +47,24 @@ internal static partial class FormFieldInputFactory
         input.Width = dipW;
         input.Height = dipH;
         if (input is ComboBox combo)
-            FitDropDown(combo, dipH);
+            FitDropDown(combo);
         input.KeyDown += KeepArrowKeys;
         ApplyFormFieldChrome(input, field, member, tabIndex, xfa);
         return input;
+    }
+
+    /// <summary>
+    /// Give an input the size of its field at another zoom (#2734). It stays the same input, so one being typed in
+    /// keeps the focus, its text, the caret and what is selected.
+    /// </summary>
+    internal static void Resize(Control input, double dipW, double dipH)
+    {
+        input.Width = dipW;
+        input.Height = dipH;
+        if (input is TextBox { Tag: PdfField field } box)
+            box.FontSize = TextBoxFontSize(field, InputRect(field), dipH);
+        else if (input is ComboBox combo && DropDownParts.TryGetValue(combo, out var parts))
+            SizeDropDownParts(combo, parts);
     }
 
     /// <summary>
@@ -337,6 +351,10 @@ internal static partial class FormFieldInputFactory
     /// <summary>The text a text field's input shows while it is edited: its stored value.</summary>
     private static string Edited(PdfField field) => field.EditText ?? string.Empty;
 
+    private static double TextBoxFontSize(PdfField field, PdfRectangle? rect, double h) => field.IsMultiline
+        ? (field.DefaultAppearanceFontSize ?? DefaultMultilineFontSizePt) * LayerUnitsPerPoint(rect, h)
+        : Math.Max(10, h * 0.6);
+
     /// <param name="rect">The rectangle the input was sized from (<see cref="InputRect"/>).</param>
     private static TextBox CreateTextFieldInput(PdfField field, PdfRectangle? rect, double w, double h, IFormFieldEditSink sink)
     {
@@ -355,9 +373,7 @@ internal static partial class FormFieldInputFactory
             BorderBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0xCC, 0xAA, 0x00)),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(2),
-            FontSize = field.IsMultiline
-                ? (field.DefaultAppearanceFontSize ?? DefaultMultilineFontSizePt) * LayerUnitsPerPoint(rect, h)
-                : Math.Max(10, h * 0.6),
+            FontSize = TextBoxFontSize(field, rect, h),
             TextWrapping = field.IsMultiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
             VerticalContentAlignment = field.IsMultiline
                 ? global::Avalonia.Layout.VerticalAlignment.Top
@@ -483,35 +499,44 @@ internal static partial class FormFieldInputFactory
     }
 
     /// <summary>
-    /// Size what a closed drop-down shows to a field <paramref name="h"/> high (#2736). The theme sets 14-unit text
-    /// in a 32-unit control: of the value in a field as low as most forms have, only the top or nothing at all
-    /// showed. The list keeps the theme's text size.
+    /// Size what a closed drop-down shows to its field (#2736). The theme sets 14-unit text in a 32-unit control:
+    /// of the value in a field as low as most forms have, only the top or nothing at all showed. The list keeps
+    /// the theme's text size.
     /// </summary>
-    private static void FitDropDown(ComboBox combo, double h)
+    private static void FitDropDown(ComboBox combo)
     {
         combo.Padding = new Thickness(2, 0);
         combo.VerticalContentAlignment = global::Avalonia.Layout.VerticalAlignment.Center;
         combo.TemplateApplied += (_, e) =>
         {
-            // The names the Fluent and Fluent 2 templates give the value, the box to type in and the arrow.
-            var fontSize = Math.Max(1, h * 0.6);
-            if (e.NameScope.Find<ContentControl>("ContentPresenter") is { } value)
-                value.FontSize = fontSize;
-            if (e.NameScope.Find<TextBox>("PART_EditableTextBox") is { } typed)
-            {
-                typed.FontSize = fontSize;
-                typed.MinWidth = typed.MinHeight = 0;
-            }
-            // A field narrower than the theme's 64 units had its box drawn over the ones beside it.
-            if (e.NameScope.Find<Border>("Background") is { } box)
-                box.MinWidth = 0;
-            if (e.NameScope.Find<Control>("DropDownGlyph") is not { } arrow)
-                return;
-            arrow.Width = arrow.Height = Math.Min(12, h * 0.6);
-            arrow.Margin = new Thickness(0, 0, Math.Min(10, h * 0.2), 0);
-            if (arrow.Parent is Grid { ColumnDefinitions: [_, var arrowColumn] })
-                arrowColumn.Width = new GridLength(Math.Min(32, h));
+            DropDownParts.AddOrUpdate(combo, e.NameScope);
+            SizeDropDownParts(combo, e.NameScope);
         };
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ComboBox, INameScope> DropDownParts = new();
+
+    private static void SizeDropDownParts(ComboBox combo, INameScope parts)
+    {
+        // The names the Fluent and Fluent 2 templates give the value, the box to type in and the arrow.
+        var h = combo.Height;
+        var fontSize = Math.Max(1, h * 0.6);
+        if (parts.Find<ContentControl>("ContentPresenter") is { } value)
+            value.FontSize = fontSize;
+        if (parts.Find<TextBox>("PART_EditableTextBox") is { } typed)
+        {
+            typed.FontSize = fontSize;
+            typed.MinWidth = typed.MinHeight = 0;
+        }
+        // A field narrower than the theme's 64 units had its box drawn over the ones beside it.
+        if (parts.Find<Border>("Background") is { } box)
+            box.MinWidth = 0;
+        if (parts.Find<Control>("DropDownGlyph") is not { } arrow)
+            return;
+        arrow.Width = arrow.Height = Math.Min(12, h * 0.6);
+        arrow.Margin = new Thickness(0, 0, Math.Min(10, h * 0.2), 0);
+        if (arrow.Parent is Grid { ColumnDefinitions: [_, var arrowColumn] })
+            arrowColumn.Width = new GridLength(Math.Min(32, h));
     }
 
     /// <summary>

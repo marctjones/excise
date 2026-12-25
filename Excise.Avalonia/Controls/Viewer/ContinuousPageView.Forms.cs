@@ -66,36 +66,56 @@ internal sealed partial class ContinuousPageView
             return;
         }
 
+        var signature = FormFieldInputFactory.FormFieldSetSignature(FormFieldInputFactory.OrderFormFieldsForTabbing(fields));
+        var unitsPerPoint = PointsToDip * ZoomLevel;
+        var placements = FormFieldInputFactory.Placements(fields, slot.PageNumber);
+        Rect Place(FormFieldInputFactory.Placement placement)
+        {
+            var dips = PdfCoordinateMapper.ToContinuousDips(
+                page, PdfPageRect.FromContentPoints(page.PageNumber, placement.Rect), unitsPerPoint);
+            return new Rect(dips.X, dips.Y, Math.Max(dips.Width, 4), Math.Max(dips.Height, 4));
+        }
+
+        if (!double.IsNaN(slot.FormFieldsBuiltForZoom) && slot.FormFieldsSignature == signature)
+        {
+            // Only the zoom changed.
+            foreach (var input in slot.FormFieldControls)
+            {
+                var place = Place(placements[input.TabIndex % TabIndexesPerPage]);
+                FormFieldInputFactory.Resize(input, place.Width, place.Height);
+                Canvas.SetLeft(input, place.X);
+                Canvas.SetTop(input, place.Y);
+            }
+            slot.FormFieldsBuiltForZoom = ZoomLevel;
+            return;
+        }
+
         var focused = FormFieldInputFactory.CaptureFocus(slot.FormFieldControls) ?? _viewer.PendingFormFieldFocus;
         if (focused is { PendingText: null } && slot.FormFieldControls.Any(c => c.IsKeyboardFocusWithin))
             _viewer.HoldFocus();
         slot.FormFieldControls.Clear();
-        var unitsPerPoint = PointsToDip * ZoomLevel;
-        var placements = FormFieldInputFactory.Placements(fields, slot.PageNumber);
         for (var tabIndex = 0; tabIndex < placements.Count; tabIndex++)
         {
-            var placement = placements[tabIndex];
-            var dips = PdfCoordinateMapper.ToContinuousDips(
-                page, PdfPageRect.FromContentPoints(page.PageNumber, placement.Rect), unitsPerPoint);
+            var place = Place(placements[tabIndex]);
 
             // Tab order runs through the whole document (#2280): a page numbering its inputs from 0
             // shared indexes with the pages around it, and Tab from page 2's first field went to page 1's
             // second, which focusing scrolled into view.
             var input = FormFieldInputFactory.Build(
-                placement, Math.Max(dips.Width, 4), Math.Max(dips.Height, 4),
+                placements[tabIndex], place.Width, place.Height,
                 (slot.PageNumber - 1) * TabIndexesPerPage + tabIndex, _viewer);
             if (input == null) continue;
 
             input.Classes.Add(ContinuousFormFieldClass);
             if (_viewer.OnlyScrolls)
                 input.IsHitTestVisible = false;
-            Canvas.SetLeft(input, dips.X);
-            Canvas.SetTop(input, dips.Y);
+            Canvas.SetLeft(input, place.X);
+            Canvas.SetTop(input, place.Y);
             slot.FormFieldControls.Add(input);
         }
 
         slot.FormFieldsBuiltForZoom = ZoomLevel;
-        slot.FormFieldsSignature = FormFieldInputFactory.FormFieldSetSignature(FormFieldInputFactory.OrderFormFieldsForTabbing(fields));
+        slot.FormFieldsSignature = signature;
         if (FormFieldInputFactory.RestoreFocus(slot.FormFieldControls, focused))
             _viewer.PendingFormFieldFocus = null;
     }
@@ -135,6 +155,20 @@ internal sealed partial class ContinuousPageView
     {
         foreach (var input in (_continuousSlots ?? []).SelectMany(slot => slot.FormFieldControls))
             input.IsHitTestVisible = take;
+    }
+
+    /// <summary>
+    /// The page list keeps the page of the field being filled in, also while that page is out of view (#2734). A
+    /// zoom puts it out of view for a moment, before the scroll position follows, and a page that leaves the list
+    /// takes the focus of its field along.
+    /// </summary>
+    private void KeepPageOfFocusedField(object? sender, FocusChangedEventArgs e)
+    {
+        if (ContinuousItems == null)
+            return;
+        var page = FormFieldInputFactory.InputOf(e.NewFocusedElement)?.GetVisualAncestors().OfType<Control>()
+            .FirstOrDefault(c => ContinuousItems.IndexFromContainer(c) >= 0);
+        KeyboardNavigation.SetTabOnceActiveElement(ContinuousItems, page);
     }
 
     private static void ClearContinuousFormFields(PdfPageSlot slot)

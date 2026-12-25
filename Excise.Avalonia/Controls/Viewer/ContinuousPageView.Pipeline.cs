@@ -231,6 +231,8 @@ internal sealed partial class ContinuousPageView
         {
             ContinuousItems.ContainerPrepared += OnContinuousContainerPrepared;
             ContinuousItems.ContainerClearing += OnContinuousContainerClearing;
+            ContinuousItems.GotFocus += KeepPageOfFocusedField;
+            ContinuousItems.LostFocus += KeepPageOfFocusedField;
             ContinuousItems.LayoutUpdated += OnContinuousItemsLayoutUpdated;
         }
         if (ContinuousScrollViewer != null)
@@ -275,6 +277,8 @@ internal sealed partial class ContinuousPageView
         {
             ContinuousItems.ContainerPrepared -= OnContinuousContainerPrepared;
             ContinuousItems.ContainerClearing -= OnContinuousContainerClearing;
+            ContinuousItems.GotFocus -= KeepPageOfFocusedField;
+            ContinuousItems.LostFocus -= KeepPageOfFocusedField;
             ContinuousItems.LayoutUpdated -= OnContinuousItemsLayoutUpdated;
         }
     }
@@ -1374,7 +1378,8 @@ internal sealed partial class ContinuousPageView
             {
                 if (slot.Bitmap != null && !realized.Contains(slot))
                     slot.ClearComposite();
-                if (slot.FormFieldControls.Count > 0 && !realized.Contains(slot))
+                if (slot.FormFieldControls.Count > 0 && !realized.Contains(slot)
+                    && !slot.FormFieldControls.Any(c => c.IsKeyboardFocusWithin))
                     ClearContinuousFormFields(slot);
             }
             RefreshContinuousByteMirrors();

@@ -35,7 +35,9 @@ public sealed class FormFieldDropDownFitTests
     [InlineData(40, 8, false, true)]
     [InlineData(120, 18, true, true)]
     [InlineData(60, 12, true, true)]
-    public void TheChosenValue_IsShownWhole(double width, double height, bool typed, bool fluent2)
+    [InlineData(60, 12, false, true, 3)]
+    [InlineData(60, 12, true, true, 3)]
+    public void TheChosenValue_IsShownWhole(double width, double height, bool typed, bool fluent2, double zoomedOutFrom = 1)
     {
         var authored = PdfDocument.CreateNew();
         authored.Pages.AddBlank(612, 792);
@@ -47,13 +49,15 @@ public sealed class FormFieldDropDownFitTests
         field = document.GetAcroForm()!.FindField("State")!;
         field.TakesTypedChoice.Should().Be(typed, "fixture sanity");
 
-        var combo = (ComboBox)FormFieldInputFactory.Build(field, width, height, 0, new Sink())!;
+        var combo = (ComboBox)FormFieldInputFactory.Build(field, width * zoomedOutFrom, height * zoomedOutFrom, 0, new Sink())!;
         var window = new Window { Width = 400, Height = 300, Content = new Canvas { Children = { combo } } };
         if (fluent2)
             window.Styles.Add(new Fluent2Theme());
         window.Show();
         try
         {
+            window.UpdateLayout();
+            FormFieldInputFactory.Resize(combo, width, height);
             window.UpdateLayout();
 
             combo.Bounds.Size.Should().Be(new Size(width, height));
