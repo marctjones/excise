@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Unsaved work can be recovered when a backup or copying tool rounded the file's date** (#2748). Excise said the original file had changed, and refused.
+
 ## [3.28.0] - 2026-12-25
 
 ### Added
