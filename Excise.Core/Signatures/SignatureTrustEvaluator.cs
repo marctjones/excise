@@ -31,6 +31,18 @@ public sealed class SignatureTrustResult
 {
     public SignatureTrustStatus Status { get; init; }
     public string Details { get; init; } = string.Empty;
+
+    /// <summary>
+    /// When a certificate in the chain expired, if one has: the signer's, or else its issuer's (#2701).
+    /// Whether it was valid at the time of signing is another question, which a clock nobody vouches for cannot answer.
+    /// </summary>
+    internal DateTimeOffset? ExpiredOn { get; init; }
+
+    /// <summary>It is an issuer's certificate that expired, not the signer's.</summary>
+    internal bool IsIssuerExpired { get; init; }
+
+    /// <summary>The chain ends at a trusted root, whatever the dates in it say.</summary>
+    internal bool IsIssuerRecognised { get; init; }
 }
 
 /// <summary>
@@ -80,32 +92,10 @@ public class SignatureTrustEvaluator
         try
         {
             using var signer = X509CertificateLoader.LoadCertificate(signerCertificate);
-            using var chain = new X509Chain();
-
-            // Offline and deterministic by design; the limitation is reported
-            // to the user by SignatureVerificationSummaryFormatter (#466).
-            chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-            chain.ChainPolicy.VerificationFlags = X509VerificationFlags.NoFlag;
-            // #2556: a missing issuer would otherwise be fetched from an address
-            // written in the certificate, which whoever made the PDF chose.
-            chain.ChainPolicy.DisableCertificateDownloads = true;
-
             foreach (var der in candidateChainCertificates)
-            {
-                var candidate = X509CertificateLoader.LoadCertificate(der);
-                extraCertificates.Add(candidate);
-                chain.ChainPolicy.ExtraStore.Add(candidate);
-            }
+                extraCertificates.Add(X509CertificateLoader.LoadCertificate(der));
 
-            if (_customTrustAnchors is not null)
-            {
-                chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
-                foreach (var anchor in _customTrustAnchors)
-                {
-                    chain.ChainPolicy.CustomTrustStore.Add(anchor);
-                }
-            }
-
+            using var chain = NewChain(extraCertificates, X509VerificationFlags.NoFlag);
             if (chain.Build(signer))
             {
                 var root = chain.ChainElements.Count > 0
@@ -114,6 +104,7 @@ public class SignatureTrustEvaluator
                 return new SignatureTrustResult
                 {
                     Status = SignatureTrustStatus.Trusted,
+                    IsIssuerRecognised = true,
                     Details = $"signer chains to trusted root: {root}"
                 };
             }
@@ -123,9 +114,17 @@ public class SignatureTrustEvaluator
                     ? s.Status.ToString()
                     : s.StatusInformation.Trim())
                 .Distinct());
+            using var undated = NewChain(extraCertificates, X509VerificationFlags.IgnoreNotTimeValid);
+            var isIssuerRecognised = undated.Build(signer);
+            var now = DateTime.Now;
+            var expired = undated.ChainElements.Select(e => e.Certificate.NotAfter).Where(end => end < now).ToList();
             return new SignatureTrustResult
             {
                 Status = SignatureTrustStatus.Untrusted,
+                IsIssuerRecognised = isIssuerRecognised,
+                IsIssuerExpired = signer.NotAfter >= now && expired.Count > 0,
+                ExpiredOn = signer.NotAfter < now ? new DateTimeOffset(signer.NotAfter)
+                    : expired.Count > 0 ? new DateTimeOffset(expired.Min()) : null,
                 Details = string.IsNullOrWhiteSpace(statusText)
                     ? "signer does not chain to a trusted root"
                     : statusText
@@ -146,5 +145,26 @@ public class SignatureTrustEvaluator
                 candidate.Dispose();
             }
         }
+    }
+
+    /// <summary>A chain that stays offline and is the same every time. The summary tells the user so (#466).</summary>
+    private X509Chain NewChain(List<X509Certificate2> candidates, X509VerificationFlags flags)
+    {
+        var chain = new X509Chain();
+        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        chain.ChainPolicy.VerificationFlags = flags;
+        // #2556: a missing issuer would otherwise be fetched from an address
+        // written in the certificate, which whoever made the PDF chose.
+        chain.ChainPolicy.DisableCertificateDownloads = true;
+        foreach (var candidate in candidates)
+            chain.ChainPolicy.ExtraStore.Add(candidate);
+
+        if (_customTrustAnchors is not null)
+        {
+            chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+            foreach (var anchor in _customTrustAnchors)
+                chain.ChainPolicy.CustomTrustStore.Add(anchor);
+        }
+        return chain;
     }
 }

@@ -30,6 +30,20 @@ internal sealed record ChangesBeforeNextSignature(
     IReadOnlyList<string> ChangedAnswers,
     bool IsFillingAllowed)
 {
+    /// <summary>What a signer had allowed; None also when the versions could not be compared (#2714).</summary>
+    internal ChangeLimit Limit { get; init; }
+
+    /// <summary>The name of the signer who set <see cref="Limit"/>, if known.</summary>
+    internal string? LimitedBy { get; init; }
+
+    /// <summary>What was added is known to go beyond <see cref="Limit"/>.</summary>
+    internal bool BreaksLimit => Limit switch
+    {
+        ChangeLimit.NoChanges => Addition != AdditionBeforeNextSignature.None,
+        ChangeLimit.FillingAndSigning => Addition == AdditionBeforeNextSignature.Other,
+        _ => false,
+    };
+
     internal static ChangesBeforeNextSignature None { get; } = new(AdditionBeforeNextSignature.None, [], [], false);
 
     internal static ChangesBeforeNextSignature Other { get; } = None with { Addition = AdditionBeforeNextSignature.Other };
@@ -72,7 +86,7 @@ internal sealed class SignedVersionComparer
     private readonly Dictionary<PdfDictionary, string?> _answered = new(ReferenceEqualityComparer.Instance);
     private readonly List<string> _filledIn = [];
     private readonly List<string> _changedAnswers = [];
-    private readonly bool _isFillingAllowed;
+    private readonly SigningRules _rules;
     private bool _hasNewBox;
 
     private SignedVersionComparer(PdfDocument earlier, PdfDocument later)
@@ -81,7 +95,8 @@ internal sealed class SignedVersionComparer
         _later = later;
         _earlierForm = _earlier.Resolve(Value(earlier.Catalog, "AcroForm")) as PdfDictionary;
         _laterForm = _later.Resolve(Value(later.Catalog, "AcroForm")) as PdfDictionary;
-        _isFillingAllowed = FindAnswers();
+        _rules = SigningRules.For(earlier);
+        FindAnswers();
     }
 
     internal static ChangesBeforeNextSignature Compare(
@@ -91,20 +106,20 @@ internal sealed class SignedVersionComparer
         if (earlier.WasRepairedToOpen || later.WasRepairedToOpen)
             return ChangesBeforeNextSignature.Other;
         var comparer = new SignedVersionComparer(earlier, later);
-        if (!comparer.IsSame(cancellationToken))
-            return ChangesBeforeNextSignature.Other;
-        return new ChangesBeforeNextSignature(
-            comparer._hasNewBox ? AdditionBeforeNextSignature.SignatureBox : AdditionBeforeNextSignature.None,
-            comparer._filledIn, comparer._changedAnswers, comparer._isFillingAllowed);
+        var changes = !comparer.IsSame(cancellationToken)
+            ? ChangesBeforeNextSignature.Other
+            : new ChangesBeforeNextSignature(
+                comparer._hasNewBox ? AdditionBeforeNextSignature.SignatureBox : AdditionBeforeNextSignature.None,
+                comparer._filledIn, comparer._changedAnswers, comparer._rules.SaysFillingIsAllowed);
+        return comparer._rules.Limits is var (limit, by) ? changes with { Limit = limit, LimitedBy = by } : changes;
     }
 
     /// <summary>
     /// Find the fields with another answer that no signer locked. Their dictionaries and boxes may differ
     /// in the answer and its picture, which a reader draws inside the box; the rest is compared as usual.
     /// </summary>
-    private bool FindAnswers()
+    private void FindAnswers()
     {
-        var rules = SigningRules.For(_earlier);
         var later = new Dictionary<string, PdfDictionary>(StringComparer.Ordinal);
         foreach (var (field, name, _) in SignedFieldDetector.Fields(_later))
         {
@@ -116,7 +131,7 @@ internal sealed class SignedVersionComparer
         {
             var type = SignedFieldDetector.TypeOf(_earlier, field);
             if (!field.ContainsKey("T") || !later.Remove(name, out var now)
-                || type is not ("Tx" or "Ch" or "Btn") || rules.RefusalToFill(name) != null)
+                || type is not ("Tx" or "Ch" or "Btn") || _rules.RefusalToFill(name) != null)
                 continue;
             var before = Answer(_earlier, field);
             if (before == Answer(_later, now))
@@ -129,7 +144,6 @@ internal sealed class SignedVersionComparer
             (isEmpty ? _filledIn : _changedAnswers).Add(
                 _earlier.Resolve(Value(field, "TU")) is PdfString { Value: { Length: > 0 } label } ? label : name);
         }
-        return rules.SaysFillingIsAllowed;
     }
 
     private static string Answer(PdfDocument document, PdfDictionary field) => Text(document, document.Resolve(Value(field, "V")));

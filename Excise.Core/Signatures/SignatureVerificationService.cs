@@ -65,6 +65,18 @@ public class SignatureVerificationResult
     /// <summary>What else was added before the next signature. The next signer signed it, this one did not (#2712).</summary>
     internal ChangesBeforeNextSignature BeforeNext { get; set; } = ChangesBeforeNextSignature.None;
 
+    /// <summary>What was added after the last signature, which nobody signed (#2714).</summary>
+    internal ChangesBeforeNextSignature AfterLast { get; set; } = ChangesBeforeNextSignature.None;
+
+    /// <inheritdoc cref="SignatureTrustResult.ExpiredOn"/>
+    internal DateTimeOffset? ExpiredOn { get; set; }
+
+    /// <inheritdoc cref="SignatureTrustResult.IsIssuerExpired"/>
+    internal bool IsIssuerExpired { get; set; }
+
+    /// <inheritdoc cref="SignatureTrustResult.IsIssuerRecognised"/>
+    internal bool IsIssuerRecognised { get; set; }
+
     /// <summary>The issuer is trusted, but issued the certificate for something else, such as a website (#2713).</summary>
     internal bool IsForAnotherPurpose { get; set; }
 
@@ -188,12 +200,12 @@ public class SignatureVerificationService
         return results;
     }
 
-    /// <summary>Look for additions between each intact signature and the next (#2712).</summary>
+    /// <summary>Look for additions between each intact signature and the next, and after the last (#2712, #2714).</summary>
     private void CompareSignedVersions(
         string pdfPath, string? userPassword, List<SignatureVerificationResult> results, CancellationToken cancellationToken)
     {
         var intact = results.Where(r => r.IsValid).OrderBy(r => r.SignedLength).ToList();
-        if (intact.Count < 2)
+        if (intact.Count == 0 || (intact.Count == 1 && intact[0].CoversWholeDocument))
             return;
 
         PdfDocument? earlier = null;
@@ -216,6 +228,21 @@ public class SignatureVerificationService
                 }
                 earlier?.Dispose();
                 earlier = later;
+            }
+
+            if (intact[^1] is { CoversWholeDocument: false } last)
+            {
+                try
+                {
+                    earlier ??= OpenVersion(last.SignedLength);
+                    using var whole = OpenVersion(new FileInfo(pdfPath).Length);
+                    last.AfterLast = SignedVersionComparer.Compare(earlier, whole, cancellationToken);
+                }
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
+                {
+                    _diagnostics?.Invoke($"Could not compare what {last.SignatureName} covers with the whole file: {ex}");
+                    last.AfterLast = ChangesBeforeNextSignature.Other;
+                }
             }
         }
         finally
@@ -246,6 +273,9 @@ public class SignatureVerificationService
         var valueDict = document.Resolve(valueObj) as PdfDictionary;
         if (valueDict == null)
         {
+            // #2702: a null written out is no value (ISO 32000-2 §7.3.7). Anything else was a signature once.
+            if (valueObj is not PdfNull)
+                results.Add(new SignatureVerificationResult { SignatureName = name, StatusMessage = "the signature data is damaged" });
             _diagnostics?.Invoke($"Signature field {name} value is not a dictionary");
             return;
         }
@@ -560,7 +590,10 @@ public class SignatureVerificationService
             var trust = _trustEvaluator.Evaluate(signerCertificate.GetEncoded(), candidates);
             result.TrustStatus = trust.Status;
             result.TrustDetails = trust.Details;
-            if (trust.Status != SignatureTrustStatus.Trusted)
+            result.ExpiredOn = trust.ExpiredOn;
+            result.IsIssuerExpired = trust.IsIssuerExpired;
+            result.IsIssuerRecognised = trust.IsIssuerRecognised;
+            if (trust.Status != SignatureTrustStatus.Trusted && !trust.IsIssuerRecognised)
                 return;
             using var certificate = System.Security.Cryptography.X509Certificates.X509CertificateLoader
                 .LoadCertificate(signerCertificate.GetEncoded());

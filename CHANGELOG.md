@@ -6,6 +6,12 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The signature notice says when a certificate has expired** (#2701), instead of saying that this computer does not recognise its issuer. If both are true, it says both.
+- **A signature too damaged to read is reported** (#2702). The notice said that nobody had signed the file.
+- **The signature notice says when a change was not allowed** (#2714). If the person who certified the file ruled out changes, or allowed only filling in and signing, and something else was added, the notice says so.
+
 ## [3.28.0] - 2026-12-25
 
 ### Added

@@ -7,6 +7,14 @@ using Excise.Core.Primitives;
 
 namespace Excise.Core.Signatures;
 
+/// <summary>The later changes a certification leaves (ISO 32000-2 Table 257). Evidence for checking it is always allowed.</summary>
+internal enum ChangeLimit
+{
+    None,
+    NoChanges,
+    FillingAndSigning,
+}
+
 /// <summary>
 /// What the signatures already in a file allow after them (#2560, #2593): whether it may be signed
 /// again, in which fields, and which fields may still be filled in.
@@ -68,6 +76,15 @@ internal sealed class SigningRules
 
     /// <summary>Whether a signer said that the form may be filled in; false also when nobody said anything.</summary>
     internal bool SaysFillingIsAllowed => _permission is 2 or 3;
+
+    /// <summary>How far the certification limits later changes (Table 257), and who certified; null for no limit it could break.</summary>
+    internal (ChangeLimit Limit, string? By)? Limits => _permission switch
+    {
+        NoChanges => (ChangeLimit.NoChanges, _permissionBy),
+        2 => (ChangeLimit.FillingAndSigning, _permissionBy),
+        // 3 allows comments too, and this does not tell those from other additions.
+        _ => null,
+    };
 
     /// <summary>Why a form field cannot be filled in without breaking a signature, or null when it can.</summary>
     internal string? RefusalToFill(string fieldName)
