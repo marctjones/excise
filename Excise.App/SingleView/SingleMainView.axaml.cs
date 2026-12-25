@@ -109,16 +109,19 @@ internal partial class SingleMainView : UserControl
 
         viewModel.PerformanceSettingsApplied += OnPerformanceSettingsApplied;
         _disconnect.Add(() => viewModel.PerformanceSettingsApplied -= OnPerformanceSettingsApplied);
+        var settings = _settings.Load();
         if (viewModel.WindowPreferencesApplied)
         {
             OnPerformanceSettingsApplied(viewModel, viewModel.PerformanceSettings);
         }
         else
         {
-            var settings = _settings.Load();
             viewModel.ApplyPersistedPreferences(settings);
             viewModel.ApplyPersistedPerformanceSettings(settings);
         }
+        // These two may have been switched while another document was in front.
+        viewModel.IsDarkPages = settings.DarkPages;
+        viewModel.Navigation.CropsMargins = settings.CropMargins;
 
         AppearanceService.Apply(Application.Current, viewModel.Appearance);
         PropertyChangedEventHandler propertyChanged = (_, e) =>
@@ -152,6 +155,7 @@ internal partial class SingleMainView : UserControl
         ConnectViewer(viewModel);
         ConnectMarks(viewModel);
         ConnectPlacement(viewModel);
+        ConnectMargins(viewModel);
         ShowFind(viewModel.IsSearchVisible);
     }
 
@@ -189,6 +193,29 @@ internal partial class SingleMainView : UserControl
         });
         UpdateMarks(viewModel);
     }
+
+    internal MarginFinder? Margins { get; private set; }
+
+    private void ConnectMargins(MainWindowViewModel viewModel)
+    {
+        PropertyChangedEventHandler navigationChanged = (_, e) =>
+        {
+            if (e.PropertyName == nameof(PageNavigationViewModel.HeldLeft))
+                UpdateHeldLeft(viewModel);
+        };
+        viewModel.Navigation.PropertyChanged += navigationChanged;
+        UpdateHeldLeft(viewModel);
+        var finder = Margins = new MarginFinder(viewModel);
+        _disconnect.Add(() =>
+        {
+            viewModel.Navigation.PropertyChanged -= navigationChanged;
+            finder.Stop();
+        });
+    }
+
+    /// <summary>While something is placed the margins can be scrolled to, for it may belong there.</summary>
+    private void UpdateHeldLeft(MainWindowViewModel viewModel) =>
+        Viewer.HeldLeft = _placement == null ? viewModel.Navigation.HeldLeft : null;
 
     private void UpdateMarks(MainWindowViewModel viewModel)
     {

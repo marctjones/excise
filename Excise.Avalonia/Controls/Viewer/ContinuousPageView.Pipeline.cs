@@ -253,6 +253,8 @@ internal sealed partial class ContinuousPageView
                     // #2393: a navigation waiting for the layout at a new zoom.
                     if (_pendingContinuousPage is not null)
                         Dispatcher.UIThread.Post(RetryPendingContinuousScroll, DispatcherPriority.Loaded);
+                    if (_viewer.HeldLeft is not null)
+                        Dispatcher.UIThread.Post(() => KeepHeldLeft(), DispatcherPriority.Loaded);
                 }));
         }
     }
@@ -688,6 +690,24 @@ internal sealed partial class ContinuousPageView
     /// </summary>
     internal void SetNextZoomFocus(Point from, Point to) => _nextZoomFocus = (from, to);
 
+    /// <summary>
+    /// Scroll sideways back to <see cref="PdfViewerControl.HeldLeft"/> (#2695), whatever scrolled: a finger, a
+    /// search match, or a page of another width that was laid out. False when it is there already.
+    /// </summary>
+    internal bool KeepHeldLeft()
+    {
+        if (_viewer.HeldLeft is not { } left || ViewMode != PdfViewMode.Continuous ||
+            _continuousSlots == null || ContinuousScrollViewer is not { } scroller)
+            return false;
+        var offset = scroller.Offset;
+        var width = Math.Max(scroller.Extent.Width, scroller.Viewport.Width);
+        var x = Math.Clamp((width / 2) + (left * ZoomLevel), 0, width - scroller.Viewport.Width);
+        if (Math.Abs(x - offset.X) < 0.5)
+            return false;
+        scroller.Offset = new Vector(x, offset.Y);
+        return scroller.Offset != offset;
+    }
+
     /// <summary>Scroll by a finger's movement, also between a zoom and the layout pass that applies it (#2680).</summary>
     internal void ScrollWithFinger(Vector moved)
     {
@@ -945,14 +965,12 @@ internal sealed partial class ContinuousPageView
         ContinuousItems?.ContainerFromItem(slot.Row is { } row ? row : (object)slot) != null;
 
     /// <summary>
-    /// The page's left edge in the page list's coordinates, for the tile coverage. In the
-    /// one-page layout it is 0, as it always was (a page narrower than the window is fully in
-    /// view whatever its offset); in two-page rows it is the row's centred position plus the
-    /// page's place in the row (#2313).
+    /// The page's left edge in the page list's coordinates, for the tile coverage: its row's
+    /// centred position plus the page's place in the row (#2313).
     /// </summary>
     private double SlotLeftInItems(PdfPageSlot slot)
     {
-        if (slot.Row is null || ContinuousItems == null)
+        if (ContinuousItems == null)
             return 0;
         return Math.Max(0, (ContinuousItems.Bounds.Width - slot.RowWidthDip) / 2) + slot.RowOffsetDip;
     }
@@ -1127,6 +1145,8 @@ internal sealed partial class ContinuousPageView
     {
         if (ViewMode != PdfViewMode.Continuous || ContinuousScrollViewer == null || _continuousSlots == null)
             return;
+        if (KeepHeldLeft())
+            return; // that scrolled, and came through here
 
         // A programmatic jump is in flight and hasn't landed. The offset we would
         // read here is the STALE one, so deriving CurrentPage from it would undo

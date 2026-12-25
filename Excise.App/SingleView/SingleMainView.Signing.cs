@@ -115,6 +115,7 @@ internal partial class SingleMainView
             Bars.IsVisible = true;
         }
         Viewer.OnlyScrolls = open;
+        UpdateHeldLeft(viewModel);
         PlacementBar.IsVisible = open;
         Frame.IsVisible = false; // until its place is known
         UpdateLayout();

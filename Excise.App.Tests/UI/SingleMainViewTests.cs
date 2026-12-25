@@ -222,7 +222,7 @@ public class SingleMainViewTests
         var window = new Window { Content = view, Width = 412, Height = 860 };
         window.Show();
         await vm.LoadDocumentAsync(path);
-        await UiWait.UntilAsync(() => view.Viewer.ContinuousPart.ContinuousSlots?.Count > 0 && vm.ZoomLevel < 0.6, window);
+        await UiWait.UntilAsync(() => view.Viewer.ContinuousPart.ContinuousSlots?.Count > 0 && view.Margins!.IsDone && vm.ZoomLevel < 1, window);
         return (window, view, vm);
     }
 

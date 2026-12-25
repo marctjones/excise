@@ -35,6 +35,9 @@ internal class WindowSettings
     /// <summary>Light text on dark pages, on screen only (#2316).</summary>
     public bool DarkPages { get; set; }
 
+    /// <summary>On a phone, page width leaves the blank margins off the screen (#2695).</summary>
+    public bool CropMargins { get; set; } = true;
+
     /// <summary>Whether the left sidebar is open when a document is (#2452). Open by default.</summary>
     public bool SidebarOpen { get; set; } = true;
 

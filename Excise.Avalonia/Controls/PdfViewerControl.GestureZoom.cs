@@ -32,6 +32,23 @@ public partial class PdfViewerControl
     private bool _pinchDeferredTiles;
     private DispatcherTimer? _pinchIdleTimer;
 
+    /// <summary>
+    /// What stays at the left edge of the view in continuous scrolling, so that a page wider than the view
+    /// scrolls up and down only (#2695): its distance from the middle of the pages, in DIPs at 100 %, negative to
+    /// the left. Null, which a zoom around a point also sets, lets the pages scroll sideways.
+    /// </summary>
+    public double? HeldLeft
+    {
+        get => _heldLeft;
+        set
+        {
+            _heldLeft = value;
+            ContinuousPart.KeepHeldLeft();
+        }
+    }
+
+    private double? _heldLeft;
+
     // The two-finger double-tap toggles: the zoom it left, and the zoom it set.
     private double? _smartZoomReturn;
     private double _smartZoomLevel;
@@ -74,6 +91,7 @@ public partial class PdfViewerControl
         {
             // The continuous view re-lays its slots and restores the anchor once the new
             // extent is measured, the same path every other zoom takes (#700).
+            HeldLeft = null;
             ContinuousPart.SetNextZoomFocus(p, p + (to - point));
             SetCurrentValue(ZoomLevelProperty, zoom);
         }

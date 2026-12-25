@@ -182,7 +182,7 @@ public sealed class SingleMainViewSigningTests : IDisposable
         ((mark.Bottom + mark.Top) / 2).Should().BeApproximately(510, 1);
 
         var frame = view.Frame.Outline;
-        Finger(window, view, At(450, 300), new Vector(0, -150));
+        Finger(window, view, At(250, 300), new Vector(0, -150));
         (await UiWait.UntilAsync(() => view.Frame.Outline.Top < frame.Top - 50, window)).Should().BeTrue("the frame goes with its page");
         vm.Placement.ContentRect.Should().Be(mark);
 

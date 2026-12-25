@@ -210,6 +210,7 @@ namespace Excise.Avalonia.Controls
         public System.Func<Excise.Core.Document.PdfField, string?>? FormFieldRefusal { get; set; }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfField>? FormFields { get; set; }
         public bool HasError { get; }
+        public double? HeldLeft { get; set; }
         public System.Collections.Generic.IEnumerable<Excise.Avalonia.Controls.HiddenTextHighlight>? HiddenTextHighlights { get; set; }
         public bool HighlightFormFields { get; set; }
         public Excise.Avalonia.Controls.InteractionMode InteractionMode { get; set; }
