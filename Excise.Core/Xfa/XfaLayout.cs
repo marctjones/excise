@@ -97,7 +97,11 @@ internal sealed class XfaLayout
         if (!node.IsContainer)
         {
             var leaf = XfaLeaf.From(node, _report, _formFonts);
-            var (w, h) = leaf.Measure(forcedWidth, available, _budget);
+            // An object on its side takes its height from the width it is given, and its text runs up the page.
+            bool onItsSide = leaf.Rotation is 90 or 270;
+            var (w, h) = leaf.Measure(onItsSide ? null : forcedWidth, onItsSide ? 0 : available, _budget);
+            if (onItsSide)
+                (w, h) = (forcedWidth ?? h, w);
             return new XfaBox(node)
             {
                 Leaf = leaf,
@@ -205,16 +209,19 @@ internal sealed class XfaLayout
             var e = child.Element;
             double x = e.Measure("x") ?? 0;
             double y = e.Measure("y") ?? 0;
-            switch (e.AttrOr("anchorType", "topLeft"))
+            var (across, down) = Anchor(e.AttrOr("anchorType", "topLeft"));
+            if (kid.Leaf is { Rotation: > 0 } turned)
             {
-                case "topCenter": x -= kid.W / 2; break;
-                case "topRight": x -= kid.W; break;
-                case "middleLeft": y -= kid.H / 2; break;
-                case "middleCenter": x -= kid.W / 2; y -= kid.H / 2; break;
-                case "middleRight": x -= kid.W; y -= kid.H / 2; break;
-                case "bottomLeft": y -= kid.H; break;
-                case "bottomCenter": x -= kid.W / 2; y -= kid.H; break;
-                case "bottomRight": x -= kid.W; y -= kid.H; break;
+                var upright = turned.Upright(new XfaRect(0, 0, kid.W, kid.H));
+                var placed = new XfaRect(x - across * upright.W, y - down * upright.H, upright.W, upright.H)
+                    .Turn(turned.Rotation, x, y);
+                x = placed.X;
+                y = placed.Y;
+            }
+            else
+            {
+                x -= across * kid.W;
+                y -= down * kid.H;
             }
             kid.X = x;
             kid.Y = y;
@@ -229,6 +236,20 @@ internal sealed class XfaLayout
             box.Lines.Add(line);
         return (right, bottom);
     }
+
+    /// <summary>Where <c>anchorType</c> puts the anchor point: the share of the object to its left and above it.</summary>
+    private static (double Across, double Down) Anchor(string type) => type switch
+    {
+        "topCenter" => (0.5, 0),
+        "topRight" => (1, 0),
+        "middleLeft" => (0, 0.5),
+        "middleCenter" => (0.5, 0.5),
+        "middleRight" => (1, 0.5),
+        "bottomLeft" => (0, 1),
+        "bottomCenter" => (0.5, 1),
+        "bottomRight" => (1, 1),
+        _ => (0, 0),
+    };
 
     private (double W, double H) LayoutTopToBottom(XfaBox box, List<XfaFormNode> children, double inner, int depth)
     {

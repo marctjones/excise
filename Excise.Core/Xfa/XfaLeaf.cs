@@ -14,6 +14,19 @@ internal readonly record struct XfaRect(double X, double Y, double W, double H)
             Math.Max(0, W - insets.Horizontal), Math.Max(0, H - insets.Vertical));
 
     public XfaRect Offset(double dx, double dy) => new(X + dx, Y + dy, W, H);
+
+    /// <summary>This rectangle turned counterclockwise about a point, by a multiple of 90 degrees.</summary>
+    public XfaRect Turn(int degrees, double aboutX, double aboutY)
+    {
+        double left = X - aboutX, top = Y - aboutY, right = Right - aboutX, bottom = Bottom - aboutY;
+        return degrees switch
+        {
+            90 => new(aboutX + top, aboutY - right, H, W),
+            180 => new(aboutX - right, aboutY - bottom, W, H),
+            270 => new(aboutX - bottom, aboutY + left, H, W),
+            _ => this,
+        };
+    }
 }
 
 /// <summary>A resolved <c>&lt;caption&gt;</c>.</summary>
@@ -79,6 +92,20 @@ internal sealed class XfaLeaf
 
     /// <summary>Comb cell count for a comb text field; 0 otherwise.</summary>
     public int CombCells { get; private init; }
+
+    /// <summary>
+    /// <c>rotate</c>: how far the object is turned counterclockwise about its anchor point, 0, 90, 180 or
+    /// 270 (#2676). Everything else here is worked out as if it stood upright.
+    /// </summary>
+    public int Rotation { get; private init; }
+
+    /// <summary>The box the object has before it is turned, over the same centre as the box it fills on the page.</summary>
+    public XfaRect Upright(XfaRect placed)
+        => placed.Turn((360 - Rotation) % 360, placed.X + placed.W / 2, placed.Y + placed.H / 2);
+
+    /// <summary>The widget region of the object placed in <paramref name="placed"/>, as it is on the page.</summary>
+    public XfaRect UiOnPage(XfaRect placed, XfaBudget budget)
+        => Regions(Upright(placed), budget).Ui.Turn(Rotation, placed.X + placed.W / 2, placed.Y + placed.H / 2);
 
     public bool IsField => Node.Kind == XfaNodeKind.Field;
 
@@ -205,12 +232,20 @@ internal sealed class XfaLeaf
             CheckSize = Math.Clamp(widget.Measure("size", "pt") ?? 10, 1, 200),
             ListItems = listItems,
             CombCells = comb,
+            Rotation = RotationOf(e),
             Required = isField && e.Child("validate")?.Attr("nullTest") == "error",
             FieldBackground = isField && ShowsFieldBackground(e, kind),
             RoundCheck = kind == "checkButton"
                 && (widget?.Attr("shape") ?? (e.Parent?.Name.LocalName == "exclGroup" ? "round" : "square")) == "round",
             Dropdown = isField && kind == "choiceList" && widget.AttrOr("open", "userControl") is not ("always" or "multiSelect"),
         };
+    }
+
+    /// <summary>The specification allows multiples of 90 only; any other angle is ignored.</summary>
+    private static int RotationOf(XElement element)
+    {
+        var degrees = element.IntAttr("rotate", 0) % 360;
+        return degrees % 90 == 0 ? (degrees + 360) % 360 : 0;
     }
 
     /// <summary>

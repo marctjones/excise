@@ -263,7 +263,7 @@ internal static class XfaFieldMap
                     continue;
                 if (!placements.TryGetValue(node, out var list))
                     placements[node] = list = new List<(int, XfaRect, XfaRect?)>();
-                list.Add((i, paint.Rect, isField ? paint.Box.Leaf?.Regions(paint.Rect, budget).Ui : null));
+                list.Add((i, paint.Rect, isField ? paint.Box.Leaf?.UiOnPage(paint.Rect, budget) : null));
             }
         }
 

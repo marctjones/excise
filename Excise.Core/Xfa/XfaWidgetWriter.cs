@@ -31,9 +31,10 @@ internal static class XfaWidgetWriter
 {
     /// <summary>
     /// The layout engine version recorded with the widgets. 1 was Phase 2, values on the page. 2 drew the
-    /// same widgets in other places (#2623 to #2628), so its pages are laid out again on reopening.
+    /// same widgets in other places (#2623 to #2628), so its pages are laid out again on reopening. 3 did not
+    /// turn objects with <c>rotate</c> (#2676).
     /// </summary>
-    public const int LayoutEngineVersion = 3;
+    public const int LayoutEngineVersion = 4;
 
     /// <summary>The oldest version whose saved forms can be laid out again and filled.</summary>
     public const int OldestFillableEngineVersion = 2;
