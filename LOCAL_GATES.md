@@ -5,7 +5,7 @@ Everything else in `scripts/` is a tool you run by name.
 
 | Command | Runs |
 |---|---|
-| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"` | the build (warnings are errors, from `Directory.Build.props`); Core, Cli, Avalonia and Redaction tests; the Rendering tests tagged `Kind=Unit` (no external tool or corpus, ~20 s) |
+| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"` | the build (warnings are errors, from `Directory.Build.props`); Core, Cli, Avalonia, Redaction and Pages tests; the Rendering tests tagged `Kind=Unit` (no external tool or corpus, ~20 s) |
 | `scripts/test-all.sh` | every test project (Rendering in two halves, App serially); the redaction floors and their selftests; extraction, copy-whitespace and advance parity; PDF 2.0 conformance |
 
 Checks on the repository's own files (the redaction pipeline's architecture, an independent oracle

@@ -1,0 +1,32 @@
+# excise-pages
+
+Draws the pages of one PDF for another program, and gives it the text with positions, the links and the outline.
+It has no window and takes no options. It reads the file and the questions from standard input and answers on
+standard output, and does nothing else: no network, no other files, and nothing in the PDF is run.
+
+It was made for [Rackmac](https://github.com/marctjones/rackmac), which runs one for each open file in a sandbox.
+**The messages are described in Rackmac's
+[docs/PDF.md](https://github.com/marctjones/rackmac/blob/develop/docs/PDF.md), and that text decides.** This is
+version 1 of them. Changing an answer means changing that text first.
+
+| File | What |
+|---|---|
+| `Message.cs` | The form of a message |
+| `PageProgram.cs` | The five questions, the limits and the errors |
+| `DrawnPages.cs` | Draws, and keeps what it drew: up to 256 MB, whole pages up to 32 million pixels, larger ones in blocks |
+
+- A program that is started by a stranger's file has to go on after a bad page. Whatever goes wrong in one answer
+  is an error in that answer, with the reason on standard error.
+- An answer that takes 25 seconds is given up, because Rackmac ends the program after 30. Reading one very large
+  stream can't be interrupted.
+- The engine doesn't enforce a file's restrictions on copying and printing. `open` says what they are, and the
+  caller decides.
+
+## Build
+
+```bash
+scripts/build-pages.py        # the package for this system, in dist/
+```
+
+Linux also needs fontconfig, FreeType and ICU from the system, as the app does. Without the system's fonts, text in
+Chinese, Japanese or Korean whose font isn't in the file is not drawn.
