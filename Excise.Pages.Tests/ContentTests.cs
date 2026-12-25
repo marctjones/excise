@@ -82,6 +82,16 @@ public class ContentTests
         WordsOf(pdf).Should().Be("Page\n25 December\nNot drawn yet\nA note");
     }
 
+    [Fact]
+    public void Words_ReadTextPaintedOverItselfOnce_AndDoubleLettersTwice()
+    {
+        var pdf = new RawPdf();
+        pdf.SetStream(5, "", string.Concat(new[] { "72", "72.3", "72.6", "71.8" }.Select(
+            x => $"BT /F1 12 Tf {x} 720 Td (A little bookkeeper) Tj ET ")) + RawPdf.ShowText("A little", 700));
+
+        WordsOf(pdf).Should().Be("A little bookkeeper\nA little");
+    }
+
     private static string? WordsOf(RawPdf pdf)
     {
         using var program = Conversation.About(pdf.Build());

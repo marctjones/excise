@@ -364,9 +364,9 @@ public partial class PdfPage
     /// <see cref="Text"/>, and where on the page each character of it stands (#2782).
     /// </summary>
     /// <param name="onlyAsShown">
-    /// For a reader of the page rather than of the file. Text in layers that are off is left out, and a
-    /// form field or note reads as what it draws, without its stored value. Never use it to decide what
-    /// the file holds.
+    /// For a reader of the page rather than of the file. Text in layers that are off is left out, text
+    /// painted several times in one place to look bold is read once, and a form field or note reads as
+    /// what it draws, without its stored value. Never use it to decide what the file holds.
     /// </param>
     /// <param name="cancellationToken">Gives up reading a very large page.</param>
     /// <returns>
@@ -380,10 +380,10 @@ public partial class PdfPage
         bool onlyAsShown = false, CancellationToken cancellationToken = default)
     {
         var letters = onlyAsShown
-            ? new Excise.Core.Text.TextExtractor(this) { OnlyAsDrawn = true }
-                .ExtractLetters(cancellationToken)
-                .Where(letter => !letter.IsInHiddenOptionalContent)
-                .ToList()
+            ? Excise.Core.Text.RepeatedLetters.LeaveOut(
+                new Excise.Core.Text.TextExtractor(this) { OnlyAsDrawn = true }
+                    .ExtractLetters(cancellationToken)
+                    .Where(letter => !letter.IsInHiddenOptionalContent))
             : GetLetters(cancellationToken);
         return Excise.Core.Text.TextPositions.Join(InPageTextOrder(Excise.Core.Text.ActualTextReading.Read(letters)));
     }
