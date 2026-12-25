@@ -356,9 +356,11 @@ internal class PdfParser : IDisposable
                 }
 
                 var key = new PdfName(token.Value);
-                var value = ParseObject();
-
-                dict[key] = value;
+                // RECOVERY (#2726): `/CheckSum "72AF…"` in pdfium's embedded_attachments_with_desc.pdf. Failing here
+                // cost the whole object, an attached file. Kept as a string, which is how qpdf reads it.
+                dict[key] = _lexer.TryReadMisspelledValue() is { } misspelled
+                    ? new PdfString(misspelled, isHex: false)
+                    : ParseObject();
             }
 
             return dict;

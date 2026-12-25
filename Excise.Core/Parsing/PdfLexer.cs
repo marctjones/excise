@@ -525,6 +525,19 @@ internal class PdfLexer : IDisposable
     internal bool ReadsLineEndsAsLineFeeds { get; set; }
 
     /// <summary>
+    /// The regular characters ahead when the first of them can begin no token, such as a value in double quotes;
+    /// otherwise null, with nothing read but white space and comments.
+    /// </summary>
+    internal byte[]? TryReadMisspelledValue()
+    {
+        SkipWhitespaceAndComments();
+        var c = PeekByte();
+        if (c == -1 || Delimiters.Contains((byte)c) || IsNumberStart(c) || char.IsAsciiLetter((char)c))
+            return null;
+        return Encoding.Latin1.GetBytes(ReadKeyword(Position).Value);
+    }
+
+    /// <summary>
     /// Read a literal string (parentheses-delimited).
     /// </summary>
     private PdfToken ReadLiteralString(long startPos)

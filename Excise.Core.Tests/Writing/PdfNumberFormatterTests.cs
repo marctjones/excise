@@ -100,7 +100,9 @@ public class PdfNumberFormatterTests
     [InlineData("0.0000005")]
     [InlineData("0.000000000012345")]
     [InlineData("98765432.125")]
-    [InlineData("1234567890123456800000")]
+    [InlineData("1234567890123456800000.0")]
+    [InlineData("-340282346600000000000000000000000000000.0")]
+    [InlineData("70000")]
     public void NumberReadFromAFile_IsWrittenBackExactly(string number)
     {
         var read = new PdfReal(double.Parse(number, CultureInfo.InvariantCulture)) { FromFile = true };

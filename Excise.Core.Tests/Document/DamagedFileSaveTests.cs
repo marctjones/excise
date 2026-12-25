@@ -12,6 +12,56 @@ namespace Excise.Core.Tests.Document;
 /// <summary>What a damaged file keeps when it is read and saved, and what Excise says about the rest (#2726-#2728).</summary>
 public class DamagedFileSaveTests
 {
+    /// <summary>As pdfium's embedded_attachments_with_desc.pdf has it: the quotes cost the whole attached file.</summary>
+    [Fact]
+    public void AValueInDoubleQuotes_DoesNotCostItsObject()
+    {
+        using var document = PdfDocument.Open(Pdf(
+            "<< /Params << /CheckSum \"72AFCDDE\" /Size 3 >> /Length 3 >>\nstream\n345\nendstream"));
+        document.DescribeUnreadableObjects().Should().BeNull();
+
+        using var saved = PdfDocument.Open(document.SaveToBytes());
+
+        var file = saved.Resolve(saved.Catalog.GetOptional("Extra")!).Should().BeOfType<PdfStream>().Subject;
+        file.DecodedData.Should().Equal("345"u8.ToArray());
+        var values = file.GetOptional("Params").Should().BeOfType<PdfDictionary>().Subject;
+        values.GetOptional("CheckSum").Should().BeOfType<PdfString>().Which.Bytes.Should().Equal("\"72AFCDDE\""u8.ToArray());
+        values.GetInt("Size").Should().Be(3);
+    }
+
+    [Fact]
+    public void AnObjectThatCannotBeRead_IsReportedUntilASaveLeavesItOut()
+    {
+        using var document = PdfDocument.Open(Pdf("[ /Lab 4< /WhitePoint [1 1 1] >> ]"));
+
+        document.DescribeUnreadableObjects().Should().StartWith("One part of this file is damaged");
+        using var saved = PdfDocument.Open(document.SaveToBytes());
+        saved.DescribeUnreadableObjects().Should().BeNull("nothing more is lost by saving again");
+    }
+
+    [Theory]
+    [InlineData("<< /Fine true >>", "4 0 R")]
+    [InlineData("<< /Fine true >>", "99 0 R")]
+    public void AFileWithNothingUnreadable_IsNotReported(string extra, string reference)
+    {
+        using var document = PdfDocument.Open(Pdf(extra, reference));
+
+        document.DescribeUnreadableObjects().Should().BeNull();
+    }
+
+    /// <summary>As in pdfium's bug_440028542.pdf: written without its point, the number was an integer out of range.</summary>
+    [Fact]
+    public void AVeryLargeNumber_IsStillANumberAfterASecondSave()
+    {
+        using var document = PdfDocument.Open(Pdf("[ 0 1 -340282346600000016151267322115014000640.000000 ]"));
+        using var once = PdfDocument.Open(document.SaveToBytes());
+        using var twice = PdfDocument.Open(once.SaveToBytes());
+
+        twice.DescribeUnreadableObjects().Should().BeNull();
+        twice.Resolve(twice.Catalog.GetOptional("Extra")!).Should().BeOfType<PdfArray>()
+            .Which[2].GetNumber().Should().Be(-340282346600000016151267322115014000640.0);
+    }
+
     [Theory]
     [InlineData("(one\rtwo)", "one\ntwo")]
     [InlineData("(one\r\ntwo)", "one\ntwo")]

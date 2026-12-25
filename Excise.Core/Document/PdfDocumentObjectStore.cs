@@ -24,6 +24,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     private readonly HashSet<int> _replacedObjects = new();
     /// <summary>Objects whose bytes did not parse and so resolve to null (see <see cref="IsDeclaredNull"/>).</summary>
     private readonly HashSet<int> _unparseableObjects = new();
+    /// <summary>Those of <see cref="_unparseableObjects"/> that are in the file, where the table says.</summary>
+    private readonly HashSet<int> _unreadableObjects = new();
     private readonly PdfParser _parser;
 
     // Resolution seeks and reads one shared parser/lexer stream and mutates
@@ -268,6 +270,32 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// <summary>See <see cref="PdfLexer.ReadsLineEndsAsLineFeeds"/>; called when the document is not encrypted.</summary>
     internal void ReadLineEndsAsLineFeeds() => _parser.Lexer.ReadsLineEndsAsLineFeeds = true;
 
+    /// <summary>
+    /// #2726: how many objects <paramref name="roots"/> lead to that are in the file but could not be read.
+    /// They count as null, so a save leaves them out.
+    /// </summary>
+    internal int CountUnreadableObjects(IEnumerable<PdfObject> roots)
+    {
+        var reachable = ComputeReachableObjects(roots);
+        lock (_parseLock)
+            return _unreadableObjects.Count(number => reachable.Contains(number) && GetObject(number) is PdfNull);
+    }
+
+    private bool HasHeaderAt(long offset, int objectNumber)
+    {
+        try
+        {
+            _parser.Seek(offset);
+            return PdfParser.ParseInt32Token(_parser.Lexer.NextToken(), "object number") == objectNumber
+                && _parser.Lexer.NextToken().Type == PdfTokenType.Integer
+                && _parser.Lexer.NextToken().IsKeyword("obj");
+        }
+        catch (PdfParseException)
+        {
+            return false;
+        }
+    }
+
     internal PdfObject GetObject(PdfReference reference)
         => GetObject(reference.ObjectNum);
 
@@ -316,6 +344,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 catch (PdfParseException ex) when (!ex.IsResourceGuard)
                 {
                     _unparseableObjects.Add(objectNumber);
+                    if (HasHeaderAt(entry.Offset, objectNumber))
+                        _unreadableObjects.Add(objectNumber);
                     _objectCache[objectNumber] = PdfNull.Instance;
                     return PdfNull.Instance;
                 }

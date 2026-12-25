@@ -320,6 +320,17 @@ public partial class PdfDocument : IDisposable
     internal HashSet<int> ComputeReachableObjects()
         => _objectStore.ComputeReachableObjects(Trailer.Values);
 
+    /// <summary>
+    /// What a save would leave out because Excise cannot read it, as a sentence for the person, or null when
+    /// nothing is (#2726). It resolves every object the document uses, as a save does.
+    /// </summary>
+    internal string? DescribeUnreadableObjects() => _objectStore.CountUnreadableObjects(Trailer.Values) switch
+    {
+        0 => null,
+        1 => "One part of this file is damaged and Excise cannot read it. The saved file will not have it.",
+        var count => $"{count} parts of this file are damaged and Excise cannot read them. The saved file will not have them.",
+    };
+
     /// <summary>Object numbers the cross-reference table marks in use (snapshot).</summary>
     internal int[] SnapshotInUseObjectNumbers() => _objectStore.SnapshotInUseObjectNumbers();
 
