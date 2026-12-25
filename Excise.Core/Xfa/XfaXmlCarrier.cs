@@ -334,7 +334,7 @@ internal static class XfaXmlCarrier
     }
 
     /// <summary>The length of the CDATA section, comment or instruction at the start, else 1 (the <c>&lt;</c>).</summary>
-    private static int LiteralSectionLength(ReadOnlySpan<byte> markup)
+    internal static int LiteralSectionLength(ReadOnlySpan<byte> markup)
     {
         ReadOnlySpan<byte> end;
         if (markup.StartsWith("<![CDATA["u8))

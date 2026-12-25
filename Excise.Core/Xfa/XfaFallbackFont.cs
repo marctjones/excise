@@ -23,11 +23,11 @@ internal static class XfaFallbackFont
     private sealed class Cached
     {
         public readonly byte[] Bytes;
-        public readonly PdfFont Metrics; // Size 1: widths scale linearly. Never adds glyphs to a subset.
+        public readonly PdfTrueTypeFont Metrics; // Size 1: widths scale linearly. Never adds glyphs to a subset.
         public Cached(byte[] bytes)
         {
             Bytes = bytes;
-            Metrics = PdfFont.FromTrueType(bytes, 1);
+            Metrics = new PdfTrueTypeFont(bytes, 1);
         }
     }
 
@@ -77,7 +77,13 @@ internal static class XfaFallbackFont
     }
 
     /// <summary>A new embeddable instance for one document, or null when no font was found.</summary>
-    public static PdfFont? ForDocument(double size) => GetOrLoad() is { } cached ? PdfFont.FromTrueType(cached.Bytes, size) : null;
+    /// <param name="loaded">What was read from the font file. It is read again unless something keeps this.</param>
+    public static PdfTrueTypeFont? ForDocument(double size, out object? loaded)
+    {
+        var cached = GetOrLoad();
+        loaded = cached;
+        return cached?.Metrics.WithOwnGlyphs(size);
+    }
 
     /// <summary>
     /// Split <paramref name="text"/> into runs drawn with <paramref name="base14"/> and runs

@@ -57,6 +57,9 @@ internal sealed class PdfTrueTypeFont : PdfFont
     /// </summary>
     public override PdfFont WithSize(double size) => new PdfTrueTypeFont(_ttf, _usedGids, _toUnicode, size);
 
+    /// <summary>The same typeface as another font: the parsed program is shared, the glyphs drawn are not.</summary>
+    internal PdfTrueTypeFont WithOwnGlyphs(double size) => new(_ttf, new HashSet<int> { 0 }, new ToUnicodeState(), size);
+
     public override double MeasureWidth(string text)
     {
         if (string.IsNullOrEmpty(text)) return 0;
@@ -139,15 +142,11 @@ internal sealed class PdfTrueTypeFont : PdfFont
     }
 
     /// <summary>
-    /// The ToUnicode streams of the font dictionaries built from this glyph set, and the
-    /// glyph-to-code-point map they are written from (built once: a CJK font's cmap has
-    /// tens of thousands of entries).
+    /// The ToUnicode streams of the font dictionaries built from this glyph set.
     /// </summary>
     private sealed class ToUnicodeState
     {
         public List<(WeakReference<PdfDocument> Document, PdfStream Stream)> Streams { get; } = new();
-
-        public Dictionary<int, int>? GlyphToCodepoint { get; set; }
     }
 
     /// <summary>
@@ -174,6 +173,15 @@ internal sealed class PdfTrueTypeFont : PdfFont
     }
 
     internal override PdfDictionary BuildFontDictionary(PdfDocument document)
+    {
+        var dictionary = BuildFontDictionary(document, out var finish);
+        // Defer subsetting to save time (when _usedGids is complete).
+        document.RegisterPreSaveAction(finish);
+        return dictionary;
+    }
+
+    /// <param name="finish">Call before each save: it makes the subset.</param>
+    internal PdfDictionary BuildFontDictionary(PdfDocument document, out Action finish)
     {
         double toGlyphSpace = 1000.0 / _ttf.UnitsPerEm;   // PDF glyph space = 1000/em
         int Scale(int fontUnits) => (int)Math.Round(fontUnits * toGlyphSpace);
@@ -281,9 +289,8 @@ internal sealed class PdfTrueTypeFont : PdfFont
         type0["DescendantFonts"] = descendants;
         type0["ToUnicode"] = tuRef;
 
-        // Defer subsetting to save time (when _usedGids is complete).
-        document.RegisterPreSaveAction(() => document.UpdateEmbeddedFontObject(_usedGids,
-            () => FinalizeSubset(fontFileStream, fd, cid, type0, tu, cidSetStream, toGlyphSpace)));
+        finish = () => document.UpdateEmbeddedFontObject(_usedGids,
+            () => FinalizeSubset(fontFileStream, fd, cid, type0, tu, cidSetStream, toGlyphSpace));
         return type0;
     }
 
@@ -375,16 +382,7 @@ internal sealed class PdfTrueTypeFont : PdfFont
     /// <summary>Build a ToUnicode CMap mapping each <em>used</em> glyph id to a codepoint.</summary>
     private string BuildToUnicodeCMap()
     {
-        // Reverse the cmap (cp -> gid) once, then map only the glyphs we drew.
-        var reverse = _toUnicode.GlyphToCodepoint;
-        if (reverse == null)
-        {
-            reverse = new Dictionary<int, int>();
-            foreach (var (cp, gid) in _ttf.Cmap)
-                if (gid <= 0xFFFF && !reverse.ContainsKey(gid))
-                    reverse[gid] = cp;
-            _toUnicode.GlyphToCodepoint = reverse;
-        }
+        var reverse = _ttf.GlyphToCodepoint;
         var gidToCp = new SortedDictionary<int, int>();
         foreach (int g in _usedGids)
             if (g > 0 && g <= 0xFFFF && reverse.TryGetValue(g, out var cp))

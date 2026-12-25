@@ -30,7 +30,7 @@ public class XfaUnicodeTextTests : IDisposable
         }
     }
 
-    private static readonly Lazy<bool> SystemFont = new(() => XfaFallbackFont.ForDocument(1) != null);
+    private static readonly Lazy<bool> SystemFont = new(() => XfaFallbackFont.ForDocument(1, out _) != null);
 
     private static bool HasSystemFont => SystemFont.Value;
 

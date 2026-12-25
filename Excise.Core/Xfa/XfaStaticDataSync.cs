@@ -1236,7 +1236,7 @@ internal sealed class XfaStaticDataSync
             {
                 var budget = new XfaBudget(MergeTimeLimit, CancellationToken.None);
                 var report = new XfaReport();
-                var template = new XfaTemplate(packets.Template, budget, report, packets.LocaleSet);
+                var template = packets.ResolveTemplate(budget, report);
                 var form = new XfaMerge(budget, report, dataRoot).Merge(template.Root);
                 return new Snapshot(xfa, carrier, stream, xml, encoding, form, dataRoot, dataNamespace);
             }

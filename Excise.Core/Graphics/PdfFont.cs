@@ -406,11 +406,17 @@ public class PdfFont
     private double GetCharWidth(char c)
     {
         if (!TryMapToWinAnsi(c, out var code)) code = (byte)'?';
-        _encoding ??= Fonts.SimpleFontEncoding.Build(static o => o, CreateFontDictionary());
+        _encoding ??= IsStandard14Font(BaseFont)
+            ? StandardEncodings.GetOrAdd(BaseFont, _ => Fonts.SimpleFontEncoding.Build(static o => o, CreateFontDictionary()))
+            : Fonts.SimpleFontEncoding.Build(static o => o, CreateFontDictionary());
         return Fonts.StandardFontMetrics.GetWidth(BaseFont, _encoding?.GlyphName(code));
     }
 
     private Fonts.SimpleFontEncoding? _encoding;
+
+    // One for each standard font, whatever its size (#2629): laying out a form makes a font for every word it measures.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Fonts.SimpleFontEncoding?> StandardEncodings =
+        new(StringComparer.Ordinal);
 
     private static bool IsStandard14Font(string baseFont)
     {

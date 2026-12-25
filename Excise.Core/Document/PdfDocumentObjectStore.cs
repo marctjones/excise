@@ -114,7 +114,18 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     private readonly HashSet<PdfStream> _lockedStreams = new(ReferenceEqualityComparer.Instance);
 
-    internal int NextFreeObjectNumber => Math.Max(_firstFreeObject, _xref.Count == 0 ? 1 : _xref.Keys.Max() + 1);
+    internal int NextFreeObjectNumber => Math.Max(_firstFreeObject, HighestObjectNumber + 1);
+
+    // Kept, not looked for each time: laying a form out adds objects by the hundred (#2629).
+    private int HighestObjectNumber => _highestObjectNumber ??= _xref.Count == 0 ? 0 : _xref.Keys.Max();
+    private int? _highestObjectNumber;
+
+    private void SetEntry(int number, XRefEntry entry)
+    {
+        _xref[number] = entry;
+        if (number > _highestObjectNumber)
+            _highestObjectNumber = number;
+    }
 
     /// <summary>How many objects the cross-reference data lists, free entries included.</summary>
     internal int XRefEntryCount => _xref.Count;
@@ -145,12 +156,12 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     internal PdfReference AddIndirectObject(PdfObject obj)
     {
         var next = NextFreeObjectNumber;
-        _xref[next] = new XRefEntry
+        SetEntry(next, new XRefEntry
         {
             Offset = 0,
             Generation = 0,
             InUse = true,
-        };
+        });
         _objectCache[next] = obj;
         _removedObjects.Remove(next);
         return new PdfReference(next, 0);
@@ -166,6 +177,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     {
         if (_xref.Remove(objectNumber))
             _removedObjects.Add(objectNumber);
+        if (objectNumber == _highestObjectNumber)
+            _highestObjectNumber = null;
         _objectCache.Remove(objectNumber);
     }
 
@@ -219,7 +232,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             {
                 var obj = change.ToObject();
                 if (!_xref.TryGetValue(change.Number, out var entry) || !entry.InUse)
-                    _xref[change.Number] = new XRefEntry { Offset = 0, Generation = change.Generation, InUse = true };
+                    SetEntry(change.Number, new XRefEntry { Offset = 0, Generation = change.Generation, InUse = true });
                 _unparseableObjects.Remove(change.Number);
                 ReplaceIndirectObject(change.Number, obj);
                 if (obj is PdfStream { IsFiltered: true } stream)
@@ -857,12 +870,12 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                         continue;
                     }
 
-                    _xref[member] = new XRefEntry
+                    SetEntry(member, new XRefEntry
                     {
                         InUse = true,
                         ObjectStreamNumber = streamNumber,
                         IndexInStream = slot,
-                    };
+                    });
                     _objectCache.Remove(member);
                     _unparseableObjects.Remove(member);
                 }
