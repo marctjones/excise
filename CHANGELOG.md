@@ -20,6 +20,8 @@ semantic versioning.
 
 ### Fixed
 
+- **Printing on a Mac puts a page of the paper's own size in the middle of the sheet** (#2374). With "Shrink oversized", which is the default, and "Fit to page", a Letter page on Letter paper came out a quarter of an inch too far left and a third too low, so a printer could cut its edges.
+- **Correction for 3.27.0:** a PDF saved from the macOS print sheet cannot be searched, because macOS turns its letters into shapes. File > Print to PDF keeps visible text searchable.
 - **A copied paragraph arrives as one paragraph.** It no longer keeps a break at the end of every line where a wider line, a list or short lines stand close to it (#2771), and it stays whole over the end of a column or page (#2772). A copy over several pages leaves out headers, footers and page numbers that repeat from page to page, and puts footnotes after the paragraph they interrupt. Addresses, signature blocks and headings keep their lines, and clauses such as (A) or 2.1 start a paragraph (#2786). A copy from one page keeps its header and footer at the start and end, but no longer puts them inside a paragraph that runs from one column to the next (#2791).
 - **Copied words keep the right hyphens.** A word that a PDF breaks with a soft hyphen, as the EU's Official Journal does, arrives in one piece (#2788). "non-exclusive" and "twenty-four" keep their hyphen when it stands at the end of a line, unless the page writes or breaks its words another way (#2790).
 - **Contracts pasted into LibreOffice keep their clause numbers** (#2787). Every clause was numbered 1.

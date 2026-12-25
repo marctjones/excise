@@ -39,6 +39,12 @@ internal interface IUnattendedPrinting : IAsyncDisposable
     /// <summary>The edge of the paper this printer leaves blank, in inches.</summary>
     double Margin => PrintPaper.UsualMargin;
 
+    /// <summary>
+    /// The file of the last print as Excise handed it to the system, where the system rewrites it so that its text
+    /// cannot be read any more. Null where the printer gets the file itself, or pictures.
+    /// </summary>
+    byte[]? HandedOver => null;
+
     /// <summary>What the printer got from the last print.</summary>
     Task<ReceivedJob> ReceiveAsync();
 }
