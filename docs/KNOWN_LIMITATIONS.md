@@ -88,7 +88,11 @@ release notes:
   certificate, not for its issuers' or a timestamp service's. A timestamp
   counts only when its service is trusted; without one, the date shown is the
   signer's own claim. A timestamp service whose own certificate has expired is
-  not trusted, even if a later timestamp covers it. When
+  not trusted, even if a later timestamp covers it. A DocuSign or Acrobat Sign
+  seal is recognised by the names on the certificates in five
+  files from 2022 to 2026; under another name it shows as an ordinary signature. Acrobat
+  Sign adds no timestamp in the files we saw, so its seals give a warning once
+  the certificate has expired. When
   something was added after the last signature, excise says so but does not
   work out what: Open Signed Version shows the file as it was signed (#2558).
   A signer's name in letters the standard PDF fonts lack, such as Greek, is

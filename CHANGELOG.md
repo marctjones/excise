@@ -10,7 +10,7 @@ semantic versioning.
 
 - **Tools > Certificates** makes a certificate to sign with. It is saved in a file with a password, and on macOS and Windows it is also added to the keychain or your Windows account. The same window copies a certificate's fingerprint, saves it without its private key to share, and says when it is about to expire. **Sign with Certificate** has a **New Certificate** button too.
 - **Trust a person or an issuer** after comparing the fingerprint of their certificate: from a signature's details, or from a certificate file in Tools > Certificates. Trust in a person covers that one certificate, and trust in an issuer, such as your firm's, covers every certificate it issued.
-
+- **Files sealed by DocuSign or Acrobat Sign say so.** These services put their own certificate on a finished document. The notice now says "Sealed by DocuSign" instead of "Signed by DocuSign, Inc.", and that the seal does not show who signed. Acrobat Sign's seals are now recognised, with Adobe's root certificate, which Excise uses for nothing else.
 - **Timestamps and saved answers about cancelled certificates inside a signed file are read.** A trusted timestamp keeps a signature good after its certificate has expired. If the file holds the issuer's word that it cancelled the certificate, the notice says so. Nothing is looked up online.
 
 ### Changed

@@ -14,6 +14,15 @@ internal static class SignatureText
         var several => string.Create(CultureInfo.InvariantCulture, $"Signed by {several.Count} people"),
     };
 
+    /// <summary>"Sealed by DocuSign", or "Signed by Ann Lee, sealed by DocuSign".</summary>
+    internal static string SignedBy(IReadOnlyList<string> signers, IReadOnlyList<string> services)
+    {
+        if (services.Count == 0)
+            return SignedBy(signers);
+        var sealedBy = $"ealed by {string.Join(" and ", services.Distinct())}";
+        return signers.Count == 0 ? $"S{sealedBy}" : $"{SignedBy(signers)}, s{sealedBy}";
+    }
+
     /// <summary>"Ann Lee's signature", or "the signatures in it".</summary>
     internal static string SignatureOf(IReadOnlyList<string> signers) =>
         signers is [var only] ? $"{only}'s signature" : "the signatures in it";

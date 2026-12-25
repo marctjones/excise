@@ -49,6 +49,12 @@ public sealed class SignatureTrustResult
 
     /// <summary>The chain ends at a trusted root, whatever the dates in it say.</summary>
     internal bool IsIssuerRecognised { get; init; }
+
+    /// <summary>
+    /// The signing service this certificate belongs to, such as DocuSign; null for anyone else. Its signature
+    /// is a seal: it does not show who signed.
+    /// </summary>
+    internal string? SealedBy { get; set; }
 }
 
 /// <summary>

@@ -80,6 +80,9 @@ public class SignatureVerificationResult
     /// <inheritdoc cref="SignatureTrustResult.IsIssuerRecognised"/>
     internal bool IsIssuerRecognised { get; set; }
 
+    /// <inheritdoc cref="SignatureTrustResult.SealedBy"/>
+    internal string? SealedBy { get; set; }
+
     /// <inheritdoc cref="SignatureTrustResult.Valid"/>
     internal (DateTimeOffset From, DateTimeOffset To)? CertificateValid { get; set; }
 
@@ -632,6 +635,7 @@ public class SignatureVerificationService
             result.ExpiredOn = trust.ExpiredOn;
             result.IsIssuerExpired = trust.IsIssuerExpired;
             result.IsIssuerRecognised = trust.IsIssuerRecognised;
+            result.SealedBy = trust.SealedBy;
             result.CertificateValid = trust.Valid;
             if (trust.Status != SignatureTrustStatus.Trusted && !trust.IsIssuerRecognised)
                 return;

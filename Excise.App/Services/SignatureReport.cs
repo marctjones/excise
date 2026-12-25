@@ -52,14 +52,16 @@ internal enum SignatureFinding
 /// <summary>One signature and its finding.</summary>
 internal sealed record CheckedSignature(SignatureVerificationResult Result, SignatureFinding Finding)
 {
-    internal string? Signer => Result.SignerName;
+    /// <summary>Who signed, or the service whose seal it is.</summary>
+    internal string? Signer => Result.SealedBy ?? Result.SignerName;
 
     /// <summary>Why the signer is not confirmed, to go inside a sentence.</summary>
     internal string Doubt
     {
         get
         {
-            var certificate = Signer is { } name ? $"{name}'s certificate" : "the signer's certificate";
+            var certificate = Result.SealedBy != null ? "the seal's certificate"
+                : Signer is { } name ? $"{name}'s certificate" : "the signer's certificate";
             if (Result.IsForAnotherPurpose)
                 return $"{certificate} was not issued for {(Result.IsTimestamp ? "timestamps" : "signing documents")}";
             if (Result is { IsCertificateCancelled: true, Cancellation.CancelledOn: { } cancelled })
@@ -96,10 +98,20 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
     {
         get
         {
-            var intact = Result.CoversWholeDocument ? "The file has not changed since signing" : "What was signed has not changed";
+            var isSeal = Result.SealedBy != null;
+            var intact = (isSeal, Result.CoversWholeDocument || (isSeal && Result.IsFollowedOnlyByEvidence)) switch
+            {
+                (false, true) => "The file has not changed since signing",
+                (false, false) => "What was signed has not changed",
+                (true, true) => $"The file has not changed since {Signer} sealed it",
+                (true, false) => $"What {Signer} sealed has not changed",
+            };
             var doubt = Result.State == SignatureVerificationState.ValidTrusted ? "" : $", and {Doubt}";
+            var after = isSeal ? $"after {Signer} sealed it" : "after this signature";
             var sentence = Finding switch
             {
+                SignatureFinding.Confirmed or SignatureFinding.FilledInAsAllowed or SignatureFinding.FilledInUnasked
+                    when isSeal => $"{intact}.",
                 // An earlier signer's part is intact, but the file has the later signatures in it too.
                 SignatureFinding.Confirmed or SignatureFinding.FilledInAsAllowed or SignatureFinding.FilledInUnasked
                     when !Result.CoversWholeDocument => "What was signed has not changed.",
@@ -109,16 +121,16 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
                     $"{intact}, but {Doubt}.",
                 SignatureFinding.SignedThoughLocked => $"{intact}{doubt}.",
                 SignatureFinding.BoxAddedByNext =>
-                    $"The next signer added a signature box after this signature{doubt}. Check that the box hides nothing.",
+                    $"The next signer added a signature box {after}{doubt}. Check that the box hides nothing.",
                 SignatureFinding.AnswerChangedByNext => $"{intact}{doubt}.",
                 SignatureFinding.AddedToBeforeNext =>
-                    $"Something was added to the file after this signature and before the next one{doubt}.",
-                SignatureFinding.AddedTo => $"Something was added to the file after this signature{doubt}.",
+                    $"Something was added to the file {after} and before the next signature{doubt}.",
+                SignatureFinding.AddedTo => $"Something was added to the file {after}{doubt}.",
                 SignatureFinding.DoesNotMatch =>
                     $"The file changed after {Signer ?? "it"} {(Signer == null ? "was signed" : "signed it")}, or the signature is damaged.",
                 _ => $"Excise could not check it: {Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(Result.StatusMessage).TrimEnd('.')}.",
             };
-            return string.Join(' ', new[] { sentence, BrokenLimit, Answers("The next signer filled in", Result.BeforeNext.FilledIn),
+            return string.Join(' ', new[] { sentence, isSeal ? "The seal does not show who signed." : "", BrokenLimit, Answers("The next signer filled in", Result.BeforeNext.FilledIn),
                 Answers("The next signer changed", Result.BeforeNext.ChangedAnswers) }.Where(s => s.Length > 0));
         }
     }
@@ -192,7 +204,10 @@ internal sealed class SignatureReport
         if (people.Count == 0 && worst.Finding == SignatureFinding.Confirmed)
             return (NoticeSeverity.Success, "Dated by a timestamp service", worst.Sentence);
         var isOne = people.Count <= 1;
-        var signedBy = SignatureText.SignedBy(people.Select(s => s.Signer ?? "someone").ToList());
+        var signedBy = SignatureText.SignedBy(
+            people.Where(s => s.Result.SealedBy == null).Select(s => s.Signer ?? "someone").ToList(),
+            people.Select(s => s.Result.SealedBy).OfType<string>().ToList());
+        var isOnlySealed = people.Count > 0 && people.All(s => s.Result.SealedBy != null);
         return worst.Finding switch
         {
             SignatureFinding.DoesNotMatch =>
@@ -231,7 +246,9 @@ internal sealed class SignatureReport
                     BetweenSignatures(signatures, worst, (first, next) =>
                         $"{next}'s signature box was added after {first} signed. Check that it hides nothing.")),
             SignatureFinding.CertificateExpired or SignatureFinding.CertificateCancelled =>
-                (NoticeSeverity.Warning, worst.Finding == SignatureFinding.CertificateExpired ? "Signed, certificate expired" : "Signed, certificate cancelled",
+                (NoticeSeverity.Warning,
+                    (isOnlySealed ? signedBy : "Signed")
+                        + (worst.Finding == SignatureFinding.CertificateExpired ? ", certificate expired" : ", certificate cancelled"),
                     isOne ? worst.Sentence : $"The file has not changed since the last signature, but {worst.Doubt}."),
             SignatureFinding.NotForSigning when !isOne =>
                 (NoticeSeverity.Warning, "Signed, not every signer confirmed",

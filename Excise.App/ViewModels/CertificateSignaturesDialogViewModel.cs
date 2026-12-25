@@ -22,9 +22,9 @@ internal sealed class CertificateSignatureItem
         IsError = signature.Finding == SignatureFinding.DoesNotMatch;
         IsWarning = !IsError && signature.Finding > SignatureFinding.FilledInUnasked;
         Date = result.ClaimedTime is { } time
-            ? string.Create(CultureInfo.CurrentCulture, $"{(result.IsTimestamp ? "Dated" : "Signed")} {time.ToLocalTime():f}")
+            ? string.Create(CultureInfo.CurrentCulture, $"{(result.IsTimestamp ? "Dated" : result.SealedBy != null ? "Sealed" : "Signed")} {time.ToLocalTime():f}")
             : null;
-        Evidence = string.Join(' ', new[] { Timestamp(result), Cancellation(result) }.OfType<string>());
+        Evidence = string.Join(' ', new[] { SignersRecord(result.SealedBy), Timestamp(result), Cancellation(result) }.OfType<string>());
         Reason = string.IsNullOrWhiteSpace(result.Reason) ? null : $"Reason: {UnicodeTextSafety.EscapeForDisplay(result.Reason)}";
         TechnicalDetails = technicalDetails;
         CanShow = pageNumber != null;
@@ -52,6 +52,14 @@ internal sealed class CertificateSignatureItem
 
     /// <summary>What the file itself carries for checking the signature later; empty for nothing.</summary>
     public string Evidence { get; }
+
+    /// <summary>Where the service says who signed, which its seal does not.</summary>
+    private static string? SignersRecord(string? service) => service switch
+    {
+        null => null,
+        Services.PlatformSeals.AcrobatSign => "Its Final Audit Report says who signed. That can be at the end of this file or a separate one.",
+        _ => "Its Certificate of Completion says who signed. That can be at the end of this file or a separate one.",
+    };
 
     private static string? Timestamp(Excise.Core.Signatures.SignatureVerificationResult result) =>
         result.StampedTime is not { } time ? null
