@@ -1,4 +1,5 @@
 using System;
+using Excise.Core.Parsing;
 
 namespace Excise.App.Services;
 
@@ -6,6 +7,5 @@ namespace Excise.App.Services;
 internal static class PdfPasswordPrompt
 {
     internal static bool IsPasswordVerificationFailure(Exception exception)
-        => exception.Message.Contains("password verification failed", StringComparison.OrdinalIgnoreCase)
-           || exception.Message.Contains("requires a non-empty user password", StringComparison.OrdinalIgnoreCase);
+        => exception is PdfPasswordException;
 }

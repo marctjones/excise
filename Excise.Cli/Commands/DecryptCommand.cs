@@ -16,8 +16,8 @@ internal static class DecryptCommand
         };
         var passwordOption = new Option<string?>("--password")
         {
-            Description = "Password to open the source PDF (tried as the USER/open password; an " +
-                "owner-only password is not yet supported for opening, see #324). Omit for an empty password.",
+            Description = "Password to open the source PDF: the user's or the owner's. " +
+                "Omit for an empty password.",
         };
 
         var command = new Command(

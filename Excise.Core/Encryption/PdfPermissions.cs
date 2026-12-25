@@ -27,13 +27,10 @@ namespace Excise.Core.Encryption;
 /// purpose. What bit 5 gates is user-initiated copy/export of content.</para>
 /// <para><b>User vs owner password.</b> Per spec, permissions bind only a
 /// user opening the document with the user password (including the empty
-/// user password); the owner password unlocks everything. excise's decrypt
-/// path currently verifies only the USER password — owner-password-only
-/// opening is #324 and unsupported — so every successful open today is a
-/// user-level open and <see cref="Document.PdfDocument.OpenedWithOwnerPassword"/>
-/// is always false. When #324 lands, an owner-level open sets that flag and
-/// <see cref="Document.PdfDocument.EffectivePermissions"/> becomes
-/// <see cref="AllAllowed"/>, disabling enforcement naturally.</para>
+/// user password); the owner password unlocks everything. Opening with it sets
+/// <see cref="Document.PdfDocument.OpenedWithOwnerPassword"/>, and
+/// <see cref="Document.PdfDocument.EffectivePermissions"/> is then
+/// <see cref="AllAllowed"/> (#2779).</para>
 /// <para><b>Explicit overrides.</b> Because the legitimate owner may only
 /// hold the user password (or none, for empty-user-password files), every
 /// enforcement point offers an explicit override: <c>--ignore-permissions</c>
@@ -57,7 +54,7 @@ public readonly struct PdfPermissions : IEquatable<PdfPermissions>
     /// All permissions granted: raw value <c>-4</c> (0xFFFFFFFC — every
     /// permission bit set, the two reserved low-order bits zero), the
     /// conventional "no restrictions" mask. Also the effective permission
-    /// set of an unencrypted document and of an owner-password open (#324).
+    /// set of an unencrypted document and of an owner-password open.
     /// </summary>
     public static PdfPermissions AllAllowed { get; } = new(-4);
 

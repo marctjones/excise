@@ -27,7 +27,7 @@ internal static class RenderCommand
         };
         var passwordOption = new Option<string?>("--password")
         {
-            Description = "User password for encrypted PDFs",
+            Description = "The user's or the owner's password for encrypted PDFs",
         };
         var jsonOption = new Option<bool>("--json")
         {

@@ -36,7 +36,7 @@ public class PdfStandardSecurityHandlerTests
         var ex = Record.Exception(() => PdfStandardSecurityHandler.Build(encryptDict, firstId, userPassword));
 
         // Assert - Should fail on password verification, not on handler creation
-        ex.Should().BeOfType<PdfEncryptionNotSupportedException>();
+        ex.Should().BeOfType<PdfPasswordException>();
         ex!.Message.Should().Contain("Password verification failed");
     }
 
@@ -64,7 +64,7 @@ public class PdfStandardSecurityHandlerTests
         var ex = Record.Exception(() => PdfStandardSecurityHandler.Build(encryptDict, firstId, userPassword));
 
         // Assert
-        ex.Should().BeOfType<PdfEncryptionNotSupportedException>();
+        ex.Should().BeOfType<PdfPasswordException>();
     }
 
     /// <summary>
@@ -114,7 +114,7 @@ public class PdfStandardSecurityHandlerTests
         var ex = Record.Exception(() => PdfStandardSecurityHandler.Build(encryptDict, firstId, userPassword));
 
         // Assert
-        ex.Should().BeOfType<PdfEncryptionNotSupportedException>();
+        ex.Should().BeOfType<PdfPasswordException>();
     }
 
     /// <summary>
@@ -153,7 +153,7 @@ public class PdfStandardSecurityHandlerTests
         var ex = Record.Exception(() => PdfStandardSecurityHandler.Build(encryptDict, firstId, userPassword));
 
         // Assert - Should fail on password verification, not handler creation
-        ex.Should().BeOfType<PdfEncryptionNotSupportedException>();
+        ex.Should().BeOfType<PdfPasswordException>();
     }
 
     /// <summary>
@@ -192,7 +192,7 @@ public class PdfStandardSecurityHandlerTests
         var ex = Record.Exception(() => PdfStandardSecurityHandler.Build(encryptDict, firstId, userPassword));
 
         // Assert
-        ex.Should().BeOfType<PdfEncryptionNotSupportedException>();
+        ex.Should().BeOfType<PdfPasswordException>();
     }
 
     /// <summary>
@@ -484,7 +484,7 @@ public class PdfStandardSecurityHandlerTests
             var ex = Record.Exception(() => PdfStandardSecurityHandler.Build(encryptDict, firstId, userPassword));
 
             // Assert
-            ex.Should().BeOfType<PdfEncryptionNotSupportedException>();
+            ex.Should().BeOfType<PdfPasswordException>();
             ex!.Message.Should().NotContain("Unsupported /Length value");
         }
     }
@@ -514,7 +514,7 @@ public class PdfStandardSecurityHandlerTests
         var ex = Record.Exception(() => PdfStandardSecurityHandler.Build(encryptDict, firstId, userPassword));
 
         // Assert
-        ex.Should().BeOfType<PdfEncryptionNotSupportedException>();
+        ex.Should().BeOfType<PdfPasswordException>();
     }
 
     /// <summary>

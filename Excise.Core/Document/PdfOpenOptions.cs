@@ -3,7 +3,10 @@ namespace Excise.Core.Document;
 /// <summary>Options for <see cref="PdfDocument.Open(string, PdfOpenOptions?)"/> and its stream and byte-array siblings.</summary>
 public sealed record PdfOpenOptions
 {
-    /// <summary>User password. <c>null</c> is treated as the empty password.</summary>
+    /// <summary>
+    /// The password to open with: the user's, or the owner's, which also lifts the file's restrictions
+    /// (<see cref="PdfDocument.OpenedWithOwnerPassword"/>). <c>null</c> is treated as the empty password.
+    /// </summary>
     public string? UserPassword { get; init; }
 
     /// <summary>

@@ -12,12 +12,12 @@ namespace Excise.Core.Encryption;
 
 /// <summary>
 /// PDF Standard Security Handler — derives the file encryption key
-/// from a user password, verifies it against the /U and /O entries,
+/// from the user's or the owner's password, verifies it against the /U and /O entries,
 /// and produces per-object keys for stream/string decryption.
 ///
 /// References: ISO 32000-2:2020 §7.6.3 (Standard Security Handler),
-/// Algorithms 2 (key derivation), 4-5 (encryption), 6 (password
-/// verification). Algorithm numbering matches the spec.
+/// Algorithms 2 (key derivation), 4-5 (encryption), 6 and 7 (user and owner
+/// password verification). Algorithm numbering matches the spec.
 ///
 /// This implementation supports:
 /// - V=1 R=2 (40-bit RC4) — legacy
@@ -72,6 +72,27 @@ internal sealed class PdfStandardSecurityHandler
     /// </summary>
     public bool EncryptMetadata { get; }
 
+    /// <summary>
+    /// The password that opened the file is the owner's and not the user's (#2779). A password that is
+    /// both counts as the user's, so the file's restrictions still apply.
+    /// </summary>
+    public bool OpenedWithOwnerPassword { get; private init; }
+
+    /// <summary>
+    /// The user's password of a file up to R=4, which the owner's password brings out of <c>/O</c>
+    /// (#2779). Null unless the owner's password opened the file.
+    /// </summary>
+    internal byte[]? RecoveredUserPassword { get; private init; }
+
+    /// <summary>
+    /// An R=6 file's key as both of its passwords lock it (#2779). The user's password cannot be read
+    /// from such a file, so a save keeps these entries instead. Null unless the owner's password opened it.
+    /// </summary>
+    internal PasswordEntries? KeptPasswordEntries { get; private init; }
+
+    /// <summary>The file key and the <c>/U</c>, <c>/O</c>, <c>/UE</c> and <c>/OE</c> that hold it.</summary>
+    internal sealed record PasswordEntries(byte[] FileKey, byte[] U, byte[] O, byte[] UE, byte[] OE);
+
     private PdfStandardSecurityHandler(int v, int r, int keyLengthBytes, byte[] fileKey, CryptMethods methods,
         bool encryptMetadata)
     {
@@ -85,15 +106,15 @@ internal sealed class PdfStandardSecurityHandler
 
     /// <summary>
     /// Build a handler from the /Encrypt dict and document /ID, verifying
-    /// the supplied user password. Throws <see cref="PdfEncryptionNotSupportedException"/>
+    /// the supplied password. Throws <see cref="PdfEncryptionNotSupportedException"/>
     /// for unsupported algorithm versions and a clear message when the
     /// password is wrong.
     /// </summary>
     /// <param name="encryptDict">The /Encrypt dictionary from the trailer.</param>
     /// <param name="firstId">First element of the trailer /ID array.</param>
-    /// <param name="userPassword">User password bytes (empty array for empty password — the most common case).</param>
+    /// <param name="password">The user's or the owner's password (empty array for empty password — the most common case).</param>
     public static PdfStandardSecurityHandler Build(
-        PdfDictionary encryptDict, byte[] firstId, byte[] userPassword)
+        PdfDictionary encryptDict, byte[] firstId, byte[] password)
     {
         var filter = encryptDict.GetNameOrNull("Filter");
         if (filter != "Standard")
@@ -128,7 +149,7 @@ internal sealed class PdfStandardSecurityHandler
             // PDF 2.0 path: 48-byte /U + /UE encrypted file key + SHA-256
             // chained hash (Algorithm 2.B). Completely separate from the
             // V=1/2/4 KDF flow, so handle it in a dedicated builder.
-            return BuildR6(encryptDict, userPassword, methods);
+            return BuildR6(encryptDict, password, methods);
         }
         if (v != 1 && v != 2 && v != 4)
             throw new PdfEncryptionNotSupportedException(
@@ -148,14 +169,28 @@ internal sealed class PdfStandardSecurityHandler
 
         // Algorithm 2: derive file encryption key.
         var fileKey = DeriveFileKey(
-            userPassword, oBytes, permissions, firstId, r, keyBytes, encryptMetadata);
+            password, oBytes, permissions, firstId, r, keyBytes, encryptMetadata);
 
-        // Algorithm 6: verify the user password.
+        // Algorithm 6: verify the user password. Failing that, Algorithm 7: as the owner's
+        // password it opens /O, which holds the user's.
+        byte[]? recoveredUserPassword = null;
         if (!VerifyUserPassword(fileKey, uBytes, firstId, r))
         {
-            throw new PdfEncryptionNotSupportedException(
-                "Password verification failed. The supplied user password was rejected, " +
-                "or the file requires a non-empty user password.");
+            foreach (var candidate in UserPasswordCandidates(password, oBytes, r, keyBytes))
+            {
+                fileKey = DeriveFileKey(candidate, oBytes, permissions, firstId, r, keyBytes, encryptMetadata);
+                if (!VerifyUserPassword(fileKey, uBytes, firstId, r))
+                    continue;
+                recoveredUserPassword = RemovePadding(candidate);
+                break;
+            }
+
+            if (recoveredUserPassword == null)
+            {
+                throw new PdfPasswordException(
+                    "Password verification failed. The supplied password was rejected, " +
+                    "or the file requires a non-empty user password.");
+            }
         }
 
         if (v == 4 && r == 4 && fileKey.Length < 16)
@@ -166,7 +201,11 @@ internal sealed class PdfStandardSecurityHandler
             keyBytes = 16;
         }
 
-        return new PdfStandardSecurityHandler(v, r, keyBytes, fileKey, methods, encryptMetadata);
+        return new PdfStandardSecurityHandler(v, r, keyBytes, fileKey, methods, encryptMetadata)
+        {
+            OpenedWithOwnerPassword = recoveredUserPassword != null,
+            RecoveredUserPassword = recoveredUserPassword,
+        };
     }
 
     /// <summary>
@@ -178,11 +217,11 @@ internal sealed class PdfStandardSecurityHandler
     /// </summary>
     /// <param name="encryptDict">The /Encrypt dictionary from the trailer.</param>
     /// <param name="firstId">First element of the trailer /ID array.</param>
-    /// <param name="userPassword">User password text. <c>null</c> is treated as the empty password.</param>
+    /// <param name="passwordText">The user's or the owner's password. <c>null</c> is treated as the empty password.</param>
     public static PdfStandardSecurityHandler Build(
-        PdfDictionary encryptDict, byte[] firstId, string? userPassword)
+        PdfDictionary encryptDict, byte[] firstId, string? passwordText)
     {
-        var password = userPassword ?? string.Empty;
+        var password = passwordText ?? string.Empty;
         // #1109: guard /R before reading it here too -- this string overload is
         // the one the open path calls (line 808), and certificate/public-key
         // encryption reaches it with no /R. A raw KeyNotFoundException is an
@@ -192,23 +231,23 @@ internal sealed class PdfStandardSecurityHandler
                 "The /Encrypt dictionary has no /V or /R -- likely certificate/public-key " +
                 "encryption (/Adobe.PubSec), which is not supported.");
         var revision = RequiredInt(encryptDict, "R");
-        PdfEncryptionNotSupportedException? lastPasswordFailure = null;
+        PdfPasswordException? lastPasswordFailure = null;
 
-        foreach (var candidate in EncodeUserPasswordCandidates(password, revision))
+        foreach (var candidate in EncodePasswordCandidates(password, revision))
         {
             try
             {
                 return Build(encryptDict, firstId, candidate);
             }
-            catch (PdfEncryptionNotSupportedException ex) when (IsPasswordVerificationFailure(ex))
+            catch (PdfPasswordException ex)
             {
                 lastPasswordFailure = ex;
             }
         }
 
-        throw new PdfEncryptionNotSupportedException(
+        throw new PdfPasswordException(
             lastPasswordFailure?.Message
-            ?? "Password verification failed. The supplied user password was rejected.");
+            ?? "Password verification failed. The supplied password was rejected.");
     }
 
     /// <summary>
@@ -436,6 +475,44 @@ internal sealed class PdfStandardSecurityHandler
     }
 
     /// <summary>
+    /// Algorithm 7: what <paramref name="ownerPassword"/> makes of <c>/O</c>, the user's password padded
+    /// to 32 bytes if it is the owner's. The caller checks it against <c>/U</c>. For a key shorter than
+    /// 128 bits, writers differ on how much of each digest goes into the next round, so there are two answers.
+    /// </summary>
+    private static IEnumerable<byte[]> UserPasswordCandidates(byte[] ownerPassword, byte[] o, int r, int keyBytes)
+    {
+        yield return Decrypt(rehashedBytes: 16);
+        if (r >= 3 && keyBytes < 16)
+            yield return Decrypt(rehashedBytes: keyBytes);
+
+        byte[] Decrypt(int rehashedBytes)
+        {
+            var hash = MD5.HashData(PadPassword(ownerPassword));
+            for (int i = 0; r >= 3 && i < 50; i++)
+                hash = MD5.HashData(hash.AsSpan(0, rehashedBytes));
+
+            var padded = o;
+            for (int round = r >= 3 ? 19 : 0; round >= 0; round--)
+            {
+                var key = hash[..keyBytes];
+                for (int i = 0; i < key.Length; i++)
+                    key[i] ^= (byte)round;
+                padded = Rc4.Transform(key, padded);
+            }
+            return padded;
+        }
+    }
+
+    /// <summary>The password that <see cref="PadPassword"/> padded.</summary>
+    private static byte[] RemovePadding(byte[] padded)
+    {
+        int length = 0;
+        while (!padded.AsSpan(length).SequenceEqual(PasswordPadding.AsSpan(0, 32 - length)))
+            length++;
+        return padded[..length];
+    }
+
+    /// <summary>
     /// Algorithm 5 (R≥3) core: MD5(padding || ID[0]) then 20 rounds of RC4
     /// keyed by the file key (round 0 uses the key as-is, rounds 1-19 XOR
     /// every key byte with the round index). Produces the 16-byte value
@@ -475,7 +552,7 @@ internal sealed class PdfStandardSecurityHandler
     /// as the AES-256 cipher key — no Algorithm 1 per-object derivation.
     /// </summary>
     private static PdfStandardSecurityHandler BuildR6(
-        PdfDictionary encryptDict, byte[] userPassword, CryptMethods methods)
+        PdfDictionary encryptDict, byte[] password, CryptMethods methods)
     {
         int r = RequiredInt(encryptDict, "R");
         if (r != 5 && r != 6)
@@ -495,30 +572,35 @@ internal sealed class PdfStandardSecurityHandler
         // U[40..48] = key salt
         var validationSalt = new byte[8];
         Array.Copy(u, 32, validationSalt, 0, 8);
-        var userValidation = ComputeR5R6Hash(userPassword, validationSalt, Array.Empty<byte>(), r);
-        if (!CryptographicOperations.FixedTimeEquals(userValidation, u.AsSpan(0, 32)))
+        var userValidation = ComputeR5R6Hash(password, validationSalt, Array.Empty<byte>(), r);
+        bool isUser = CryptographicOperations.FixedTimeEquals(userValidation, u.AsSpan(0, 32));
+
+        // Algorithm 12: the owner password. /O is laid out like /U, and its hashes take /U in too.
+        if (!isUser && !CryptographicOperations.FixedTimeEquals(
+                ComputeR5R6Hash(password, o[32..40], u, r), o.AsSpan(0, 32)))
         {
-            // Algorithm 12: try the owner password (rare for empty-pwd files).
-            // For now we support user passwords only; throw a clear error.
-            throw new PdfEncryptionNotSupportedException(
-                "AES-256 (V=5 R=6) password verification failed for the supplied user password. " +
-                "Owner-password-only files are not yet supported (#324).");
+            throw new PdfPasswordException(
+                $"AES-256 (V=5 R={r}) password verification failed for the supplied password.");
         }
 
-        // Algorithm 11 step (b): derive intermediate user key, then AES-256
-        // decrypt /UE to get the file encryption key.
-        var keySalt = new byte[8];
-        Array.Copy(u, 40, keySalt, 0, 8);
-        var intermediateKey = ComputeR5R6Hash(userPassword, keySalt, Array.Empty<byte>(), r);
+        // Step (b) of either: derive the intermediate key, then AES-256
+        // decrypt /UE or /OE to get the file encryption key.
+        var intermediateKey = isUser
+            ? ComputeR5R6Hash(password, u[40..48], Array.Empty<byte>(), r)
+            : ComputeR5R6Hash(password, o[40..48], u, r);
 
-        var fileKey = AesCbcDecryptNoPadZeroIv(intermediateKey, ue);
+        var fileKey = AesCbcDecryptNoPadZeroIv(intermediateKey, isUser ? ue : oe);
         if (fileKey.Length != 32)
             throw new PdfParseException(
-                $"Decrypted /UE produced {fileKey.Length} bytes; expected 32 for AES-256.");
+                $"Decrypted {(isUser ? "/UE" : "/OE")} produced {fileKey.Length} bytes; expected 32 for AES-256.");
 
         bool encryptMetadata = !encryptDict.ContainsKey("EncryptMetadata") ||
                                encryptDict.GetBool("EncryptMetadata");
-        return new PdfStandardSecurityHandler(5, r, 32, fileKey, methods, encryptMetadata);
+        return new PdfStandardSecurityHandler(5, r, 32, fileKey, methods, encryptMetadata)
+        {
+            OpenedWithOwnerPassword = !isUser,
+            KeptPasswordEntries = !isUser && r == 6 ? new PasswordEntries(fileKey, u, o, ue, oe) : null,
+        };
     }
 
     /// <summary>
@@ -622,7 +704,7 @@ internal sealed class PdfStandardSecurityHandler
         return decryptor.TransformFinalBlock(cipherBytes, 0, cipherBytes.Length);
     }
 
-    private static IEnumerable<byte[]> EncodeUserPasswordCandidates(string password, int revision)
+    private static IEnumerable<byte[]> EncodePasswordCandidates(string password, int revision)
     {
         if (password.Length == 0)
         {
@@ -679,9 +761,6 @@ internal sealed class PdfStandardSecurityHandler
         emitted.Add(candidate);
         yield return candidate;
     }
-
-    private static bool IsPasswordVerificationFailure(PdfEncryptionNotSupportedException ex)
-        => ex.Message.Contains("password verification failed", StringComparison.OrdinalIgnoreCase);
 
     private static byte[] ConcatBytes(params byte[][] parts)
     {

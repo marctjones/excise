@@ -27,8 +27,8 @@ internal static class OptimizeCommand
         };
         var passwordOption = new Option<string?>("--password")
         {
-            Description = "User password for encrypted PDFs. The output is re-encrypted with this " +
-                "password by default (see --allow-decrypt).",
+            Description = "The user's or the owner's password for encrypted PDFs. The output is re-encrypted " +
+                "with it by default (see --allow-decrypt).",
         };
         var allowDecryptOption = new Option<bool>("--allow-decrypt")
         {

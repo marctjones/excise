@@ -24,8 +24,8 @@ internal sealed class PdfPermissionDeniedException(string message) : InvalidOper
 /// Every gate fails closed with an explanation on stderr and offers the
 /// explicit <c>--ignore-permissions</c> override (mirroring the
 /// <c>--allow-decrypt</c> precedent, #638): the legitimate owner may only
-/// hold the user password, because owner-password opening is #324 and not
-/// yet supported. Explicit assistive extraction via <c>--for-accessibility</c>
+/// hold the user password. Opening with the owner password lifts the restrictions
+/// (#2779). Explicit assistive extraction via <c>--for-accessibility</c>
 /// ignores bit 10 and treats bit 5 as set, per ISO 32000-2 (#1952).
 /// </summary>
 internal static class CliPermissionOptions
@@ -33,8 +33,8 @@ internal static class CliPermissionOptions
     internal static Option<bool> CreateIgnorePermissionsOption() => new("--ignore-permissions")
     {
         Description = "Proceed even when the document's /P permission flags deny this action. " +
-            "Explicit override for legitimate use — e.g. you are the document owner (excise cannot " +
-            "yet verify owner passwords, #324). What was overridden is reported on stderr.",
+            "Explicit override for legitimate use — e.g. you are the document owner and no longer " +
+            "have the owner password. What was overridden is reported on stderr.",
         DefaultValueFactory = _ => false,
     };
 
@@ -109,8 +109,7 @@ internal static class DocumentPermissionGuard
             message += $" Extraction for assistive technology is permitted under ISO 32000-2 regardless of /P bit 10: pass {accessibilityHint}.";
         }
         message +=
-            $" If you are the document owner, pass {overrideHint} to override — permissions bind " +
-            "user-password opens only, and excise cannot yet verify owner passwords (#324).";
+            $" If you are the document owner, open it with the owner password, or pass {overrideHint} to override.";
 
         throw new PdfPermissionDeniedException(message);
     }

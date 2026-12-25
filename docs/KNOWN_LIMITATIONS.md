@@ -124,7 +124,7 @@ release notes:
   still not a prepress proofing engine; shade/tone-only differences are tracked
   below missing content, geometry, and unreadable-output defects.
 - **Encrypted and malformed PDFs** — PDFs requiring a non-empty user password,
-  some owner-password-only flows, unsupported compression filters, invalid
+  unsupported compression filters, invalid
   geometry, and intentionally malformed xref/stream structures are classified by
   the corpus scanner rather than treated as everyday-release blockers.
 - **Redaction and the position of the remaining text** — by default the gap a

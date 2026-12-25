@@ -43,7 +43,7 @@ public sealed class PdfEncryptionOptions
     /// password — the common "encrypted, but no prompt to open" case.
     /// Encoded as UTF-8 for R=6, or PDFDocEncoding (falling back to UTF-8
     /// only if unrepresentable) for R=4 — matches the decrypt handler's
-    /// <c>EncodeUserPasswordCandidates</c> precedence for the corresponding
+    /// <c>EncodePasswordCandidates</c> precedence for the corresponding
     /// revision.
     /// </summary>
     public string? UserPassword { get; init; }
@@ -83,4 +83,10 @@ public sealed class PdfEncryptionOptions
     /// (the PDF 2.0 native handler).
     /// </summary>
     public PdfEncryptionAlgorithm Algorithm { get; init; } = PdfEncryptionAlgorithm.Aes256;
+
+    /// <summary>
+    /// The passwords of an AES-256 file that its owner's password opened, kept as the file holds them
+    /// because the user's is not known (#2779). They are used instead of the two password properties.
+    /// </summary>
+    internal PdfStandardSecurityHandler.PasswordEntries? KeptPasswordEntries { get; init; }
 }
