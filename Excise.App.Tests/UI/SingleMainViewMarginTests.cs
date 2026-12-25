@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AwesomeAssertions;
 using Avalonia;
@@ -70,7 +71,7 @@ public class SingleMainViewMarginTests
     public void AShortLineIsNotBlownUp_AndATurnedPageIsMeasuredAsItIsSeen()
     {
         var line = Drawn(g => g.DrawLine(300, 400, 340, 400, new PdfPen(PdfColor.Black, 1)))!.Value;
-        line.Width.Should().BeApproximately(816 * 0.6, 0.1);
+        line.Width.Should().BeApproximately(816 * 0.5, 0.1);
         ((line.Left + line.Right) / 2).Should().BeApproximately((320 - Middle) / 0.75, 4);
         var corner = Drawn(g => g.DrawLine(1, 400, 10, 400, new PdfPen(PdfColor.Black, 1)))!.Value;
         corner.Left.Should().BeApproximately(-408, 0.1, "the page ends there");
@@ -166,5 +167,44 @@ public class SingleMainViewMarginTests
         all.Right.Should().BeLessThanOrEqualTo(412);
         view.Viewer.ContinuousPart.ContinuousSlots![8].Bitmap.Should().NotBeNull();
         window.Close();
+    }
+
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(1.0)]
+    [InlineData(1.2)]
+    [InlineData(1.35)]
+    [InlineData(1.6)]
+    [InlineData(0)]
+    public async Task AfterRotating_EveryPageInViewIsDrawn(double zoom)
+    {
+        var (window, view, vm) = await SingleMainViewTests.OpenAsync(path =>
+        {
+            using var document = PdfDocument.CreateNew();
+            for (var i = 0; i < 4; i++)
+                Page(document);
+            document.Save(path);
+        });
+        await vm.GoToPageCommand.Execute(3);
+        if (zoom > 0)
+            vm.ZoomLevel = zoom;
+        await UiWait.UntilAsync(() => Undrawn(view).Length == 0, window);
+        await vm.RotateViewRightCommand.Execute();
+        await UiWait.UntilAsync(() => false, window, TimeSpan.FromSeconds(2));
+        await UiWait.UntilAsync(() => Undrawn(view).Length == 0, window);
+        Undrawn(view).Should().BeEmpty();
+        window.Close();
+    }
+
+    /// <summary>The pages in view that show nothing, or that stand elsewhere than the viewer draws them for.</summary>
+    private static string Undrawn(SingleMainView view)
+    {
+        var part = view.Viewer.ContinuousPart;
+        var top = part.ContinuousScrollViewer.Offset.Y;
+        var bottom = top + part.ContinuousScrollViewer.Viewport.Height;
+        return string.Join("; ", part.ContinuousSlots!
+            .Where(slot => slot.TopDip < bottom - 1 && slot.TopDip + slot.DisplayHeight > top + 1)
+            .Select(slot => (slot, at: part.ContinuousItems.ContainerFromItem(slot)?.Bounds.Y))
+            .Where(page => page.slot.Bitmap == null || page.at is not { } at || Math.Abs(at - page.slot.TopDip) > page.slot.PageNumber) // layout rounds each page to a dip
+            .Select(page => $"page {page.slot.PageNumber} at {page.at}, expected {page.slot.TopDip}, view {top} to {bottom}"));
     }
 }

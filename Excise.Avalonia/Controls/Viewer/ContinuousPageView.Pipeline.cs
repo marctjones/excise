@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -329,6 +330,7 @@ internal sealed partial class ContinuousPageView
         _continuousRows = rows;
         RefreshContinuousByteMirrors();
         ContinuousItems.ItemsSource = rows is null ? slots : rows;
+        _pageListRebuilt = true;
 
         // Re-assert CurrentPage now that the slots exist.
         //
@@ -1209,6 +1211,7 @@ internal sealed partial class ContinuousPageView
         if (_slotLayoutAwaitingMeasure && !ExtentReflectsSlots())
             ContinuousItems?.ItemsPanelRoot?.InvalidateMeasure();
         _slotLayoutAwaitingMeasure = false;   // #2393: the new slot sizes are measured
+        PlacePagesOfNewList();
         // A zoom anchor waits for this pass (#2390); the extent may not have changed, so
         // nothing else would apply it.
         if (_pendingZoomAnchorPage > 0)
@@ -1230,6 +1233,30 @@ internal sealed partial class ContinuousPageView
             // Layout callback: never throw into the layout manager.
         }
 #pragma warning restore CA1031
+    }
+
+    /// <summary>The page list was given new slots, and no layout pass has placed them yet.</summary>
+    private bool _pageListRebuilt;
+
+    /// <summary>
+    /// The items panel places the first page it realizes from the page height it last knew. After Rotate View
+    /// (#2695) that is the height before the turn, and measuring again keeps the place: the page stood hundreds of
+    /// dips from where its slot says, and the part of it in view was never drawn. Given the list again, the panel
+    /// places it by the height it has now measured.
+    /// </summary>
+    private void PlacePagesOfNewList()
+    {
+        if (!_pageListRebuilt || ContinuousItems?.ItemsSource is not { } pages)
+            return;
+        var first = RealizedSlots().FirstOrDefault();
+        if (first is null || ContinuousItems.ContainerFromItem(first.Row is { } row ? row : (object)first) is not { } container)
+            return;
+        _pageListRebuilt = false;
+        // Layout rounds every page to a whole dip, so a page may stand up to a dip off for each one above it.
+        if (Math.Abs(container.Bounds.Y - first.TopDip) <= first.PageNumber)
+            return;
+        ContinuousItems.ItemsSource = null;
+        ContinuousItems.ItemsSource = pages;
     }
 
     /// <summary>Test hook: run what the end of a layout pass runs after a scroll.</summary>
