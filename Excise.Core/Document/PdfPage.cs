@@ -526,7 +526,7 @@ public partial class PdfPage
         var resources = EnsureResources();
 
         // Get or create Font dictionary within Resources
-        if (!resources.TryGetValue("Font", out var fontDictObj) || fontDictObj is not PdfDictionary fontDict)
+        if (resources.ResolveDictionary(_document, "Font") is not { } fontDict)
         {
             fontDict = new PdfDictionary();
             resources["Font"] = fontDict;

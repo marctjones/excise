@@ -1341,4 +1341,23 @@ public class PdfPageTests
     }
 
     #endregion
+
+    /// <summary>#2800: page numbers, typed text and flattened fields took the page's own fonts away.</summary>
+    [Fact]
+    public void AddFont_KeepsThePagesFonts_WhenTheirListIsAnObjectOfItsOwn()
+    {
+        using var document = PdfDocument.CreateNew();
+        document.Pages.AddBlank(200, 200);
+        var page = document.GetPage(1);
+        var own = new Excise.Core.Primitives.PdfDictionary();
+        own.SetName("Type", "Font");
+        own.SetName("BaseFont", "Own");
+        var fonts = new Excise.Core.Primitives.PdfDictionary { ["F1"] = own };
+        page.Dictionary["Resources"] = new Excise.Core.Primitives.PdfDictionary { ["Font"] = document.AddIndirectObject(fonts) };
+
+        var name = page.AddFont(Excise.Core.Graphics.PdfFont.Helvetica(10));
+
+        name.Should().NotBe("F1");
+        page.GetFonts().Select(f => f.Item2.GetNameOrNull("BaseFont")).Should().BeEquivalentTo("Own", "Helvetica");
+    }
 }
