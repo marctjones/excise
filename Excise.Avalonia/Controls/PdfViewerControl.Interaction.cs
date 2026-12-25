@@ -91,8 +91,11 @@ public partial class PdfViewerControl
         if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
         {
             // #1817: remember which page the menu was opened on.
-            ContextMenuPageNumber = TryMapPointerToContent(e, out var menuPage, out _, out _) ? menuPage : 0;
+            var onPage = TryMapPointerToContent(e, out var menuPage, out var menuX, out var menuY);
+            ContextMenuPageNumber = onPage ? menuPage : 0;
+            ContextMenuPagePoint = onPage ? new Point(menuX, menuY) : null;
             ContextMenuAnnotation = HitTestAnnotationForContextMenu(e);   // #1815
+            SelectForContextMenu(e);
             return;
         }
 
@@ -135,6 +138,8 @@ public partial class PdfViewerControl
         var stickyNoteHit = HitTestStickyNoteForEvent(e, out var stickyNotePageNumber);
         if (stickyNoteHit != null)
         {
+            if (InteractionMode == InteractionMode.None)
+                SelectAnnotation(stickyNotePageNumber, stickyNoteHit);
             // A drag moves the icon and the card with it (#2455); the note's own Rect
             // is also its identity.
             var cardRect = stickyNoteHit.PopupRect ?? stickyNoteHit.Rect;
@@ -161,6 +166,12 @@ public partial class PdfViewerControl
         {
             // #2462: a press on selected text may be a drag of it; the move or the release decides.
             _selectionDragPress = e;
+            e.Handled = true;
+            return;
+        }
+
+        if (BeginAnnotationDrag(e))
+        {
             e.Handled = true;
             return;
         }
@@ -300,6 +311,12 @@ public partial class PdfViewerControl
             return;
         }
 
+        if (ContinueAnnotationDrag(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (_selectionDragPress is { } dragPress)
         {
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
@@ -340,6 +357,8 @@ public partial class PdfViewerControl
                 UpdateHoverCursor(hoveredLink, hoveredAnnotation,
                     overText: InteractionMode == InteractionMode.None && IsPointerOverText(e, cachedLettersOnly: true),
                     overSelection: CanStartSelectionDrag && IsPointerOverSelection(e));
+                if (hoveredLink == null && hoveredAnnotation?.Subtype != PdfAnnotationSubtype.Text && IsOverMovableAnnotation(e))
+                    Cursor = MoveCursor;
                 UpdateLockBadge(e);
             }
 #pragma warning disable CA1031 // UI boundary: a pointer handler must not throw into the input system; hover state resets
@@ -420,6 +439,12 @@ public partial class PdfViewerControl
             _stickyNoteDragCandidate = null;
             _pressIsNoteOverFormField = false;
             ResolveStickyNoteDragOrClick(candidate, e);
+            e.Handled = true;
+            return;
+        }
+
+        if (EndAnnotationDrag(e))
+        {
             e.Handled = true;
             return;
         }
@@ -715,7 +740,11 @@ public partial class PdfViewerControl
     /// itself is exactly the drift that rule exists to prevent. Null when
     /// there is no document or the page is out of range.
     /// </summary>
-    public Rect? GetViewerPositionForPageRect(int pageNumber, PdfRectangle rect)
+    public Rect? GetViewerPositionForPageRect(int pageNumber, PdfRectangle rect) =>
+        ViewerPositionOf(pageNumber, rect, exact: false);
+
+    /// <param name="exact">False gives a thin rect the smallest size a text box has, in single-page view.</param>
+    private Rect? ViewerPositionOf(int pageNumber, PdfRectangle rect, bool exact)
     {
         if (Document == null || pageNumber < 1 || pageNumber > Document.PageCount)
             return null;
@@ -728,7 +757,9 @@ public partial class PdfViewerControl
         // transform: carry both corners out through it, or the rect is off by the zoom
         // (#2455; the note card was mis-sized at any zoom but 100 %).
         var layer = SinglePagePart.TypewriterLayer;
-        var local = SinglePagePart.PdfRectToViewerDips(rect, pageNumber);
+        var local = exact
+            ? SinglePagePart.PdfRectToExactViewerDips(rect, pageNumber)
+            : SinglePagePart.PdfRectToViewerDips(rect, pageNumber);
         if (layer == null)
             return local;
         var topLeft = layer.TranslatePoint(local.TopLeft, this);

@@ -9,7 +9,7 @@ using Excise.Core.Encryption;
 
 namespace Excise.App.ViewModels;
 
-internal partial class MainWindowViewModel : IAnnotationHost
+internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelectionHost
 {
     /// <inheritdoc cref="StickyNoteActions.DefaultStickyNoteCardWidth"/>
     internal const double DefaultStickyNoteCardWidth = StickyNoteActions.DefaultStickyNoteCardWidth;
@@ -468,6 +468,49 @@ internal partial class MainWindowViewModel : IAnnotationHost
                 break;
         }
     }
+
+    // ── The annotation selected on the page (#2643, #2752) ─────────────────
+
+    /// <summary>The selected annotation, moving it, and cut, copy and paste.</summary>
+    public AnnotationSelectionActions AnnotationSelection { get; }
+
+    /// <summary>
+    /// Whether Cut and Copy mean the selected annotation: from its right-click menu always, else unless
+    /// the keyboard is in a text box.
+    /// </summary>
+    private bool ActsOnSelectedAnnotation =>
+        AnnotationSelection.Selected != null && (ContextMenuPageNumber > 0 || !CanCutFocusedText);
+
+    /// <summary>Whether Edit > Cut has something to act on: a focused text box or a selected annotation.</summary>
+    public bool CanCut => CanCutFocusedText || AnnotationSelection.Selected != null;
+
+    /// <summary>Whether Edit > Paste has somewhere to put something: a focused text box or a page.</summary>
+    public bool CanPaste => CanPasteFocusedText || IsDocumentLoaded;
+
+    /// <summary>Whether the right-clicked annotation is the selected one, so the menu offers Cut and Copy for it.</summary>
+    public bool ContextMenuAnnotationIsSelected =>
+        ContextMenuAnnotation is { } clicked && ReferenceEquals(clicked.RawDictionary, AnnotationSelection.Selected?.Annotation.RawDictionary);
+
+    private void RaiseAnnotationSelection()
+    {
+        this.RaisePropertyChanged(nameof(CanCut));
+        this.RaisePropertyChanged(nameof(CanCopyText));
+        this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsSelected));
+    }
+
+    /// <summary>Where the context menu was opened, in PDF points. Bound one-way-to-source from the viewer.</summary>
+    public global::Avalonia.Point? ContextMenuPagePoint { get; set; }
+
+    /// <summary>Raised to scroll the page so an area of it shows; the window hands it to its viewer.</summary>
+    internal event EventHandler<PdfPageRect>? PageAreaRevealRequested;
+
+    int IAnnotationSelectionHost.CommandTargetPageIndex => CommandTargetPageIndex;
+
+    bool IAnnotationSelectionHost.CanCopyContent => Permissions.CanCopyContent;
+
+    Task IAnnotationSelectionHost.CommitOpenOnPageEditorsAsync() => CommitOpenOnPageEditorsAsync();
+
+    void IAnnotationSelectionHost.RevealOnPage(PdfPageRect area) => PageAreaRevealRequested?.Invoke(this, area);
 
     // ── Right-click on an annotation (#1815) ────────────────────────────────
 

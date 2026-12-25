@@ -58,6 +58,9 @@ public class WindowShortcutResolverTests
                     // #2457: Ctrl+T opens a document in a new tab, new since the frozen oracle.
                     if (key == Key.T && (mods & KeyModifiers.Control) != 0 && (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
                         expected = WindowShortcut.OpenInNewTab;
+                    // #2643: Ctrl+V pastes on the page, new since the frozen oracle.
+                    if (key == Key.V && (mods & KeyModifiers.Control) != 0 && (mods & (KeyModifiers.Shift | KeyModifiers.Alt)) == 0)
+                        expected = inEditor ? WindowShortcut.None : WindowShortcut.Paste;
                     // #2316: F11 is Full Screen, new since the frozen oracle.
                     if (key == Key.F11 && mods == KeyModifiers.None)
                         expected = WindowShortcut.ToggleFullScreen;
@@ -208,6 +211,23 @@ public class WindowShortcutResolverTests
         Assert.Equal(WindowShortcut.FindPrevious, WindowShortcutResolver.Resolve(Key.G, KeyModifiers.Meta | KeyModifiers.Shift, context, true));
         Assert.Equal(WindowShortcut.Redo, WindowShortcutResolver.Resolve(Key.Z, KeyModifiers.Meta | KeyModifiers.Shift, context, true));
         Assert.Equal(WindowShortcut.None, WindowShortcutResolver.Resolve(Key.Z, KeyModifiers.Meta | KeyModifiers.Shift, context with { TextBoxFocused = true }, true));
+    }
+
+    /// <summary>#2643: on the page these are for the selected annotation; in a text box they are its own.</summary>
+    [Theory]
+    [InlineData(Key.X, KeyModifiers.Control, WindowShortcut.Cut, WindowShortcut.None)]
+    [InlineData(Key.V, KeyModifiers.Control, WindowShortcut.Paste, WindowShortcut.Paste)]
+    [InlineData(Key.Delete, KeyModifiers.None, WindowShortcut.DeleteAnnotation, WindowShortcut.None)]
+    [InlineData(Key.Back, KeyModifiers.None, WindowShortcut.DeleteAnnotation, WindowShortcut.None)]
+    internal void AnnotationKeys_ActOnThePage_NeverInATextBox(
+        Key key, KeyModifiers modifiers, WindowShortcut selected, WindowShortcut nothingSelected)
+    {
+        WindowShortcut Resolve(bool annotation, bool typing) => WindowShortcutResolver.Resolve(
+            key, modifiers, new WindowShortcutContext(false, false, false, typing, false, AnnotationSelected: annotation));
+
+        Assert.Equal(selected, Resolve(annotation: true, typing: false));
+        Assert.Equal(nothingSelected, Resolve(annotation: false, typing: false));
+        Assert.Equal(WindowShortcut.None, Resolve(annotation: true, typing: true));
     }
 
     // Frozen predicates from pre-refactor MainWindow_KeyDown (8ab3b4e2), not the new binding table.

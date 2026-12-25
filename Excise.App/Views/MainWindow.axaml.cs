@@ -251,11 +251,13 @@ internal partial class MainWindow : Window
 
     // #1888: whatever gains focus tells the current tab's ViewModel whether Cut has
     // something to act on; nothing here decides what Cut does, only whether it can run.
-    private void OnAnyControlGotFocus(object? sender, FocusChangedEventArgs e)
+    private void OnAnyControlGotFocus(object? sender, FocusChangedEventArgs e) => NoteWhetherTyping(e.NewFocusedElement);
+
+    private void NoteWhetherTyping(IInputElement? focused)
     {
         if (DataContext is MainWindowViewModel vm)
         {
-            var editable = e.NewFocusedElement is TextBox { IsReadOnly: false };
+            var editable = focused is TextBox { IsReadOnly: false, IsEffectivelyVisible: true };
             vm.CanCutFocusedText = editable;
             vm.CanPasteFocusedText = editable;
         }
@@ -654,6 +656,10 @@ internal partial class MainWindow : Window
         viewModel.SelectAllTextRequested += selectAllRequested;
         _viewModelUnsubscribers.Add(() => viewModel.SelectAllTextRequested -= selectAllRequested);
 
+        // #2643: a pasted annotation is shown.
+        viewModel.PageAreaRevealRequested += OnSearchMatchRevealRequested;
+        _viewModelUnsubscribers.Add(() => viewModel.PageAreaRevealRequested -= OnSearchMatchRevealRequested);
+
         // #2447: Find (menu, native menu or shortcut) focuses the search field.
         EventHandler searchFocusRequested = (_, _) => FocusSearchField(viewModel);
         viewModel.Search.SearchFocusRequested += searchFocusRequested;
@@ -697,6 +703,10 @@ internal partial class MainWindow : Window
             {
                 RepositionStickyNotePopup(viewModel);
             }
+
+            // A closed card or text box takes the focus with it, and no other control gains it.
+            if (args.PropertyName is nameof(viewModel.StickyNotePopup) or nameof(viewModel.FreeTextEditor))
+                Dispatcher.UIThread.Post(() => NoteWhetherTyping(FocusManager?.GetFocusedElement()), DispatcherPriority.Background);
 
             // #2455: the text box being typed tracks its page rect the same way.
             if (args.PropertyName is null
@@ -1256,7 +1266,8 @@ internal partial class MainWindow : Window
         var focused = FocusManager.GetFocusedElement();
         var action = Excise.App.Services.Input.WindowShortcutResolver.Resolve(e.Key, e.KeyModifiers,
             new(viewModel.IsSearchVisible, viewModel.IsRedactionMode, viewModel.CanCopyText,
-                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode || viewModel.IsCopyAreaMode || viewModel.Placement is not null, viewModel.IsFullScreen),
+                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode || viewModel.IsCopyAreaMode || viewModel.Placement is not null, viewModel.IsFullScreen,
+                viewModel.AnnotationSelection.Selected is not null),
             OperatingSystem.IsMacOS());
         if (action == Excise.App.Services.Input.WindowShortcut.None)
             return;

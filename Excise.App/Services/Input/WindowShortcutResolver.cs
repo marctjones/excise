@@ -5,7 +5,8 @@ namespace Excise.App.Services.Input;
 // Matching only: commands, focus changes and event consumption stay in the view. See #1962.
 internal readonly record struct WindowShortcutContext(
     bool SearchVisible, bool RedactionMode, bool CanCopyText, bool TextBoxFocused, bool ComboBoxFocused,
-    bool AnnotationToolArmed = false, bool FullScreen = false);
+    bool AnnotationToolArmed = false, bool FullScreen = false,
+    bool AnnotationSelected = false);
 
 internal enum WindowShortcut
 {
@@ -53,6 +54,9 @@ internal enum WindowShortcut
     SelectAllText,
     ToggleContinuousView,
     CopyText,
+    Cut,
+    Paste,
+    DeleteAnnotation,
     OpenInNewTab,
     // The focus is the window's, so MainWindow runs these two itself (#2465).
     NextArea,
@@ -137,7 +141,12 @@ internal static class WindowShortcutResolver
         new(Key.Y, Control, 0, WindowShortcut.Redo, Guard.NotTextInput),
         new(Key.A, Control, Shift, WindowShortcut.SelectAllText, Guard.NotTextInput),
         new(Key.C, Control | Shift, 0, WindowShortcut.ToggleContinuousView, Guard.NotTextInput),
-        new(Key.C, Control, Shift, WindowShortcut.CopyText, Guard.CopyText)
+        new(Key.C, Control, Shift, WindowShortcut.CopyText, Guard.CopyText),
+        // #2643: a focused text box has already handled these; here they are for what is on the page.
+        new(Key.X, Control, Shift | KeyModifiers.Alt, WindowShortcut.Cut, Guard.AnnotationSelected),
+        new(Key.V, Control, Shift | KeyModifiers.Alt, WindowShortcut.Paste, Guard.NotTextInput),
+        new(Key.Delete, 0, Unmodified, WindowShortcut.DeleteAnnotation, Guard.AnnotationSelected),
+        new(Key.Back, 0, Unmodified, WindowShortcut.DeleteAnnotation, Guard.AnnotationSelected)
     ];
 
     internal static WindowShortcut Resolve(Key key, KeyModifiers modifiers, WindowShortcutContext context, bool mac = false)
@@ -200,11 +209,12 @@ internal static class WindowShortcutResolver
         Guard.ApplyRedaction => context.RedactionMode && !context.TextBoxFocused && !context.ComboBoxFocused,
         Guard.NotTextInput => !context.TextBoxFocused && !context.ComboBoxFocused,
         Guard.FullScreen => context.FullScreen && !context.TextBoxFocused && !context.ComboBoxFocused,
+        Guard.AnnotationSelected => context.AnnotationSelected && !context.TextBoxFocused && !context.ComboBoxFocused,
         Guard.CopyText => context.CanCopyText && !context.TextBoxFocused && !context.ComboBoxFocused,
         _ => true
     };
 
-    private enum Guard { Always, SearchVisible, ApplyRedaction, NotTextInput, FullScreen, CopyText }
+    private enum Guard { Always, SearchVisible, ApplyRedaction, NotTextInput, FullScreen, CopyText, AnnotationSelected }
     private readonly record struct Binding(Key Key, KeyModifiers Required, KeyModifiers Forbidden,
         WindowShortcut Action, Guard Condition = Guard.Always);
 }

@@ -6,6 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Move stamps, text boxes, lines, arrows and shapes after placing them** (#2752). With no tool in use, click one to select it and drag it. One Undo puts it back. A locked one stays, and Excise says so.
+- **Cut, copy and paste notes, stamps, signature pictures and shapes** (#2643), on the same page, another page or in another file. A copied stamp, signature or shape can also be pasted into other apps as a picture. Certificate signatures cannot be copied.
+
 ### Changed
 
 - **Older contracts from Acrobat Sign no longer get a warning only because Acrobat Sign's certificate has expired since.** Its own date for the seal counts if the certificate was valid then and the issuer's list of cancelled certificates in the seal is from the same days. The details say whose date it is. This holds only for recognised DocuSign and Acrobat Sign seals. A person's own date is still not enough.

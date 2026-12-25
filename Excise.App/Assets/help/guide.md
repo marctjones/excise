@@ -128,6 +128,12 @@ If you know the person, you can tell Excise to trust their certificate. Choose *
 
 Press Esc to stop using a tool. To remove a comment, right-click it and choose **Delete Annotation**.
 
+## Move and copy what you placed
+
+With no tool in use, click a stamp, signature, text box, line or shape to select it, and drag it to move it. For an empty shape, click its edge. A locked one stays where it is.
+
+{key:edit.cut}, {key:edit.copyText} and {key:edit.paste} work on the selected one, and on a note you clicked. Paste puts it on the page in view, also in another file, or where you right-clicked. A copied stamp, signature or shape can be pasted into other programs as a picture. Undo takes each step back.
+
 ## Add a picture
 
 Drag a picture from a folder onto the page, and choose:

@@ -90,7 +90,7 @@ public static class PdfAnnotationAuthoring
 
         return withPopup
             ? AttachTextAnnotationWithPopup(
-                document, pageNumber, annot, normalized, open, (popupRect ?? rect).Normalize())
+                document, pageNumber, annot, open, (popupRect ?? rect).Normalize())
             : AttachAnnotation(document, pageNumber, annot);
     }
 
@@ -2425,7 +2425,7 @@ public static class PdfAnnotationAuthoring
         return annot;
     }
 
-    private static PdfAnnotation AttachAnnotation(PdfDocument document, int pageNumber, PdfDictionary annot)
+    internal static PdfAnnotation AttachAnnotation(PdfDocument document, int pageNumber, PdfDictionary annot)
     {
         var page = document.GetPage(pageNumber);
         var pageRef = document.GetPageReference(pageNumber);
@@ -2447,8 +2447,8 @@ public static class PdfAnnotationAuthoring
     /// popup, and both carry <c>/Open</c> so an interactive viewer can show
     /// the comment window without synthesising one from just the icon.
     /// </summary>
-    private static PdfAnnotation AttachTextAnnotationWithPopup(
-        PdfDocument document, int pageNumber, PdfDictionary textAnnot, PdfRectangle textRect, bool open,
+    internal static PdfAnnotation AttachTextAnnotationWithPopup(
+        PdfDocument document, int pageNumber, PdfDictionary textAnnot, bool open,
         PdfRectangle popupRect)
     {
         var page = document.GetPage(pageNumber);

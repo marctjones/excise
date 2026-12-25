@@ -35,10 +35,10 @@ internal static class PdfCommandIds
     /// <summary>Select all text on the current page (or the right-clicked page), #1814.</summary>
     public const string SelectAll = "edit.selectAll";
 
-    /// <summary>Cut the focused text box's selection to the clipboard, #1888.</summary>
+    /// <summary>Cut the focused text box's selection (#1888), or the selected annotation (#2643), to the clipboard.</summary>
     public const string Cut = "edit.cut";
 
-    /// <summary>Paste the clipboard's text into the focused text box or form field.</summary>
+    /// <summary>Paste text into the focused text box or form field, or an annotation onto the page (#2643).</summary>
     public const string Paste = "edit.paste";
     public const string TypewriterMode = "edit.typewriterMode";
     public const string AddHighlight = "annotation.addHighlight";

@@ -11,6 +11,14 @@ namespace Excise.Avalonia.Controls
         public Excise.Core.Document.PdfAnnotation Annotation { get; }
         public int PageNumber { get; }
     }
+    public class AnnotationMovedEventArgs : System.EventArgs
+    {
+        public AnnotationMovedEventArgs(int pageNumber, Excise.Core.Document.PdfAnnotation annotation, double dx, double dy) { }
+        public Excise.Core.Document.PdfAnnotation Annotation { get; }
+        public double Dx { get; }
+        public double Dy { get; }
+        public int PageNumber { get; }
+    }
     public class AnnotationPathDrawnEventArgs : System.EventArgs
     {
         public AnnotationPathDrawnEventArgs([System.Runtime.CompilerServices.TupleElementNames(new string[] {
@@ -103,6 +111,12 @@ namespace Excise.Avalonia.Controls
         public LinkHoveredEventArgs(string? displayText) { }
         public string? DisplayText { get; }
     }
+    public sealed class PageAnnotation : System.IEquatable<Excise.Avalonia.Controls.PageAnnotation>
+    {
+        public PageAnnotation(int PageNumber, Excise.Core.Document.PdfAnnotation Annotation) { }
+        public Excise.Core.Document.PdfAnnotation Annotation { get; init; }
+        public int PageNumber { get; init; }
+    }
     public class PageChangedEventArgs : System.EventArgs
     {
         public PageChangedEventArgs(int pageNumber) { }
@@ -136,10 +150,12 @@ namespace Excise.Avalonia.Controls
         public const double PageGapDip = 12D;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> AnnotationHoveredCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> AnnotationLockToggleRequestedCommandProperty;
+        public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> AnnotationMovedCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> AnnotationPathDrawnCommandProperty;
         public static readonly Avalonia.StyledProperty<System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfAnnotation>?> AnnotationsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Core.Document.PdfAnnotation?> ContextMenuAnnotationProperty;
         public static readonly Avalonia.StyledProperty<int> ContextMenuPageNumberProperty;
+        public static readonly Avalonia.StyledProperty<Avalonia.Point?> ContextMenuPagePointProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> CropRectDrawnCommandProperty;
         public static readonly Avalonia.StyledProperty<int> CurrentPageProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> DangerousLinkClickedCommandProperty;
@@ -156,6 +172,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<bool> HighlightFormFieldsProperty;
         public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.InteractionMode> InteractionModeProperty;
         public static readonly Avalonia.StyledProperty<bool> InvertPagesProperty;
+        public static readonly Avalonia.StyledProperty<bool> IsAnnotationSelectionEnabledProperty;
         public static readonly Avalonia.StyledProperty<bool> IsLoadingProperty;
         public static readonly Avalonia.StyledProperty<bool> IsSelectionDragEnabledProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> LinkClickedCommandProperty;
@@ -167,6 +184,7 @@ namespace Excise.Avalonia.Controls
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> RedactionDrawnCommandProperty;
         public static readonly Avalonia.StyledProperty<long> RenderVersionProperty;
         public static readonly Avalonia.StyledProperty<bool> RevealHiddenAnnotationsProperty;
+        public static readonly Avalonia.StyledProperty<Excise.Avalonia.Controls.PageAnnotation?> SelectedAnnotationProperty;
         public static readonly Avalonia.StyledProperty<System.Windows.Input.ICommand?> ShapeAnnotationRectDrawnCommandProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowAnnotationLockBadgeProperty;
         public static readonly Avalonia.StyledProperty<bool> ShowAnnotationsProperty;
@@ -190,10 +208,12 @@ namespace Excise.Avalonia.Controls
         public PdfViewerControl() { }
         public System.Windows.Input.ICommand? AnnotationHoveredCommand { get; set; }
         public System.Windows.Input.ICommand? AnnotationLockToggleRequestedCommand { get; set; }
+        public System.Windows.Input.ICommand? AnnotationMovedCommand { get; set; }
         public System.Windows.Input.ICommand? AnnotationPathDrawnCommand { get; set; }
         public System.Collections.Generic.IEnumerable<Excise.Core.Document.PdfAnnotation>? Annotations { get; set; }
         public Excise.Core.Document.PdfAnnotation? ContextMenuAnnotation { get; set; }
         public int ContextMenuPageNumber { get; set; }
+        public Avalonia.Point? ContextMenuPagePoint { get; set; }
         public int ContinuousRenderConcurrency { get; set; }
         public long ContinuousTileCacheByteBudget { get; set; }
         public long ContinuousTileCacheResidentBytes { get; }
@@ -217,6 +237,7 @@ namespace Excise.Avalonia.Controls
         public bool HighlightFormFields { get; set; }
         public Excise.Avalonia.Controls.InteractionMode InteractionMode { get; set; }
         public bool InvertPages { get; set; }
+        public bool IsAnnotationSelectionEnabled { get; set; }
         public bool IsLoading { get; }
         public bool IsSelectionDragEnabled { get; set; }
         public System.Windows.Input.ICommand? LinkClickedCommand { get; set; }
@@ -230,6 +251,7 @@ namespace Excise.Avalonia.Controls
         public System.Windows.Input.ICommand? RedactionDrawnCommand { get; set; }
         public long RenderVersion { get; set; }
         public bool RevealHiddenAnnotations { get; set; }
+        public Excise.Avalonia.Controls.PageAnnotation? SelectedAnnotation { get; set; }
         public System.Windows.Input.ICommand? ShapeAnnotationRectDrawnCommand { get; set; }
         public Excise.Avalonia.Controls.PdfViewerTileBudget? SharedTileBudget { get; set; }
         public bool ShowAnnotationLockBadge { get; set; }
@@ -255,6 +277,7 @@ namespace Excise.Avalonia.Controls
         public double ZoomLevel { get; set; }
         public event System.EventHandler<Excise.Avalonia.Controls.AnnotationHoveredEventArgs>? AnnotationHovered;
         public event System.EventHandler<Excise.Avalonia.Controls.AnnotationLockToggleRequestedEventArgs>? AnnotationLockToggleRequested;
+        public event System.EventHandler<Excise.Avalonia.Controls.AnnotationMovedEventArgs>? AnnotationMoved;
         public event System.EventHandler<Excise.Avalonia.Controls.AnnotationPathDrawnEventArgs>? AnnotationPathDrawn;
         public event System.EventHandler<Excise.Avalonia.Controls.CropRectDrawnEventArgs>? CropRectDrawn;
         public event System.EventHandler<Excise.Avalonia.Controls.DangerousLinkClickedEventArgs>? DangerousLinkClicked;
