@@ -22,7 +22,7 @@ public class XfaFallbackFontLifetimeTests
         "GetOrLoad", BindingFlags.NonPublic | BindingFlags.Static)
         ?? throw new InvalidOperationException("XfaFallbackFont.GetOrLoad must still exist for this test (#1921)");
 
-    private static bool HasSystemFont => XfaFallbackFont.ForDocument(1) != null;
+    private static bool HasSystemFont => XfaFallbackFont.ForDocument(1, out _) != null;
 
     private static object? GetOrLoad() => GetOrLoadMethod.Invoke(null, null);
 

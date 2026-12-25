@@ -189,6 +189,7 @@ public static class PdfXfaLayout
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             // Any failure while writing leaves the document as it was opened.
+            writer.Abandon();
             while (document.PageCount > original)
                 document.Pages.RemoveAt(document.PageCount - 1);
             if (ex is not XfaLayoutException)
@@ -351,7 +352,7 @@ public static class PdfXfaLayout
         XfaPackets packets, XfaLayoutOptions options, IReadOnlyDictionary<string, string> presence, XfaBudget budget,
         XfaReport report, CancellationToken cancellationToken)
     {
-        var template = new XfaTemplate(packets.Template, budget, report, packets.LocaleSet);
+        var template = packets.ResolveTemplate(budget, report);
         var merge = new XfaMerge(budget, report, packets.DataRoot, packets.Datasets);
         var form = merge.Merge(template.Root);
         if (options.RunFormCalc)
@@ -516,6 +517,7 @@ public static class PdfXfaLayout
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
+            writer.Abandon();
             while (document.PageCount > existing.Count)
                 document.Pages.RemoveAt(document.PageCount - 1);
             for (int i = 0; i < existing.Count; i++)

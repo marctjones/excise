@@ -23,6 +23,7 @@ semantic versioning.
 - **Selecting across a table takes the whole table.** A drag from above a table to below it could take only the first column (#2750), and a drag over a few cells or rows also took cells of other rows (#2770). Excise now reads tables row by row where their cells hold figures or a few words. Rows of a table without tags also keep their line ends when copied.
 - **Redaction finds more of the redacted text in the attachments you keep.** Names that an XML, HTML or JSON file writes with codes, such as `&amp;` for "&", are cut out (#2763). So are amounts, dates and account numbers that the file writes another way: 529,87 as 529.87, 05.03.2018 as 20180305 (#2764). When Excise is not sure that an attachment is clean, the report says why, and its title is no longer "Success". Attachments are still removed unless you choose to keep them.
 - **The NuGet packages carry their licence texts** (#2541). `Excise.Core` and `Excise.Rendering` now include the licences of the third-party code, data and fonts inside them, in `licenses/`, and all packages include Excise's own.
+- **Entries in XFA forms no longer freeze the window for as long** (#2629). After each entry Excise read the form's whole template three times, and read and embedded the system font again for characters the standard fonts lack. It now does both once. Fonts of earlier entries also no longer pile up in memory and in the recovery file while a form is filled in.
 
 ## [3.29.0] - 2026-12-25
 

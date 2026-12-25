@@ -107,18 +107,25 @@ public partial class PdfDocument : IDisposable
     // arrays they were read from (XfaMultilineFieldNames.Read owns the key).
     internal volatile Xfa.XfaMultilineFieldNames.Memo? XfaMultilineNamesMemo;
 
+    // #2629: the packets last read, so that filling a form does not read its unchanged template again.
+    internal volatile Xfa.XfaPacketsMemo? XfaPacketsMemo;
+
     // #1918: image XObjects PdfGraphics.DrawImage built in this document, keyed by
     // PdfImage.Identity: a logo drawn on N pages is stored once, not N times.
     private readonly Dictionary<string, AuthoringResourceCacheEntry> _drawnImages = new();
 
     internal PdfReference GetOrAddDrawnImage(Graphics.PdfImage image)
     {
-        if (_drawnImages.TryGetValue(image.Identity, out var entry) && entry.IsValid(this))
-            return entry.Reference;
+        if (FindDrawnImage(image.Identity) is { } drawn)
+            return drawn;
         var reference = image.AddTo(this);
         _drawnImages[image.Identity] = new(this, reference);
         return reference;
     }
+
+    /// <summary>The image drawn before with this <see cref="Graphics.PdfImage.Identity"/>; null when there is none, or it was edited since.</summary>
+    internal PdfReference? FindDrawnImage(string identity)
+        => _drawnImages.TryGetValue(identity, out var entry) && entry.IsValid(this) ? entry.Reference : null;
 
     // #1444: widgets AcroFormAuthoring wrote an /AP for in this session, with the
     // font that encodes their value, so PdfField.SetValue can redraw the
@@ -145,6 +152,9 @@ public partial class PdfDocument : IDisposable
     // document laid out, so PdfField.SetValue on a generated field can write
     // the datasets and lay the form out again. Null otherwise.
     internal Excise.Core.Xfa.XfaFillSession? XfaFillSession { get; set; }
+
+    // #2629: the fallback font of an XFA form's pages. Null until a layout draws with it.
+    internal Excise.Core.Xfa.XfaFallbackEmbedding? XfaFallbackEmbedding { get; set; }
 
     /// <summary>
     /// #2031: why a dynamic XFA form excise laid out and saved could not be made fillable again when it

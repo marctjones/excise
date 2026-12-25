@@ -15,15 +15,17 @@ namespace Excise.Core.Xfa;
 /// </remarks>
 internal sealed class XfaPackets
 {
-    private const string TemplateNamespacePrefix = "http://www.xfa.org/schema/xfa-template/";
+    internal const string TemplateNamespacePrefix = "http://www.xfa.org/schema/xfa-template/";
     private const string DataNamespacePrefix = "http://www.xfa.org/schema/xfa-data/";
 
     private const string XmlDsigNamespace = "http://www.w3.org/2000/09/xmldsig#";
 
-    private XfaPackets(XElement template, XElement? dataRoot, XElement? datasets, bool hasXmlSignature, XElement? localeSet,
+    private readonly XfaTemplateSource _source;
+
+    private XfaPackets(XfaTemplateSource source, XElement? dataRoot, XElement? datasets, bool hasXmlSignature, XElement? localeSet,
         bool dataUnreadable)
     {
-        Template = template;
+        _source = source;
         LocaleSet = localeSet;
         DataRoot = dataRoot;
         Datasets = datasets;
@@ -54,7 +56,13 @@ internal sealed class XfaPackets
     public XElement? LocaleSet { get; }
 
     /// <summary>The <c>&lt;template&gt;</c> packet root.</summary>
-    public XElement Template { get; }
+    public XElement Template => _source.Element;
+
+    /// <summary>
+    /// The template with its prototypes resolved. Resolved once for every reading of the same template
+    /// text (#2629), so the tree is shared: nothing may change it.
+    /// </summary>
+    public XfaTemplate ResolveTemplate(XfaBudget budget, XfaReport report) => _source.Resolve(LocaleSet, budget, report);
 
     /// <summary>The template namespace (it carries the XFA version).</summary>
     public XNamespace TemplateNamespace => Template.Name.Namespace;
@@ -84,7 +92,11 @@ internal sealed class XfaPackets
         };
     }
 
-    /// <summary>Read and parse the packets, or say why not.</summary>
+    /// <summary>
+    /// Read and parse the packets, or say why not. What was read is kept on the document (#2629): a fill
+    /// reads the packets several times and changes only the datasets. The elements are shared, so a caller
+    /// that writes parses its own copy.
+    /// </summary>
     public static bool TryRead(PdfDocument document, out XfaPackets? packets, out string reason)
     {
         var streams = ReadPacketStreams(document);
@@ -94,11 +106,14 @@ internal sealed class XfaPackets
             reason = "The document has no /AcroForm /XFA entry.";
             return false;
         }
-        return TryRead(streams, out packets, out reason);
+        return TryRead(document, streams, keep: true, out packets, out reason);
     }
 
-    /// <summary>Parse <paramref name="streams"/> (from <see cref="ReadPacketStreams"/>), or say why not.</summary>
-    internal static bool TryRead(List<PdfStream> streams, out XfaPackets? packets, out string reason)
+    /// <summary>
+    /// Parse <paramref name="streams"/> (from <see cref="ReadPacketStreams"/>), or say why not. With
+    /// <paramref name="keep"/> false, what an earlier call kept is used and nothing more is kept.
+    /// </summary>
+    internal static bool TryRead(PdfDocument document, List<PdfStream> streams, bool keep, out XfaPackets? packets, out string reason)
     {
         packets = null;
         reason = string.Empty;
@@ -125,6 +140,29 @@ internal sealed class XfaPackets
             }
         }
 
+        var known = document.XfaPacketsMemo;
+        if (known?.Matches(streams) == true)
+        {
+            packets = known.Packets;
+            return true;
+        }
+
+        if (known?.Packets._source is { } last && last.TryReadAround(streams, out var rest))
+        {
+            XElement? none = null, data = null, sets = null, locales = null;
+            bool hasSignature = false;
+            Collect(rest, ref none, ref data, ref sets, ref locales, ref hasSignature);
+            if (none == null)
+            {
+                packets = new XfaPackets(last, data, sets, hasSignature, locales, dataUnreadable: false);
+                if (keep)
+                    document.XfaPacketsMemo = new XfaPacketsMemo(streams, packets);
+                return true;
+            }
+        }
+
+        var text = XfaXmlCarrier.Concatenate(streams);
+        XfaTemplateSource? source = null;
         XElement? template = null;
         XElement? dataRoot = null;
         XElement? datasets = null;
@@ -133,10 +171,12 @@ internal sealed class XfaPackets
         bool dataUnreadable = false;
 
         // The usual shape: one XDP document split over the streams.
-        if (XfaXmlCarrier.TryLoadXml(XfaXmlCarrier.Concatenate(streams), out var combined, out _)
+        if (XfaXmlCarrier.TryLoadXml(text, out var combined, out _)
             && combined.Root is { } root)
         {
             Collect(root, ref template, ref dataRoot, ref datasets, ref localeSet, ref signed);
+            if (template != null)
+                source = XfaTemplateSource.Within(text, template);
         }
         else
         {
@@ -161,7 +201,10 @@ internal sealed class XfaPackets
             return false;
         }
 
-        packets = new XfaPackets(template, dataRoot, datasets, signed, localeSet, dataUnreadable && datasets == null);
+        packets = new XfaPackets(source ?? new XfaTemplateSource(template), dataRoot, datasets, signed, localeSet,
+            dataUnreadable && datasets == null);
+        if (keep)
+            document.XfaPacketsMemo = new XfaPacketsMemo(streams, packets);
         return true;
     }
 
@@ -209,5 +252,28 @@ internal sealed class XfaPackets
                 signed = true;
             }
         }
+    }
+}
+
+/// <summary>
+/// The packets last read from a document (#2629), and the streams and decoded bytes they were read from.
+/// Any write to a packet replaces its array, so comparing references is enough.
+/// </summary>
+internal sealed class XfaPacketsMemo(List<PdfStream> streams, XfaPackets packets)
+{
+    private readonly (PdfStream Stream, byte[] Data)[] _read = streams.Select(s => (s, s.DecodedData)).ToArray();
+
+    public XfaPackets Packets { get; } = packets;
+
+    public bool Matches(List<PdfStream> streams)
+    {
+        if (streams.Count != _read.Length)
+            return false;
+        for (int i = 0; i < _read.Length; i++)
+        {
+            if (!ReferenceEquals(streams[i], _read[i].Stream) || !ReferenceEquals(streams[i].DecodedData, _read[i].Data))
+                return false;
+        }
+        return true;
     }
 }

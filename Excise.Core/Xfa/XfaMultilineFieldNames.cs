@@ -74,13 +74,13 @@ internal static class XfaMultilineFieldNames
         catch (InvalidOperationException)
         {
             // A packet that cannot be decoded: no memo, read it as before.
-            return ReadUncached(streams);
+            return ReadUncached(document, streams);
         }
 
         if (document.XfaMultilineNamesMemo is { } memo && memo.Matches(sources))
             return memo.Names;
 
-        var names = ReadUncached(streams);
+        var names = ReadUncached(document, streams);
         document.XfaMultilineNamesMemo = new Memo(sources, names);
         return names;
     }
@@ -105,15 +105,15 @@ internal static class XfaMultilineFieldNames
         }
     }
 
-    private static IReadOnlySet<string> ReadUncached(List<PdfStream> streams)
+    private static IReadOnlySet<string> ReadUncached(PdfDocument document, List<PdfStream> streams)
     {
-        if (!XfaPackets.TryRead(streams, out var packets, out _) || packets == null)
+        if (!XfaPackets.TryRead(document, streams, keep: document.XfaPacketsMemo != null, out var packets, out _) || packets == null)
             return Empty;
 
         try
         {
             var budget = new XfaBudget(ResolveTimeLimit, CancellationToken.None);
-            var resolvedRoot = new XfaTemplate(packets.Template, budget, new XfaReport()).Root;
+            var resolvedRoot = packets.ResolveTemplate(budget, new XfaReport()).Root;
             var ns = packets.TemplateNamespace;
 
             var names = new HashSet<string>(StringComparer.Ordinal);

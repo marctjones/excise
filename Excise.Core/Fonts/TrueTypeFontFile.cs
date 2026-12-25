@@ -86,6 +86,22 @@ internal sealed class TrueTypeFontFile
     /// <summary>codepoint → gid map (read-only), used to build /W and ToUnicode.</summary>
     public IReadOnlyDictionary<int, int> Cmap => _cmap;
 
+    /// <summary>gid → its first code point. Built once: a CJK font has tens of thousands.</summary>
+    public IReadOnlyDictionary<int, int> GlyphToCodepoint => _glyphToCodepoint ??= Reverse(_cmap);
+
+    private Dictionary<int, int>? _glyphToCodepoint;
+
+    private static Dictionary<int, int> Reverse(Dictionary<int, int> cmap)
+    {
+        var reverse = new Dictionary<int, int>();
+        foreach (var (cp, gid) in cmap)
+        {
+            if (gid <= 0xFFFF)
+                reverse.TryAdd(gid, cp);
+        }
+        return reverse;
+    }
+
     public static TrueTypeFontFile Parse(byte[] data)
     {
         ArgumentNullException.ThrowIfNull(data);

@@ -79,6 +79,18 @@ internal sealed class XfaFormFont
 
     private bool _metricsRead;
 
+    /// <summary>Every character WinAnsi has a code for, in order. Kept: each layout reads each font of the form (#2629).</summary>
+    internal static readonly (char Character, byte Code)[] Encodable = EncodableCharacters().ToArray();
+
+    private static IEnumerable<(char Character, byte Code)> EncodableCharacters()
+    {
+        for (int c = ' '; c <= 0xFFFF; c++)
+        {
+            if (WinAnsiEncoding.TryMap((char)c, out var code))
+                yield return ((char)c, code);
+        }
+    }
+
     private bool[] DrawableCodes()
     {
         var drawable = new bool[256];
@@ -98,10 +110,10 @@ internal sealed class XfaFormFont
                 return drawable;
 
             var names = SimpleFontEncoding.Build(static o => o, PdfFont.Helvetica(1).CreateFontDictionary());
-            for (int c = ' '; c <= 0xFFFF; c++)
+            foreach (var (c, code) in Encodable)
             {
-                if (WinAnsiEncoding.TryMap((char)c, out var code) && !drawable[code])
-                    drawable[code] = hasGlyph((char)c, names?.GlyphName(code));
+                if (!drawable[code])
+                    drawable[code] = hasGlyph(c, names?.GlyphName(code));
             }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
@@ -203,16 +215,16 @@ internal sealed class XfaFormFonts
         var substitute = new PdfFont("F1", XfaFontSpec.BaseFontName(family, bold, italic), 1000);
         var table = new double[256];
         int first = font.GetInt("FirstChar", 0);
-        for (int c = ' '; c <= 0xFFFF; c++)
+        foreach (var (c, code) in XfaFormFont.Encodable)
         {
-            if (!WinAnsiEncoding.TryMap((char)c, out var code) || table[code] > 0)
+            if (table[code] > 0)
                 continue;
             int index = code - first;
             double width = index >= 0 && index < widths.Count && document.Resolve(widths[index]).TryGetNumber(out var w) ? w : 0;
             // Without widths for plain text the array says nothing about how the form was set.
             if (width <= 0 && c < 127)
                 return;
-            table[code] = width > 0 ? width : substitute.MeasureWidth(((char)c).ToString());
+            table[code] = width > 0 ? width : substitute.MeasureWidth(c.ToString());
         }
         _fonts.TryAdd((key, bold, italic || namedItalic), new XfaFormFont(document, resource, baseFont, descriptor, table));
     }

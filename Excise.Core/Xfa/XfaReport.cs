@@ -15,6 +15,13 @@ internal sealed class XfaReport
         _notes[what] = count + 1;
     }
 
+    /// <summary>Take over the notes of <paramref name="other"/>, as if they had been made here.</summary>
+    public void NoteAll(XfaReport other)
+    {
+        foreach (var (what, count) in other._notes)
+            _notes[what] = _notes.GetValueOrDefault(what) + count;
+    }
+
     /// <summary>Record a script that did not run, by the event that would run it.</summary>
     public void Script(string activity)
     {

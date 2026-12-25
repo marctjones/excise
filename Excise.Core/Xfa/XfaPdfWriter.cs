@@ -34,21 +34,28 @@ internal sealed class XfaPdfWriter
     }
 
     /// <summary>
-    /// The system Unicode font for this document (#1577), made on first use. One instance
-    /// per document, so its subset holds exactly the glyphs this document draws.
+    /// The system Unicode font for this layout (#1577), made on first use. One instance
+    /// per layout, so its subset holds exactly the glyphs the form's pages draw.
     /// </summary>
-    private PdfFont? FallbackFont()
+    private (PdfFont Font, PdfReference Resource)? FallbackFont()
     {
         if (!_fallbackTried)
         {
             _fallbackTried = true;
-            _fallbackFont = XfaFallbackFont.ForDocument(10);
+            _fallback = (_document.XfaFallbackEmbedding ??= new XfaFallbackEmbedding(_document)).Begin();
         }
-        return _fallbackFont;
+        return _fallback;
     }
 
-    private PdfFont? _fallbackFont;
+    private (PdfFont Font, PdfReference Resource)? _fallback;
     private bool _fallbackTried;
+
+    /// <summary>Forget the fallback font of a layout that failed: no page shows it.</summary>
+    public void Abandon()
+    {
+        if (_fallback != null)
+            _document.XfaFallbackEmbedding!.Abandon();
+    }
 
     /// <summary>
     /// With <c>separateFieldValues</c> (#2028, XFA Phase 3 S1): each field's value (text, list items,
@@ -108,6 +115,8 @@ internal sealed class XfaPdfWriter
                 pdfPage.SetContentStreamBytes(Encoding.Latin1.GetBytes(content.ToString()));
             result.Add(pdfPage);
         }
+        if (_fallback != null)
+            _document.XfaFallbackEmbedding!.Complete();
         return result;
     }
 
@@ -299,16 +308,42 @@ internal sealed class XfaPdfWriter
             return null;
         if (!_pictures.TryGetValue(source, out var picture))
         {
-            picture = XfaImage.Bytes(leaf, _document, _report) is { } bytes
-                && XfaImage.Decode(bytes, _report, _imageDecoder) is var (image, w, h)
-                ? (_document.GetOrAddDrawnImage(image), w, h)
-                : null;
+            picture = Decode(leaf, source);
             _pictures[source] = picture;
         }
         return picture;
     }
 
+    private (PdfReference Image, double W, double H)? Decode(XfaLeaf leaf, object source)
+    {
+        // A linked picture's bytes are elsewhere in the document, where they can change.
+        var element = source is XElement e && e.Attr("href") is not { Length: > 0 } ? e : null;
+        if (element != null && TemplatePictures.TryGetValue(element, out var known) && ReferenceEquals(known.Decoder, _imageDecoder))
+        {
+            if (known.Identity == null)
+            {
+                _report.NoteAll(known.Notes);
+                return null;
+            }
+            if (_document.FindDrawnImage(known.Identity) is { } drawn)
+                return (drawn, known.W, known.H);
+        }
+
+        var notes = new XfaReport();
+        var decoded = XfaImage.Bytes(leaf, _document, notes) is { } bytes ? XfaImage.Decode(bytes, notes, _imageDecoder) : null;
+        _report.NoteAll(notes);
+        if (element != null)
+            TemplatePictures.AddOrUpdate(element, new DecodedPicture(_imageDecoder, decoded?.Image.Identity, decoded?.W ?? 0, decoded?.H ?? 0, notes));
+        return decoded is var (image, w, h) ? (_document.GetOrAddDrawnImage(image), w, h) : null;
+    }
+
     private readonly Dictionary<object, (PdfReference Image, double W, double H)?> _pictures = new();
+
+    // #2629: every fill draws the template's pictures again, and the template stays the same tree.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<XElement, DecodedPicture> TemplatePictures = new();
+
+    /// <param name="Identity">The <see cref="PdfImage.Identity"/> of the picture; null when it cannot be drawn, for the reason in the notes.</param>
+    private sealed record DecodedPicture(IXfaImageDecoder? Decoder, string? Identity, double W, double H, XfaReport Notes);
 
     private void DrawTextBlock(PageContent content, XfaTextBlock block, XfaRect area, XfaParaSpec para)
     {
@@ -568,9 +603,9 @@ internal sealed class XfaPdfWriter
         private readonly PdfPage _page;
         private readonly double _pageHeight;
         private readonly Dictionary<string, string> _fontNames = new(StringComparer.Ordinal);
-        private readonly Func<PdfFont?> _fallbackFont;
+        private readonly Func<(PdfFont Font, PdfReference Resource)?> _fallbackFont;
 
-        public PageContent(PdfPage page, double pageHeight, Func<PdfFont?> fallbackFont)
+        public PageContent(PdfPage page, double pageHeight, Func<(PdfFont Font, PdfReference Resource)?> fallbackFont)
         {
             _page = page;
             _pageHeight = pageHeight;
@@ -618,7 +653,7 @@ internal sealed class XfaPdfWriter
             {
                 if (fallback && _fallbackFont() is { } unicode)
                 {
-                    Run(segment, unicode, spec.Size, spec.HorizontalScale, spec.Color, x, baseline);
+                    Run(segment, unicode.Font, spec.Size, spec.HorizontalScale, spec.Color, x, baseline, unicode.Resource);
                     x += XfaFallbackFont.Width(segment, spec.Size) * spec.HorizontalScale;
                 }
                 else
