@@ -364,8 +364,9 @@ public partial class PdfPage
     /// <see cref="Text"/>, and where on the page each character of it stands (#2782).
     /// </summary>
     /// <param name="onlyAsShown">
-    /// For a reader of the page rather than of the file: text in layers that are off is left out.
-    /// Never use it to decide what the file holds.
+    /// For a reader of the page rather than of the file. Text in layers that are off is left out, and a
+    /// form field or note reads as what it draws, without its stored value. Never use it to decide what
+    /// the file holds.
     /// </param>
     /// <param name="cancellationToken">Gives up reading a very large page.</param>
     /// <returns>

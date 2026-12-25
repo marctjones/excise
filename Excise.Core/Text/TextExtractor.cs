@@ -111,7 +111,9 @@ public partial class TextExtractor
     public bool IncludeFormFieldValues { get; set; } = true;
 
     /// <summary>
-    /// Leaves out forms in layers that are off. Not for redaction, which has to find all that the file holds.
+    /// Leaves out forms in layers that are off, and reads fields and notes as they are drawn: a value or a note's text that the appearance already
+    /// draws, or draws otherwise, isn't given beside it, and hidden ones are left out. Not for redaction,
+    /// which has to find all that the file holds.
     /// </summary>
     internal bool OnlyAsDrawn { get; init; }
 
@@ -220,6 +222,7 @@ public partial class TextExtractor
 
             var drawn = ReadFieldAppearanceLetters(field, pageWidgets, fontName, out var hidden);
             _letters.AddRange(drawn);
+            if (OnlyAsDrawn && (drawn.Count > 0 || hidden.Count > 0)) continue;
 
             // Signature (#669: a "Digitally signed by…" block) and Button
             // (#1760: a pushbutton's caption; a checkbox's /V is a state name)
@@ -593,6 +596,14 @@ public partial class TextExtractor
 
         foreach (var annot in annotations)
         {
+            if (OnlyAsDrawn && annot.Subtype != Document.PdfAnnotationSubtype.Widget)
+            {
+                if (IsHidden(annot.RawDictionary)) continue;
+                var drawn = ReadWidgetAppearanceLetters(annot.RawDictionary, $"Annotation:{annot.Subtype}");
+                _letters.AddRange(drawn);
+                if (drawn.Count > 0) continue;
+            }
+
             if (annot.Subtype == Document.PdfAnnotationSubtype.FreeText && !string.IsNullOrEmpty(annot.Contents))
                 EmitMultiLineLettersInRect(annot.Contents, annot.Rect, "Annotation:FreeText");
 

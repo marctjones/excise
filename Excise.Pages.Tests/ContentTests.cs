@@ -65,6 +65,23 @@ public class ContentTests
         WordsOf(pdf).Should().Be("Shown");
     }
 
+    [Fact]
+    public void Words_ReadAFieldAndANoteAsTheyAreDrawn()
+    {
+        const string look = "/Type /XObject /Subtype /Form /BBox [0 0 300 20] /Resources << /Font << /F1 6 0 R >> >>";
+        var pdf = new RawPdf("Page");
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R 8 0 R] /DA (/F1 12 Tf 0 g) >> >>");
+        pdf.Set(3, RawPdf.Page("/Annots [7 0 R 8 0 R 9 0 R 13 0 R]"));
+        pdf.Set(7, "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Date) /V (2026-12-25) /Rect [72 600 372 620] /AP << /N 10 0 R >> >>");
+        pdf.Set(8, "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Name) /V (Not drawn yet) /Rect [72 500 372 520] >>");
+        pdf.Set(9, "<< /Type /Annot /Subtype /FreeText /Contents (A note) /Rect [72 400 372 420] /AP << /N 11 0 R >> >>");
+        pdf.Set(13, "<< /Type /Annot /Subtype /FreeText /F 2 /Contents (A hidden note) /Rect [72 300 372 320] /AP << /N 11 0 R >> >>");
+        pdf.SetStream(10, look, "BT /F1 12 Tf 2 5 Td (25 December) Tj ET");
+        pdf.SetStream(11, look, "BT /F1 12 Tf 2 5 Td (A note) Tj ET");
+
+        WordsOf(pdf).Should().Be("Page\n25 December\nNot drawn yet\nA note");
+    }
+
     private static string? WordsOf(RawPdf pdf)
     {
         using var program = Conversation.About(pdf.Build());
