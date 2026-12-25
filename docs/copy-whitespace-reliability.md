@@ -18,9 +18,11 @@ The feature it describes: `TextSelectionEngine.JoinText` gained a
 
 Neither mode reflows wrapped lines, and neither mode changes reading order or
 word spacing — those come from the `ReadingOrderStrategy` layer (#774/#824)
-underneath, and they are the ceiling on everything here. This is about the plain
-text. The HTML and RTF copied beside it (`CopiedFormatting`, #2621) join the lines
-of clear paragraphs in Smart mode and keep every line end in LineFaithful.
+underneath, and they are the ceiling on everything here. This is about the selected
+text, `JoinText`. What Copy and a text drag put on the clipboard is made
+from it by `CopiedFormatting` (#2621), as HTML, RTF and plain text. In Smart mode all
+three join the lines of clear paragraphs, read lists from their markers and read
+tables from the PDF's tags; in LineFaithful they keep every line.
 
 ## How this was measured (and why the oracle is split)
 

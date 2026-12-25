@@ -9,7 +9,7 @@ internal static class SelectionFormat
 {
     public static Func<FormattedSelection> For(IReadOnlyList<CopiedPart> parts, WhitespaceMode mode) => () =>
     {
-        var (html, rtf) = CopiedFormatting.Build(parts, joinLines: mode == WhitespaceMode.Smart);
-        return new FormattedSelection(html, rtf);
+        var (html, rtf, text) = CopiedFormatting.Build(parts, readLayout: mode == WhitespaceMode.Smart);
+        return new FormattedSelection(html, rtf, text);
     };
 }
