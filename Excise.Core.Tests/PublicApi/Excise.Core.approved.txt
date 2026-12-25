@@ -2312,6 +2312,7 @@ namespace Excise.Core.Signatures
         public string? ContactInfo { get; init; }
         public string FieldName { get; init; }
         public string? Location { get; init; }
+        public bool LockDocument { get; init; }
         public string? Reason { get; init; }
         public int SignatureCapacityBytes { get; init; }
         public string? SignerName { get; init; }
