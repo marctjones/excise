@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.27.0] - 2026-12-25
+
 ### Added
 
 - **File > Print to PDF** (#2374) saves a new PDF that holds only what would be on paper, drawn and written by Excise. Visible text can be searched. Covered and invisible text, bookmarks, links, attachments, scripts and areas marked for redaction are not in it. A password-protected document gives a password-protected copy.
