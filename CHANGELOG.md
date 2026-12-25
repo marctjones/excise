@@ -12,6 +12,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Copying laws keeps the text in order.** Pages of the EU's Official Journal copy one column after the other, with each number in front of its paragraph (#2784). In the US Code, the end of a heading in small capitals is no longer missing at the foot of a column (#2785). Clause letters such as a) also stay in front of their text in more contracts.
 - **Selecting across a table takes the whole table.** A drag from above a table to below it could take only the first column (#2750), and a drag over a few cells or rows also took cells of other rows (#2770). Excise now reads tables row by row where their cells hold figures or a few words. Rows of a table without tags also keep their line ends when copied.
 - **Redaction finds more of the redacted text in the attachments you keep.** Names that an XML, HTML or JSON file writes with codes, such as `&amp;` for "&", are cut out (#2763). So are amounts, dates and account numbers that the file writes another way: 529,87 as 529.87, 05.03.2018 as 20180305 (#2764). When Excise is not sure that an attachment is clean, the report says why, and its title is no longer "Success". Attachments are still removed unless you choose to keep them.
 - **The NuGet packages carry their licence texts** (#2541). `Excise.Core` and `Excise.Rendering` now include the licences of the third-party code, data and fonts inside them, in `licenses/`, and all packages include Excise's own.
