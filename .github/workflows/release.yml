@@ -7,6 +7,7 @@
 #   Windows excise-<v>-win-x64-setup.exe        (Inno Setup installer, Native AOT) + portable .zip (same payload)
 #   Linux   excise_<v>_amd64.deb + .tar.gz      (Native AOT, built on x64)
 #           excise_<v>_arm64.deb + .tar.gz      (Native AOT, built on arm64)
+#   All     excise-pages-<v>-<system>.zip or .tar.gz (scripts/build-pages.py, Native AOT)
 #   plus a .sha256 per asset and one SHA256SUMS, checked against the downloaded files
 #   before anything is attached.
 #
@@ -234,6 +235,10 @@ jobs:
           python3 scripts/check-aot-payload.py --main Excise.App --main excise "$x/tar/excise"
           python3 scripts/check-aot-payload.py --main Excise.App --main excise /usr/lib/excise
 
+      # #2783: the page program for other programs. After the checks above, which look for one tarball.
+      - name: Build the page program
+        run: scripts/build-pages.py --version "$VERSION" --rid "$RID" --output dist
+
       - name: Checksums
         working-directory: dist
         run: |
@@ -382,6 +387,13 @@ jobs:
           if ($r.failures -ne 0) { throw "$($r.failures) scenario step(s) failed" }
           if ($p.ExitCode -ne 0) { throw "the app exited $($p.ExitCode) after a clean scenario" }
 
+      # #2783: the page program for other programs. After the checks above, which look for one zip.
+      - name: Build the page program
+        shell: bash
+        run: |
+          py=$(command -v python || command -v python3)
+          "$py" scripts/build-pages.py --version "$VERSION" --rid win-x64 --output dist
+
       - name: Checksums
         shell: pwsh
         run: |
@@ -471,6 +483,10 @@ jobs:
       - name: Record the checksum for comparison with the local build
         run: shasum -a 256 dist/excise-*-macos-*.zip | tee dist/ci-build.sha256
 
+      # #2783: the page program for other programs.
+      - name: Build the page program
+        run: scripts/build-pages.py --version "$VERSION" --rid osx-arm64 --output dist
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-arm64
@@ -523,7 +539,9 @@ jobs:
           cd assets
           # Globs, not exact names: build-deb.sh writes an -rc version as ~rc in the
           # package file name, so an exact match would fail on every rc tag.
-          for pat in 'excise_*_amd64.deb' 'excise_*_arm64.deb' 'excise-*-macos-arm64.zip' 'excise-*-win-x64.zip' 'excise-*.exe' 'excise-*-linux-x64.tar.gz' 'excise-*-linux-arm64.tar.gz'; do
+          # [0-9] after the name, so that the page program does not stand in for a missing app.
+          for pat in 'excise_*_amd64.deb' 'excise_*_arm64.deb' 'excise-[0-9]*-macos-arm64.zip' 'excise-[0-9]*-win-x64.zip' 'excise-[0-9]*.exe' 'excise-[0-9]*-linux-x64.tar.gz' 'excise-[0-9]*-linux-arm64.tar.gz' \
+                     'excise-pages-*-macos-arm64.zip' 'excise-pages-*-win-x64.zip' 'excise-pages-*-linux-x64.tar.gz' 'excise-pages-*-linux-arm64.tar.gz'; do
             compgen -G "$pat" >/dev/null || { echo "MISSING expected asset: $pat"; ls; exit 1; }
           done
 
@@ -550,7 +568,7 @@ jobs:
           | Ubuntu / Debian (x64) | `excise_<version>_amd64.deb`: `sudo apt install ./excise_<version>_amd64.deb` |
           | Ubuntu / Debian (arm64) | `excise_<version>_arm64.deb` |
 
-          Portable `.tar.gz` archives are attached for Linux. Every asset has a `.sha256`, and `SHA256SUMS` covers all of them.
+          Portable `.tar.gz` archives are attached for Linux. The `excise-pages` archives hold a program that draws pages for other programs; to read PDFs you don't need them. Every asset has a `.sha256`, and `SHA256SUMS` covers all of them.
 
           **These builds are unsigned.** macOS will show a Gatekeeper prompt (right-click, Open, or `xattr -dr com.apple.quarantine excise.app`) and Windows SmartScreen will warn on first run. There is no auto-update. Linux printing goes through CUPS (#1710) and has been verified against a CUPS scheduler in a container, not against physical hardware.
           EOF
