@@ -88,7 +88,7 @@ internal sealed class CertificateSigningActions
         _host.FinishTypingOnPage();
         if (WarnedThatFileChangedOnDisk())
             return;
-        if (await ReadyToSignAsync(fieldName) is not var (field, answers, signers))
+        if (await ReadyToSignAsync(fieldName) is not var (field, answers, signers, emptyBoxesLeft))
             return;
 
         var box = BoxOf(field);
@@ -105,7 +105,8 @@ internal sealed class CertificateSigningActions
                 picture, isNew, HasBox: isNew || box != null,
                 signers.Count == 0 ? null : signers.Count == 1
                     ? $"{signers[0]}'s signature will stay valid."
-                    : "The signatures in this file will stay valid."));
+                    : "The signatures in this file will stay valid.",
+                emptyBoxesLeft));
             await _dialogs.ShowDialogAsync(dialog);
             if (!dialog.WantsNew)
                 break;
@@ -140,7 +141,7 @@ internal sealed class CertificateSigningActions
 
         var plan = new SigningPlan(
             _host.WorkingFilePath, field, answers, certificate, dialog.Shows, dialog.ShowsPicture ? picture : null,
-            dialog.Reason.Trim(), dialog.Location.Trim(), _host.EditRevision);
+            dialog.Reason.Trim(), dialog.Location.Trim(), dialog.LocksDocument, _host.EditRevision);
         if (isNew && plan.Shows != SignatureShows.Nothing)
             await PlaceCertificateSignatureAsync(plan, settings.SignatureTextSize, startAt: null);
         else
@@ -151,7 +152,7 @@ internal sealed class CertificateSigningActions
     /// <param name="EditRevision">The edits there were when the user was asked about them.</param>
     private sealed record SigningPlan(
         string InputPath, string Field, FormAnswers? Answers, SigningCertificate Certificate, SignatureShows Shows,
-        DecodedStampImage? Picture, string Reason, string Location, (int, int) EditRevision)
+        DecodedStampImage? Picture, string Reason, string Location, bool LocksDocument, (int, int) EditRevision)
     {
         internal SignatureBox Box(DateTimeOffset time) => new(Certificate.Name, time, Reason, Location, Picture);
     }
@@ -294,6 +295,7 @@ internal sealed class CertificateSigningActions
                         SignerName = plan.Certificate.Name,
                         Reason = plan.Reason,
                         Location = plan.Location,
+                        LockDocument = plan.LocksDocument,
                         SigningTime = time,
                         AdditionalCertificates = plan.Certificate.Issuers,
                         Place = place,
@@ -323,10 +325,10 @@ internal sealed class CertificateSigningActions
 
     /// <summary>
     /// Everything that can stop a signature, asked before the certificate is (#2560). Returns the field
-    /// to sign, the unsaved answers to add with the signature, and who signed before; null when the user was
-    /// told why not.
+    /// to sign, the unsaved answers to add with the signature, who signed before, and how many other
+    /// signature boxes are empty; null when the user was told why not.
     /// </summary>
-    private async Task<(string Field, FormAnswers? Answers, IReadOnlyList<string> Signers)?> ReadyToSignAsync(string? fieldName)
+    private async Task<(string Field, FormAnswers? Answers, IReadOnlyList<string> Signers, int EmptyBoxesLeft)?> ReadyToSignAsync(string? fieldName)
     {
         if (_fileState.PendingRedactionsCount > 0 || _fileState.AppliedRedactionsCount > 0)
         {
@@ -424,7 +426,7 @@ internal sealed class CertificateSigningActions
                 return null;
         }
 
-        return (field, answers, rules.Signers);
+        return (field, answers, rules.Signers, rules.EmptyFields.Count(name => name != field));
     }
 
     internal static string SuggestSignedFilename(string currentFilePath)

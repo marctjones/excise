@@ -24,9 +24,10 @@ namespace Excise.App.ViewModels;
 /// <param name="IsNewField">The signature gets a box of its own, placed next, rather than a form's.</param>
 /// <param name="HasBox">Something can show: false for a form's field that has no size.</param>
 /// <param name="Note">What becomes of the signatures already in the file, or null.</param>
+/// <param name="EmptyBoxesLeft">How many signature boxes stay empty after this signature.</param>
 internal sealed record SigningChoices(
     string? CertificatePath, string? InstalledThumbprint, SignatureShows Shows, DecodedStampImage? Picture,
-    bool IsNewField, bool HasBox, string? Note);
+    bool IsNewField, bool HasBox, string? Note, int EmptyBoxesLeft = 0);
 
 /// <summary>A row in the Sign with Certificate window: an installed certificate (#2559) or a file.</summary>
 internal sealed class CertificateChoice
@@ -295,6 +296,33 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
             RefreshPreview();
         }
     }
+
+    // ── Locking ─────────────────────────────────────────────────────────────
+
+    private bool _locksDocument;
+
+    /// <summary>
+    /// Allow no changes after this signature (#2663). Off each time the window opens: it cannot be taken back,
+    /// and it shuts out whoever signs next.
+    /// </summary>
+    public bool LocksDocument
+    {
+        get => _locksDocument;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _locksDocument, value);
+            this.RaisePropertyChanged(nameof(LockWarning));
+        }
+    }
+
+    /// <summary>Who could not sign any more, when the document gets locked with signature boxes still empty.</summary>
+    public string? LockWarning => (LocksDocument, _start.EmptyBoxesLeft) switch
+    {
+        (false, _) or (_, 0) => null,
+        (_, 1) => "This form has another signature box, which is still empty. Nobody can sign there once you lock the document.",
+        (_, var several) => string.Create(CultureInfo.CurrentCulture,
+            $"This form has {several} other signature boxes, which are still empty. Nobody can sign there once you lock the document."),
+    };
 
     private IImage? _preview;
 

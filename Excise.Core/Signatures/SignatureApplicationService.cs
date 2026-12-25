@@ -54,6 +54,13 @@ public sealed class SignatureApplicationOptions
     public DateTimeOffset? SigningTime { get; init; }
 
     /// <summary>
+    /// Allow no changes after this signature (#2663): nobody can sign again or fill in a field without breaking
+    /// it. The signature field gets a <c>/Lock</c> over all fields with <c>/P 1</c> (ISO 32000-2 Table 236),
+    /// in place of one it may have.
+    /// </summary>
+    public bool LockDocument { get; init; }
+
+    /// <summary>
     /// Bytes reserved for the DER-encoded CMS signature in <c>/Contents</c>.
     /// The hole is written before the signature exists (two-pass ByteRange),
     /// so it must be large enough for the final CMS structure including all
@@ -271,6 +278,14 @@ public class SignatureApplicationService
         var signerName = ResolveSignerName(options, certificate);
 
         var field = FindOrCreateSignatureField(document, options, changed);
+        if (options.LockDocument)
+        {
+            var wholeDocument = new PdfDictionary();
+            wholeDocument.SetName("Type", "SigFieldLock");
+            wholeDocument.SetName("Action", "All");
+            wholeDocument.SetInt("P", 1);
+            field["Lock"] = wholeDocument;
+        }
         foreach (var locked in SigningRules.FieldsLockedBySigning(document, field))
             MakeReadOnly(document, locked, changed);
         var signature = BuildSignatureDictionary(options, Capacity(certificate, options), signerName, signingTime);
@@ -517,6 +532,9 @@ public class SignatureApplicationService
                 names.Add((PdfObject)new PdfString(name.Bytes, name.IsHex));
             parameters["Fields"] = names;
         }
+        // Table 258 has no P, but Acrobat copies the lock's here when it signs (pdf-association/pdf-issues#61).
+        if (document.Resolve(fieldLock.GetOptional("P") ?? PdfNull.Instance) is PdfInteger { Value: >= 1 and <= 3 } permission)
+            parameters.SetInt("P", (int)permission.Value);
         parameters.SetName("V", "1.2");
 
         var reference = new PdfDictionary();

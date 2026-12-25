@@ -10,6 +10,7 @@ semantic versioning.
 
 - **Move stamps, text boxes, lines, arrows and shapes after placing them** (#2752). With no tool in use, click one to select it and drag it. One Undo puts it back. A locked one stays, and Excise says so.
 - **Cut, copy and paste notes, stamps, signature pictures and shapes** (#2643), on the same page, another page or in another file. A copied stamp, signature or shape can also be pasted into other apps as a picture. Certificate signatures cannot be copied.
+- **Lock a document when you sign it** (#2663). Sign with Certificate has a "Lock the document after signing" box, off by default, for the last person to sign. After that nobody can sign, fill in or change the signed copy without breaking the signature. Excise warns when other signature boxes are still empty.
 
 ### Changed
 
