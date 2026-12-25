@@ -1,4 +1,5 @@
 using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 
 namespace Excise.Core.Document;
 
@@ -337,7 +338,12 @@ public partial class PdfPage
     private string BuildPageText(IReadOnlyList<Excise.Core.Graphics.Letter> letters) =>
         JoinPageText(Excise.Core.Text.ActualTextReading.Read(letters));
 
-    private string JoinPageText(IReadOnlyList<Excise.Core.Graphics.Letter> letters)
+    private string JoinPageText(IReadOnlyList<Excise.Core.Graphics.Letter> letters) =>
+        Excise.Core.Text.TextSelectionEngine.JoinText(
+            InPageTextOrder(letters),
+            Excise.Core.Text.WhitespaceMode.LineFaithful);
+
+    private List<Excise.Core.Graphics.Letter> InPageTextOrder(IReadOnlyList<Excise.Core.Graphics.Letter> letters)
     {
         var cropBox = CropBox.Normalize();
         var visible = new List<Excise.Core.Graphics.Letter>(letters.Count);
@@ -351,11 +357,23 @@ public partial class PdfPage
             visible.Add(letter);
         }
 
-        var reading = Excise.Core.Text.TextSelectionEngine.SortPageTextOrder(visible);
-        return Excise.Core.Text.TextSelectionEngine.JoinText(
-            reading,
-            Excise.Core.Text.WhitespaceMode.LineFaithful);
+        return Excise.Core.Text.TextSelectionEngine.SortPageTextOrder(visible);
     }
+
+    /// <summary>
+    /// <see cref="Text"/>, and where on the page each character of it stands (#2782).
+    /// </summary>
+    /// <returns>
+    /// The text, and one entry for each Unicode code point of it (<c>string.EnumerateRunes</c>, which
+    /// counts half of a surrogate pair as one), in the page's own units (y up). The boxes of a line are
+    /// all as high as the line. A glyph that reads as several characters, such as a ligature, is shared
+    /// out among them in equal parts. A space that is only a gap on the page has the gap's box. A line
+    /// end has null, and so has a space where the letters around it leave no gap.
+    /// </returns>
+    public (string Text, IReadOnlyList<PdfRectangle?> Positions) GetTextWithPositions(
+        CancellationToken cancellationToken = default) =>
+        Excise.Core.Text.TextPositions.Join(
+            InPageTextOrder(Excise.Core.Text.ActualTextReading.Read(GetLetters(cancellationToken))));
 
     private void StoreText(string text, int generation)
     {

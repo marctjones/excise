@@ -907,20 +907,30 @@ public static class TextSelectionEngine
     /// Pre-existing behaviour, preserved verbatim: single space on a same-line
     /// word gap, single <c>\n</c> on every visual line change.
     /// </summary>
-    private static string JoinLineFaithful(IReadOnlyList<Letter> letters)
+    /// <param name="sources">Gets, for each <c>char</c> of the result, the index of its letter, or -1 for one put in.</param>
+    internal static string JoinLineFaithful(IReadOnlyList<Letter> letters, List<int>? sources = null)
     {
         var spaceBefore = ComputeWordSpaces(letters);
         var sb = new System.Text.StringBuilder(letters.Count);
         sb.Append(letters[0].Value);
+        NoteSource(0);
         for (int i = 1; i < letters.Count; i++)
         {
             if (IsVisualLineBreak(letters[i - 1], letters[i]))
                 sb.Append('\n');
             else if (spaceBefore[i])
                 sb.Append(' ');
+            NoteSource(-1);
             sb.Append(letters[i].Value);
+            NoteSource(i);
         }
         return sb.ToString();
+
+        void NoteSource(int letter)
+        {
+            while (sources != null && sources.Count < sb.Length)
+                sources.Add(letter);
+        }
     }
 
     /// <summary>
