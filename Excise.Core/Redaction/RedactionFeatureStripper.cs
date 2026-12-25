@@ -1303,6 +1303,37 @@ internal static class RedactionFeatureStripper
     }
 
     /// <summary>
+    /// The groups that content still in the file needs (§8.11.2.2): those that are on, and those named by the
+    /// rule of a membership dictionary that shows its content. With "not this layer" undefined, that content
+    /// would vanish (#2737).
+    /// </summary>
+    private static HashSet<PdfDictionary> GroupsInUse(PdfDocument document, PdfDictionary props)
+    {
+        var inUse = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        if (Resolve(document, props.GetOptional("OCGs") ?? PdfNull.Instance) is PdfArray groups)
+            foreach (var item in groups)
+                if (Resolve(document, item) is PdfDictionary group && OptionalContentVisibility.IsVisibleByDefault(document, item))
+                    inUse.Add(group);
+
+        var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
+        var pending = new Stack<PdfObject>(ReachableDictionaries(document).Where(d =>
+            d.GetNameOrNull("Type") == "OCMD" && OptionalContentVisibility.IsVisibleByDefault(document, d)));
+        while (pending.TryPop(out var next))
+        {
+            var value = Resolve(document, next);
+            if (value == null || !visited.Add(value)) continue;
+            if (value is PdfArray operands)
+                foreach (var operand in operands) pending.Push(operand);
+            else if (value is PdfDictionary dict && dict.GetNameOrNull("Type") == "OCG")
+                inUse.Add(dict);
+            else if (value is PdfDictionary rule)
+                foreach (var key in new[] { "OCGs", "VE" })
+                    if (rule.GetOptional(key) is { } entry) pending.Push(entry);
+        }
+        return inUse;
+    }
+
+    /// <summary>
     /// Remove the OCG DEFINITIONS whose content this pass deleted. Their
     /// <c>/Name</c> is itself a carrier — a layer called "Confidential draft —
     /// Quillfeather" names what was on it — and a group listing content that no
@@ -1314,6 +1345,14 @@ internal static class RedactionFeatureStripper
         if (hiddenGroups.Count == 0) return 0;
         if (Resolve(document, document.Catalog.GetOptional("OCProperties") ?? PdfNull.Instance)
             is not PdfDictionary props) return 0;
+
+        var inUse = GroupsInUse(document, props);
+        // A group that is off and stays only for a rule loses its /Name, which says what was on it.
+        foreach (var group in hiddenGroups.Where(inUse.Contains))
+            if (!OptionalContentVisibility.IsVisibleByDefault(document, group))
+                group["Name"] = new PdfString("");
+        hiddenGroups.ExceptWith(inUse);
+        if (hiddenGroups.Count == 0) return 0;
 
         var removed = 0;
         void Filter(PdfDictionary owner, string key)
@@ -1333,9 +1372,8 @@ internal static class RedactionFeatureStripper
                 Filter(config, arrayKey);
         }
 
-        // The /Name strings go with the dictionaries; a group nothing references
-        // any more falls out of the saved file (Save serialises only what is
-        // reachable from the trailer). Count them as removed.
+        // A group nothing references any more falls out of the saved file (Save
+        // serialises only what is reachable from the trailer). Count them as removed.
         removed += hiddenGroups.Count;
 
         // /OCProperties with no groups left describes nothing.

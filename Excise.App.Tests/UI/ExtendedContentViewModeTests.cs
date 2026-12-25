@@ -168,6 +168,22 @@ public sealed class ExtendedContentViewModeTests : IDisposable
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task AFirstMark_DrawsTheContinuousPagesAgain()
+    {
+        // #2738: the change of view threw the drawn pages away, and nothing asked for new ones.
+        var (window, vm, viewer) = await OpenAsync();
+        viewer.ViewMode.Should().Be(PdfViewMode.Continuous);
+        var pages = viewer.ContinuousPart;
+        (await UiWait.UntilAsync(() => pages.ContinuousRenderCompletedCount > 0 && pages.ContinuousInFlightCount == 0, window))
+            .Should().BeTrue();
+        var before = pages.ContinuousRenderCompletedCount;
+
+        vm.RedactionWorkflow.MarkArea(PdfPageRect.VisualPoints(1, 100, 88, 100, 14), "HIDDENSECRET");
+
+        (await UiWait.UntilAsync(() => pages.ContinuousRenderCompletedCount > before, window)).Should().BeTrue();
+    }
+
+    [FixedAvaloniaFact(Timeout = 30000)]
     public async Task TheViewMenuToggle_RendersTheExtendedView_AndRedactionModeKeepsIt()
     {
         var (window, vm, viewer) = await OpenAsync();

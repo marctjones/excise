@@ -20,6 +20,8 @@ semantic versioning.
 
 ### Fixed
 
+- **Apply Redactions no longer makes visible content disappear** when it removes a hidden layer that another layer's visibility rule depends on (#2737). The hidden layer's content still goes, and the layer that stays for the rule loses its name.
+- **The page no longer turns blank** in continuous view when you mark the first area for redaction outside redaction mode (#2738).
 - **Copying pages no longer writes protected attachments that cannot be opened** (#2742). Extracting, splitting, combining or inserting pages asks for the password when an attachment on them needs it, and says so when it is missing. Such a PDF can still be printed without the password.
 
 ## [3.26.0] - 2026-12-25
