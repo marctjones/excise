@@ -11,6 +11,12 @@ semantic versioning.
 - **Review Hidden Content** (#2687, #2697), in Tools > Audit, lists in the sidebar what the whole document holds and does not show: covered, cut-off, invisible and background-colored text, hidden and print-only form fields and annotations, layers that are not shown, content outside the visible page, attachments, scripts and document details. Choose a line to go to its place. Hidden text can be marked for redaction from the list. Text inside pictures is not checked.
 - **Save Cleaned Copy** (#2688), in the same list, writes a new file without the kinds of hidden content you tick, checks it again and says what is still there. The open document does not change.
 
+### Fixed
+
+- **Saving a damaged PDF loses less** (#2726). Some objects Excise could not read, attachments among them, are now read and kept. If a file still holds objects that cannot be read, Save and Save As ask before leaving them out, and Reduce File Size says so.
+- **A line end inside a text value is read as the PDF standard says** (#2727), so such values no longer gain an extra character.
+- **A clear message when a damaged file claims more pages than it has** (#2728), instead of an error that said nothing about the file.
+
 ## [3.27.0] - 2026-12-25
 
 ### Added

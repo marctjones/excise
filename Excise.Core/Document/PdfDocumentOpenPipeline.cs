@@ -52,6 +52,8 @@ internal static class PdfDocumentOpenPipeline
 #pragma warning restore CA2000
             var permissions = NegotiateEncryption(
                 objectStore, trailer, allowEncrypted, userPassword);
+            if (!trailer.ContainsKey("Encrypt"))
+                objectStore.ReadLineEndsAsLineFeeds();
             if (recoveredObjectStreams != null)
                 warnings.AddRange(objectStore.AdoptRecoveredObjectStreams(recoveredObjectStreams));
             // Before the catalog and /Info are looked up: they may be among the changed objects.

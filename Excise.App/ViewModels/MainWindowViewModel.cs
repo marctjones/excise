@@ -1667,6 +1667,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         var target = filePath ?? _currentFilePath;
         try
         {
+            // Form answers are added to the end of the file, which keeps every byte it had.
+            if (answers == null
+                && _documentService.GetCurrentDocument()?.DescribeUnreadableObjects() is { } lost
+                && !await _dialogService.ShowConfirmAsync(
+                    "Save Without the Damaged Parts?", lost + " To keep them, cancel and leave the original file as it is."))
+            {
+                _logger.LogInformation("Save cancelled: parts of the file cannot be read");
+                return false;
+            }
+
             var outcome = _saver.Save(filePath, answers);
             if (!outcome.Succeeded)
             {
