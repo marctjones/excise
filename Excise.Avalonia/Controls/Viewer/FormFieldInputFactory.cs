@@ -46,6 +46,8 @@ internal static partial class FormFieldInputFactory
 
         input.Width = dipW;
         input.Height = dipH;
+        if (input is ComboBox combo)
+            FitDropDown(combo, dipH);
         input.KeyDown += KeepArrowKeys;
         ApplyFormFieldChrome(input, field, member, tabIndex, xfa);
         return input;
@@ -478,6 +480,38 @@ internal static partial class FormFieldInputFactory
             }
         };
         return combo;
+    }
+
+    /// <summary>
+    /// Size what a closed drop-down shows to a field <paramref name="h"/> high (#2736). The theme sets 14-unit text
+    /// in a 32-unit control: of the value in a field as low as most forms have, only the top or nothing at all
+    /// showed. The list keeps the theme's text size.
+    /// </summary>
+    private static void FitDropDown(ComboBox combo, double h)
+    {
+        combo.Padding = new Thickness(2, 0);
+        combo.VerticalContentAlignment = global::Avalonia.Layout.VerticalAlignment.Center;
+        combo.TemplateApplied += (_, e) =>
+        {
+            // The names the Fluent and Fluent 2 templates give the value, the box to type in and the arrow.
+            var fontSize = Math.Max(1, h * 0.6);
+            if (e.NameScope.Find<ContentControl>("ContentPresenter") is { } value)
+                value.FontSize = fontSize;
+            if (e.NameScope.Find<TextBox>("PART_EditableTextBox") is { } typed)
+            {
+                typed.FontSize = fontSize;
+                typed.MinWidth = typed.MinHeight = 0;
+            }
+            // A field narrower than the theme's 64 units had its box drawn over the ones beside it.
+            if (e.NameScope.Find<Border>("Background") is { } box)
+                box.MinWidth = 0;
+            if (e.NameScope.Find<Control>("DropDownGlyph") is not { } arrow)
+                return;
+            arrow.Width = arrow.Height = Math.Min(12, h * 0.6);
+            arrow.Margin = new Thickness(0, 0, Math.Min(10, h * 0.2), 0);
+            if (arrow.Parent is Grid { ColumnDefinitions: [_, var arrowColumn] })
+                arrowColumn.Width = new GridLength(Math.Min(32, h));
+        };
     }
 
     /// <summary>

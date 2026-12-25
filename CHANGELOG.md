@@ -27,6 +27,7 @@ semantic versioning.
 - **Labels an XFA form turns on their side are drawn that way** (#2676). On IRS Form 941-V the word "Form" now runs up beside the large "941-V" instead of lying over the line below it.
 - **An XFA field that keeps a date as a number shows a date when it refuses an entry** (#2674). Field 8 of Canada's IMM 5650 now asks for something like 2026-12-31, not 1234,5.
 - **Formulas in XFA forms that set a text color run** (#2633). On Ontario's standard lease they stopped with an error.
+- **A drop-down in a form shows its whole value** (#2736), on the desktop and the phone. In a field as low as most forms have, the value was cut off or missing while the field had the focus, and always where the PDF holds no picture of the field.
 
 ## [3.29.0] - 2026-12-25
 
