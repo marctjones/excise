@@ -48,3 +48,4 @@ Hostile input fails with typed `PdfParseException`s rather than CLR crashes
 (fuzz-tested), with recursion-depth and cancellation guards.
 
 MIT licensed. Part of the [excise](https://github.com/marctjones/excise) project.
+The licences of the third-party code and data in this package are in its `licenses/` folder.

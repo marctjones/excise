@@ -2,7 +2,8 @@
 
 Excise is MIT-licensed: see [LICENSE](LICENSE). It ships the third-party components below. The same
 list, with every licence and notice text, is in the app under **Help → About Excise** and in the
-`licenses/` folder of every package (on macOS, `Excise.app/Contents/Resources/licenses/`).
+`licenses/` folder of every package (on macOS, `Excise.app/Contents/Resources/licenses/`). The
+libraries' NuGet packages carry only the licences of the third-party code and data inside them.
 
 The table, the texts and the list in the app are generated from what ships. After adding, upgrading or
 removing a library, or copying third-party data or code into the source, run:

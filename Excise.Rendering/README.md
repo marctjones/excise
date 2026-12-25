@@ -128,3 +128,4 @@ Separation/DeviceN components are deliberately excluded from the OPM 1
 zero-component skip — applying it there would over-apply overprint.
 
 MIT licensed. Part of the [excise](https://github.com/marctjones/excise) project.
+The licence of the Liberation fonts in this package is in its `licenses/` folder.
