@@ -1,0 +1,8 @@
+# Signed PDFs altered in known ways, by researchers at Ruhr University Bochum (#2703). Fetched by scripts/download-signature-forgeries.sh.
+# No licence was found, so neither the archives nor the PDFs are ever committed.
+name	sha256	url
+signatures-2019	0dedce956faca745387a47b6e5bf40ef289763294e3415d1961c50811d2beca1	https://www.pdf-insecurity.org/download/exploits/exploits.tar.gz
+shadow-hide-2020	087a873c9b46071ce509c8fe8e44374ccdcc0f75dd0934a6053679cb4d18e6c1	https://www.pdf-insecurity.org/download/exploits-shadow/hide.zip
+shadow-replace-2020	f0c0f19927e3f1726f2d748651c9f6cc5eaeafd075b979ccff5a92ba18ec3d96	https://www.pdf-insecurity.org/download/exploits-shadow/replace.zip
+shadow-hide-and-replace-2020	9dc0c448af2be2b49dd59882bb492ddcebe3f144052f5fca7399764164b80a3b	https://www.pdf-insecurity.org/download/exploits-shadow/hide-and-replace.zip
+certified-2021	fc84032141db780cf5315e39f35767c01c3b1c697f0e267facec3dc8b692e7c1	https://www.pdf-insecurity.org/download/pdf-certification/exploits.zip
