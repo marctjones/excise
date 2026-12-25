@@ -424,7 +424,7 @@ public static class TextSelectionEngine
     /// </summary>
     internal static List<Letter> SortSimple(IEnumerable<Letter> letters)
     {
-        var lines = GroupIntoLines(letters);
+        var lines = GroupIntoLines(letters, byDrawnSize: true);
 
         // Sort each line left-to-right (visual order — see class remarks).
         foreach (var line in lines)
@@ -483,7 +483,7 @@ public static class TextSelectionEngine
         // into both columns and the header is torn apart.
         double minX = all.Min(l => l.GlyphRectangle.Left);
         double maxX = all.Max(l => l.GlyphRectangle.Right);
-        var lines = GroupIntoLines(all).OrderByDescending(LineCentreY).ToList(); // top→bottom (PDF Y-up)
+        var lines = GroupIntoLines(all, byDrawnSize: true).OrderByDescending(LineCentreY).ToList(); // top→bottom (PDF Y-up)
         var spanning = FindSpanningLineGlyphs(lines, minX, maxX, gutterThreshold);
 
         var result = new List<Letter>(all.Count);
@@ -718,8 +718,17 @@ public static class TextSelectionEngine
     /// callers sort as they need (visual L-R for selection ranges, logical
     /// page order for copied text). Lines themselves are unsorted.
     /// </summary>
-    internal static List<List<Letter>> GroupIntoLines(IEnumerable<Letter> letters)
+    /// <param name="letters">The letters.</param>
+    /// <param name="byDrawnSize">
+    /// Measure letters whose font size is 1 by <see cref="EmSize"/>, for selection (#2784). In files that put the size in the
+    /// text matrix that is every letter, and a number set half a point lower than its line
+    /// became a line of its own. Page text and redaction keep the font size, so what they find stays as it was.
+    /// </param>
+    internal static List<List<Letter>> GroupIntoLines(IEnumerable<Letter> letters, bool byDrawnSize = false)
     {
+        // Any other font size counts: some fonts give letter boxes ten times as high as the letters.
+        double SizeOf(Letter l) => byDrawnSize && l.FontSize <= 1 ? EmSize(l) : l.FontSize;
+
         // Stable descending sort by Top, done by hand (#966). OrderByDescending
         // allocates a source buffer, a key array, an index map and then a List;
         // this allocates the array and the index map and sorts once.
@@ -764,7 +773,7 @@ public static class TextSelectionEngine
         // merely unlikely.
         double maxTol = 4.0;
         foreach (var l in ordered)
-            if (l.FontSize > 0) maxTol = Math.Max(maxTol, 0.5 * l.FontSize);
+            if (SizeOf(l) is var size && size > 0) maxTol = Math.Max(maxTol, 0.5 * size);
         var bucketOf = new Dictionary<long, List<int>>();
         var candidates = new List<int>();
 
@@ -784,7 +793,7 @@ public static class TextSelectionEngine
             {
                 var sample = lines[idx][0];
                 var sampleCy = (sample.GlyphRectangle.Bottom + sample.GlyphRectangle.Top) * 0.5;
-                var tol = 0.5 * Math.Min(l.FontSize, sample.FontSize);
+                var tol = 0.5 * Math.Min(SizeOf(l), SizeOf(sample));
                 if (tol <= 0) tol = 4.0;
                 if (Math.Abs(sampleCy - cy) <= tol) { hostIndex = idx; break; }
             }
@@ -1770,7 +1779,7 @@ public static class TextSelectionEngine
         for (int i = 0; i < logicalPageLetters.Count; i++)
             logicalIndex[logicalPageLetters[i]] = i;
 
-        var lines = GroupIntoLines(selected);
+        var lines = GroupIntoLines(selected, byDrawnSize: true);
         lines.Sort((a, b) => LineCentreY(b).CompareTo(LineCentreY(a)));
 
         var result = new List<Letter>(selected.Count);

@@ -39,7 +39,7 @@ internal static class TableRows
         var result = new Dictionary<Letter, int>(ReferenceEqualityComparer.Instance);
         if (cellGap <= 0 || !double.IsFinite(cellGap) || letters.Any(l => l.IsVerticalWriting)) return result;
 
-        var lines = TextSelectionEngine.GroupIntoLines(letters.Where(l => !TextSelectionEngine.IsTurned(l)).ToList())
+        var lines = TextSelectionEngine.GroupIntoLines(letters.Where(l => !TextSelectionEngine.IsTurned(l)).ToList(), byDrawnSize: true)
             .Select(line => ToLine(line, cellGap))
             .Where(line => line.Cells.Count > 0)
             .OrderByDescending(line => line.CentreY)

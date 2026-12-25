@@ -193,7 +193,7 @@ internal static class ProseColumns
         var result = new List<Fragment>();
         // A space at the end of a line reaches into the gutter but leaves no ink there.
         var ink = letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToList();
-        foreach (var line in TextSelectionEngine.GroupIntoLines(ink))
+        foreach (var line in TextSelectionEngine.GroupIntoLines(ink, byDrawnSize: true))
         {
             line.Sort(static (a, b) => a.GlyphRectangle.Left.CompareTo(b.GlyphRectangle.Left));
             Fragment? open = null;
@@ -213,6 +213,37 @@ internal static class ProseColumns
             if (open is { } last) result.Add(last);
         }
         return result;
+    }
+
+    /// <summary>
+    /// One side of a gutter with the pieces of each justified line put together again (#2784). A wide
+    /// space is one between words when more lines of that side run across it than break there; the
+    /// spaces between columns and between cells stand under each other instead.
+    /// </summary>
+    private static List<Fragment> WholeLines(List<Fragment> side)
+    {
+        var result = new List<Fragment>();
+        // The number of a footnote, or a mark drawn over a line, is no line of its own.
+        foreach (var f in side.Where(f => !side.Any(o => o.Letters > f.Letters && o.Left <= f.Left && o.Right >= f.Right && SameLine(o, f))))
+        {
+            if (result.Count > 0 && result[^1] is var open && f.Left > open.Right && SameLine(open, f) && IsWordSpace(open.Right, f.Left))
+                result[^1] = new Fragment(open.Left, f.Right, Math.Min(open.Bottom, f.Bottom), Math.Max(open.Top, f.Top),
+                    open.Letters + f.Letters, open.StartsWithBullet);
+            else
+                result.Add(f);
+        }
+        return result;
+
+        bool IsWordSpace(double from, double to)
+        {
+            var (across, breaks) = (0, 0);
+            for (var i = 0; i < side.Count; i++)
+            {
+                if (side[i].Left <= from && side[i].Right >= to) across++;
+                else if (i > 0 && side[i - 1].Right < to && side[i].Left > from && SameLine(side[i - 1], side[i])) breaks++;
+            }
+            return across > breaks;
+        }
     }
 
     private static bool IsBullet(Letter letter) =>
@@ -273,24 +304,27 @@ internal static class ProseColumns
         if (beside.Count < MinimumBullets * 2) return null;
 
         var height = beside.Select(f => f.Top - f.Bottom).OrderBy(h => h).ElementAt(beside.Count / 2);
+        var edge = height * 1.5; // two lines; three or more are a paragraph of the columns (#2784)
         int first = 0, last = beside.Count - 1;
-        for (var i = 1; i < beside.Count && beside[0].CentreY - beside[i - 1].CentreY <= height * 3; i++)
+        for (var i = 1; i < beside.Count && beside[0].CentreY - beside[i - 1].CentreY <= edge; i++)
         {
             if (beside[i - 1].CentreY - beside[i].CentreY > height * 3) { first = i; break; }
         }
-        for (var i = beside.Count - 2; i >= first && beside[i + 1].CentreY - beside[^1].CentreY <= height * 3; i--)
+        for (var i = beside.Count - 2; i >= first && beside[i + 1].CentreY - beside[^1].CentreY <= edge; i--)
         {
             if (beside[i].CentreY - beside[i + 1].CentreY > height * 3) { last = i; break; }
         }
-        return new Gutter(x, beside[last].CentreY - 0.5, beside[first].CentreY + 0.5);
+        // From the top of its first line to the foot of its last: the smaller capitals of a heading have
+        // their middle lower than the line they stand in (#2785).
+        return new Gutter(x, beside[last].Bottom, beside[first].Top);
     }
 
     /// <summary>What stands on each side of a gutter; of several columns, the one against it.</summary>
     private static (List<Fragment> Left, List<Fragment> Right) SidesOf(List<Fragment> fragments, Gutter gutter)
     {
         var beside = Within(fragments, gutter);
-        var left = beside.Where(f => f.Right <= gutter.X).ToList();
-        var right = beside.Where(f => f.Left >= gutter.X).ToList();
+        var left = WholeLines(beside.Where(f => f.Right <= gutter.X).ToList());
+        var right = WholeLines(beside.Where(f => f.Left >= gutter.X).ToList());
         return (left.Where(l => !left.Any(o => o.Left >= l.Right && SameLine(o, l))).ToList(),
             right.Where(r => !right.Any(o => o.Right <= r.Left && SameLine(o, r))).ToList());
     }
