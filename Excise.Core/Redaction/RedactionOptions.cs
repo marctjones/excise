@@ -433,7 +433,8 @@ public sealed record RedactionOptions
     public bool StripDocumentMetadata { get; init; } = true;
 
     /// <summary>
-    /// Remove the certification a redacted copy can no longer carry: the catalog
+    /// Remove the certificate signatures and the certification a redacted copy can no longer carry: each
+    /// signature with what its box shows, and for a certification the catalog
     /// <c>/Perms</c> DocMDP and UR3 signatures, the signature dictionaries they name, the
     /// <c>/Legal</c> attestation and the AppendOnly bit, each reported (#2042, the policy of
     /// #2024). Default true. Enforced by: Core.
@@ -442,8 +443,7 @@ public sealed record RedactionOptions
     /// excise rewrites the whole file, so the digest of a signature's <c>/ByteRange</c> can never
     /// verify again; a copy that kept <c>/Perms</c> would claim a certification it does not have
     /// and keep the signer's name and certificate chain. Read from this flag in both profiles,
-    /// never from <see cref="Profile"/>. Approval signatures are not certification and stay
-    /// (Maximum flattens them).
+    /// never from <see cref="Profile"/>. A signature field stays, empty; Maximum flattens it.
     /// </remarks>
     public bool RemoveVoidedCertification { get; init; } = true;
 

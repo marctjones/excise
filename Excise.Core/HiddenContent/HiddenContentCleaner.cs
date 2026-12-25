@@ -18,10 +18,10 @@ internal readonly record struct HiddenContentRemoval(HiddenContentChoice Choice,
 /// removed. An empty list does not mean the file is clean: text inside pictures is never checked.
 /// </param>
 /// <param name="NotRemoved">What the removal could not read, write or take apart, in the engine's words.</param>
-/// <param name="HadSignatures">The document was signed. Its signatures are not valid in the copy.</param>
+/// <param name="SignaturesRemoved">How many certificate signatures the document had. The copy has none: they would not match it.</param>
 internal sealed record CleanedCopy(
     byte[] Bytes, IReadOnlyList<HiddenContentRemoval> Removals, HiddenContentReport StillThere,
-    IReadOnlyList<CarrierResult> NotRemoved, bool HadSignatures);
+    IReadOnlyList<CarrierResult> NotRemoved, int SignaturesRemoved);
 
 /// <summary>
 /// Removes hidden content that <see cref="HiddenContentScanner"/> lists (#2688), from a copy. What Apply
@@ -46,8 +46,9 @@ internal static class HiddenContentCleaner
         var before = Check(document, new Part(progress, 0), cancellationToken);
 
         using var copy = PdfDocument.Open(document);
-        var hadSignatures = RedactionFeatureStripper.SignatureDictionaries(copy).Count > 0;
         var notRemoved = new List<CarrierResult>();
+        // First, or the details below would take a certification out without a count.
+        var signaturesRemoved = Signatures.VoidedSignatures.Remove(copy, keepsBoxes: true, notRemoved);
         new Cleaning(copy, before, choices, notRemoved).Run(new Part(progress, 1), cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var bytes = copy.SaveToBytes();
@@ -60,7 +61,7 @@ internal static class HiddenContentCleaner
             encryption == null ? bytes : copy.SaveToBytes(encryption),
             [.. found.Where(f => choices.Contains(f.Key)).OrderBy(f => f.Key)
                 .Select(f => new HiddenContentRemoval(f.Key, f.Value, left.GetValueOrDefault(f.Key)))],
-            after, notRemoved, hadSignatures);
+            after, notRemoved, signaturesRemoved);
     }
 
     /// <summary>

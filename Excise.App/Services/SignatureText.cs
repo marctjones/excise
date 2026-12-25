@@ -17,4 +17,9 @@ internal static class SignatureText
     /// <summary>"Ann Lee's signature", or "the signatures in it".</summary>
     internal static string SignatureOf(IReadOnlyList<string> signers) =>
         signers is [var only] ? $"{only}'s signature" : "the signatures in it";
+
+    /// <summary>What a redacted, cleaned or flattened copy lost.</summary>
+    internal static string RemovedFromCopy(int count) => count == 1
+        ? "Its certificate signature was left out, because it would not match the copy."
+        : "Its certificate signatures were left out, because they would not match the copy.";
 }

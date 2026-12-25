@@ -27,10 +27,30 @@ public static class SigningCertificateFactory
         var distinguishedName = subjectName.Contains('=', StringComparison.Ordinal)
             ? subjectName
             : $"CN={subjectName}";
+        return CreateSelfSigned(new X500DistinguishedName(distinguishedName), email: null, lifetime ?? DefaultLifetime);
+    }
 
+    /// <summary>How long a new certificate lasts.</summary>
+    internal static readonly TimeSpan DefaultLifetime = TimeSpan.FromDays(3 * 365);
+
+    /// <summary>
+    /// A new self-signed certificate for a person. The name and organization are taken as they are
+    /// typed, commas and equals signs included.
+    /// </summary>
+    internal static X509Certificate2 CreateForPerson(string name, string? organization, string? email)
+    {
+        var subject = new X500DistinguishedNameBuilder();
+        subject.AddCommonName(name);
+        if (!string.IsNullOrEmpty(organization))
+            subject.AddOrganizationName(organization);
+        return CreateSelfSigned(subject.Build(), email, DefaultLifetime);
+    }
+
+    private static X509Certificate2 CreateSelfSigned(X500DistinguishedName subject, string? email, TimeSpan lifetime)
+    {
         using var rsa = RSA.Create(2048);
         var request = new CertificateRequest(
-            new X500DistinguishedName(distinguishedName),
+            subject,
             rsa,
             HashAlgorithmName.SHA256,
             RSASignaturePadding.Pkcs1);
@@ -38,13 +58,26 @@ public static class SigningCertificateFactory
         request.CertificateExtensions.Add(new X509KeyUsageExtension(
             X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.NonRepudiation,
             critical: true));
+        if (!string.IsNullOrEmpty(email))
+        {
+            var names = new SubjectAlternativeNameBuilder();
+            names.AddEmailAddress(email);
+            request.CertificateExtensions.Add(names.Build());
+        }
 
         // Backdate slightly so clock skew between signer and verifier can't
         // make a just-created certificate "not yet valid".
         var notBefore = DateTimeOffset.UtcNow.AddMinutes(-5);
-        var notAfter = notBefore + (lifetime ?? TimeSpan.FromDays(3 * 365));
+        var notAfter = notBefore + lifetime;
         return request.CreateSelfSigned(notBefore, notAfter);
     }
+
+    /// <summary>
+    /// The certificate and its private key as a PKCS#12 file, encrypted with AES-256. The rounds that slow
+    /// down guessing the password stay under the number .NET agrees to open.
+    /// </summary>
+    internal static byte[] ToPkcs12(X509Certificate2 certificate, string password) =>
+        certificate.ExportPkcs12(new PbeParameters(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, 200_000), password);
 
     /// <summary>
     /// Load a signing identity from a PKCS#12 (.p12/.pfx) file on disk. The

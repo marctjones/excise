@@ -1,3 +1,5 @@
+using System;
+using System.Globalization;
 using System.Linq;
 using AwesomeAssertions;
 using Excise.App.Models;
@@ -99,5 +101,38 @@ public class SignatureReportTests
         // What the timestamp covers was added after Ann Lee signed, and she did not sign it.
         Notice(Signature("Ann Lee", 10, false), timestamp).Item2.Should().Be("Signed by Ann Lee, then added to");
         Notice(timestamp).Item2.Should().Be("Dated by a timestamp service");
+    }
+
+    [Theory]
+    [InlineData(true, false, "Signed, certificate expired", "but Ann Lee's certificate expired on {0}.")]
+    [InlineData(true, true, "Signed, certificate expired", "but the certificate of the issuer of Ann Lee's certificate expired on {0}.")]
+    [InlineData(false, false, "Signed, signer not confirmed",
+        "but this computer does not recognise who issued Ann Lee's certificate, which expired on {0}.")]
+    [InlineData(false, true, "Signed, signer not confirmed", "but this computer does not recognise who issued Ann Lee's certificate.")]
+    public void ExpiredCertificate_IsNotCalledUnknown(bool isIssuerRecognised, bool isIssuerExpired, string title, string message)
+    {
+        // #2701
+        var expired = new DateTimeOffset(new DateTime(2025, 5, 3, 12, 0, 0, DateTimeKind.Local));
+        var signature = Signature("Ann Lee", 10, true, SignatureTrustStatus.Untrusted);
+        (signature.ExpiredOn, signature.IsIssuerRecognised, signature.IsIssuerExpired) = (expired, isIssuerRecognised, isIssuerExpired);
+
+        Notice(signature).Should().Be((NoticeSeverity.Warning, title,
+            "The file has not changed since signing, " + string.Format(CultureInfo.CurrentCulture, message, $"{expired:d}")));
+    }
+
+    [Fact]
+    public void SignedAgain_ThoughTheFirstSignerAllowedNoChanges_IsAWarning()
+    {
+        // #2714
+        var ann = Signature("Ann Lee", 10, false);
+        ann.BeforeNext = ChangesBeforeNextSignature.None with { Limit = ChangeLimit.NoChanges, LimitedBy = "Ann Lee" };
+
+        Notice(ann, Signature("Bo Chen", 20, true)).Should().Be(
+            (NoticeSeverity.Warning, "Signed by 2 people, after the file was locked",
+            "What was signed has not changed. Ann Lee allowed no changes after signing, but someone signed the file again."));
+
+        var timestamp = Signature("Time Service", 20, true);
+        timestamp.IsTimestamp = true;
+        new SignatureReport([ann, timestamp]).Signatures[0].Sentence.Should().NotContain("allowed no changes");
     }
 }

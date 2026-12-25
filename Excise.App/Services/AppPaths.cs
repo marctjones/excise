@@ -101,6 +101,11 @@ internal static class AppPaths
     public static string BookmarksPath => Path.Combine(DataDir, "bookmarks.json");
 
     /// <summary>
+    /// Gets the path for the certificates the user made or trusts. No private keys.
+    /// </summary>
+    public static string CertificatesPath => Path.Combine(DataDir, "certificates.json");
+
+    /// <summary>
     /// The folder of the user's saved signature pictures (#2587). On Windows it is under the LOCAL
     /// profile: <see cref="DataDir"/> roams there, which would copy signatures to other computers.
     /// <c>SignatureStore</c> creates it, closed to other accounts.

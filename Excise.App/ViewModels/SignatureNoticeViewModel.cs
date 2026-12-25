@@ -23,17 +23,20 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
     private readonly SignatureVerificationWorkflowService _signatureWorkflowService;
     private readonly IDialogPresenter _dialogs;
     private readonly ToastService _toastService;
+    private readonly Func<byte[], Task<bool>> _trust;
     private readonly ISignatureNoticeHost _host;
 
+    /// <param name="trust">Shows a signer's certificate and asks whether to trust it.</param>
     public SignatureNoticeViewModel(
         ILogger logger, PdfDocumentService documentService, SignatureVerificationWorkflowService signatureWorkflowService,
-        IDialogPresenter dialogs, ToastService toastService, ISignatureNoticeHost host)
+        IDialogPresenter dialogs, ToastService toastService, Func<byte[], Task<bool>> trust, ISignatureNoticeHost host)
     {
         _logger = logger;
         _documentService = documentService;
         _signatureWorkflowService = signatureWorkflowService;
         _dialogs = dialogs;
         _toastService = toastService;
+        _trust = trust;
         _host = host;
     }
 
@@ -137,11 +140,23 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
     /// <summary>The Certificate Signatures window, and what was chosen in it.</summary>
     public async Task ShowDetailsAsync()
     {
-        if (_signatureReport is not { } report)
-            return;
-        var path = _host.WorkingFilePath;
-        var dialog = new CertificateSignaturesDialogViewModel(report, _signatureWorkflowService.TechnicalDetails, PageOfSignature);
-        await _dialogs.ShowDialogAsync(dialog);
+        string path;
+        CertificateSignaturesDialogViewModel dialog;
+        while (true)
+        {
+            if (_signatureReport is not { } report)
+                return;
+            path = _host.WorkingFilePath;
+            dialog = new CertificateSignaturesDialogViewModel(report, _signatureWorkflowService.TechnicalDetails, PageOfSignature);
+            await _dialogs.ShowDialogAsync(dialog);
+            if (dialog.CertificateToTrust is not { } certificate)
+                break;
+            if (await _trust(certificate))
+            {
+                StartCheck();
+                await Check;
+            }
+        }
 
         if (dialog.PageToShow is { } page)
             _host.JumpToPage(page - 1);

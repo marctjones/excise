@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.TrustCertificateDialog"
+        x:DataType="vm:TrustCertificateDialogViewModel"
+        Title="Trust a Certificate"
+        Width="480" SizeToContent="Height" MinWidth="400" MaxHeight="640"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
+
+    <Grid RowDefinitions="*,Auto">
+      <ScrollViewer>
+      <StackPanel Classes="dialog-body" Spacing="16">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="field-label" Text="{Binding Heading}" TextWrapping="Wrap"/>
+          <TextBlock Classes="help" Text="{Binding Detail}"/>
+        </StackPanel>
+        <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap"/>
+        <StackPanel Spacing="4">
+          <TextBlock Classes="field-label" Text="SHA-256 fingerprint"/>
+          <SelectableTextBlock x:Name="TrustFingerprint" Text="{Binding Fingerprint}" TextWrapping="Wrap" FontFamily="{DynamicResource MonospaceFontFamily}"
+                               AutomationProperties.Name="SHA-256 fingerprint"/>
+        </StackPanel>
+        <CheckBox x:Name="TrustCompared" IsChecked="{Binding HasCompared}" Content="I compared the fingerprint and it is the same"/>
+      </StackPanel>
+      </ScrollViewer>
+
+    <Border Grid.Row="1" Classes="dialog-footer">
+        <ctl:DialogButtonPanel>
+            <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="TrustCancelButton" Content="Cancel"
+                    Classes="dialog-button" IsCancel="True" Command="{Binding CancelCommand}"/>
+            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="TrustConfirmButton" Content="Trust"
+                    Classes="dialog-button accent" IsDefault="True" Command="{Binding TrustCommand}" IsEnabled="{Binding HasCompared}"/>
+        </ctl:DialogButtonPanel>
+    </Border>
+    </Grid>
+</Window>

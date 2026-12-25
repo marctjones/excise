@@ -6,15 +6,26 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Tools > Certificates** makes a certificate to sign with. It is saved in a file with a password, and on macOS and Windows it is also added to the keychain or your Windows account. The same window copies a certificate's fingerprint, saves it without its private key to share, and says when it is about to expire. **Sign with Certificate** has a **New Certificate** button too.
+- **Trust a person or an issuer** after comparing the fingerprint of their certificate: from a signature's details, or from a certificate file in Tools > Certificates. Trust in a person covers that one certificate, and trust in an issuer, such as your firm's, covers every certificate it issued.
+- **Timestamps and saved answers about cancelled certificates inside a signed file are read.** A trusted timestamp keeps a signature good after its certificate has expired. If the file holds the issuer's word that it cancelled the certificate, the notice says so. Nothing is looked up online.
+
 ### Changed
 
 - **Copied lists and tables arrive as lists and tables** (#2621) in Word, Pages and other apps that keep formatting. Numbers count on from the copied number, and clause numbers a list would write differently, such as (a) or 1), stay as typed. A table arrives as one, with its merged cells, where the PDF's own tags mark it, as in most PDFs saved from Word; other tables arrive as text.
 - **Copied plain text has one line for each paragraph** (#2621) where the page's lines clearly wrapped, and tabs between the cells of a tagged table. Preferences > Text Selection > Whitespace has a choice that keeps every line as on the page.
+- **Evidence added after the last signature no longer counts as a change.** Some signing services add timestamps and saved answers to a file after it is signed, and the notice then said that something had been added.
+- **Redacted, cleaned and flattened copies no longer keep certificate signatures that cannot match them.** Other readers reported such a copy as changed after signing, and it kept the signer's name and certificates. The copy now has neither the signature nor what its box showed, and Excise says so. The original keeps its signatures.
 
 ### Fixed
 
 - **Unsaved work can be recovered when a backup or copying tool rounded the file's date** (#2748). Excise said the original file had changed, and refused.
 - **A copied paragraph no longer breaks before "v." or an initial** at the start of a line (Smith v. Jones, J. Smith) (#2621).
+- **The signature notice says when a certificate has expired** (#2701), instead of saying that this computer does not recognise its issuer. If both are true, it says both.
+- **A signature too damaged to read is reported** (#2702). The notice said that nobody had signed the file.
+- **The signature notice says when a change was not allowed** (#2714). If the person who certified the file ruled out changes, or allowed only filling in and signing, and something else was added, the notice says so.
 
 ## [3.28.0] - 2026-12-25
 

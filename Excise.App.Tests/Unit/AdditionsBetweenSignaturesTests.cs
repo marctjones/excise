@@ -54,11 +54,7 @@ public sealed class AdditionsBetweenSignaturesTests : IDisposable
     [Fact]
     public void EvidenceForCheckingLater_IsGreen()
     {
-        var signed = AddTo(SignedByAnn(), update =>
-        {
-            update.Document.Catalog["DSS"] = new PdfDictionary { ["Certs"] = new PdfArray() };
-            update.Include(update.Document.Catalog);
-        });
+        var signed = AddTo(SignedByAnn(), AddEvidence);
 
         Check(SignedByBo(signed)).Severity.Should().Be(NoticeSeverity.Success);
     }
@@ -197,6 +193,54 @@ public sealed class AdditionsBetweenSignaturesTests : IDisposable
         report.Severity.Should().Be(NoticeSeverity.Informational);
         report.Message.Should().Be(
             "Bo Chen filled in 2 fields after Ann Lee signed. Ann Lee's signature does not say whether that was allowed.");
+    }
+
+    [Fact]
+    public void EvidenceAfterASignatureThatAllowsNoChanges_IsGreen() =>
+        // ISO 32000-2 Table 257: evidence for checking later is no change, whatever the signer allowed.
+        Check(AddTo(SignedByAnn(d => AddForm(d, permission: 1)), AddEvidence)).Severity.Should().Be(NoticeSeverity.Success);
+
+    [Theory]
+    [InlineData(1, "page text", "Ann Lee allowed no changes after signing, but something was added.")]
+    [InlineData(2, "a comment", "Ann Lee allowed only filling in and signing, but something else was added.")]
+    [InlineData(2, "answers", null)]
+    [InlineData(3, "a comment", null)]
+    [InlineData(null, "page text", null)]
+    public void AddedAfterTheOnlySignature_SaysWhenAnnHadRuledItOut(int? permission, string what, string? expected)
+    {
+        // #2714
+        var path = AddTo(SignedByAnn(d => AddForm(d, permission)), update =>
+        {
+            if (what == "answers")
+                FillIn(update);
+            else
+                Add(update, what);
+        });
+
+        var report = Check(path);
+
+        report.Title.Should().Be("Signed by Ann Lee, then added to");
+        report.Message.Should().Be("Something was added to the file after this signature." + (expected == null ? "" : " " + expected));
+    }
+
+    [Theory]
+    [InlineData(999)]
+    [InlineData(1)]
+    public void ASignatureThatCannotBeRead_IsNotNoSignature(int number)
+    {
+        // #2702: no such object, and one that is no signature. A box with no value is still unsigned.
+        var path = Unsigned(document =>
+        {
+            document.AddSignatureField(1, new PdfRectangle(100, 200, 300, 260), "Empty");
+            document.AddSignatureField(1, new PdfRectangle(100, 300, 300, 360), "Damaged").RawDictionary["V"] =
+                number == 1 ? document.AddIndirectObject(new PdfString("no signature")) : new PdfReference(number, 0);
+        });
+
+        var report = Check(path);
+
+        report.Title.Should().Be("Signature could not be checked");
+        report.Message.Should().Be("Excise could not check it: the signature data is damaged.");
+        report.Signatures.Should().ContainSingle().Which.Result.SignatureName.Should().Be("Damaged");
     }
 
     [Theory]
@@ -339,6 +383,12 @@ public sealed class AdditionsBetweenSignaturesTests : IDisposable
             foreach (var box in field.WidgetDictionaries)
                 update.Include(box);
         }
+    }
+
+    private static void AddEvidence(PdfIncrementalUpdate update)
+    {
+        update.Document.Catalog["DSS"] = new PdfDictionary { ["Certs"] = new PdfArray() };
+        update.Include(update.Document.Catalog);
     }
 
     private static void Add(PdfIncrementalUpdate update, string what)

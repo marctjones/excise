@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Excise.App.Models;
 using Excise.Core.Signatures;
@@ -17,11 +18,20 @@ internal enum SignatureFinding
     /// <summary>Confirmed, and the next signer filled in fields. Nobody had said whether that was allowed (#2719).</summary>
     FilledInUnasked,
 
+    /// <summary>Intact and the issuer is recognised, but a certificate has expired since (#2701).</summary>
+    CertificateExpired,
+
+    /// <summary>Intact and the issuer is recognised, but the file has its word that it cancelled the certificate.</summary>
+    CertificateCancelled,
+
     /// <summary>Intact, but this computer does not recognise who issued the certificate.</summary>
     SignerNotConfirmed,
 
     /// <summary>Intact, but the certificate was issued for something else, such as a website (#2713).</summary>
     NotForSigning,
+
+    /// <summary>Intact, but someone signed after a signer who had allowed no changes (#2714).</summary>
+    SignedThoughLocked,
 
     /// <summary>Intact, but the next signer put a box on a page this one had already signed (#2712).</summary>
     BoxAddedByNext,
@@ -50,9 +60,34 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
         get
         {
             var certificate = Signer is { } name ? $"{name}'s certificate" : "the signer's certificate";
-            return Result.IsForAnotherPurpose
-                ? $"{certificate} was not issued for {(Result.IsTimestamp ? "timestamps" : "signing documents")}"
-                : $"this computer does not recognise who issued {certificate}";
+            if (Result.IsForAnotherPurpose)
+                return $"{certificate} was not issued for {(Result.IsTimestamp ? "timestamps" : "signing documents")}";
+            if (Result is { IsCertificateCancelled: true, Cancellation.CancelledOn: { } cancelled })
+                return string.Create(CultureInfo.CurrentCulture, $"{certificate} was cancelled by its issuer on {cancelled.ToLocalTime():d}");
+            var expired = Result.ExpiredOn is { } date
+                ? string.Create(CultureInfo.CurrentCulture, $"expired on {date.ToLocalTime():d}") : null;
+            if (expired != null && Result.IsIssuerRecognised)
+                return Result.IsIssuerExpired ? $"the certificate of the issuer of {certificate} {expired}" : $"{certificate} {expired}";
+            var unknown = $"this computer does not recognise who issued {certificate}";
+            return expired == null || Result.IsIssuerExpired ? unknown : $"{unknown}, which {expired}";
+        }
+    }
+
+    /// <summary>The change a signer had ruled out, as a sentence (#2714); empty for none.</summary>
+    internal string BrokenLimit
+    {
+        get
+        {
+            var changes = Result.BeforeNext.BreaksLimit ? Result.BeforeNext : Result.AfterLast;
+            var isLocked = Finding == SignatureFinding.SignedThoughLocked;
+            if (!changes.BreaksLimit && !isLocked)
+                return "";
+            // A name is only given as a fact when the certificate is recognised.
+            var by = changes.LimitedBy != null && changes.LimitedBy != Signer ? "An earlier signer"
+                : Result.State == SignatureVerificationState.ValidTrusted && Signer is { } name ? name : "The signer";
+            return changes.Limit == ChangeLimit.FillingAndSigning
+                ? $"{by} allowed only filling in and signing, but something else was added."
+                : $"{by} allowed no changes after signing, but {(isLocked ? "someone signed the file again" : "something was added")}.";
         }
     }
 
@@ -69,7 +104,10 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
                 SignatureFinding.Confirmed or SignatureFinding.FilledInAsAllowed or SignatureFinding.FilledInUnasked
                     when !Result.CoversWholeDocument => "What was signed has not changed.",
                 SignatureFinding.Confirmed => "Not changed since signing.",
-                SignatureFinding.SignerNotConfirmed or SignatureFinding.NotForSigning => $"{intact}, but {Doubt}.",
+                SignatureFinding.CertificateExpired or SignatureFinding.CertificateCancelled
+                    or SignatureFinding.SignerNotConfirmed or SignatureFinding.NotForSigning =>
+                    $"{intact}, but {Doubt}.",
+                SignatureFinding.SignedThoughLocked => $"{intact}{doubt}.",
                 SignatureFinding.BoxAddedByNext =>
                     $"The next signer added a signature box after this signature{doubt}. Check that the box hides nothing.",
                 SignatureFinding.AnswerChangedByNext => $"{intact}{doubt}.",
@@ -80,7 +118,7 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
                     $"The file changed after {Signer ?? "it"} {(Signer == null ? "was signed" : "signed it")}, or the signature is damaged.",
                 _ => $"Excise could not check it: {Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(Result.StatusMessage).TrimEnd('.')}.",
             };
-            return string.Join(' ', new[] { sentence, Answers("The next signer filled in", Result.BeforeNext.FilledIn),
+            return string.Join(' ', new[] { sentence, BrokenLimit, Answers("The next signer filled in", Result.BeforeNext.FilledIn),
                 Answers("The next signer changed", Result.BeforeNext.ChangedAnswers) }.Where(s => s.Length > 0));
         }
     }
@@ -111,7 +149,8 @@ internal sealed class SignatureReport
         var inOrder = results.OrderBy(r => r.SignedLength).ToList();
         // A timestamp is a service's word for the date. It is no signer, so the last person's signature counts.
         var last = inOrder.FindLast(r => !r.IsTimestamp) ?? inOrder.LastOrDefault();
-        Signatures = inOrder.Select(r => new CheckedSignature(r, Find(r, isLast: ReferenceEquals(r, last)))).ToList();
+        Signatures = inOrder.Select((r, i) => new CheckedSignature(r, Find(
+            r, isLast: ReferenceEquals(r, last), isSignedAgain: i + 1 < inOrder.Count && !inOrder[i + 1].IsTimestamp))).ToList();
         (Severity, Title, Message) = Summarize(Signatures);
     }
 
@@ -123,18 +162,23 @@ internal sealed class SignatureReport
 
     internal string Message { get; }
 
-    private static SignatureFinding Find(SignatureVerificationResult result, bool isLast) => result.State switch
+    /// <param name="isLast">Nobody signed after it.</param>
+    /// <param name="isSignedAgain">The next signature is a person's, not a timestamp.</param>
+    private static SignatureFinding Find(SignatureVerificationResult result, bool isLast, bool isSignedAgain) => result.State switch
     {
         SignatureVerificationState.Invalid => SignatureFinding.DoesNotMatch,
         SignatureVerificationState.Indeterminate => SignatureFinding.CouldNotCheck,
-        _ when isLast && !result.CoversWholeDocument => SignatureFinding.AddedTo,
+        _ when isLast && !result.CoversWholeDocument && !result.IsFollowedOnlyByEvidence => SignatureFinding.AddedTo,
         _ when !isLast && result.BeforeNext.Addition == AdditionBeforeNextSignature.Other => SignatureFinding.AddedToBeforeNext,
+        _ when !isLast && isSignedAgain && result.BeforeNext.Limit == ChangeLimit.NoChanges => SignatureFinding.SignedThoughLocked,
         _ when !isLast && result.BeforeNext.ChangedAnswers.Count > 0 => SignatureFinding.AnswerChangedByNext,
         _ when !isLast && result.BeforeNext.Addition == AdditionBeforeNextSignature.SignatureBox => SignatureFinding.BoxAddedByNext,
         SignatureVerificationState.ValidTrusted when !isLast && result.BeforeNext.FilledIn.Count > 0 =>
             result.BeforeNext.IsFillingAllowed ? SignatureFinding.FilledInAsAllowed : SignatureFinding.FilledInUnasked,
         SignatureVerificationState.ValidTrusted => SignatureFinding.Confirmed,
         _ when result.IsForAnotherPurpose => SignatureFinding.NotForSigning,
+        _ when result.IsCertificateCancelled => SignatureFinding.CertificateCancelled,
+        _ when result is { ExpiredOn: not null, IsIssuerRecognised: true } => SignatureFinding.CertificateExpired,
         _ => SignatureFinding.SignerNotConfirmed,
     };
 
@@ -165,7 +209,11 @@ internal sealed class SignatureReport
                 (NoticeSeverity.Warning,
                     IsEveryoneConfirmed(signatures) ? $"{signedBy}, added to in between" : "Signed, added to in between",
                     BetweenSignatures(signatures, worst, (first, next) =>
-                        $"{first} signed an earlier version. The file was added to before {next} signed it.")),
+                        $"{first} signed an earlier version. The file was added to before {next} signed it. {worst.BrokenLimit}".TrimEnd())),
+            SignatureFinding.SignedThoughLocked =>
+                (NoticeSeverity.Warning,
+                    IsEveryoneConfirmed(signatures) ? $"{signedBy}, after the file was locked" : "Signed again after the file was locked",
+                    worst.Sentence),
             SignatureFinding.AnswerChangedByNext =>
                 (NoticeSeverity.Warning,
                     IsEveryoneConfirmed(signatures) ? $"{signedBy}, with a changed answer" : "Signed, with a changed answer",
@@ -182,6 +230,9 @@ internal sealed class SignatureReport
                     IsEveryoneConfirmed(signatures) ? signedBy : "Signed, not every signer confirmed",
                     BetweenSignatures(signatures, worst, (first, next) =>
                         $"{next}'s signature box was added after {first} signed. Check that it hides nothing.")),
+            SignatureFinding.CertificateExpired or SignatureFinding.CertificateCancelled =>
+                (NoticeSeverity.Warning, worst.Finding == SignatureFinding.CertificateExpired ? "Signed, certificate expired" : "Signed, certificate cancelled",
+                    isOne ? worst.Sentence : $"The file has not changed since the last signature, but {worst.Doubt}."),
             SignatureFinding.NotForSigning when !isOne =>
                 (NoticeSeverity.Warning, "Signed, not every signer confirmed",
                     $"The file has not changed since the last signature, but {worst.Doubt}."),
@@ -189,7 +240,7 @@ internal sealed class SignatureReport
                 (NoticeSeverity.Warning, isOne ? "Signed, signer not confirmed" : "Signed, not every signer confirmed",
                     isOne ? worst.Sentence
                         : "The file has not changed since the last signature, but this computer does not recognise who issued every certificate."),
-            _ => (NoticeSeverity.Success, signedBy, isOne ? worst.Sentence : LastCoversAll),
+            _ => (NoticeSeverity.Success, signedBy, isOne || !signatures[^1].Result.CoversWholeDocument ? worst.Sentence : LastCoversAll),
         };
     }
 

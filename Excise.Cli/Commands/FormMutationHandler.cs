@@ -89,6 +89,8 @@ internal static class FormMutationHandler
         {
             // #2028: fields excise generated for a dynamic XFA form are stamped from their own appearance first.
             Excise.Core.Xfa.PdfXfaLayout.FlattenGeneratedXfaFields(document, forRedaction: false);
+            if (Excise.Core.Signatures.VoidedSignatures.Remove(document, keepsBoxes: false, []) is > 0 and var signatures)
+                formNotes.Add($"{signatures} certificate signature(s) removed: they do not match a flattened copy.");
             document.FlattenAcroForm();
         }
         cancellationToken.ThrowIfCancellationRequested();

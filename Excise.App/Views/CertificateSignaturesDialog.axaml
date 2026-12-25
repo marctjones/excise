@@ -32,12 +32,17 @@
                                IsVisible="{Binding Date, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                     <TextBlock Classes="help" Text="{Binding Reason}"
                                IsVisible="{Binding Reason, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                    <TextBlock Classes="help" Text="{Binding Evidence}"
+                               IsVisible="{Binding Evidence, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <Button Content="Go to Signature" Command="{Binding ShowCommand}" IsVisible="{Binding CanShow}"
                               AutomationProperties.Name="{Binding Signer, StringFormat='Go to the signature of {0}'}"/>
                       <Button Content="Open Signed Version" Command="{Binding OpenVersionCommand}" IsVisible="{Binding CanOpenVersion}"
                               ToolTip.Tip="The file as it was when this signature was made."
                               AutomationProperties.Name="{Binding Signer, StringFormat='Open the version signed by {0}'}"/>
+                      <Button Content="Trust..." Command="{Binding TrustCommand}" IsVisible="{Binding CanTrust}"
+                              ToolTip.Tip="Compare the certificate's fingerprint with its owner, and recognise it from now on."
+                              AutomationProperties.Name="{Binding Signer, StringFormat='Trust the certificate of {0}'}"/>
                     </StackPanel>
                     <Expander Header="Technical details" HorizontalAlignment="Stretch">
                       <SelectableTextBlock Text="{Binding TechnicalDetails}" TextWrapping="Wrap"/>
@@ -50,7 +55,7 @@
         </ScrollViewer>
 
         <TextBlock Grid.Row="2" Classes="help"
-                   Text="Excise works offline, so it cannot tell whether a certificate was cancelled after it was issued. Dates come from the signer's computer."/>
+                   Text="Excise works offline, so it cannot look up whether a certificate was cancelled. A date comes from the signer's computer unless a timestamp service is named."/>
       </Grid>
 
     <Border Grid.Row="1" Classes="dialog-footer">

@@ -83,10 +83,12 @@ release notes:
   detached CMS signature/digest over the signed bytes, and evaluates the signer
   certificate chain against the OS trust store, reporting a consolidated state
   (valid+trusted / valid-but-untrusted / invalid / indeterminate). Certificate
-  revocation (CRL/OCSP) is deliberately not checked — it would require network
-  access — and LTV (long-term validation) material is not evaluated (#466).
-  A document timestamp is checked like a signature; a timestamp inside a
-  signature is not used, so the date shown is the signer's own claim. When
+  revocation is never looked up, because that needs the network (#466).
+  Saved answers the file carries (CRL, OCSP) are read for the signer's own
+  certificate, not for its issuers' or a timestamp service's. A timestamp
+  counts only when its service is trusted; without one, the date shown is the
+  signer's own claim. A timestamp service whose own certificate has expired is
+  not trusted, even if a later timestamp covers it. When
   something was added after the last signature, excise says so but does not
   work out what: Open Signed Version shows the file as it was signed (#2558).
   A signer's name in letters the standard PDF fonts lack, such as Greek, is
@@ -96,7 +98,11 @@ release notes:
   Installed certificates come from the Windows personal store and the macOS
   default keychain. On Linux .NET has its own store, usually empty, so a
   certificate file is the normal way there; Firefox's certificates are not
-  read. Whether smart cards appear depends on the system (#2559).
+  read. Whether smart cards appear depends on the system (#2559). A certificate
+  made in Excise on Linux is only in its file, because .NET's store there
+  keeps private keys without a password. Excise does not delete installed
+  certificates; the system's own tool does. Only an issuer's root certificate
+  can be trusted, not one issued by another issuer.
 - **Rendering fidelity** — contracted pages retain their raw differential
   observations. Remaining non-exact rows are issue-linked
   accepted-reference matches, malformed-input/refusal classifications, or named

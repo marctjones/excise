@@ -123,7 +123,9 @@ public static class RedactedCopySafetyPolicy
         // what a redacted copy no longer contains, and the area path had no
         // other way to say it.
         var profileRefusals = new List<CarrierResult>();
-        var profileRemovals = RedactionFeatureStripper.Apply(document, redaction, profileRefusals);
+        var profileRemovals = RedactionFeatureStripper.Apply(document, redaction, profileRefusals).ToList();
+        if (RedactionFeatureStripper.RemoveVoidedSignatures(document, redaction, profileRefusals) is { } signatures)
+            profileRemovals.Add(signatures);
         foreach (var row in profileRefusals)
             warnings.Add($"Carrier {row.Carrier}: {row.RefusedReason}");
 

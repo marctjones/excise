@@ -45,7 +45,8 @@ internal static class ApplicationComposition
         services.AddSingleton(sp =>
         {
             var logger = sp.GetRequiredService<ILogger<SignatureVerificationService>>();
-            return new SignatureVerificationService(msg => logger.LogInformation("{Message}", msg));
+            return new SignatureVerificationService(
+                msg => logger.LogInformation("{Message}", msg), new UserTrustEvaluator(sp.GetRequiredService<KnownCertificates>()));
         });
         services.AddSingleton<SignatureVerificationSummaryFormatter>();
         services.AddSingleton<DocumentImageExportWorkflowService>();
@@ -92,6 +93,7 @@ internal static class ApplicationComposition
         services.AddSingleton<RecentFilesList>();
         services.AddSingleton<BookmarkStore>();
         services.AddSingleton<SignatureStore>();
+        services.AddSingleton<KnownCertificates>();
         // #2664: one per process, which its lock file stands for.
         services.AddSingleton<Services.Recovery.RecoveryStore>();
         services.AddSingleton<Services.Recovery.UnsavedWorkList>();
@@ -163,6 +165,7 @@ internal static class ApplicationComposition
             services.GetRequiredService<BookmarkStore>(),
             services.GetRequiredService<SignatureStore>(),
             services.GetRequiredService<IInstalledCertificates>(),
+            services.GetRequiredService<KnownCertificates>(),
             services.GetRequiredService<IDialogPresenter>(),
             services.GetService<Services.Recovery.UnsavedWorkList>());
 }

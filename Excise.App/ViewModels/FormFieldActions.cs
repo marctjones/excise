@@ -5,6 +5,7 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.Core.Document;
 using Excise.Core.Encryption;
+using Excise.Core.Signatures;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
@@ -813,6 +814,8 @@ internal sealed class FormFieldActions : ViewModelBase
         // An /AcroForm without fields is not a form: a FreeText annotation keeps its /DR there (#2504).
         var isForm = flattenedCopy.GetAcroForm() is { Fields.Count: > 0 };
         isForm |= Excise.Core.Xfa.PdfXfaLayout.FlattenGeneratedXfaFields(flattenedCopy, forRedaction: false) != null;
+        // Before the form goes: the flattened copy cannot match a signature, and its box is no use without a form.
+        var signatures = VoidedSignatures.Remove(flattenedCopy, keepsBoxes: false, []);
         if (isForm)
             flattenedCopy.FlattenAcroForm();
         // #2589: last, so a signature stays on top of the field it was put in.
@@ -829,6 +832,7 @@ internal sealed class FormFieldActions : ViewModelBase
             "Flattened copy saved",
             marked == MarkedAreasDecision.Keep && _outgoing.CountMarks() > 0
                 ? "It still contains the marked content."
+                : signatures > 0 ? $"{SignatureText.RemovedFromCopy(signatures)} This document is not changed."
                 : $"Saved to {Path.GetFileName(filePath)}. This document is not changed.",
             ToastService.ToastAction.Open(filePath, _host.OpenSavedFileAsync));
     }

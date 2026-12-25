@@ -615,7 +615,7 @@ public class MainWindowViewModelTests
         // Trust chain is a separate, explicit line (#466); revocation stays a
         // stated limitation because CRL/OCSP would require network access.
         summary.Should().Contain("Certificate trust chain: not evaluated");
-        summary.Should().Contain("certificate revocation (CRL/OCSP) is not checked");
+        summary.Should().Contain("certificate revocation (CRL/OCSP) is not looked up online");
     }
 
     [Fact]

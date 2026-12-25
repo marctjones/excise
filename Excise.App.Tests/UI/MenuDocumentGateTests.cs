@@ -30,6 +30,8 @@ public sealed class MenuDocumentGateTests
         "document.combine",
         // #2587: the saved signature pictures are managed, not placed, without a document.
         "annotation.manageSignatures",
+        // Certificates are made and trusted without a document.
+        "tools.manageCertificates",
         // A session switch, not a document action: "stays on until you turn it off or quit".
         "document.enforceRestrictions",
         // Sidebar and overlay visibility are view preferences, untracked on macOS too.

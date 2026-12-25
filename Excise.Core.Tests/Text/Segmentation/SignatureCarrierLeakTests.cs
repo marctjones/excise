@@ -119,15 +119,15 @@ public class SignatureCarrierLeakTests
     }
 
     /// <summary>
-    /// A name cannot be cut out of DER, and Standard keeps the signature: the
+    /// A name cannot be cut out of DER, so with a signature that is kept the
     /// term stays, and every entry point says so instead of reporting clean.
     /// </summary>
     [Fact]
-    public void Standard_RefusesATermInACertificate_AndEveryEntryPointSaysSo()
+    public void AKeptSignature_RefusesATermInACertificate_AndEveryEntryPointSaysSo()
     {
         using (var document = PdfDocument.Open(Signed()))
         {
-            var report = document.RedactText(Subject, RedactionOptions.Default);
+            var report = document.RedactText(Subject, KeepsCertification);
             report.Carriers.Should().ContainSingle(c => c.Carrier == Row)
                 .Which.RefusedReason.Should().Contain("certificate");
             report.IsCleanSuccess.Should().BeFalse("CLAUDE.md rule 6: a carrier the engine could not scrub is reported");
@@ -142,8 +142,41 @@ public class SignatureCarrierLeakTests
 
         using (var document = PdfDocument.Open(Signed()))
             RedactedCopySafetyPolicy.Evaluate(document,
-                    RedactedCopySafetyRequest.ForTerms(new[] { Subject }, RedactionOptions.Default))
+                    RedactedCopySafetyRequest.ForTerms(new[] { Subject }, KeepsCertification))
                 .Warnings.Should().Contain(w => w.Contains("certificate", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A redacted copy cannot match a signature, so Standard takes out the signature, what its box shows and the
+    /// certificates that name the signer. The field stays, empty.
+    /// </summary>
+    [Theory]
+    [InlineData(EntryPoint.RedactText)]
+    [InlineData(EntryPoint.RedactArea)]
+    [InlineData(EntryPoint.SafetyPass)]
+    public void Standard_RemovesAnApprovalSignature_AndReportsIt(EntryPoint entry)
+    {
+        const string look = "SIGNATURELOOKTRAP";
+        var input = CarrierTrapFixtures.WithCatalog(
+            "/AcroForm << /Fields [6 0 R] /SigFlags 3 >> /DSS << /Certs [9 0 R] >>",
+            "/Annots [6 0 R]",
+            "<< /Type /Annot /Subtype /Widget /FT /Sig /T (Signature1) /Rect [72 100 272 140] /P 3 0 R /V 7 0 R /AP << /N 8 0 R >> >>",
+            $"<< /Type /Sig /Filter /Adobe.PPKLite /Name ({Signer}) /ByteRange [0 0 0 0] /Contents <00> >>",
+            $"<< /Type /XObject /Subtype /Form /BBox [0 0 200 40] /Note ({look}) /Length 0 >>\nstream\n\nendstream",
+            $"<< /Length {Subject.Length} >>\nstream\n{Subject}\nendstream");
+        foreach (var marker in new[] { Signer, Subject, look })
+            SavedPdfLeakScanner.FindTerm(RedactionProfileTests.RunProfile(input, entry, KeepsCertification).Saved, marker)
+                .Should().NotBeEmpty("planted failure: with the flag off it is all kept");
+
+        var result = RedactionProfileTests.RunProfile(input, entry, RedactionOptions.Default);
+
+        foreach (var marker in new[] { Signer, Subject, look })
+            SavedPdfLeakScanner.FindTerm(result.Saved, marker).Should().BeEmpty();
+        result.Removals.Should().ContainSingle(r => r.Feature == "certificate signature(s)").Which.Count.Should().Be(1);
+        using var reopened = PdfDocument.Open(result.Saved);
+        reopened.GetAcroForm()!.FindField("Signature1")!.RawDictionary.ContainsKey("V").Should().BeFalse();
+        reopened.GetPage(1).GetAnnotations().Should().ContainSingle();
+        reopened.Catalog.ContainsKey("DSS").Should().BeFalse();
     }
 
     /// <summary>

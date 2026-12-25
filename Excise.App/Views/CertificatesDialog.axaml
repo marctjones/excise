@@ -1,0 +1,77 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.CertificatesDialog"
+        x:DataType="vm:CertificatesDialogViewModel"
+        Title="Certificates"
+        Width="600" Height="560" MinWidth="520" MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
+
+    <Window.Resources>
+      <DataTemplate x:Key="CertificateRow" x:DataType="vm:CertificateItem">
+        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="12">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="field-label" Text="{Binding Name}" TextWrapping="Wrap"/>
+            <TextBlock Classes="help" Text="{Binding Detail}" IsVisible="{Binding !IsWarning}"/>
+            <TextBlock Classes="warning" Text="{Binding Detail}" IsVisible="{Binding IsWarning}"/>
+            <TextBlock Classes="help" Text="{Binding Note}"
+                       IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+            <SelectableTextBlock Text="{Binding Fingerprint}" TextWrapping="Wrap" FontFamily="{DynamicResource MonospaceFontFamily}"
+                                 AutomationProperties.Name="SHA-256 fingerprint"/>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsConfirmingRemoval}">
+              <Button Content="Copy Fingerprint" Command="{Binding CopyCommand}"
+                      AutomationProperties.Name="{Binding Name, StringFormat='Copy the fingerprint of {0}'}"/>
+              <Button Content="Save to Share..." Command="{Binding ExportCommand}" IsVisible="{Binding CanExport}"
+                      ToolTip.Tip="Save the certificate without its private key, to send to people who should trust it."
+                      AutomationProperties.Name="{Binding Name, StringFormat='Save the certificate of {0} to share'}"/>
+              <Button Content="{Binding RemoveText}" Command="{Binding AskRemoveCommand}" IsVisible="{Binding CanRemove}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsConfirmingRemoval}">
+              <TextBlock Text="{Binding RemoveQuestion}" VerticalAlignment="Center"/>
+              <Button Content="{Binding RemoveText}" Classes="danger" Command="{Binding RemoveCommand}"/>
+              <Button Content="Keep" Command="{Binding KeepCommand}"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </DataTemplate>
+      <ItemsPanelTemplate x:Key="CertificateRows"><StackPanel Spacing="8"/></ItemsPanelTemplate>
+    </Window.Resources>
+
+    <Grid RowDefinitions="*,Auto">
+      <Grid Classes="dialog-body" RowDefinitions="*,Auto" RowSpacing="12">
+        <ScrollViewer>
+          <StackPanel Spacing="16">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="field-label" Text="Yours, to sign with"/>
+              <TextBlock Classes="help" Text="{Binding MineText}"
+                         IsVisible="{Binding MineText, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+              <ItemsControl x:Name="MyCertificatesList" ItemsSource="{Binding Mine}" ItemTemplate="{StaticResource CertificateRow}"
+                            ItemsPanel="{StaticResource CertificateRows}" AutomationProperties.Name="Your certificates"/>
+              <Button x:Name="CertificatesNewButton" Content="New Certificate..." Command="{Binding NewCommand}"/>
+            </StackPanel>
+            <StackPanel Spacing="8">
+              <TextBlock Classes="field-label" Text="People and issuers you trust"/>
+              <TextBlock Classes="help" IsVisible="{Binding IsNobodyTrusted}"
+                         Text="Nobody yet. Excise also recognises the issuers your computer trusts."/>
+              <ItemsControl x:Name="TrustedCertificatesList" ItemsSource="{Binding Trusted}" ItemTemplate="{StaticResource CertificateRow}"
+                            ItemsPanel="{StaticResource CertificateRows}" AutomationProperties.Name="Certificates you trust"/>
+              <Button x:Name="CertificatesTrustButton" Content="Trust a Certificate..." Command="{Binding TrustCommand}"
+                      ToolTip.Tip="Choose a certificate file that someone, or your office, sent you."/>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+        <TextBlock Grid.Row="1" x:Name="CertificatesStatus" Text="{Binding Status}" TextWrapping="Wrap"
+                   IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   AutomationProperties.LiveSetting="Polite"/>
+      </Grid>
+
+    <Border Grid.Row="1" Classes="dialog-footer">
+      <ctl:DialogButtonPanel>
+          <Button ctl:DialogButtonPanel.Role="Primary" x:Name="CertificatesCloseButton" Content="Close"
+                  Classes="dialog-button accent" IsDefault="True" IsCancel="True" Command="{Binding CloseCommand}"/>
+      </ctl:DialogButtonPanel>
+    </Border>
+    </Grid>
+</Window>

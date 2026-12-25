@@ -57,17 +57,21 @@ public sealed class CertificateSigningActionsTests : IDisposable
         toasts.ToastRequested += (_, toast) => _toasts.Add(toast);
         var workflow = new SignatureVerificationWorkflowService(
             new SignatureVerificationService(null), new SignatureVerificationSummaryFormatter());
+        var settings = new InMemorySettingsStore();
+        var certificates = new CertificateActions(
+            NullLogger.Instance, new KnownCertificates(NullLogger<KnownCertificates>.Instance), new NoInstalledCertificates(),
+            _picker, _dialogs, new FakeTextClipboard(), settings);
         _signing = new CertificateSigningActions(
             NullLogger.Instance, _documents, workflow, new SignatureStore(NullLogger<SignatureStore>.Instance),
             new NoInstalledCertificates(), _picker, _dialogs, new NullUserDialogService(), toasts,
-            new InMemorySettingsStore(), _fileState,
-            new SignatureNoticeViewModel(NullLogger.Instance, _documents, workflow, _dialogs, toasts, _host),
+            settings, _fileState,
+            new SignatureNoticeViewModel(NullLogger.Instance, _documents, workflow, _dialogs, toasts, certificates.TrustAsync, _host),
             () =>
             {
                 _picturesAskedFor++;
                 return Task.FromResult<DecodedStampImage?>(null);
             },
-            _host);
+            certificates, _host);
     }
 
     public void Dispose()

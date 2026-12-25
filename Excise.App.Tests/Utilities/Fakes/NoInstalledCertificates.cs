@@ -6,4 +6,8 @@ namespace Excise.App.Tests.Utilities.Fakes;
 internal sealed class NoInstalledCertificates : IInstalledCertificates
 {
     public InstalledCertificateList Read() => new([], []);
+
+    public string? PlaceName => null;
+
+    public void Add(byte[] pkcs12, string password) => throw new System.NotSupportedException();
 }

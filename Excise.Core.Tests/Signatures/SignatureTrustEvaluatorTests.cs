@@ -74,6 +74,24 @@ public class SignatureTrustEvaluatorTests
         result.Status.Should().Be(SignatureTrustStatus.Trusted);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Evaluate_ExpiredCertificate_SaysWhen_AndWhetherItsIssuerIsKnown(bool isKnown)
+    {
+        // #2701. The test certificates are valid for two days.
+        var start = DateTime.UtcNow.AddDays(-10);
+        var certificate = TestCertificateFactory.CreateSelfSigned(notBefore: start).Certificate;
+        using var anchor = ToX509Certificate2(certificate);
+
+        var result = new SignatureTrustEvaluator(isKnown ? [anchor] : []).Evaluate(certificate.GetEncoded(), []);
+
+        result.Status.Should().Be(SignatureTrustStatus.Untrusted);
+        result.ExpiredOn.Should().BeCloseTo(new DateTimeOffset(start.AddDays(2)), TimeSpan.FromSeconds(2));
+        result.IsIssuerRecognised.Should().Be(isKnown);
+        result.IsIssuerExpired.Should().BeFalse();
+    }
+
     [Fact]
     public void Evaluate_GarbageCertificateBytes_IsIndeterminate()
     {

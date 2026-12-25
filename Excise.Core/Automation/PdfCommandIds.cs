@@ -320,4 +320,7 @@ internal static class PdfCommandIds
     /// <summary>#2687 — list what the document holds and does not show, in the sidebar.</summary>
     public const string ReviewHiddenContent = "tools.reviewHiddenContent";
     public const string VerifySignatures = "tools.verifySignatures";
+
+    /// <summary>The user's own certificates, and the people and issuers they trust.</summary>
+    public const string ManageCertificates = "tools.manageCertificates";
 }

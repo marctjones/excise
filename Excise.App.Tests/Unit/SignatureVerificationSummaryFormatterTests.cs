@@ -169,9 +169,9 @@ public class SignatureVerificationSummaryFormatterTests
     public void Format_AlwaysDisclosesRevocationLimitation()
     {
         var text = _formatter.Format(new List<SignatureVerificationResult> { ValidResult() });
-        text.Should().Contain("revocation (CRL/OCSP) is not checked");
+        text.Should().Contain("revocation (CRL/OCSP) is not looked up online");
 
         var emptyText = _formatter.Format(new List<SignatureVerificationResult>());
-        emptyText.Should().Contain("revocation (CRL/OCSP) is not checked");
+        emptyText.Should().Contain("revocation (CRL/OCSP) is not looked up online");
     }
 }
