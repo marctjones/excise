@@ -21,7 +21,7 @@ using static Excise.App.Tests.UI.SingleMainViewPagesAndFindTests;
 
 namespace Excise.App.Tests.UI;
 
-/// <summary>On a tablet (#2696): one bar at the top that stays, and panels beside the page.</summary>
+/// <summary>On a tablet (#2681): one bar at the top that stays, and panels beside the page.</summary>
 [Collection("AvaloniaTests")]
 public sealed class SingleMainViewTabletTests : IDisposable
 {

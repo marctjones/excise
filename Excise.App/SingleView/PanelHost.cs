@@ -163,7 +163,7 @@ internal sealed class PanelHost : Panel, IDialogSurface
             _card.VerticalAlignment = under == null ? VerticalAlignment.Bottom : VerticalAlignment.Top;
             _card.HorizontalAlignment = under == null ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
             _card.Width = under == null ? double.NaN : width;
-            _card.Padding = new Thickness(0, under == null ? 0 : 12, 0, 0); // in place of the handle
+            _card.Padding = new Thickness(0, under == null ? 0 : 12, 0, 0); // in place of the handle; a sheet has none
             _card.Margin = under is { } bar ? new Thickness(gap, bar + gap, gap, gap) : default;
             var size = View.Bounds.Size;
             if (size.Height <= 0)

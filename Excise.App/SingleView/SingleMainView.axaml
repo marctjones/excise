@@ -289,7 +289,7 @@
                 </Button>
             </UniformGrid>
         </Border>
-        <!-- On a tablet (#2696): one bar with everything, which stays, for there is room for it and the page. -->
+        <!-- On a tablet (#2681): one bar with everything, which stays, for there is room for it and the page. -->
         <Border x:Name="TabletBar" Height="57" VerticalAlignment="Top" IsVisible="False"
                 Background="{DynamicResource AppBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="4">
