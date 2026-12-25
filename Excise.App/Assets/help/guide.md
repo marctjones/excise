@@ -182,6 +182,7 @@ To mark a single place, right-click it in the search results. To take marks back
 - Open the new file and search it for a name or number you removed.
 - Look at every page, scans and pictures too. Excise cannot read words in a picture, so it cannot warn you about them.
 - Think about what the rest of the text gives away. "The mayor's brother" can be as clear as a name.
+- The new file has no certificate signatures, because they would not match it. The original keeps them.
 - Send the new file, not the original. Its name ends in _REDACTED.
 
 ## Do not use these to hide something
@@ -230,7 +231,7 @@ To share the document without these things:
 
 Covered text is not removed this way, because the page could look different. Choose it, then **Mark for Redaction**, and apply the redactions.
 
-A form can stop calculating without its hidden fields or scripts, and signatures are not valid in the copy. Text inside pictures, such as a scan, is not checked.
+A form can stop calculating without its hidden fields or scripts, and the copy has no certificate signatures. Text inside pictures, such as a scan, is not checked.
 
 # Save and print
 

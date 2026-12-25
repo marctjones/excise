@@ -1194,7 +1194,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
         var signers = SigningRules.For(_documentService.GetCurrentDocument()!).Signers;
         var confirmed = await _dialogService.ShowConfirmAsync(
-            "Document Is Digitally Signed",
+            "This Document Is Signed",
             $"{reason} Saving will break {SignatureText.SignatureOf(signers)}. Save anyway?".TrimStart());
         if (confirmed)
             _hasWarnedAboutSignedDocumentThisSession = true;

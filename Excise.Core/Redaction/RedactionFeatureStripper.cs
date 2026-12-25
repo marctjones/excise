@@ -1623,6 +1623,18 @@ internal static class RedactionFeatureStripper
     private static bool IsContentItem(PdfDictionary dict) => dict.GetNameOrNull("Type") is "OBJR" or "MCR";
 
     /// <summary>
+    /// The certificate signatures that Standard takes out; Maximum's flatten has its own rows. After what the
+    /// boxes show was searched, and before the certificates are, so that neither is reported wrongly.
+    /// </summary>
+    internal static RedactedFeatureRemoval? RemoveVoidedSignatures(
+        PdfDocument document, RedactionOptions options, ICollection<CarrierResult> refusals) =>
+        options.RemoveVoidedCertification && !options.FlattenInteractiveContent
+        && Excise.Core.Signatures.VoidedSignatures.Remove(document, keepsBoxes: true, refusals) is > 0 and var count
+            ? new RedactedFeatureRemoval("certificate signature(s)", count,
+                "they do not match a redacted copy; the original keeps them")
+            : null;
+
+    /// <summary>
     /// #1861: with every signature field flattened away, a signature dictionary is
     /// still reached from <c>/Perms</c> (§12.8.4.1: DocMDP and UR3 each name one),
     /// or from a widget the structure tree still reaches, and <c>/DSS</c>
@@ -1631,7 +1643,7 @@ internal static class RedactionFeatureStripper
     /// <c>/DSS</c>. A <c>/Perms</c> entry that is not a signature, and a signature
     /// dictionary the object graph still reaches after, are kept and refused.
     /// </summary>
-    private static (int Signatures, int Dss) RemoveSignatures(
+    internal static (int Signatures, int Dss) RemoveSignatures(
         PdfDocument document, bool hadSignatures, ICollection<CarrierResult> refusals)
     {
         var removed = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);

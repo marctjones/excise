@@ -558,8 +558,8 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
         Section("Could not be removed", cleaned.NotRemoved.Take(most).Select(r => $"{Capital(r.Carrier)}: {r.RefusedReason}")
             .Concat(cleaned.NotRemoved.Count > most ? [$"and {cleaned.NotRemoved.Count - most} more"] : []));
 
-        if (cleaned.HadSignatures)
-            Paragraph("The document is signed. Its signatures are not valid in the copy.");
+        if (cleaned.SignaturesRemoved > 0)
+            Paragraph(SignatureText.RemovedFromCopy(cleaned.SignaturesRemoved));
         foreach (var line in certification)
             Paragraph(line);
         if (NotesOf(cleaned.StillThere) is { } notes)

@@ -764,8 +764,9 @@ public class RedactionProfileTests
             $"<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached /Name ({signer}) "
             + "/Reason (Approval) /Contents <00> /ByteRange [0 0 0 0] >>");
 
-        SavedPdfLeakScanner.FindTerm(RunProfile(input, entry, RedactionOptions.Default).Saved, signer)
-            .Should().NotBeEmpty("planted failure: Standard keeps the signature field");
+        SavedPdfLeakScanner.FindTerm(
+                RunProfile(input, entry, RedactionOptions.Default with { RemoveVoidedCertification = false }).Saved, signer)
+            .Should().NotBeEmpty("planted failure: the signature is there to remove");
 
         var max = RunProfile(input, entry, RedactionOptions.Maximum);
 

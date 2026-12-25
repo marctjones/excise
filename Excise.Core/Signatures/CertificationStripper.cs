@@ -233,7 +233,7 @@ internal static class CertificationStripper
     }
 
     /// <summary>The field's widgets: itself when merged (§12.5.6.19), else its kids without <c>/T</c>.</summary>
-    private static List<PdfDictionary> Widgets(PdfDocument document, PdfDictionary field)
+    internal static List<PdfDictionary> Widgets(PdfDocument document, PdfDictionary field)
     {
         var widgets = new List<PdfDictionary>();
         if (field.GetNameOrNull("Subtype") == "Widget")

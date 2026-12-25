@@ -25,6 +25,24 @@ public class HiddenContentCleanerTests
 
     private static string Secret(string text = "Quillfeather") => $"BT /F1 12 Tf 100 700 Td ({text}) Tj ET\n";
 
+    [Fact]
+    public void CertificateSignatures_AreNotInTheCopy_AndAreCounted()
+    {
+        const string box = "/Type /Annot /Subtype /Widget /FT /Sig /Rect [50 50 150 70] /F 4";
+        var pdf = HiddenFieldsAndFileTests.Pdf("/Fields [10 0 R 11 0 R] /SigFlags 3", ["10 0 R", "11 0 R"],
+            Obj($"<< {box} /T (first) /V 12 0 R >>"),
+            Obj($"<< {box} /T (second) >>"),
+            Obj("<< /Type /Sig /Filter /Adobe.PPKLite /Name (Quillfeather) /ByteRange [0 0 0 0] /Contents <00> >>"));
+        Holds(pdf, "Quillfeather").Should().BeTrue();
+
+        var copy = Clean(pdf);
+
+        Holds(copy.Bytes, "Quillfeather").Should().BeFalse();
+        copy.SignaturesRemoved.Should().Be(1);
+        using var document = PdfDocument.Open(copy.Bytes);
+        document.GetAcroForm()!.Fields.Should().HaveCount(2, "an empty box can still be signed");
+    }
+
     // ── Page content ──────────────────────────────────────────────────────
 
     [Theory]

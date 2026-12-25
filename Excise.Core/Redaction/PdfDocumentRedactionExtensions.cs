@@ -166,6 +166,7 @@ public static partial class PdfDocumentRedactionExtensions
             RemoveProfileFeatures();
             RedactPages();
             RedactNestedTextCarriers();
+            RemoveSignatures();
             RedactDocumentCarriers();
             ReportTextLeftInPlace();
             ReportFurtherRemovals();
@@ -241,6 +242,12 @@ public static partial class PdfDocumentRedactionExtensions
             // #2045/#1753: what the page loop's annotation removal cut from the structure tree.
             _annotationCutBefore = document.RedactionLedger.AnnotationStructureItemsCut;
             _annotationRefusalsBefore = document.RedactionLedger.AnnotationCutRefusals.Count;
+        }
+
+        private void RemoveSignatures()
+        {
+            if (RedactionFeatureStripper.RemoveVoidedSignatures(document, options, _carrierResults) is { } row)
+                _profileRemovals.Add(row);
         }
 
         private void RedactPages()

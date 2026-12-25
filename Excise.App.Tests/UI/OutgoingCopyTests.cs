@@ -8,6 +8,7 @@ using Excise.Core.Document;
 using Excise.Core.Editing;
 using Excise.Core.Encryption;
 using Excise.Core.Primitives;
+using Excise.Core.Signatures;
 using Excise.Rendering.Verification;
 using Xunit;
 
@@ -391,6 +392,32 @@ public sealed class OutgoingCopyTests : IDisposable
         Holds(output, Secret(2)).Should().BeFalse();
         TextOf(output).Should().Contain(Secret(1));
         vm.FileState.CurrentFilePath.Should().Be(Target("source.pdf"));
+    }
+
+    /// <summary>A flattened copy cannot match a certificate signature, so it has none, and that is said.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task FlattenedCopy_LeavesTheCertificateSignatureOut()
+    {
+        var (plain, signed, output) = (Target("plain.pdf"), Target("signed.pdf"), Target("flat.pdf"));
+        TestPdfGenerator.CreateSimpleTextPdf(plain, "A contract");
+        using (var certificate = TestSigningCertificates.CreateSelfSigned("Ann Lee"))
+            new SignatureApplicationService().SignFile(plain, signed, certificate, new SignatureApplicationOptions
+            {
+                Place = (1, new PdfRectangle(100, 200, 300, 260)),
+            });
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: _dialogs, filePicker: _picker);
+        var toasts = new List<string?>();
+        vm.ToastService.ToastRequested += (_, e) => toasts.Add(e.Details);
+        await vm.LoadDocumentAsync(signed);
+
+        await vm.SaveFlattenedFormCopyAsAsync(output);
+
+        System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(output)).Should().NotContain("/ByteRange");
+        using var flat = PdfDocument.Open(output);
+        flat.GetPage(1).GetAnnotations().Should().BeEmpty();
+        TextOf(output).Should().Contain("A contract");
+        toasts.Should().Contain(t => t!.StartsWith("Its certificate signature was left out"));
+        SignedFieldDetector.HasSignedField(vm.PdfCoreDocument!).Should().BeTrue("the open document is not changed");
     }
 
     /// <summary>#2589: the document stays open with its form, so its own file must keep it.</summary>

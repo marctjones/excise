@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **Redacted, cleaned and flattened copies no longer keep certificate signatures that cannot match them.** Other readers reported such a copy as changed after signing, and it kept the signer's name and certificates. The copy now has neither the signature nor what its box showed, and Excise says so. The original keeps its signatures.
+
 ### Fixed
 
 - **The signature notice says when a certificate has expired** (#2701), instead of saying that this computer does not recognise its issuer. If both are true, it says both.

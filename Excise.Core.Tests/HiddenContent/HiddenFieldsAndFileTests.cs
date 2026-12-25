@@ -134,7 +134,7 @@ public class HiddenFieldsAndFileTests
         return HiddenContentScanner.Scan(document).Findings;
     }
 
-    private static byte[] Pdf(string form, string[] annotations, params byte[][] objects) => Pdf(form, annotations, objects, script: form.Length == 0);
+    internal static byte[] Pdf(string form, string[] annotations, params byte[][] objects) => Pdf(form, annotations, objects, script: form.Length == 0);
 
     private static byte[] Pdf(string form, string[] annotations, byte[][] objects, bool script) => Build(
     [
