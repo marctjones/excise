@@ -195,6 +195,26 @@ public class SingleMainViewMarginTests
         window.Close();
     }
 
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(1.35)]
+    [InlineData(0.83)]
+    public async Task FarIntoALongDocument_EveryPageInViewIsDrawn(double zoom)
+    {
+        var (window, view, vm) = await SingleMainViewTests.OpenAsync(path =>
+        {
+            using var document = PdfDocument.CreateNew();
+            for (var i = 0; i < 800; i++)
+                Page(document);
+            document.Save(path);
+        });
+        vm.ZoomLevel = zoom;
+        await vm.GoToPageCommand.Execute(780);
+        await UiWait.UntilAsync(() => view.Viewer.CurrentPage > 700 && Undrawn(view).Length == 0, window);
+        view.Viewer.CurrentPage.Should().BeGreaterThan(700);
+        Undrawn(view).Should().BeEmpty();
+        window.Close();
+    }
+
     /// <summary>The pages in view that show nothing, or that stand elsewhere than the viewer draws them for.</summary>
     private static string Undrawn(SingleMainView view)
     {
@@ -204,7 +224,7 @@ public class SingleMainViewMarginTests
         return string.Join("; ", part.ContinuousSlots!
             .Where(slot => slot.TopDip < bottom - 1 && slot.TopDip + slot.DisplayHeight > top + 1)
             .Select(slot => (slot, at: part.ContinuousItems.ContainerFromItem(slot)?.Bounds.Y))
-            .Where(page => page.slot.Bitmap == null || page.at is not { } at || Math.Abs(at - page.slot.TopDip) > page.slot.PageNumber) // layout rounds each page to a dip
+            .Where(page => page.slot.Bitmap == null || page.at is not { } at || Math.Abs(at - page.slot.TopDip) > 1)
             .Select(page => $"page {page.slot.PageNumber} at {page.at}, expected {page.slot.TopDip}, view {top} to {bottom}"));
     }
 }

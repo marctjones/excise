@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using global::Avalonia;
 using global::Avalonia.Controls;
+using global::Avalonia.Layout;
 using global::Avalonia.Media.Imaging;
 using global::Avalonia.Platform;
 using global::Avalonia.Reactive;
@@ -877,6 +878,9 @@ internal sealed partial class ContinuousPageView
     /// </summary>
     private bool _slotLayoutAwaitingMeasure;
 
+    /// <summary>The display's scale the slots were laid out for; a window can move to another display.</summary>
+    private double _slotLayoutScale = 1;
+
     /// <summary>The ScrollViewer's extent matches the freshly-laid-out slots.</summary>
     private bool ExtentReflectsSlots()
     {
@@ -889,9 +893,10 @@ internal sealed partial class ContinuousPageView
     private void ApplyContinuousSlotLayout(IReadOnlyList<PdfPageSlot> slots, IReadOnlyList<PdfSpreadRow>? rows)
     {
         _slotLayoutAwaitingMeasure = true;
+        _slotLayoutScale = LayoutHelper.GetLayoutScale(this);
         if (rows is not null)
         {
-            ApplySpreadLayout(rows, ZoomLevel);
+            ApplySpreadLayout(rows, ZoomLevel, _slotLayoutScale);
             return;
         }
 
@@ -899,9 +904,17 @@ internal sealed partial class ContinuousPageView
         foreach (var slot in slots)
         {
             slot.ApplyLayout(top, ZoomLevel);
-            top += slot.DisplayHeight + PageGapDip;
+            top += LaidOutHeight(slot.DisplayHeight, _slotLayoutScale);
         }
     }
+
+    /// <summary>
+    /// The height a row takes in the page list, with the gap below it. Layout rounds both to whole screen pixels,
+    /// and over hundreds of pages that adds up to more than a tile's overscan: the far pages stood lower than their
+    /// slots said, and what was in view there was not drawn.
+    /// </summary>
+    private static double LaidOutHeight(double height, double scale) =>
+        LayoutHelper.RoundLayoutValueUp(height, scale) + LayoutHelper.RoundLayoutValue(PageGapDip, scale);
 
     /// <summary>
     /// Lay out two-page rows (#2313): both columns as wide as the row's wider page, each page
@@ -909,7 +922,7 @@ internal sealed partial class ContinuousPageView
     /// apart. Mirrors the row template in ContinuousPageView.axaml, which the hit test and
     /// the tile coverage rely on.
     /// </summary>
-    internal static void ApplySpreadLayout(IReadOnlyList<PdfSpreadRow> rows, double zoom)
+    internal static void ApplySpreadLayout(IReadOnlyList<PdfSpreadRow> rows, double zoom, double scale = 1)
     {
         double top = 0;
         foreach (var row in rows)
@@ -927,7 +940,7 @@ internal sealed partial class ContinuousPageView
             var rowWidth = (2 * column) + PageGapDip;
             row.Left?.ApplyRowGeometry(top, height, (column - row.Left.DisplayWidth) / 2, rowWidth);
             row.Right?.ApplyRowGeometry(top, height, column + PageGapDip + ((column - row.Right.DisplayWidth) / 2), rowWidth);
-            top += height + PageGapDip;
+            top += LaidOutHeight(height, scale);
         }
     }
 
@@ -1212,6 +1225,8 @@ internal sealed partial class ContinuousPageView
             ContinuousItems?.ItemsPanelRoot?.InvalidateMeasure();
         _slotLayoutAwaitingMeasure = false;   // #2393: the new slot sizes are measured
         PlacePagesOfNewList();
+        if (_slotLayoutScale != LayoutHelper.GetLayoutScale(this))
+            Dispatcher.UIThread.Post(ApplyContinuousZoom, DispatcherPriority.Loaded);
         // A zoom anchor waits for this pass (#2390); the extent may not have changed, so
         // nothing else would apply it.
         if (_pendingZoomAnchorPage > 0)
@@ -1252,8 +1267,7 @@ internal sealed partial class ContinuousPageView
         if (first is null || ContinuousItems.ContainerFromItem(first.Row is { } row ? row : (object)first) is not { } container)
             return;
         _pageListRebuilt = false;
-        // Layout rounds every page to a whole dip, so a page may stand up to a dip off for each one above it.
-        if (Math.Abs(container.Bounds.Y - first.TopDip) <= first.PageNumber)
+        if (Math.Abs(container.Bounds.Y - first.TopDip) < 1)
             return;
         ContinuousItems.ItemsSource = null;
         ContinuousItems.ItemsSource = pages;
