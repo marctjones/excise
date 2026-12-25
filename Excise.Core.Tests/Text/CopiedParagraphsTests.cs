@@ -119,6 +119,39 @@ public class CopiedParagraphsTests
     }
 
     [Fact]
+    public void ANumberedParagraphWithItsFirstLineSetIn_IsOneParagraph() =>
+        Copy(Page((108, 700, "1. The tenant keeps the garden in order and asks the"), (72, 686, Two), (72, 672, One), (72, 658, Three),
+            (108, 634, "2. The tenant pays the rent on the first day and asks"), (72, 620, Two), (72, 606, Three)))
+            .Should().Contain($"1. The tenant keeps the garden in order and asks the {Two} {One} {Three}\n")
+            .And.Contain($"2. The tenant pays the rent on the first day and asks {Two} {Three}");
+
+    [Fact]
+    public void ABoldHeadingThatFillsItsLine_IsNoPartOfTheParagraphBelow() =>
+        Copy(Page((72, 700, "B. The First Complaint of the Tenant and the Motion to End"), (72, 686, One), (72, 672, Two), (72, 658, Three))
+            .Replace("/F1 12 Tf", "/F2 12 Tf", StringComparison.Ordinal).Replace($"1 0 0 1 72 686", "/F1 12 Tf 1 0 0 1 72 686", StringComparison.Ordinal))
+            .Should().Contain($"the Motion to End\n{One} {Two} {Three}");
+
+    [Fact]
+    public void TheLineNumbersOfABill_AreNotInItsSentences()
+    {
+        string[] rows = ["The owner of the mill may ask the tenant to keep the gar-", "den in order, and the tenant answers the owner in writing", "within ten days of the letter that the owner sends to them",
+            "by post, or by hand, and keeps a copy of the letter for", "3 years after the end of the lease, and the owner may", "ask to see it at any time in those years, with a notice of",
+            "ten days, unless the tenant has given the letter to a court", "or to the bank.", "SEC. 2. RENT.", "The rent is due in May."];
+        var lines = rows.SelectMany((row, i) => new[] { (i < 9 ? 67 : 60, 700 - 20 * i, $"{i + 1}"), (90, 700 - 20 * i, row) }).ToArray();
+
+        Copy(Page(lines)).Should().StartWith("The owner of the mill may ask the tenant to keep the garden in order, and the tenant answers the owner in writing within ten days")
+            .And.Contain("to the bank.\nSEC. 2. RENT.\nThe rent is due in May.");
+    }
+
+    [Fact]
+    public void TheNumbersOfTheRowsOfATable_AreCopied()
+    {
+        string[] names = ["Heating", "Water", "Garden", "Roof", "Paint", "Locks", "Light", "Waste", "Repairs"];
+        Copy(Page(names.SelectMany((name, i) => new[] { (60, 700 - 20 * i, $"{i + 1}"), (90, 700 - 20 * i, name) }).ToArray()))
+            .Should().Contain("1").And.Contain("9");
+    }
+
+    [Fact]
     public void ASelectionFromTheEndOfALine_GoesOnInTheNextLine() =>
         Copy(Page((330, 700, "asks the landlord"), (72, 686, "before cutting down a tree."))).Should().Be("asks the landlord before cutting down a tree.");
 

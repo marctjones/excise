@@ -122,6 +122,8 @@ internal static partial class CopiedFormatting
                 .Select(l => (l.StartX, l.StartY)).ToHashSet()
             : [];
 
+        var lineNumbers = readLayout ? LineNumbers.Find(part.Page.Letters) : [];
+
         // The lines outside tables, with each table in its place among them.
         var content = new List<object>();
         var tables = new HashSet<TableGrid>();
@@ -135,16 +137,16 @@ internal static partial class CopiedFormatting
                 if (tables.Add(cell.Grid)) content.Add(ReadTable(cell.Grid, text, owners, styles, cells, afterGap));
                 (afterGap, afterTable) = (false, true);
             }
-            else if (!blank)
+            else if (!blank && AfterLineNumber(start, i) is var from && from < i)
             {
-                var line = Measure(text, owners, start, i) with { AfterGap = afterGap, AfterTable = afterTable, InTable = InRow(start, i) };
+                var line = Measure(text, owners, from, i) with { AfterGap = afterGap, AfterTable = afterTable, InTable = InRow(start, i) };
                 // Words taken from inside a line keep the spaces that were selected with them.
-                if (start == 0 && i == text.Length) line = line with { Start = 0, End = i };
+                if (start == 0 && from == 0 && i == text.Length) line = line with { Start = 0, End = i };
                 if (body.Holds(line)) content.AddRange(readLayout ? Rows(text, owners, line) : [line]);
                 else if (keepsRunningLine?.Invoke(text[line.Start..line.End]) == true) content.Add(line with { IsRunning = true });
                 (afterGap, afterTable) = (false, false);
             }
-            else if (i > start || (i < text.Length && text[i] == '\n' && i > 0 && text[i - 1] == '\n'))
+            else if ((blank && i > start) || (i < text.Length && text[i] == '\n' && i > 0 && text[i - 1] == '\n'))
             {
                 afterGap |= i == text.Length || text[i] == '\n';
             }
@@ -169,13 +171,21 @@ internal static partial class CopiedFormatting
             }
             at++;
             if (i + 1 < content.Count && content[i + 1] is Line next
-                && !(readLayout ? StartsBlock(text, lines, first, at) : next.AfterGap)) continue;
+                && !(readLayout ? StartsBlock(text, styles, lines, first, at) : next.AfterGap)) continue;
             AddBlock(first, at - first);
             first = at;
         }
         // The page end is no gap of its own.
         if (blocks.Count > 0) blocks[0] = blocks[0] with { AfterGap = false };
         return (blocks, end);
+
+        int AfterLineNumber(int first, int end)
+        {
+            if (lineNumbers.Count == 0) return first;
+            var c = first;
+            while (c < end && (char.IsWhiteSpace(text[c]) || (owners[c] is { } letter && lineNumbers.Contains((letter.StartX, letter.StartY))))) c++;
+            return text.AsSpan(first, c - first).ContainsAnyInRange('0', '9') ? c : first;
+        }
 
         bool InRow(int first, int end) =>
             inRows.Count > 0 && owners[first..end].FirstOrDefault(l => l != null) is { } letter &&
