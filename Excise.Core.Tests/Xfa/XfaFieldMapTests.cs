@@ -226,6 +226,27 @@ public class XfaFieldMapTests
         rect.Y.Should().BeApproximately(673.2, 0.01);
     }
 
+    /// <summary>
+    /// #2669: Luxembourg's RESA journal has 685 entries of such fields. pdf.js adds the hidden border's width and
+    /// the margins a second time and makes 119 pages of it, 19 more than excise.
+    /// </summary>
+    [Fact]
+    public void AFieldThatGrowsToItsText_CountsItsMarginsOnceAndAHiddenBorderNotAtAll()
+    {
+        static string Grown(string name, string border, string margin) =>
+            $"<field name=\"{name}\" w=\"4in\" minH=\"2mm\"><ui><textEdit multiLine=\"1\">{border}</textEdit></ui>"
+            + $"<font typeface=\"Arial\" size=\"10pt\"/>{margin}<value><text>Modification</text></value></field>";
+
+        var result = LayOut(Grown("Plain", "<border presence=\"hidden\"/>", "")
+            + Grown("NoBorder", "", "")
+            + Grown("Margins", "<border presence=\"hidden\"/>", "<margin topInset=\"3pt\" bottomInset=\"2pt\"/>"));
+
+        double Height(string name) => Single(result, $"form1[0].{name}[0]").Rect!.Value.Height;
+        Height("Plain").Should().BeInRange(10, 13, "one line of text");
+        Height("Plain").Should().BeApproximately(Height("NoBorder"), 0.01);
+        Height("Margins").Should().BeApproximately(Height("Plain") + 5, 0.01);
+    }
+
     [Fact]
     public void HiddenField_IsInTheMap_WithNoPageOrRect()
     {

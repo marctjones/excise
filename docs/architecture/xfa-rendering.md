@@ -499,7 +499,12 @@ The result lists what the rendition leaves out, and the banner summarises it:
   `lineHeight`, later lines advance by `lineHeight` or 1.2 times the size, and the
   baseline sits the face's own descent above the line's bottom.
 - A box that grows to its text grows as in pdf.js, whose first line is the face's ascent
-  plus descent. The cached runs say nothing about grown boxes.
+  plus descent. The cached runs say nothing about grown boxes. pdf.js then adds two things excise
+  does not: the width of a border whose `presence` is `hidden`, and the field's margins a second
+  time. It also gives an empty field no width, where excise keeps the `minW` the form asks for. So
+  the page counts of a long form differ: Luxembourg's RESA journal of 2017-01-31 takes 100 pages here
+  and 119 in pdf.js, with the same 685 entries in both (#2669). That form's JavaScript, which neither
+  runs, would hide its empty fields and so make it shorter than either.
 - A word may overhang its line by 0.05 em before it wraps or breaks.
 
 ### Speed
