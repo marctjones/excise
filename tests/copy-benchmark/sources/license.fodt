@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+  <office:font-face-decls>
+    <style:font-face style:name="Liberation Serif" svg:font-family="'Liberation Serif'"/>
+  </office:font-face-decls>
+  <office:styles>
+    <style:default-style style:family="paragraph">
+      <style:paragraph-properties fo:margin-bottom="0.08in"/>
+      <style:text-properties style:font-name="Liberation Serif" fo:font-size="10.5pt" fo:language="en" fo:country="US"/>
+    </style:default-style>
+    <style:style style:name="Standard" style:family="paragraph" style:class="text">
+      <style:paragraph-properties fo:text-align="justify" fo:hyphenation-ladder-count="no-limit"/>
+      <style:text-properties fo:hyphenate="true" fo:hyphenation-remain-char-count="2" fo:hyphenation-push-char-count="2"/>
+    </style:style>
+    <style:style style:name="Heading_20_1" style:display-name="Heading 1" style:family="paragraph" style:parent-style-name="Standard" style:default-outline-level="1">
+      <style:paragraph-properties fo:margin-top="0.16in" fo:margin-bottom="0.08in" fo:text-align="left" fo:keep-with-next="always"/>
+      <style:text-properties style:font-name="Liberation Serif" fo:font-size="14pt" fo:font-weight="bold" fo:hyphenate="false"/>
+    </style:style>
+    <style:style style:name="Heading_20_2" style:display-name="Heading 2" style:family="paragraph" style:parent-style-name="Standard" style:default-outline-level="2">
+      <style:paragraph-properties fo:margin-top="0.16in" fo:margin-bottom="0.08in" fo:text-align="left" fo:keep-with-next="always"/>
+      <style:text-properties style:font-name="Liberation Serif" fo:font-size="11.5pt" fo:font-weight="bold" fo:hyphenate="false"/>
+    </style:style>
+    <style:style style:name="Header" style:family="paragraph" style:parent-style-name="Standard"/>
+    <style:style style:name="Footer" style:family="paragraph" style:parent-style-name="Standard"/>
+    <style:style style:name="Footnote" style:family="paragraph" style:parent-style-name="Standard">
+      <style:text-properties fo:font-size="8.5pt"/>
+    </style:style>
+    <style:style style:name="Footnote_20_anchor" style:display-name="Footnote anchor" style:family="text">
+      <style:text-properties style:text-position="super 58%"/>
+    </style:style>
+    <text:notes-configuration text:note-class="footnote" text:default-style-name="Footnote" text:citation-body-style-name="Footnote_20_anchor" style:num-format="1" text:start-value="0" text:footnotes-position="page" text:start-numbering-at="document"/>
+  </office:styles>
+  <office:automatic-styles>
+    <style:style style:name="B" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>
+    <style:style style:name="I" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
+    <style:style style:name="InCell" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:text-align="left" fo:margin-bottom="0in"/></style:style>
+    <style:style style:name="Cell" style:family="table-cell"><style:table-cell-properties fo:padding="0.04in" fo:border="0.5pt solid #000000"/></style:style>
+    <style:style style:name="Tbl" style:family="table"><style:table-properties style:width="6.2in" table:align="left" fo:margin-bottom="0.1in"/></style:style>
+    <style:style style:name="C1" style:family="table-column"><style:table-column-properties style:column-width="1.4in"/></style:style>
+    <style:style style:name="C2" style:family="table-column"><style:table-column-properties style:column-width="2.1in"/></style:style>
+    <style:style style:name="C3" style:family="table-column"><style:table-column-properties style:column-width="3.0in"/></style:style>
+    <text:list-style style:name="Clauses">
+      <text:list-level-style-number text:level="1" style:num-format="1" style:num-prefix="" style:num-suffix="."><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="0.4in" fo:text-indent="-0.4in" fo:margin-left="0.4in"/></style:list-level-properties></text:list-level-style-number>
+      <text:list-level-style-number text:level="2" text:display-levels="2" style:num-format="1" style:num-prefix="" style:num-suffix=""><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="0.4in" fo:text-indent="-0.4in" fo:margin-left="0.4in"/></style:list-level-properties></text:list-level-style-number>
+      <text:list-level-style-number text:level="3" style:num-format="a" style:num-prefix="(" style:num-suffix=")"><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="0.75in" fo:text-indent="-0.35in" fo:margin-left="0.75in"/></style:list-level-properties></text:list-level-style-number>
+      <text:list-level-style-number text:level="4" style:num-format="i" style:num-prefix="(" style:num-suffix=")"><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="1.1in" fo:text-indent="-0.35in" fo:margin-left="1.1in"/></style:list-level-properties></text:list-level-style-number>
+    </text:list-style>
+    <text:list-style style:name="Points">
+      <text:list-level-style-bullet text:level="1" text:bullet-char="•"><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="0.3in" fo:text-indent="-0.2in" fo:margin-left="0.3in"/></style:list-level-properties></text:list-level-style-bullet>
+      <text:list-level-style-bullet text:level="2" text:bullet-char="–"><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="0.55in" fo:text-indent="-0.2in" fo:margin-left="0.55in"/></style:list-level-properties></text:list-level-style-bullet>
+    </text:list-style>
+    <text:list-style style:name="Steps">
+      <text:list-level-style-number text:level="1" style:num-format="1" style:num-prefix="" style:num-suffix="."><style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="0.3in" fo:text-indent="-0.3in" fo:margin-left="0.3in"/></style:list-level-properties></text:list-level-style-number>
+    </text:list-style>
+    <style:page-layout style:name="Letter">
+      <style:page-layout-properties fo:page-width="8.5in" fo:page-height="11in" fo:margin-top="0.8in" fo:margin-bottom="0.8in" fo:margin-left="1.1in" fo:margin-right="1.1in"/>
+      <style:header-style><style:header-footer-properties fo:min-height="0.3in" fo:margin-bottom="0.2in"/></style:header-style>
+      <style:footer-style><style:header-footer-properties fo:min-height="0.3in" fo:margin-top="0.2in"/></style:footer-style>
+    </style:page-layout>
+  </office:automatic-styles>
+  <office:master-styles>
+    <style:master-page style:name="Standard" style:page-layout-name="Letter"><style:header><text:p text:style-name="Header">Software License and Support Agreement – Tidewater Mapping / County of Ashgrove</text:p></style:header><style:footer><text:p text:style-name="Footer">CONFIDENTIAL – Page <text:page-number text:select-page="current">1</text:page-number></text:p></style:footer></style:master-page>
+  </office:master-styles>
+  <office:body>
+    <office:text>
+      <text:h text:style-name="Heading_20_1" text:outline-level="1">Software License and Support Agreement</text:h>
+      <text:p text:style-name="Standard">This Software License and Support Agreement (this <text:span text:style-name="B">“Agreement”</text:span>) is entered into as of 12 January 2026 (the <text:span text:style-name="B">“Effective Date”</text:span>) by and between <text:span text:style-name="B">Tidewater Mapping, Inc.</text:span>, a Delaware corporation with offices at 410 Quarry Road, Suite 9, Wilmington, Delaware (<text:span text:style-name="B">“Licensor”</text:span>), and the <text:span text:style-name="B">County of Ashgrove</text:span>, a political subdivision of the State of Oregon (<text:span text:style-name="B">“Licensee”</text:span>). Licensor and Licensee are each a <text:span text:style-name="B">“Party”</text:span> and together the <text:span text:style-name="B">“Parties”</text:span>.</text:p>
+      <text:p text:style-name="Standard">WHEREAS, Licensor has developed software for keeping and publishing maps of roads, bridges and drains; and WHEREAS, Licensee wishes to use that software for its public works department; NOW, THEREFORE, in consideration of the mutual promises below, the Parties agree as follows:</text:p>
+      <text:list text:style-name="Clauses"><text:list-item><text:p text:style-name="Standard"><text:span text:style-name="B">Definitions</text:span></text:p><text:list><text:list-item><text:p text:style-name="Standard"><text:span text:style-name="B">“Affiliate”</text:span> means an entity that controls, is controlled by, or is under common control with a Party, where control means ownership of more than fifty percent (50%) of the voting interests.</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard"><text:span text:style-name="B">“Documentation”</text:span> means the user manuals and release notes that Licensor makes generally available for the Software, whether in print or online.</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard"><text:span text:style-name="B">“Open Source Component”</text:span> means any part of the Software that is distributed under a license approved by the Open Source Initiative, including each component listed in Schedule B.</text:p></text:list-item>
+</text:list></text:list-item>
+<text:list-item><text:p text:style-name="Standard"><text:span text:style-name="B">License Grant and Restrictions</text:span></text:p><text:list><text:list-item><text:p text:style-name="Standard">Subject to the terms of this Agreement and to payment of the Fees, Licensor grants Licensee a non-exclusive, non-transferable, perpetual license to install and use the Software for its internal operations, including operations carried out for Licensee by contractors who are bound by terms no less protective than those of Section 6.</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard">Except as Section 2.3 or applicable law permits, Licensee shall not:</text:p><text:list><text:list-item><text:p text:style-name="Standard">sell, rent, lease or sublicense the Software to a third party;</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard">remove or alter a proprietary notice in the Software or the Documentation; or</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard">use the Software to provide a service bureau, unless</text:p><text:list><text:list-item><text:p text:style-name="Standard">the service is offered only to other public agencies in the State of Oregon, and</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard">Licensee has given Licensor at least thirty (30) days’ prior written notice;</text:p></text:list-item>
+</text:list></text:list-item>
+</text:list></text:list-item>
+<text:list-item><text:p text:style-name="Standard">Nothing in this Agreement limits a right that Licensee has under the license of an Open Source Component. If the terms of this Agreement and of such a license conflict, the license of the Open Source Component governs for that component.</text:p></text:list-item>
+</text:list></text:list-item>
+<text:list-item><text:p text:style-name="Standard"><text:span text:style-name="B">Fees and Payment</text:span></text:p><text:list><text:list-item><text:p text:style-name="Standard">Licensee shall pay the fees set out in Schedule A (the <text:span text:style-name="B">“Fees”</text:span>) within forty-five (45) days after receipt of a correct invoice. Amounts not paid when due bear simple interest at the lesser of 1.0% per month and the highest rate that applicable law allows.</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard">Licensor may increase the annual support fee once in any period of twelve (12) months, by notice given at least ninety (90) days before the increase takes effect, and by no more than three percent (3%).</text:p></text:list-item>
+</text:list></text:list-item>
+<text:list-item><text:p text:style-name="Standard"><text:span text:style-name="B">Warranty; Disclaimer</text:span></text:p><text:list><text:list-item><text:p text:style-name="Standard">Licensor warrants that, for one hundred eighty (180) days after delivery, the Software will perform substantially as described in the Documentation. Licensee’s sole remedy for breach of this warranty is, at Licensor’s option, repair, replacement or refund of the Fees paid for the nonconforming Software.</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard">EXCEPT AS SET OUT IN SECTION 4.1, THE SOFTWARE IS PROVIDED “AS IS” AND LICENSOR DISCLAIMS ALL OTHER WARRANTIES, EXPRESS OR IMPLIED, INCLUDING ANY IMPLIED WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE OR NON-INFRINGEMENT.</text:p></text:list-item>
+</text:list></text:list-item>
+<text:list-item><text:p text:style-name="Standard"><text:span text:style-name="B">Limitation of Liability</text:span></text:p><text:list><text:list-item><text:p text:style-name="Standard">NEITHER PARTY IS LIABLE FOR INDIRECT, INCIDENTAL OR CONSEQUENTIAL DAMAGES. EACH PARTY’S TOTAL LIABILITY UNDER THIS AGREEMENT IS LIMITED TO THE FEES PAID OR PAYABLE IN THE TWENTY-FOUR (24) MONTHS BEFORE THE CLAIM AROSE.</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard">Section 5.1 does not limit liability for:</text:p><text:list><text:list-item><text:p text:style-name="Standard">death or personal injury caused by negligence;</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard">a breach of Section 6; or</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard">an obligation to indemnify under Section 7.</text:p></text:list-item>
+</text:list></text:list-item>
+</text:list></text:list-item>
+<text:list-item><text:p text:style-name="Standard"><text:span text:style-name="B">Confidentiality; Public Records</text:span></text:p><text:list><text:list-item><text:p text:style-name="Standard">The receiving Party shall use the same degree of care to protect the Confidential Information of the disclosing Party that it uses for its own information of like importance, and in no event less than reasonable care.</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard">Licensor acknowledges that Licensee is subject to the Oregon Public Records Law, <text:span text:style-name="I">Or. Rev. Stat.</text:span> §§ 192.311 to 192.478. If Licensee receives a request for records that include Licensor’s Confidential Information, Licensee shall notify Licensor promptly, and disclosure that the law requires is not a breach of this Agreement.</text:p></text:list-item>
+</text:list></text:list-item>
+<text:list-item><text:p text:style-name="Standard"><text:span text:style-name="B">Indemnification</text:span></text:p><text:list><text:list-item><text:p text:style-name="Standard">Licensor shall defend, indemnify and hold harmless Licensee, its officers and its employees from any third-party claim that the Software, as delivered, infringes a United States patent, copyright or trademark, <text:span text:style-name="I">provided that</text:span> Licensee (a) notifies Licensor promptly of the claim, (b) gives Licensor control of the defense, and (c) cooperates at Licensor’s expense.</text:p></text:list-item>
+</text:list></text:list-item>
+<text:list-item><text:p text:style-name="Standard"><text:span text:style-name="B">Term and Termination</text:span></text:p><text:list><text:list-item><text:p text:style-name="Standard">Either Party may terminate this Agreement if the other Party materially breaches it and fails to cure the breach within thirty (30) days after written notice that describes the breach in reasonable detail.</text:p></text:list-item>
+<text:list-item><text:p text:style-name="Standard">Sections 1, 2.3, 5, 6 and 7 survive termination.</text:p></text:list-item>
+</text:list></text:list-item>
+</text:list>
+      <text:p text:style-name="Standard">IN WITNESS WHEREOF, the Parties have caused this Agreement to be executed by their duly authorized representatives as of the Effective Date.</text:p>
+      <table:table table:name="Signatures" table:style-name="Tbl"><table:table-column table:style-name="C3"/><table:table-column table:style-name="C3"/>
+        <table:table-header-rows>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell"><text:span text:style-name="B">TIDEWATER MAPPING, INC.</text:span></text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell"><text:span text:style-name="B">COUNTY OF ASHGROVE</text:span></text:p></table:table-cell></table:table-row>
+        </table:table-header-rows>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Name: Lena Marsh</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Name: Omar Whitfield</text:p></table:table-cell></table:table-row>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Title: Chief Executive Officer</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Title: Director of Public Works</text:p></table:table-cell></table:table-row>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Date: 12 January 2026</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Date: 9 January 2026</text:p></table:table-cell></table:table-row>
+      </table:table>
+      <text:h text:style-name="Heading_20_2" text:outline-level="2">Schedule A: Fees</text:h>
+      <table:table table:name="Fees" table:style-name="Tbl"><table:table-column table:style-name="C2"/><table:table-column table:style-name="C1"/><table:table-column table:style-name="C1"/><table:table-column table:style-name="C1"/>
+        <table:table-header-rows>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell"><text:span text:style-name="B">Item</text:span></text:p></table:table-cell><table:table-cell table:style-name="Cell" table:number-columns-spanned="3" office:value-type="string"><text:p text:style-name="InCell"><text:span text:style-name="B">Contract year</text:span></text:p></table:table-cell><table:covered-table-cell/><table:covered-table-cell/></table:table-row>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell"></text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell"><text:span text:style-name="B">2026</text:span></text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell"><text:span text:style-name="B">2027</text:span></text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell"><text:span text:style-name="B">2028</text:span></text:p></table:table-cell></table:table-row>
+        </table:table-header-rows>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">License fee</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">$48,500.00</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">–</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">–</text:p></table:table-cell></table:table-row>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Annual support, including updates and help by telephone</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">$7,275.00</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">$7,493.25</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">$7,718.05</text:p></table:table-cell></table:table-row>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Training for up to twelve (12) users</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">$3,600.00</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">–</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">$1,800.00</text:p></table:table-cell></table:table-row>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Total</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">$59,375.00</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">$7,493.25</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">$9,518.05</text:p></table:table-cell></table:table-row>
+      </table:table>
+      <text:h text:style-name="Heading_20_2" text:outline-level="2">Schedule B: Open Source Components</text:h>
+      <table:table table:name="Components" table:style-name="Tbl"><table:table-column table:style-name="C1"/><table:table-column table:style-name="C1"/><table:table-column table:style-name="C2"/>
+        <table:table-header-rows>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell"><text:span text:style-name="B">Component</text:span></text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell"><text:span text:style-name="B">License</text:span></text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell"><text:span text:style-name="B">Where it is used</text:span></text:p></table:table-cell></table:table-row>
+        </table:table-header-rows>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">libgeotiff</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">MIT</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Reading and writing map images</text:p></table:table-cell></table:table-row>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">PROJ 9.4</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">X/MIT</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Converting between coordinate systems</text:p></table:table-cell></table:table-row>
+        <table:table-row><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">QGIS Server 3.34</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">GPL-2.0-or-later</text:p></table:table-cell><table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="InCell">Separate process; not linked with the Software</text:p></table:table-cell></table:table-row>
+      </table:table>
+    </office:text>
+  </office:body>
+</office:document>

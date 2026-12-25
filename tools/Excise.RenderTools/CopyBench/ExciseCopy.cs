@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
 using Excise.Core.Text;
@@ -30,22 +29,30 @@ internal sealed class ExciseCopy
             ? throw new InvalidDataException("The document has no text.")
             : Copy(0, _pages[0].Reading[0], _pages.Count - 1, _pages[^1].Reading[^1]);
 
-    /// <summary>A drag over a partial selection.</summary>
+    /// <summary>
+    /// A drag over a partial selection. Where the reading order has mixed up the words of its ends, the letters are
+    /// looked up in the order of the page's content instead: the drag is the same, and the copy shows what went wrong.
+    /// </summary>
     public (string Html, string Rtf, string Text) Part(CopySelection part)
+    {
+        try
+        {
+            return Part(part, page => page.Reading);
+        }
+        catch (InvalidDataException)
+        {
+            return Part(part, page => page.Raw);
+        }
+    }
+
+    private (string Html, string Rtf, string Text) Part(CopySelection part, Func<PageLetters, IReadOnlyList<Letter>> order)
     {
         var letters = new List<(char Character, int Page, Letter Letter)>();
         for (var page = 0; page < _pages.Count; page++)
-            foreach (var letter in _pages[page].Reading)
+            foreach (var letter in order(_pages[page]))
                 foreach (var c in LatinLigatures.Fold(letter.Value))
                     if (!char.IsWhiteSpace(c)) letters.Add((c, page, letter));
-        var text = string.Concat(letters.Select(l => l.Character));
-        var (first, last) = PhraseSpan.Find(text, part.From, part.To);
-        // Chrome writes "a." for "(a)", and draws its bullets as shapes, so there a drag can only start at the words.
-        if (part.Marker != null)
-        {
-            var marker = Regex.Escape(part.Marker);
-            first -= Regex.Match(text[..first], part.Marker == ListMark.Bullet ? $"{marker}$" : $@"\(?{marker}[.)]$").Length;
-        }
+        var (first, last) = part.Find(string.Concat(letters.Select(l => l.Character)));
         return Copy(letters[first].Page, letters[first].Letter, letters[last].Page, letters[last].Letter);
     }
 

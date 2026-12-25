@@ -377,16 +377,24 @@ internal static class PhraseSpan
     /// <exception cref="InvalidDataException">One of them is missing, occurs twice, or they are in the wrong order.</exception>
     public static (int First, int Last) Find(string textWithoutSpaces, string from, string to)
     {
-        var first = Only(textWithoutSpaces, from);
-        var last = Only(textWithoutSpaces, to) + WithoutSpaces(to).Length - 1;
+        // A word that a line end divides has a hyphen in some copies and not in others, so hyphens don't count.
+        var letters = Enumerable.Range(0, textWithoutSpaces.Length).Where(i => !IsHyphen(textWithoutSpaces[i])).ToList();
+        var text = string.Concat(letters.Select(i => textWithoutSpaces[i]));
+        var first = letters[Only(text, from)];
+        var last = letters[Only(text, to) + Letters(to).Length - 1];
         return last >= first ? (first, last) : throw new InvalidDataException($"\"{to}\" comes before \"{from}\".");
     }
 
     public static string WithoutSpaces(string text) => string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
 
+    /// <summary>A hyphen, a soft one, or what PDFium has in place of one at a line end.</summary>
+    private static bool IsHyphen(char c) => c is '-' or '\u00AD' or '\u2010' or '\u0002' or '\uFFFE';
+
+    private static string Letters(string text) => string.Concat(text.Where(c => !char.IsWhiteSpace(c) && !IsHyphen(c)));
+
     private static int Only(string text, string phrase)
     {
-        var wanted = WithoutSpaces(phrase);
+        var wanted = Letters(phrase);
         var at = text.IndexOf(wanted, StringComparison.Ordinal);
         if (at < 0) throw new InvalidDataException($"\"{phrase}\" was not found.");
         return text.IndexOf(wanted, at + 1, StringComparison.Ordinal) < 0

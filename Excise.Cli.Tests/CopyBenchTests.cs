@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.RenderTools.CopyBench;
@@ -28,7 +29,7 @@ public class CopyBenchTests
         var score = CopyScore.Of(Source, Source, hasFormatting: true);
 
         score.Counts.Should().HaveCount(Enum.GetValues<CopyMeasure>().Length);
-        score.Counts.Values.Should().OnlyContain(count => count.Score == 1);
+        score.Counts.Values.Should().OnlyContain(count => count.Score == null || count.Score == 1);
         score.Faults.Should().BeEmpty();
     }
 
@@ -61,8 +62,8 @@ public class CopyBenchTests
 
         var score = CopyScore.Of(Source, copy, hasFormatting: false);
 
-        score.Counts.Keys.Should().BeEquivalentTo([CopyMeasure.Words, CopyMeasure.Order, CopyMeasure.Paragraphs]);
-        score.Counts.Values.Should().OnlyContain(count => count.Score == 1, "typed list numbers are not added words");
+        score.Counts.Keys.Should().BeEquivalentTo([CopyMeasure.Words, CopyMeasure.Order, CopyMeasure.Paragraphs, CopyMeasure.Whole]);
+        score.Counts.Values.Should().OnlyContain(count => count.Score == null || count.Score == 1, "typed list numbers are not added words");
     }
 
     [Fact]
@@ -127,12 +128,38 @@ public class CopyBenchTests
             var earlier = CopyResult.Read(path);
 
             earlier.Should().Equal(Result(8));
-            CopyReport.Write([Result(9)], [], earlier).Should().Contain("| excise | lease | word | html | 90.0 (+10.0) | – |");
+            CopyReport.Write([Result(9)], [], new Dictionary<string, string> { ["lease"] = "contract" }, earlier).Should().Contain("| excise | lease | word | html | 90.0 (+10.0) | – |");
         }
         finally
         {
             File.Delete(path);
         }
+    }
+
+    [Theory]
+    [InlineData("{0}\n{1}", 2)]
+    [InlineData("{0} {1}", 0)] // joined: neither is a paragraph of its own
+    [InlineData("Page 2\n{0}\n{1}", 2)]
+    [InlineData("a b c d e f g h\ni j k l m n o p\n{1}", 1)] // split at the end of a line
+    public void AParagraphIsWhole_WhenItIsExactlyOneInTheCopy(string copy, int whole)
+    {
+        var paragraphs = new[] { "a b c d e f g h i j k l m n o p", "q r s t u v w x y z 1 2 3 4 5 6" };
+        var source = CopiedDocument.FromPlainText(string.Join('\n', paragraphs) + "\nToo short to wrap");
+
+        CopyScore.Of(source, CopiedDocument.FromPlainText(string.Format(CultureInfo.InvariantCulture, copy, paragraphs)), false)
+            .Counts[CopyMeasure.Whole].Should().Be(new CopyCount(2, whole, 2, whole));
+    }
+
+    [Fact]
+    public void ReadersAreComparedOverTheCopiesThatAllOfThemHave()
+    {
+        CopyResult Result(string reader, string source, int found) =>
+            new(reader, new CopyCase(source, "word", "all"), "rtf", CopyMeasure.Words, new CopyCount(10, found, 10, found));
+        var kinds = new Dictionary<string, string> { ["lease"] = "contract", ["sale"] = "contract" };
+
+        var report = CopyReport.Write([Result("excise", "lease", 9), Result("excise", "sale", 1), Result("other", "lease", 8)], [], kinds, null);
+
+        report.Should().Contain("| contract | excise | 90.0 |").And.Contain("| contract | other | 80.0 |");
     }
 
     [Fact]
@@ -174,6 +201,14 @@ public class CopyBenchTests
                 ((string)level.Element(w + "numFmt")!.Attribute(w + "val")!, (int)level.Element(w + "start")!.Attribute(w + "val")!))
             .Should().Equal(("decimal", 1), ("lowerLetter", 1), ("lowerLetter", 2), ("decimal", 2), ("decimal", 3), ("lowerLetter", 1));
     }
+
+    [Theory]
+    [InlineData("1.1", "Rent 1.1 Due\nnow. 1.2 Late", "Due now.", "1.1 Due\nnow.")]
+    [InlineData("a", "Rent (a) Due\nnow. (b) Late", "Due now.", "(a) Due\nnow.")]
+    [InlineData(null, "Rent (a) Due\nnow. (b) Late", "Due now.", "Due\nnow.")]
+    [InlineData(null, "Rent is over-\ndue now. Late", "overdue now.", "over-\ndue now.")]
+    public void CuttingAPlainTextCopy_TakesTheListMarkerAlongAndKeepsTheLineEnds(string? marker, string copy, string phrase, string expected) =>
+        new CopySelection("lease", "clause", "part of a list", marker, phrase, phrase).Cut(copy).Should().Be(expected);
 
     private static CopiedDocument Document(params string[] blocks) =>
         CopiedDocument.FromPandoc($$"""{"pandoc-api-version":[1,23,1],"meta":{},"blocks":[{{string.Join(',', blocks)}}]}""");

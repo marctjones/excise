@@ -1,0 +1,12 @@
+# What kind of document each source is, for the summary by kind. "parts": the PDF holds other text too, so only selections are scored.
+# source	kind	scored
+agreement	contract
+license	contract
+bridges	report
+budget	report
+office	report
+newsletter	other
+price-list	other
+eu-software	statute
+us-fair-use	statute	parts
+us-safe-harbor	statute	parts

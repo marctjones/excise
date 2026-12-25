@@ -22,25 +22,44 @@ internal sealed record CopyResult(string Reader, CopyCase Case, string Format, C
 /// <summary>Writes the results as Markdown tables, with the change since an earlier run where there is one.</summary>
 internal static class CopyReport
 {
+    /// <summary>The "reader" whose copies are the source documents themselves.</summary>
+    private const string Control = "source";
+
     public static string Write(
-        IReadOnlyList<CopyResult> results, IReadOnlyList<CopySelection> selections, IReadOnlyList<CopyResult>? earlier)
+        IReadOnlyList<CopyResult> results, IReadOnlyList<CopySelection> selections, IReadOnlyDictionary<string, string> documents,
+        IReadOnlyList<CopyResult>? earlier)
     {
         var kinds = selections.ToDictionary(s => (s.Source, s.Name), s => s.Kind);
-        var main = results.GroupBy(r => r.Reader).ToDictionary(
-            reader => reader.Key, reader => new[] { "html", "rtf", "txt" }.First(format => reader.Any(r => r.Format == format)));
+        // For each copy, because Acrobat gives some documents as plain text only.
+        var main = results.GroupBy(r => (r.Reader, r.Case)).ToDictionary(
+            copy => copy.Key, copy => MainFormat(copy.Select(r => r.Format)));
+        bool IsMain(CopyResult r) => r.Format == main[(r.Reader, r.Case)];
         var report = new StringBuilder("# Copying benchmark\n\n");
         report.Append("Each score is the balance (F1) of what the copy kept and what it got right, in percent. A dash means there was nothing to score.");
         report.Append(earlier == null ? "\n" : " In brackets: the change since the earlier run, over the copies that both runs have.\n");
 
+        Compare("Whole documents, by kind", r => r.Case.Selection == CopySelection.All && IsMain(r));
+        Compare("Partial selections, by kind of document", r => r.Case.Selection != CopySelection.All && IsMain(r));
+        foreach (var format in results.Select(r => r.Format).Where(f => f.StartsWith("paste-", StringComparison.Ordinal)).Distinct().Order(StringComparer.Ordinal))
+            Compare($"Really pasted, by kind of document: {format}", r => r.Format == format);
         Table("Whole documents", ["reader", "format"], r => r.Case.Selection == CopySelection.All ? [r.Reader, r.Format] : null);
         Table("Partial selections", ["reader", "format"], r => r.Case.Selection != CopySelection.All ? [r.Reader, r.Format] : null);
         Table("Whole documents, one by one", ["reader", "document", "made by", "format"],
-            r => r.Case.Selection == CopySelection.All && r.Format == main[r.Reader]
+            r => r.Case.Selection == CopySelection.All && IsMain(r)
                 ? [r.Reader, r.Case.Source, r.Case.Program, r.Format] : null);
-        Table("Partial selections, by kind", ["reader", "selection", "made by", "format"],
-            r => r.Case.Selection != CopySelection.All && r.Format == main[r.Reader]
+        Table("Partial selections, by kind of selection", ["reader", "selection", "made by", "format"],
+            r => r.Case.Selection != CopySelection.All && IsMain(r)
                 ? [r.Reader, kinds[(r.Case.Source, r.Case.Selection)], r.Case.Program, r.Format] : null);
         return report.ToString();
+
+        // Only the copies that every reader has, or a reader would gain from a hard one that it left out. The control has none of them.
+        void Compare(string title, Func<CopyResult, bool> wanted)
+        {
+            var chosen = results.Where(r => r.Reader != Control && wanted(r)).ToList();
+            var readers = chosen.Select(r => r.Reader).Distinct().Count();
+            var shared = chosen.GroupBy(r => r.Case).Where(c => c.Select(r => r.Reader).Distinct().Count() == readers).Select(c => c.Key).ToHashSet();
+            Table(title, ["document", "reader"], r => wanted(r) && (r.Reader == Control || shared.Contains(r.Case)) ? [documents[r.Case.Source], r.Reader] : null);
+        }
 
         void Table(string title, string[] columns, Func<CopyResult, string[]?> keyOf)
         {
@@ -73,6 +92,16 @@ internal static class CopyReport
 
         static double? Sum(IEnumerable<CopyResult> cell) =>
             cell.Aggregate(default(CopyCount), (sum, r) => sum + r.Count).Score;
+    }
+
+    /// <summary>
+    /// What the comparison goes by, of the formats that a reader copies. RTF comes before HTML because LibreOffice restarts some
+    /// lists when it opens HTML, and Pages opens no HTML.
+    /// </summary>
+    public static string MainFormat(IEnumerable<string> formats)
+    {
+        var all = formats.ToHashSet();
+        return new[] { "rtf", "html", "txt" }.First(all.Contains);
     }
 
     /// <summary>Rounded down, so that 100 means that nothing at all was wrong.</summary>

@@ -1505,6 +1505,8 @@ def summarize(out):
 
 def preflight(apps, multi=False):
     busy = sh(["pgrep", "-fl", r"dotnet (test|build)|run-full-suite|Excise\.[A-Za-z]+\.Tests"]).stdout.strip()
+    # A shell whose script only names one of these is not one: what it really starts has a line of its own.
+    busy = "\n".join(line for line in busy.splitlines() if re.match(r"\d+ (\S*/)?(dotnet|run-full-suite\S*|Excise\.\S+|(ba|z)?sh \S*run-full-suite\S*)( |$)", line))
     if busy:
         sys.exit(f"refusing to run beside test/build processes:\n{busy}")
     table = ps_table()

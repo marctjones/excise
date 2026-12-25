@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Excise.RenderTools.CopyBench;
 
-internal enum CopyMeasure { Words, Order, Paragraphs, Lists, Tables, Emphasis, Links }
+internal enum CopyMeasure { Words, Order, Paragraphs, Whole, Lists, Tables, Emphasis, Links }
 
 /// <summary>
 /// How much of what the source has was <paramref name="Found"/> in the copy, and how much of what the
@@ -53,6 +53,7 @@ internal sealed partial class CopyScore
         PairWords();
         CountWords();
         CountParagraphs();
+        CountWholeParagraphs();
         if (!hasFormatting) return;
         CountLists();
         CountTables(source, copy);
@@ -141,7 +142,7 @@ internal sealed partial class CopyScore
             || next.InNote && _copy[word].Text + next.Text == next.WithNoteNumber;
     }
 
-    [GeneratedRegex(@"^(\(?(\d{1,3}|[a-zA-Z]|[ivxIVX]+)[.)]|[•◦▪‣–\-*o])$")]
+    [GeneratedRegex(@"^(\(?(\d{1,3}|[a-zA-Z]|[ivxIVX]+)[.)]|\d{1,3}(\.\d{1,3})+[.)]?|[•◦▪‣–\-*o])$")]
     private static partial Regex Marker();
 
     private void IgnoreFormula(int formula, HashSet<int> ignored)
@@ -198,6 +199,28 @@ internal sealed partial class CopyScore
 
         static bool EndsLine(IReadOnlyList<CopiedWord> words, int i) =>
             i < 0 || i + 1 >= words.Count || words[i].Line != words[i + 1].Line;
+    }
+
+    /// <summary>
+    /// The share of paragraphs that came out as exactly one paragraph: not split, and not joined to another. Only those
+    /// long enough to wrap on the page count, because a heading or a short line comes out whole in any reader.
+    /// </summary>
+    private void CountWholeParagraphs()
+    {
+        const int longEnoughToWrap = 15;
+        var ownersOfLine = Enumerable.Range(0, _copy.Count).Where(i => _inSource[i] >= 0)
+            .ToLookup(i => _copy[i].Line, i => _source[_inSource[i]].Line);
+        var (all, whole) = (0, 0);
+        foreach (var paragraph in Enumerable.Range(0, _source.Count).GroupBy(i => _source[i].Line))
+        {
+            var words = paragraph.Where(i => _source[i].Cell == null).ToList();
+            if (words.Count < longEnoughToWrap) continue;
+            all++;
+            var lines = words.Where(i => _inCopy[i] >= 0).Select(i => _copy[_inCopy[i]].Line).Distinct().ToList();
+            if (lines.Count == 1 && ownersOfLine[lines[0]].All(owner => owner == paragraph.Key)) whole++;
+            else _faults.Add((CopyMeasure.Whole, $"{(lines.Count > 1 ? $"in {lines.Count} pieces" : "joined to another")}: {Quote(_source, words[0], words[0] + 5)}"));
+        }
+        _counts[CopyMeasure.Whole] = new CopyCount(all, whole, all, whole);
     }
 
     // ── Lists ───────────────────────────────────────────────────────────────

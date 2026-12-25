@@ -11,6 +11,7 @@ partial class Program
     static Command CreateCopyBenchCommand() => new("copy-bench", "Score copied text against the document it came from (#2767)")
     {
         CreateCopyBenchCopyCommand(),
+        CreateCopyBenchCutCommand(),
         CreateCopyBenchNumberCommand(),
         CreateCopyBenchScoreCommand(),
     };
@@ -59,6 +60,38 @@ partial class Program
         return command;
     }
 
+    /// <summary>
+    /// <c>copy-bench cut --selections TSV DIR</c>: for a reader that copied plain text only, writes the partial
+    /// selections next to the whole documents, <c>source.program.all.txt</c>.
+    /// </summary>
+    private static Command CreateCopyBenchCutCommand()
+    {
+        var directory = new Argument<DirectoryInfo>("directory") { Description = "What one reader copied" };
+        var selections = new Option<FileInfo>("--selections") { Description = "The partial selections", Required = true };
+        var command = new Command("cut", "Cut the partial selections out of whole plain-text copies") { directory, selections };
+        command.SetAction(parsed =>
+        {
+            var parts = CopySelection.Read(parsed.GetValue(selections)!.FullName);
+            foreach (var file in parsed.GetValue(directory)!.EnumerateFiles($"*.{CopySelection.All}.txt").OrderBy(f => f.Name, StringComparer.Ordinal))
+            {
+                var whole = CopyCase.Parse(Path.GetFileNameWithoutExtension(file.Name));
+                foreach (var part in parts.Where(part => part.Source == whole.Source))
+                {
+                    try
+                    {
+                        File.WriteAllText(Path.Combine(file.DirectoryName!, (whole with { Selection = part.Name }).FileName + ".txt"),
+                            part.Cut(File.ReadAllText(file.FullName)));
+                    }
+                    catch (InvalidDataException ex)
+                    {
+                        Console.Error.WriteLine($"left out: {file.Name}, {part.Name}: {ex.Message}");
+                    }
+                }
+            }
+        });
+        return command;
+    }
+
     /// <summary><c>copy-bench number DIR</c>: see <see cref="PagesNumbering"/>. Changes the .docx files in place.</summary>
     private static Command CreateCopyBenchNumberCommand()
     {
@@ -72,7 +105,7 @@ partial class Program
     }
 
     /// <summary>
-    /// <c>copy-bench score --sources DIR --copies DIR --selections TSV --out DIR [--earlier results.tsv]</c>.
+    /// <c>copy-bench score --sources DIR --copies DIR --selections TSV --documents TSV --out DIR [--earlier results.tsv]</c>.
     /// The sources are pandoc JSON files, <c>source.json</c>. The copies have a directory for each reader,
     /// with <c>source.program.selection.html.json</c> and <c>.rtf.json</c>, also from pandoc, and <c>.txt</c>.
     /// </summary>
@@ -81,14 +114,17 @@ partial class Program
         var sources = new Option<DirectoryInfo>("--sources") { Description = "The sources, as pandoc JSON", Required = true };
         var copies = new Option<DirectoryInfo>("--copies") { Description = "A directory of copies for each reader", Required = true };
         var selections = new Option<FileInfo>("--selections") { Description = "The partial selections", Required = true };
+        var kindsFile = new Option<FileInfo>("--documents") { Description = "The kind of each source", Required = true };
         var output = new Option<DirectoryInfo>("--out") { Description = "Where the results go", Required = true };
         var earlier = new Option<FileInfo?>("--earlier") { Description = "The results.tsv of a run to compare with" };
-        var command = new Command("score", "Score copies against their sources") { sources, copies, selections, output, earlier };
+        var command = new Command("score", "Score copies against their sources") { sources, copies, selections, kindsFile, output, earlier };
         command.SetAction(parsed =>
         {
             var parts = CopySelection.Read(parsed.GetValue(selections)!.FullName);
             var documents = parsed.GetValue(sources)!.EnumerateFiles("*.json")
                 .ToDictionary(file => Path.GetFileNameWithoutExtension(file.Name), file => CopiedDocument.FromPandoc(File.ReadAllText(file.FullName)));
+            var kinds = File.ReadLines(parsed.GetValue(kindsFile)!.FullName).Where(line => line.Length > 0 && line[0] != '#')
+                .Select(line => line.Split('\t')).ToDictionary(cells => cells[0]);
             var results = new List<CopyResult>();
             var faults = new StringBuilder("reader\tcopy\tformat\tmeasure\tfault\n");
             foreach (var reader in parsed.GetValue(copies)!.EnumerateDirectories().OrderBy(d => d.Name, StringComparer.Ordinal))
@@ -99,15 +135,19 @@ partial class Program
                     var format = Path.GetExtension(name).TrimStart('.');
                     if (file.Extension is not (".json" or ".txt")) continue;
                     var copied = CopyCase.Parse(Path.GetFileNameWithoutExtension(name));
+                    // "parts": the PDF has other text around the source's, so a copy of the whole can't be scored.
+                    if (copied.Selection == CopySelection.All && kinds[copied.Source] is [_, _, "parts"]) continue;
                     var source = documents[copied.Source];
                     if (copied.Selection != CopySelection.All)
                     {
                         var part = parts.Single(p => (p.Source, p.Name) == (copied.Source, copied.Selection));
                         source = source.Part(part.From, part.To);
                     }
+                    // Where a reader copied plain text only, a paste has no lists, tables, bold text or links at all.
+                    var plain = !new[] { "rtf", "html" }.Any(f => File.Exists(Path.Combine(reader.FullName, $"{copied.FileName}.{f}.json")));
                     var content = File.ReadAllText(file.FullName);
                     var score = CopyScore.Of(
-                        source, format == "txt" ? CopiedDocument.FromPlainText(content) : CopiedDocument.FromPandoc(content), format != "txt");
+                        source, format == "txt" ? CopiedDocument.FromPlainText(content) : CopiedDocument.FromPandoc(content), plain || format != "txt");
                     results.AddRange(score.Counts.Select(count => new CopyResult(reader.Name, copied, format, count.Key, count.Value)));
                     foreach (var (measure, what) in score.Faults)
                         faults.Append(reader.Name).Append('\t').Append(copied.FileName).Append('\t').Append(format)
@@ -120,7 +160,7 @@ partial class Program
             File.WriteAllLines(Path.Combine(directory, "results.tsv"), results.Select(r => r.ToTsv()).Prepend(CopyResult.Header));
             File.WriteAllText(Path.Combine(directory, "faults.tsv"), faults.ToString());
             File.WriteAllText(Path.Combine(directory, "summary.md"), CopyReport.Write(
-                results, parts, parsed.GetValue(earlier) is { } before ? CopyResult.Read(before.FullName) : null));
+                results, parts, kinds.ToDictionary(kind => kind.Key, kind => kind.Value[1]), parsed.GetValue(earlier) is { } before ? CopyResult.Read(before.FullName) : null));
         });
         return command;
     }

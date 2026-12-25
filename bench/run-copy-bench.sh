@@ -11,12 +11,18 @@
 #
 # Writes logs/copy-bench/<stamp>/: summary.md; results.tsv, every score; faults.tsv, what was wrong.
 #
-# Sources      tests/copy-benchmark/sources, and office.md of containers/corpus-generator.
+# Sources      tests/copy-benchmark/sources, and office.md of containers/corpus-generator. The statutes are
+#              real: tests/copy-benchmark/statutes has the published PDF and the published HTML as its answer.
 # PDFs         made here by LibreOffice, with and without tags, and by Chrome where it is installed; also
 #              the office-*.pdf in test-pdfs/generated-producers (see containers/corpus-generator), and
 #              tests/copy-benchmark/exports/<source>.<program>.pdf, for programs that cannot run here.
 # --readers    <dir>/<reader>/<source>.<program>.<selection>.{html,rtf,txt}, copied from the PDFs of a
 #              --keep run. The selection is "all" or a name from tests/copy-benchmark/selections.tsv.
+#              bench/copy_from_readers.py and bench/copy-from-preview.swift make them on a Mac, and
+#              bench/paste_into_apps.py adds real pastes, <...>.paste-<app>.docx. A reader that copies plain
+#              text only scores nothing for lists, tables, bold text and links, because a paste has none.
+#              Pastes of Excise's own copies go in <dir>/excise. The tables by kind of document compare the
+#              copies that every reader has.
 #
 # LibreOffice does the pasting: it opens the copied HTML or RTF and saves it as .docx, and pandoc reads
 # that the same way as the source. The reader "source" is the control: the source's own HTML and RTF, as
@@ -61,10 +67,13 @@ cp "$CASES"/sources/*.fodt "$WORK/original/"
 office "$DOCX" "$WORK/docx" "$WORK"/original/*.fodt
 cp "$WORK/original/office.docx" "$WORK/docx/"
 for docx in "$WORK"/docx/*.docx; do "$PANDOC" "$docx" -f docx+styles -t json -o "$WORK/sources/$(basename "$docx" .docx).json"; done
+for html in "$CASES"/statutes/*.html; do
+  "$PANDOC" "$html" -t json -o "$WORK/sources/$(basename "$html" .html).json"; cp "$html" "$WORK/original/"
+done
 
 echo "PDFs ..."
 for tagged in true false; do
-  office "pdf:writer_pdf_Export:{\"UseTaggedPDF\":{\"type\":\"boolean\",\"value\":\"$tagged\"}}" "$WORK/pdf-$tagged" "$WORK"/original/*
+  office "pdf:writer_pdf_Export:{\"UseTaggedPDF\":{\"type\":\"boolean\",\"value\":\"$tagged\"}}" "$WORK/pdf-$tagged" "$WORK"/original/*.{fodt,docx}
   program=libreoffice; [[ $tagged = true ]] || program=libreoffice-untagged
   for pdf in "$WORK/pdf-$tagged"/*.pdf; do mv "$pdf" "$WORK/pdf/$(basename "$pdf" .pdf).$program.pdf"; done
 done
@@ -80,16 +89,24 @@ fi
 for pdf in test-pdfs/generated-producers/office-*.pdf; do
   [[ ! -f "$pdf" || "$pdf" = *-libreoffice.pdf ]] || cp "$pdf" "$WORK/pdf/office.$(basename "${pdf#*office-}")"
 done
-for pdf in "$CASES"/exports/*.pdf; do [[ ! -f "$pdf" ]] || cp "$pdf" "$WORK/pdf/"; done
+for pdf in "$CASES"/{exports,statutes}/*.pdf; do [[ ! -f "$pdf" ]] || cp "$pdf" "$WORK/pdf/"; done
 
 echo "copying ..."
 dotnet build tools/Excise.RenderTools -c Release --nologo -v q
 TOOL="tools/Excise.RenderTools/bin/Release/net10.0/Excise.RenderTools.dll"
 dotnet "$TOOL" copy-bench copy --pdfs "$WORK/pdf" --selections "$CASES/selections.tsv" --out "$WORK/copies/excise"
-office "html:HTML (StarWriter)" "$WORK/control" "$WORK"/original/*
-office "rtf:Rich Text Format" "$WORK/control" "$WORK"/original/*
+office "html:HTML (StarWriter)" "$WORK/control" "$WORK"/original/*.{fodt,docx}
+office "rtf:Rich Text Format" "$WORK/control" "$WORK"/original/*.{fodt,docx}
+office "rtf:Rich Text Format" "$WORK/control" "--infilter=HTML (StarWriter)" "$WORK"/original/*.html
 for file in "$WORK"/control/*.{html,rtf}; do name="$(basename "$file")"; cp "$file" "$WORK/copies/source/${name%.*}.original.all.${name##*.}"; done
-[[ -z "$READERS" ]] || cp -R "$READERS"/. "$WORK/copies/"
+if [[ -n "$READERS" ]]; then
+  for reader in "$READERS"/*/; do
+    name="$(basename "$reader")"; mkdir -p "$WORK/copies/$name"; cp -R "$reader/." "$WORK/copies/$name/"
+    # A reader that copies plain text only: a part of a page is that part of the whole copy.
+    compgen -G "$WORK/copies/$name/*.rtf" >/dev/null || compgen -G "$WORK/copies/$name/*.html" >/dev/null ||
+      dotnet "$TOOL" copy-bench cut --selections "$CASES/selections.tsv" "$WORK/copies/$name"
+  done
+fi
 
 echo "pasting ..."
 for reader in "$WORK"/copies/*/; do
@@ -107,10 +124,17 @@ for reader in "$WORK"/copies/*/; do
     for docx in "$WORK"/pages/*.docx; do "$PANDOC" "$docx" -t json -o "$reader$(basename "$docx" .docx).rtf-pages.json"; done
     rm -r "$WORK/pages"
   fi
+  # What bench/paste_into_apps.py saved: a real paste.
+  for docx in "$reader"*.paste-*.docx; do
+    [[ -f "$docx" ]] || continue
+    mkdir -p "$WORK/one"; mv "$docx" "$WORK/one/"; name="$(basename "$docx")"
+    [[ "$name" != *.paste-pages.docx ]] || dotnet "$TOOL" copy-bench number "$WORK/one"
+    "$PANDOC" "$WORK/one/$name" -t json -o "$reader${name%.docx}.json"; rm -r "$WORK/one"
+  done
 done
 
 dotnet "$TOOL" copy-bench score --sources "$WORK/sources" --copies "$WORK/copies" --selections "$CASES/selections.tsv" \
-  --out "$OUT" ${EARLIER:+--earlier "$EARLIER"}
+  --documents "$CASES/documents.tsv" --out "$OUT" ${EARLIER:+--earlier "$EARLIER"}
 { echo; echo "Made with $("$SOFFICE" --version | tr -d '\n'), $("$PANDOC" --version | head -1), ${CHROME:+$("$CHROME" --version), }commit $(git rev-parse --short HEAD)."; } >>"$OUT/summary.md"
 sed -n '1,/^## Whole documents, one/p' "$OUT/summary.md" | sed '$d'
 echo "$OUT/summary.md, results.tsv, faults.tsv"
