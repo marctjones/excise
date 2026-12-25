@@ -52,4 +52,13 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591;CS1570;CS1572;CS1573;CS1574;CS1587;CS0419;CS1734</NoWarn>
   </PropertyGroup>
+  <!--
+    Licence texts (#2541). Excise's own goes to the package root. The licence file beside each piece of
+    third-party code or data in the project goes to licenses/. NuGet keeps its subfolder from the
+    source, which matters because several are called LICENSE.md.
+  -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="**\LICENSE*" Exclude="bin\**;obj\**" Pack="true" PackagePath="licenses\" />
+  </ItemGroup>
 </Project>
