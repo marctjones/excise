@@ -60,5 +60,16 @@ internal static class WordGapFixtures
         new("fi-ligature",
             "BT /F1 12 Tf 72 500 Td (\u0002nd the \u0002rst \u0002eld) Tj ET",
             ["find", "the", "first", "field"], HelveticaWithFi),
+
+        // Letters at size 220 on a page scaled by 0.05 are 11 pt tall. Measured against 220 the widths
+        // looked like none at all, and every wide letter was followed by a space (pdf.js issue14117).
+        new("large-font-size-scaled-down",
+            "q 0.05 0 0 0.05 0 0 cm BT /F1 220 Tf 1440 9000 Td (hypotensive with levophed requirements) Tj ET Q",
+            ["hypotensive", "with", "levophed", "requirements"], Helvetica),
+
+        // The same, with a gap between the words and no space (pdf.js issue17808).
+        new("scaled-down-word-gap",
+            "q 0.24 0 0 0.24 0 0 cm BT /F1 50 Tf 300 1600 Td [(EZPay)-250(Form)] TJ ET Q",
+            ["EZPay", "Form"], Helvetica),
     ];
 }
