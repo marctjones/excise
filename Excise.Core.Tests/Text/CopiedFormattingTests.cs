@@ -66,7 +66,7 @@ public class CopiedFormattingTests
 
         text.Should().Be("3. The tenant pays.\n  a. In winter.\n  b. In summer.\n4. The landlord repairs.\n• Water\n\n"
                          + "(a) A clause number stays as typed.\n(b) So does this one.");
-        Bare(html).Should().Contain("<ol type=\"1\" start=\"3\"><li>The tenant pays.<ol type=\"a\" start=\"1\"><li>In winter.</li><li>In summer.</li></ol></li>"
+        Bare(html).Should().Contain("<ol start=\"3\" type=\"1\"><li>The tenant pays.<ol type=\"a\"><li>In winter.</li><li>In summer.</li></ol></li>"
                                     + "<li>The landlord repairs.</li></ol><ul><li>Water</li></ul><p>(a) A clause number stays as typed.");
         rtf.Should().Contain("\\levelnfc0\\leveljc0\\levelfollow0\\levelstartat3").And.Contain("\\levelnfc4\\leveljc0\\levelfollow0\\levelstartat1");
         rtf.Should().Contain("\\ls1\\ilvl1\\fi-360\\li1080\\sa80 {\\listtext b.\\tab }{\\f1\\fs24 In summer.}\\par");
