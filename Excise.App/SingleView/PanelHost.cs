@@ -20,6 +20,7 @@ namespace Excise.App.SingleView;
 internal sealed class PanelHost : Panel, IDialogSurface
 {
     private readonly List<PanelDialog> _open = [];
+    private double? _sheetsUnder;
 
     public PanelHost() => IsVisible = false;
 
@@ -34,6 +35,23 @@ internal sealed class PanelHost : Panel, IDialogSurface
     /// </summary>
     internal IShownDialog CreateSheet(string name, Control content, bool tall = false) =>
         new PanelDialog(this, name, content, isSheet: true, tall);
+
+    /// <summary>
+    /// The height of a tablet's bar, for a sheet to drop down from it at the right, where its button is.
+    /// Null for a sheet along the bottom edge.
+    /// </summary>
+    internal double? SheetsUnder
+    {
+        get => _sheetsUnder;
+        set
+        {
+            if (_sheetsUnder == value)
+                return;
+            _sheetsUnder = value;
+            foreach (var dialog in _open)
+                dialog.Place();
+        }
+    }
 
     /// <summary>Close the panel on top as Cancel would. False when none is open.</summary>
     internal bool CloseTop()
@@ -79,6 +97,8 @@ internal sealed class PanelHost : Panel, IDialogSurface
         private readonly TaskCompletionSource<object?> _closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly PanelHost _host;
         private readonly Border _card;
+        private readonly Control _top;
+        private readonly bool _isSheet, _tall;
 
         /// <summary>
         /// How much of the screen's height a sheet can take, so the page still shows above it. On a wide screen
@@ -95,15 +115,17 @@ internal sealed class PanelHost : Panel, IDialogSurface
         internal PanelDialog(PanelHost host, string title, Control content, bool isSheet, bool tall = false)
         {
             _host = host;
+            _isSheet = isSheet;
+            _tall = tall;
 
-            Control top = isSheet ? Handle() : Heading(title);
+            _top = isSheet ? Handle() : Heading(title);
             Grid.SetRow(content, 1);
             _card = new Border
             {
                 MaxWidth = 440,
                 VerticalAlignment = isSheet ? VerticalAlignment.Bottom : VerticalAlignment.Center,
                 Focusable = true, // takes focus from the page when no control inside asks for it
-                Child = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { top, content } },
+                Child = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { _top, content } },
             };
             _card.Classes.Add("panel");
             AutomationProperties.SetName(_card, title);
@@ -120,17 +142,34 @@ internal sealed class PanelHost : Panel, IDialogSurface
 
             _card.Classes.Add("sheet");
             View.Classes.Add("sheet");
-            View.SizeChanged += (_, e) =>
-            {
-                _card.MaxHeight = e.NewSize.Height * (e.NewSize.Width > e.NewSize.Height ? 1 : SheetShare);
-                if (tall)
-                    _card.Height = _card.MaxHeight;
-            };
+            View.SizeChanged += (_, _) => Place();
+            Place();
             View.Tapped += (_, e) =>
             {
                 if (ReferenceEquals(e.Source, View))
                     Close();
             };
+        }
+
+        /// <summary>Puts a sheet where it goes on this screen; a dialog stays in the middle.</summary>
+        internal void Place()
+        {
+            if (!_isSheet)
+                return;
+            const double gap = 8, width = 400;
+            var under = _host.SheetsUnder;
+            _top.IsVisible = under == null; // nothing to drag it down from
+            _card.Classes.Set("sheet", under == null);
+            _card.VerticalAlignment = under == null ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+            _card.HorizontalAlignment = under == null ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
+            _card.Width = under == null ? double.NaN : width;
+            _card.Margin = under is { } bar ? new Thickness(gap, bar + gap, gap, gap) : default;
+            var size = View.Bounds.Size;
+            if (size.Height <= 0)
+                return;
+            _card.MaxHeight = under is { } top ? Math.Max(0, size.Height - top - (2 * gap))
+                : size.Height * (size.Width > size.Height ? 1 : SheetShare);
+            _card.Height = _tall ? _card.MaxHeight : double.NaN;
         }
 
         private static TextBlock Heading(string title)
