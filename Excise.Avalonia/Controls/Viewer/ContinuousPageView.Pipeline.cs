@@ -123,6 +123,12 @@ internal sealed partial class ContinuousPageView
     internal int ContinuousRenderDpi =>
         EffectiveContinuousDpi(ContinuousBaseDpi, ZoomLevel, MaxContinuousDpi, EffectiveRenderScaling);
 
+    private double ContinuousExactDpi =>
+        ExactContinuousDpi(ContinuousBaseDpi, ZoomLevel, MaxContinuousDpi, EffectiveRenderScaling);
+
+    /// <summary>Pixels drawn for each DIP of a page: the display's own number, up to the resolution cap.</summary>
+    private double ContinuousPxPerDip => ContinuousExactDpi / (96.0 * ZoomLevel);
+
 
     /// <summary>
     /// Page a programmatic navigation is trying to reach but has not reached yet
@@ -1491,7 +1497,7 @@ internal sealed partial class ContinuousPageView
     ///
     /// Batching does not weaken the #848 guarantee: cells are still keyed, cached
     /// and composited exactly as before, so a cached cell is still always correct
-    /// for its grid position. The slice offsets are the SAME cumulative-floor
+    /// for its grid position. The slice offsets are the SAME cumulative-extent
     /// arithmetic <see cref="ComputeMosaic"/> uses to lay the cells back out, so
     /// the composite is a contiguous crop of one render rather than a mosaic of
     /// independently-clipped ones — if anything less seam-prone.
@@ -1531,7 +1537,8 @@ internal sealed partial class ContinuousPageView
 
         int pageNumber = slot.PageNumber;
         int dpi = batch[0].Key.Dpi;
-        double pxPerDip = dpi / (96.0 * zoom);
+        double exactDpi = ContinuousExactDpi;
+        double pxPerDip = exactDpi / (96.0 * zoom);
 
         var claimed = new List<(GridCell Cell, ContinuousTileKey Key)>(batch.Count);
         Excise.Core.Document.PdfPage page;
@@ -1563,6 +1570,9 @@ internal sealed partial class ContinuousPageView
                 bandRight = Math.Max(bandRight, cell.XDip + cell.WidthDip);
                 bandBottom = Math.Max(bandBottom, cell.YDip + cell.HeightDip);
             }
+
+            bandXDip = PagePixelAt(bandXDip, pxPerDip) / pxPerDip;
+            bandYDip = PagePixelAt(bandYDip, pxPerDip) / pxPerDip;
 
             page = _state.ShownPage(doc, pageNumber);
             // The band is mapped to a content-space clip by the same
@@ -1662,6 +1672,7 @@ internal sealed partial class ContinuousPageView
                     return renderer.RenderPage(page, new RenderOptions
                     {
                         Dpi = dpi,
+                        Scale = exactDpi / 72.0,
                         ClipRect = clip,
                         RenderAnnotations = showAnnotations,
                         // #2505: note icons and NoZoom appearances keep their 100 % size on screen.
@@ -1773,8 +1784,8 @@ internal sealed partial class ContinuousPageView
 
     /// <summary>
     /// Cuts the band bitmap into its constituent grid cells and caches each under
-    /// its own key. Offsets are cumulative sums of the FLOORED per-cell pixel
-    /// sizes — identical to <see cref="ComputeMosaic"/>'s layout — so slicing and
+    /// its own key. Offsets are cumulative sums of the per-cell pixel
+    /// extents — identical to <see cref="ComputeMosaic"/>'s layout — so slicing and
     /// re-compositing round-trips the band exactly. Returns how many cells were
     /// cached; 0 means the band did not match the expected geometry and the caller
     /// should leave the cells to be rendered individually next pass.
@@ -1786,7 +1797,7 @@ internal sealed partial class ContinuousPageView
     {
         if (band == null || band.Width <= 0 || band.Height <= 0) return 0;
 
-        // Column/row pixel offsets within the band, from the same floored widths
+        // Column/row pixel offsets within the band, from the same widths
         // the compositor lays cells out with.
         var colX = new SortedDictionary<int, int>();
         var rowY = new SortedDictionary<int, int>();
@@ -1794,20 +1805,19 @@ internal sealed partial class ContinuousPageView
         var rowH = new SortedDictionary<int, int>();
         foreach (var (cell, _) in cells)
         {
-            colW[cell.Col] = ContinuousCellPixelExtent(cell.WidthDip, pxPerDip);
-            rowH[cell.Row] = ContinuousCellPixelExtent(cell.HeightDip, pxPerDip);
+            colW[cell.Col] = ContinuousCellPixelExtent(cell.XDip, cell.WidthDip, pxPerDip);
+            rowH[cell.Row] = ContinuousCellPixelExtent(cell.YDip, cell.HeightDip, pxPerDip);
         }
         int ax = 0;
         foreach (var kv in colW) { colX[kv.Key] = ax; ax += kv.Value; }
         int ay = 0;
         foreach (var kv in rowH) { rowY[kv.Key] = ay; ay += kv.Value; }
 
-        // The band render is ceil(bandDip * pxPerDip) px; the floored cell sums are
-        // at most one pixel per row/column short of that. Anything further apart
+        // The band render is ceil(bandDip * pxPerDip) px, and the extents add up to
+        // that or a pixel less, or a pixel more by a rounding error. Anything further apart
         // means the geometry assumption does not hold (an unexpected clamp inside
         // the renderer) — refuse to slice rather than cache misaligned tiles.
-        if (ax > band.Width || ay > band.Height ||
-            band.Width - ax > colW.Count + 1 || band.Height - ay > rowH.Count + 1)
+        if (Math.Abs(band.Width - ax) > 2 || Math.Abs(band.Height - ay) > 2)
             return 0;
 
         int cachedCount = 0;
@@ -1932,7 +1942,7 @@ internal sealed partial class ContinuousPageView
         // Gather cached bitmaps for every required cell; bail (keep current
         // composite) if any is missing, except overscan cells after a zoom step
         // (see above).
-        double pxPerDip = dpi / (96.0 * ZoomLevel);
+        double pxPerDip = ContinuousPxPerDip;
         Func<ContinuousTileKey, bool>? mayBeMissing = null;
         if (viewportFirst)
         {
