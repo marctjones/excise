@@ -108,11 +108,79 @@ public class UnsafeFeatureTests
 
     [Theory]
     [MemberData(nameof(ShareAddresses))]
-    public void AnXfaPictureOnANetworkShare_IsLeftOut(string address)
+    public void AnXfaPictureOnANetworkShare_IsLeftOutAndReported(string address)
     {
-        using var document = PdfDocument.Open(UnsafeFeatureFixtures.XfaLinkedImage(address));
+        var pdf = UnsafeFeatureFixtures.XfaLinkedImage(address);
 
+        LayOut(pdf).Omissions.Should().Contain(note => note.Contains("linked images outside the document"));
+        using var document = PdfDocument.Open(pdf);
         ReadEverything(document);
+    }
+
+    [Theory]
+    [MemberData(nameof(ShareAddresses))]
+    public void AnXfaFormThatNamesANetworkShare_ContactsNothing(string address)
+    {
+        foreach (var pdf in new[]
+        {
+            UnsafeFeatureFixtures.XfaSubmit(address),
+            UnsafeFeatureFixtures.XfaWebService(address),
+            UnsafeFeatureFixtures.XfaFormulaContactsTheWeb(address),
+        })
+        {
+            using var document = PdfDocument.Open(pdf);
+            ReadEverything(document);
+        }
+        LayOut(UnsafeFeatureFixtures.XfaWebService(address)).Omissions
+            .Should().Contain(note => note.Contains("no web service is contacted"));
+        LayOut(UnsafeFeatureFixtures.XfaFormulaContactsTheWeb(address)).FieldsWrittenByScripts.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// The picture is a real file here, so reading it would show. An address on a share goes the same way,
+    /// where a failed attempt to open it would leave no trace.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnXfaPictureInAnotherFile_IsNotRead(bool asAddress)
+    {
+        var folder = Directory.CreateTempSubdirectory("excise-outside-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "image.png");
+            File.WriteAllBytes(path, [0x89, (byte)'P', (byte)'N', (byte)'G', 13, 10, 26, 10, 0]);
+            var where = asAddress ? new Uri(folder.FullName).AbsoluteUri : folder.FullName.Replace('\\', '/');
+            var decoder = new RecordingDecoder();
+            using var document = PdfDocument.Open(UnsafeFeatureFixtures.XfaLinkedImage(where));
+
+            var result = document.ApplyXfaLayout(new XfaLayoutOptions { ImageDecoder = decoder }, TestContext.Current.CancellationToken);
+
+            result.Status.Should().Be(XfaLayoutStatus.LaidOut, result.FailureReason);
+            result.Omissions.Should().Contain(note => note.Contains("linked images outside the document"));
+            decoder.Asked.Should().BeFalse("the file was not read");
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private sealed class RecordingDecoder : IXfaImageDecoder
+    {
+        public bool Asked { get; private set; }
+
+        public (int Width, int Height)? ReadSize(byte[] bytes)
+        {
+            Asked = true;
+            return null;
+        }
+
+        public XfaDecodedImage? Decode(byte[] bytes)
+        {
+            Asked = true;
+            return null;
+        }
     }
 
     [Fact]
