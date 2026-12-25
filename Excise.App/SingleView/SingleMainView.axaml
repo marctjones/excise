@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Excise.App.ViewModels"
              xmlns:ctl="using:Excise.App.Controls"
+             xmlns:recovery="using:Excise.App.Services.Recovery"
              xmlns:single="using:Excise.App.SingleView"
              xmlns:controls="using:Excise.Avalonia.Controls"
              x:Class="Excise.App.SingleView.SingleMainView"
@@ -82,6 +83,31 @@
             <TextBlock Classes="dialog-title" Text="Open a PDF" HorizontalAlignment="Center"/>
             <Button Classes="accent bar-button" Command="{Binding OpenFileCommand}" Content="Open File"
                     HorizontalAlignment="Center"/>
+            <Button x:Name="StartDocumentsButton" Classes="toolbar-button bar-button" HorizontalAlignment="Center"
+                    IsVisible="False" Click="OnDocumentsClicked"/>
+            <!-- Work a crash left behind that did not come back by itself (#2664). -->
+            <StackPanel Spacing="4" IsVisible="{Binding HasUnsavedWorkToRecover}">
+                <TextBlock Classes="field-label" Text="Unsaved work"/>
+                <ItemsControl ItemsSource="{Binding UnsavedWork}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="recovery:UnsavedWorkItem">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Classes="help" Text="{Binding Details}"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="toolbar-button bar-button" Content="Recover"
+                                        IsVisible="{Binding CanRecover}"
+                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoverUnsavedWorkCommand}"
+                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding RecoverName}"/>
+                                <Button Grid.Column="2" Classes="toolbar-button bar-button" Content="Delete"
+                                        Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DeleteUnsavedWorkCommand}"
+                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding DeleteName}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
             <StackPanel Spacing="4" IsVisible="{Binding HasRecentFiles}">
                 <TextBlock Classes="field-label" Text="Recent files"/>
                 <ItemsControl ItemsSource="{Binding StartScreenFiles}">
@@ -274,6 +300,13 @@
                     </MultiBinding>
                 </TextBlock.Text>
             </TextBlock>
+        </Border>
+
+        <!-- A long document takes a while before Android's print screen opens (#2682). -->
+        <Border x:Name="PrintStatus" IsVisible="False"
+                Background="{DynamicResource OverlayBrush}" CornerRadius="{DynamicResource OverlayCornerRadius}" Padding="12,4" Margin="16"
+                HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+            <TextBlock Text="{Binding OperationStatus}" Foreground="{DynamicResource OverlayTextBrush}" TextWrapping="Wrap"/>
         </Border>
 
         <single:FindView x:Name="Find" IsVisible="False" CoverageChanged="OnFindCoverageChanged"

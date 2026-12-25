@@ -94,6 +94,11 @@ internal partial class SingleMainView : UserControl
         var name = count == 1 ? "1 open document" : $"{count} open documents";
         AutomationProperties.SetName(DocumentsButton, name);
         AutomationProperties.SetName(SideDocumentsButton, name);
+
+        // The start screen has no bars, and documents can be open behind it.
+        var others = Session?.Documents.Count(document => document != Session.Current && document.Path != null) ?? 0;
+        StartDocumentsButton.IsVisible = others > 0;
+        StartDocumentsButton.Content = others == 1 ? "1 open document" : $"{others} open documents";
     }
 
     // ── held upright or sideways (#2696) ────────────────────────────────────
@@ -260,9 +265,17 @@ internal partial class SingleMainView : UserControl
                 ShowFind(viewModel.IsSearchVisible);
             else if (e.PropertyName == nameof(MainWindowViewModel.DisplayPageNumber))
                 UpdateSinglePageMarks(viewModel);
+            else if (e.PropertyName == nameof(MainWindowViewModel.OperationStatus))
+                PrintStatus.IsVisible = viewModel.Printing.IsPrinting && !string.IsNullOrEmpty(viewModel.OperationStatus);
         };
         viewModel.PropertyChanged += propertyChanged;
         _disconnect.Add(() => viewModel.PropertyChanged -= propertyChanged);
+
+        // #2664: what is being typed is unsaved work too.
+        viewModel.ReadUncommittedFormFieldText = Viewer.UncommittedFormFieldText;
+        EventHandler<TextChangedEventArgs> typed = (_, _) => viewModel.NoteTyping();
+        AddHandler(TextBox.TextChangedEvent, typed);
+        _disconnect.Add(() => RemoveHandler(TextBox.TextChangedEvent, typed));
 
         var toasts = viewModel.ToastService;
         toasts.ToastRequested += OnToastRequested;

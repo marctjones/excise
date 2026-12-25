@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Excise.App.Services;
 using Excise.App.Services.Host;
+using Excise.App.Services.Recovery;
 using Excise.App.ViewModels;
 using Excise.Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +28,7 @@ internal sealed class SingleViewSession
     private readonly ISettingsStore _settings;
     private readonly ILogger _logger;
     private readonly OpenedCopies _copies;
+    private readonly UnsavedWorkList _unsavedWork;
     private readonly List<SingleDocument> _documents = []; // in the order they were opened
     private SingleDocument _current;
     private Decorator? _screen;
@@ -40,8 +42,11 @@ internal sealed class SingleViewSession
         _logger = logger;
         _settings = services.GetRequiredService<ISettingsStore>();
         _copies = services.GetRequiredService<OpenedCopies>();
-        // Asked for on the UI thread, before a copy is read again.
-        _copies.InUse = () => _documents.Where(d => d.IsLoaded).Select(d => d.Path).OfType<string>().ToList();
+        _unsavedWork = services.GetRequiredService<UnsavedWorkList>();
+        // Asked for on the UI thread, before a copy is read again. Work a crash left behind fits only the
+        // copy it was done on (#2664).
+        _copies.InUse = () => _documents.Where(d => d.IsLoaded).Select(d => d.Path).OfType<string>()
+            .Concat(PathsWithUnsavedWork()).ToList();
         _current = new SingleDocument(this, path: null);
         _current.Start(services);
         _documents.Add(_current);
@@ -99,6 +104,40 @@ internal sealed class SingleViewSession
         return view;
     }
 
+    // ── work a crash left behind (#2664) ────────────────────────────────────
+
+    /// <summary>How long a document must have been open after a start before the next start opens it by itself.</summary>
+    private static readonly TimeSpan Settled = TimeSpan.FromSeconds(10);
+
+    private IEnumerable<string> PathsWithUnsavedWork() => _unsavedWork.Items.Select(item => item.Work.Header.Path);
+
+    /// <summary><paramref name="work"/> as the list has it now, or null when it is not there any more.</summary>
+    internal UnsavedWork? StillKept(UnsavedWork work) =>
+        _unsavedWork.Items.FirstOrDefault(item => item.Work.CopyPath == work.CopyPath)?.Work;
+
+    /// <summary>The start screen's Recover button.</summary>
+    internal async Task RecoverAsync(UnsavedWork work)
+    {
+        var path = work.Header.Path;
+        // Someone who opened the file again after the crash has it here already. A whole document is not a
+        // version of that file, so it is one more document.
+        if (!work.Header.IsWholeDocument && _documents.FirstOrDefault(d => d.IsLoaded && d.Path == path) is { } open)
+        {
+            Show(open);
+            await open.ViewModel!.RecoverHereAsync(work);
+            return;
+        }
+
+        var document = _documents.FirstOrDefault(d => d.Work?.CopyPath == work.CopyPath)
+            ?? _documents.FirstOrDefault(d => !d.IsLoaded && !d.IsLoading && d.Path == path)
+            ?? (_current.Path == null ? _current : null); // the start screen
+        if (document == null)
+            _documents.Add(document = new SingleDocument(this, path, work));
+        else
+            document.Take(path, work);
+        await LoadAsync(document, readAgain: true);
+    }
+
     // ── the open documents ──────────────────────────────────────────────────
 
     /// <summary>Open <paramref name="path"/> in front, or bring it there when it is open already.</summary>
@@ -154,7 +193,10 @@ internal sealed class SingleViewSession
     internal bool TryClose(SingleDocument document)
     {
         if (_documents.Count == 1)
+        {
+            Dispatcher.UIThread.Post(RememberDocuments); // once the caller has closed it
             return false;
+        }
         Remove(document);
         return true;
     }
@@ -169,6 +211,7 @@ internal sealed class SingleViewSession
         else
             _current.View?.ShowDocumentCount();
         document.Release();
+        RememberDocuments();
     }
 
     private async Task ShowPreviousAsync()
@@ -214,7 +257,8 @@ internal sealed class SingleViewSession
         // First, because a password is asked for on its view.
         Show(document);
         var viewModel = document.ViewModel!;
-        var unfinished = OpenedCopies.IsUnfinished(path);
+        var work = document.Work;
+        var unfinished = work == null && OpenedCopies.IsUnfinished(path);
         var found = false;
         try
         {
@@ -224,7 +268,7 @@ internal sealed class SingleViewSession
                 // copy still shows it.
                 if (readAgain && OpenedCopies.Owns(path))
                     await _copies.RefreshAsync(path);
-                found = File.Exists(path);
+                found = work != null || File.Exists(path);
                 if (!found)
                     document.Take(null);
             });
@@ -240,25 +284,48 @@ internal sealed class SingleViewSession
             ViewModel.ToastService.ShowError("The document could not be opened", "It may have been moved or deleted.");
         else if (unfinished && document.IsLoaded)
             viewModel.ToastService.ShowWarning("The last save did not finish", "Your changes are here. Save the document again.");
+        RememberDocuments();
     }
 
     // ── leaving and coming back ─────────────────────────────────────────────
 
     /// <summary>
-    /// Remember the open documents and the place in each. Called when the app leaves the screen: the
-    /// system may end it at any time after that, without another word.
+    /// Remember the open documents and the place in each, and keep what is not saved. Called when the app
+    /// leaves the screen: the system may end it at any time after that, without another word.
     /// </summary>
     internal void SavePlaces()
+    {
+        foreach (var document in _documents.Where(document => document.IsLoaded))
+            document.ViewModel!.Recovery?.KeepNow();
+        if (!IsRestored)
+            return;
+        RememberDocuments();
+        try
+        {
+            _copies.Tidy(OpenPaths().Concat(PathsWithUnsavedWork()).ToList(), ViewModel.RecentFiles);
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogWarning(ex, "Could not delete the copies nothing needs");
+        }
+    }
+
+    /// <summary>The open documents that a next start can open: a temporary file will be gone by then.</summary>
+    private List<string> OpenPaths() => _documents.Select(document => document.Path).OfType<string>()
+        .Where(path => !PrivateTempFile.Owns(path)).Distinct().ToList();
+
+    /// <summary>Also when a document is opened or closed, for a crash gives no warning (#2735).</summary>
+    private void RememberDocuments()
     {
         // Until the last documents are back, what is stored is still what to return to.
         if (!IsRestored)
             return;
         try
         {
-            var open = _documents.Select(document => document.Path).OfType<string>().ToList();
+            var open = OpenPaths();
             _settings.Update(settings =>
             {
-                settings.OpenDocument = _current.Path;
+                settings.OpenDocument = _current.Path is { } front && open.Contains(front) ? front : null;
                 settings.OpenDocuments = open;
                 foreach (var document in _documents.Where(document => document.IsLoaded))
                 {
@@ -268,7 +335,6 @@ internal sealed class SingleViewSession
                     settings.UpdateDocumentState(document.Path!, zoom, viewModel.CurrentPageIndex);
                 }
             });
-            _copies.Tidy(open, ViewModel.RecentFiles);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -298,6 +364,7 @@ internal sealed class SingleViewSession
             await OpenAddressAsync(address);
         }
         ViewModel.AllowStartScreen();
+        DispatcherTimer.RunOnce(RememberDocuments, Settled);
         await _services.GetRequiredService<SharedCopies>().TidyAsync();
     }
 
@@ -306,12 +373,20 @@ internal sealed class SingleViewSession
     {
         try
         {
+            await _unsavedWork.ReadOnceAsync();
             var settings = _settings.Load();
             var unfinished = OpenedCopies.FindUnfinished();
             var front = unfinished is [var first, ..] ? first : settings.OpenDocument;
             var paths = settings.OpenDocuments.Concat(unfinished).ToList();
             if (front != null)
                 paths.Add(front);
+            // One opened since the list was last kept, too.
+            var work = _unsavedWork.Items.Where(item => item.CanRecover).Select(item => item.Work).ToList();
+            paths.AddRange(work.Select(w => w.Header.Path));
+            UnsavedWork? WorkOn(string path) => work.FirstOrDefault(w => w.Header.Path == path);
+
+            // If it ends the app again, the next start shows the start screen, and not the same end.
+            _settings.Update(changed => changed.OpenDocument = null);
 
             var start = _current;
             foreach (var path in paths.Distinct())
@@ -319,18 +394,19 @@ internal sealed class SingleViewSession
                 if (path == front && _openFirst == null)
                 {
                     _documents.Remove(start);
-                    start.Take(path);
+                    start.Take(path, WorkOn(path));
                     _documents.Add(start);
                 }
                 else
                 {
-                    _documents.Add(new SingleDocument(this, path));
+                    _documents.Add(new SingleDocument(this, path, WorkOn(path)));
                 }
             }
             if (start.Path == null)
             {
                 _documents.Remove(start);
                 _documents.Add(start); // the document another app asks for comes last
+                start.View?.ShowDocumentCount();
             }
             else
             {

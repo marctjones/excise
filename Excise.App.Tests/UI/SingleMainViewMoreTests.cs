@@ -228,7 +228,8 @@ public sealed class SingleMainViewMoreTests : IDisposable
 
         using (var copy = PdfDocument.Open(_printer.Request!.PdfPath))
         {
-            copy.GetAcroForm()!.FindField("name")!.Value.Should().Be("Jordan");
+            copy.GetPage(1).Text.Should().Contain("Jordan");
+            copy.GetAcroForm().Should().BeNull("Excise has drawn the pages, so the system has nothing to draw its own way");
             copy.IsEncrypted.Should().BeFalse("the system's print service has no password");
         }
         _printer.Done.SetResult(DocumentPrintResult.Printed);
@@ -245,6 +246,8 @@ public sealed class SingleMainViewMoreTests : IDisposable
         public bool IsSupported => true;
 
         public string UnsupportedReason => "";
+
+        public bool DrawsPages => false;
 
         public Task<DocumentPrintResult> PrintAsync(DocumentPrintRequest request)
         {

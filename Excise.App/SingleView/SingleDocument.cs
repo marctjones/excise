@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
+using Excise.App.Services.Recovery;
 using Excise.App.ViewModels;
 using Excise.App.Workspace;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,12 +22,17 @@ internal sealed class SingleDocument : IDocumentSessionHost
     private readonly SingleViewSession _session;
     private IServiceScope? _scope;
     private string? _path;
+    private UnsavedWork? _work;
 
-    internal SingleDocument(SingleViewSession session, string? path)
+    /// <param name="work">What a crash left behind of it, which comes back when it is loaded (#2664).</param>
+    internal SingleDocument(SingleViewSession session, string? path, UnsavedWork? work = null)
     {
         _session = session;
-        _path = path;
+        Take(path, work);
     }
+
+    /// <summary>The work to put back when it is loaded. Null also once that work is gone.</summary>
+    internal UnsavedWork? Work => _work is { } work ? _session.StillKept(work) : null;
 
     /// <summary>Null until <see cref="Start"/>.</summary>
     internal MainWindowViewModel? ViewModel { get; private set; }
@@ -47,7 +53,7 @@ internal sealed class SingleDocument : IDocumentSessionHost
     internal string? Path => IsLoaded ? ViewModel!.DocumentPath : _path;
 
     internal bool HasUnsavedChanges =>
-        IsLoaded ? ViewModel!.HasUnsavedDocumentChanges : _path != null && OpenedCopies.IsUnfinished(_path);
+        IsLoaded ? ViewModel!.HasUnsavedDocumentChanges : Work != null || (_path != null && OpenedCopies.IsUnfinished(_path));
 
     internal MainWindowViewModel Start(IServiceProvider services)
     {
@@ -63,7 +69,11 @@ internal sealed class SingleDocument : IDocumentSessionHost
     }
 
     /// <summary>What the start screen's document is to load, or null when its file is gone.</summary>
-    internal void Take(string? path) => _path = path;
+    internal void Take(string? path, UnsavedWork? work = null)
+    {
+        _path = path;
+        _work = work;
+    }
 
     /// <summary>Load it. When that fails, it has no path afterwards.</summary>
     internal async Task LoadAsync(Func<Task> prepare)
@@ -73,12 +83,12 @@ internal sealed class SingleDocument : IDocumentSessionHost
         {
             await prepare();
             if (ViewModel is { } viewModel && _path is { } path)
-                await viewModel.LoadDocumentAsync(path);
+                await (Work is { } work ? viewModel.RecoverHereAsync(work) : viewModel.LoadDocumentAsync(path));
         }
         finally
         {
             IsLoading = false;
-            _path = null; // the view model has it now, or there is none
+            Take(null); // the view model has it now, or there is none
         }
     }
 
@@ -91,7 +101,7 @@ internal sealed class SingleDocument : IDocumentSessionHost
             viewModel.ReleaseSessionResources();
         }
         View = null;
-        _path = null;
+        Take(null);
         _scope?.Dispose();
         _scope = null;
     }
@@ -105,6 +115,11 @@ internal sealed class SingleDocument : IDocumentSessionHost
         foreach (var path in paths)
             await _session.OpenAsync(path);
     }
+
+    Task IDocumentSessionHost.RecoverAsync(UnsavedWork work) => _session.RecoverAsync(work);
+
+    /// <remarks>For the desktop's notice over an open document, which this screen does not have.</remarks>
+    void IDocumentSessionHost.ShowStartScreen() { }
 
     Task IDocumentSessionHost.OpenInNewTabAsync() => Task.CompletedTask;
 

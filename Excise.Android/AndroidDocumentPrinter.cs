@@ -14,7 +14,7 @@ namespace Excise.Android;
 
 /// <summary>
 /// Prints through Android's own dialog (#2682), which has the printers, Save as PDF, the paper, the range of
-/// pages and the preview. It asks for a PDF and gets the copy that Excise wrote for this job.
+/// pages and the preview. It asks for a PDF, and gets one whose pages Excise has drawn.
 /// </summary>
 /// <param name="screen">The app's screen: Android lets nothing else open the dialog.</param>
 internal sealed class AndroidDocumentPrinter(Func<Activity?> screen, ILogger logger) : IDocumentPrinter
@@ -22,6 +22,9 @@ internal sealed class AndroidDocumentPrinter(Func<Activity?> screen, ILogger log
     public bool IsSupported => true;
 
     public string UnsupportedReason => "";
+
+    /// <summary>Android draws the file it is given, so the file holds the pages as Excise draws them.</summary>
+    public bool DrawsPages => false;
 
     public async Task<DocumentPrintResult> PrintAsync(DocumentPrintRequest request)
     {

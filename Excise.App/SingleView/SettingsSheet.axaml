@@ -33,6 +33,14 @@
                     <TextBlock Classes="help" Text="Refuse copying or editing when a document's author restricted it."/>
                 </StackPanel>
             </CheckBox>
+            <CheckBox IsChecked="{Binding KeepUnsavedWork}" MinHeight="48"
+                      AutomationProperties.Name="Keep unsaved work"
+                      AutomationProperties.HelpText="Changes that you have not saved come back if the app is ended. They are kept on this phone only.">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Keep unsaved work"/>
+                    <TextBlock Classes="help" Text="Changes that you have not saved come back if the app is ended. They are kept on this phone only."/>
+                </StackPanel>
+            </CheckBox>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

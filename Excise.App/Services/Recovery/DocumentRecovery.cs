@@ -96,6 +96,15 @@ internal sealed class DocumentRecovery(RecoveryStore store, IRecoverySource sour
         return timer;
     }
 
+    /// <summary>Write the last edits now: the app leaves the screen, and the system may end it.</summary>
+    internal void KeepNow()
+    {
+        if (_firstEdit == null)
+            return;
+        _firstEdit = DateTime.MinValue;
+        Tick(); // while an earlier copy is being written, the timer does it
+    }
+
     internal void Tick()
     {
         if (_firstEdit is not { } first)

@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Excise.App.Composition;
+using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.SingleView;
 using Excise.App.Tests.Utilities;
@@ -42,7 +43,9 @@ public sealed class SingleViewSessionTests : IDisposable
         }
         Directory.Delete(_folder, recursive: true);
         // The storage is shared by the whole test run.
-        var copies = Path.Combine(Excise.App.Services.AppPaths.DataDir, "opened");
+        if (Directory.Exists(AppPaths.RecoveryDir))
+            Directory.Delete(AppPaths.RecoveryDir, recursive: true);
+        var copies = Path.Combine(AppPaths.DataDir, "opened");
         if (Directory.Exists(copies))
             Directory.Delete(copies, recursive: true);
     }
@@ -264,6 +267,80 @@ public sealed class SingleViewSessionTests : IDisposable
         await ShownAsync(session, window);
         session.Current.Path.Should().EndWith("lease.pdf");
         window.Close();
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task UnsavedChangesInTwoDocuments_ComeBack_AfterTheSystemEndsTheApp()
+    {
+        const string address = "content://files/document/lease";
+        var (before, first) = await StartAsync();
+        _documents.Contents[address] = File.ReadAllBytes(Pdf("source", pages: 2));
+        before.Open(address);
+        await UiWait.UntilAsync(() => before.Current.IsLoaded, first);
+        var path = before.Current.Path!;
+        Change(before.Current);
+        await before.OpenAsync(Pdf("form", pages: 1));
+        Change(before.Current);
+        before.SavePlaces();
+        await EndAsync(before);
+
+        // What is new where the document is kept must not take the place of the copy the changes fit.
+        _documents.Contents[address] = File.ReadAllBytes(Pdf("newer", pages: 4));
+        var (after, window) = await StartAsync();
+        await UiWait.UntilAsync(() => after.Current.IsLoaded, window);
+        after.Current.Path.Should().EndWith("form.pdf");
+        after.Current.HasUnsavedChanges.Should().BeTrue();
+        after.ViewModel.TotalPages.Should().Be(2);
+
+        var lease = after.Documents.Single(document => document.Path == path);
+        lease.HasUnsavedChanges.Should().BeTrue("the list says so before it is loaded");
+        after.SavePlaces();
+        File.Exists(path).Should().BeTrue();
+        await after.BringForwardAsync(lease);
+        lease.ViewModel!.TotalPages.Should().Be(3);
+        lease.HasUnsavedChanges.Should().BeTrue();
+        after.ViewModel.HasUnsavedWorkToRecover.Should().BeFalse();
+        first.Close();
+        window.Close();
+    }
+
+    /// <summary>#2735: nothing says that the app is about to end.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ACrash_KeepsTheListOfDocuments_AndASecondOneAtOnceLeavesTheStartScreen()
+    {
+        var (_, first) = await StartAsync();
+        var session = _started[^1].Session;
+        foreach (var name in new[] { "lease", "form", "closed" })
+            await session.OpenAsync(Pdf(name, pages: 1));
+        await session.CloseAsync(session.Current);
+        await UiWait.UntilAsync(() => session.Documents.Count == 2 && session.Current.IsLoaded, first);
+
+        var (after, second) = await StartAsync();
+        after.Documents.Select(document => Path.GetFileName(document.Path)).Should().BeEquivalentTo("lease.pdf", "form.pdf");
+        after.Current.IsLoaded.Should().BeTrue();
+
+        var (again, window) = await StartAsync();
+        await UiWait.UntilAsync(() => again.ViewModel.IsStartScreenVisible, window);
+        again.Documents.Should().OnlyContain(document => !document.IsLoaded, "the document may be what ended the app");
+        again.Current.View!.StartDocumentsButton.Content.Should().Be("2 open documents");
+        await SingleMainViewPagesAndFindTests.TapAsync(window, () => again.Current.View!.StartDocumentsButton);
+        await TapAsync(window, "form.pdf, Page 1");
+        await UiWait.UntilAsync(() => again.Current.IsLoaded, window);
+        again.Current.Path.Should().EndWith("form.pdf");
+        first.Close();
+        second.Close();
+        window.Close();
+    }
+
+    /// <summary>What the end of the process leaves: its recovery copies, under a name that no running app has.</summary>
+    private static async Task EndAsync(SingleViewSession session)
+    {
+        foreach (var document in session.Documents)
+        {
+            var recovery = document.ViewModel!.Recovery!;
+            await recovery.Writing;
+            File.Copy(recovery.CopyPath!, Path.Combine(AppPaths.RecoveryDir, $"{Guid.NewGuid():N}-1.recovery"));
+        }
     }
 
     /// <summary>The app starts, as in a new process.</summary>
