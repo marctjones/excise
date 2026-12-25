@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.VisualTree;
 using Excise.App.SingleView;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
@@ -243,6 +244,52 @@ public class SingleMainViewMarginTests
         view.Viewer.CurrentPage.Should().BeGreaterThan(700);
         Undrawn(view).Should().BeEmpty();
         window.Close();
+    }
+
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    public async Task AFieldTappedBelowAnotherPage_KeepsTheKeyboard(bool typedBefore, int fieldsAbove)
+    {
+        var (window, view, vm) = await SingleMainViewTests.OpenAsync(path =>
+        {
+            using var document = PdfDocument.CreateNew();
+            for (var i = 0; i < 4; i++)
+                Page(document);
+            for (var i = 0; i < fieldsAbove; i++)
+                document.AddTextField(3, new PdfRectangle(72, 60 + i * 30, 300, 80 + i * 30), "above" + i);
+            document.AddTextField(4, new PdfRectangle(72, 500, 300, 520), "other");
+            document.AddTextField(4, new PdfRectangle(72, 400, 300, 420), "field");
+            document.Save(path);
+        });
+        string? Field() => ((window.FocusManager?.GetFocusedElement() as TextBox)?.Tag as PdfField)?.FullName;
+        vm.CurrentPageIndex = 3;
+        await UiWait.UntilAsync(() => view.Margins!.IsDone && Undrawn(view).Length == 0, window);
+        view.Bars.IsVisible = false;
+        var pageWidth = vm.ZoomLevel;
+        foreach (var name in typedBefore ? new[] { "other", "field" } : ["field"])
+        {
+            var y = name == "other" ? 510 : 410;
+            var at = view.Viewer.TranslatePoint(
+                view.Viewer.GetViewerPositionForPageRect(4, new PdfRectangle(72, y, 300, y + 1))!.Value.Center, window)!.Value;
+            window.TouchEnd(window.TouchBegin(at), at);
+            (await UiWait.UntilAsync(() => view.FormBar.IsVisible && Field() == name, window, TimeSpan.FromSeconds(5))).Should().BeTrue(name + " has the keyboard");
+            await UiWait.UntilAsync(() => false, window, TimeSpan.FromSeconds(1));
+            Field().Should().Be(name);
+            window.KeyTextInput("Ellis");
+            PressDone(window, view);
+            (await UiWait.UntilAsync(() => Math.Abs(vm.ZoomLevel - pageWidth) < 0.001, window)).Should().BeTrue();
+            await UiWait.UntilAsync(() => Undrawn(view).Length == 0, window);
+        }
+        window.Close();
+    }
+
+    private static void PressDone(Window window, SingleMainView view)
+    {
+        var done = view.FormBar.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Done");
+        done.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
     }
 
     /// <summary>The pages in view that show nothing, or that stand elsewhere than the viewer draws them for.</summary>

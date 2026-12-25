@@ -1342,12 +1342,16 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             || !this.IsVisualAncestorOf(input))
             return;
         var page = ContinuousPart.PageOfInput(input);
+        var focused = FormFieldInputFactory.CaptureFocus([input]);
         if (minimumZoom > ZoomLevel && input.TranslatePoint(new Point(0, input.Bounds.Height / 2), this) is { } at)
         {
             ZoomAt(minimumZoom, at);
             UpdateLayout();
         }
         ContinuousPart.RevealField(field.FullName, page);
+        // The zoom can take the page out of the page list for a moment, which drops the focus (#2695).
+        if (focused is { } lost && !ContinuousPart.InputsOnPage(page).Any(c => c.IsKeyboardFocusWithin))
+            ContinuousPart.FocusFieldOnPage(page, lost);
     }
 
     private bool MoveFromField(object? source, bool backward, bool onlyToAnotherPage)
