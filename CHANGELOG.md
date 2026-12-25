@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.26.0] - 2026-12-25
+
 ### Added
 
 - **Unsaved work comes back after a crash** (#2664). Excise keeps your unsaved changes on this computer while you work, text still being typed and areas marked for redaction included. If it stops unexpectedly, the start screen offers them the next time it opens. For a document with a password they are encrypted. They go as soon as you save or close the document, and after 14 days if you do not recover them. You can turn this off in Preferences.
