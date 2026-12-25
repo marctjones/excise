@@ -65,6 +65,9 @@ internal static partial class CopiedFormatting
         /// <summary>Nothing before this line can run on into it: a table or its edge is between them.</summary>
         public bool AfterTable { get; init; }
 
+        /// <summary>A row of a table without tags, or a line of one of its cells. It ends where the row does.</summary>
+        public bool InTable { get; init; }
+
         public ListItem? Item { get; set; }
     }
 
@@ -74,6 +77,10 @@ internal static partial class CopiedFormatting
         var owners = Match(text, OverprintedGlyphs.Representatives(part.Letters));
         var styles = Styles(part.Page, text, owners);
         var cells = readLayout ? TableCells(part.Page, text, owners) : null;
+        var inRows = readLayout
+            ? TableRows.Find(part.Page.Letters, TextSelectionEngine.EstimateColumnGap(part.Page.Letters)).Keys
+                .Select(l => (l.StartX, l.StartY)).ToHashSet()
+            : [];
 
         // The lines outside tables, with each table in its place among them.
         var content = new List<object>();
@@ -90,7 +97,7 @@ internal static partial class CopiedFormatting
             }
             else if (!blank)
             {
-                var line = Measure(text, owners, start, i) with { AfterGap = afterGap, AfterTable = afterTable };
+                var line = Measure(text, owners, start, i) with { AfterGap = afterGap, AfterTable = afterTable, InTable = InRow(start, i) };
                 // Words taken from inside a line keep the spaces that were selected with them.
                 if (start == 0 && i == text.Length) line = line with { Start = 0, End = i };
                 content.Add(line);
@@ -110,7 +117,7 @@ internal static partial class CopiedFormatting
         {
             if (piece is Line line)
             {
-                if (lines.Count > 0 && (line.AfterGap || line.AfterTable || StartsBlock(text, lines, line))) EndBlock();
+                if (lines.Count > 0 && (line.AfterGap || line.AfterTable || line.InTable != lines[^1].InTable || StartsBlock(text, lines, line))) EndBlock();
                 lines.Add(line);
             }
             else
@@ -122,10 +129,14 @@ internal static partial class CopiedFormatting
         EndBlock();
         return blocks;
 
+        bool InRow(int first, int end) =>
+            inRows.Count > 0 && owners[first..end].FirstOrDefault(l => l != null) is { } letter &&
+            inRows.Contains((letter.StartX, letter.StartY));
+
         void EndBlock()
         {
             if (lines.Count == 0) return;
-            var wrapped = readLayout ? WrappedLines(text, lines) : null;
+            var wrapped = readLayout && !lines[0].InTable ? WrappedLines(text, lines) : null;
             var (runs, item, gap) = (new List<Run>(), lines[0].Item, lines[0].AfterGap);
             for (var i = 0; i < lines.Count; i++)
             {

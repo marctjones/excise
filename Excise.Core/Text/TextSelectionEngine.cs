@@ -110,6 +110,13 @@ public static class TextSelectionEngine
     /// </list>
     /// </summary>
     public static List<Letter> SortReadingOrder(IEnumerable<Letter> letters, ReadingOrderStrategy strategy)
+        => SortReadingOrder(letters, strategy, tablesByRow: true);
+
+    /// <param name="tablesByRow">
+    /// Whether <see cref="ReadingOrderStrategy.ColumnAware"/> reads tables row by row (#2770).
+    /// </param>
+    private static List<Letter> SortReadingOrder(
+        IEnumerable<Letter> letters, ReadingOrderStrategy strategy, bool tablesByRow)
     {
         if (strategy == ReadingOrderStrategy.RawStream)
             return letters.ToList();
@@ -130,7 +137,7 @@ public static class TextSelectionEngine
 
         var sorted = strategy == ReadingOrderStrategy.Simple
             ? SortSimple(upright)
-            : SortColumnAware(upright);
+            : SortColumnAware(upright, tablesByRow);
         if (turned != null)
             sorted.AddRange(turned);
         return sorted;
@@ -449,7 +456,7 @@ public static class TextSelectionEngine
     /// engine — for content emitted column-by-column (the common producer
     /// order), producer order already reads correctly top-to-bottom per column.
     /// </summary>
-    private static List<Letter> SortColumnAware(IEnumerable<Letter> letters)
+    private static List<Letter> SortColumnAware(IEnumerable<Letter> letters, bool tablesByRow)
     {
         var all = letters as IReadOnlyList<Letter> ?? letters.ToList();
         // #1915: WMode is authoritative; stacked horizontal glyphs are not vertical text.
@@ -461,7 +468,11 @@ public static class TextSelectionEngine
         if (ProseColumns.TrySort(all, byLists: false) is { } columns)
             return columns;
 
-        var boundaries = DetectColumnBoundaries(all);
+        // #2770: the wide spaces of a table are no gutters. Its rows stay whole, as a full-width line does.
+        var gutterThreshold = EstimateColumnGap(all);
+        var tables = tablesByRow ? TableRows.Find(all, gutterThreshold) : [];
+        var boundaries = DetectColumnBoundaries(
+            tables.Count == 0 ? all : all.Where(letter => !tables.ContainsKey(letter)).ToList());
         if (boundaries.Count == 0) // #2675: a short list beside a column
             return ProseColumns.TrySort(all, byLists: true) ?? SortSimple(all);
 
@@ -472,7 +483,6 @@ public static class TextSelectionEngine
         // into both columns and the header is torn apart.
         double minX = all.Min(l => l.GlyphRectangle.Left);
         double maxX = all.Max(l => l.GlyphRectangle.Right);
-        var gutterThreshold = EstimateColumnGap(all);
         var lines = GroupIntoLines(all).OrderByDescending(LineCentreY).ToList(); // top→bottom (PDF Y-up)
         var spanning = FindSpanningLineGlyphs(lines, minX, maxX, gutterThreshold);
 
@@ -498,7 +508,7 @@ public static class TextSelectionEngine
 
         foreach (var line in lines)
         {
-            if (line.Count > 0 && spanning.Contains(line[0]))
+            if (line.Count > 0 && (spanning.Contains(line[0]) || tables.ContainsKey(line[0])))
             {
                 FlushBand();
                 result.AddRange(SortSimple(line));
@@ -1728,7 +1738,8 @@ public static class TextSelectionEngine
     internal static List<Letter> SelectInRectangle(
         IReadOnlyList<Letter> pageLetters, PdfRectangle area, GlyphRemovalStrategy strategy)
     {
-        var selected = SortReadingOrder(pageLetters)
+        // Tables keep the column order here: the lines of this text are the terms redaction looks for.
+        var selected = SortReadingOrder(pageLetters, ReadingOrderStrategy.ColumnAware, tablesByRow: false)
             .Where(l => strategy.Selects(l.GlyphRectangle, area))
             .ToList();
         return ToLogicalOrder(selected, pageLetters);
@@ -1785,7 +1796,8 @@ public static class TextSelectionEngine
     /// neighbouring column. Cross-column selections (endpoints in different
     /// bands) are left as the plain range — full multi-column reading order is
     /// deferred to #774. Columns are detected as maximal horizontal gaps wider
-    /// than <paramref name="columnGapThreshold"/>.
+    /// than <paramref name="columnGapThreshold"/>. A table the drag enters, leaves or passes over
+    /// keeps all its columns (#2750); only a drag within one column of one table leaves the others out.
     /// </summary>
     internal static List<Letter> ColumnAwareRange(
         IReadOnlyList<Letter> ordered, Letter anchor, Letter focus, double columnGapThreshold)
@@ -1800,11 +1812,14 @@ public static class TextSelectionEngine
             anchorBand != focusBand)
             return range;
 
-        var filtered = new List<Letter>(range.Count);
-        foreach (var l in range)
-            if (bandOf.TryGetValue(l, out var band) && band == anchorBand)
-                filtered.Add(l);
-        return filtered;
+        bool InBand(Letter l) => bandOf.TryGetValue(l, out var band) && band == anchorBand;
+        if (range.TrueForAll(InBand)) return range;
+
+        var tables = TableRows.Find(ordered, columnGapThreshold);
+        var ownTable = tables.TryGetValue(anchor, out var from) && tables.TryGetValue(focus, out var to) && from == to
+            ? from
+            : -1;
+        return range.Where(l => InBand(l) || (tables.TryGetValue(l, out var table) && table != ownTable)).ToList();
     }
 
     /// <summary>

@@ -123,6 +123,17 @@ public class CopiedFormattingTests
     public void ATableWithoutTags_StaysText() =>
         Copy(TableContent).Html.Should().NotContain("<table").And.Contain("Gross");
 
+    [Fact] // its rows are as wide as the text, as wrapped lines are
+    public void RowsOfATableWithoutTags_KeepTheirLineEnds() =>
+        Copy(Lines(
+            (72, 700, "The prices below hold until the end of the year for all"), (72, 686, "orders."),
+            (72, 672, "Letter"), (240, 672, "0.10"), (370, 672, "0.45"),
+            (72, 658, "Legal"), (240, 658, "0.12"), (370, 658, "0.55"),
+            (72, 644, "Tabloid"), (240, 644, "0.20"), (370, 644, "0.90"),
+            (72, 630, "Tax is included.")))
+            .Text.Should().Be("The prices below hold until the end of the year for all orders.\n"
+                              + "Letter 0.10 0.45\nLegal 0.12 0.55\nTabloid 0.20 0.90\nTax is included.");
+
     [Fact]
     public void LinesAsOnThePage_WhenThatIsThePreference()
     {
