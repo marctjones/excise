@@ -743,8 +743,12 @@ namespace Excise.Core.Document
     public sealed class PdfLink
     {
         public PdfLink(Excise.Core.Primitives.PdfRectangle rect, int destinationPage) { }
+        public string? Address { get; }
+        public System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> Boxes { get; }
         public string? DangerousActionType { get; }
+        public double? DestinationLeft { get; }
         public int DestinationPage { get; }
+        public double? DestinationTop { get; }
         public Excise.Core.Document.PdfLinkKind Kind { get; }
         public Excise.Core.Primitives.PdfRectangle Rect { get; }
         public string? Uri { get; }
@@ -795,6 +799,8 @@ namespace Excise.Core.Document
     {
         public PdfOutlineItem(string title, int? pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfOutlineItem> children) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfOutlineItem> Children { get; }
+        public double? DestinationLeft { get; init; }
+        public double? DestinationTop { get; init; }
         public int? PageNumber { get; }
         public string Title { get; }
     }
@@ -842,6 +848,10 @@ namespace Excise.Core.Document
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Graphics.Letter> GetLetters(System.Threading.CancellationToken cancellationToken = default) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Document.PdfLink> GetLinks() { }
         public Excise.Core.Primitives.PdfDictionary? GetShading(string name) { }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Text",
+                "Positions"})]
+        public System.ValueTuple<string, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle?>> GetTextWithPositions(System.Threading.CancellationToken cancellationToken = default) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Word> GetWords() { }
         public Excise.Core.Primitives.PdfObject? GetXObject(string name) { }
         public Excise.Core.Primitives.PdfObject? GetXObject(string name, Excise.Core.Primitives.PdfDictionary? containingStream) { }
@@ -1404,6 +1414,10 @@ namespace Excise.Core.Parsing
         public PdfParseException(string message) { }
         public PdfParseException(string message, System.Exception inner) { }
         public bool IsResourceGuard { get; init; }
+    }
+    public sealed class PdfPasswordException : Excise.Core.Parsing.PdfEncryptionNotSupportedException
+    {
+        public PdfPasswordException(string message) { }
     }
 }
 namespace Excise.Core.Primitives
