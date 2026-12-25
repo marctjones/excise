@@ -122,7 +122,7 @@ internal static class PdfEmbeddedFileParser
             var fileStreamObj = ef.GetOptional("F") ?? ef.GetOptional("UF");
             if (fileStreamObj != null && doc.Resolve(fileStreamObj) is PdfStream stream)
             {
-                try { bytes = stream.DecodedData; }
+                try { bytes = doc.IsLocked(stream) ? null : stream.DecodedData; }
                 catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex)) { bytes = null; }
 
                 mimeType = stream.GetNameOrNull("Subtype");

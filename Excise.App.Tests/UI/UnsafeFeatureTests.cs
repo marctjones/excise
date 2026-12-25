@@ -14,6 +14,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Avalonia.Controls;
 using Excise.Core.Document;
+using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.TestSupport;
 
@@ -129,6 +130,71 @@ public class UnsafeFeatureTests : IDisposable
         }
     }
 
+    [FixedAvaloniaFact(Timeout = 120000)]
+    public async Task ANetworkShare_IsNamedOnlyWhenALinkIsBlocked()
+    {
+        var (vm, window) = await ShowAsync();
+        var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+
+        for (var i = 0; i < UnsafeFeatureFixtures.ShareAddresses.Length; i++)
+        {
+            using var scope = new AssertionScope(UnsafeFeatureFixtures.ShareAddresses[i]);
+            await OpenAsync(vm, $"share-{i}", UnsafeFeatureFixtures.NamesAShare(UnsafeFeatureFixtures.ShareAddresses[i]));
+            await PumpAsync(window);
+            var links = vm.PdfCoreDocument!.GetPage(1).GetLinks();
+            vm.CurrentPageIndex = 1;
+            await PumpAsync(window);
+            _dialogs.Shown.Should().BeEmpty("opening and turning the page asks for nothing");
+
+            foreach (var link in links)
+                viewer.ActivateLink(link);
+            await PumpAsync(window);
+            _dialogs.Shown.Should().Equal(Enumerable.Repeat("Link Blocked", 5));
+
+            _dialogs.Shown.Clear();
+            await vm.CloseDocumentCommand.Execute();
+        }
+    }
+
+    /// <summary>#2706: an encrypted file changed to send its own text away once the password is entered.</summary>
+    [FixedAvaloniaFact(Timeout = 120000)]
+    public async Task AnAlteredEncryptedFile_SendsNothing_AndItsLinksAskFirst()
+    {
+        var (vm, window) = await ShowAsync();
+        var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+
+        foreach (var (name, bytes) in AlteredEncryptedFixtures.All(Web))
+        {
+            using var scope = new AssertionScope(name);
+            await OpenAsync(vm, name, bytes);
+            await PumpAsync(window);
+            _dialogs.Shown.Should().BeEmpty("opening asks for the password only");
+
+            foreach (var link in LinksOf(vm.PdfCoreDocument!))
+                viewer.ActivateLink(link);
+            await PumpAsync(window);
+            _dialogs.Shown.Should().OnlyContain(title => title == "Link Blocked" || title == "Open Link?");
+
+            _dialogs.Shown.Clear();
+            await vm.CloseDocumentCommand.Execute();
+            await PumpAsync(window);
+            _listener.Pending().Should().BeFalse("nothing contacts an address");
+        }
+    }
+
+    /// <summary>None when the link itself cannot be read.</summary>
+    private static IReadOnlyList<PdfLink> LinksOf(PdfDocument document)
+    {
+        try
+        {
+            return document.GetPage(1).GetLinks();
+        }
+        catch (PdfParseException)
+        {
+            return [];
+        }
+    }
+
     private async Task<(MainWindowViewModel Vm, MainWindow Window)> ShowAsync()
     {
         var vm = MainWindowViewModelTestFactory.Create(
@@ -176,6 +242,9 @@ public class UnsafeFeatureTests : IDisposable
     private sealed class RecordingDialogs : IUserDialogService
     {
         public List<string> Shown { get; } = [];
+
+        public Task<string?> PromptPasswordAsync(string title, string message) =>
+            Task.FromResult<string?>(AlteredEncryptedFixtures.Password);
 
         public Task ShowMessageAsync(string title, string message)
         {

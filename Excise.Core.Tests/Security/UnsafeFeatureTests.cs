@@ -91,6 +91,30 @@ public class UnsafeFeatureTests
             field.Value.Should().Be(UnsafeFeatureFixtures.FieldValue, "no script, reset or import ran");
     }
 
+    public static TheoryData<string> ShareAddresses => new(UnsafeFeatureFixtures.ShareAddresses);
+
+    [Theory]
+    [MemberData(nameof(ShareAddresses))]
+    public void ALinkToANetworkShare_IsRefused(string address)
+    {
+        using var document = PdfDocument.Open(UnsafeFeatureFixtures.NamesAShare(address));
+
+        document.GetPage(1).GetLinks().Should().HaveCount(5).And.OnlyContain(link => link.Kind == PdfLinkKind.Dangerous);
+        document.GetEmbeddedFiles().Should().ContainSingle().Which.FileName.Should().Be(address, "the address was read as written");
+        ReadEverything(document);
+        using var reopened = PdfDocument.Open(document.SaveToBytes());
+        ReadEverything(reopened);
+    }
+
+    [Theory]
+    [MemberData(nameof(ShareAddresses))]
+    public void AnXfaPictureOnANetworkShare_IsLeftOut(string address)
+    {
+        using var document = PdfDocument.Open(UnsafeFeatureFixtures.XfaLinkedImage(address));
+
+        ReadEverything(document);
+    }
+
     [Fact]
     public void ContentInAnotherFile_IsNotRead()
     {

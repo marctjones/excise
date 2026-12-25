@@ -113,11 +113,25 @@ internal static partial class PdfFunctionEvaluator
     /// remarks for what callers do instead.
     /// </summary>
     public static bool IsUsable(PdfObject? funcObj, Func<PdfObject, PdfObject>? resolve)
-        => IsUsable(funcObj, new Reader(resolve), depth: 0);
+        => Examine(funcObj, resolve) != null;
 
-    private static bool IsUsable(PdfObject? funcObj, Reader reader, int depth)
+    /// <summary>About how many steps one evaluation takes. 0 for a function that is not usable.</summary>
+    public static long EvaluationCost(PdfObject? funcObj, Func<PdfObject, PdfObject>? resolve)
+        => Examine(funcObj, resolve) ?? 0;
+
+    // Functions can share parts, so a few that name each other several times stand for a huge tree (#2744).
+    private const int MaxFunctionParts = 10_000;
+
+    private static long? Examine(PdfObject? funcObj, Func<PdfObject, PdfObject>? resolve)
     {
-        if (depth > MaxFunctionNesting)
+        var parts = 0;
+        long cost = 0;
+        return IsUsable(funcObj, new Reader(resolve), depth: 0, ref parts, ref cost) ? cost : null;
+    }
+
+    private static bool IsUsable(PdfObject? funcObj, Reader reader, int depth, ref int parts, ref long cost)
+    {
+        if (depth > MaxFunctionNesting || ++parts > MaxFunctionParts)
             return false;
 
         funcObj = reader.Resolve(funcObj);
@@ -127,7 +141,7 @@ internal static partial class PdfFunctionEvaluator
                 return false;
             foreach (var item in arr)
             {
-                if (!IsUsable(item, reader, depth + 1))
+                if (!IsUsable(item, reader, depth + 1, ref parts, ref cost))
                     return false;
             }
             return true;
@@ -136,15 +150,30 @@ internal static partial class PdfFunctionEvaluator
         if (funcObj is not PdfDictionary func)
             return false;
 
-        return reader.GetInt(func, "FunctionType", -1) switch
+        cost++;
+        switch (reader.GetInt(func, "FunctionType", -1))
         {
-            0 => GetSampledFunctionData(func, reader) != null,
-            2 => true,
-            3 => reader.Get(func, "Functions") is PdfArray { Count: > 0 } functions &&
-                 functions.All(f => IsUsable(f, reader, depth + 1)),
-            4 => func is PdfStream stream && GetCalculator(stream) != null,
-            _ => false
-        };
+            case 0:
+                return GetSampledFunctionData(func, reader) != null;
+            case 2:
+                return true;
+            case 3:
+                if (reader.Get(func, "Functions") is not PdfArray { Count: > 0 } functions)
+                    return false;
+                foreach (var function in functions)
+                {
+                    if (!IsUsable(function, reader, depth + 1, ref parts, ref cost))
+                        return false;
+                }
+                return true;
+            case 4:
+                if (func is not PdfStream stream || GetCalculator(stream) is not { } calculator)
+                    return false;
+                cost += calculator.Length;
+                return true;
+            default:
+                return false;
+        }
     }
 
     private static double[]? Evaluate(PdfObject? funcObj, double[] inputs, Reader reader, int depth)
