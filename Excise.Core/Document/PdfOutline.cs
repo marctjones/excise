@@ -17,6 +17,12 @@ public sealed class PdfOutlineItem
     public int? PageNumber { get; }
     public IReadOnlyList<PdfOutlineItem> Children { get; }
 
+    /// <summary>How far up the page the item leads, in that page's own units (y up); null when the file does not say (#2781).</summary>
+    public double? DestinationTop { get; init; }
+
+    /// <summary>How far from the left the item leads, in that page's own units; null when the file does not say.</summary>
+    public double? DestinationLeft { get; init; }
+
     public PdfOutlineItem(string title, int? pageNumber, IReadOnlyList<PdfOutlineItem> children)
     {
         Title = title;
@@ -72,14 +78,18 @@ public static class PdfOutlineParser
             }
 
             var title = current.GetStringOrNull("Title") ?? string.Empty;
-            var page = ResolveDestinationPage(doc, current, namedDests);
+            var destination = ResolveDestination(doc, current, namedDests);
 
             var childFirst = current.GetOptional("First");
             var children = childFirst != null
                 ? ParseSiblingChain(doc, childFirst, namedDests, visited, depth + 1)
                 : (IReadOnlyList<PdfOutlineItem>)System.Array.Empty<PdfOutlineItem>();
 
-            siblings.Add(new PdfOutlineItem(title, page, children));
+            siblings.Add(new PdfOutlineItem(title, destination?.PageNumber, children)
+            {
+                DestinationTop = destination?.Top,
+                DestinationLeft = destination?.Left,
+            });
 
             firstObj = current.GetOptional("Next") ?? (PdfObject)PdfNull.Instance;
             if (firstObj is PdfNull) break;
@@ -93,7 +103,7 @@ public static class PdfOutlineParser
     /// /A (an action — for GoTo actions /A.D is the destination). The
     /// destination array's first element is the page reference.
     /// </summary>
-    private static int? ResolveDestinationPage(PdfDocument doc, PdfDictionary item,
+    private static PdfDestination? ResolveDestination(PdfDocument doc, PdfDictionary item,
         Dictionary<string, PdfObject>? namedDests)
     {
         // /Dest can be a name, byte string, or array.
@@ -112,8 +122,7 @@ public static class PdfOutlineParser
         }
 
         // Resolve named destinations to their array form.
-        dest = ResolveNamedDestination(doc, dest, namedDests);
-        return dest is PdfArray arr && arr.Count > 0 && doc.TryGetPageNumber(arr[0], out var n) ? n : null;
+        return PdfDestination.Read(doc, ResolveNamedDestination(doc, dest, namedDests));
     }
 
     private static PdfObject? ResolveNamedDestination(PdfDocument doc, PdfObject dest,

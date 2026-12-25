@@ -327,7 +327,7 @@ internal static class PdfAnnotationParser
     private static (double R, double G, double B) CmykToRgb(double c, double m, double y, double k)
         => PdfColorSpace.ConvertDeviceCmykToRgb(c, m, y, k);
 
-    private static IReadOnlyList<PdfRectangle>? ParseQuadPoints(PdfDocument doc, PdfDictionary annot)
+    internal static IReadOnlyList<PdfRectangle>? ParseQuadPoints(PdfDocument doc, PdfDictionary annot)
     {
         var qpObj = annot.GetOptional("QuadPoints");
         if (qpObj == null) return null;
