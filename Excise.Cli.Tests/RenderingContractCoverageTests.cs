@@ -36,6 +36,7 @@ public class RenderingContractCoverageTests
             ["redaction-synthetic"] = "redaction fixtures: generated to hold text to remove, not to exercise the renderer",
             ["redaction-adversarial"] = "redaction fixtures: generated carrier traps for the redaction engine",
             ["unredaction-bench"] = "redaction fixtures: adversarial measurement of redaction",
+            ["signature-forgeries"] = "published forgeries of signed files, for SignatureForgeryTests; downloaded only on request",
             ["reader-bench"] = "benchmark input for the GUI performance scenarios",
             ["xfa-forms"] = "XFA form fixtures for scripts, layout and filling; most reference renderers do not lay XFA "
                             + "out, and no baseline scan has been run",

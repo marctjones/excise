@@ -53,12 +53,12 @@ public partial class SaveLosesNothingTests
         {
             document.RedactText(SaveLossFixture.Secret, OnlyTheSecret);
             document.Save(path);
-        }, InFormPage("/Contents"), Plain.Value.FormPage),
+        }, (change, path) => InFormPage("/Contents")(change, path) || IsSignatureEvidence(path), Plain.Value.FormPage),
         SaveRoutes.Whole("redact an area", (document, path) =>
         {
             document.GetPage(Plain.Value.FormPage + 1).RedactAreaWithReport(new PdfRectangle(5, 45, 95, 62), OnlyTheSecret);
             document.Save(path);
-        }, (change, path) => InFormPage("/Contents")(change, path)
+        }, (change, path) => InFormPage("/Contents")(change, path) || IsSignatureEvidence(path)
             // Marking an area cannot say which words to look for in the metadata, so all of it goes.
             || path.StartsWith("/Info/", StringComparison.Ordinal) || path.EndsWith("/Metadata", StringComparison.Ordinal), Plain.Value.FormPage),
     ];
@@ -146,6 +146,9 @@ public partial class SaveLosesNothingTests
         var page = $"/Root/Pages/Kids[{Plain.Value.FormPage}]";
         return (_, path) => keys.Any(key => path.StartsWith(page + key, StringComparison.Ordinal));
     }
+
+    /// <summary>The certificates kept to check signatures: they name the signers, and no signature matches a redacted copy.</summary>
+    private static bool IsSignatureEvidence(string path) => path.StartsWith("/Root/DSS", StringComparison.Ordinal);
 
     private static void RequireTools()
     {
