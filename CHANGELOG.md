@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.28.0] - 2026-12-25
+
 ### Added
 
 - **Review Hidden Content** (#2687, #2697), in Tools > Audit, lists in the sidebar what the whole document holds and does not show: covered, cut-off, invisible and background-colored text, hidden and print-only form fields and annotations, layers that are not shown, content outside the visible page, attachments, scripts and document details. Choose a line to go to its place. Hidden text can be marked for redaction from the list. Text inside pictures is not checked.
