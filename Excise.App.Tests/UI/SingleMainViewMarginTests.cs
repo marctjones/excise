@@ -113,9 +113,11 @@ public class SingleMainViewMarginTests
         var finger = window.TouchBegin(new Point(200, 600));
         window.TouchMove(finger, new Point(260, 500));
         window.TouchMove(finger, new Point(330, 400));
-        window.TouchEnd(finger, new Point(330, 400));
-        (await UiWait.UntilAsync(() => view.Viewer.ContinuousPart.ContinuousScrollViewer.Offset.Y > 50, window)).Should().BeTrue();
+        view.Viewer.ContinuousPart.ContinuousScrollViewer.Offset.Y.Should().BeGreaterThan(50);
         Fills();
+        // Held still before it lifts: three touches within a few milliseconds can count as a flick either way.
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        window.TouchEnd(finger, new Point(330, 400));
 
         vm.CurrentPageIndex = 2;
         await UiWait.UntilAsync(() => view.Margins!.IsDone, window);
@@ -188,8 +190,36 @@ public class SingleMainViewMarginTests
         if (zoom > 0)
             vm.ZoomLevel = zoom;
         await UiWait.UntilAsync(() => Undrawn(view).Length == 0, window);
+        var before = view.Viewer.ContinuousPart.ContinuousSlots;
         await vm.RotateViewRightCommand.Execute();
-        await UiWait.UntilAsync(() => false, window, TimeSpan.FromSeconds(2));
+        await UiWait.UntilAsync(() => view.Viewer.ContinuousPart.ContinuousSlots != before, window);
+        await UiWait.UntilAsync(() => Undrawn(view).Length == 0, window);
+        Undrawn(view).Should().BeEmpty();
+        window.Close();
+    }
+
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(1.0)]
+    [InlineData(1.6)]
+    public async Task AfterRotating_PagesOfTwoSizes_AreDrawn(double zoom)
+    {
+        var (window, view, vm) = await SingleMainViewTests.OpenAsync(path =>
+        {
+            using var document = PdfDocument.CreateNew();
+            for (var i = 0; i < 12; i++)
+            {
+                Page(document);
+                if (i % 2 == 1)
+                    document.GetPage(i + 1).Rotation = 90;
+            }
+            document.Save(path);
+        });
+        vm.ZoomLevel = zoom;
+        await vm.GoToPageCommand.Execute(9);
+        await UiWait.UntilAsync(() => Undrawn(view).Length == 0, window);
+        var before = view.Viewer.ContinuousPart.ContinuousSlots;
+        await vm.RotateViewRightCommand.Execute();
+        await UiWait.UntilAsync(() => view.Viewer.ContinuousPart.ContinuousSlots != before, window);
         await UiWait.UntilAsync(() => Undrawn(view).Length == 0, window);
         Undrawn(view).Should().BeEmpty();
         window.Close();
