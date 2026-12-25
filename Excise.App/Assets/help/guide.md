@@ -114,6 +114,8 @@ Fill it in and choose **File > Save**. When answers are all you changed, they ar
 
 When you open a file signed with a certificate, a message above the page says who signed, whether the file has changed since, and whether your computer recognises who issued the certificate. **Tools > Check Certificate Signatures** shows the details, and can open the file as it was when each person signed. Excise cannot look up whether a certificate was cancelled, because that needs the internet. Some files carry an answer from the issuer, and then the details show it. They also show the date from a timestamp service if there is one. Without one, the date comes from the signer's own computer.
 
+Files from DocuSign and Acrobat Sign usually carry the service's own certificate, so the message says "Sealed by DocuSign" or "Sealed by Acrobat Sign". The seal shows whether the file changed after the service finished it. It does not show who signed. For that, look at DocuSign's Certificate of Completion or Acrobat Sign's Final Audit Report, which can be at the end of the file or a separate one.
+
 If you know the person, you can tell Excise to trust their certificate. Choose **Details** in the message, then **Trust**. Ask the person for the fingerprint of their certificate, by phone or in person, and compare it with the one shown. Anyone can make a certificate with somebody else's name on it, but not with the same fingerprint. **Tools > Certificates** lists everyone you trust and can remove them. There you can also trust a certificate file that somebody sent you, or your organization's own issuer.
 
 # Comment and mark up
