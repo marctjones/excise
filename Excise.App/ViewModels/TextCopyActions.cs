@@ -64,7 +64,7 @@ internal sealed class TextCopyActions
             return;
         }
 
-        await PublishToClipboardAsync(new CopiedText(text, FormattedSelection()), _host.CurrentPageIndex + 1);
+        await PublishToClipboardAsync(Copied(text), _host.CurrentPageIndex + 1);
     }
 
     /// <summary>
@@ -74,20 +74,22 @@ internal sealed class TextCopyActions
     internal CopiedText? TextToDrag() =>
         !string.IsNullOrEmpty(_host.SelectedText) &&
         _permissions.EnsureDocumentPermission(DocumentAction.Extract, "Dragging text to another app")
-            ? new CopiedText(_host.SelectedText, FormattedSelection())
+            ? Copied(_host.SelectedText)
             : null;
 
-    /// <summary>The selection with its formatting, or null when there is none; the plain text still goes.</summary>
-    private FormattedSelection? FormattedSelection()
+    /// <summary>The selection as it leaves the app: with its formatting, or as plain text when that cannot be read.</summary>
+    private CopiedText Copied(string selectedText)
     {
         try
         {
-            return _host.FormatSelection?.Invoke();
+            return _host.FormatSelection?.Invoke() is { } formatted
+                ? new CopiedText(formatted.Text, formatted)
+                : new CopiedText(selectedText, null);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _logger.LogWarning(ex, "Could not read the selection's formatting; copying plain text only");
-            return null;
+            return new CopiedText(selectedText, null);
         }
     }
 
@@ -151,7 +153,7 @@ internal sealed class TextCopyActions
 
             // Another text than the selected one drops the selection's formatting.
             _host.SelectedText = textToCopy;
-            await PublishToClipboardAsync(new CopiedText(textToCopy, FormattedSelection()), _host.CurrentPageIndex + 1);
+            await PublishToClipboardAsync(Copied(textToCopy), _host.CurrentPageIndex + 1);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)

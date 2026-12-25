@@ -331,7 +331,7 @@
                                 <ToggleButton x:Name="DetailsToggle5" Content="Details" Classes="details-toggle"
                                               AutomationProperties.Name="Details"
                                               AutomationProperties.HelpText="Show or hide the full explanation of this setting."/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle5.IsChecked}" Text="Keep paragraphs and lists adds a blank line at paragraph breaks and keeps lists indented. One line per visual line does no paragraph or list detection."
+                                <TextBlock IsVisible="{Binding #DetailsToggle5.IsChecked}" Text="Keep paragraphs and lists joins the lines of a paragraph and keeps lists and tables. One line per visual line copies every line as it is on the page."
                                                Classes="help"/>
                             </StackPanel>
                         </Border>

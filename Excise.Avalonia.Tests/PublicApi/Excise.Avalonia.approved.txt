@@ -60,9 +60,10 @@ namespace Excise.Avalonia.Controls
     }
     public sealed class FormattedSelection : System.IEquatable<Excise.Avalonia.Controls.FormattedSelection>
     {
-        public FormattedSelection(string Html, string Rtf) { }
+        public FormattedSelection(string Html, string Rtf, string Text) { }
         public string Html { get; init; }
         public string Rtf { get; init; }
+        public string Text { get; init; }
     }
     public sealed class HiddenTextHighlight : System.IEquatable<Excise.Avalonia.Controls.HiddenTextHighlight>
     {

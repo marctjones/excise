@@ -36,7 +36,16 @@ internal sealed class PdfStructTreeParser
     // A /K that names an ancestor, or one element under two parents, is parsed once.
     private readonly HashSet<PdfDictionary> _visited = new(ReferenceEqualityComparer.Instance);
 
-    private PdfStructTreeParser(PdfDocument doc) => _doc = doc;
+    private PdfStructTreeParser(PdfDocument doc, PdfDictionary root)
+    {
+        _doc = doc;
+        if (doc.Resolve(root.GetOptional("RoleMap") ?? PdfNull.Instance) is not PdfDictionary roleMap) return;
+        foreach (var key in roleMap.Keys)
+        {
+            if (doc.Resolve(roleMap.GetOptional(key.Value)!) is PdfName target)
+                _roleMap[key.Value] = target.Value;
+        }
+    }
 
     /// <summary>
     /// The structure tree's single top-level element, or a synthetic /Document
@@ -47,16 +56,7 @@ internal sealed class PdfStructTreeParser
         if (doc.Resolve(doc.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is not PdfDictionary root)
             return null;
 
-        var parser = new PdfStructTreeParser(doc);
-        if (doc.Resolve(root.GetOptional("RoleMap") ?? PdfNull.Instance) is PdfDictionary roleMap)
-        {
-            foreach (var key in roleMap.Keys)
-            {
-                if (doc.Resolve(roleMap.GetOptional(key.Value)!) is PdfName target)
-                    parser._roleMap[key.Value] = target.Value;
-            }
-        }
-
+        var parser = new PdfStructTreeParser(doc, root);
         var children = parser.ParseElements(parser.Kids(root.GetOptional("K")), parentPage: null, depth: 0);
         return children.Count switch
         {
@@ -64,6 +64,38 @@ internal sealed class PdfStructTreeParser
             1 => children[0],
             _ => new PdfStructElement("/Document", children: children, rawDictionary: root),
         };
+    }
+
+    /// <summary>
+    /// The outermost tables with content on <paramref name="page"/>. They are found upwards from the
+    /// page's own content through the /ParentTree (ISO 32000-2 §14.7.5.4), because reading the whole
+    /// tree of a long document takes too long for one page.
+    /// </summary>
+    public static List<PdfStructElement> TablesOn(PdfPage page)
+    {
+        var doc = page.Document;
+        var tables = new List<PdfStructElement>();
+        if (doc.Resolve(doc.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is not PdfDictionary root
+            || doc.Resolve(page.Dictionary.GetOptional("StructParents") ?? PdfNull.Instance) is not PdfInteger { Value: var key }
+            || doc.Resolve(PdfNumberTree.Enumerate(doc, root.GetOptional("ParentTree"))
+                .FirstOrDefault(entry => doc.Resolve(entry.Key) is PdfInteger number && number.Value == key).Value ?? PdfNull.Instance) is not PdfArray owners)
+            return tables;
+
+        var parser = new PdfStructTreeParser(doc, root);
+        var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        foreach (var owner in owners)
+        {
+            PdfDictionary? table = null;
+            var element = doc.Resolve(owner) as PdfDictionary;
+            for (var depth = 0; element != null && depth <= MaxDepth && seen.Add(element); depth++)
+            {
+                if (doc.Resolve(element.GetOptional("S") ?? PdfNull.Instance) is PdfName type && parser.RoleMapped(type.Value) == "Table")
+                    table = element;
+                element = doc.Resolve(element.GetOptional("P") ?? PdfNull.Instance) as PdfDictionary;
+            }
+            if (table != null && parser.ParseElement(table, parentPage: null, depth: 0) is { } parsed) tables.Add(parsed);
+        }
+        return tables;
     }
 
     private List<PdfStructElement> ParseElements(IEnumerable<PdfObject> kids, int? parentPage, int depth)

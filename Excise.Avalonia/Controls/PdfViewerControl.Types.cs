@@ -17,10 +17,14 @@ public class RedactionDrawnEventArgs : EventArgs
     public RedactionDrawnEventArgs(PdfPageRect pageArea) { PageArea = pageArea; }
 }
 
-/// <summary>A selection's text with its bold, italic, fonts, sizes, paragraphs and web links (#2621).</summary>
+/// <summary>A selection's text with its bold, italic, fonts, sizes, paragraphs, lists, tables and web links (#2621).</summary>
 /// <param name="Html">A whole HTML document.</param>
 /// <param name="Rtf">The same text as RTF, in ASCII.</param>
-public sealed record FormattedSelection(string Html, string Rtf);
+/// <param name="Text">
+/// The same text without formatting, for apps that take only that: one line for each paragraph and
+/// list item, and tabs between table cells.
+/// </param>
+public sealed record FormattedSelection(string Html, string Rtf, string Text);
 
 /// <summary>
 /// Event arguments for text selected event.
