@@ -88,12 +88,15 @@ try {
     WaitFor "$file to open" 60 { $main.Current.Name -like "*$file*" } | Out-Null
     $before = @($UIA::RootElement.FindAll($Scope::Children, $Everything) | ForEach-Object { $_.Current.NativeWindowHandle })
 
-    $main.SetFocus()
+    # Excise's window takes no focus through UI Automation, so bring it forward as the taskbar would.
+    $shell = New-Object -ComObject WScript.Shell
+    WaitFor 'Excise to come to the front' 30 { $shell.AppActivate($excise.Id) } | Out-Null
+    Start-Sleep -Seconds 1
     [System.Windows.Forms.SendKeys]::SendWait('^p')
     $dialog = WaitFor 'the print dialog' 60 { NewWindows $before $main | Where-Object { PrintButton $_ } | Select-Object -First 1 }
     Start-Sleep -Seconds 5 # for the preview
     Screenshot 'dialog'
-    Describe $dialog | Set-Content (Join-Path $Output 'dialog.txt')
+    Describe $dialog | Tee-Object (Join-Path $Output 'dialog.txt') | Out-Host
     if ($dialog.Current.ClassName -eq '#32770') { throw "This is Windows' older dialog. The current one did not open." }
 
     # The dialog must know how many sheets there are, which it learns from Excise's preview.
@@ -149,6 +152,10 @@ try {
 }
 catch {
     Screenshot 'failed'
+    Write-Host 'The windows on screen:'
+    $UIA::RootElement.FindAll($Scope::Children, $Everything) | ForEach-Object {
+        Write-Host ('"{0}" class={1} process={2}' -f $_.Current.Name, $_.Current.ClassName, $_.Current.ProcessId)
+    }
     throw
 }
 finally {
