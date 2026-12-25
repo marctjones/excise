@@ -13,13 +13,15 @@ internal enum SidebarPane
     Comments,
     Attachments,
     CopyHistory,
+    HiddenContent,
 }
 
 /// <summary>
 /// The left sidebar (#2452): one sidebar, one pane at a time, chosen with a switcher, the way
 /// Preview, Okular, Evince and SumatraPDF do it. A pane the document cannot fill is not offered:
 /// Outline needs an outline, Bookmarks a bookmark of the reader's own (#2379), Comments needs comments (#2372) and Attachments needs embedded files. Thumbnails always can.
-/// Copy History (#2540) is off until View ▸ Copy History opens it, and is in the switcher from then on. With no
+/// Copy History (#2540) is off until View ▸ Copy History opens it, and is in the switcher from then on.
+/// Hidden Content (#2687) is offered once Tools ▸ Audit opens it, until the document closes. With no
 /// document open the sidebar is hidden, so an empty window gives the page area the whole width.
 /// </summary>
 /// <remarks>
@@ -33,6 +35,9 @@ internal partial class MainWindowViewModel
     private bool _isSidebarOpen = true;
     private SidebarPane _chosenSidebarPane = SidebarPane.Thumbnails;
     private bool _isCopyHistoryOffered;
+
+    /// <summary>The user's pane from before Hidden Content was opened, which comes back when the document closes.</summary>
+    private SidebarPane? _paneBeforeHiddenContent;
 
     /// <summary>The user's choice: the sidebar is open (it still hides with no document).</summary>
     public bool IsSidebarOpen
@@ -62,14 +67,18 @@ internal partial class MainWindowViewModel
         SidebarPane.Comments => HasComments,
         SidebarPane.Attachments => HasAttachments,
         SidebarPane.CopyHistory => IsCopyHistoryOffered,
+        SidebarPane.HiddenContent => IsHiddenContentOffered,
         _ => true,
     };
 
     /// <summary>The switcher shows only when there is more than one pane to switch between.</summary>
-    public bool HasSidebarPaneChoice => HasOutline || HasBookmarks || HasComments || HasAttachments || IsCopyHistoryOffered;
+    public bool HasSidebarPaneChoice => HasOutline || HasBookmarks || HasComments || HasAttachments || IsCopyHistoryOffered || IsHiddenContentOffered;
 
     /// <summary>The switcher offers Copy History: the user has opened it, now or when the window was last used (#2540).</summary>
     public bool IsCopyHistoryOffered => _isCopyHistoryOffered;
+
+    /// <summary>The switcher offers Hidden Content: the user has opened it for this document (#2687).</summary>
+    public bool IsHiddenContentOffered => _paneBeforeHiddenContent != null;
 
     /// <summary>The title over the pane, for when the switcher is hidden.</summary>
     public string SidebarTitle => ActiveSidebarPane switch
@@ -79,6 +88,7 @@ internal partial class MainWindowViewModel
         SidebarPane.Comments => "Comments",
         SidebarPane.Attachments => "Attachments",
         SidebarPane.CopyHistory => "Copy History",
+        SidebarPane.HiddenContent => "Hidden Content",
         _ => "Thumbnails",
     };
 
@@ -123,6 +133,9 @@ internal partial class MainWindowViewModel
         get => IsSidebarShowing(SidebarPane.CopyHistory);
         set => SetSidebarPaneShown(SidebarPane.CopyHistory, value);
     }
+
+    /// <summary>The sidebar is open on Hidden Content.</summary>
+    public bool IsHiddenContentSidebarVisible => IsSidebarShowing(SidebarPane.HiddenContent);
 
     /// <summary>View ▸ Sidebar and the toolbar's sidebar button.</summary>
     public void ToggleSidebar() => IsSidebarOpen = !IsSidebarOpen;
@@ -178,8 +191,23 @@ internal partial class MainWindowViewModel
         RaiseSidebarChanged();
     }
 
-    /// <summary>The chosen pane, as window.json stores it.</summary>
-    internal string ChosenSidebarPaneName => _chosenSidebarPane.ToString();
+    /// <summary>
+    /// The chosen pane, as window.json stores it. Never Hidden Content, which only its menu item opens (#2687).
+    /// </summary>
+    internal string ChosenSidebarPaneName =>
+        (_chosenSidebarPane == SidebarPane.HiddenContent ? _paneBeforeHiddenContent ?? SidebarPane.Thumbnails : _chosenSidebarPane)
+        .ToString();
+
+    /// <summary>The document closes: the pane goes, and the one the user had before it comes back.</summary>
+    private void WithdrawHiddenContentPane()
+    {
+        if (_paneBeforeHiddenContent == null)
+            return;
+        if (_chosenSidebarPane == SidebarPane.HiddenContent)
+            _chosenSidebarPane = _paneBeforeHiddenContent.Value;
+        _paneBeforeHiddenContent = null;
+        RaiseSidebarChanged();
+    }
 
     /// <summary>
     /// ISO 32000-2 §7.7.2 /PageMode: a document can ask to open on its outline, its attachments or
@@ -206,6 +234,8 @@ internal partial class MainWindowViewModel
     {
         if (shown)
         {
+            if (pane == SidebarPane.HiddenContent && _chosenSidebarPane != SidebarPane.HiddenContent)
+                _paneBeforeHiddenContent = _chosenSidebarPane;
             _chosenSidebarPane = pane;
             _isCopyHistoryOffered |= pane == SidebarPane.CopyHistory;
             _isSidebarOpen = true;
@@ -245,6 +275,9 @@ internal partial class MainWindowViewModel
         this.RaisePropertyChanged(nameof(IsAttachmentsSidebarVisible));
         this.RaisePropertyChanged(nameof(IsCopyHistoryOffered));
         this.RaisePropertyChanged(nameof(IsCopyHistorySidebarVisible));
+        this.RaisePropertyChanged(nameof(IsHiddenContentOffered));
+        this.RaisePropertyChanged(nameof(IsHiddenContentSidebarVisible));
+        this.RaisePropertyChanged(nameof(MarkedHiddenContentArea));
         // The attachments banner says where the list is (#1563).
         this.RaisePropertyChanged(nameof(AttachmentsNoticeMessage));
     }

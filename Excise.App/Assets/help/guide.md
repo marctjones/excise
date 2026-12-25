@@ -207,7 +207,30 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 ## Check what goes along
 
 - **File > Document Properties** shows the title and author saved in the file.
+- **Tools > Audit > Review Hidden Content** checks the whole document for what it holds and does not show. See below.
 - **View > Sidebar Panes > Attachments** lists files hidden inside the PDF. It is offered only when there are some. A file you save from there is marked as downloaded, so Windows or macOS may warn you before a program runs.
+
+## Find and remove hidden content
+
+**Tools > Audit > Review Hidden Content** opens a list in the sidebar:
+
+- text that is covered, cut off, invisible or in the color of the page
+- hidden form fields and annotations, and those that only print
+- layers that are not shown
+- content outside the visible page
+- attachments, scripts and document details
+
+Choose a line to go to its place on the page. The list includes changes you have not saved yet.
+
+To share the document without these things:
+
+1. Tick what to remove. What is meant for paper, and the searchable text of scans, starts without a tick.
+2. Choose **Save Cleaned Copy** and give the copy a name. The document you have open does not change.
+3. Read what the message says is still in the copy.
+
+Covered text is not removed this way, because the page could look different. Choose it, then **Mark for Redaction**, and apply the redactions.
+
+A form can stop calculating without its hidden fields or scripts, and signatures are not valid in the copy. Text inside pictures, such as a scan, is not checked.
 
 # Save and print
 
@@ -215,9 +238,19 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 
 {key:edit.undo} undoes the last change and can go back many steps, also past a save. Save again to put the undone change in the file. Redactions you applied cannot be undone.
 
+## If Excise stops unexpectedly
+
+Excise keeps your unsaved changes while you work, and offers them the next time it opens, under **Unsaved work** on the start screen. **Recover** opens the document with the changes back, still unsaved. **Delete** throws them away. Work you do not recover is deleted after 14 days.
+
+The changes stay on this computer, in a folder only your account can open, and go as soon as you save or close the document. For a document with a password they are encrypted. If the original file has changed or moved since, they cannot be put back. To keep nothing, turn off **Keep unsaved work** in Preferences.
+
 ## Print
 
-**File > Print** ({key:document.print}) prints the document as you see it, with your changes. Anything marked for redaction is removed from the printed copy. So are scripts, attachments, document details, and fields and comments that do not print.
+**File > Print** ({key:document.print}) prints the document as you see it, with your changes. Anything marked for redaction is removed from the printed copy. So are scripts, attachments, document details, and fields and comments that do not print. Covered and invisible text is left out too.
+
+You see each sheet before it prints. On Linux, choose the paper and the scaling there first; the next window has the printer, copies and pages.
+
+**File > Print to PDF** saves the same thing as a new PDF instead of printing it. Visible text can still be searched. Bookmarks, links and attachments are not in it, and a scan loses its searchable text. To keep those, use **File > Save As**.
 
 ## Excise and the internet
 

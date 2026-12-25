@@ -96,6 +96,17 @@ public partial class PdfPage
                     continue;
                 }
 
+                // Each stream is within the limit; a page can list any number of them, or one many times (#2743).
+                var total = ms.Length + streamData.Length;
+                if (total > Filters.StreamDecodeLimits.MaxDecompressedBytes && skipRecoverableContentStreams)
+                {
+                    warningList.Add(ContentStreamReadWarning.TooMuchContent(
+                        contentStream.ObjectNumber ?? 0, contentStream.GenerationNumber ?? 0));
+                    complete = false;
+                    break;
+                }
+                Filters.StreamDecodeLimits.ThrowIfExceeded(total, Filters.StreamDecodeLimits.MaxDecompressedBytes);
+
                 // A boundary marks the start of every element AFTER the
                 // first, so it must be recorded before this element's own
                 // bytes (and separator) are written (#1449).

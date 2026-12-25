@@ -48,23 +48,24 @@ public static class PdfOutlineParser
         // Outline root has /First pointing to the first child.
         var firstObj = root.GetOptional("First");
         if (firstObj == null) return System.Array.Empty<PdfOutlineItem>();
-        return ParseSiblingChain(doc, firstObj, namedDests, depth: 0);
+        return ParseSiblingChain(doc, firstObj, namedDests, new HashSet<(int, int)>(), depth: 0);
     }
 
     private const int MaxDepth = 32;
 
     private static List<PdfOutlineItem> ParseSiblingChain(PdfDocument doc, PdfObject firstObj,
         Dictionary<string, PdfObject>? namedDests,
+        HashSet<(int, int)> visited,
         int depth)
     {
         var siblings = new List<PdfOutlineItem>();
-        if (depth > MaxDepth) return siblings; // guard against malformed cycles
+        if (depth > MaxDepth) return siblings;
 
-        var visited = new HashSet<(int, int)>();
         var current = doc.Resolve(firstObj) as PdfDictionary;
         while (current != null)
         {
-            // Detect cycles in /Next links — malformed PDFs can loop here.
+            // An item has one place in the tree. In a damaged or hostile file /First and /Next can lead back
+            // to one, and with a set per chain two items that name each other grew to 2^32 (#2741).
             if (firstObj is PdfReference r)
             {
                 if (!visited.Add((r.ObjectNum, r.Generation))) break;
@@ -75,7 +76,7 @@ public static class PdfOutlineParser
 
             var childFirst = current.GetOptional("First");
             var children = childFirst != null
-                ? ParseSiblingChain(doc, childFirst, namedDests, depth + 1)
+                ? ParseSiblingChain(doc, childFirst, namedDests, visited, depth + 1)
                 : (IReadOnlyList<PdfOutlineItem>)System.Array.Empty<PdfOutlineItem>();
 
             siblings.Add(new PdfOutlineItem(title, page, children));

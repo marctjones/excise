@@ -34,6 +34,15 @@ internal interface IDocumentSessionHost
     Task OpenDocumentsAsync(IReadOnlyList<string> paths, bool replaceConfirmed);
 
     /// <summary>
+    /// Put back the work a crash left behind (#2664): in the window that shows the file, in this one when
+    /// it is empty, otherwise where a document opened from here would go.
+    /// </summary>
+    Task RecoverAsync(Services.Recovery.UnsavedWork work);
+
+    /// <summary>Show a window with no document, whose start screen lists the unsaved work (#2664).</summary>
+    void ShowStartScreen();
+
+    /// <summary>
     /// Close this session's window or tab when another session exists. The
     /// caller has already run its unsaved-changes prompt. Returns false when
     /// this is the only session: the caller keeps today's close-document

@@ -232,6 +232,7 @@ internal class PdfParser : IDisposable
                 array.Add(ParseObjectFromToken(token));
             }
 
+            array.MarkPristine();
             return array;
         }
         finally { _depth--; }
@@ -356,11 +357,14 @@ internal class PdfParser : IDisposable
                 }
 
                 var key = new PdfName(token.Value);
-                var value = ParseObject();
-
-                dict[key] = value;
+                // RECOVERY (#2726): `/CheckSum "72AF…"` in pdfium's embedded_attachments_with_desc.pdf. Failing here
+                // cost the whole object, an attached file. Kept as a string, which is how qpdf reads it.
+                dict[key] = _lexer.TryReadMisspelledValue() is { } misspelled
+                    ? new PdfString(misspelled, isHex: false)
+                    : ParseObject();
             }
 
+            dict.MarkPristine();
             return dict;
         }
         finally { _depth--; }
@@ -526,6 +530,7 @@ internal class PdfParser : IDisposable
                     if (IndirectObjectResolver(itemReference.ObjectNum) is PdfDictionary itemDictionary)
                         array[i] = itemDictionary;
                 }
+                array.MarkPristine(); // still what the file says
                 break;
         }
     }

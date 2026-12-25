@@ -125,6 +125,7 @@ public static class PdfCommandRegistry
         Document(PdfCommandIds.ExportAllPages, "Export All Pages as Images", "Export every page as images."),
         Document(PdfCommandIds.DocumentProperties, "Document Properties", "Show the title, author, PDF version, page size, security and other properties; edit the title, author, subject and keywords."),
         Document(PdfCommandIds.Print, "Print", "Print the current document.", "Ctrl+P"),
+        Document(PdfCommandIds.PrintToPdf, "Print to PDF", "Save a new PDF that holds only what would be on paper: no covered or invisible text, bookmarks, links or attachments."),
         Document(PdfCommandIds.EnforceRestrictions, "Enforce Document Restrictions", "Refuse printing, copying and editing that the document's author restricted, for this session. Off by default; Preferences sets the default."),
         Document(PdfCommandIds.Security, "Document Security", "Set, change, or remove password protection on the document (AES-256 or AES-128)."),
         Document(PdfCommandIds.RemoveRestrictions, "Remove Restrictions", "Save a copy with no password that allows printing, copying and editing."),
@@ -235,6 +236,7 @@ public static class PdfCommandRegistry
             resultFields: ["overallStatus", "steps"]),
         Redaction(PdfCommandIds.AuditHiddenText, "Audit Hidden Text", "Find hidden or covered text that can indicate failed visual-only redaction.", cliCommand: "audit", isSecuritySensitive: true),
 
+        Tool(PdfCommandIds.ReviewHiddenContent, "Review Hidden Content", "List what the document holds and does not show: text, fields, layers, attachments, scripts and details.", isSecuritySensitive: true),
         Tool(PdfCommandIds.RevealHiddenText, "Reveal Hidden Text", "Show text that is present in the PDF but visually covered.", isSecuritySensitive: true),
         Tool(PdfCommandIds.VerifySignatures, "Check Certificate Signatures", "Check the certificate signatures in the current document.", isSecuritySensitive: true,
             disabledReason: "There are no digital signatures to verify."),

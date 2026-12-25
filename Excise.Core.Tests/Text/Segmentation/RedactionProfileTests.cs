@@ -317,6 +317,64 @@ public class RedactionProfileTests
         AllText(kept).Should().Contain("/OCProperties", "planted failure");
     }
 
+    /// <summary>
+    /// #2737: a layer that is off can decide whether other content shows. Its content goes; the layer stays,
+    /// without its name, because "not this layer" has no meaning once the layer is undefined.
+    /// </summary>
+    [Theory]
+    [InlineData("/VE [/Not 7 0 R]")]
+    [InlineData("/VE [/And 8 0 R [/Not 7 0 R]]")]
+    [InlineData("/OCGs 7 0 R /P /AllOff")]
+    [InlineData("/OCGs [7 0 R 8 0 R] /P /AnyOff")]
+    public void RemoveHiddenLayerContent_KeepsALayerThatVisibleContentDependsOn(string rule)
+    {
+        using var doc = PdfDocument.Open(LayerRule($"<< /Type /OCMD {rule} >>"));
+
+        var report = doc.RedactText("NOMATCHXYZ", RedactionOptions.Default);
+
+        report.IsCleanSuccess.Should().BeTrue();
+        var saved = doc.SaveToBytes();
+        SavedPdfLeakScanner.FindTerm(saved, "OFFLAYERTEXT").Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(saved, "Quillfeather").Should().BeEmpty("the layer's name says what was on it");
+        using var reopened = PdfDocument.Open(saved);
+        var properties = (PdfDictionary)reopened.Resolve(reopened.Catalog.GetOptional("OCProperties")!);
+        var config = (PdfDictionary)reopened.Resolve(properties.GetOptional("D")!);
+        ((PdfArray)reopened.Resolve(properties.GetOptional("OCGs")!)).Count.Should().Be(2, "the rule needs both layers defined");
+        ((PdfArray)reopened.Resolve(config.GetOptional("OFF")!)).Count.Should().Be(1, "the layer is still off");
+        var page = reopened.GetPage(1);
+        var list = (PdfDictionary)reopened.Resolve(page.Resources!.GetOptional("Properties")!);
+        OptionalContentVisibility.IsVisibleByDefault(reopened, list.GetOptional("Rule")).Should().BeTrue();
+    }
+
+    /// <summary>#2737: hidden content can name a layer that is on. That layer is not hidden, so it stays as it is.</summary>
+    [Fact]
+    public void RemoveHiddenLayerContent_KeepsALayerThatIsOn()
+    {
+        using var doc = PdfDocument.Open(LayerRule("<< /Type /OCMD /OCGs [7 0 R 8 0 R] /P /AllOn >>"));
+
+        doc.RedactText("NOMATCHXYZ", RedactionOptions.Default);
+
+        var saved = doc.SaveToBytes();
+        SavedPdfLeakScanner.FindTerm(saved, "RULETEXT").Should().BeEmpty("planted: the rule hides it");
+        SavedPdfLeakScanner.FindTerm(saved, "Letterhead").Should().NotBeEmpty();
+        using var reopened = PdfDocument.Open(saved);
+        var properties = (PdfDictionary)reopened.Resolve(reopened.Catalog.GetOptional("OCProperties")!);
+        ((PdfArray)reopened.Resolve(properties.GetOptional("OCGs")!)).Count.Should().Be(1);
+    }
+
+    /// <summary>Layer 7 is off and holds OFFLAYERTEXT, layer 8 is on, and RULETEXT shows by <paramref name="rule"/>.</summary>
+    private static byte[] LayerRule(string rule) => RecoveryFixtureBuilder.Build(
+        "/OC /Off BDC BT /F1 12 Tf 72 700 Td (OFFLAYERTEXT) Tj ET EMC\n" +
+        "/OC /On BDC BT /F1 12 Tf 72 650 Td (ONLAYERTEXT) Tj ET EMC\n" +
+        "/OC /Rule BDC BT /F1 12 Tf 72 600 Td (RULETEXT) Tj ET EMC\n",
+        [
+            new("<< /Type /OCG /Name (Quillfeather draft) >>"),
+            new("<< /Type /OCG /Name (Letterhead) >>"),
+            new(rule),
+        ],
+        catalogExtra: "/OCProperties << /OCGs [7 0 R 8 0 R] /D << /OFF [7 0 R] /Order [[(Drafts) 7 0 R] 8 0 R] >> >>",
+        resourcesExtra: "/Properties << /Off 7 0 R /On 8 0 R /Rule 9 0 R >>");
+
     [Fact]
     public void RemoveHiddenLayerContent_IsGatedOnIncludeHiddenLayers()
     {

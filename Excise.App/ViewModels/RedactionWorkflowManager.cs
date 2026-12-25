@@ -125,6 +125,39 @@ internal class RedactionWorkflowManager : ReactiveObject
         return added.Count;
     }
 
+    /// <summary>Put back the marks of a recovered document (#2664), tied to the pages they are on.</summary>
+    public void Restore(IEnumerable<PendingRedaction> marks)
+    {
+        var restored = marks.ToList();
+        if (restored.Count == 0)
+            return;
+        foreach (var mark in restored)
+            mark.PageIdentity = PageIdentityProvider?.Invoke(mark.PageNumber);
+        _pending.AddAll(restored);
+        RaisePendingChanged();
+    }
+
+    /// <summary>Mark several areas at once (#2687), each with its text; one already marked is not marked twice.</summary>
+    /// <returns>How many are new.</returns>
+    public int MarkAreas(IEnumerable<(PdfPageRect Area, string Text)> areas)
+    {
+        var known = _pending.Where(p => !p.IsOnRemovedPage).Select(p => p.PageArea).ToHashSet();
+        var added = areas.Where(a => known.Add(a.Area)).Select(a => new PendingRedaction
+        {
+            PageNumber = a.Area.PageNumber,
+            PageIdentity = PageIdentityProvider?.Invoke(a.Area.PageNumber),
+            PageArea = a.Area,
+            PreviewText = a.Text,
+            MarkedTime = DateTime.Now,
+        }).ToList();
+        if (added.Count > 0)
+        {
+            _pending.AddAll(added);
+            RaisePendingChanged();
+        }
+        return added.Count;
+    }
+
     /// <summary>Remove every mark of one search.</summary>
     public void RemoveGroup(PendingRedactionGroup group)
     {

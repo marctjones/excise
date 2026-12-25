@@ -33,6 +33,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
 
     private readonly DocumentSessionFactory _factory;
     private readonly ISettingsStore _settingsStore;
+    private readonly IFileManager _fileManager;
     private readonly ILogger _logger;
     private readonly List<DocumentSession> _sessions = new();
     private readonly List<MainWindow> _windows = new();
@@ -43,11 +44,13 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     internal DocumentWorkspace(
         DocumentSessionFactory factory,
         ISettingsStore settingsStore,
-        ILogger<DocumentWorkspace> logger)
+        ILogger<DocumentWorkspace> logger,
+        IFileManager fileManager)
     {
         _factory = factory ?? throw new ArgumentNullException(nameof(factory));
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _fileManager = fileManager ?? throw new ArgumentNullException(nameof(fileManager));
     }
 
     /// <summary>
@@ -352,6 +355,52 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         }
     }
 
+    /// <inheritdoc cref="IDocumentSessionHost.RecoverAsync"/>
+    internal async Task RecoverAsync(Services.Recovery.UnsavedWork work, DocumentSession origin)
+    {
+        // Someone who opened the file again after the crash has it in front of them. A whole document is not
+        // a version of that file, so it gets a window of its own.
+        var target = work.Header.IsWholeDocument ? null : FindSessionShowing(work.Header.Path);
+        if (target != null && _loading.ContainsKey(target))
+            target = null;
+        target ??= IsEmpty(origin) ? origin : null;
+
+        var isNew = target == null;
+        if (target == null)
+        {
+            target = CreateSession();
+            if (ResolveOpenMode(origin) == DocumentOpenMode.NewTab && origin.Window is MainWindow tabWindow)
+                ShowInNewTab(target, tabWindow);
+            else
+                ShowInNewWindow(target, origin.Window);
+        }
+        else
+        {
+            Activate(target);
+        }
+
+        _loading[target] = work.Header.Path;
+        try
+        {
+            await target.ViewModel.RecoverHereAsync(work);
+        }
+        finally
+        {
+            _loading.Remove(target);
+        }
+        if (isNew && !target.IsDisposed && !target.ViewModel.IsDocumentLoaded)
+            CloseSession(target);
+    }
+
+    /// <inheritdoc cref="IDocumentSessionHost.ShowStartScreen"/>
+    internal void ShowStartScreen(DocumentSession origin)
+    {
+        if (_sessions.FirstOrDefault(s => !s.IsDisposed && IsEmpty(s)) is { } empty)
+            Activate(empty);
+        else
+            ShowInNewWindow(CreateSession(), origin.Window);
+    }
+
     /// <summary>
     /// Close <paramref name="session"/>'s tab, or its window when it is the
     /// window's only tab, provided another session exists (Close Document with
@@ -490,7 +539,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     }
 
     void DocumentTabsViewModel.ITabsHost.RevealInFileManager(string path) =>
-        FileManagerReveal.Reveal(path, _logger);
+        _fileManager.Reveal(path);
 
     /// <summary>
     /// Take <paramref name="session"/> out of its window's tabs into a window

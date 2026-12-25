@@ -32,49 +32,53 @@ release notes:
   unsaved page changes, filled form fields, pending type-over text, and
   pending redactions, which are *removed* from the printed copy rather than
   covered. Page scaling (shrink oversized / fit to page / actual size) is in
-  Preferences → Printing, and each page is turned to the paper orientation
+  Preferences → Printing, on Linux also in the print window, and each page is turned to the paper orientation
   that fits it. Print… is disabled when the document's permissions deny
   printing (`/P` bit 3), and also when they allow only degraded printing
   (bit 12 clear), because excise cannot produce degraded output. To print,
   excise writes a temporary plaintext copy (owner-only, under the app's cache
   folder) and deletes it when the print operation ends.
+  Excise's own renderer draws the pages on every system. macOS and Linux take a
+  PDF, so there excise writes one that holds the drawn pages (#2374, #2715):
+  text and lines stay sharp, and what shapes cannot express (soft masks, special
+  blending, overprinted inks) goes in as a picture of up to 600 DPI. The file is
+  drawn before the print dialog opens, and the status bar counts the pages.
+  Hidden content stays out of it: text that is covered, invisible or off the
+  page, the covered or masked part of a picture, and layers that do not print.
+  Two things can remain: the hidden part of a line drawing that is only partly
+  covered, and a shape in the colour of what is under it.
+  **File → Print to PDF** saves the same drawn pages as a new PDF on every system.
   - **macOS** opens the standard print sheet — printer, copies, page range,
     paper, orientation, scale, duplex where the driver supports it, preview,
-    and the PDF menu (Save as PDF). Pages are drawn by macOS's own PDF
-    renderer, not excise's, so small visual differences from the viewer are
-    possible.
-  - **Windows** opens the standard Windows print dialog (printer, page ranges,
-    copies and collation, and the printer's own Preferences for paper,
-    orientation and duplex). There is no print preview. Pages are rasterised by
-    excise's own renderer at the printer's resolution, capped at 600 DPI, and
-    sent through the Windows print spooler, so the printout matches the viewer
-    and no Acrobat or other PDF handler is needed. "Print to file" is hidden;
-    choose *Microsoft Print to PDF* instead, or use Save As. Each annotation's
-    *print* flag decides whether it reaches paper (#1573, ISO 32000-2 §12.5.3),
-    as in Acrobat and macOS: review markup without that flag is not printed
-    even though the viewer shows it, and a print-only stamp or watermark
-    (*NoView* + *Print*) is printed even though the viewer does not show it.
-    ⚠️ The Windows path was built and unit-tested on macOS and
-    has not yet been checked on a Windows machine.
-  - **Linux** prints through CUPS (#1710). Linux gives excise no system print
-    dialog — Avalonia has no printing support, and GTK's and Qt's dialogs
-    belong to their own toolkits — so excise shows its own small chooser:
-    the CUPS queues, with your system default preselected, copies with
-    collation, and a page range. The PDF is handed to `lp` unchanged, which is
-    CUPS's native spool format, so the printout is your document as the
-    printer's own filters render it. Paper, orientation and duplex come from
-    the queue's defaults (set them in your desktop's printer settings, or with
-    `lpoptions`); *Fit to page* is passed through as CUPS's `fit-to-page` and
-    the other two scaling modes leave placement to the queue, because CUPS has
-    no shrink-only mode. When CUPS is not installed, the scheduler is not
-    running, there are no queues, or `lp` refuses the job, Print… says so and
-    quotes CUPS's own message — it never reports a job it did not submit.
-    **What is tested:** the queue parsing, the `lp` command line, permission
-    gating and every failure path run on every platform in the normal test
-    suite; `scripts/run-linux-print-test.sh` prints a real multi-page PDF to a
-    real `cupsd` in a container and checks the page count with qpdf/mutool, not
-    with excise. Printing to physical hardware has not been checked, and there
-    is no print preview.
+    and the PDF menu. macOS turns excise's shapes into dots. A PDF saved from
+    this sheet is written by macOS from excise's file: its visible text can be
+    searched, but a scan loses the invisible text that made it searchable. Use
+    File → Save As to keep that. ⚠️ Built and tested on Linux; not yet checked
+    on a Mac.
+  - **Windows** opens the current Windows print dialog with its preview, page
+    ranges, copies, paper and orientation (#2374). Excise draws the sheets for
+    the preview and for the printer, as pictures at the printer's resolution,
+    capped at 600 DPI, so no Acrobat or other PDF handler is needed. Where that
+    dialog cannot open, the older print dialog without a preview does. Each
+    annotation's *print* flag decides whether it reaches paper (#1573, ISO
+    32000-2 §12.5.3), as in Acrobat and macOS: review markup without that flag
+    is not printed even though the viewer shows it, and a print-only stamp or
+    watermark (*NoView* + *Print*) is printed even though the viewer does not
+    show it. ⚠️ The dialog has not yet been opened on a Windows machine. Only
+    the preview drawing and the fallback were run, in Wine.
+  - **Linux** first shows excise's own preview, with paper and scaling, because
+    the desktop's dialogs have none. Then the desktop's print dialog opens
+    through its print portal (`org.freedesktop.portal.Print`, #2374), for
+    printer, copies, pages, duplex and several pages on a sheet. Excise lays the
+    chosen pages out for the chosen paper and sends that PDF. The preview does
+    not show what is changed in the second dialog.
+    Without a print portal, excise's window also has printer, copies and page
+    range, and prints through CUPS with `lp` (#1710); duplex then comes from the
+    queue's defaults. When CUPS is not installed or not running, there are no
+    queues, or `lp` refuses the job, Print… says so and quotes CUPS's own
+    message.
+    **What is tested:** GNOME's dialog and `lp`, against a real `cupsd` with a
+    PDF queue. KDE's dialog and a physical printer have not been tried.
 - **Digital signatures** — excise checks ByteRange structure, verifies the
   detached CMS signature/digest over the signed bytes, and evaluates the signer
   certificate chain against the OS trust store, reporting a consolidated state

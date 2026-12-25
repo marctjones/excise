@@ -7,7 +7,10 @@ using Avalonia.Controls;
 using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.Core.Editing;
+using Excise.Core.Encryption;
+using Excise.Core.IO;
 using Excise.Core.Redaction;
+using Excise.Rendering.Paper;
 using Microsoft.Extensions.Logging;
 
 namespace Excise.App.Services.Printing;
@@ -34,7 +37,12 @@ namespace Excise.App.Services.Printing;
 /// </para>
 /// <para>
 /// <b>Only what appears on paper</b> (#2685). <see cref="PrintCopyCleaner"/> then takes hidden content
-/// out of the copy, because macOS and Linux hand the file itself to the print system.
+/// out of the copy.
+/// </para>
+/// <para>
+/// <b>Excise draws the pages</b> (#2374, #2715). The macOS and Linux print systems take a PDF file and
+/// draw it with a renderer of their own, so they get a file that holds the pages as Excise's renderer
+/// drew them (<see cref="PaperPdf"/>). The Windows printer draws the copy itself.
 /// </para>
 /// <para>
 /// <b>Encryption decision: the print copy is written PLAINTEXT.</b>
@@ -93,9 +101,11 @@ internal sealed class DocumentPrintWorkflowService
     /// there, and the platform print UI needs it).
     /// <paramref name="cancellationToken"/> is handed to the printer, which
     /// aborts a job still being sent; the copy is deleted either way.
+    /// <paramref name="status"/> hears how far the pages are while they are drawn, then an empty text.
     /// </summary>
     public async Task<DocumentPrintWorkflowResult> PrintAsync(
         DocumentPrintJob job,
+        IProgress<string>? status = null,
         System.Threading.CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(job);
@@ -109,12 +119,19 @@ internal sealed class DocumentPrintWorkflowService
         // Serialise the live document here, on the caller's (UI) thread, as
         // the flattened-copy flow does; everything after this touches only
         // the private copy and may run on the pool.
-        var liveBytes = job.Document.SaveToBytes();
+        var liveBytes = job.Document.SaveToBytesWithoutLockedAttachments();
         var tempPath = NewCopyPath();
         RedactedCopySafetyReport? safetyReport = null;
         try
         {
-            safetyReport = await Task.Run(() => WriteCopy(liveBytes, tempPath, job));
+            try
+            {
+                safetyReport = await Task.Run(() => WriteCopy(liveBytes, tempPath, job, status, cancellationToken), cancellationToken);
+            }
+            finally
+            {
+                status?.Report(string.Empty);
+            }
             var result = await _printer.PrintAsync(
                 new DocumentPrintRequest(tempPath, job.JobTitle, job.Scaling, job.Owner, cancellationToken));
             _logger.LogInformation("Print finished: {Outcome} {Error}", result.Outcome, result.Error);
@@ -126,7 +143,41 @@ internal sealed class DocumentPrintWorkflowService
         }
     }
 
-    private RedactedCopySafetyReport? WriteCopy(byte[] liveBytes, string tempPath, DocumentPrintJob job)
+    /// <summary>
+    /// Save the pages as they would be on paper as a new PDF (#2374): the file macOS and Linux get for
+    /// printing, on every system. Call it on the UI thread, as <see cref="PrintAsync"/>.
+    /// </summary>
+    /// <param name="encryption">The document's own protection, which its copies keep.</param>
+    public async Task<RedactedCopySafetyReport?> SaveAsPdfAsync(
+        DocumentPrintJob job,
+        string path,
+        PdfEncryptionOptions? encryption,
+        IProgress<string>? status = null,
+        System.Threading.CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        var liveBytes = job.Document.SaveToBytesWithoutLockedAttachments();
+        try
+        {
+            return await Task.Run(
+                () =>
+                {
+                    var (copy, report) = PrepareCopy(liveBytes, job);
+                    using (copy)
+                        AtomicFileReplace.Write(path, stream => WriteDrawnPages(copy, stream, encryption, status, cancellationToken));
+                    return report;
+                },
+                cancellationToken);
+        }
+        finally
+        {
+            status?.Report(string.Empty);
+        }
+    }
+
+    /// <summary>The document as currently edited, with nothing in it that does not appear on paper.</summary>
+    private (PdfDocument Copy, RedactedCopySafetyReport? Report) PrepareCopy(byte[] liveBytes, DocumentPrintJob job)
     {
         var (copy, report) = _redactionWorkflow.PrepareCopy(
             liveBytes,
@@ -134,10 +185,25 @@ internal sealed class DocumentPrintWorkflowService
             job.PendingTypewriterOperations,
             job.Redaction,
             job.Document.LoadWarnings);
-        using var ownedCopy = copy;
+        try
+        {
+            foreach (var refusal in PrintCopyCleaner.Clean(copy))
+                _logger.LogWarning("Print copy still holds {Carrier}: {Reason}", refusal.Carrier, refusal.RefusedReason);
+        }
+        catch
+        {
+            copy.Dispose();
+            throw;
+        }
+        return (copy, report);
+    }
 
-        foreach (var refusal in PrintCopyCleaner.Clean(copy))
-            _logger.LogWarning("Print copy still holds {Carrier}: {Reason}", refusal.Carrier, refusal.RefusedReason);
+    private RedactedCopySafetyReport? WriteCopy(
+        byte[] liveBytes, string tempPath, DocumentPrintJob job, IProgress<string>? status,
+        System.Threading.CancellationToken cancellationToken)
+    {
+        var (copy, report) = PrepareCopy(liveBytes, job);
+        using var ownedCopy = copy;
 
         var directory = Path.GetDirectoryName(tempPath)!;
         CreatePrivateDirectory(directory);
@@ -153,11 +219,30 @@ internal sealed class DocumentPrintWorkflowService
         using (var stream = new FileStream(tempPath, options))
         {
             // Plaintext by design; see the class remarks.
-            copy.Save(stream, encryptionOptions: null);
+            if (_printer.DrawsPages)
+                copy.Save(stream, encryptionOptions: null);
+            else
+                WriteDrawnPages(copy, stream, encryption: null, status, cancellationToken);
         }
 
         _logger.LogInformation("Print copy written: {Bytes} bytes", new FileInfo(tempPath).Length);
         return report;
+    }
+
+    private void WriteDrawnPages(
+        PdfDocument copy, Stream stream, PdfEncryptionOptions? encryption, IProgress<string>? status,
+        System.Threading.CancellationToken cancellationToken)
+    {
+        var pages = PaperPdf.Write(
+            copy, stream,
+            pageStarted: number => status?.Report($"Preparing page {number} of {copy.PageCount} for printing…"),
+            encryption: encryption,
+            cancellationToken: cancellationToken);
+        for (var i = 0; i < pages.Count; i++)
+        {
+            if (pages[i].Problem is { } problem)
+                _logger.LogWarning("Page {Page} prints as a picture: {Problem}", i + 1, problem);
+        }
     }
 
     private string NewCopyPath() =>

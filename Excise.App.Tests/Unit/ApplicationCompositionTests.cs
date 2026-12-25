@@ -2,8 +2,10 @@ using AwesomeAssertions;
 using Excise.App.Composition;
 using Excise.App.Services;
 using Excise.App.Services.Host;
+using Excise.App.Services.Printing;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
+using Excise.App.Workspace;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
@@ -56,6 +58,23 @@ public class ApplicationCompositionTests
             TestPdfGenerator.CleanupTestFile(pdf);
         }
 
+    }
+
+    /// <summary>#2374, #2716: the desktop program brings printing and the file manager, which the shared app lacks.</summary>
+    [Fact]
+    public void TheDesktopProgram_AddsItsPrinterAndFileManager()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddExciseApplicationServices();
+        using (var shared = services.BuildServiceProvider())
+            shared.GetRequiredService<IDocumentPrinter>().IsSupported.Should().BeFalse();
+
+        DesktopServices.Add(services);
+
+        using var desktop = services.BuildServiceProvider();
+        desktop.GetRequiredService<IDocumentPrinter>().Should().NotBeOfType<UnsupportedDocumentPrinter>();
+        desktop.GetRequiredService<IFileManager>().Should().BeOfType<DesktopFileManager>();
     }
 
     /// <summary>

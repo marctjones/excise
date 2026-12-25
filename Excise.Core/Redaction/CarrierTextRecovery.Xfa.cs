@@ -106,6 +106,8 @@ public static partial class CarrierTextRecovery
         }
     }
 
+    private const string XfaScriptCarrier = "XFA template script";
+
     private static void ScanXfaTemplate(XElement template, Collector c, int xfaObj)
     {
         var guard = 0;
@@ -129,7 +131,7 @@ public static partial class CarrierTextRecovery
             }
             else if (local == "script")
             {
-                carrier = "XFA template script";
+                carrier = XfaScriptCarrier;
             }
 
             if (carrier != null)

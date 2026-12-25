@@ -20,8 +20,6 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" />
-    <!-- For printing on Windows only, and Android's compiler cannot compile it. -->
-    <PackageReference Include="System.Drawing.Common" ExcludeAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

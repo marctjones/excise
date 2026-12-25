@@ -364,7 +364,8 @@ public class PageCollection : IReadOnlyList<PdfPage>
         if (page != null)
             return page;
 
-        throw new PdfParseException($"Page index {targetIndex} could not be resolved from the page tree");
+        throw new PdfParseException(
+            $"Page {targetIndex + 1} is missing from this damaged file: it claims {_declaredCount} pages, but its page list has {currentIndex}");
     }
 
     private PdfPage? FindPageByIndexRecursive(
@@ -669,6 +670,19 @@ public class PageCollection : IReadOnlyList<PdfPage>
     {
         EnsureRemovalScrubRegistered();
         _removedAnnotationObjects.Add(objectNumber);
+    }
+
+    /// <summary>What a save has yet to cut the references to, for a crash recovery copy (#2664).</summary>
+    internal (int[] Pages, int[] Annotations) RecordedRemovals =>
+        (_removedPageObjects?.ToArray() ?? [], _removedAnnotationObjects?.ToArray() ?? []);
+
+    /// <summary>Record the removals of a recovered document again.</summary>
+    internal void RestoreRemovals(IEnumerable<int> pages, IEnumerable<int> annotations)
+    {
+        foreach (var number in pages)
+            RecordRemovedPage(number);
+        foreach (var number in annotations)
+            RecordRemovedAnnotation(number);
     }
 
     [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_removedPageObjects), nameof(_removedAnnotationObjects))]

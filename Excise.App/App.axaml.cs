@@ -21,6 +21,9 @@ namespace Excise.App;
 internal partial class App : Application
 {
     private IServiceProvider? _serviceProvider;
+
+    /// <summary>Adds what the app needs from the system it runs on. Set by the program that starts it.</summary>
+    internal Action<IServiceCollection>? AddSystemServices { get; init; }
     private MetricsJsonlSink? _metricsSink;
 
     public override void Initialize()
@@ -65,6 +68,7 @@ internal partial class App : Application
         // Configure dependency injection and logging
         var services = new ServiceCollection();
         ConfigureServices(services);
+        AddSystemServices?.Invoke(services);
         if (HasOneView)
             services.UseSingleView(ContentDocuments, CreatePrinter);
         _serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions

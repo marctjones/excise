@@ -515,7 +515,9 @@ internal partial class RenderContext
                 _canvas.DrawPoint((float)stroke[0].X, (float)stroke[0].Y, paint);
                 continue;
             }
+#pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
             using var path = new SKPath();
+#pragma warning restore CA2000
             path.MoveTo((float)stroke[0].X, (float)stroke[0].Y);
             for (int i = 1; i < stroke.Count; i++)
                 path.LineTo((float)stroke[i].X, (float)stroke[i].Y);
@@ -1067,6 +1069,8 @@ internal partial class RenderContext
             _canvas.Translate(x, baseline);
             _canvas.Scale(1f, -1f);
 
+            if (_options.OmitText)
+                return;
             foreach (var run in line.Runs)
             {
 #pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
@@ -1085,9 +1089,9 @@ internal partial class RenderContext
                 if (!path.IsEmpty)
                 {
                     if (fillPaint != null)
-                        RenderWithCurrentSoftMask(() => _canvas.DrawPath(path, fillPaint), fillPaint);
+                        RenderWithCurrentSoftMask(() => AsGlyphMarks(() => _canvas.DrawPath(path, fillPaint)), fillPaint);
                     if (strokePaint != null)
-                        RenderWithCurrentSoftMask(() => _canvas.DrawPath(path, strokePaint), strokePaint);
+                        RenderWithCurrentSoftMask(() => AsGlyphMarks(() => _canvas.DrawPath(path, strokePaint)), strokePaint);
                     continue;
                 }
 
@@ -1482,7 +1486,8 @@ internal partial class RenderContext
                 _canvas.Save();
                 _canvas.Translate(textRect.Left, baseline);
                 _canvas.Scale(1f, -1f);
-                _canvas.DrawText(lines[i], 0, 0, font, paint);
+                if (!_options.OmitText)
+                    _canvas.DrawText(lines[i], 0, 0, font, paint);
                 _canvas.Restore();
                 baseline -= lineHeight;
             }

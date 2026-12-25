@@ -54,6 +54,9 @@ public class PdfDocumentWriter
     /// </summary>
     internal bool OptimizeForSize { get; init; }
 
+    /// <summary>See <see cref="PdfDocument.SaveToBytesWithoutLockedAttachments"/>.</summary>
+    internal bool EmptyLockedAttachments { get; init; }
+
     private const int MaxObjectsPerCompactObjectStream = 200;
 
     /// <summary>
@@ -73,7 +76,7 @@ public class PdfDocumentWriter
 
     private void WriteCore(Stream stream)
     {
-        _saveSession = _document.BeginSaveSession();
+        _saveSession = _document.BeginSaveSession(EmptyLockedAttachments);
         RefuseToDropThePageTree();
 
         if (_encryptionOptions != null)
@@ -679,7 +682,11 @@ public class PdfDocumentWriter
         }
 
         // Ensure Length is correct (post-encryption size, if encrypted)
+        // The bytes stay as they were, so this is not an edit.
+        var wasPristine = stream.IsPristine;
         stream["Length"] = new PdfInteger(data.Length);
+        if (wasPristine)
+            stream.MarkPristine();
 
         // Write dictionary part using the specialized serializer. Strings
         // inside a stream's own dictionary (e.g. an image's /Name) are

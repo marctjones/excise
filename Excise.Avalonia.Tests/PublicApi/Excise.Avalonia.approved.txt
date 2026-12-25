@@ -318,6 +318,10 @@ namespace Excise.Avalonia.Controls
         public bool TryGetPagePoint(Avalonia.Point point, out int pageNumber, out double pdfX, out double pdfY) { }
         public bool TryScrollViewportBy(double deltaY) { }
         public bool TrySetViewportVerticalFraction(double fraction) { }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Field",
+                "Text"})]
+        public System.Collections.Generic.IReadOnlyList<System.ValueTuple<Excise.Core.Document.PdfField, string>> UncommittedFormFieldText() { }
         public void ZoomAt(double zoom, Avalonia.Point point) { }
         public void ZoomIn() { }
         public void ZoomOut() { }

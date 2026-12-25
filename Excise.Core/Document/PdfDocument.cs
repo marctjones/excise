@@ -320,6 +320,17 @@ public partial class PdfDocument : IDisposable
     internal HashSet<int> ComputeReachableObjects()
         => _objectStore.ComputeReachableObjects(Trailer.Values);
 
+    /// <summary>
+    /// What a save would leave out because Excise cannot read it, as a sentence for the person, or null when
+    /// nothing is (#2726). It resolves every object the document uses, as a save does.
+    /// </summary>
+    internal string? DescribeUnreadableObjects() => _objectStore.CountUnreadableObjects(Trailer.Values) switch
+    {
+        0 => null,
+        1 => "One part of this file is damaged and Excise cannot read it. The saved file will not have it.",
+        var count => $"{count} parts of this file are damaged and Excise cannot read them. The saved file will not have them.",
+    };
+
     /// <summary>Object numbers the cross-reference table marks in use (snapshot).</summary>
     internal int[] SnapshotInUseObjectNumbers() => _objectStore.SnapshotInUseObjectNumbers();
 
@@ -328,6 +339,12 @@ public partial class PdfDocument : IDisposable
     /// in memory, or larger than <paramref name="maxBytes"/>).
     /// </summary>
     internal byte[]? TryReadSourceBytes(long maxBytes) => _objectStore.TryReadSourceBytes(maxBytes);
+
+    /// <inheritdoc cref="PdfDocumentObjectStore.TryCopySourceTo"/>
+    internal bool TryCopySourceTo(Stream destination) => _objectStore.TryCopySourceTo(destination);
+
+    /// <inheritdoc cref="PdfDocumentObjectStore.CaptureChanges"/>
+    internal (List<ChangedObject> Changed, int[] Removed) CaptureChangedObjects() => _objectStore.CaptureChanges();
 
     /// <summary>
     /// Every indirect object in the file, whether or not anything references
@@ -542,7 +559,7 @@ public partial class PdfDocument : IDisposable
         // (#1683); see OnDiskFileState.FromSource.
         var source = IO.OnDiskFileState.FromSource(stream);
         var document = PdfDocumentOpenPipeline.Open(
-            stream, ownsStream, options?.AllowEncrypted ?? false, options?.UserPassword);
+            stream, ownsStream, options?.AllowEncrypted ?? false, options?.UserPassword, options?.Changes);
         document.SourceFileState = source;
         return document;
     }
@@ -1074,7 +1091,8 @@ public partial class PdfDocument : IDisposable
     /// document, and a scrub report that overstates is the same class of problem
     /// as a carrier that silently keeps a term (#1188's rule — surface it).
     /// </returns>
-    internal bool ScrubMetadataPreservingPdfAIdentity(bool scrubAttachments)
+    internal bool ScrubMetadataPreservingPdfAIdentity(
+        bool scrubAttachments, string placeholderTitle = Excise.Core.Document.PdfUaIdentityXmp.PlaceholderTitle)
     {
         // Read BEFORE the strip — afterwards there is no packet to read.
         var identity = Excise.Core.Document.PdfAIdentityXmp.TryRead(this);
@@ -1092,7 +1110,7 @@ public partial class PdfDocument : IDisposable
         // back would be worse than withdrawing one.
         if (identity == null && uaIdentity == null) return false;
 
-        Excise.Core.Document.PdfAIdentityXmp.Write(this, identity, uaIdentity);
+        Excise.Core.Document.PdfAIdentityXmp.Write(this, identity, uaIdentity, placeholderTitle);
 
         // PDF/A-4 (ISO 19005-4 6.1.3, veraPDF PDFA-4): the Info key "shall not
         // be present ... unless there exists a PieceInfo entry", and an Info
@@ -1134,6 +1152,17 @@ public partial class PdfDocument : IDisposable
     /// True if this document was opened with a working security handler.
     /// </summary>
     public bool IsDecrypting => _objectStore.IsDecrypting;
+
+    /// <summary>
+    /// True when the document can be read but its attachments are encrypted and the password for them was
+    /// missing or wrong. Such a document cannot be saved, because that would destroy them.
+    /// </summary>
+    internal bool HasLockedAttachments => _objectStore.HasLockedAttachments;
+
+    /// <summary>Like <see cref="HasLockedAttachments"/>, for attachments on a page: only those are copied with it.</summary>
+    internal bool HasLockedAttachmentsOnPages => _objectStore.HasLockedStreamsUnder(Catalog.GetReference("Pages"));
+
+    internal bool IsLocked(PdfStream stream) => _objectStore.IsLocked(stream);
 
     /// <summary>
     /// Get the page label for a given page number (1-based).

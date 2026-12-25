@@ -213,6 +213,7 @@ internal partial class MainWindow
 
         popup.Resize(ResizedCard(
             popup.DisplayRect, popup.CardWidthDips / page.DipsPerPoint, popup.CardHeightDips / page.DipsPerPoint, page.Rotation));
+        viewModel.NoteTyping(); // #2664: a size not written yet is unsaved work too
         RepositionStickyNotePopup(viewModel);
 
         // The viewer keeps a card within the page, so one near its edge would jump as it grows.

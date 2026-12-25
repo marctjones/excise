@@ -18,9 +18,8 @@ namespace Excise.App.Services.Printing;
 /// The Windows common print dialog, <c>PrintDlgExW</c> (#1546), owned by the
 /// excise window. Chosen over WinForms' <c>PrintDialog</c> because that is a
 /// wrapper around this same call and would pull the whole WinForms framework
-/// (and its message loop) into an Avalonia app; and over the WinRT
-/// <c>PrintManager</c> because that needs a <c>net10.0-windows10.*</c> target
-/// and CsWinRT projections for a desktop HWND, which would split the build.
+/// (and its message loop) into an Avalonia app. It is the fallback for
+/// <see cref="WindowsPrintSheetUi"/>, whose dialog has a preview (#2374).
 /// </summary>
 /// <remarks>
 /// The chosen printer is returned as a <see cref="PrinterSettings"/> built

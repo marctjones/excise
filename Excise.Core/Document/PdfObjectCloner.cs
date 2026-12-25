@@ -199,6 +199,11 @@ internal sealed class PdfObjectCloner
         PdfStream source,
         Dictionary<(int ObjectNumber, int GenerationNumber), PdfReference> clonedRefs)
     {
+        // The copy would not know that these bytes are encrypted, and no password would open them there (#2742).
+        if (sourceDocument.IsLocked(source))
+            throw new Parsing.PdfEncryptionNotSupportedException(
+                "The page has an attachment that is encrypted. Open the document with its password to copy the page.");
+
         var dict = CloneDictionary(sourceDocument, source, clonedRefs);
         var clone = new PdfStream(dict, source.EncodedData.ToArray());
         // A source image whose decode is still deferred (#1468) is decoded

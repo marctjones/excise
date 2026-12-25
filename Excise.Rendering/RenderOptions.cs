@@ -108,9 +108,10 @@ public record RenderOptions
     /// reach an export path, and a print raster is one. Under print intent the
     /// flags are the print rule, full stop.</para>
     ///
-    /// <para>Set by the Windows printer (<c>PrintSheetSource</c>), which
-    /// rasterises each sheet itself. macOS prints through PDFKit from the saved
-    /// file and applies §12.5.3 on its own, so nothing sets this there.</para>
+    /// <para>Layers follow their print setting too (<c>/AS</c>, §8.11.4.5).</para>
+    ///
+    /// <para>Set by the Windows printer (<c>PrintSheetSource</c>) and by the
+    /// print file for macOS and Linux (<see cref="Paper.PaperPdf"/>).</para>
     /// </remarks>
     public bool PrintIntent { get; init; }
 
@@ -228,4 +229,10 @@ public record RenderOptions
     /// sets it.
     /// </summary>
     internal bool DisableSystemFontFallback { get; init; }
+
+    /// <summary>
+    /// Leave text out, to find out by comparison which text can be seen
+    /// (<see cref="Paper.PaperPageFilter.HideUnseenText"/>).
+    /// </summary>
+    internal bool OmitText { get; init; }
 }

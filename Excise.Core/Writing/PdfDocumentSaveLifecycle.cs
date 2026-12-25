@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.Core.Encryption;
 
@@ -54,7 +55,7 @@ internal sealed class PdfDocumentSaveLifecycle
     internal PdfReference? GetReferenceTo(PdfObject obj)
         => _objectStore.GetReferenceTo(obj);
 
-    internal PdfDocumentSaveSession BeginSave()
+    internal PdfDocumentSaveSession BeginSave(bool emptyLockedAttachments)
     {
         // Snapshot registrations before execution. An idempotent action may
         // register later work, but that work belongs to the next Save rather
@@ -63,7 +64,7 @@ internal sealed class PdfDocumentSaveLifecycle
             action();
 
         return new PdfDocumentSaveSession(
-            _objectStore, _trailer, _catalog, _version);
+            _objectStore, _trailer, _catalog, _version, emptyLockedAttachments);
     }
 }
 
@@ -80,14 +81,17 @@ internal sealed class PdfDocumentSaveSession
     private readonly PdfDocumentObjectStore _objectStore;
     private IReadOnlyList<(int ObjectNumber, int Generation, PdfObject Object)>? _objects;
     private HashSet<int>? _named;
+    private readonly bool _emptyLockedAttachments;
 
     internal PdfDocumentSaveSession(
         PdfDocumentObjectStore objectStore,
         PdfDictionary trailer,
         PdfDictionary catalog,
-        string version)
+        string version,
+        bool emptyLockedAttachments)
     {
         _objectStore = objectStore;
+        _emptyLockedAttachments = emptyLockedAttachments;
         Catalog = catalog;
         Version = version;
         CatalogReference = trailer.Get<PdfReference>("Root");
@@ -136,9 +140,20 @@ internal sealed class PdfDocumentSaveSession
             roots.Add(InfoReference);
 
         var reachable = _named = _objectStore.ComputeReachableObjects(roots);
-        return _objectStore.GetAllObjects()
+        var objects = _objectStore.GetAllObjects()
             .Where(item => reachable.Contains(item.ObjectNumber))
             .OrderBy(item => item.ObjectNumber)
             .ToArray();
+        // A save writes new encryption or none, so bytes under the old one could never be read again.
+        for (var index = 0; index < objects.Length; index++)
+        {
+            if (objects[index].Object is not PdfStream stream || !_objectStore.IsLocked(stream))
+                continue;
+            if (!_emptyLockedAttachments)
+                throw new PdfEncryptionNotSupportedException(
+                    "The attachments in this document are encrypted. Open it with its password to save it.");
+            objects[index].Object = new PdfStream(new PdfDictionary { ["Type"] = new PdfName("EmbeddedFile") }, []);
+        }
+        return objects;
     }
 }

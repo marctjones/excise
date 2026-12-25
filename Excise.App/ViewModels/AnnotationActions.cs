@@ -268,10 +268,19 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
         // One box is typed at a time: a box still open is finished first.
         await CommitOpenFreeTextEditorAsync();
 
+        OpenFreeTextEditor(pageNumber, contentRect, string.Empty);
+    }
+
+    /// <summary>Open the editor over a box; a recovered document opens it with the text typed so far (#2664).</summary>
+    internal void OpenFreeTextEditor(int pageNumber, PdfRectangle rect, string typed)
+    {
         FreeTextEditorViewModel? editor = null;
         editor = new FreeTextEditorViewModel(
-            pageNumber, contentRect, DefaultFreeTextFontSize,
-            text => CommitFreeTextEditorAsync(editor!, text));
+            pageNumber, rect, DefaultFreeTextFontSize,
+            text => CommitFreeTextEditorAsync(editor!, text))
+        {
+            Text = typed,
+        };
         FreeTextEditor = editor;
     }
 

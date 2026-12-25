@@ -30,8 +30,8 @@ public partial class PdfDocument
     /// <summary>
     /// Start one writer-facing view after all registered finalizers have run.
     /// </summary>
-    internal PdfDocumentSaveSession BeginSaveSession()
-        => SaveLifecycle.BeginSave();
+    internal PdfDocumentSaveSession BeginSaveSession(bool emptyLockedAttachments = false)
+        => SaveLifecycle.BeginSave(emptyLockedAttachments);
 
     /// <summary>The write that <see cref="BeginSaveSession"/> started has ended, written or failed.</summary>
     internal void EndSaveSession()
@@ -133,6 +133,17 @@ public partial class PdfDocument
     {
         using var ms = new MemoryStream();
         Save(ms, encryptionOptions);
+        return ms.ToArray();
+    }
+
+    /// <summary>
+    /// The document for a private copy that nobody keeps, such as the one that is printed. Attachments that
+    /// need a password that was not given are empty in it, where every other save refuses (#2742).
+    /// </summary>
+    internal byte[] SaveToBytesWithoutLockedAttachments()
+    {
+        using var ms = new MemoryStream();
+        new PdfDocumentWriter(this) { EmptyLockedAttachments = true }.Write(ms);
         return ms.ToArray();
     }
 

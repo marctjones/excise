@@ -9,6 +9,13 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationIcon>..\Excise.App\Assets\excise_logo.ico</ApplicationIcon>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- For the calls into Windows and macOS that print. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- CA1416 (platform compatibility) is deliberately NOT suppressed any
+         more (#1546): the Windows-only print code must stay reachable only
+         behind OperatingSystem.IsWindows(), and this analyzer is what proves
+         it. The old blanket suppression dated from the PDFium era and hid
+         nothing when removed (0 warnings, 2026-09-17). -->
   </PropertyGroup>
 
   <!-- Release startup/responsiveness tuning (#339). These only take effect for
@@ -90,7 +97,21 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- It also brings Tmds.DBus.Protocol, for the Linux print dialog and file manager. Don't pin another
+         version of that: Avalonia.X11 breaks at startup with one it was not built for. -->
     <PackageReference Include="Avalonia.Desktop" />
+    <!-- #1546: Windows printing (System.Drawing.Printing.PrintDocument). MIT,
+         managed only (no native assets), brings Microsoft.Win32.SystemEvents
+         (MIT). It compiles for every RID but is Windows-only at run time, so
+         every use sits in [SupportedOSPlatform("windows")] code reached only
+         behind OperatingSystem.IsWindows() (DesktopServices); the
+         assembly is never loaded on macOS or Linux. -->
+    <PackageReference Include="System.Drawing.Common" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.App.Tests" />
+    <InternalsVisibleTo Include="Excise.App.Scripts" />
   </ItemGroup>
 
   <ItemGroup>

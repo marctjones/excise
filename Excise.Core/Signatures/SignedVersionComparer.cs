@@ -20,6 +20,21 @@ internal enum AdditionBeforeNextSignature
     Other,
 }
 
+/// <summary>What the next signer signed that this one did not (#2712, #2719).</summary>
+/// <param name="FilledIn">The fields that were empty and got an answer.</param>
+/// <param name="ChangedAnswers">The fields that already showed something and now have another answer.</param>
+/// <param name="IsFillingAllowed">Whether a signer said that the form may be filled in.</param>
+internal sealed record ChangesBeforeNextSignature(
+    AdditionBeforeNextSignature Addition,
+    IReadOnlyList<string> FilledIn,
+    IReadOnlyList<string> ChangedAnswers,
+    bool IsFillingAllowed)
+{
+    internal static ChangesBeforeNextSignature None { get; } = new(AdditionBeforeNextSignature.None, [], [], false);
+
+    internal static ChangesBeforeNextSignature Other { get; } = None with { Addition = AdditionBeforeNextSignature.Other };
+}
+
 /// <summary>
 /// Compares the version of a file that one signature covers with the version the next one covers (#2712).
 /// </summary>
@@ -27,15 +42,26 @@ internal enum AdditionBeforeNextSignature
 /// Both versions are walked together from the catalog, so an object that was only pointed to in the earlier
 /// version and got its content later is found too. Everything has to be the same, except what signing
 /// itself writes and what nobody sees on a page: metadata, and evidence for checking the signatures later.
+/// Answers in fields that no signer locked are listed instead: they stay inside boxes that were signed.
 /// Whatever is not known to be harmless counts as an addition.
 /// </remarks>
 internal sealed class SignedVersionComparer
 {
-    /// <summary>Catalog entries that change nothing a reader sees (ISO 32000-2 §7.7.2, §12.8.4.3).</summary>
-    private static readonly string[] IgnoredInCatalog = ["Metadata", "DSS", "Extensions", "Version", "AcroForm"];
+    /// <summary>
+    /// Catalog entries that change nothing a reader sees (ISO 32000-2 §7.7.2, §12.8.4.3). The document's
+    /// properties belong in the trailer, but some software names them here too and dates them (#2718).
+    /// </summary>
+    private static readonly string[] IgnoredInCatalog = ["Metadata", "DSS", "Extensions", "Version", "Info", "AcroForm"];
+
+    /// <summary>
+    /// What signing writes into a box, with its look. <c>/CA</c> is its opacity (§12.5.2) and
+    /// <c>/NumberOfPage</c> a private entry of SecCommerce's software (#2718). The two flags are checked apart.
+    /// </summary>
+    private static readonly string[] IgnoredInSignedBox = ["V", "AP", "AS", "M", "CA", "NumberOfPage", "F", "Ff"];
 
     private const int ReadOnlyField = 1;
-    private const int LockedAnnotation = 128 | 512;
+    /// <summary>ReadOnly, Locked and LockedContents (§12.5.3): what software sets on the box it signed (#2718).</summary>
+    private const int LockedAnnotation = 64 | 128 | 512;
 
     private readonly PdfDocument _earlier;
     private readonly PdfDocument _later;
@@ -43,6 +69,10 @@ internal sealed class SignedVersionComparer
     private readonly PdfDictionary? _laterForm;
     private readonly HashSet<PdfReference> _visited = [];
     private readonly Stack<(PdfObject Earlier, PdfObject Later)> _pending = new();
+    private readonly Dictionary<PdfDictionary, string?> _answered = new(ReferenceEqualityComparer.Instance);
+    private readonly List<string> _filledIn = [];
+    private readonly List<string> _changedAnswers = [];
+    private readonly bool _isFillingAllowed;
     private bool _hasNewBox;
 
     private SignedVersionComparer(PdfDocument earlier, PdfDocument later)
@@ -51,18 +81,86 @@ internal sealed class SignedVersionComparer
         _later = later;
         _earlierForm = _earlier.Resolve(Value(earlier.Catalog, "AcroForm")) as PdfDictionary;
         _laterForm = _later.Resolve(Value(later.Catalog, "AcroForm")) as PdfDictionary;
+        _isFillingAllowed = FindAnswers();
     }
 
-    internal static AdditionBeforeNextSignature Compare(
+    internal static ChangesBeforeNextSignature Compare(
         PdfDocument earlier, PdfDocument later, CancellationToken cancellationToken)
     {
         // Other readers may repair a damaged file into something else.
         if (earlier.WasRepairedToOpen || later.WasRepairedToOpen)
-            return AdditionBeforeNextSignature.Other;
+            return ChangesBeforeNextSignature.Other;
         var comparer = new SignedVersionComparer(earlier, later);
         if (!comparer.IsSame(cancellationToken))
-            return AdditionBeforeNextSignature.Other;
-        return comparer._hasNewBox ? AdditionBeforeNextSignature.SignatureBox : AdditionBeforeNextSignature.None;
+            return ChangesBeforeNextSignature.Other;
+        return new ChangesBeforeNextSignature(
+            comparer._hasNewBox ? AdditionBeforeNextSignature.SignatureBox : AdditionBeforeNextSignature.None,
+            comparer._filledIn, comparer._changedAnswers, comparer._isFillingAllowed);
+    }
+
+    /// <summary>
+    /// Find the fields with another answer that no signer locked. Their dictionaries and boxes may differ
+    /// in the answer and its picture, which a reader draws inside the box; the rest is compared as usual.
+    /// </summary>
+    private bool FindAnswers()
+    {
+        var rules = SigningRules.For(_earlier);
+        var later = new Dictionary<string, PdfDictionary>(StringComparer.Ordinal);
+        foreach (var (field, name, _) in SignedFieldDetector.Fields(_later))
+        {
+            if (field.ContainsKey("T"))
+                later.TryAdd(name, field);
+        }
+
+        foreach (var (field, name, _) in SignedFieldDetector.Fields(_earlier))
+        {
+            var type = SignedFieldDetector.TypeOf(_earlier, field);
+            if (!field.ContainsKey("T") || !later.Remove(name, out var now)
+                || type is not ("Tx" or "Ch" or "Btn") || rules.RefusalToFill(name) != null)
+                continue;
+            var before = Answer(_earlier, field);
+            if (before == Answer(_later, now))
+                continue;
+
+            var boxes = BoxesOf(field).ToList();
+            foreach (var part in boxes.Prepend(field))
+                _answered.TryAdd(part, type);
+            var isEmpty = type == "Btn" ? before is "" or "Off" : before.Length == 0 && !boxes.Exists(ShowsSomething);
+            (isEmpty ? _filledIn : _changedAnswers).Add(
+                _earlier.Resolve(Value(field, "TU")) is PdfString { Value: { Length: > 0 } label } ? label : name);
+        }
+        return rules.SaysFillingIsAllowed;
+    }
+
+    private static string Answer(PdfDocument document, PdfDictionary field) => Text(document, document.Resolve(Value(field, "V")));
+
+    private static string Text(PdfDocument document, PdfObject value) => value switch
+    {
+        PdfNull => "",
+        PdfString s => s.Value,
+        PdfName n => n.Value,
+        PdfArray several => string.Join('\n', several.Select(item => Text(document, document.Resolve(item)))),
+        PdfStream text => System.Text.Encoding.Latin1.GetString(text.DecodedData),
+        _ => value.ToString() ?? "",
+    };
+
+    /// <summary>A field's boxes: itself, or the kids that are no fields of their own (§12.7.4.1).</summary>
+    private IEnumerable<PdfDictionary> BoxesOf(PdfDictionary field) =>
+        _earlier.Resolve(Value(field, "Kids")) is PdfArray kids
+            ? kids.Select(_earlier.Resolve).OfType<PdfDictionary>().Where(kid => !kid.ContainsKey("T"))
+            : [field];
+
+    /// <summary>
+    /// Whether an empty field's box has something in it anyway. Whoever signed saw that, so another
+    /// answer is a change.
+    /// </summary>
+    private bool ShowsSomething(PdfDictionary box)
+    {
+        if (_earlier.Resolve(Value(box, "AP")) is not PdfDictionary appearance)
+            return false;
+        return _earlier.Resolve(Value(appearance, "N")) is PdfStream picture
+            && new Content.ContentStreamParser(picture.DecodedData) { ComputeOperatorMetadata = false }.Parse().Operators
+                .Any(o => o.Name is "Tj" or "TJ" or "'" or "\"" or "Do" or "sh" or "BI" or "EI");
     }
 
     private bool IsSame(CancellationToken cancellationToken)
@@ -117,14 +215,21 @@ internal sealed class SignedVersionComparer
                 && AreSameEntries(earlier, later, ["SigFlags", "Fields"]) && HasOnlyNewSignatures(earlier, later, "Fields");
         }
         if (earlier.GetNameOrNull("Type") == "Page")
-            return AreSameEntries(earlier, later, ["Annots"]) && HasOnlyNewSignatures(earlier, later, "Annots");
+            return AreSameEntries(earlier, later, ["Annots", "LastModified"]) && HasOnlyNewSignatures(earlier, later, "Annots");
 
         if (SignedFieldDetector.IsSignatureField(_earlier, earlier)
             && IsNull(_earlier, earlier, "V") && !IsNull(_later, later, "V"))
         {
             // The box was there when the earlier person signed. Its picture stays inside /Rect, which is compared.
-            return AreSameEntries(earlier, later, ["V", "AP", "AS", "M", "F", "Ff"])
+            return AreSameEntries(earlier, later, IgnoredInSignedBox)
                 && OnlyAdds(earlier, later, "F", LockedAnnotation) && OnlyAdds(earlier, later, "Ff", ReadOnlyField);
+        }
+
+        if (_answered.TryGetValue(earlier, out var type))
+        {
+            // A button's pictures were there before; the answer only chooses one.
+            string[] answer = type == "Btn" ? ["V", "AS", "M", "Ff"] : ["V", "AP", "RV", "I", "M", "Ff"];
+            return AreSameEntries(earlier, later, answer) && OnlyAdds(earlier, later, "Ff", ReadOnlyField);
         }
 
         // Signing may lock the form's other fields (§12.7.5.5).

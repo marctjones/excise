@@ -21,4 +21,7 @@ public sealed record PdfOpenOptions
     /// path and byte-array sources: the document always owns the stream it creates.
     /// </summary>
     public bool OwnsStream { get; init; }
+
+    /// <summary>Unsaved changes to put over the file as it is opened (#2664).</summary>
+    internal DocumentChanges? Changes { get; init; }
 }

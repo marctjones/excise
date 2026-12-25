@@ -85,12 +85,16 @@ internal static class RedactionFeatureStripper
     /// (#1866), cannot write back, or reaches only below
     /// <see cref="MaxHiddenFormNesting"/>; a page whose content it cannot read or
     /// write back; an XObject it cannot prove unused (#1868, #1872); and a page
-    /// the page tree cannot give. The graph walks (actions and their
+    /// the page tree cannot give. <paramref name="isLayerToRemove"/> decides, by an
+    /// unresolved <c>/OC</c> entry, which layers the hidden-layer pass takes; null
+    /// for every one that is off. A group in <paramref name="layersToKeep"/> stays
+    /// defined, whatever content of it goes. The graph walks (actions and their
     /// <c>/Next</c> chains, field names, <see cref="ReachableDictionaries"/>)
     /// have no depth cap to hit: each is a worklist with a visited set.
     /// </remarks>
     internal static IReadOnlyList<RedactedFeatureRemoval> Apply(
-        PdfDocument document, RedactionOptions options, ICollection<CarrierResult> refusals)
+        PdfDocument document, RedactionOptions options, ICollection<CarrierResult> refusals,
+        Func<PdfObject, bool>? isLayerToRemove = null, IReadOnlySet<PdfDictionary>? layersToKeep = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);
@@ -163,7 +167,8 @@ internal static class RedactionFeatureStripper
         var unreadableForms = new Dictionary<int, CarrierResult>();
         if (options.RemoveHiddenLayerContent && options.IncludeHiddenLayers)
         {
-            var (spans, groups) = RemoveHiddenOptionalContent(document, dropped, unreadableForms, refusals);
+            var (spans, groups) = RemoveHiddenOptionalContent(document, dropped, unreadableForms, refusals,
+                isLayerToRemove ?? (oc => !OptionalContentVisibility.IsVisibleByDefault(document, oc)), layersToKeep);
             Row("hidden optional-content span(s)", spans,
                 "content in layers that are OFF in the default configuration");
             Row("hidden optional-content group(s)", groups);
@@ -283,7 +288,7 @@ internal static class RedactionFeatureStripper
     /// on it.</para>
     /// </remarks>
     internal static RedactedFeatureRemoval? ApplyMetadataStrip(
-        PdfDocument document, RedactionOptions options)
+        PdfDocument document, RedactionOptions options, string placeholderTitle = PdfUaIdentityXmp.PlaceholderTitle)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);
@@ -291,7 +296,7 @@ internal static class RedactionFeatureStripper
         if (!options.StripDocumentMetadata || !options.ScrubDocumentCarriers) return null;
         if (!HasDocumentMetadata(document)) return null;
 
-        var preserved = document.ScrubMetadataPreservingPdfAIdentity(scrubAttachments: false);
+        var preserved = document.ScrubMetadataPreservingPdfAIdentity(scrubAttachments: false, placeholderTitle);
         return new RedactedFeatureRemoval(
             "document /Info dictionary and XMP metadata packet", 1,
             preserved
@@ -752,7 +757,7 @@ internal static class RedactionFeatureStripper
         IReadOnlyList<ContentOperator> operators,
         PdfDictionary? properties,
         PdfDictionary? xobjects,
-        HashSet<PdfDictionary> hiddenGroups,
+        HiddenGroupSet hiddenGroups,
         HashSet<int> dropped)
     {
         var kept = new List<ContentOperator>(operators.Count);
@@ -827,7 +832,7 @@ internal static class RedactionFeatureStripper
                 is not PdfStream form) continue;
             if (form.GetNameOrNull("Subtype") != "Form") continue;
             if (form.GetOptional("OC") is { } oc
-                && !OptionalContentVisibility.IsVisibleByDefault(document, oc)) continue;
+                && walk.HiddenGroups.IsToRemove(oc)) continue;
             if (walk.Path.Contains(form)) continue;
             if (depth > MaxHiddenFormNesting)
             {
@@ -917,11 +922,17 @@ internal static class RedactionFeatureStripper
     /// </summary>
     private const int MaxHiddenFormNesting = 8;
 
+    /// <summary>The groups whose content one hidden-layer pass removed, and the test for whether an <c>/OC</c> entry's content goes.</summary>
+    private sealed class HiddenGroupSet(Func<PdfObject, bool> isToRemove) : HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance)
+    {
+        public Func<PdfObject, bool> IsToRemove { get; } = isToRemove;
+    }
+
     /// <summary>The state one hidden-layer pass shares across its pages and their forms.</summary>
     private sealed class HiddenFormWalk(
-        HashSet<PdfDictionary> hiddenGroups, Dictionary<int, CarrierResult> unreadable, HashSet<int> dropped)
+        HiddenGroupSet hiddenGroups, Dictionary<int, CarrierResult> unreadable, HashSet<int> dropped)
     {
-        public HashSet<PdfDictionary> HiddenGroups { get; } = hiddenGroups;
+        public HiddenGroupSet HiddenGroups { get; } = hiddenGroups;
 
         /// <summary>Forms kept and refused, by object number (#1866).</summary>
         public Dictionary<int, CarrierResult> Unreadable { get; } = unreadable;
@@ -956,14 +967,14 @@ internal static class RedactionFeatureStripper
     /// </remarks>
     private static (int Spans, int Groups) RemoveHiddenOptionalContent(
         PdfDocument document, HashSet<int> dropped, Dictionary<int, CarrierResult> unreadable,
-        ICollection<CarrierResult> refusals)
+        ICollection<CarrierResult> refusals, Func<PdfObject, bool> isToRemove, IReadOnlySet<PdfDictionary>? layersToKeep)
     {
         // No /OCProperties means no optional content and nothing to do — and,
         // importantly, no cost on the overwhelming majority of documents.
         if (document.Catalog.GetOptional("OCProperties") == null) return (0, 0);
 
         var spans = 0;
-        var hiddenGroups = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        var hiddenGroups = new HiddenGroupSet(isToRemove);
         var walk = new HiddenFormWalk(hiddenGroups, unreadable, dropped);
 
         foreach (var page in SafePages(document))
@@ -1039,7 +1050,7 @@ internal static class RedactionFeatureStripper
             {
                 if (Resolve(document, item) is PdfDictionary annot
                     && annot.GetOptional("OC") is { } oc
-                    && !OptionalContentVisibility.IsVisibleByDefault(document, oc))
+                    && isToRemove(oc))
                 {
                     annotationsRemoved++;
                     continue;
@@ -1050,6 +1061,8 @@ internal static class RedactionFeatureStripper
         }
         spans += annotationsRemoved;
 
+        if (layersToKeep != null)
+            hiddenGroups.ExceptWith(layersToKeep);
         return (spans, RemoveHiddenGroupDefinitions(document, hiddenGroups));
     }
 
@@ -1248,7 +1261,7 @@ internal static class RedactionFeatureStripper
     /// </summary>
     private static bool IsHiddenOcSpan(
         PdfDocument document, PdfDictionary? properties, ContentOperator op,
-        HashSet<PdfDictionary> hiddenGroups)
+        HiddenGroupSet hiddenGroups)
     {
         if (op.Operands.Count < 2) return false;
         if (op.Operands[0] is not PdfName tag || tag.Value != "OC") return false;
@@ -1262,7 +1275,7 @@ internal static class RedactionFeatureStripper
             _ => null,
         };
         if (property == null) return false;
-        if (OptionalContentVisibility.IsVisibleByDefault(document, property)) return false;
+        if (!hiddenGroups.IsToRemove(property)) return false;
 
         RecordHiddenGroups(document, property, hiddenGroups);
         return true;
@@ -1270,19 +1283,19 @@ internal static class RedactionFeatureStripper
 
     private static bool IsHiddenXObject(
         PdfDocument document, PdfDictionary? xobjects, ContentOperator op,
-        HashSet<PdfDictionary> hiddenGroups)
+        HiddenGroupSet hiddenGroups)
     {
         if (op.Operands.Count < 1 || op.Operands[0] is not PdfName name) return false;
         if (Resolve(document, xobjects?.GetOptional(name.Value) ?? PdfNull.Instance)
             is not PdfStream stream) return false;
         var oc = stream.GetOptional("OC");
-        if (oc == null || OptionalContentVisibility.IsVisibleByDefault(document, oc)) return false;
+        if (oc == null || !hiddenGroups.IsToRemove(oc)) return false;
         RecordHiddenGroups(document, oc, hiddenGroups);
         return true;
     }
 
     private static void RecordHiddenGroups(
-        PdfDocument document, PdfObject property, HashSet<PdfDictionary> hiddenGroups)
+        PdfDocument document, PdfObject property, HiddenGroupSet hiddenGroups)
     {
         if (Resolve(document, property) is not PdfDictionary dict) return;
         if (dict.GetNameOrNull("Type") == "OCG") { hiddenGroups.Add(dict); return; }
@@ -1303,17 +1316,56 @@ internal static class RedactionFeatureStripper
     }
 
     /// <summary>
+    /// The groups that content still in the file needs (§8.11.2.2): those that are on, and those named by the
+    /// rule of a membership dictionary that shows its content. With "not this layer" undefined, that content
+    /// would vanish (#2737).
+    /// </summary>
+    private static HashSet<PdfDictionary> GroupsInUse(PdfDocument document, PdfDictionary props)
+    {
+        var inUse = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        if (Resolve(document, props.GetOptional("OCGs") ?? PdfNull.Instance) is PdfArray groups)
+            foreach (var item in groups)
+                if (Resolve(document, item) is PdfDictionary group && OptionalContentVisibility.IsVisibleByDefault(document, item))
+                    inUse.Add(group);
+
+        var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
+        var pending = new Stack<PdfObject>(ReachableDictionaries(document).Where(d =>
+            d.GetNameOrNull("Type") == "OCMD" && OptionalContentVisibility.IsVisibleByDefault(document, d)));
+        while (pending.TryPop(out var next))
+        {
+            var value = Resolve(document, next);
+            if (value == null || !visited.Add(value)) continue;
+            if (value is PdfArray operands)
+                foreach (var operand in operands) pending.Push(operand);
+            else if (value is PdfDictionary dict && dict.GetNameOrNull("Type") == "OCG")
+                inUse.Add(dict);
+            else if (value is PdfDictionary rule)
+                foreach (var key in new[] { "OCGs", "VE" })
+                    if (rule.GetOptional(key) is { } entry) pending.Push(entry);
+        }
+        return inUse;
+    }
+
+    /// <summary>
     /// Remove the OCG DEFINITIONS whose content this pass deleted. Their
     /// <c>/Name</c> is itself a carrier — a layer called "Confidential draft —
     /// Quillfeather" names what was on it — and a group listing content that no
     /// longer exists is noise in a reader's layers pane.
     /// </summary>
     private static int RemoveHiddenGroupDefinitions(
-        PdfDocument document, HashSet<PdfDictionary> hiddenGroups)
+        PdfDocument document, HiddenGroupSet hiddenGroups)
     {
         if (hiddenGroups.Count == 0) return 0;
         if (Resolve(document, document.Catalog.GetOptional("OCProperties") ?? PdfNull.Instance)
             is not PdfDictionary props) return 0;
+
+        var inUse = GroupsInUse(document, props);
+        // A group that is off and stays only for a rule loses its /Name, which says what was on it.
+        foreach (var group in hiddenGroups.Where(inUse.Contains))
+            if (!OptionalContentVisibility.IsVisibleByDefault(document, group))
+                group["Name"] = new PdfString("");
+        hiddenGroups.ExceptWith(inUse);
+        if (hiddenGroups.Count == 0) return 0;
 
         var removed = 0;
         void Filter(PdfDictionary owner, string key)
@@ -1333,9 +1385,8 @@ internal static class RedactionFeatureStripper
                 Filter(config, arrayKey);
         }
 
-        // The /Name strings go with the dictionaries; a group nothing references
-        // any more falls out of the saved file (Save serialises only what is
-        // reachable from the trailer). Count them as removed.
+        // A group nothing references any more falls out of the saved file (Save
+        // serialises only what is reachable from the trailer). Count them as removed.
         removed += hiddenGroups.Count;
 
         // /OCProperties with no groups left describes nothing.

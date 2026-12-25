@@ -36,8 +36,9 @@ public class OutsideReachTests
     [
         new("starts a program",
             @"\bProcessStartInfo\b|\bProcess\.Start\(|\bposix_spawnp?\b|\bexecvp?e?\b|\bShellExecute(Ex)?[AW]?\b|\bCreateProcess[AW]?\b|\bNSWorkspace\b|\bNSTask\b",
-            "Excise.App/Workspace/FileManagerReveal.cs", // shows the open document in Finder or Explorer
-            "Excise.App/Services/Printing/CupsProcessRunner.cs"), // lp and lpstat, for printing on Linux
+            "Excise.Desktop/Workspace/MacFileManager.cs", // shows the open document in Finder
+            "Excise.Desktop/Workspace/LinuxFileManager.cs", // xdg-open, where no file manager answers
+            "Excise.Desktop/Services/Printing/CupsProcessRunner.cs"), // lp and lpstat, for printing on Linux
         new("opens a link or file with the system",
             @"\bILauncher\b|\bLaunch(Uri|File|FileInfo|DirectoryInfo)Async\b|\bLauncher\b|\bopenURL",
             "Excise.App/Services/UrlOpener.cs", // http, https and mailto only
@@ -49,7 +50,9 @@ public class OutsideReachTests
         new("uses the network",
             @"\bSystem\.Net\.(Http|Sockets|WebSockets|Mail|NetworkInformation|Security|Quic)\b|\b(HttpClient|WebClient|HttpWebRequest|WebRequest|TcpClient|TcpListener|UdpClient|Socket|Dns|SmtpClient|NSURLSession|NSURLConnection|WebView)\b"),
         new("talks to another process",
-            @"\bNamedPipe(Client|Server)Stream\b",
+            @"\bNamedPipe(Client|Server)Stream\b|\bDBusConnection\b",
+            "Excise.Desktop/Workspace/LinuxFileManager.cs", // shows the open document in its folder
+            "Excise.Desktop/Services/Printing/LinuxPrintPortal.cs", // the desktop's print dialog
             "Excise.App/Workspace/SingleInstanceChannel.cs", // the running Excise, on this computer
             "Excise.App/Workspace/ForegroundHandoff.cs"),
         new("runs a script or loads code",

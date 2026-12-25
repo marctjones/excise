@@ -3,6 +3,7 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using System;
 
@@ -53,14 +54,11 @@ internal static class ApplicationComposition
         // cache-trim coordinators (OS pressure), so their requests coalesce.
         services.AddSingleton(_ => new ReleasedMemoryReclaimer());
 
-        // #1545: printing. The platform half is chosen here (PDFKit on macOS,
-        // PrintDlgEx + PrintDocument on Windows (#1546), an honest refusal
-        // elsewhere); the workflow that writes
-        // and deletes the print copy is platform-neutral. Explicit factories
-        // for the same reason as the host adapters below: internal types.
-        services.AddSingleton<Excise.App.Services.Printing.IDocumentPrinter>(provider =>
-            Excise.App.Services.Printing.DocumentPrinterFactory.CreateForCurrentPlatform(
-                provider.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>()));
+        // The program that starts the app replaces these two with the system's own (Excise.Desktop's
+        // DesktopServices). Explicit factories below for the same reason as the host adapters: internal types.
+        services.AddSingleton<Excise.App.Services.Printing.IDocumentPrinter>(
+            _ => new Excise.App.Services.Printing.UnsupportedDocumentPrinter());
+        services.AddSingleton<Workspace.IFileManager>(_ => new Workspace.NoFileManager());
         services.AddSingleton(provider => new Excise.App.Services.Printing.DocumentPrintWorkflowService(
             provider.GetRequiredService<RedactionWorkflowService>(),
             provider.GetRequiredService<Excise.App.Services.Printing.IDocumentPrinter>(),
@@ -94,6 +92,9 @@ internal static class ApplicationComposition
         services.AddSingleton<RecentFilesList>();
         services.AddSingleton<BookmarkStore>();
         services.AddSingleton<SignatureStore>();
+        // #2664: one per process, which its lock file stands for.
+        services.AddSingleton<Services.Recovery.RecoveryStore>();
+        services.AddSingleton<Services.Recovery.UnsavedWorkList>();
         services.AddSingleton<IInstalledCertificates, InstalledCertificates>();
 
         // One view model per document session. Use an explicit factory so
@@ -108,7 +109,8 @@ internal static class ApplicationComposition
         services.AddSingleton(provider => new Workspace.DocumentWorkspace(
             provider.GetRequiredService<Workspace.DocumentSessionFactory>(),
             provider.GetRequiredService<ISettingsStore>(),
-            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Workspace.DocumentWorkspace>>()));
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Workspace.DocumentWorkspace>>(),
+            provider.GetRequiredService<Workspace.IFileManager>()));
 
         return services;
     }
@@ -140,6 +142,8 @@ internal static class ApplicationComposition
         services.AddScoped<IDialogPresenter>(provider => new SingleView.PanelDialogPresenter(
             provider.GetRequiredService<IWindowHost>(),
             provider.GetRequiredService<ToastService>()));
+        // #2664: nothing on this screen offers work back yet, so none is kept.
+        services.RemoveAll<Services.Recovery.UnsavedWorkList>();
         return services;
     }
 
@@ -171,5 +175,6 @@ internal static class ApplicationComposition
             services.GetRequiredService<BookmarkStore>(),
             services.GetRequiredService<SignatureStore>(),
             services.GetRequiredService<IInstalledCertificates>(),
-            services.GetRequiredService<IDialogPresenter>());
+            services.GetRequiredService<IDialogPresenter>(),
+            services.GetService<Services.Recovery.UnsavedWorkList>());
 }

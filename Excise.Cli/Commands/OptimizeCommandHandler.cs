@@ -53,6 +53,8 @@ internal static class OptimizeCommandHandler
             // The optimizer works on what an ordinary save writes, never on the
             // source file's own object table.
             saved = document.SaveToBytes();
+            if (document.DescribeUnreadableObjects() is { } lost)
+                diagnostics.Add("Warning: " + lost);
         }
 
         cancellationToken.ThrowIfCancellationRequested();

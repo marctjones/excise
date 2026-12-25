@@ -2,6 +2,7 @@ using System.Globalization;
 using Excise.Core.ColorSpaces;
 using Excise.Core.Filters.Jpx;
 using Excise.Core.Primitives;
+using Excise.Rendering.Paper;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -41,7 +42,9 @@ internal partial class RenderContext
 
         if (imageStream.GetBool("ImageMask") &&
             CurrentFillPatternName != null &&
-            TryDrawImageMaskWithPattern(imageStream, width, height))
+            (_canvas.IsCollecting
+                ? FillImageMaskOnPaper(imageStream, width, height)
+                : TryDrawImageMaskWithPattern(imageStream, width, height)))
         {
             return;
         }
@@ -149,6 +152,12 @@ internal partial class RenderContext
                 }
             };
             var unitSquare = new SKRect(0, 0, 1, 1);
+            if (_canvas.IsCollecting)
+            {
+                DrawImageOnPaper(imageStream, width, height, drawImage);
+                return;
+            }
+
             if (CurrentSoftMask == null || ImageOverridesGraphicsStateSoftMask(imageStream))
             {
                 drawImage();
@@ -212,6 +221,14 @@ internal partial class RenderContext
     /// </summary>
     private void DrawBitmapShared(SKBitmap bitmap, SKRect dest, SKPaint? paint = null, bool interpolate = false)
     {
+        if (_canvas.IsCollecting)
+        {
+            if (!bitmap.IsImmutable)
+                bitmap.SetImmutable();
+            _canvas.CollectBitmap(bitmap, dest, paint);
+            return;
+        }
+
         using var image = ShareAsImage(bitmap);
 
         // #2529: a bitmap reduced to its place's device pixels is copied onto them, not sampled again.
@@ -1508,6 +1525,14 @@ internal partial class RenderContext
             return false;
 
         var dest = new SKRect(0, 0, width, height);
+        if (_canvas.IsCollecting)
+        {
+            // Picture and mask as one: the picture's own pixels, each with its mask.
+            using var masked = CreateImageBitmapWithAlphaMask(bitmap, maskBitmap);
+            DrawBitmapShared(masked ?? throw new PaperDrawingException("a picture with an empty mask"), dest, imagePaint);
+            return true;
+        }
+
         using var layerPaint = new SKPaint
         {
             BlendMode = imagePaint.BlendMode,

@@ -33,7 +33,14 @@ namespace Excise.Core.Primitives;
 internal static class PdfNumberFormatter
 {
     /// <summary>Exactly for a number read from a file, rounded for one Excise worked out.</summary>
-    internal static string Format(PdfReal number) => number.FromFile ? FormatExactly(number.Value) : Format(number.Value);
+    internal static string Format(PdfReal number) => number.FromFile ? KeepReal(FormatExactly(number.Value)) : Format(number.Value);
+
+    /// <summary>
+    /// A number too large for an integer needs its decimal point: without one, readers take it for an integer,
+    /// find it out of range and drop the object it is in (#2726).
+    /// </summary>
+    private static string KeepReal(string text) =>
+        text.Length > 10 && !text.Contains('.', StringComparison.Ordinal) ? text + ".0" : text;
 
     /// <summary>The shortest digits that read back as the same value, without an exponent.</summary>
     private static string FormatExactly(double value)
@@ -69,6 +76,6 @@ internal static class PdfNumberFormatter
         var result = value.ToString("0.######", CultureInfo.InvariantCulture);
 
         // "0.######" renders values in (-5e-7, 0) as "-0"; normalize.
-        return result == "-0" ? "0" : result;
+        return result == "-0" ? "0" : KeepReal(result);
     }
 }

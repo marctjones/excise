@@ -36,6 +36,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "File/Document Properties...|",
         // #2410: Print moved from Document to File, keeping its key equivalent.
         "File/Print...|P+Meta",
+        "File/Print to PDF...|",
         "File/Close Document|W+Meta",
         "Edit|",
         "Edit/Undo|Z+Meta",
@@ -171,6 +172,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Tools/Check Certificate Signatures...|",
         "Tools/Auto-detect Form Fields|",
         "Tools/Audit|",
+        "Tools/Audit/Review Hidden Content|",
         "Tools/Audit/Reveal Hidden Text|",
         "Tools/Audit/Reveal Hidden Annotations|",
         "Tools/Audit/Show Extended Layer Content|",

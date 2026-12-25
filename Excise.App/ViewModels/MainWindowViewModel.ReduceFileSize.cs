@@ -142,6 +142,8 @@ internal partial class MainWindowViewModel
         var summary = DescribeReduceFileSizeResult(outputPath, beforeBytes, result);
         // #2024: the in-memory save above strips a laid-out form's certification; say so here too.
         var certification = Excise.Core.Signatures.CertificationStripper.Describe(document.CertificationRemovals).ToList();
+        if (document.DescribeUnreadableObjects() is { } lost)
+            certification.Add(lost);
         if (certification.Count > 0)
             summary += Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, certification);
         await _dialogService.ShowMessageAsync("Reduce File Size", summary);

@@ -23,6 +23,13 @@ internal class PdfDocumentService
     private PdfDocument? _currentDocument;
     private string? _currentFilePath;
     private string? _currentUserPassword;
+    private PdfDocument? _readFromCurrentFile;
+
+    /// <summary>
+    /// Whether the current document reads the file as it is on disk now. Not after an undo went back past a
+    /// save (#2617): it then reads the version that save replaced.
+    /// </summary>
+    internal bool ReadsCurrentFile => _currentDocument != null && ReferenceEquals(_currentDocument, _readFromCurrentFile);
 
     /// <summary>
     /// How long laying out a dynamic XFA form may take on open (#1547) before
@@ -132,7 +139,10 @@ internal class PdfDocumentService
     internal event Action<DocumentReleaseReason, PdfDocument>? DocumentReleased;
 
     /// <summary>Load a PDF from disk. Replaces any previously-loaded document.</summary>
-    public void LoadDocument(string filePath, string? userPassword = null)
+    public void LoadDocument(string filePath, string? userPassword = null) => LoadDocument(filePath, userPassword, changes: null);
+
+    /// <summary>Load a PDF with the unsaved changes a crash left behind put back (#2664).</summary>
+    internal void LoadDocument(string filePath, string? userPassword, DocumentChanges? changes)
     {
         _logger.LogInformation("Loading PDF document from: {FilePath}", filePath);
         if (!File.Exists(filePath))
@@ -141,10 +151,11 @@ internal class PdfDocumentService
         var previous = _currentDocument;
         bool replacing = DisposeIfLoaded(previous);
         XfaLayout = null;
-        var prefetched = userPassword == null ? StartupDocumentPrefetch.TryTake(filePath) : null;
+        var prefetched = userPassword == null && changes == null ? StartupDocumentPrefetch.TryTake(filePath) : null;
         if (prefetched != null)
             _logger.LogInformation("Using the document parsed during start-up (#2520)");
-        _currentDocument = prefetched ?? OpenCurrent(filePath, userPassword);
+        _currentDocument = prefetched ?? OpenCurrent(filePath, userPassword, changes);
+        _readFromCurrentFile = _currentDocument;
         _currentFilePath = filePath;
         _currentUserPassword = userPassword;
         XfaLayout = LayOutDynamicXfa(_currentDocument);
@@ -225,7 +236,7 @@ internal class PdfDocumentService
     /// rewriting the file IN PLACE while it is open — a torn read until the
     /// next open, the same exposure Preview has through its file mapping.
     /// </summary>
-    internal static PdfDocument OpenCurrent(string path, string? userPassword)
+    internal static PdfDocument OpenCurrent(string path, string? userPassword, DocumentChanges? changes = null)
     {
         var stream = new FileStream(
             path, FileMode.Open, FileAccess.Read,
@@ -233,7 +244,7 @@ internal class PdfDocumentService
             bufferSize: 1 << 16, FileOptions.None);
         try
         {
-            return PdfDocument.Open(stream, new PdfOpenOptions { UserPassword = userPassword, OwnsStream = true });
+            return PdfDocument.Open(stream, new PdfOpenOptions { UserPassword = userPassword, OwnsStream = true, Changes = changes });
         }
         catch
         {
@@ -291,6 +302,7 @@ internal class PdfDocumentService
         // Reload to reset in-memory state from the persisted bytes.
         var previous = new HeldDocument(_currentDocument, XfaLayout);
         _currentDocument = OpenCurrent(savePath, _currentUserPassword);
+        _readFromCurrentFile = _currentDocument;
         _currentFilePath = savePath;
         // #1547: the saved copy is marked (so this is a no-op re-check), or a
         // redaction removed its XFA form (so the result goes back to null).
@@ -642,6 +654,7 @@ internal class PdfDocumentService
         var closed = _currentDocument;
         bool closing = DisposeIfLoaded(closed);
         _currentDocument = null;
+        _readFromCurrentFile = null;
         _currentFilePath = null;
         XfaLayout = null;
         if (closing)

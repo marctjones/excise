@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Excise.Core.Parsing;
 
 namespace Excise.App.Services;
 
@@ -22,6 +23,9 @@ internal static class SaveFailureReason
             // fix; another place would fail the same way.
             ArgumentException argument =>
                 $"Could not save {name}: {TrimParameterSuffix(argument.Message)} Nothing was written and edits are kept.",
+            // Another place would not help: the protected attachments need the password (#2742).
+            PdfEncryptionNotSupportedException locked =>
+                $"Could not save {name}: {locked.Message} Nothing was written and edits are kept.",
             _ => $"Could not save {name}: {PlainReason(exception)}. {PickAnotherPlace}",
         };
     }

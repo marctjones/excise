@@ -64,7 +64,7 @@ internal sealed record DocumentPrintRequest(
 /// <see cref="DocumentPrintWorkflowService"/> are platform-neutral; each OS
 /// supplies one of these. macOS is <see cref="MacPdfKitDocumentPrinter"/>,
 /// Windows is <see cref="WindowsDocumentPrinter"/> (#1546), Linux is
-/// <see cref="LinuxCupsDocumentPrinter"/> (#1710), and every other platform
+/// <see cref="LinuxDocumentPrinter"/> (#1710), and every other platform
 /// gets <see cref="UnsupportedDocumentPrinter"/>.
 /// </summary>
 internal interface IDocumentPrinter
@@ -74,6 +74,13 @@ internal interface IDocumentPrinter
 
     /// <summary>The user-facing explanation shown when <see cref="IsSupported"/> is false.</summary>
     string UnsupportedReason { get; }
+
+    /// <summary>
+    /// Whether it draws the pages with Excise's renderer itself. Otherwise the file it is given already
+    /// holds them as drawn (<see cref="Excise.Rendering.Paper.PaperPdf"/>), so that the paper matches the
+    /// screen whatever draws that file.
+    /// </summary>
+    bool DrawsPages { get; }
 
     /// <summary>
     /// Show the platform print UI for <paramref name="request"/> and complete
@@ -98,29 +105,8 @@ internal sealed class UnsupportedDocumentPrinter : IDocumentPrinter
 
     public string UnsupportedReason => DefaultReason;
 
+    public bool DrawsPages => false;
+
     public Task<DocumentPrintResult> PrintAsync(DocumentPrintRequest request) =>
         Task.FromResult(DocumentPrintResult.Fail(DefaultReason));
-}
-
-/// <summary>Chooses the printer for the running OS.</summary>
-internal static class DocumentPrinterFactory
-{
-    internal static IDocumentPrinter CreateForCurrentPlatform(ILoggerFactory loggerFactory)
-    {
-        ArgumentNullException.ThrowIfNull(loggerFactory);
-
-        // Inline OperatingSystem checks, so the platform analyzer (CA1416)
-        // can see the Windows-only factory is reached only on Windows.
-        // Nothing from System.Drawing.Common is touched on any other OS.
-        if (OperatingSystem.IsMacOS())
-            return new MacPdfKitDocumentPrinter(loggerFactory.CreateLogger<MacPdfKitDocumentPrinter>());
-        if (OperatingSystem.IsWindows())
-            return WindowsDocumentPrinter.CreateNative(loggerFactory.CreateLogger<WindowsDocumentPrinter>());
-        // Linux prints through CUPS (#1710): no native dependency, so no
-        // platform attribute is needed here — only the OS check that keeps a
-        // CUPS printer off macOS and Windows.
-        if (OperatingSystem.IsLinux())
-            return LinuxCupsDocumentPrinter.CreateNative(loggerFactory.CreateLogger<LinuxCupsDocumentPrinter>());
-        return new UnsupportedDocumentPrinter();
-    }
 }

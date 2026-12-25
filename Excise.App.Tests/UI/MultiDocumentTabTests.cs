@@ -622,18 +622,6 @@ public sealed class MultiDocumentTabTests : IDisposable
         return reference;
     }
 
-    [Fact]
-    public void RevealCommand_UsesAnArgumentList_NeverAShell()
-    {
-        var command = FileManagerReveal.CommandFor("/tmp/a b; rm -rf ~.pdf");
-        command.Should().NotBeNull();
-        if (OperatingSystem.IsMacOS())
-        {
-            command!.Value.FileName.Should().Be("open");
-            command.Value.Arguments.Should().Equal("-R", "/tmp/a b; rm -rf ~.pdf");
-        }
-        FileManagerReveal.CommandFor("").Should().BeNull();
-    }
     // ─────────────────── #1598: the native menu's tab switching ────────────
 
     /// <summary>

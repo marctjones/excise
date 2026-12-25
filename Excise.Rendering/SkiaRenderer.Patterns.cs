@@ -4,6 +4,7 @@ using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Rendering.Shadings;
 using Excise.Rendering.Transparency;
+using Excise.Rendering.Paper;
 using SkiaSharp;
 
 namespace Excise.Rendering;
@@ -21,6 +22,13 @@ internal partial class RenderContext
         if (pattern == null)
             return false;
 
+        if (_canvas.IsCollecting)
+            return FillPatternOnPaper(path, pattern.GetInt("PatternType", 0) == 1, area => FillWithPattern(area, pattern));
+        return FillWithPattern(path, pattern);
+    }
+
+    private bool FillWithPattern(SKPath path, Excise.Core.Primitives.PdfDictionary pattern)
+    {
         if (pattern.GetInt("PatternType", 0) == 1)
             return MarkDeviceCmykBackdropDirtyWhenRendered(RenderTilingPattern(path, pattern));
 
@@ -103,7 +111,7 @@ internal partial class RenderContext
             {
                 _strokePatternPaint = outerStrokePaint;
             }
-        }, layerSource);
+        }, layerSource, _canvas.IsCollecting ? outline.Bounds : null);
         return rendered;
     }
 
@@ -1207,6 +1215,18 @@ internal partial class RenderContext
             BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         };
+        if (_canvas.IsCollecting)
+        {
+            if (!GoesOnPaperAsPicture(_canvas.LocalClipBounds, CurrentBlendMode, CurrentFillAlpha))
+            {
+                _canvas.DrawAsPicture(_canvas.LocalClipBounds, PaperPage.SmoothDpi, () =>
+                {
+                    PaintShading(shading, shadingType);
+                    return true;
+                });
+            }
+            return;
+        }
         RenderWithCurrentSoftMask(() => PaintShading(shading, shadingType), layerSource);
     }
 
@@ -1646,6 +1666,14 @@ internal partial class RenderContext
         var columns = FunctionShadingGridSegments(Math.Sqrt(toDevice.ScaleX * (double)toDevice.ScaleX + toDevice.SkewY * (double)toDevice.SkewY) * (xMax - xMin));
         var rows = FunctionShadingGridSegments(Math.Sqrt(toDevice.SkewX * (double)toDevice.SkewX + toDevice.ScaleY * (double)toDevice.ScaleY) * (yMax - yMin));
 
+        // A long formula gets a coarser grid, so that its length does not multiply with the points (#2744).
+        var points = MaxFunctionShadingSteps / Math.Max(1, PdfFunctionEvaluator.EvaluationCost(funcObj, _page.Document));
+        while ((columns + 1L) * (rows + 1L) > points && (columns > 2 || rows > 2))
+        {
+            columns = Math.Max(2, columns / 2);
+            rows = Math.Max(2, rows / 2);
+        }
+
         var cacheKey = FunctionShadingCacheKey(shading, funcObj, xMin, xMax, yMin, yMax, columns, rows);
         var grid = cacheKey is { } lookup ? FunctionShadingRasterCache.TryGet(shading, lookup) : null;
         if (grid == null)
@@ -1661,6 +1689,12 @@ internal partial class RenderContext
 
     /// <summary>MuPDF's FUNSEGS: the most segments a function-based shading grid has per axis.</summary>
     internal const int MaxFunctionShadingGridSegments = 256;
+
+    /// <summary>
+    /// The most formula steps for one grid, a few seconds of work. The full grid stays available to formulas
+    /// of up to 2,000 steps.
+    /// </summary>
+    internal const long MaxFunctionShadingSteps = 2_000L * 257 * 257;
 
     /// <summary>
     /// Segments for a grid axis whose domain spans <paramref name="devicePixels"/>:
@@ -1702,6 +1736,8 @@ internal partial class RenderContext
             inputs[1] = yMin + (yMax - yMin) * row / rows;
             for (var column = 0; column < width; column++)
             {
+                if (column % 16 == 0)
+                    _cancellationToken.ThrowIfCancellationRequested();
                 inputs[0] = xMin + (xMax - xMin) * column / columns;
                 var components = prepared.Evaluate(inputs);
                 if (components != null)

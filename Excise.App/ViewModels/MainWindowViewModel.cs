@@ -132,9 +132,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         BookmarkStore bookmarkStore,
         SignatureStore signatureStore,
         IInstalledCertificates installedCertificates,
-        IDialogPresenter dialogPresenter)
+        IDialogPresenter dialogPresenter,
+        Services.Recovery.UnsavedWorkList? unsavedWork = null)
     {
         _logger = logger;
+        _unsavedWork = unsavedWork;
         _documentService = documentService;
         _redactedCopyDialogFormatter = redactedCopyDialogFormatter;
         _redactionWorkflowService = redactionWorkflowService;
@@ -236,7 +238,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
         Printing = new PrintActions(
             _logger, _documentService, _printWorkflow, _dialogService, _toastService, _windowHost,
-            Permissions, RedactionWorkflow, this);
+            _filePicker, Permissions, RedactionWorkflow, OutgoingCopies, this);
         Printing.PropertyChanged += OnPrintingPropertyChanged;
         PageImageExport = new PageImageExportActions(
             _logger, _documentService, imageExportWorkflow, _filePicker, Permissions, OutgoingCopies,
@@ -254,6 +256,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         CommentsPane = new CommentsPaneViewModel(
             _logger, _documentService, _annotationWorkflow, clipboard, _toastService, this, Lifecycle);
         CommentsPane.PropertyChanged += OnCommentsPanePropertyChanged;
+        HiddenContent = new HiddenContentPaneViewModel(
+            _logger, _documentService, OutgoingCopies, _filePicker, _dialogService, _toastService, this, Lifecycle, _uiThread);
+        HiddenContent.PropertyChanged += OnHiddenContentPropertyChanged;
+        Lifecycle.Closing += (_, _) => WithdrawHiddenContentPane();
+        // An edit makes the list out of date.
+        FileState.PropertyChanged += (_, _) => HiddenContent.DocumentMayHaveChanged();
+        _history.Changed += (_, _) => HiddenContent.DocumentMayHaveChanged();
         AnnotationInventory = new AnnotationInventory(_documentService, CommentsPane);
         AnnotationInventory.PropertyChanged += (_, e) => this.RaisePropertyChanged(e.PropertyName switch
         {
@@ -285,6 +294,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         RedactionWorkflow.PropertyChanged += OnRedactionWorkflowCountChanged; // #1989
 
         InitializeCommands();
+        InitializeRecovery(); // #2664
         _logger.LogInformation("MainWindowViewModel initialized");
         InitializeSessionState();
         _logger.LogDebug("MainWindowViewModel initialization complete");
@@ -1665,6 +1675,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         var target = filePath ?? _currentFilePath;
         try
         {
+            // Form answers are added to the end of the file, which keeps every byte it had.
+            if (answers == null
+                && _documentService.GetCurrentDocument()?.DescribeUnreadableObjects() is { } lost
+                && !await _dialogService.ShowConfirmAsync(
+                    "Save Without the Damaged Parts?", lost + " To keep them, cancel and leave the original file as it is."))
+            {
+                _logger.LogInformation("Save cancelled: parts of the file cannot be read");
+                return false;
+            }
+
             var outcome = _saver.Save(filePath, answers);
             if (!outcome.Succeeded)
             {

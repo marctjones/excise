@@ -6,9 +6,50 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.28.0] - 2026-12-25
+
 ### Added
 
+- **Review Hidden Content** (#2687, #2697), in Tools > Audit, lists in the sidebar what the whole document holds and does not show: covered, cut-off, invisible and background-colored text, hidden and print-only form fields and annotations, layers that are not shown, content outside the visible page, attachments, scripts and document details. Choose a line to go to its place. Hidden text can be marked for redaction from the list. Text inside pictures is not checked.
+- **Save Cleaned Copy** (#2688), in the same list, writes a new file without the kinds of hidden content you tick, checks it again and says what is still there. The open document does not change.
+
+### Fixed
+
+- **Saving a damaged PDF loses less** (#2726). Some objects Excise could not read, attachments among them, are now read and kept. If a file still holds objects that cannot be read, Save and Save As ask before leaving them out, and Reduce File Size says so.
+- **A line end inside a text value is read as the PDF standard says** (#2727), so such values no longer gain an extra character.
+- **A clear message when a damaged file claims more pages than it has** (#2728), instead of an error that said nothing about the file.
+
+## [3.27.0] - 2026-12-25
+
+### Added
+
+- **File > Print to PDF** (#2374) saves a new PDF that holds only what would be on paper, drawn and written by Excise. Visible text can be searched. Covered and invisible text, bookmarks, links, attachments, scripts and areas marked for redaction are not in it. A password-protected document gives a password-protected copy.
+- **A preview before printing on Windows and Linux** (#2374). Windows shows its current print dialog, with a preview of each sheet. On Linux, Excise shows the sheets with a choice of paper and scaling, and then the desktop's own print dialog opens. Where the system has no such dialog, printing works as before; on Linux the preview is there too.
+
+### Changed
+
+- **Printing on macOS and Linux uses Excise's own drawing of the pages** (#2374, #2715), as on Windows, so the paper matches the screen. Until now the print system drew the document itself. Text and lines stay sharp, and visible text in a PDF saved from the macOS print sheet can be searched. Covered, invisible and off-page text, the covered part of a picture, and layers that do not print are left out. The status bar counts the pages while they are prepared.
+- **Layers print by their own print setting** (#2685), also on Windows. A layer can be set to show on screen and not print, or the other way round.
+- **Show in folder asks the file manager directly** (#2716) instead of starting a program. On Linux it now selects the file, where it used to open only the folder.
+- **On Linux the page keeps its size and place** (#2374). Excise lays each page out for the paper you choose, so Shrink Oversized works there too.
+
+### Fixed
+
+- **Apply Redactions no longer makes visible content disappear** when it removes a hidden layer that another layer's visibility rule depends on (#2737). The hidden layer's content still goes, and the layer that stays for the rule loses its name.
+- **The page no longer turns blank** in continuous view when you mark the first area for redaction outside redaction mode (#2738).
+- **Copying pages no longer writes protected attachments that cannot be opened** (#2742). Extracting, splitting, combining or inserting pages asks for the password when an attachment on them needs it, and says so when it is missing. Such a PDF can still be printed without the password.
+
+## [3.26.0] - 2026-12-25
+
+### Added
+
+- **Unsaved work comes back after a crash** (#2664). Excise keeps your unsaved changes on this computer while you work, text still being typed and areas marked for redaction included. If it stops unexpectedly, the start screen offers them the next time it opens. For a document with a password they are encrypted. They go as soon as you save or close the document, and after 14 days if you do not recover them. You can turn this off in Preferences.
 - **Dynamic XFA forms react as you fill them** (#2690). When you fill a field, Excise runs that field's own FormCalc scripts for changing, clicking, leaving and checking it: ticking Yes can clear No, and an answer can show or hide a section. One Undo takes back your answer and everything the scripts changed. A script that fails is undone and your answer is kept. JavaScript and scripts on buttons still never run.
+
+### Changed
+
+- **Form fields filled in between two certificate signatures are named, not treated as suspicious** (#2719). If the first signer allowed filling in, the notice stays green: "Bo Chen filled in 2 fields before signing, as allowed." If the first signature does not say, the notice is neutral and says so. An answer that was already there and was changed still gets a yellow notice, and so does a field the first signer locked.
+- **Marks that some signing software leaves in a file no longer cause a warning** (#2718), such as a new date in the document's properties or a read-only mark on the box just signed.
 
 ### Fixed
 
@@ -19,6 +60,13 @@ semantic versioning.
 - **A reference to an object the file does not have stays empty after a save.** Before, it could end up pointing at something the save had added.
 - **Saved files list the right generation number for each object.** Before, strict PDF readers could fail to find some objects.
 - **Text and fonts compressed in one unusual way are now read.**
+- **Encrypted PDFs that treat text, pages and attachments differently open correctly** (#2742). Titles, comments, pages or attachments came out garbled, and saving kept the damage. When only the attachments are protected, Excise asks for the password; without it the PDF opens for reading and can't be saved, so that the attachments aren't lost.
+
+### Security
+
+- **Bookmarks that point at each other no longer freeze Excise on opening** (#2741).
+- **A small PDF can no longer use up the computer's memory with many compressed parts** (#2743). The content of one page, and the decoded parts kept for a document, have a total limit.
+- **A page with a very long color formula no longer draws for minutes** (#2744).
 
 ## [3.25.0] - 2026-12-24
 

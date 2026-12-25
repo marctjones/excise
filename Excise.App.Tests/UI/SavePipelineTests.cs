@@ -174,4 +174,52 @@ public sealed class SavePipelineTests : IDisposable
         vm.HasUnsavedDocumentChanges.Should().BeTrue();
         vm.FileState.MayReplaceOriginal.Should().BeFalse("the next save asks again");
     }
+
+    private sealed class ConfirmDialog(bool answer) : IUserDialogService
+    {
+        public List<string> Asked { get; } = [];
+
+        public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
+
+        public Task<bool> ShowConfirmAsync(string title, string message)
+        {
+            Asked.Add(message);
+            return Task.FromResult(answer);
+        }
+    }
+
+    /// <summary>#2726: a save leaves out an object Excise cannot read, so it asks first.</summary>
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SavingAFileWithAnUnreadablePart_AsksFirst(bool saveAnyway)
+    {
+        var source = Path.Combine(_dir, "damaged.pdf");
+        string[] objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R /Extra 4 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 200] >>",
+            "[ /Lab 4< /WhitePoint [1 1 1] >> ]",
+        ];
+        var text = "%PDF-1.7\n";
+        var table = "xref\n0 5\n0000000000 65535 f \n";
+        for (var i = 0; i < objects.Length; i++)
+        {
+            table += $"{text.Length:D10} 00000 n \n";
+            text += $"{i + 1} 0 obj\n{objects[i]}\nendobj\n";
+        }
+        File.WriteAllText(source, $"{text}{table}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n{text.Length}\n%%EOF\n");
+        var dialog = new ConfirmDialog(saveAnyway);
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog, thumbnailPrewarmEnabled: false);
+        await vm.LoadDocumentAsync(source);
+        await vm.RotatePageRightCommand.Execute();
+        var output = Path.Combine(_dir, "copy.pdf");
+
+        await vm.SaveFileAsAsync(output);
+
+        dialog.Asked.Should().ContainSingle().Which.Should().Contain("Excise cannot read it");
+        File.Exists(output).Should().Be(saveAnyway);
+        vm.HasUnsavedDocumentChanges.Should().Be(!saveAnyway, "a cancelled save keeps the edit");
+    }
 }

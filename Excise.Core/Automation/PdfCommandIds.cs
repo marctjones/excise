@@ -160,6 +160,7 @@ internal static class PdfCommandIds
     public const string ExportCurrentPage = "document.exportCurrentPage";
     public const string ExportAllPages = "document.exportAllPages";
     public const string Print = "document.print";
+    public const string PrintToPdf = "document.printToPdf";
     public const string Security = "document.security";
     /// <summary>#2086 — save a copy with every /P permission allowed, keeping any open password.</summary>
     public const string RemoveRestrictions = "document.removeRestrictions";
@@ -316,5 +317,7 @@ internal static class PdfCommandIds
     public const string AuditHiddenText = "audit.hiddenText";
 
     public const string RevealHiddenText = "tools.revealHiddenText";
+    /// <summary>#2687 — list what the document holds and does not show, in the sidebar.</summary>
+    public const string ReviewHiddenContent = "tools.reviewHiddenContent";
     public const string VerifySignatures = "tools.verifySignatures";
 }

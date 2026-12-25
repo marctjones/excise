@@ -38,7 +38,8 @@ internal static class PdfDocumentOpenPipeline
         Stream stream,
         bool ownsStream,
         bool allowEncrypted,
-        string? userPassword)
+        string? userPassword,
+        DocumentChanges? changes = null)
     {
         PdfDocumentObjectStore? objectStore = null;
         try
@@ -51,14 +52,22 @@ internal static class PdfDocumentOpenPipeline
 #pragma warning restore CA2000
             var permissions = NegotiateEncryption(
                 objectStore, trailer, allowEncrypted, userPassword);
+            if (!trailer.ContainsKey("Encrypt"))
+                objectStore.ReadLineEndsAsLineFeeds();
             if (recoveredObjectStreams != null)
                 warnings.AddRange(objectStore.AdoptRecoveredObjectStreams(recoveredObjectStreams));
+            // Before the catalog and /Info are looked up: they may be among the changed objects.
+            changes?.RestoreObjects(objectStore, trailer);
             var result = CompleteResult(objectStore, trailer, version, permissions) with
             {
                 LoadWarnings = warnings,
                 OffsetsRepaired = offsetsRepaired,
             };
-            return new PdfDocument(result);
+#pragma warning disable CA2000 // #2363: returned; on failure the catch below disposes the store it owns
+            var document = new PdfDocument(result);
+#pragma warning restore CA2000
+            changes?.RestoreSaveActions(document);
+            return document;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -305,32 +314,17 @@ internal static class PdfDocumentOpenPipeline
             // cannot be built (#642).
             permissions = ReadPermissions(encryptDict);
 
-            // PDF 2.0 can encrypt embedded files only while document strings
-            // and streams explicitly use /Identity (#1167).
-            if (!UsesIdentityCryptFiltersForDocumentContent(encryptDict))
+            try
             {
-                // /ID must be direct because it is needed before a handler
-                // exists to decrypt indirect objects.
-                var idArray = trailer.GetDirectArrayOrNull("ID");
-                byte[] firstIdBytes;
-                if (idArray is { Count: > 0 } && idArray[0] is PdfString firstId)
-                {
-                    firstIdBytes = firstId.Bytes;
-                }
-                else if (UsesDocumentIdInKeyDerivation(encryptDict))
-                {
-                    throw new PdfParseException("/ID array missing or empty");
-                }
-                else
-                {
-                    // R5/R6 (/V 5) derive the key from the password and /U /UE
-                    // only (ISO 32000-2 §7.6.4.3.3, Algorithm 2.A); /ID is unused,
-                    // so a file without one is still valid (#2248).
-                    firstIdBytes = [];
-                }
-
                 objectStore.SecurityHandler = PdfStandardSecurityHandler.Build(
-                    encryptDict, firstIdBytes, userPassword);
+                    encryptDict, FirstId(trailer, encryptDict), userPassword);
+            }
+            catch (Exception ex) when (ex is PdfEncryptionNotSupportedException or PdfParseException
+                                       && UsesIdentityCryptFiltersForDocumentContent(encryptDict))
+            {
+                // PDF 2.0 can encrypt embedded files only, while document strings and streams use /Identity
+                // (#1167). The document is readable without the password.
+                objectStore.LockedMethods = CryptMethods.Read(encryptDict, encryptDict.GetInt("V", 0));
             }
         }
         catch (PdfEncryptionNotSupportedException) when (allowEncrypted)
@@ -339,6 +333,21 @@ internal static class PdfDocumentOpenPipeline
         }
 
         return permissions;
+    }
+
+    private static byte[] FirstId(PdfDictionary trailer, PdfDictionary encryptDict)
+    {
+        // /ID must be direct because it is needed before a handler
+        // exists to decrypt indirect objects.
+        var idArray = trailer.GetDirectArrayOrNull("ID");
+        if (idArray is { Count: > 0 } && idArray[0] is PdfString firstId)
+            return firstId.Bytes;
+        if (UsesDocumentIdInKeyDerivation(encryptDict))
+            throw new PdfParseException("/ID array missing or empty");
+        // R5/R6 (/V 5) derive the key from the password and /U /UE
+        // only (ISO 32000-2 §7.6.4.3.3, Algorithm 2.A); /ID is unused,
+        // so a file without one is still valid (#2248).
+        return [];
     }
 
     /// <summary>

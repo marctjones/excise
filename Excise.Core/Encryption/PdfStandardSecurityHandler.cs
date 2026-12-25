@@ -57,8 +57,11 @@ internal sealed class PdfStandardSecurityHandler
     /// <summary>The derived file encryption key for stream/string keys.</summary>
     private readonly byte[] _fileEncryptionKey;
 
-    /// <summary>True if streams/strings use AES (V=4 with CFM=AESV2 or V=5).</summary>
-    public bool UsesAes { get; }
+    /// <summary>How strings, streams and attachments are encrypted. Each can differ (§7.6.6).</summary>
+    private readonly CryptMethods _methods;
+
+    /// <summary>True if streams use AES (V=4 with CFM=AESV2 or V=5).</summary>
+    public bool UsesAes => _methods.Streams == CryptMethod.Aes;
 
     /// <summary>
     /// The source's <c>/EncryptMetadata</c> value (default <c>true</c> when
@@ -69,14 +72,14 @@ internal sealed class PdfStandardSecurityHandler
     /// </summary>
     public bool EncryptMetadata { get; }
 
-    private PdfStandardSecurityHandler(int v, int r, int keyLengthBytes, byte[] fileKey, bool usesAes,
+    private PdfStandardSecurityHandler(int v, int r, int keyLengthBytes, byte[] fileKey, CryptMethods methods,
         bool encryptMetadata)
     {
         V = v;
         R = r;
         KeyLengthBytes = keyLengthBytes;
         _fileEncryptionKey = fileKey;
-        UsesAes = usesAes;
+        _methods = methods;
         EncryptMetadata = encryptMetadata;
     }
 
@@ -118,29 +121,14 @@ internal sealed class PdfStandardSecurityHandler
             throw new PdfEncryptionNotSupportedException(
                 $"Unsupported /Length value {lengthBits} in /Encrypt dict.");
 
-        // Determine cipher: RC4 (V=1, V=2) or look at /CF for V=4
-        bool usesAes = false;
-        if (v == 4 || v == 5)
-        {
-            // GetDirect deliberately (#1050): the /Encrypt dictionary is read to DERIVE
-            // the decryption key, so resolving an indirect entry here could require the
-            // key that does not exist yet. §7.6.1 keeps /Encrypt direct for this reason.
-            var cf = encryptDict.GetDirectDictionaryOrNull("CF");
-            var stmF = encryptDict.GetNameOrNull("StmF") ?? "Identity";
-            if (cf != null && stmF != "Identity")
-            {
-                var cfm = cf.GetDirectDictionaryOrNull(stmF)?.GetNameOrNull("CFM");
-                if (cfm == "AESV2" || cfm == "AESV3")
-                    usesAes = true;
-            }
-        }
+        var methods = CryptMethods.Read(encryptDict, v);
 
         if (v == 5)
         {
             // PDF 2.0 path: 48-byte /U + /UE encrypted file key + SHA-256
             // chained hash (Algorithm 2.B). Completely separate from the
             // V=1/2/4 KDF flow, so handle it in a dedicated builder.
-            return BuildR6(encryptDict, userPassword);
+            return BuildR6(encryptDict, userPassword, methods);
         }
         if (v != 1 && v != 2 && v != 4)
             throw new PdfEncryptionNotSupportedException(
@@ -178,7 +166,7 @@ internal sealed class PdfStandardSecurityHandler
             keyBytes = 16;
         }
 
-        return new PdfStandardSecurityHandler(v, r, keyBytes, fileKey, usesAes, encryptMetadata);
+        return new PdfStandardSecurityHandler(v, r, keyBytes, fileKey, methods, encryptMetadata);
     }
 
     /// <summary>
@@ -229,10 +217,15 @@ internal sealed class PdfStandardSecurityHandler
     /// (FlateDecode etc.) — Crypt is conceptually the first filter.
     /// </summary>
     public byte[] DecryptStream(int objNum, int gen, byte[] cipherBytes)
-    {
-        var key = DeriveObjectKey(objNum, gen);
-        return UsesAes ? AesCbcDecrypt(key, cipherBytes) : Rc4.Transform(key, cipherBytes);
-    }
+        => Decrypt(_methods.Streams, objNum, gen, cipherBytes);
+
+    /// <summary>
+    /// Decrypt <paramref name="stream"/> with the filter it names itself, or the one for attachments
+    /// (<c>/EFF</c>), or the one for all other streams (<c>/StmF</c>).
+    /// </summary>
+    /// <param name="cryptFilter">The name in the stream's own <c>/Crypt</c> filter, or null without one.</param>
+    public byte[] DecryptStream(int objNum, int gen, PdfStream stream, string? cryptFilter)
+        => Decrypt(_methods.ForStream(cryptFilter), objNum, gen, stream.EncodedData);
 
     /// <summary>
     /// Decrypt a PDF string belonging to the given indirect object.
@@ -240,10 +233,14 @@ internal sealed class PdfStandardSecurityHandler
     /// prefix.
     /// </summary>
     public byte[] DecryptString(int objNum, int gen, byte[] cipherBytes)
+        => Decrypt(_methods.Strings, objNum, gen, cipherBytes);
+
+    private byte[] Decrypt(CryptMethod method, int objNum, int gen, byte[] cipherBytes) => method switch
     {
-        var key = DeriveObjectKey(objNum, gen);
-        return UsesAes ? AesCbcDecrypt(key, cipherBytes) : Rc4.Transform(key, cipherBytes);
-    }
+        CryptMethod.None => cipherBytes,
+        CryptMethod.Aes => AesCbcDecrypt(DeriveObjectKey(objNum, gen, usesAes: true), cipherBytes),
+        _ => Rc4.Transform(DeriveObjectKey(objNum, gen, usesAes: false), cipherBytes),
+    };
 
     /// <summary>
     /// A required integer entry of the /Encrypt dictionary. Missing or not a number is a
@@ -312,10 +309,10 @@ internal sealed class PdfStandardSecurityHandler
     /// is used directly as the AES-256 cipher key for every object —
     /// Algorithm 1 is not applied. Skip the derivation entirely.
     /// </summary>
-    private byte[] DeriveObjectKey(int objNum, int gen)
+    private byte[] DeriveObjectKey(int objNum, int gen, bool usesAes)
     {
         if (V == 5) return _fileEncryptionKey;
-        return ComputeObjectKey(_fileEncryptionKey, objNum, gen, UsesAes);
+        return ComputeObjectKey(_fileEncryptionKey, objNum, gen, usesAes);
     }
 
     /// <summary>
@@ -477,7 +474,8 @@ internal sealed class PdfStandardSecurityHandler
     /// file encryption key. Per spec §7.6.3.1, V=5 uses the file key directly
     /// as the AES-256 cipher key — no Algorithm 1 per-object derivation.
     /// </summary>
-    private static PdfStandardSecurityHandler BuildR6(PdfDictionary encryptDict, byte[] userPassword)
+    private static PdfStandardSecurityHandler BuildR6(
+        PdfDictionary encryptDict, byte[] userPassword, CryptMethods methods)
     {
         int r = RequiredInt(encryptDict, "R");
         if (r != 5 && r != 6)
@@ -520,7 +518,7 @@ internal sealed class PdfStandardSecurityHandler
 
         bool encryptMetadata = !encryptDict.ContainsKey("EncryptMetadata") ||
                                encryptDict.GetBool("EncryptMetadata");
-        return new PdfStandardSecurityHandler(5, r, 32, fileKey, usesAes: true, encryptMetadata);
+        return new PdfStandardSecurityHandler(5, r, 32, fileKey, methods, encryptMetadata);
     }
 
     /// <summary>

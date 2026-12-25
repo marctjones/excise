@@ -236,7 +236,7 @@ public class CarrierTextRecoveryTrapTests
     /// <summary>
     /// The scan walks every object, every revision and every attachment. It is
     /// an audit for <c>excise unredact</c> and must never run on open, render,
-    /// or redaction: the only production caller is the unredact handler.
+    /// or redaction. The Hidden Content check runs two small parts of it.
     /// </summary>
     [Fact]
     public void CarrierScan_HasNoProductionCallerOutsideUnredact()
@@ -258,10 +258,14 @@ public class CarrierTextRecoveryTrapTests
         // open, render or redact path constructs one — so the rule this trap
         // exists to hold is intact. Adding a caller here means proving that
         // again, not widening the list.
+        // HiddenContentScanner (#2687) is a check the user asks for, on a background
+        // thread. It reads only scripts and document details, not every object and
+        // revision, and open, render and redact do not run it.
         callers.Should().Equal(new[]
         {
             "Excise.Cli/Commands/UnredactCommandHandler.cs",
+            "Excise.Core/HiddenContent/HiddenContentScanner.cs",
             "Excise.Core/Redaction/Recovery/RecoveryScanner.cs",
-        }, "the carrier scan is an unredact audit, not something open/render/redact may pay for");
+        }, "the carrier scan is an audit, not something open/render/redact may pay for");
     }
 }

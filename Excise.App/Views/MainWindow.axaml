@@ -4,6 +4,7 @@
         xmlns:models="using:Excise.App.Models"
         xmlns:access="using:Excise.App.Automation"
         xmlns:toolbar="using:Excise.App.Controls"
+        xmlns:recovery="using:Excise.App.Services.Recovery"
         xmlns:controls="using:Excise.Avalonia.Controls"
         xmlns:views="using:Excise.App.Views"
         xmlns:conv="using:Excise.App.Converters"
@@ -248,6 +249,11 @@
                           ToolTip.Tip="{Binding PrintDisabledReason}"
                           access:CommandAccessibility.KeepToolTip="True"
                           access:CommandAccessibility.CommandId="document.print"/>
+                <MenuItem Header="Print _to PDF..." Command="{Binding PrintToPdfCommand}"
+                          IsEnabled="{Binding CanPrint}"
+                          ToolTip.Tip="{Binding PrintToPdfToolTip}"
+                          access:CommandAccessibility.KeepToolTip="True"
+                          access:CommandAccessibility.CommandId="document.printToPdf"/>
                 <Separator/>
                 <MenuItem Header="_Recent Files" Name="RecentFilesMenu" Classes="menu-entries" ItemsSource="{Binding RecentFileMenuItems}"
                           views:MacMenu.Header="Open Recent" views:MacMenu.PlaceAfter="app.open">
@@ -768,6 +774,14 @@
                 <!-- #2410: the forensic views live together, at the bottom. Toggle items bind
                      IsChecked ONE-WAY and change state only through their Command. -->
                 <MenuItem Header="A_udit">
+                    <!-- #2687: lists the whole document's hidden content; the items under it are quick switches. -->
+                    <MenuItem x:Name="ReviewHiddenContentMenuItem"
+                              Header="Re_view Hidden Content"
+                              ToolTip.Tip="List what this document holds and does not show, and save a copy without it."
+                              IsEnabled="{Binding IsDocumentLoaded}"
+                              Command="{Binding ReviewHiddenContentCommand}"
+                              access:CommandAccessibility.CommandId="tools.reviewHiddenContent"/>
+                    <Separator/>
                     <MenuItem x:Name="RevealHiddenTextMenuItem"
                               Header="Reveal _Hidden Text (audit overlay)"
                               views:MacMenu.Header="Reveal Hidden Text"
@@ -1886,6 +1900,16 @@
                                 AutomationProperties.Name="Copy History">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconClipboard}"/>
                         </toolbar:ToolbarToggleButton>
+                        <toolbar:ToolbarToggleButton x:Name="SidebarHiddenContentButton"
+                                Command="{Binding SelectSidebarPaneCommand}"
+                                CommandParameter="{x:Static vm:SidebarPane.HiddenContent}"
+                                IsVisible="{Binding IsHiddenContentOffered}"
+                                Classes="toggle toolbar-button"
+                                IsChecked="{Binding IsHiddenContentSidebarVisible, Mode=OneWay}"
+                                ToolTip.Tip="Hidden Content"
+                                AutomationProperties.Name="Hidden Content">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconHiddenContent}"/>
+                        </toolbar:ToolbarToggleButton>
                     </StackPanel>
                 </Border>
 
@@ -1907,6 +1931,9 @@
 
                 <views:CopyHistoryPaneView x:Name="CopyHistoryPanel"
                                           IsVisible="{Binding IsCopyHistorySidebarVisible}"/>
+
+                <views:HiddenContentPaneView x:Name="HiddenContentPanel"
+                                            IsVisible="{Binding IsHiddenContentSidebarVisible}"/>
                 </Grid>
               </Grid>
             </Border>
@@ -1955,6 +1982,45 @@
                                             </Button>
                                         </Grid>
                                     </Border>
+                                    <!-- Work a crash left behind (#2664). -->
+                                    <StackPanel Spacing="4" IsVisible="{Binding HasUnsavedWorkToRecover}">
+                                        <TextBlock Text="Unsaved work"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   FontWeight="SemiBold"
+                                                   Margin="12,0,0,0"/>
+                                        <ScrollViewer MaxHeight="220" HorizontalScrollBarVisibility="Disabled">
+                                            <ItemsControl x:Name="StartScreenUnsavedWork"
+                                                          ItemsSource="{Binding UnsavedWork}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="recovery:UnsavedWorkItem">
+                                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="12,8">
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           ToolTip.Tip="{Binding Work.Header.Path}"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                                <TextBlock Classes="status-text" Text="{Binding Details}"
+                                                                           TextWrapping="Wrap"/>
+                                                            </StackPanel>
+                                                            <Button Grid.Column="1"
+                                                                    Content="Recover"
+                                                                    VerticalAlignment="Center"
+                                                                    IsEnabled="{Binding CanRecover}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoverUnsavedWorkCommand}"
+                                                                    CommandParameter="{Binding}"
+                                                                    AutomationProperties.Name="{Binding RecoverName}"/>
+                                                            <Button Grid.Column="2"
+                                                                    Content="Delete"
+                                                                    VerticalAlignment="Center"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DeleteUnsavedWorkCommand}"
+                                                                    CommandParameter="{Binding}"
+                                                                    AutomationProperties.Name="{Binding DeleteName}"/>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </StackPanel>
                                     <StackPanel Spacing="4" IsVisible="{Binding HasRecentFiles}">
                                         <TextBlock Text="Recent files"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
@@ -2264,6 +2330,15 @@
                         ZIndex="10"
                         Spacing="4"
                         Margin="12,12,12,0">
+
+                <!-- #2664: work a crash left behind, when a document is open and the start screen
+                     with its list is not. -->
+                <toolbar:NoticeBar x:Name="UnsavedWorkInfoBar" Classes="fade-in"
+                                   IsOpen="{Binding IsUnsavedWorkNoticeOpen, Mode=TwoWay}"
+                                   Title="Unsaved work"
+                                   Message="{Binding UnsavedWorkNoticeMessage}"
+                                   ActionLabel="{Binding UnsavedWorkNoticeAction}"
+                                   ActionRequested="OnUnsavedWorkNoticeAction"/>
 
                 <!-- #1547: persistent XFA notice. Stays until closed or the
                      document changes, because a dynamic XFA placeholder page

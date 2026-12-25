@@ -99,6 +99,9 @@ public class PreferencesRoundTripTests
         foreach (var v in new[] { true, false })
             if (PersistThenReload(p => p.RunFormCalc = v).RunFormCalc != v)
                 failures.Add($"RunFormCalc {v}");
+        foreach (var v in new[] { false, true })
+            if (PersistThenReload(p => p.KeepUnsavedWork = v).KeepUnsavedWork != v)
+                failures.Add($"KeepUnsavedWork {v}");
         foreach (var v in new[] { "Dana Reviewer", string.Empty })
             if (PersistThenReload(p => p.CommentAuthorName = v).CommentAuthorName != v)
                 failures.Add($"CommentAuthorName '{v}'");
@@ -177,6 +180,7 @@ public class PreferencesRoundTripTests
             p.SelectedDocumentOpenMode = DocumentOpenMode.NewTab;
             p.SelectedAppearance = AppearanceMode.Dark;
             p.RunFormCalc = false;
+            p.KeepUnsavedWork = false;
             p.CommentAuthorName = "Dana Reviewer";
             p.FasterPageTurns = false;
             p.SelectedPerformancePreset = PerformancePreset.Lean;
@@ -200,6 +204,7 @@ public class PreferencesRoundTripTests
         after.DocumentOpenMode.Should().Be(DocumentOpenMode.Automatic);
         after.Appearance.Should().Be(AppearanceMode.System);
         after.RunFormCalc.Should().BeTrue();
+        after.KeepUnsavedWork.Should().BeTrue();
         after.FasterPageTurns.Should().BeTrue();
         after.PerformanceSettings.Should().Be(PerformanceSettings.Balanced);
     }
