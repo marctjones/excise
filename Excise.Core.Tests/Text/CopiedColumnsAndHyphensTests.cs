@@ -115,6 +115,24 @@ public sealed class CopiedColumnsAndHyphensTests
     }
 
     [Fact]
+    public void AColumnWithOnlyAHeadingAtItsLeftEdge_IsReadAfterTheColumnBesideIt()
+    {
+        var page = new List<Letter>();
+        const string line = "the person who runs the service has";
+        var rightX = 40 + line.Length * GlyphWidth + 12;
+        string[] right = ["is taken down", "at once", "(c) INFORMATION AT THE", "DIRECTION OF USERS"];
+        for (var i = 0; i < 16; i++)
+        {
+            Put(page, line, 40, 700 - i * Leading);
+            // Two lines of a clause, a heading a little lower than the lines beside it, then clauses set in.
+            var x = i < 2 ? 24 : i == 2 ? 12 : i == 3 ? 0 : 8 + 8 * (i / 4 % 2);
+            Put(page, i < 4 ? right[i] : "no knowledge of the act that is meant", rightX + x, 700 - i * Leading - (i is 2 or 3 ? 3 : 0));
+        }
+
+        CopyAllLines(page).Where(l => l.Length > 0).Take(16).Should().AllBe(line);
+    }
+
+    [Fact]
     public void NarrowGapTable_StillCopiesRowByRow()
     {
         var page = new List<Letter>();

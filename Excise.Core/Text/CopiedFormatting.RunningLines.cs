@@ -6,7 +6,10 @@ using Excise.Core.Primitives;
 
 namespace Excise.Core.Text;
 
-/// <summary>Running headers, footers and page numbers (#2772), which a copy over several pages leaves out.</summary>
+/// <summary>
+/// Running headers, footers and page numbers (#2772), which a copy over several pages leaves out. A copy
+/// from one page keeps them at its start and end, never between two columns (#2791).
+/// </summary>
 internal static partial class CopiedFormatting
 {
     /// <summary>The text between a page's running header and footer: baselines from Bottom up to Top.</summary>
@@ -17,6 +20,30 @@ internal static partial class CopiedFormatting
         public bool Holds(Line line) => !line.Upright || (line.Baseline > Bottom && line.Baseline < Top);
     }
 
+    /// <summary>
+    /// Moves the header or footer that stands between two columns of the selected text to the one that the
+    /// selection starts or ends with. Without one, the selection only passes over it, and it is left out.
+    /// </summary>
+    private static void TakeRunningLinesOutOfText(List<object> content, Body body)
+    {
+        var first = content.FindIndex(c => c is not Line { IsRunning: true });
+        var last = content.FindLastIndex(c => c is not Line { IsRunning: true });
+        if (first < 0) return;
+        var inside = content.GetRange(first, last - first + 1).OfType<Line>().Where(l => l.IsRunning).ToList();
+        if (inside.Count == 0) return;
+        var (before, after) = (content.GetRange(0, first), content.GetRange(last + 1, content.Count - last - 1));
+        var text = content.GetRange(first, last - first + 1).Where(c => c is not Line { IsRunning: true }).ToList();
+        content.Clear();
+        content.AddRange(before);
+        if (before.OfType<Line>().Any(IsHeader)) content.AddRange(inside.Where(IsHeader));
+        content.AddRange(text);
+        if (after.OfType<Line>().Any(l => !IsHeader(l))) content.AddRange(inside.Where(l => !IsHeader(l)));
+        content.AddRange(after);
+
+        bool IsHeader(Line line) => line.Baseline >= body.Top;
+    }
+
+    /// <param name="Text">The words without spaces; a tab stands between those at the left and right of the page.</param>
     private sealed record EdgeLine(double Baseline, double Size, double Left, double Right, string Text);
 
     /// <param name="Top">The highest lines, from the top down.</param>
@@ -58,9 +85,11 @@ internal static partial class CopiedFormatting
             var lines = TextSelectionEngine.GroupIntoLines(letters)
                 .Select(line =>
                 {
-                    var boxes = line.Select(l => l.GlyphRectangle.Normalize()).ToList();
-                    return new EdgeLine(Median(line.Select(l => l.StartY)), Median(boxes.Select(b => b.Height)),
-                        boxes.Min(b => b.Left), boxes.Max(b => b.Right), string.Concat(line.OrderBy(l => l.StartX).Select(l => l.Value)));
+                    var ordered = line.OrderBy(l => l.StartX).ToList();
+                    var boxes = ordered.Select(l => l.GlyphRectangle.Normalize()).ToList();
+                    var size = Median(boxes.Select(b => b.Height));
+                    var words = string.Concat(ordered.Select((l, i) => i > 0 && boxes[i].Left - boxes[i - 1].Right > 2.5 * size ? "\t" + l.Value : l.Value));
+                    return new EdgeLine(Median(line.Select(l => l.StartY)), size, boxes.Min(b => b.Left), boxes.Max(b => b.Right), words);
                 })
                 .OrderByDescending(line => line.Baseline).ToList();
             return _edges[pageNumber] = new PageEdges(
@@ -79,9 +108,10 @@ internal static partial class CopiedFormatting
                 count--;
             return count;
 
-            // Larger words are a title, such as one that two slides share.
-            bool InMargin(EdgeLine line) => line.Size <= 1.15 * page.TextSize
-                && Math.Min(page.Box.Top - line.Baseline, line.Baseline - page.Box.Bottom) < 0.15 * page.Box.Height;
+            // Larger words are a title, such as one that two slides share. The government's printer sets
+            // small pages on large paper, which puts their header a fifth of the way down.
+            bool InMargin(EdgeLine line) => line.Size <= 1.3 * page.TextSize
+                && Math.Min(page.Box.Top - line.Baseline, line.Baseline - page.Box.Bottom) < 0.25 * page.Box.Height;
 
             bool Same(EdgeLine a, EdgeLine b) => Math.Abs(a.Baseline - b.Baseline) < 1.5 && Math.Abs(a.Size - b.Size) < 0.5
                 && (Math.Abs(a.Left - b.Left) < a.Size || Math.Abs(a.Right - b.Right) < a.Size)
@@ -109,7 +139,8 @@ internal static partial class CopiedFormatting
     [GeneratedRegex("[0-9]+")]
     private static partial Regex Number();
 
-    [GeneratedRegex(@"§+\s*[0-9]+[0-9A-Za-z.–-]*")]
+    // "§ 512", or "52.249-2" alone at the left or right of the page.
+    [GeneratedRegex(@"§+\s*[0-9]+[0-9A-Za-z.–-]*|(?<=^|\t)[0-9]+\.[0-9]+[–-][0-9]+(?=\t|$)")]
     private static partial Regex SectionNumber();
 
     private static double Median(IEnumerable<double> values)
