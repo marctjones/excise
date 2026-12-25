@@ -381,7 +381,7 @@ public partial class PdfPage
     {
         var letters = onlyAsShown
             ? Excise.Core.Text.RepeatedLetters.LeaveOut(
-                new Excise.Core.Text.TextExtractor(this) { OnlyAsDrawn = true }
+                Excise.Core.Text.TextExtractor.AsDrawn(this)
                     .ExtractLetters(cancellationToken)
                     .Where(letter => !letter.IsInHiddenOptionalContent))
             : GetLetters(cancellationToken);

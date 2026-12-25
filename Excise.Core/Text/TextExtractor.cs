@@ -97,6 +97,19 @@ public partial class TextExtractor
         _contentStream = page.GetContentStreamBytes();
     }
 
+    /// <summary>For <see cref="OnlyAsDrawn"/>: like the renderer, it passes over content that can't be decoded.</summary>
+    internal static TextExtractor AsDrawn(PdfPage page)
+    {
+        page.TryGetContentStreamBytes(out var content, out _);
+        return new TextExtractor(page, content) { OnlyAsDrawn = true };
+    }
+
+    private TextExtractor(PdfPage page, byte[] content)
+    {
+        _page = page;
+        _contentStream = content;
+    }
+
     /// <summary>
     /// When true, AcroForm field values and FreeText annotation content
     /// (§12.5.6.6 — text drawn directly on the page via an annotation rather
@@ -115,7 +128,7 @@ public partial class TextExtractor
     /// draws, or draws otherwise, isn't given beside it, and hidden ones are left out. Not for redaction,
     /// which has to find all that the file holds.
     /// </summary>
-    internal bool OnlyAsDrawn { get; init; }
+    internal bool OnlyAsDrawn { get; private init; }
 
     /// <summary>
     /// Told the pen position and font of each glyph as it is read (#2621). A letter keeps only

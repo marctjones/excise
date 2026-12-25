@@ -92,6 +92,16 @@ public class ContentTests
         WordsOf(pdf).Should().Be("A little bookkeeper\nA little");
     }
 
+    [Fact]
+    public void Words_OfAPageWithAPartThatCannotBeUnpacked_AreThoseItDraws()
+    {
+        var pdf = new RawPdf("Good page");
+        pdf.Set(3, RawPdf.Page(contents: "[5 0 R 8 0 R]"));
+        pdf.SetStream(8, "/Filter /FlateDecode", "not packed");
+
+        WordsOf(pdf).Should().Be("Good page");
+    }
+
     private static string? WordsOf(RawPdf pdf)
     {
         using var program = Conversation.About(pdf.Build());
