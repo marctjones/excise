@@ -27,8 +27,8 @@ namespace Excise.App.Services.Printing;
 /// The Objective-C runtime is bound the same way as in
 /// <see cref="MacFilePanelAccessoryCleanup"/>: <see cref="NativeLibrary"/>,
 /// function pointers, and one <c>objc_msgSend</c> cast to each exact
-/// non-variadic prototype. None of the messages here return a struct or a
-/// float, so that entry point is correct on arm64 and x86_64.
+/// non-variadic prototype. Only <c>boundsForBox:</c> returns a
+/// struct, which has an entry point of its own on x86_64.
 /// </para>
 /// <para>
 /// The sheet is asynchronous: <c>runOperationModalForWindow:…</c> returns at
@@ -492,9 +492,49 @@ internal static unsafe class MacPdfKitInterop
         return true;
     }
 
-    /// <summary>Autoreleased NSPrintOperation, or 0.</summary>
+    /// <summary>
+    /// Add a hair of blank edge around every page. PDFKit shrinks a page of exactly the paper's size to the
+    /// printable area but then leaves it in the lower left corner, so Letter on Letter came out a quarter of an
+    /// inch too far left and a third too low. A page that differs from the paper it centers. Measured on
+    /// macOS 27.0.1; the size on paper changes by a thirtieth of a percent.
+    /// </summary>
+    private static void GrowPages(nint document)
+    {
+        const nint mediaBox = 0, cropBox = 1;
+        const double edge = 0.1;
+        var count = SendNUInt(document, Selector("pageCount"));
+        for (nuint i = 0; i < count; i++)
+        {
+            nint page = SendIdId(document, Selector("pageAtIndex:"), (nint)i);
+            if (page == 0)
+                continue;
+            var box = Bounds(page, cropBox);
+            box = new(box.X - edge, box.Y - edge, box.Width + 2 * edge, box.Height + 2 * edge);
+            SetBounds(page, box, mediaBox);
+            SetBounds(page, box, cropBox);
+        }
+    }
+
+    /// <summary>CGRect.</summary>
+    private readonly record struct Rectangle(double X, double Y, double Width, double Height);
+
+    private static Rectangle Bounds(nint page, nint box)
+    {
+        // On Intel a message that returns a struct this large has its own entry point.
+        nint send = RuntimeInformation.ProcessArchitecture == Architecture.X64
+            ? NativeLibrary.GetExport(NativeLibrary.Load(LibObjcPath), "objc_msgSend_stret")
+            : s_msgSend;
+        return ((delegate* unmanaged[Cdecl]<nint, nint, nint, Rectangle>)send)(page, Selector("boundsForBox:"), box);
+    }
+
+    private static void SetBounds(nint page, Rectangle bounds, nint box) =>
+        ((delegate* unmanaged[Cdecl]<nint, nint, Rectangle, nint, void>)s_msgSend)(
+            page, Selector("setBounds:forBox:"), bounds, box);
+
+    /// <summary>Autoreleased NSPrintOperation, or 0. Changes the page sizes of <paramref name="document"/>.</summary>
     internal static nint CreatePrintOperation(nint document, nint printInfo, PrintScalingMode scaling, string jobTitle, bool showPanels = true)
     {
+        GrowPages(document);
         nint operation = SendPrintOperation(
             document,
             Selector("printOperationForPrintInfo:scalingMode:autoRotate:"),

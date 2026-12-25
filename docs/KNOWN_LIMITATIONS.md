@@ -51,10 +51,11 @@ release notes:
   - **macOS** opens the standard print sheet — printer, copies, page range,
     paper, orientation, scale, duplex where the driver supports it, preview,
     and the PDF menu. macOS turns excise's shapes into dots. A PDF saved from
-    this sheet is written by macOS from excise's file: its visible text can be
-    searched, but a scan loses the invisible text that made it searchable. Use
-    File → Save As to keep that. ⚠️ Built and tested on Linux; not yet checked
-    on a Mac.
+    this sheet is written by macOS, which makes shapes of the letters, so it
+    cannot be searched. Use File → Print to PDF, which keeps visible text, or
+    File → Save As, which keeps everything. **What is tested:** the pages that
+    reach a pretend network printer (`scripts/run-print-tests.sh`), without the
+    sheet itself.
   - **Windows** opens the current Windows print dialog with its preview, page
     ranges, copies, paper and orientation (#2374). Excise draws the sheets for
     the preview and for the printer, as pictures at the printer's resolution,

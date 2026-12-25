@@ -12,13 +12,16 @@ namespace Excise.App.Tests.Printing;
 /// </summary>
 internal sealed class MacUnattendedPrinting(VirtualPrinter printer) : IUnattendedPrinting
 {
-    public IDocumentPrinter Answering(PrintChoice choice) => new Printer(choice);
+    /// <summary>macOS turns the letters into shapes.</summary>
+    public byte[]? HandedOver { get; private set; }
+
+    public IDocumentPrinter Answering(PrintChoice choice) => new Printer(this, choice);
 
     public Task<ReceivedJob> ReceiveAsync() => printer.ReceiveAsync(UnattendedPrinting.JobTimeout);
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    private sealed class Printer(PrintChoice choice) : IDocumentPrinter
+    private sealed class Printer(MacUnattendedPrinting printing, PrintChoice choice) : IDocumentPrinter
     {
         public bool IsSupported => true;
 
@@ -29,6 +32,7 @@ internal sealed class MacUnattendedPrinting(VirtualPrinter printer) : IUnattende
         public async Task<DocumentPrintResult> PrintAsync(DocumentPrintRequest request)
         {
             static string Text(double number) => number.ToString(CultureInfo.InvariantCulture);
+            printing.HandedOver = await File.ReadAllBytesAsync(request.PdfPath);
             try
             {
                 await VirtualPrinter.RunAsync(

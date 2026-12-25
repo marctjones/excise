@@ -91,6 +91,17 @@ public sealed class PrintedPaperTests(UnattendedPrinting printers) : IClassFixtu
         await PrintAndCompareAsync(printing, document, new PrintChoice(PrintPaper.Letter) { Scaling = PrintScalingMode.FitToPage }, 1);
     }
 
+    /// <summary>A page of exactly the paper's size, which macOS shrinks but does not center by itself.</summary>
+    [Theory, MemberData(nameof(Routes))]
+    public async Task APageOfThePapersSize_IsShrunkAndCentered(PrintRoute route)
+    {
+        var printing = await printers.StartAsync(route);
+        using var document = PdfDocument.Open(Rulers((612, 792), (792, 612)));
+
+        await PrintAndCompareAsync(printing, document, new PrintChoice(PrintPaper.Letter) { Scaling = PrintScalingMode.ShrinkOversized }, 1, 2);
+        await PrintAndCompareAsync(printing, document, new PrintChoice(PrintPaper.Letter) { Scaling = PrintScalingMode.FitToPage }, 1, 2);
+    }
+
     [Theory, MemberData(nameof(Routes))]
     public async Task ALargePage_IsShrunkToThePaper(PrintRoute route)
     {
@@ -180,13 +191,19 @@ public sealed class PrintedPaperTests(UnattendedPrinting printers) : IClassFixtu
         using var expected = PrintedPaper.Expected(seen, 1, choice, printing.Margin);
         using var scope = new AssertionScope();
         PrintedPaper.Difference(expected, printed).Should().BeLessThan(Alike, "only what is seen is printed");
-        if (route is not (PrintRoute.Windows or PrintRoute.WindowsGdi))
-            paper.Text.Should().Contain("Plain words", "the check can read this file");
-        if (paper.Text is { } text)
-            text.Should().NotContain("secret");
-        if (paper.Unpacked is { } unpacked)
+        CheckText(paper, readable: route == PrintRoute.Cups);
+        if (printing.HandedOver is { } file)
         {
-            unpacked.Should().NotContainEquivalentOf("secret").And.NotContain("JavaScript").And.NotContain("EmbeddedFile");
+            using var handedOver = new PrintedPaper(file);
+            CheckText(handedOver, readable: true);
+        }
+
+        static void CheckText(PrintedPaper paper, bool readable)
+        {
+            if (readable)
+                paper.Text.Should().Contain("Plain words", "the check can read this file");
+            paper.Text?.Should().NotContain("secret");
+            paper.Unpacked?.Should().NotContainEquivalentOf("secret").And.NotContain("JavaScript").And.NotContain("EmbeddedFile");
         }
     }
 
