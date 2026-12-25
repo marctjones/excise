@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Excise.Core.Document;
@@ -12,9 +11,10 @@ namespace Excise.Core.Text;
 internal sealed record CopiedPart(PdfPage Page, string Text, IReadOnlyList<Letter> Letters);
 
 /// <summary>
-/// A selection as HTML and RTF, for Word, Pages, OneNote and other apps that keep formatting (#2621).
-/// The words are the plain text's own: letters are matched to that text to find each character's
-/// font, size and link, so both versions always say the same thing.
+/// A selection as HTML and RTF, for Word, Pages, OneNote and other apps that keep formatting, and as
+/// plain text with the same paragraphs, lists and tables (#2621). The words are the selected text's
+/// own: letters are matched to that text to find each character's font, size and link, so all
+/// versions say the same thing.
 /// </summary>
 internal static partial class CopiedFormatting
 {
@@ -33,55 +33,101 @@ internal static partial class CopiedFormatting
 
     private static readonly Run LineBreak = new(new StringBuilder(), Style.None);
 
-    private sealed record Paragraph(List<Run> Runs, bool RightToLeft);
+    /// <summary>A paragraph or a table. <see cref="AfterGap"/>: the page leaves a gap above it.</summary>
+    private abstract record Block(bool AfterGap);
 
-    /// <param name="joinLines">
-    /// Join the lines of a paragraph where it is clear that they are one, so that it wraps to the
-    /// other app's page. False keeps every line end.
+    private sealed record Paragraph(List<Run> Runs, bool RightToLeft, bool AfterGap, ListItem? Item = null) : Block(AfterGap);
+
+    /// <param name="readLayout">
+    /// Read paragraphs, lists and tables, so that text wraps to the other app's page. False keeps
+    /// every line as it is on the page.
     /// </param>
-    public static (string Html, string Rtf) Build(IReadOnlyList<CopiedPart> parts, bool joinLines)
+    public static (string Html, string Rtf, string Text) Build(IReadOnlyList<CopiedPart> parts, bool readLayout)
     {
-        var paragraphs = parts.SelectMany(part => Paragraphs(part, joinLines)).ToList();
-        return (Html(paragraphs), Rtf(paragraphs));
+        var blocks = new List<Block>();
+        var plain = new List<string>();
+        foreach (var part in parts)
+        {
+            var own = Blocks(part, readLayout);
+            blocks.AddRange(own);
+            plain.Add(readLayout ? Plain(own) : part.Text);
+        }
+        return (Html(blocks), Rtf(blocks), string.Join('\n', plain));
     }
 
     // ── From letters to paragraphs ──────────────────────────────────────────
 
-    /// <summary>A line of the plain text: where it starts and ends there, and on the page.</summary>
-    private sealed record Line(int Start, int End, double Left, double Right, double CentreY, double Size, double FirstWord, bool Upright, bool HasLeader);
+    /// <summary>A line of the selected text: where it starts and ends there, and on the page.</summary>
+    private sealed record Line(int Start, int End, double Left, double Right, double CentreY, double Size, double FirstWord, bool Upright, bool HasLeader)
+    {
+        public bool AfterGap { get; init; }
 
-    private static List<Paragraph> Paragraphs(CopiedPart part, bool joinLines)
+        /// <summary>Nothing before this line can run on into it: a table or its edge is between them.</summary>
+        public bool AfterTable { get; init; }
+
+        public ListItem? Item { get; set; }
+    }
+
+    private static List<Block> Blocks(CopiedPart part, bool readLayout)
     {
         var text = part.Text;
         var owners = Match(text, OverprintedGlyphs.Representatives(part.Letters));
         var styles = Styles(part.Page, text, owners);
-        var paragraphs = new List<Paragraph>();
-        var block = new List<Line>();
-        var start = 0;
+        var cells = readLayout ? TableCells(part.Page, text, owners) : null;
+
+        // The lines outside tables, with each table in its place among them.
+        var content = new List<object>();
+        var tables = new HashSet<TableGrid>();
+        var (start, afterGap, afterTable) = (0, false, false);
         for (var i = 0; i <= text.Length; i++)
         {
-            if (i < text.Length && text[i] != '\n') continue;
-            if (string.IsNullOrWhiteSpace(text[start..i]))
+            if (i < text.Length && text[i] != '\n' && cells?[i]?.Grid == cells?[start]?.Grid) continue;
+            var blank = string.IsNullOrWhiteSpace(text[start..i]);
+            if (!blank && cells?[start] is { } cell)
             {
-                EndBlock();
+                if (tables.Add(cell.Grid)) content.Add(ReadTable(cell.Grid, text, owners, styles, cells, afterGap));
+                (afterGap, afterTable) = (false, true);
+            }
+            else if (!blank)
+            {
+                var line = Measure(text, owners, start, i) with { AfterGap = afterGap, AfterTable = afterTable };
+                // Words taken from inside a line keep the spaces that were selected with them.
+                if (start == 0 && i == text.Length) line = line with { Start = 0, End = i };
+                content.Add(line);
+                (afterGap, afterTable) = (false, false);
+            }
+            else if (i > start || (i < text.Length && text[i] == '\n' && i > 0 && text[i - 1] == '\n'))
+            {
+                afterGap |= i == text.Length || text[i] == '\n';
+            }
+            start = i < text.Length && text[i] == '\n' ? i + 1 : i;
+        }
+        if (readLayout) FindListItems(content.OfType<Line>().ToList(), text, owners, styles);
+
+        var blocks = new List<Block>();
+        var lines = new List<Line>();
+        foreach (var piece in content)
+        {
+            if (piece is Line line)
+            {
+                if (lines.Count > 0 && (line.AfterGap || line.AfterTable || StartsBlock(text, lines, line))) EndBlock();
+                lines.Add(line);
             }
             else
             {
-                var line = Measure(text, owners, start, i);
-                if (block.Count > 0 && StartsBlock(text, block[^1], line)) EndBlock();
-                block.Add(line);
+                EndBlock();
+                blocks.Add((Table)piece);
             }
-            start = i + 1;
         }
         EndBlock();
-        return paragraphs;
+        return blocks;
 
         void EndBlock()
         {
-            if (block.Count == 0) return;
-            var wrapped = joinLines ? WrappedLines(block) : null;
-            var runs = new List<Run>();
-            for (var i = 0; i < block.Count; i++)
+            if (lines.Count == 0) return;
+            var wrapped = readLayout ? WrappedLines(text, lines) : null;
+            var (runs, item, gap) = (new List<Run>(), lines[0].Item, lines[0].AfterGap);
+            for (var i = 0; i < lines.Count; i++)
             {
                 if (i > 0 && wrapped == null)
                 {
@@ -89,23 +135,30 @@ internal static partial class CopiedFormatting
                 }
                 else if (i > 0 && !wrapped![i - 1])
                 {
-                    Add(runs);
-                    runs = new List<Run>();
+                    Add();
+                    (runs, item, gap) = (new List<Run>(), null, false);
                 }
-                else if (i > 0 && NeedsSpace(text[block[i - 1].End - 1], text[block[i].Start]))
+                else if (i > 0)
                 {
-                    var (before, after) = (styles[block[i - 1].End - 1], styles[block[i].Start]);
-                    Append(runs, ' ', before.Link == after.Link ? before : before with { Link = null });
+                    AppendJoin(runs, text, styles, lines[i - 1].End - 1, lines[i].Start);
                 }
-                for (var c = block[i].Start; c < block[i].End; c++)
+                for (var c = i == 0 && item != null ? item.TextStart : lines[i].Start; c < lines[i].End; c++)
                     Append(runs, text[c], styles[c]);
             }
-            Add(runs);
-            block.Clear();
-        }
+            Add();
+            lines.Clear();
 
-        void Add(List<Run> runs) => paragraphs.Add(new Paragraph(
-            runs, runs.Any(r => TextSelectionEngine.ContainsStrongRtl(r.Text.ToString()))));
+            void Add() => blocks.Add(new Paragraph(
+                runs, runs.Any(r => TextSelectionEngine.ContainsStrongRtl(r.Text.ToString())), gap, item));
+        }
+    }
+
+    /// <summary>The space, where one is needed, between a line's last character and the next line's first.</summary>
+    private static void AppendJoin(List<Run> runs, string text, Style[] styles, int last, int first)
+    {
+        if (!NeedsSpace(text[last], text[first])) return;
+        var (before, after) = (styles[last], styles[first]);
+        Append(runs, ' ', before.Link == after.Link ? before : before with { Link = null });
     }
 
     /// <summary>
@@ -143,7 +196,8 @@ internal static partial class CopiedFormatting
         var boxes = letters.Select(l => l.GlyphRectangle.Normalize()).ToList();
         var word = start;
         double wordRight = boxes[0].Right;
-        for (; word < end && !char.IsWhiteSpace(text[word]); word++)
+        // Chinese and Japanese lines can break after every character.
+        for (; word < end && !char.IsWhiteSpace(text[word]) && (word == start || !IsEastAsian(text[word])); word++)
             if (owners[word] is { } l) wordRight = Math.Max(wordRight, l.GlyphRectangle.Normalize().Right);
         return new Line(start, end,
             boxes.Min(b => b.Left),
@@ -156,23 +210,32 @@ internal static partial class CopiedFormatting
             Leader().IsMatch(text[start..end]));
     }
 
-    // The dots of a table of contents, up to the page number: such a line is an entry of its own.
-    [GeneratedRegex(@"(\.\s?){5}")]
+    // The dots of a table of contents, up to the page number, or a blank to fill in that ends the
+    // line: the next line is an entry of its own, or the label under the blank.
+    [GeneratedRegex(@"(\.\s?){5}|_{3}$")]
     private static partial Regex Leader();
 
     /// <summary>A list item, a heading in another size, or the top of the next column.</summary>
-    private static bool StartsBlock(string text, Line previous, Line line) =>
-        // Three digits are a page or section number that a wrapped line happens to start with ("at / 708. Because").
-        (TextSelectionEngine.TryGetListMarker(text[line.Start..line.End], out var marker) && marker.Count(char.IsDigit) < 3)
-        || Math.Max(previous.Size, line.Size) > 1.15 * Math.Min(previous.Size, line.Size)
-        || line.CentreY >= previous.CentreY;
+    private static bool StartsBlock(string text, List<Line> block, Line line)
+    {
+        var (first, previous) = (block[0], block[^1]);
+        return line.Item != null
+            // Three digits are a page or section number that a wrapped line happens to start with ("at / 708. Because"),
+            // and a letter that is not part of a list is a name ("Smith / v. Jones", "by / J. Smith").
+            || (TextSelectionEngine.TryGetListMarker(text[line.Start..line.End], out var marker)
+                && marker.Count(char.IsDigit) < 3 && !(marker.EndsWith('.') && char.IsLetter(marker[0])))
+            || Math.Max(previous.Size, line.Size) > 1.15 * Math.Min(previous.Size, line.Size)
+            || line.CentreY >= previous.CentreY
+            // Text back at the margin after the indented lines of a list item.
+            || (first.Item != null && line.Left < first.Left + (previous.Left > first.Left + 0.5 * first.Size ? 0.3 : -0.5) * first.Size);
+    }
 
     /// <summary>
     /// Which lines carry on into the next one, or null when the block is not running text. A line
     /// was wrapped when the next word had no room left on it. Verse, addresses and forms break
     /// earlier than that or are narrow, and keep their line ends.
     /// </summary>
-    private static bool[]? WrappedLines(List<Line> block)
+    private static bool[]? WrappedLines(string text, List<Line> block)
     {
         const double minimumWidthInEms = 18;
         var (left, right) = (block.Min(l => l.Left), block.Max(l => l.Right));
@@ -180,9 +243,19 @@ internal static partial class CopiedFormatting
             return null;
         var wrapped = new bool[block.Count - 1];
         for (var i = 0; i < wrapped.Length; i++)
-            wrapped[i] = !block[i].HasLeader && right - block[i].Right < block[i + 1].FirstWord + 0.3 * block[i].Size;
+            wrapped[i] = !block[i].HasLeader && right - block[i].Right < block[i + 1].FirstWord + 0.3 * block[i].Size
+                && !MayBreakKoreanWord(text, block[i].End, block[i + 1].Start);
         return wrapped.Count(w => w) * 2 >= wrapped.Length ? wrapped : null;
     }
+
+    /// <summary>
+    /// Korean has spaces between words and also wraps inside them. Without a space at the line end
+    /// the page does not say which it was.
+    /// </summary>
+    private static bool MayBreakKoreanWord(string text, int end, int next) =>
+        IsHangul(text[end - 1]) && IsHangul(text[next]) && text[end] == '\n';
+
+    private static bool IsHangul(char c) => c is >= '\uAC00' and <= '\uD7A3';
 
     private static bool NeedsSpace(char before, char after) =>
         before is not ('-' or '\u2010' or '\u2013' or '\u2014') && !(IsEastAsian(before) && IsEastAsian(after));
@@ -293,86 +366,5 @@ internal static partial class CopiedFormatting
 
         double? Number(string key) =>
             document.Resolve(descriptor?.GetOptional(key) ?? PdfNull.Instance).TryGetNumber(out var n) ? n : null;
-    }
-
-    // ── Writing ─────────────────────────────────────────────────────────────
-
-    private static string Html(List<Paragraph> paragraphs)
-    {
-        var sb = new StringBuilder("<html><head><meta charset=\"utf-8\"></head><body><!--StartFragment-->");
-        foreach (var paragraph in paragraphs)
-        {
-            // Words from inside one paragraph go into the middle of another without starting a new one.
-            if (paragraphs.Count > 1) sb.Append(paragraph.RightToLeft ? "<p dir=\"rtl\">" : "<p>");
-            foreach (var run in paragraph.Runs)
-            {
-                var (text, style) = (run.Text.ToString(), run.Style);
-                if (run == LineBreak) { sb.Append("<br>"); continue; }
-                var font = style.Font;
-                if (style.Link != null) sb.Append("<a href=\"").Append(WebUtility.HtmlEncode(style.Link)).Append("\">");
-                if (font != null)
-                    sb.Append("<span style=\"font-family:'").Append(font.Name).Append("',")
-                      .Append(font.Family switch { Family.Serif => "serif", Family.Mono => "monospace", _ => "sans-serif" })
-                      .Append(CultureInfo.InvariantCulture, $";font-size:{style.Size:0.#}pt\">");
-                if (font is { Bold: true }) sb.Append("<b>");
-                if (font is { Italic: true }) sb.Append("<i>");
-                sb.Append(WebUtility.HtmlEncode(text));
-                if (font is { Italic: true }) sb.Append("</i>");
-                if (font is { Bold: true }) sb.Append("</b>");
-                if (font != null) sb.Append("</span>");
-                if (style.Link != null) sb.Append("</a>");
-            }
-            if (paragraphs.Count > 1) sb.Append("</p>");
-        }
-        return sb.Append("<!--EndFragment--></body></html>").ToString();
-    }
-
-    private static string Rtf(List<Paragraph> paragraphs)
-    {
-        var fonts = new List<(string Name, Family Family)> { ("Arial", Family.Sans) };
-        var body = new StringBuilder();
-        for (var i = 0; i < paragraphs.Count; i++)
-        {
-            if (i > 0) body.Append("\\par\n");
-            body.Append(paragraphs[i].RightToLeft ? "\\pard\\rtlpar\\sa160 " : "\\pard\\sa160 ");
-            foreach (var run in paragraphs[i].Runs)
-            {
-                var (text, style) = (run.Text.ToString(), run.Style);
-                if (run == LineBreak) { body.Append("\\line "); continue; }
-                if (style.Link != null)
-                {
-                    body.Append("{\\field{\\*\\fldinst{HYPERLINK \"");
-                    AppendRtf(body, style.Link.Replace("\"", "%22", StringComparison.Ordinal));
-                    body.Append("\"}}{\\fldrslt ");
-                }
-                body.Append('{');
-                if (style.Font is { } font)
-                {
-                    var number = fonts.IndexOf((font.Name, font.Family));
-                    if (number < 0) { number = fonts.Count; fonts.Add((font.Name, font.Family)); }
-                    body.Append(CultureInfo.InvariantCulture, $"\\f{number}\\fs{(int)Math.Round(style.Size * 2)}");
-                    if (font.Bold) body.Append("\\b");
-                    if (font.Italic) body.Append("\\i");
-                    body.Append(' ');
-                }
-                AppendRtf(body, text);
-                body.Append('}');
-                if (style.Link != null) body.Append("}}");
-            }
-        }
-        var table = string.Concat(fonts.Select((f, i) => string.Create(CultureInfo.InvariantCulture,
-            $"{{\\f{i}{f.Family switch { Family.Serif => "\\froman", Family.Mono => "\\fmodern", _ => "\\fswiss" }} {f.Name};}}")));
-        return $"{{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0{{\\fonttbl{table}}}\n{body}}}";
-    }
-
-    private static void AppendRtf(StringBuilder sb, string text)
-    {
-        foreach (var c in text)
-        {
-            if (c is '\\' or '{' or '}') sb.Append('\\').Append(c);
-            else if (c is >= ' ' and < '\u007F') sb.Append(c);
-            else if (c == '\t') sb.Append("\\tab ");
-            else if (c >= ' ') sb.Append(CultureInfo.InvariantCulture, $"\\u{(short)c}?");
-        }
     }
 }

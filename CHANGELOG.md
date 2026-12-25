@@ -6,6 +6,15 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **Copied lists and tables arrive as lists and tables** (#2621) in Word, Pages and other apps that keep formatting. Numbers count on from the copied number, and clause numbers a list would write differently, such as (a) or 1), stay as typed. A table arrives as one, with its merged cells, where the PDF's own tags mark it, as in most PDFs saved from Word; other tables arrive as text.
+- **Copied plain text has one line for each paragraph** (#2621) where the page's lines clearly wrapped, and tabs between the cells of a tagged table. Preferences > Text Selection > Whitespace has a choice that keeps every line as on the page.
+
+### Fixed
+
+- **A copied paragraph no longer breaks before "v." or an initial** at the start of a line (Smith v. Jones, J. Smith) (#2621).
+
 ## [3.28.0] - 2026-12-25
 
 ### Added

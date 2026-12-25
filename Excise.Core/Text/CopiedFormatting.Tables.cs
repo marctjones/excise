@@ -1,0 +1,241 @@
+using Excise.Core.Document;
+using Excise.Core.Graphics;
+using Excise.Core.Primitives;
+
+namespace Excise.Core.Text;
+
+/// <summary>
+/// Tables in copied text (#2621). Only a table that the PDF's own tags mark is one (ISO 32000-2
+/// §14.8.4.8.3): guessing tables from where words stand goes wrong too often.
+/// </summary>
+internal static partial class CopiedFormatting
+{
+    private const int MaxSpan = 100;
+    private const int CellMargin = 60; // twentieths of a point, on each side of a cell
+
+    /// <summary>A cell's place in the whole table, before the selection cuts it.</summary>
+    private sealed record GridCell(TableGrid Grid, int Row, int Column, int RowSpan, int ColumnSpan);
+
+    /// <summary>A tagged table: every cell it has, selected or not.</summary>
+    private sealed class TableGrid
+    {
+        public List<GridCell> Cells { get; } = [];
+    }
+
+    /// <param name="Column">The first of the table's columns that the cell takes.</param>
+    /// <param name="Covered">The cell above reaches down into this place.</param>
+    private sealed record Cell(int Column, int RowSpan, int ColumnSpan, bool Covered, List<Run> Runs);
+
+    /// <param name="ColumnEnds">Where each column ends, in points from the table's left edge.</param>
+    private sealed record Table(List<List<Cell>> Rows, double[] ColumnEnds, bool RightToLeft, bool AfterGap) : Block(AfterGap);
+
+    /// <summary>The table cell each character stands in; null when the selection holds no table.</summary>
+    private static GridCell?[]? TableCells(PdfPage page, string text, Letter?[] owners)
+    {
+        if (!owners.Any(l => l?.MarkedContentId != null)) return null;
+        var byMcid = new Dictionary<int, GridCell>();
+        foreach (var table in PdfStructTreeParser.TablesOn(page)) Read(table, null);
+        if (byMcid.Count == 0) return null;
+
+        var cells = new GridCell?[text.Length];
+        for (var i = 0; i < text.Length; i++)
+            if (owners[i]?.MarkedContentId is { } mcid && !char.IsWhiteSpace(text[i])) cells[i] = byMcid.GetValueOrDefault(mcid);
+        // One cell, or a page laid out in one, is text.
+        var tables = cells.OfType<GridCell>().Distinct().GroupBy(c => c.Grid).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+        if (tables.Count == 0) return null;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (cells[i] is { } cell && !tables.Contains(cell.Grid)) cells[i] = null;
+            // White space inside a table belongs to it.
+            else if (cells[i] == null && i > 0 && text[i] != '\n' && char.IsWhiteSpace(text[i])) cells[i] = cells[i - 1];
+        }
+        return cells;
+
+        void Read(PdfStructElement element, GridCell? cell)
+        {
+            if (cell != null)
+                foreach (var content in element.MarkedContent)
+                    if ((content.PageNumber ?? element.PageNumber) == page.PageNumber) byMcid.TryAdd(content.Mcid, cell);
+            if (element.RoleMappedType == "/Table")
+            {
+                var grid = new TableGrid();
+                var busyUntil = new Dictionary<int, int>(); // column → the first row below the cell that fills it
+                var row = 0;
+                ReadRows(element, grid, busyUntil, ref row, cell);
+                return;
+            }
+            foreach (var child in element.Children) Read(child, cell);
+        }
+
+        void ReadRows(PdfStructElement parent, TableGrid grid, Dictionary<int, int> busyUntil, ref int row, GridCell? outer)
+        {
+            foreach (var child in parent.Children)
+            {
+                if (child.RoleMappedType is "/THead" or "/TBody" or "/TFoot")
+                {
+                    ReadRows(child, grid, busyUntil, ref row, outer);
+                }
+                else if (child.RoleMappedType != "/TR")
+                {
+                    Read(child, outer); // a caption
+                }
+                else
+                {
+                    var column = 0;
+                    foreach (var part in child.Children)
+                    {
+                        if (part.RoleMappedType is not ("/TD" or "/TH")) continue;
+                        while (busyUntil.GetValueOrDefault(column) > row) column++;
+                        var cell = new GridCell(grid, row, column, Span(part, "RowSpan"), Span(part, "ColSpan"));
+                        grid.Cells.Add(cell);
+                        for (var c = 0; c < cell.ColumnSpan; c++) busyUntil[column++] = row + cell.RowSpan;
+                        Read(part, cell);
+                    }
+                    row++;
+                }
+            }
+        }
+
+        // ISO 32000-2 Table 384: in the element's /A, a dictionary or an array of them. The default is 1.
+        int Span(PdfStructElement element, string key)
+        {
+            var document = page.Document;
+            var attributes = document.Resolve(element.RawDictionary.GetOptional("A") ?? PdfNull.Instance);
+            foreach (var entry in attributes is PdfArray array ? array : (IEnumerable<PdfObject>)[attributes])
+                if (document.Resolve(entry) is PdfDictionary dictionary
+                    && document.Resolve(dictionary.GetOptional(key) ?? PdfNull.Instance) is PdfInteger { Value: var span })
+                    return (int)Math.Clamp(span, 1, MaxSpan);
+            return 1;
+        }
+    }
+
+    /// <summary>The selected part of a table: the rows that hold selected text, and the columns from the first to the last of them.</summary>
+    private static Table ReadTable(TableGrid grid, string text, Letter?[] owners, Style[] styles, GridCell?[] cells, bool afterGap)
+    {
+        var characters = new Dictionary<GridCell, List<int>>();
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (cells[i] is not { } cell || cell.Grid != grid || char.IsWhiteSpace(text[i])) continue;
+            if (!characters.TryGetValue(cell, out var own)) characters[cell] = own = [];
+            own.Add(i);
+        }
+        var rows = characters.Keys.Select(c => c.Row).Distinct().Order().ToList();
+        var firstColumn = characters.Keys.Min(c => c.Column);
+        var columns = characters.Keys.Max(c => c.Column + c.ColumnSpan) - firstColumn;
+
+        var places = rows.Select(_ => new Cell?[columns]).ToList();
+        foreach (var cell in grid.Cells)
+        {
+            var top = rows.FindIndex(r => r >= cell.Row);
+            var left = Math.Max(cell.Column - firstColumn, 0);
+            var span = Math.Min(cell.Column + cell.ColumnSpan - firstColumn, columns) - left;
+            if (top < 0 || rows[top] >= cell.Row + cell.RowSpan || span < 1) continue;
+            var height = rows.Skip(top).TakeWhile(r => r < cell.Row + cell.RowSpan).Count();
+            var runs = characters.TryGetValue(cell, out var own) ? CellRuns(own, text, owners, styles) : [];
+            for (var r = 0; r < height; r++)
+                places[top + r][left] ??= new Cell(left, height, span, Covered: r > 0, r > 0 ? [] : runs);
+        }
+
+        var (ends, rightToLeft) = Columns(characters, owners, firstColumn, columns);
+        return new Table(places.Select(Row).ToList(), ends, rightToLeft, afterGap);
+
+        // Every place is filled, by a cell of its own where the tags leave one out.
+        List<Cell> Row(Cell?[] place)
+        {
+            var row = new List<Cell>();
+            for (var column = 0; column < columns;)
+            {
+                var cell = place[column] ?? new Cell(column, 1, 1, Covered: false, []);
+                row.Add(cell);
+                column += cell.ColumnSpan;
+            }
+            return row;
+        }
+    }
+
+    /// <summary>
+    /// A cell's text. Its lines are joined where the next word had no room left in the column; the
+    /// other cells of the row stand between them in the selected text.
+    /// </summary>
+    private static List<Run> CellRuns(List<int> characters, string text, Letter?[] owners, Style[] styles)
+    {
+        var lines = new List<(int First, int Last)>(); // indexes into characters
+        for (var i = 0; i < characters.Count; i++)
+        {
+            var between = i == 0 ? "\n" : text[(characters[i - 1] + 1)..characters[i]];
+            if (string.IsNullOrWhiteSpace(between) && !between.Contains('\n')) lines[^1] = (lines[^1].First, i);
+            else lines.Add((i, i));
+        }
+        var boxes = characters.Select(c => (owners[c]?.GlyphRectangle ?? default).Normalize()).ToList();
+        var right = boxes.Max(b => b.Right);
+        var runs = new List<Run>();
+        for (var n = 0; n < lines.Count; n++)
+        {
+            var (first, last) = lines[n];
+            if (n > 0)
+            {
+                var word = first;
+                while (word < last && characters[word + 1] == characters[word] + 1) word++;
+                var room = right - boxes[first - 1].Right;
+                if (room >= boxes[word].Right - boxes[first].Left + 0.3 * boxes[first].Height)
+                    runs.Add(LineBreak);
+                else if (IsBrokenWord(first, word))
+                    runs[^1].Text.Length--;
+                else
+                    AppendJoin(runs, text, styles, characters[first - 1], characters[first]);
+            }
+            for (var c = characters[first]; c <= characters[last]; c++) Append(runs, text[c], styles[c]);
+        }
+        return runs;
+
+        // The selected text had the other cells between the halves, so it kept the hyphen.
+        bool IsBrokenWord(int first, int word)
+        {
+            var (start, end) = (characters[first - 1], characters[word] + 1);
+            if (text[start] != '-') return false;
+            while (start > 0 && !char.IsWhiteSpace(text[start - 1])) start--;
+            var (before, after) = (text[start..(characters[first - 1] + 1)], text[characters[first]..end]);
+            var others = text.Remove(characters[first], after.Length).Remove(start, before.Length);
+            return !LineEndHyphens.Join(before + "\n" + after, () => others).Contains('-');
+        }
+    }
+
+    /// <summary>
+    /// Columns as wide as on the page. A table too wide for a page is narrowed where its text can
+    /// wrap, never below a column's longest word with some room for another font.
+    /// </summary>
+    private static (double[] Ends, bool RightToLeft) Columns(
+        Dictionary<GridCell, List<int>> characters, Letter?[] owners, int firstColumn, int columns)
+    {
+        const double pageWidth = 468, margins = 2 * CellMargin / 20.0 + 1; // points: US Letter between one-inch margins
+        var lefts = new double?[columns];
+        var widths = Enumerable.Repeat(20.0, columns).ToArray();
+        var longestWords = widths.ToArray();
+        foreach (var (cell, own) in characters)
+        {
+            var column = cell.Column - firstColumn;
+            double left = double.MaxValue, right = double.MinValue, wordLeft = 0;
+            for (var i = 0; i < own.Count; i++)
+            {
+                if (owners[own[i]] is not { } letter) continue;
+                var box = letter.GlyphRectangle.Normalize();
+                if (i == 0 || own[i] != own[i - 1] + 1) wordLeft = box.Left;
+                (left, right) = (Math.Min(left, box.Left), Math.Max(right, box.Right));
+                if (cell.ColumnSpan == 1) longestWords[column] = Math.Max(longestWords[column], 1.15 * (box.Right - wordLeft) + margins);
+            }
+            if (left > right) continue;
+            lefts[column] = Math.Min(lefts[column] ?? double.MaxValue, left);
+            if (cell.ColumnSpan == 1) widths[column] = Math.Max(widths[column], right - left + margins);
+        }
+        for (var i = 0; i + 1 < columns; i++)
+            if (lefts[i] is { } from && lefts[i + 1] is { } to) widths[i] = Math.Max(widths[i], Math.Abs(to - from));
+        for (var i = 0; i < columns; i++) widths[i] = Math.Max(widths[i], longestWords[i]);
+
+        var spare = widths.Sum() - longestWords.Sum();
+        var cut = spare > 0 ? Math.Clamp((widths.Sum() - pageWidth) / spare, 0, 1) : 0;
+        var end = 0.0;
+        var ends = widths.Select((width, i) => end += width - cut * (width - longestWords[i])).ToArray();
+        var known = lefts.OfType<double>().ToList();
+        return (ends, known.Count > 1 && known.Zip(known.Skip(1)).All(pair => pair.Second < pair.First));
+    }
+}
