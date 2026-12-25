@@ -22,14 +22,6 @@
         <Style Selector="TabStripItem:selected /template/ ContentPresenter">
             <Setter Property="Foreground" Value="{DynamicResource BrandPrimaryBrush}"/>
         </Style>
-        <!-- 48 is the smallest target Android recommends for a finger. -->
-        <Style Selector="Button.sheet-row">
-            <Setter Property="MinHeight" Value="48"/>
-            <Setter Property="Padding" Value="8"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
         <Style Selector="Border.thumbnail">
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>

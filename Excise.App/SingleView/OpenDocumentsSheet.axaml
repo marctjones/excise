@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:single="using:Excise.App.SingleView"
+             x:Class="Excise.App.SingleView.OpenDocumentsSheet"
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Styles/Icons.axaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <!-- A style, because what a template sets itself gives way to the help style. -->
+        <Style Selector="TextBlock.unsaved">
+            <Setter Property="Foreground" Value="{DynamicResource BrandTextBrush}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The open documents (#2694), in place of the desktop's tabs. -->
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" Margin="16,0,16,24">
+        <TextBlock Classes="dialog-title" Text="Open Documents" AutomationProperties.HeadingLevel="1"/>
+        <ScrollViewer Grid.Row="1">
+            <ItemsControl x:Name="Documents">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="single:OpenDocumentRow">
+                        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Button Classes="toolbar-button sheet-row" Click="OnDocumentClicked"
+                                        AutomationProperties.Name="{Binding AccessibleName}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <!-- Paper is white in both themes. -->
+                                        <Border Background="White" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                Width="44" Height="56">
+                                            <Image Source="{Binding Page.ThumbnailImage, FallbackValue={x:Null}}" Stretch="Uniform"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Classes="help" Text="{Binding Place}" IsVisible="{Binding Place, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                                <TextBlock Classes="help unsaved" Text="Not saved"
+                                                           IsVisible="{Binding HasUnsavedChanges}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                                <Button Grid.Column="1" Classes="toolbar-button" MinWidth="48" MinHeight="48"
+                                        VerticalAlignment="Center" Click="OnCloseClicked"
+                                        AutomationProperties.Name="{Binding CloseName}">
+                                    <PathIcon Classes="toolbar-icon" Data="{StaticResource IconDismiss}"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <Button Grid.Row="2" Classes="accent" MinHeight="48" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center" Content="Open File" Click="OnOpenFileClicked"/>
+    </Grid>
+</UserControl>

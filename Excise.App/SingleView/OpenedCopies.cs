@@ -33,6 +33,12 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
     private readonly HashSet<string> _writable = [];
     private string? _latest;
 
+    /// <summary>
+    /// The paths of the documents open now. Their copies are not read again from where they came:
+    /// a document with changes would be saved over what is new there, unseen.
+    /// </summary>
+    internal Func<IReadOnlyCollection<string>> InUse { get; set; } = static () => [];
+
     private static string Root => Path.Combine(AppPaths.DataDir, "opened");
 
     /// <summary>Whether <paramref name="path"/> is one of these copies, or was.</summary>
@@ -47,9 +53,9 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
 
     internal static bool IsUnfinished(string path) => Owns(path) && File.Exists(Beside(path, ".unfinished"));
 
-    /// <summary>A copy whose last save did not reach its source, or null.</summary>
-    internal static string? FindUnfinished() =>
-        Sources().Select(s => s.Path).FirstOrDefault(path => IsUnfinished(path) && File.Exists(path));
+    /// <summary>The copies whose last save did not reach their source.</summary>
+    internal static IReadOnlyList<string> FindUnfinished() =>
+        Sources().Select(s => s.Path).Where(path => IsUnfinished(path) && File.Exists(path)).ToList();
 
     /// <summary>Whether <paramref name="path"/> is a copy whose source takes no changes.</summary>
     internal bool IsReadOnly(string path)
@@ -59,17 +65,23 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
     }
 
     /// <summary>Copy the document at <paramref name="address"/> in, and return the copy's path.</summary>
-    internal Task<string> CopyInAsync(string address) => Task.Run(() =>
+    internal Task<string> CopyInAsync(string address)
+    {
+        var inUse = InUse();
+        return Task.Run(() => CopyIn(address, inUse));
+    }
+
+    private string CopyIn(string address, IReadOnlyCollection<string> inUse)
     {
         var name = documents.NameOf(address);
         // The same document again takes the same place, so the recent files list it once.
         var path = Sources().FirstOrDefault(s => s.Address == address && Path.GetFileName(s.Path) == SafeName(name))?.Path
             ?? NewPath(name);
         Remember(path, address);
-        if (!IsUnfinished(path))
+        if (!IsUnfinished(path) && !inUse.Contains(path))
             Fetch(address, path);
         return path;
-    });
+    }
 
     /// <summary>
     /// A path for a document about to be saved to <paramref name="address"/>. There is no file at
@@ -102,14 +114,20 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
     /// Read the document from its source again, which may have changed since. False when it could
     /// not be read; an earlier copy is then left as it was.
     /// </summary>
-    internal Task<bool> RefreshAsync(string path) => Task.Run(() =>
+    internal Task<bool> RefreshAsync(string path)
+    {
+        var inUse = InUse();
+        return Task.Run(() => Refresh(path, inUse));
+    }
+
+    private bool Refresh(string path, IReadOnlyCollection<string> inUse)
     {
         if (ReadSource(path) is not { } source)
             return false;
         try
         {
             NoteWhetherWritable(source);
-            if (!IsUnfinished(path))
+            if (!IsUnfinished(path) && !inUse.Contains(path))
                 Fetch(source.Address, path);
             return true;
         }
@@ -118,7 +136,7 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
             logger.LogWarning(ex, "Could not read a document from its source again");
             return false;
         }
-    });
+    }
 
     /// <summary>Put the saved copy at <paramref name="path"/> where the document came from.</summary>
     /// <exception cref="IOException">It is not there, or not all of it. The copy is.</exception>
@@ -158,11 +176,11 @@ internal sealed class OpenedCopies(IContentDocuments documents, ILogger<OpenedCo
     /// Delete the copies nothing needs. A recent file keeps its address, and is copied in again
     /// when it is opened. The newest copy stays too: it may be about to be opened.
     /// </summary>
-    internal void Tidy(string? open, IReadOnlyCollection<string> recent)
+    internal void Tidy(IReadOnlyCollection<string> open, IReadOnlyCollection<string> recent)
     {
         foreach (var source in Sources())
         {
-            if (source.Path == open || source.Path == _latest || IsUnfinished(source.Path))
+            if (open.Contains(source.Path) || source.Path == _latest || IsUnfinished(source.Path))
                 continue;
             if (source.Kept && recent.Contains(source.Path))
                 DeleteFolder(source.Path);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -62,9 +63,21 @@ internal partial class SingleMainView : UserControl
         Viewer.AddHandler(KeyDownEvent, OnViewerKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
+    /// <summary>The open documents, this view's among them.</summary>
+    internal SingleViewSession? Session { get; init; }
+
+    internal void ShowDocumentCount()
+    {
+        var count = Session?.Documents.Count ?? 1;
+        DocumentCount.Text = count.ToString(CultureInfo.CurrentCulture);
+        AutomationProperties.SetName(DocumentsButton, count == 1 ? "1 open document" : $"{count} open documents");
+    }
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        ShowDocumentCount();
+        Bars.IsVisible = true; // a document that comes to the front starts with its bars on show
         if (DataContext is MainWindowViewModel viewModel)
             Connect(viewModel);
         if (TopLevel.GetTopLevel(this) is { } topLevel)
@@ -576,6 +589,22 @@ internal partial class SingleMainView : UserControl
         {
             _closing = false;
         }
+    }
+
+    private void OnDocumentsClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_connected is not { } viewModel || Session is not { } session)
+            return;
+
+        viewModel.FinishTypingOnPage(); // so the list knows of it
+        Action close = () => { };
+        var sheet = Panels.CreateSheet("Open Documents", new OpenDocumentsSheet(session, next =>
+        {
+            close();
+            _ = next();
+        }));
+        close = () => sheet.Close();
+        _ = sheet.ShowAsync<object?>();
     }
 
     private void OnPagesClicked(object? sender, RoutedEventArgs e)

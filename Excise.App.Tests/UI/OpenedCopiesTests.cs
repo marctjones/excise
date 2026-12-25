@@ -50,7 +50,7 @@ public sealed class OpenedCopiesTests : IDisposable
 
         PagesAt(Address).Should().Be(3);
         viewModel.FileState.HasUnsavedChanges.Should().BeFalse();
-        OpenedCopies.FindUnfinished().Should().BeNull();
+        OpenedCopies.FindUnfinished().Should().BeEmpty();
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -66,13 +66,12 @@ public sealed class OpenedCopiesTests : IDisposable
 
         // The app starts again, and the document can be written this time.
         _documents.FailAfterOpening = false;
-        var unfinished = OpenedCopies.FindUnfinished();
-        unfinished.Should().NotBeNull();
+        var unfinished = OpenedCopies.FindUnfinished().Should().ContainSingle().Subject;
         var copies = new OpenedCopies(_documents, NullLogger<OpenedCopies>.Instance);
-        copies.Tidy(open: null, recent: []);
-        (await copies.RefreshAsync(unfinished!)).Should().BeTrue();
+        copies.Tidy(open: [], recent: []);
+        (await copies.RefreshAsync(unfinished)).Should().BeTrue();
         var next = CreateViewModel(copies);
-        await next.LoadDocumentAsync(unfinished!);
+        await next.LoadDocumentAsync(unfinished);
         next.TotalPages.Should().Be(3);
         next.FileState.HasUnsavedChanges.Should().BeTrue();
 
@@ -80,7 +79,7 @@ public sealed class OpenedCopiesTests : IDisposable
 
         PagesAt(Address).Should().Be(3);
         next.FileState.HasUnsavedChanges.Should().BeFalse();
-        OpenedCopies.FindUnfinished().Should().BeNull();
+        OpenedCopies.FindUnfinished().Should().BeEmpty();
     }
 
     [FixedAvaloniaFact(Timeout = 30000)]
@@ -112,7 +111,7 @@ public sealed class OpenedCopiesTests : IDisposable
         _documents.Contents["content://files/newest"] = [2];
         await _copies.CopyInAsync("content://files/newest");
 
-        _copies.Tidy(open: null, recent: [recent]);
+        _copies.Tidy(open: [], recent: [recent]);
 
         File.Exists(recent).Should().BeFalse("only documents in use are kept");
         OpenedCopies.CanReopen(recent).Should().BeTrue();
@@ -176,7 +175,7 @@ public sealed class OpenedCopiesTests : IDisposable
             Task.FromResult(Excise.App.Services.SaveOverOriginalDecision.Replace);
     }
 
-    private sealed class FakeDocuments : IContentDocuments
+    internal sealed class FakeDocuments : IContentDocuments
     {
         public Dictionary<string, byte[]> Contents { get; } = [];
         public HashSet<string> ReadOnly { get; } = [];

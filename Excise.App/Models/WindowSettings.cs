@@ -184,6 +184,9 @@ internal class WindowSettings
     /// </summary>
     public string? OpenDocument { get; set; }
 
+    /// <summary>Every document open then, <see cref="OpenDocument"/> among them, in the order they were opened (#2694).</summary>
+    public List<string> OpenDocuments { get; set; } = [];
+
     // ── Preferences → Performance ────────────────────────────────────────────
     // Read through PerformanceSettings.FromWindowSettings, written through
     // PerformanceSettings.WriteTo. Every default below is the Balanced value,

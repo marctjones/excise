@@ -105,7 +105,7 @@
                         <Binding Path="!IsSearchVisible"/>
                     </MultiBinding>
                 </Border.IsVisible>
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="4">
                     <Button Classes="toolbar-button bar-button" Click="OnCloseDocumentClicked"
                             AutomationProperties.Name="Close Document">
                         <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronLeft}"/>
@@ -129,6 +129,14 @@
                                 <Binding Path="!#PlacementBar.IsVisible"/>
                             </MultiBinding>
                         </Button.IsVisible>
+                    </Button>
+                    <!-- In place of tabs (#2694). -->
+                    <Button x:Name="DocumentsButton" Grid.Column="3" Classes="toolbar-button bar-button"
+                            IsVisible="{Binding !#PlacementBar.IsVisible}" Click="OnDocumentsClicked">
+                        <Border BorderBrush="{Binding $parent[Button].Foreground}" BorderThickness="1.5"
+                                CornerRadius="{DynamicResource ControlCornerRadius}" MinWidth="24" Padding="4,2">
+                            <TextBlock x:Name="DocumentCount" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        </Border>
                     </Button>
                 </Grid>
             </Border>

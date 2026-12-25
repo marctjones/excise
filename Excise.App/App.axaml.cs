@@ -294,7 +294,7 @@ internal partial class App : Application
                 background.Deactivated += (_, e) =>
                 {
                     if (e.Kind == ActivationKind.Background)
-                        session.SavePlace();
+                        session.SavePlaces();
                 };
                 background.Activated += (_, e) =>
                 {
