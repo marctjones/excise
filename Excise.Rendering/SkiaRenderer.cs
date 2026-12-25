@@ -9,6 +9,7 @@ using Excise.Core.Fonts;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Rendering.Fonts;
+using Excise.Rendering.Paper;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
 using CoreCffParser = Excise.Core.Fonts.CffParser;
@@ -18,7 +19,7 @@ namespace Excise.Rendering;
 /// <summary>
 /// Renders PDF pages to SkiaSharp bitmaps.
 /// </summary>
-public class SkiaRenderer
+public partial class SkiaRenderer
 {
     /// <summary>
     /// #2522: list the installed font families on a background thread, so the
@@ -351,7 +352,7 @@ internal partial class RenderContext : IDisposable
     // because of this; we serialize all typeface acquisition with a process-wide lock.
     private static readonly object _typefaceLoadLock = new();
 
-    private readonly SKCanvas _canvas;
+    private readonly PageCanvas _canvas;
     private readonly SKBitmap? _rootBitmap;
     private readonly PdfPage _page;
     private readonly RenderOptions _options;
@@ -597,9 +598,10 @@ internal partial class RenderContext : IDisposable
         // #1510: WHAT rootBitmap is, not just whether we are in a CMYK group.
         // It decides which backdrop sync is correct, so it belongs next to the
         // bitmap it describes rather than being assigned by whoever remembers.
-        bool rootBitmapIsTransparencyGroupBitmap = false)
+        bool rootBitmapIsTransparencyGroupBitmap = false,
+        PaperPage? paper = null)
     {
-        _canvas = canvas;
+        _canvas = new PageCanvas(canvas, paper);
         _rootBitmap = rootBitmap;
         _isDeviceCmykGroupBitmap = rootBitmapIsTransparencyGroupBitmap;
         _page = page;
@@ -763,7 +765,7 @@ internal partial class RenderContext : IDisposable
                 // the renderer then draws every glyph there (ShowTextBytes).
                 runs ??= [];
                 runs.Clear();
-                var recorder = new GlyphRunRecorder(walker, runs);
+                var recorder = new GlyphRunRecorder(walker, runs, keepsText: _canvas.IsCollecting);
                 walker.Execute(op, ref recorder);
                 _walkedRuns = runs;
                 _walkedRunIndex = 0;
@@ -884,6 +886,9 @@ internal partial class RenderContext : IDisposable
 
         /// <summary>Each glyph's pen, in unscaled text space along the text matrix's x axis from <see cref="StartE"/>.</summary>
         public List<double> Offsets { get; } = new();
+
+        /// <summary>Each glyph's text; only when the page is collected for paper.</summary>
+        public List<string>? Text { get; init; }
     }
 
     // The page's runs for the show operator now executing, and the next one to draw.
@@ -902,6 +907,7 @@ internal partial class RenderContext : IDisposable
     /// </summary>
     private double[]? TakeWalkedRun(int byteCount)
     {
+        _shownText = null;
         var runs = _walkedRuns;
         if (runs == null)
             return null;
@@ -912,6 +918,7 @@ internal partial class RenderContext : IDisposable
             var run = runs[_walkedRunIndex++];
             _textState.TextMatrixE = (float)run.StartE;
             _textState.TextMatrixF = (float)run.StartF;
+            _shownText = run.Text;
             return run.Vertical || !run.FontFixesAdvances ? null : run.Offsets.ToArray();
         }
 
@@ -920,14 +927,18 @@ internal partial class RenderContext : IDisposable
     }
 
     /// <summary>Records, per shown string, where the walker puts each glyph's pen (§9.4.4).</summary>
-    private struct GlyphRunRecorder(ContentStreamWalker walker, List<WalkedRun> runs) : IContentStreamSink
+    private struct GlyphRunRecorder(ContentStreamWalker walker, List<WalkedRun> runs, bool keepsText) : IContentStreamSink
     {
         private WalkedRun? _current;
 
         public void OnStringBegin()
         {
             var tm = walker.Tm;
-            _current = new WalkedRun(tm.E, tm.F) { FontFixesAdvances = walker.FontFixesAdvances };
+            _current = new WalkedRun(tm.E, tm.F)
+            {
+                FontFixesAdvances = walker.FontFixesAdvances,
+                Text = keepsText ? [] : null,
+            };
             runs.Add(_current);
         }
 
@@ -937,6 +948,7 @@ internal partial class RenderContext : IDisposable
             var run = _current!;
             if (glyph.IsVerticalWriting)
                 run.Vertical = true;
+            run.Text?.Add(glyph.Unicode);
             // OnGlyph arrives before the walker advances, so Tm's origin is this glyph's pen.
             var tm = walker.Tm;
             var norm = tm.A * tm.A + tm.B * tm.B;
@@ -1265,6 +1277,9 @@ internal partial class RenderContext : IDisposable
         if (defaultConfig == null)
             return true;
 
+        if (_options.PrintIntent && PrintStateFromUsage(defaultConfig, ocgObject, ocg) is { } prints)
+            return prints;
+
         if (IsOcgListed(defaultConfig.GetOptional("OFF"), ocgObject, ocg))
             return false;
 
@@ -1272,6 +1287,54 @@ internal partial class RenderContext : IDisposable
             return true;
 
         return !string.Equals(defaultConfig.GetNameOrNull("BaseState"), "OFF", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Whether a layer prints, from the usage settings the configuration applies when printing
+    /// (<c>/AS</c>, §8.11.4.4 and §8.11.4.5). Null when they say nothing about this layer, whose normal
+    /// state then holds. One OFF outweighs any ON.
+    /// </summary>
+    private bool? PrintStateFromUsage(
+        Excise.Core.Primitives.PdfDictionary config,
+        Excise.Core.Primitives.PdfObject ocgObject,
+        Excise.Core.Primitives.PdfDictionary ocg)
+    {
+        if (Resolved(config, "AS") is not Excise.Core.Primitives.PdfArray applications ||
+            Resolved(ocg, "Usage") is not Excise.Core.Primitives.PdfDictionary usage)
+        {
+            return null;
+        }
+
+        bool? prints = null;
+        foreach (var item in applications)
+        {
+            if (_page.Document.Resolve(item) is not Excise.Core.Primitives.PdfDictionary application ||
+                application.GetNameOrNull("Event") != "Print" ||
+                !IsOcgListed(application.GetOptional("OCGs"), ocgObject, ocg) ||
+                Resolved(application, "Category") is not Excise.Core.Primitives.PdfArray categories)
+            {
+                continue;
+            }
+
+            foreach (var category in categories)
+            {
+                var state = (category as PdfName)?.Value switch
+                {
+                    "Print" => (Resolved(usage, "Print") as Excise.Core.Primitives.PdfDictionary)?.GetNameOrNull("PrintState"),
+                    "View" => (Resolved(usage, "View") as Excise.Core.Primitives.PdfDictionary)?.GetNameOrNull("ViewState"),
+                    "Export" => (Resolved(usage, "Export") as Excise.Core.Primitives.PdfDictionary)?.GetNameOrNull("ExportState"),
+                    _ => null,
+                };
+                if (state == "OFF")
+                    return false;
+                if (state == "ON")
+                    prints = true;
+            }
+        }
+        return prints;
+
+        Excise.Core.Primitives.PdfObject Resolved(Excise.Core.Primitives.PdfDictionary owner, string key) =>
+            _page.Document.Resolve(owner.GetOptional(key) ?? PdfNull.Instance);
     }
 
     private Excise.Core.Primitives.PdfDictionary? GetOptionalContentDefaultConfig()
@@ -1714,6 +1777,9 @@ internal partial class RenderContext : IDisposable
         float layerAlpha = 1f,
         bool removeBackdropUnderBlend = false)
     {
+        if (GoesOnPaperAsPicture(preferredBounds ?? CurrentInkBounds(sourcePaint), sourcePaint.BlendMode, sourcePaint.Color.Alpha / 255f))
+            return;
+
         if (CurrentSoftMask == null)
         {
             drawAction();

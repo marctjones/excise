@@ -52,7 +52,7 @@ public sealed class MenuDocumentGateTests
         "typewriter.goToNextPendingEdit", "typewriter.discardPendingEdits",
         // #2411: the fixture has one page, which cannot be moved or removed.
         "document.movePagesEarlier", "document.movePagesLater", "document.movePagesTo", "document.removePages",
-        "redaction.applyAll", "document.print", "document.removeRestrictions",
+        "redaction.applyAll", "document.print", "document.printToPdf", "document.removeRestrictions",
         "view.resetRotation", // #2324: a turned view
         "view.goBack", "view.goForward", // #2314: need a jump to return from
         "form.saveFlattenedCopy", // #2448: needs a form to flatten

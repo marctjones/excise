@@ -83,7 +83,7 @@ public class DocumentPrintingTests : IDisposable
         List<ToastService.ToastEventArgs> Toasts,
         PdfDocumentService DocumentService);
 
-    private Harness Create(RecordingDocumentPrinter? printer = null)
+    private Harness Create(RecordingDocumentPrinter? printer = null, RecordingFilePicker? picker = null)
     {
         printer ??= new RecordingDocumentPrinter();
         var loggerFactory = NullLoggerFactory.Instance;
@@ -107,6 +107,7 @@ public class DocumentPrintingTests : IDisposable
             toastService: toastService,
             dialogService: dialog,
             settingsStore: new InMemorySettingsStore(),
+            filePicker: picker,
             printWorkflow: workflow);
         return new Harness(vm, printer, dialog, toasts, documentService);
     }
@@ -195,6 +196,26 @@ public class DocumentPrintingTests : IDisposable
         h.Vm.PdfCoreDocument!.GetPage(1).Text.Should().NotContain("TYPEDONPRINT1545",
             "the live document must not have the type-over text flattened into it by a print");
         h.Dialog.Messages.Should().BeEmpty("a cancelled print sheet needs no dialog");
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Print_TheStatusBarCountsThePages_AndIsEmptyAgainAfterwards()
+    {
+        var h = Create();
+        await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("status.pdf"));
+        h.Vm.OperationStatus = string.Empty;
+        var shown = new List<string>();
+        h.Vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(h.Vm.OperationStatus))
+                shown.Add(h.Vm.OperationStatus);
+        };
+
+        await h.Vm.PrintCommand.Execute();
+        global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        shown.Should().Equal(
+            "Preparing page 1 of 2 for printing…", "Preparing page 2 of 2 for printing…", string.Empty);
     }
 
     /// <summary>#2561: text still being typed on the page is on the screen, so it prints.</summary>
@@ -337,7 +358,8 @@ public class DocumentPrintingTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task Print_WithPendingRedaction_TheCopyHoldsNoRedactedText_SavedBytesOracle()
     {
-        var bytes = await PrintCopyAsync(markSecret: true, "pending");
+        // The document as Windows gets it. The drawn pages hold glyph numbers, which only mutool can read back.
+        var bytes = await PrintCopyAsync(markSecret: true, "pending", printerDrawsPages: true);
 
         SavedPdfLeakScanner.FindTerm(bytes, Secret).Should().BeEmpty(
             "the pending redaction must be applied to the print copy, not merely drawn over it");
@@ -349,7 +371,7 @@ public class DocumentPrintingTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task Print_AfterASave_StillLeavesOutTheTextMarkedBeforeIt()
     {
-        var h = Create();
+        var h = Create(new RecordingDocumentPrinter { DrawsPages = true });
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("before-save.pdf"));
         MarkSecret(h.Vm);
         await h.Vm.SaveFileAsAsync(Path.Combine(_tempDir, "after-save.pdf"));
@@ -381,14 +403,15 @@ public class DocumentPrintingTests : IDisposable
     [FixedAvaloniaFact(Timeout = 90000)]
     public async Task PlantedLeak_WithoutAMark_BothOraclesFindTheTerm()
     {
-        var bytes = await PrintCopyAsync(markSecret: false, "planted");
+        var document = await PrintCopyAsync(markSecret: false, "planted", printerDrawsPages: true);
+        var drawnPages = await PrintCopyAsync(markSecret: false, "planted-drawn");
 
-        SavedPdfLeakScanner.FindTerm(bytes, Secret).Should().NotBeEmpty(
+        SavedPdfLeakScanner.FindTerm(document, Secret).Should().NotBeEmpty(
             "negative control: an unredacted print copy must read as leaking to the scanner");
 
         if (MutoolReferenceRenderer.IsAvailable)
         {
-            MutoolTextExtractor.ExtractPage(WriteSnapshot(bytes, "planted-copy.pdf"), 1)
+            MutoolTextExtractor.ExtractPage(WriteSnapshot(drawnPages, "planted-copy.pdf"), 1)
                 .Should().Contain(Secret, "negative control: mutool must read the unredacted term");
         }
     }
@@ -411,9 +434,29 @@ public class DocumentPrintingTests : IDisposable
         AssertNoPrintCopiesLeft();
     }
 
-    private async Task<byte[]> PrintCopyAsync(bool markSecret, string tag)
+    /// <summary>#2374, #2685: the file for macOS and Linux holds the pages as drawn, and nothing hidden.</summary>
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task Print_TheDrawnPages_HoldWhatIsOnPaper_AndNothingElse()
     {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
         var h = Create();
+        await h.Vm.LoadDocumentAsync(WriteSnapshot(Excise.TestSupport.UnsafeFeatureFixtures.HiddenContent(), "hidden.pdf"));
+
+        await h.Vm.PrintCommand.Execute();
+
+        var bytes = h.Printer.CopyBytes.Should().ContainSingle().Subject;
+        var text = MutoolTextExtractor.ExtractPage(WriteSnapshot(bytes, "hidden-copy.pdf"), 1);
+        text.Should().Contain("PaperOnlyAnswer").And.Contain("SharedAnswer");
+        foreach (var hidden in Excise.TestSupport.UnsafeFeatureFixtures.NotOnPaper)
+        {
+            text.Should().NotContain(hidden);
+            SavedPdfLeakScanner.FindTerm(bytes, hidden).Should().BeEmpty($"{hidden} does not appear on paper");
+        }
+    }
+
+    private async Task<byte[]> PrintCopyAsync(bool markSecret, string tag, bool printerDrawsPages = false)
+    {
+        var h = Create(new RecordingDocumentPrinter { DrawsPages = printerDrawsPages });
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf($"{tag}.pdf"));
         if (markSecret)
             MarkSecret(h.Vm);
@@ -423,6 +466,58 @@ public class DocumentPrintingTests : IDisposable
         h.Printer.CopyBytes.Should().ContainSingle();
         AssertNoPrintCopiesLeft();
         return h.Printer.CopyBytes[0];
+    }
+
+    // ── Print to PDF ────────────────────────────────────────────────────
+
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task PrintToPdf_SavesWhatIsOnPaper_AndNotWhatIsMarked()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        var saved = Path.Combine(_tempDir, "result.pdf");
+        var picker = new RecordingFilePicker().WillSave(saved);
+        var h = Create(picker: picker);
+        await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("letter.pdf"));
+        MarkSecret(h.Vm);
+
+        await h.Vm.PrintToPdfCommand.Execute();
+
+        picker.LastSaveRequest!.SuggestedFileName.Should().Be("letter_printed.pdf");
+        MutoolTextExtractor.ExtractPage(saved, 1).Should().Contain(Survivor).And.NotContain(Secret);
+        h.Printer.Requests.Should().BeEmpty("nothing goes to a printer");
+        h.Vm.RedactionWorkflow.PendingCount.Should().Be(1, "the open document is not changed");
+        h.Toasts.Should().Contain(t => t.Message == "PDF saved");
+        h.Dialog.Messages.Should().BeEmpty();
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task PrintToPdf_OfAProtectedDocument_KeepsItsPassword()
+    {
+        var saved = Path.Combine(_tempDir, "protected.pdf");
+        var h = Create(picker: new RecordingFilePicker().WillSave(saved));
+        h.DocumentService.LoadDocument(
+            SaveEncrypted(CreateTwoTokenPdf("plain.pdf"), "locked.pdf", "user-2374", permissions: -4), "user-2374");
+
+        await h.Vm.PrintToPdfCommand.Execute();
+
+        var openWithout = () => PdfDocument.Open(File.ReadAllBytes(saved));
+        openWithout.Should().Throw<Exception>("the copy needs the password too");
+        using var copy = PdfDocument.Open(File.ReadAllBytes(saved), new PdfOpenOptions { UserPassword = "user-2374" });
+        copy.PageCount.Should().Be(2);
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task PrintToPdf_DoesNotReplaceTheOpenDocument()
+    {
+        var source = CreateTwoTokenPdf("open.pdf");
+        var before = File.ReadAllBytes(source);
+        var h = Create(picker: new RecordingFilePicker().WillSave(source).WillSave(null));
+        await h.Vm.LoadDocumentAsync(source);
+
+        await h.Vm.PrintToPdfCommand.Execute();
+
+        File.ReadAllBytes(source).Should().Equal(before);
+        h.Dialog.Messages.Should().ContainSingle(m => m.Title == "Choose Another Name");
     }
 
     // ── encryption ──────────────────────────────────────────────────────
@@ -620,9 +715,9 @@ public class DocumentPrintingTests : IDisposable
     }
 
     [Fact]
-    public void Factory_PicksPdfKitOnMacOs_GdiOnWindows_CupsOnLinux_AndTheHonestRefusalElsewhere()
+    public void Factory_PicksThePlatformsPrinter_AndTheHonestRefusalElsewhere()
     {
-        var printer = DocumentPrinterFactory.CreateForCurrentPlatform(NullLoggerFactory.Instance);
+        var printer = DesktopServices.CreatePrinter(NullLoggerFactory.Instance);
         if (OperatingSystem.IsMacOS())
         {
             printer.Should().BeOfType<MacPdfKitDocumentPrinter>();
@@ -636,9 +731,7 @@ public class DocumentPrintingTests : IDisposable
         }
         else if (OperatingSystem.IsLinux())
         {
-            // #1710: Linux prints through CUPS. IsSupported depends on `lp` being installed,
-            // so only the type is asserted here; the container test proves the printing.
-            printer.Should().BeOfType<LinuxCupsDocumentPrinter>();
+            printer.Should().BeOfType<LinuxDocumentPrinter>();
         }
         else
         {

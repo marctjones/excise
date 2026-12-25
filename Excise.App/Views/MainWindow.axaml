@@ -249,6 +249,11 @@
                           ToolTip.Tip="{Binding PrintDisabledReason}"
                           access:CommandAccessibility.KeepToolTip="True"
                           access:CommandAccessibility.CommandId="document.print"/>
+                <MenuItem Header="Print _to PDF..." Command="{Binding PrintToPdfCommand}"
+                          IsEnabled="{Binding CanPrint}"
+                          ToolTip.Tip="{Binding PrintToPdfToolTip}"
+                          access:CommandAccessibility.KeepToolTip="True"
+                          access:CommandAccessibility.CommandId="document.printToPdf"/>
                 <Separator/>
                 <MenuItem Header="_Recent Files" Name="RecentFilesMenu" Classes="menu-entries" ItemsSource="{Binding RecentFileMenuItems}"
                           views:MacMenu.Header="Open Recent" views:MacMenu.PlaceAfter="app.open">

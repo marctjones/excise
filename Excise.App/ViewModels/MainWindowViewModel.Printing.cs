@@ -37,8 +37,13 @@ internal partial class MainWindowViewModel : IPrintHost
     /// <inheritdoc cref="PrintActions.PrintToolTip"/>
     public string PrintToolTip => Printing.PrintToolTip;
 
+    /// <inheritdoc cref="PrintActions.PrintToPdfToolTip"/>
+    public string PrintToPdfToolTip => Printing.PrintToPdfToolTip;
+
     /// <inheritdoc cref="PrintActions.CancelPrintInProgress"/>
     internal void CancelPrintInProgress() => Printing.CancelPrintInProgress();
+
+    string IPrintHost.CurrentFilePath => CurrentFilePath;
 
     IEnumerable<PdfTypewriterTextOperation> IPrintHost.TypewriterTextOperations => TypewriterTextOperations;
 
@@ -55,6 +60,7 @@ internal partial class MainWindowViewModel : IPrintHost
             this.RaisePropertyChanged(nameof(CanPrint));
             this.RaisePropertyChanged(nameof(PrintDisabledReason));
             this.RaisePropertyChanged(nameof(PrintToolTip));
+            this.RaisePropertyChanged(nameof(PrintToPdfToolTip));
             RaiseContentPermissionsChanged();   // #1816: the context menu's Copy/annotate items follow /P too
         }
     }

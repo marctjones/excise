@@ -1,10 +1,13 @@
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.Services.Printing;
+using Excise.Core.Document;
 using Excise.Core.Encryption;
+using Excise.Core.Redaction;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -30,6 +33,8 @@ internal sealed class PrintActions : ViewModelBase
     private readonly IWindowHost _windowHost;
     private readonly DocumentPermissionGate _permissions;
     private readonly RedactionWorkflowManager _redactionWorkflow;
+    private readonly IFilePicker _filePicker;
+    private readonly OutgoingCopyActions _outgoing;
     private readonly IPrintHost _host;
 
     public PrintActions(
@@ -39,8 +44,10 @@ internal sealed class PrintActions : ViewModelBase
         IUserDialogService dialogService,
         ToastService toastService,
         IWindowHost windowHost,
+        IFilePicker filePicker,
         DocumentPermissionGate permissions,
         RedactionWorkflowManager redactionWorkflow,
+        OutgoingCopyActions outgoing,
         IPrintHost host)
     {
         _logger = logger;
@@ -49,12 +56,15 @@ internal sealed class PrintActions : ViewModelBase
         _dialogService = dialogService;
         _toastService = toastService;
         _windowHost = windowHost;
+        _filePicker = filePicker;
+        _outgoing = outgoing;
         _permissions = permissions;
         _redactionWorkflow = redactionWorkflow;
         _host = host;
     }
 
     internal const string PrintDialogTitle = "Print";
+    internal const string PrintToPdfTitle = "Print to PDF";
     internal const string PrintNeedsDocumentMessage = "Open a PDF before printing.";
     internal const string PrintDeniedAction = "Printing";
     internal const string PrintHighQualityDeniedAction =
@@ -113,6 +123,10 @@ internal sealed class PrintActions : ViewModelBase
             ? (_host.IsDocumentLoaded ? reason + " Turn off Document > Enforce Document Restrictions to print anyway." : reason)
             : (OperatingSystem.IsMacOS() ? "Print (Cmd+P)" : "Print (Ctrl+P)");
 
+    /// <summary>Tooltip for Print to PDF: what it leaves out, or why it is disabled.</summary>
+    public string PrintToPdfToolTip => PrintToPdfTitle + ": " + (PrintDisabledReason
+        ?? "save a new PDF with only what would be on paper, without covered text, bookmarks, links or attachments.");
+
     /// <summary>Abort a print job still being sent. A no-op when none is.</summary>
     internal void CancelPrintInProgress() => _printCancellation?.Cancel();
 
@@ -143,21 +157,14 @@ internal sealed class PrintActions : ViewModelBase
             return;
         }
 
-        _host.FinishTypingOnPage(); // #2561: print what is on the screen
-        _host.SyncPendingRedactionPages();
         DocumentPrintWorkflowResult result;
         using var cancellation = new CancellationTokenSource();
         _printCancellation = cancellation;
         try
         {
-            result = await _printWorkflow.PrintAsync(DocumentPrintJob.Capture(
-                document,
-                _redactionWorkflow.PendingRedactions,
-                _host.TypewriterTextOperations,
-                _host.PrintRedactionOptions,
-                string.IsNullOrWhiteSpace(_host.DocumentName) ? "excise document" : _host.DocumentName,
-                PrintScaling,
-                _windowHost),
+            result = await _printWorkflow.PrintAsync(
+                CaptureJob(document),
+                new Progress<string>(status => _host.OperationStatus = status),
                 cancellation.Token);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
@@ -179,13 +186,7 @@ internal sealed class PrintActions : ViewModelBase
             _printCancellation = null;
         }
 
-        if (result.RedactionSafety is { HasWarnings: true })
-        {
-            _toastService.ShowWarning(
-                "Print copy redaction check",
-                "Pending redactions were applied to the printed copy, but the redaction check reported " +
-                "warnings. Review them with Apply Redactions before sharing the document.");
-        }
+        WarnAboutRedactions(result.RedactionSafety);
 
         switch (result.Print.Outcome)
         {
@@ -198,5 +199,91 @@ internal sealed class PrintActions : ViewModelBase
                     "The printed pages have the marked content removed. The document itself is unchanged until you apply the redactions.");
                 break;
         }
+    }
+
+    private DocumentPrintJob CaptureJob(PdfDocument document)
+    {
+        _host.FinishTypingOnPage(); // #2561: print what is on the screen
+        _host.SyncPendingRedactionPages();
+        return DocumentPrintJob.Capture(
+            document,
+            _redactionWorkflow.PendingRedactions,
+            _host.TypewriterTextOperations,
+            _host.PrintRedactionOptions,
+            string.IsNullOrWhiteSpace(_host.DocumentName) ? "excise document" : _host.DocumentName,
+            PrintScaling,
+            _windowHost);
+    }
+
+    private void WarnAboutRedactions(RedactedCopySafetyReport? report)
+    {
+        if (report is not { HasWarnings: true })
+            return;
+        _toastService.ShowWarning(
+            "Print copy redaction check",
+            "Pending redactions were applied to the printed copy, but the redaction check reported " +
+            "warnings. Review them with Apply Redactions before sharing the document.");
+    }
+
+    /// <summary>File > Print to PDF (#2374): a new file with what would be on paper, and nothing else.</summary>
+    internal async Task PrintToPdfAsync()
+    {
+        if (_documentService.GetCurrentDocument() is not { } document || !_documentService.IsDocumentLoaded)
+            return;
+        if (!_permissions.EnsureDocumentPermission(DocumentAction.Print, PrintDeniedAction) ||
+            !_permissions.EnsureDocumentPermission(DocumentAction.PrintHighQuality, PrintHighQualityDeniedAction))
+        {
+            return;
+        }
+
+        var current = _host.CurrentFilePath;
+        var path = await _outgoing.PickNewFileAsync(() => _filePicker.SaveFileAsync(new SaveFileRequest
+        {
+            Title = PrintToPdfTitle,
+            DefaultExtension = "pdf",
+            SuggestedFileName = (string.IsNullOrWhiteSpace(current) ? "document" : Path.GetFileNameWithoutExtension(current)) + "_printed.pdf",
+            SuggestedStartDirectory = FormFieldActions.SuggestedStartDirectoryOf(current),
+            Filters = [FilePickerFilters.Pdf],
+        }));
+        if (path == null)
+            return;
+
+        RedactedCopySafetyReport? safety;
+        using var cancellation = new CancellationTokenSource();
+        _printCancellation = cancellation;
+        try
+        {
+            safety = await _printWorkflow.SaveAsPdfAsync(
+                CaptureJob(document),
+                path,
+                _documentService.GetReEncryptionOptions(),
+                new Progress<string>(status => _host.OperationStatus = status),
+                cancellation.Token);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            _logger.LogInformation("Print to PDF cancelled");
+            return;
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Print to PDF failed");
+            await _dialogService.ShowMessageAsync(PrintToPdfTitle, $"The PDF was not saved: {ex.Message}");
+            return;
+        }
+#pragma warning restore CA1031
+        finally
+        {
+            _printCancellation = null;
+        }
+
+        WarnAboutRedactions(safety);
+        _toastService.ShowSuccess(
+            "PDF saved",
+            _redactionWorkflow.PendingCount > 0
+                ? "The marked content is not in it. This document is unchanged until you apply the redactions."
+                : $"Saved to {Path.GetFileName(path)}. This document is not changed.",
+            ToastService.ToastAction.Open(path, _host.OpenSavedFileAsync));
     }
 }

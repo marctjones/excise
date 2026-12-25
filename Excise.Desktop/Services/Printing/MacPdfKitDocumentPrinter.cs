@@ -20,8 +20,8 @@ namespace Excise.App.Services.Printing;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Known limitation: the pages are rasterised by Apple's PDF renderer, not by
-/// excise's, so small visual differences from the excise viewer are possible.
+/// The file holds the pages as Excise's renderer drew them, as plain shapes and
+/// pictures (#2715). Apple's PDF renderer only turns those into dots.
 /// </para>
 /// <para>
 /// The Objective-C runtime is bound the same way as in
@@ -62,6 +62,8 @@ internal sealed class MacPdfKitDocumentPrinter : IDocumentPrinter
     public bool IsSupported => OperatingSystem.IsMacOS();
 
     public string UnsupportedReason => UnsupportedDocumentPrinter.DefaultReason;
+
+    public bool DrawsPages => false;
 
     public Task<DocumentPrintResult> PrintAsync(DocumentPrintRequest request)
     {

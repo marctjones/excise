@@ -24,6 +24,9 @@ internal sealed class RecordingDocumentPrinter : IDocumentPrinter
 
     public string UnsupportedReason { get; set; } = UnsupportedDocumentPrinter.DefaultReason;
 
+    /// <summary>False, as on macOS and Linux: the copy holds the pages as drawn.</summary>
+    public bool DrawsPages { get; set; }
+
     /// <summary>What the next print returns. Ignored when <see cref="ThrowOnPrint"/> is set.</summary>
     public DocumentPrintResult NextResult { get; set; } = DocumentPrintResult.Cancelled;
 

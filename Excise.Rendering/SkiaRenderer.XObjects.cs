@@ -244,6 +244,12 @@ internal partial class RenderContext
         };
 
         var layerBounds = GetFormInvocationBounds(formStream);
+        if (_canvas.IsCollecting)
+        {
+            DrawGroupOnPaper(formStream, group, invocationState, layerBounds);
+            return;
+        }
+
         void DrawFormContent()
         {
             // The walker's EnterTransparencyGroup starts the contents at Normal, alpha 1

@@ -161,6 +161,7 @@ public class GuiExpectedEffectTests
         new("SaveAllAttachmentsCommand", null),
         new("RemoveAllAttachmentsCommand", null),
         new("PrintCommand", null),
+        new("PrintToPdfCommand", null),
         new("VerifySignaturesCommand", null),
         new("ShowPreferencesCommand", null),
         new("AboutCommand", null),

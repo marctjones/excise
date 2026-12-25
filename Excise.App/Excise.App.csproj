@@ -6,11 +6,6 @@
     <AssemblyName>Excise.App.Shared</AssemblyName>
     <RootNamespace>Excise.App</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <!-- CA1416 (platform compatibility) is deliberately NOT suppressed any
-         more (#1546): the Windows-only print code must stay reachable only
-         behind OperatingSystem.IsWindows(), and this analyzer is what proves
-         it. The old blanket suppression dated from the PDFium era and hid
-         nothing when removed (0 warnings, 2026-09-17). -->
     <!-- AllowUnsafeBlocks is used by Imaging/SkiaInterop.cs to copy pixels
          directly from SkiaSharp output into Avalonia's WriteableBitmap, which
          turns the per-render bottleneck (PNG encode + decode) into a
@@ -65,14 +60,6 @@
     <PackageReference Include="SkiaSharp" /> <!-- MIT License -->
     <!-- #2426: the Linux HarfBuzz native at the managed HarfBuzzSharp version (MIT). -->
     <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
-    <!-- #1546: Windows printing (System.Drawing.Printing.PrintDocument). MIT,
-         managed only (no native assets), brings Microsoft.Win32.SystemEvents
-         (MIT). It compiles for every RID but is Windows-only at run time, so
-         every use sits in [SupportedOSPlatform("windows")] code reached only
-         behind OperatingSystem.IsWindows() (DocumentPrinterFactory); the
-         assembly is never loaded on macOS or Linux. -->
-    <PackageReference Include="System.Drawing.Common" />
-
     <!-- MVVM and Utilities. ReactiveUI on the 23.2.x line; the Avalonia
          scheduler glue is vendored (see the #593 note above). -->
     <PackageReference Include="ReactiveUI" />
@@ -89,12 +76,6 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-
-    <!-- Tmds.DBus.Protocol pin removed: Avalonia 12 already brings 0.92.0
-         transitively, which is past the GHSA-xrw6-gwf8-vvr9 cutoff
-         (< 0.92.0). 0.93.0 dropped the Tmds.DBus.Protocol.Connection
-         type that Avalonia.X11 reflects on, so over-pinning crashes
-         startup with a TypeLoadException. -->
   </ItemGroup>
 
   <ItemGroup>

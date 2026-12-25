@@ -36,6 +36,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "File/Document Properties...|",
         // #2410: Print moved from Document to File, keeping its key equivalent.
         "File/Print...|P+Meta",
+        "File/Print to PDF...|",
         "File/Close Document|W+Meta",
         "Edit|",
         "Edit/Undo|Z+Meta",

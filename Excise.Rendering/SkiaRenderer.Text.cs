@@ -5,6 +5,7 @@ using Excise.Core.Fonts;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Rendering.Fonts;
+using Excise.Rendering.Paper;
 using SkiaSharp;
 using CoreCffParser = Excise.Core.Fonts.CffParser;
 
@@ -2143,6 +2144,7 @@ internal partial class RenderContext
                     if (TryWalkedCursor(i, sourceBytes.Length, sizeSign, out var walkedCursor))
                         cursor = walkedCursor;
                     var glyphText = text[i].ToString();
+                    var glyphIndex = i;
                     int idx = sourceBytes[i] - currentFont.FirstChar;
                     float w = idx >= 0 && idx < currentFont.Widths!.Length
                         ? currentFont.Widths[idx]
@@ -2183,6 +2185,10 @@ internal partial class RenderContext
                     var fallbackGlyphScale = SubstituteGlyphScale(
                         pdfGlyphWidth, naturalAdvanceWidth, naturalGlyphWidth, currentFont.FitGlyphsToWidths);
 
+                    PlacedGlyph[] OneGlyph() => [new PlacedGlyph(
+                        font.GetGlyphs(glyphText)[0], new SKPoint(cursor, 0), fallbackGlyphScale,
+                        _shownText?.Count == sourceBytes.Length ? _shownText[glyphIndex] : glyphText)];
+
                     if (fillText)
                     {
                         if (fillWithPattern)
@@ -2197,11 +2203,14 @@ internal partial class RenderContext
                             using var fillGlyphPath = BuildScaledGlyphPath(font, currentFont.Typeface!, glyphText, cursor, fallbackGlyphScale);
                             FillTextUsingGlyphPath(
                                 fillGlyphPath, fillPaint,
-                                () => DrawFallbackGlyph(glyphText, cursor, fallbackGlyphScale, font, fillPaint));
+                                () => DrawFallbackGlyph(glyphText, cursor, fallbackGlyphScale, font, fillPaint),
+                                font, OneGlyph);
                         }
                     }
                     if (strokeText && localStrokePatternPath != null)
                         AddScaledGlyphPath(localStrokePatternPath, GetCachedGlyphOutline(font, currentFont.Typeface!, glyphText), cursor, fallbackGlyphScale);
+                    else if (strokeText && _canvas.IsCollecting)
+                        StrokeGlyphsOnPaper(OneGlyph(), font, strokePaint);
                     else if (strokeText)
                         RenderWithCurrentSoftMask(
                             () => DrawFallbackGlyph(glyphText, cursor, fallbackGlyphScale, font, strokePaint),
@@ -2275,7 +2284,8 @@ internal partial class RenderContext
                         var blobToFill = blob;
                         FillTextUsingGlyphPath(
                             fillGlyphPath, fillPaint,
-                            () => _canvas.DrawText(blobToFill, 0, 0, fillPaint));
+                            () => _canvas.DrawText(blobToFill, 0, 0, fillPaint),
+                            font, () => Placed(gids, positions, null, font));
                     }
                     if (strokeText && localStrokePatternPath != null)
                     {
@@ -2285,6 +2295,8 @@ internal partial class RenderContext
                         if (localPath != null && !localPath.IsEmpty)
                             localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
                     }
+                    else if (strokeText && _canvas.IsCollecting)
+                        StrokeGlyphsOnPaper(Placed(gids, positions, null, font), font, strokePaint);
                     else if (strokeText)
                         RenderWithCurrentSoftMask(
                             () => _canvas.DrawText(blob, 0, 0, strokePaint),
@@ -2314,7 +2326,8 @@ internal partial class RenderContext
                     var fillGlyphPath = GetCachedGlyphOutline(font, currentFont.Typeface!, text);
                     FillTextUsingGlyphPath(
                         fillGlyphPath, fillPaint,
-                        () => _canvas.DrawText(text, 0, 0, font, fillPaint));
+                        () => _canvas.DrawText(text, 0, 0, font, fillPaint),
+                        font, () => PageCanvas.Place(text, font));
                 }
                 if (strokeText && localStrokePatternPath != null)
                 {
@@ -2322,6 +2335,8 @@ internal partial class RenderContext
                     if (localPath != null && !localPath.IsEmpty)
                         localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
                 }
+                else if (strokeText && _canvas.IsCollecting)
+                    StrokeGlyphsOnPaper(PageCanvas.Place(text, font), font, strokePaint);
                 else if (strokeText)
                     RenderWithCurrentSoftMask(
                         () => _canvas.DrawText(text, 0, 0, font, strokePaint),
@@ -2457,8 +2472,18 @@ internal partial class RenderContext
     /// Verified both ways: PdfJsFontFallbackDifferentialTests (raw Type 1
     /// vs mutool) and TextRasterInkParityTests (embedded CFF ink parity).
     /// </summary>
-    private void FillTextUsingGlyphPath(SKPath? glyphRunPath, SKPaint fillPaint, Action fallbackDraw)
+    private void FillTextUsingGlyphPath(
+        SKPath? glyphRunPath, SKPaint fillPaint, Action fallbackDraw, SKFont font, Func<PlacedGlyph[]> glyphs)
     {
+        if (_options.OmitText)
+            return;
+        if (_canvas.IsCollecting)
+        {
+            if (!GoesOnPaperAsPicture(glyphRunPath?.Bounds ?? SKRect.Empty, fillPaint.BlendMode, fillPaint.Color.Alpha / 255f))
+                _canvas.DrawGlyphs(glyphs(), font, fillPaint);
+            return;
+        }
+
         if (_currentFont?.HasRawType1Program == true)
         {
             RenderWithCurrentSoftMask(fallbackDraw, fillPaint);
@@ -3031,6 +3056,8 @@ internal partial class RenderContext
         bool paint = true,
         bool collectClip = false)
     {
+        if (_options.OmitText && !collectClip)
+            return;
         if (!_type3GlyphStack.Add(charProc))
             return;
 
@@ -3089,7 +3116,8 @@ internal partial class RenderContext
             _canvas.Translate(cursorTextUnits, 0);
             _canvas.Concat(in fontMatrix);
 
-            ExecuteType3CharProc(charProc.DecodedDataOrEmpty, cursorTextUnits * _textState.FontSize * horizontalScale);
+            AsGlyphMarks(() => ExecuteType3CharProc(
+                charProc.DecodedDataOrEmpty, cursorTextUnits * _textState.FontSize * horizontalScale));
         }
         finally
         {
@@ -3333,7 +3361,8 @@ internal partial class RenderContext
                     using var fillGlyphPath = BuildGlyphIdTextPath(gids, positions, fallbackGlyphScales, currentFont.Typeface!, font);
                     FillTextUsingGlyphPath(
                         fillGlyphPath, fillPaint,
-                        () => DrawPositionedGlyphIds(gids, positions, fallbackGlyphScales, font, fillPaint));
+                        () => DrawPositionedGlyphIds(gids, positions, fallbackGlyphScales, font, fillPaint),
+                        font, () => Placed(gids, positions, fallbackGlyphScales, font));
                 }
                 if (strokeText && localStrokePatternPath != null)
                 {
@@ -3341,6 +3370,8 @@ internal partial class RenderContext
                     if (localPath != null && !localPath.IsEmpty)
                         localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
                 }
+                else if (strokeText && _canvas.IsCollecting)
+                    StrokeGlyphsOnPaper(Placed(gids, positions, fallbackGlyphScales, font), font, strokePaint);
                 else if (strokeText)
                     RenderWithCurrentSoftMask(
                         () => DrawPositionedGlyphIds(gids, positions, fallbackGlyphScales, font, strokePaint),
@@ -3365,7 +3396,8 @@ internal partial class RenderContext
                         var blobToFill = blob;
                         FillTextUsingGlyphPath(
                             fillGlyphPath, fillPaint,
-                            () => _canvas.DrawText(blobToFill, 0, 0, fillPaint));
+                            () => _canvas.DrawText(blobToFill, 0, 0, fillPaint),
+                            font, () => Placed(gids, positions, null, font));
                     }
                     if (strokeText && localStrokePatternPath != null)
                     {
@@ -3373,6 +3405,8 @@ internal partial class RenderContext
                         if (localPath != null && !localPath.IsEmpty)
                             localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
                     }
+                    else if (strokeText && _canvas.IsCollecting)
+                        StrokeGlyphsOnPaper(Placed(gids, positions, null, font), font, strokePaint);
                     else if (strokeText)
                         RenderWithCurrentSoftMask(
                             () => _canvas.DrawText(blob, 0, 0, strokePaint),

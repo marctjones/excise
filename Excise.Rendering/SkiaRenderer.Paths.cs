@@ -1099,6 +1099,9 @@ internal partial class RenderContext
         float miterLimit,
         SKPathEffect? pathEffect)
     {
+        if (OverprintsOnPaper(path, sourceCmyk, style, strokeWidth, miterLimit))
+            return true;
+
         if (_rootBitmap == null ||
             sourceCmyk == null ||
             CurrentSoftMask != null ||

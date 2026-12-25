@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **File > Print to PDF** (#2374) saves a new PDF that holds only what would be on paper, drawn and written by Excise. Visible text can be searched. Covered and invisible text, bookmarks, links, attachments, scripts and areas marked for redaction are not in it. A password-protected document gives a password-protected copy.
+- **A preview before printing on Windows and Linux** (#2374). Windows shows its current print dialog, with a preview of each sheet. On Linux, Excise shows the sheets with a choice of paper and scaling, and then the desktop's own print dialog opens. Where the system has no such dialog, printing works as before; on Linux the preview is there too.
+
+### Changed
+
+- **Printing on macOS and Linux uses Excise's own drawing of the pages** (#2374, #2715), as on Windows, so the paper matches the screen. Until now the print system drew the document itself. Text and lines stay sharp, and visible text in a PDF saved from the macOS print sheet can be searched. Covered, invisible and off-page text, the covered part of a picture, and layers that do not print are left out. The status bar counts the pages while they are prepared.
+- **Layers print by their own print setting** (#2685), also on Windows. A layer can be set to show on screen and not print, or the other way round.
+- **Show in folder asks the file manager directly** (#2716) instead of starting a program. On Linux it now selects the file, where it used to open only the folder.
+- **On Linux the page keeps its size and place** (#2374). Excise lays each page out for the paper you choose, so Shrink Oversized works there too.
+
 ## [3.26.0] - 2026-12-25
 
 ### Added

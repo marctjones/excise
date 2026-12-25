@@ -52,6 +52,7 @@
   <ItemGroup>
     <!-- Reference to main project -->
     <ProjectReference Include="..\Excise.App\Excise.App.csproj" />
+    <ProjectReference Include="..\Excise.Desktop\Excise.Desktop.csproj" />
     <!-- Direct ref so tests can use the extracted viewer control + its InternalsVisibleTo. -->
     <ProjectReference Include="..\Excise.Avalonia\Excise.Avalonia.csproj" />
   </ItemGroup>

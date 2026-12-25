@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Excise.App.ViewModels;
@@ -23,18 +22,20 @@ internal sealed class LinuxPrintChooserDialog : ILinuxPrintDialog
 
     public async Task<LinuxPrintTicket> ShowAsync(
         Window? owner,
-        IReadOnlyList<CupsPrintQueue> queues,
-        int pageCount)
+        LinuxPrintOffer offer)
     {
-        ArgumentNullException.ThrowIfNull(queues);
-        if (queues.Count == 0)
+        ArgumentNullException.ThrowIfNull(offer);
+        if (!offer.SystemDialog && offer.Queues.Count == 0)
             return LinuxPrintTicket.Fail(LinuxCupsDocumentPrinter.NoQueuesMessage);
-        if (pageCount < 1)
+        if (offer.Document.PageCount < 1)
             return LinuxPrintTicket.Fail(LinuxCupsDocumentPrinter.NoPagesMessage);
         if (owner == null)
             return LinuxPrintTicket.Fail(NeedsWindowMessage);
 
-        var viewModel = new LinuxPrintDialogViewModel(queues, pageCount);
+        var paper = PrintPaper.Usual;
+        await using var preview = new PrintPreviewViewModel(offer.Document, paper, offer.Scaling);
+        var viewModel = new LinuxPrintDialogViewModel(
+            offer.Queues, offer.Document.PageCount, offer.SystemDialog, offer.Scaling, paper, preview);
         var window = new Views.LinuxPrintDialog { DataContext = viewModel };
         await window.ShowOwnedDialog(owner);
         return viewModel.Ticket ?? LinuxPrintTicket.Cancelled;
