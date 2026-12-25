@@ -237,6 +237,26 @@ public sealed class SingleMainViewMoreTests : IDisposable
         Model.HasUnsavedDocumentChanges.Should().BeTrue();
     }
 
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ClosingADocument_StopsItsPrinting(bool another)
+    {
+        await StartAsync(Form(encrypted: false));
+        if (another)
+        {
+            var other = TestPdfGenerator.CreateMultiPagePdf(Path.Combine(_folder, "other.pdf"), 1);
+            await _session.OpenAsync(other);
+        }
+        var printing = Model.Printing.PrintAsync();
+        printing.IsCompleted.Should().BeFalse();
+
+        _session.TryClose(_session.Current).Should().Be(another);
+
+        await printing;
+        _printer.Request.Should().BeNull("a print screen would come up over something else");
+    }
+
     private sealed class FakePrinter : IDocumentPrinter
     {
         internal DocumentPrintRequest? Request { get; private set; }
