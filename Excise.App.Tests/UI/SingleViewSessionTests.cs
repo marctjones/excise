@@ -332,6 +332,82 @@ public sealed class SingleViewSessionTests : IDisposable
         window.Close();
     }
 
+    /// <summary>After a second quick end, nothing is opened by itself, and the start screen offers the work.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TheStartScreen_ListsTheWork_AndRecoverBringsItBack()
+    {
+        var (before, first) = await StartAsync();
+        await before.OpenAsync(Pdf("lease", pages: 2));
+        Change(before.Current);
+        before.SavePlaces();
+        await EndAsync(before);
+        _settings.Update(settings => settings.OpenDocument = null);
+
+        var (after, window) = await StartAsync();
+        await UiWait.UntilAsync(() => after.ViewModel.IsStartScreenVisible, window);
+        after.ViewModel.HasUnsavedWorkToRecover.Should().BeTrue();
+        await TapAsync(window, "Recover unsaved work on lease.pdf");
+        await UiWait.UntilAsync(() => after.Current.IsLoaded, window);
+        after.ViewModel.TotalPages.Should().Be(3);
+        after.Current.HasUnsavedChanges.Should().BeTrue();
+        after.Documents.Should().ContainSingle();
+        after.ViewModel.HasUnsavedWorkToRecover.Should().BeFalse();
+        first.Close();
+        window.Close();
+    }
+
+    /// <summary>The file on the phone does not hold these pages, so the work brings the document with it.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task UnsavedChangesToAPicture_ComeBack()
+    {
+        var picture = Path.Combine(_folder, "receipt.png");
+        using (var bitmap = new SkiaSharp.SKBitmap(60, 80))
+        using (var file = File.Create(picture))
+            bitmap.Encode(file, SkiaSharp.SKEncodedImageFormat.Png, 100);
+        var (before, first) = await StartAsync();
+        await before.OpenAsync(picture);
+        Change(before.Current);
+        before.SavePlaces();
+        await EndAsync(before);
+
+        var (after, window) = await StartAsync();
+        if (!after.Current.IsLoaded)
+            await after.BringForwardAsync(after.Documents.Single(document => document.HasUnsavedChanges));
+        await UiWait.UntilAsync(() => after.Current.IsLoaded, window);
+        after.ViewModel.TotalPages.Should().Be(2);
+        after.Current.HasUnsavedChanges.Should().BeTrue();
+        first.Close();
+        window.Close();
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task WorkThatNoLongerFits_IsSpokenOf_AndTheSwitchReachesEveryDocument()
+    {
+        var (before, first) = await StartAsync();
+        var lease = Pdf("lease", pages: 2);
+        await before.OpenAsync(lease);
+        Change(before.Current);
+        await before.OpenAsync(Pdf("form", pages: 1));
+        before.SavePlaces();
+        await before.Documents[0].ViewModel!.Recovery!.Writing;
+        File.Copy(before.Documents[0].ViewModel!.Recovery!.CopyPath!, Path.Combine(AppPaths.RecoveryDir, $"{Guid.NewGuid():N}-1.recovery"));
+        Pdf("lease", pages: 5);
+
+        var (after, window) = await StartAsync();
+        await UiWait.UntilAsync(() => after.Current.IsLoaded, window);
+        after.Current.Path.Should().EndWith("form.pdf");
+        after.ViewModel.UnsavedWork.Should().ContainSingle().Which.CanRecover.Should().BeFalse();
+        after.Current.View!.Toast.Title.Should().Be("Unsaved work on “lease.pdf” did not come back");
+
+        after.ViewModel.KeepUnsavedWork = false;
+        _settings.Update(settings => settings.KeepUnsavedWork = false);
+        await after.BringForwardAsync(after.Documents.Single(document => document.Path == lease));
+        await ShownAsync(after, window);
+        after.ViewModel.KeepUnsavedWork.Should().BeFalse();
+        first.Close();
+        window.Close();
+    }
+
     /// <summary>What the end of the process leaves: its recovery copies, under a name that no running app has.</summary>
     private static async Task EndAsync(SingleViewSession session)
     {
@@ -357,6 +433,7 @@ public sealed class SingleViewSessionTests : IDisposable
         var window = new Window { Content = session.CreateView(), Width = 412, Height = 860 };
         window.Show();
         await UiWait.UntilAsync(() => session.IsRestored, window);
+        session.EndTimer(); // every start here is one that the app did not get far from
         return (session, window);
     }
 

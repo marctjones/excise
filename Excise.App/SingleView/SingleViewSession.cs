@@ -109,7 +109,24 @@ internal sealed class SingleViewSession
     /// <summary>How long a document must have been open after a start before the next start opens it by itself.</summary>
     private static readonly TimeSpan Settled = TimeSpan.FromSeconds(10);
 
-    private IEnumerable<string> PathsWithUnsavedWork() => _unsavedWork.Items.Select(item => item.Work.Header.Path);
+    private IDisposable? _settling;
+
+    /// <summary>Only work that can still come back: other work must not keep a document from being read again.</summary>
+    private IEnumerable<string> PathsWithUnsavedWork() =>
+        _unsavedWork.Items.Where(item => item.CanRecover).Select(item => item.Work.Header.Path);
+
+    /// <summary>Say so when some work is not back, for the list of it is on the start screen.</summary>
+    private void TellOfWorkLeft()
+    {
+        var left = _unsavedWork.Items.FirstOrDefault(item => _documents.All(d => d.Work?.CopyPath != item.Work.CopyPath));
+        if (left != null && _current.IsLoaded)
+            ViewModel.ToastService.ShowWarning(
+                $"Unsaved work on “{left.Name}” did not come back",
+                $"{left.Problem} It is on the start screen, which shows when no document is open.".TrimStart());
+    }
+
+    /// <summary>The process ends, in a test: nothing of this session runs any more.</summary>
+    internal void EndTimer() => _settling?.Dispose();
 
     /// <summary><paramref name="work"/> as the list has it now, or null when it is not there any more.</summary>
     internal UnsavedWork? StillKept(UnsavedWork work) =>
@@ -364,7 +381,8 @@ internal sealed class SingleViewSession
             await OpenAddressAsync(address);
         }
         ViewModel.AllowStartScreen();
-        DispatcherTimer.RunOnce(RememberDocuments, Settled);
+        TellOfWorkLeft();
+        _settling = DispatcherTimer.RunOnce(RememberDocuments, Settled);
         await _services.GetRequiredService<SharedCopies>().TidyAsync();
     }
 

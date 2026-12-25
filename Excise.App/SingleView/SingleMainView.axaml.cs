@@ -243,7 +243,8 @@ internal partial class SingleMainView : UserControl
             viewModel.ApplyPersistedPreferences(settings);
             viewModel.ApplyPersistedPerformanceSettings(settings);
         }
-        // These two may have been switched while another document was in front.
+        // These may have been switched while another document was in front.
+        viewModel.KeepUnsavedWork = settings.KeepUnsavedWork;
         viewModel.IsDarkPages = settings.DarkPages;
         viewModel.Navigation.CropsMargins = settings.CropMargins;
 
@@ -266,13 +267,20 @@ internal partial class SingleMainView : UserControl
             else if (e.PropertyName == nameof(MainWindowViewModel.DisplayPageNumber))
                 UpdateSinglePageMarks(viewModel);
             else if (e.PropertyName == nameof(MainWindowViewModel.OperationStatus))
-                PrintStatus.IsVisible = viewModel.Printing.IsPrinting && !string.IsNullOrEmpty(viewModel.OperationStatus);
+                ShowPrintStatus(viewModel);
         };
         viewModel.PropertyChanged += propertyChanged;
         _disconnect.Add(() => viewModel.PropertyChanged -= propertyChanged);
 
         // #2664: what is being typed is unsaved work too.
-        viewModel.ReadUncommittedFormFieldText = Viewer.UncommittedFormFieldText;
+        Func<IReadOnlyList<(PdfField Field, string Text)>> typing = Viewer.UncommittedFormFieldText;
+        viewModel.ReadUncommittedFormFieldText = typing;
+        _disconnect.Add(() =>
+        {
+            // A new activity's view may have come first.
+            if (viewModel.ReadUncommittedFormFieldText == typing)
+                viewModel.ReadUncommittedFormFieldText = null;
+        });
         EventHandler<TextChangedEventArgs> typed = (_, _) => viewModel.NoteTyping();
         AddHandler(TextBox.TextChangedEvent, typed);
         _disconnect.Add(() => RemoveHandler(TextBox.TextChangedEvent, typed));
@@ -286,6 +294,7 @@ internal partial class SingleMainView : UserControl
             toasts.ToastDismissed -= OnToastDismissed;
         });
 
+        ShowPrintStatus(viewModel);
         ConnectViewer(viewModel);
         ConnectMarks(viewModel);
         ConnectPlacement(viewModel);
@@ -293,6 +302,9 @@ internal partial class SingleMainView : UserControl
         ShowFind(viewModel.IsSearchVisible);
         Arrange();
     }
+
+    private void ShowPrintStatus(MainWindowViewModel viewModel) =>
+        PrintStatus.IsVisible = viewModel.Printing.IsPrinting && !string.IsNullOrEmpty(viewModel.OperationStatus);
 
     /// <summary>The matches, and the comment chosen in the Pages panel: marked on the page and brought into view (#2692).</summary>
     private void ConnectMarks(MainWindowViewModel viewModel)
