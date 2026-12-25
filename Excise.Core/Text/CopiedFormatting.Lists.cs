@@ -38,7 +38,7 @@ internal static partial class CopiedFormatting
         var candidates = new List<Candidate>();
         foreach (var line in lines)
         {
-            if (!line.Upright || Marker().Match(text[line.Start..line.End]) is not { Success: true } match) continue;
+            if (!line.Upright || line.IsMidWord || Marker().Match(text[line.Start..line.End]) is not { Success: true } match) continue;
             var textStart = line.Start + match.Length;
             if (owners[textStart] is not { } first) continue;
             var readings = Readings(match, textStart, styles[line.Start], styles[textStart]);
@@ -54,7 +54,7 @@ internal static partial class CopiedFormatting
                 IsSolidBullet(reading) || Follows(Beside(i, -1), reading, -1) || Follows(Beside(i, 1), reading, 1));
             if (item == null) continue;
             // The top of the next column, or a list far to the right, is another list.
-            var starts = previous == null || candidate.Line.CentreY >= previous.Line.CentreY
+            var starts = previous == null || IsTopOfColumn(previous.Line, candidate.Line)
                 || candidate.TextLeft - previous.TextLeft > 8 * candidate.Line.Size;
             if (starts) indents.Clear();
             while (indents.Count > 0 && candidate.TextLeft < indents[^1] - Tolerance(candidate)) indents.RemoveAt(indents.Count - 1);

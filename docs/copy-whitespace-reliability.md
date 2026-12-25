@@ -162,7 +162,9 @@ Rather than ship a confident-but-wrong transform, these are left as documented
 gaps:
 
 - **Wrap-reflow** — joining a paragraph's wrapped lines into one. Justified
-  spacing + hyphenation make it unreliable; Smart keeps hard breaks.
+  spacing + hyphenation make it unreliable; Smart keeps hard breaks. This is about the selected
+  text, which search and redaction use. What Copy puts on the clipboard is joined into paragraphs by
+  `CopiedFormatting` (#2621, #2771, #2772).
 - **Nested-list depth and wrapped list-item continuation lines.**
 - **Table detection / table-vs-list disambiguation.**
 - **Adaptive paragraph-gap threshold** (currently a fixed 1.6× median leading).
