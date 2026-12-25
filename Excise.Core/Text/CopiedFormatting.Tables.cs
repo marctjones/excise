@@ -192,9 +192,10 @@ internal static partial class CopiedFormatting
         bool IsBrokenWord(int first, int word)
         {
             var (start, end) = (characters[first - 1], characters[word] + 1);
-            if (text[start] != '-') return false;
+            if (text[start] is not ('-' or SoftHyphen)) return false;
             while (start > 0 && !char.IsWhiteSpace(text[start - 1])) start--;
             var (before, after) = (text[start..(characters[first - 1] + 1)], text[characters[first]..end]);
+            if (before[^1] == SoftHyphen) return IsAddedSoftHyphen(before, after, text);
             var others = text.Remove(characters[first], after.Length).Remove(start, before.Length);
             return !LineEndHyphens.Join(before + "\n" + after, () => others).Contains('-');
         }

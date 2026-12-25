@@ -50,7 +50,9 @@ internal static partial class CopiedFormatting
             return (Html(asOnPage), Rtf(asOnPage), string.Join('\n', parts.Select(part => part.Text)));
         }
         // Headers and footers are left out between the pages of a selection, and copied when they are all there is.
-        var blocks = parts.Count > 1 ? Read(new RunningLines(parts[0].Page.Document)) : [];
+        // One page keeps them, but not in the middle of its text. A selection within a line has none to look for.
+        var blocks = parts.Count > 1 || parts.Any(part => part.Text.Contains('\n', StringComparison.Ordinal))
+            ? Read(new RunningLines(parts[0].Page.Document)) : [];
         if (blocks.Count == 0) blocks = Read(null);
         return (Html(blocks), Rtf(blocks), Plain(blocks));
 
@@ -60,7 +62,7 @@ internal static partial class CopiedFormatting
             OpenEnd? end = null;
             foreach (var part in parts)
             {
-                var (own, last) = Blocks(part, running?.BodyOf(part.Page.PageNumber) ?? Body.WholePage, end, readLayout: true);
+                var (own, last) = Blocks(part, running?.BodyOf(part.Page.PageNumber) ?? Body.WholePage, end, readLayout: true, isOnlyPage: parts.Count == 1);
                 all.AddRange(own);
                 // A page with nothing but its header does not come between two halves of a paragraph.
                 if (own.Count > 0 || last != null) end = last;
@@ -95,12 +97,20 @@ internal static partial class CopiedFormatting
         /// <summary>A row of a table without tags, or a line of one of its cells. It ends where the row does.</summary>
         public bool InTable { get; init; }
 
+        /// <summary>A header or footer that repeats from page to page.</summary>
+        public bool IsRunning { get; init; }
+
+        /// <summary>The selected text dropped a hyphen before this line that belongs to the word (#2790).</summary>
+        public bool AfterLostHyphen { get; set; }
+
         public ListItem? Item { get; set; }
     }
 
     /// <param name="end">The end of the text before this page, which the page may carry on.</param>
+    /// <param name="isOnlyPage">Keep the headers and footers at the start and end of the selection.</param>
     /// <returns>The page's own blocks, and the end that the next page may carry on.</returns>
-    private static (List<Block> Blocks, OpenEnd? End) Blocks(CopiedPart part, Body body, OpenEnd? end, bool readLayout)
+    private static (List<Block> Blocks, OpenEnd? End) Blocks(
+        CopiedPart part, Body body, OpenEnd? end, bool readLayout, bool isOnlyPage = false)
     {
         var text = part.Text;
         var owners = Match(text, OverprintedGlyphs.Representatives(part.Letters));
@@ -130,6 +140,7 @@ internal static partial class CopiedFormatting
                 // Words taken from inside a line keep the spaces that were selected with them.
                 if (start == 0 && i == text.Length) line = line with { Start = 0, End = i };
                 if (body.Holds(line)) content.AddRange(readLayout ? Rows(text, owners, line) : [line]);
+                else if (isOnlyPage) content.Add(line with { IsRunning = true });
                 (afterGap, afterTable) = (false, false);
             }
             else if (i > start || (i < text.Length && text[i] == '\n' && i > 0 && text[i - 1] == '\n'))
@@ -138,7 +149,9 @@ internal static partial class CopiedFormatting
             }
             start = i < text.Length && text[i] == '\n' ? i + 1 : i;
         }
+        TakeRunningLinesOutOfText(content, body);
         var lines = content.OfType<Line>().ToList();
+        if (readLayout) FindLostHyphens(part.Page, text, lines);
         if (readLayout) FindListItems(lines, text, owners, styles);
 
         var blocks = new List<Block>();
@@ -319,7 +332,7 @@ internal static partial class CopiedFormatting
         !l.IsVerticalWriting && Math.Abs(l.BaselineAngle) < 0.001 && !TextSelectionEngine.ContainsStrongRtl(l.Value);
 
     private static bool NeedsSpace(char before, char after) =>
-        before is not ('-' or '\u2010' or '\u2013' or '\u2014') && !(IsEastAsian(before) && IsEastAsian(after));
+        before is not ('-' or SoftHyphen or '\u2010' or '\u2013' or '\u2014') && !(IsEastAsian(before) && IsEastAsian(after));
 
     private static bool IsEastAsian(char c) => c is (>= '\u2E80' and <= '\u9FFF') or (>= '\uF900' and <= '\uFAFF') or (>= '\uFF00' and <= '\uFFEF');
 

@@ -113,6 +113,7 @@ internal static class ProseColumns
             return null;
 
         var strips = ColumnLeftEdges(fragments)
+            .Concat(ColumnRightEdges(fragments).Select(x => x + minimumWidth))
             .SelectMany(x => ClearStrips(fragments, x, minimumWidth))
             .OrderByDescending(strip => strip.Height)
             .ToList();
@@ -273,6 +274,24 @@ internal static class ProseColumns
                 hasBullet |= starts[end++].IsBulletedLine;
             if (hasBullet || end - i >= MinimumLines / 2) result.Add(starts[i].Left);
             i = end;
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// X positions where enough fragments end to be the right edge of a justified column. In a statute the
+    /// column to the right of it may have no line at its own left edge but a heading, because every
+    /// clause is set in (#2789).
+    /// </summary>
+    private static List<double> ColumnRightEdges(List<Fragment> fragments)
+    {
+        var ends = fragments.Select(f => f.Right).OrderDescending().ToList();
+        var result = new List<double>();
+        for (var i = 0; i < ends.Count;)
+        {
+            var count = ends.Skip(i).TakeWhile(right => ends[i] - right <= 1.0).Count();
+            if (count >= MinimumLines) result.Add(ends[i]);
+            i += count;
         }
         return result;
     }

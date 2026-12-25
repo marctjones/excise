@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Excise.Core.Document;
 
 namespace Excise.Core.Text;
 
@@ -27,8 +28,21 @@ internal static partial class CopiedFormatting
     private static partial Regex NoteNumber();
 
     // "twenty-four", which contracts write out, keeps its hyphen.
-    [GeneratedRegex(@"\b(twen|thir|for|fif|six|seven|eigh|nine)ty-\n(one|two|three|four|five|six|seven|eight|nine)\b")]
+    [GeneratedRegex(@"(?i)\b(twen|thir|for|fif|six|seven|eigh|nine)ty-\n(one|two|three|four|five|six|seven|eight|nine)\b")]
     private static partial Regex BrokenNumber();
+
+    // "non-exclusive" and "nonexclusive" are both in use, so what the page writes elsewhere decides.
+    [GeneratedRegex(@"\bnon-\p{Ll}", RegexOptions.IgnoreCase)]
+    private static partial Regex HyphenatedNon();
+
+    [GeneratedRegex(@"\bnon(?!etheless)\p{Ll}{4,}", RegexOptions.IgnoreCase)]
+    private static partial Regex SolidNon();
+
+    [GeneratedRegex(@"\p{L}+-\n\p{Ll}+")]
+    private static partial Regex BrokenWord();
+
+    [GeneratedRegex(@"\p{L}\u00AD\p{L}")]
+    private static partial Regex SoftHyphenInLine();
 
     /// <summary>
     /// Whether <paramref name="lines"/>[<paramref name="at"/>] cannot belong to the paragraph that starts at
@@ -38,6 +52,7 @@ internal static partial class CopiedFormatting
     {
         var (start, previous, line) = (lines[first], lines[at - 1], lines[at]);
         if (line.IsMidWord) return IsTopOfColumn(previous, line);
+        if (line.IsRunning != previous.IsRunning) return true;
         if (line.AfterTable || line.InTable != previous.InTable || line.Item != null || line.StartsWithNote || IsTopOfColumn(previous, line)) return true;
         // Three digits are a page or section number that a wrapped line happens to start with ("at / 708. Because"),
         // and a letter that is not part of a list is a name ("Smith / v. Jones", "by / J. Smith").
@@ -123,6 +138,7 @@ internal static partial class CopiedFormatting
     /// <summary>The words go on in the middle of a sentence, or of a word in capitals.</summary>
     private static bool RunsOn(string text, Line line, char next) =>
         (char.IsLower(next) && !EndsSentence(text, line))
+        || (char.IsLetter(next) && text[line.End - 1] == SoftHyphen)
         || (char.IsUpper(next) && line.End - line.Start > 1 && text[line.End - 1] == '-' && char.IsUpper(text[line.End - 2]));
 
     /// <summary>
@@ -160,7 +176,7 @@ internal static partial class CopiedFormatting
                          || block.Skip(1).Where((line, i) => !line.IsMidWord && !RunsOn(text, block[i], text[line.Start])).Any())) return null;
         var wrapped = new bool[count - 1];
         for (var i = 0; i < wrapped.Length; i++)
-            wrapped[i] = block[i + 1].IsMidWord || (!block[i].EndsHere && right - block[i].Right < Room(block[i], block[i + 1])
+            wrapped[i] = block[i + 1].IsMidWord || (text[block[i].End - 1] == SoftHyphen && char.IsLetter(text[block[i + 1].Start])) || (!block[i].EndsHere && right - block[i].Right < Room(block[i], block[i + 1])
                 && !MayBreakKoreanWord(text, block[i].End, block[i + 1].Start));
         // Of two lines the longer one is always "full", so the rest of the page or the words have to agree.
         if (count == 2 && !block[1].IsMidWord && !ReachesMargin(page, first, block[1]) && !RunsOn(text, block[0], text[block[1].Start])) return null;
@@ -187,6 +203,7 @@ internal static partial class CopiedFormatting
     {
         var line = lines[first];
         if (line.IsMidWord) return end.Text == text && end.Last.End == line.Start;
+        if (line.IsRunning || end.Last.IsRunning) return false;
         if (!line.Upright || line.InTable || line.Item != null || line.StartsWithNote || !SameSize(end.Last, line)) return false;
         if (!IsFullAtEnd(end.Lines, end.First, end.Count, line)) return false;
         if (RunsOn(end.Text, end.Last, text[line.Start])) return true;
@@ -209,7 +226,11 @@ internal static partial class CopiedFormatting
     /// <summary>Puts what belongs between two lines of a paragraph after the first one's runs: a space, or nothing in a broken word.</summary>
     private static void JoinLines(List<Run> runs, PlacedLine before, PlacedLine after)
     {
-        if (after.Line.IsMidWord) return;
+        if (after.Line.IsMidWord)
+        {
+            if (after.Line.AfterLostHyphen) Append(runs, '-', before.Styles[before.Line.End - 1]);
+            return;
+        }
         if (EndsWithAddedHyphen(before, after))
         {
             runs[^1].Text.Length--;
@@ -225,11 +246,60 @@ internal static partial class CopiedFormatting
     /// </summary>
     private static bool EndsWithAddedHyphen(PlacedLine before, PlacedLine after)
     {
-        if (!before.Words.EndsWith('-') || before.Words.Length < 2) return false;
+        if (before.Words.Length < 2) return false;
+        if (before.Words[^1] == SoftHyphen) return IsAddedSoftHyphen(before.Words, after.Words, before.Text);
+        if (before.Words[^1] != '-') return false;
         var (last, first) = (before.Words[^2], after.Words[0]);
         if (!char.IsLetter(last) || char.IsUpper(last) != char.IsUpper(first)) return false;
         var broken = (before.Words + "\n" + after.Words).ToLowerInvariant();
-        return !BrokenNumber().IsMatch(broken) && LineEndHyphens.Join(broken, () => (before.Text + "\n" + after.Text).ToLowerInvariant()).Length == broken.Length - 2;
+        return !BelongsToWord(broken, before.Words.Length - 1, () => before.Text + "\n" + after.Text)
+            && LineEndHyphens.Join(broken, () => (before.Text + "\n" + after.Text).ToLowerInvariant()).Length == broken.Length - 2;
+    }
+
+    private const char SoftHyphen = '\u00AD';
+
+    /// <summary>
+    /// A soft hyphen only marks where a word was broken (#2788). Some fonts write every hyphen as one: it
+    /// then also stands inside lines, and is judged as any hyphen is.
+    /// </summary>
+    private static bool IsAddedSoftHyphen(string before, string after, string text) =>
+        char.IsLetter(after[0]) && (!SoftHyphenInLine().IsMatch(text)
+            || !LineEndHyphens.Join(before[..^1] + "-\n" + after, () => text.Replace(SoftHyphen, '-')).Contains("-" + after, StringComparison.Ordinal));
+
+    /// <summary>
+    /// Marks the lines before which the selected text dropped a hyphen of the word itself. Search and
+    /// redaction read that text and find the word either way, so only the copy puts the hyphen back.
+    /// </summary>
+    private static void FindLostHyphens(PdfPage page, string text, List<Line> lines)
+    {
+        string? pageText = null;
+        foreach (var line in lines)
+        {
+            if (!line.IsMidWord || !char.IsLetter(text[line.Start - 1])) continue;
+            var start = line.Start;
+            while (start > 0 && !char.IsWhiteSpace(text[start - 1])) start--;
+            var broken = text[start..line.Start] + "-\n" + text[line.Start..line.End];
+            line.AfterLostHyphen = BelongsToWord(broken, line.Start - start, () => pageText ??= TextSelectionEngine.JoinLineFaithful(page.Letters));
+        }
+    }
+
+    /// <summary>
+    /// Whether the hyphen at <paramref name="hyphen"/>, before a line end, is one that <see cref="LineEndHyphens"/>
+    /// takes for the typesetter's although the word has it: "twenty-four", and "non-exclusive" where the page
+    /// writes such words with a hyphen, or breaks no other word.
+    /// </summary>
+    private static bool BelongsToWord(string text, int hyphen, Func<string> pageText)
+    {
+        if (BrokenNumber().Matches(text).Any(m => m.Index < hyphen && hyphen < m.Index + m.Length)) return true;
+        if (hyphen < 3 || !text.AsSpan(hyphen - 3, 3).Equals("non", StringComparison.OrdinalIgnoreCase)
+            || (hyphen > 3 && char.IsLetter(text[hyphen - 4]))) return false;
+        var rest = hyphen + 2;
+        while (rest < text.Length && char.IsLetter(text[rest])) rest++;
+        var page = pageText();
+        if (page.Contains(string.Concat(text.AsSpan(hyphen - 3, 3), text.AsSpan(hyphen + 2, rest - hyphen - 2)), StringComparison.OrdinalIgnoreCase)) return false;
+        if (HyphenatedNon().IsMatch(page)) return true;
+        return !SolidNon().IsMatch(page) && !BrokenWord().Matches(page).Any(m =>
+            !m.Value.StartsWith("non-", StringComparison.OrdinalIgnoreCase) && !LineEndHyphens.Join(m.Value, () => page).Contains('-', StringComparison.Ordinal));
     }
 
     /// <summary>

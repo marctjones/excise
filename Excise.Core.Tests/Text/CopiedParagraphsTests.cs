@@ -94,6 +94,66 @@ public class CopiedParagraphsTests
     public void ANumberInCapitals_KeepsItsHyphen() =>
         Copy(Page((72, 700, "THE TENANT PAYS THE RENT WITHIN TWENTY-"), (72, 686, "FOUR DAYS."))).Should().Contain("TWENTY-FOUR DAYS.");
 
+    [Theory]
+    [InlineData("a letter of acknow\\255", "ledgment", "acknowledgment")]
+    [InlineData("the REGU\\255", "LATION", "REGULATION")] // capitals too
+    [InlineData("the attor\\255", "ney and the attorney\\255client privilege", "attorney and the")] // a font that has no other hyphen
+    public void ASoftHyphenAtALineEnd_IsGone(string end, string next, string expected) =>
+        Copy(Page((72, 700, $"The tenant keeps the garden in order, sends {end}"), (72, 686, $"{next} and asks the landlord before cutting down a tree."), (72, 672, Two)))
+            .Should().Contain(expected);
+
+    [Fact]
+    public void ASoftHyphenInACompound_StaysWhereTheFontHasNoOther() =>
+        Copy(Page((72, 700, "The attorney\\255client privilege covers what the attorney\\255"), (72, 686, "client privilege covered before, and the landlord knows it.")))
+            .Should().Contain("what the attorney\u00ADclient privilege");
+
+    [Theory]
+    [InlineData("the tenant a non-", "exclusive right to use the garden", "a non-exclusive right")] // no other word is broken
+    [InlineData("the tenant a non-", "exclusive and non-transferable right", "a non-exclusive and")]
+    [InlineData("the tenant a non-", "exclusive right, or a nonexclusive lease", "a nonexclusive right")]
+    [InlineData("the tenant a non-", "exclusive right to use the gar-\nden", "a nonexclusive right")] // the typesetter breaks words
+    [InlineData("the lease within twenty-", "four days of the notice", "within twenty-four days")]
+    public void AHyphenThatBelongsToTheWord_Stays(string end, string next, string expected)
+    {
+        var rows = next.Split('\n');
+        var lines = new List<(int, int, string)> { (72, 700, $"The landlord of the mill gives {end}"), (72, 686, rows[0]), (72, 672, rows.Length > 1 ? rows[1] : "and the mill.") };
+        Copy(Page([.. lines])).ReplaceLineEndings(" ").Should().Contain(expected);
+    }
+
+    [Fact]
+    public void AHeaderBetweenTwoColumns_IsNotInTheirParagraph()
+    {
+        var pdf = ReviewedTermRedactionTests.Pages(null, TwoColumns("52.249-2", 8), TwoColumns("52.249-6", 9), TwoColumns("52.250-1", 10));
+        using var document = PdfDocument.Open(pdf);
+        var page = document.GetPage(2);
+        var whole = Copy(pdf, 2);
+
+        whole.Should().StartWith("52.249-6\nRules on leases (2023 Edition)\n\nThe tenant");
+        whole.Should().Contain("and keeps the garden in the order that the lord asks for");
+        whole.Should().EndWith("9");
+
+        // From inside the first column to inside the second: the header is only passed over.
+        var reading = TextSelectionEngine.SortReadingOrder(page.Letters, ReadingOrderStrategy.ColumnAware);
+        var selection = TextSelectionEngine.BuildSelection(reading, page.Letters,
+            reading.First(l => l.StartY == 600 && l.StartX < 200), reading.Last(l => l.StartY == 572 && l.StartX > 300),
+            TextSelectionEngine.EstimateColumnGap(reading));
+        selection.Text.Should().Contain("Edition", "the selected text itself is unchanged");
+        CopiedFormatting.Build([new CopiedPart(page, selection.Text, selection.TextLetters)], readLayout: true).Text
+            .Should().NotContain("Edition").And.Contain("and keeps the garden in the order that the lord asks for");
+
+        static string TwoColumns(string section, int number)
+        {
+            var lines = new List<(int, int, string)> { (60, 640, section), (330, 640, "Rules on leases \\(2023 Edition\\)") };
+            for (var i = 0; i < 10; i++)
+            {
+                lines.Add((60, 614 - 14 * i, i == 0 ? "The tenant of the mill pays the rent now" : "and keeps the garden in the order that"));
+                lines.Add((330, 614 - 14 * i, i == 9 ? "of the mill." : "the lord asks for in his letter to them and"));
+            }
+            lines.Add((300, 40, number.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            return Page([.. lines]);
+        }
+    }
+
     [Fact]
     public void NoWordIsAddedLostOrChanged()
     {
