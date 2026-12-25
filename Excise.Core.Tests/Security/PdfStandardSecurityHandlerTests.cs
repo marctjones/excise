@@ -572,6 +572,18 @@ public class PdfStandardSecurityHandlerTests
     /// Create a handler with a known file key for testing decryption.
     /// This bypasses password verification by directly constructing the handler.
     /// </summary>
+    private static CryptMethods Methods(bool usesAes)
+    {
+        var filter = new PdfDictionary();
+        filter["CFM"] = new PdfName(usesAes ? "AESV2" : "V2");
+        var filters = new PdfDictionary();
+        filters["StdCF"] = filter;
+        var encrypt = new PdfDictionary();
+        encrypt["CF"] = filters;
+        encrypt["StmF"] = encrypt["StrF"] = new PdfName("StdCF");
+        return CryptMethods.Read(encrypt, version: 4);
+    }
+
     private static PdfStandardSecurityHandler CreateHandlerWithKnownKey(bool usesAes, int keyLength)
     {
         // Create a dummy file key for testing
@@ -585,7 +597,7 @@ public class PdfStandardSecurityHandlerTests
         ).First();
 
         return (PdfStandardSecurityHandler)constructor.Invoke(
-            new object[] { 2, 3, keyLength, fileKey, usesAes, /* encryptMetadata */ true }
+            new object[] { 2, 3, keyLength, fileKey, Methods(usesAes), /* encryptMetadata */ true }
         );
     }
 }

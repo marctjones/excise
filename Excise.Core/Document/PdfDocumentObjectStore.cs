@@ -63,6 +63,46 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     internal bool IsDecrypting => SecurityHandler != null;
 
+    /// <summary>
+    /// Set by the open pipeline when only attachments are encrypted and the password for them is missing or
+    /// wrong: the document can be read, and its attachments cannot.
+    /// </summary>
+    internal CryptMethods? LockedMethods { get; set; }
+
+    internal bool HasLockedAttachments
+    {
+        // Attachments can hang on a page as well as on the document, so look at every object. Such files are rare.
+        get
+        {
+            if (LockedMethods == null)
+                return false;
+            foreach (var number in _xref.Where(entry => entry.Value.InUse).Select(entry => entry.Key).ToArray())
+            {
+                try
+                {
+                    if (GetObject(number) is PdfStream stream && IsLocked(stream))
+                        return true;
+                }
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+                {
+                    // A damaged object is not an attachment that a password would open.
+                }
+            }
+            return false;
+        }
+    }
+
+    /// <summary>Whether <paramref name="stream"/> holds encrypted bytes that no password was given for.</summary>
+    internal bool IsLocked(PdfStream stream)
+    {
+        if (LockedMethods == null)
+            return false;
+        lock (_parseLock)
+            return _lockedStreams.Contains(stream);
+    }
+
+    private readonly HashSet<PdfStream> _lockedStreams = new(ReferenceEqualityComparer.Instance);
+
     internal int NextFreeObjectNumber => Math.Max(_firstFreeObject, _xref.Count == 0 ? 1 : _xref.Keys.Max() + 1);
 
     /// <summary>How many objects the cross-reference data lists, free entries included.</summary>
@@ -334,19 +374,26 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                     var parsedObjectNumber = indirectObject.ObjectNumber;
                     var generation = indirectObject.Generation;
 
-                    if (obj is PdfStream stream && !RemoveIdentityCryptFilter(stream))
+                    if (obj is PdfStream stream)
                     {
-                        var decrypted = SecurityHandler.DecryptStream(
+                        var cryptFilter = TakeCryptFilter(stream);
+                        stream.SetEncodedData(SecurityHandler.DecryptStream(
                             parsedObjectNumber,
                             generation,
-                            stream.EncodedData);
-                        stream.SetEncodedData(decrypted);
+                            stream,
+                            cryptFilter));
                     }
 
                     DecryptStringsInPlace(obj, parsedObjectNumber, generation);
                 }
 
-                if (obj is PdfStream filteredStream && filteredStream.IsFiltered)
+                if (LockedMethods != null && obj is PdfStream locked
+                    && LockedMethods.ForStream(CryptMethods.CryptFilterOf(locked)) != CryptMethod.None)
+                {
+                    locked.SetDecodeFailureReason("It is encrypted, and the document was opened without its password.");
+                    _lockedStreams.Add(locked);
+                }
+                else if (obj is PdfStream filteredStream && filteredStream.IsFiltered)
                 {
                     ResolveJbig2GlobalsReferences(filteredStream);
 
@@ -839,40 +886,35 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             || type == "Metadata" && SecurityHandler is { EncryptMetadata: false };
     }
 
-    private static bool RemoveIdentityCryptFilter(PdfStream stream)
+    /// <summary>
+    /// Takes the <c>/Crypt</c> filter (§7.4.10) out of the stream, which is about to be decrypted, and returns
+    /// the name it gives. Null when the stream has none.
+    /// </summary>
+    private static string? TakeCryptFilter(PdfStream stream)
     {
-        var filters = stream.Filters;
-        if (filters.Count == 0)
-            return false;
+        if (CryptMethods.CryptFilterOf(stream) is not { } name)
+            return null;
 
+        var filters = stream.Filters;
         var parameters = stream.DecodeParams;
         var keptFilters = new List<PdfObject>(filters.Count);
         var keptParameters = new List<PdfObject>(filters.Count);
-        var removedIdentityCrypt = false;
 
         for (var index = 0; index < filters.Count; index++)
         {
             var parameter = index < parameters.Count ? parameters[index] : null;
-            var isIdentityCrypt = filters[index] == "Crypt"
-                && parameter?.GetNameOrNull("Name") == "Identity";
-            if (isIdentityCrypt)
-            {
-                removedIdentityCrypt = true;
+            if (filters[index] == "Crypt")
                 continue;
-            }
 
             keptFilters.Add(new PdfName(filters[index]));
             keptParameters.Add((PdfObject?)parameter ?? PdfNull.Instance);
         }
 
-        if (!removedIdentityCrypt)
-            return false;
-
         if (keptFilters.Count == 0)
         {
             stream.Remove("Filter");
             stream.Remove("DecodeParms");
-            return true;
+            return name;
         }
 
         stream["Filter"] = keptFilters.Count == 1
@@ -886,7 +928,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 : new PdfArray(keptParameters);
         }
 
-        return true;
+        return name;
     }
 
     private void DecryptStringsInPlace(PdfObject root, int objectNumber, int generation)

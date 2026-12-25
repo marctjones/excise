@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Core.Parsing;
 using Excise.Core.Primitives;
 using Excise.Core.Encryption;
 
@@ -123,9 +124,14 @@ internal sealed class PdfDocumentSaveSession
             roots.Add(InfoReference);
 
         var reachable = _objectStore.ComputeReachableObjects(roots);
-        return _objectStore.GetAllObjects()
+        var objects = _objectStore.GetAllObjects()
             .Where(item => reachable.Contains(item.ObjectNumber))
             .OrderBy(item => item.ObjectNumber)
             .ToArray();
+        // A save writes new encryption or none, so bytes under the old one could never be read again.
+        if (objects.Any(item => item.Object is PdfStream stream && _objectStore.IsLocked(stream)))
+            throw new PdfEncryptionNotSupportedException(
+                "The attachments in this document are encrypted. Open it with its password to save it.");
+        return objects;
     }
 }

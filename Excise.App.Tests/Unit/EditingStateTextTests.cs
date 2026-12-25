@@ -77,6 +77,8 @@ public class EditingStateTextTests
             .Should().Be("Could not save out.pdf: you do not have permission to write there. Edits are kept; choose Save As to pick another place.");
         SaveFailureReason.Describe("/x/out.pdf", new DirectoryNotFoundException())
             .Should().Contain("that folder no longer exists");
+        SaveFailureReason.Describe("/x/out.pdf", new Excise.Core.Parsing.PdfEncryptionNotSupportedException("Open it with its password to save it."))
+            .Should().Contain("with its password").And.NotContain("Save As", "another place would not help (#2742)");
         SaveFailureReason.Details(new IOException("raw text")).Should().Be("IOException: raw text");
     }
 

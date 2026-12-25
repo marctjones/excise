@@ -13,6 +13,22 @@ namespace Excise.Core.Tests.Security;
 /// </summary>
 public class AlteredEncryptedFileTests
 {
+    [Fact]
+    public void WithoutThePassword_ProtectedAttachmentsAreClosed_AndSavingDoesNotDestroyThem()
+    {
+        using var document = PdfDocument.Open(AlteredEncryptedFixtures.MixedMethods("attachments-only"));
+
+        document.GetPage(1).Text.Should().Contain(AlteredEncryptedFixtures.PageText);
+        document.HasLockedAttachments.Should().BeTrue();
+        document.GetEmbeddedFiles().Should().ContainSingle().Which.Bytes.Should().BeNull();
+        document.Invoking(d => d.SaveToBytes()).Should().Throw<PdfEncryptionNotSupportedException>()
+            .WithMessage("*password*");
+
+        document.RemoveAllAttachments();
+        using var saved = PdfDocument.Open(document.SaveToBytes());
+        saved.GetPage(1).Text.Should().Contain(AlteredEncryptedFixtures.PageText);
+    }
+
     public static TheoryData<string> Names => new(AlteredEncryptedFixtures.All("").Select(f => f.Name));
 
     [Theory]
