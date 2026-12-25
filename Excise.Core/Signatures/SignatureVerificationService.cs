@@ -53,6 +53,9 @@ public class SignatureVerificationResult
     /// <summary>When the signature says it was made, by the signer's own clock; null when it does not say.</summary>
     internal DateTimeOffset? ClaimedTime { get; set; }
 
+    /// <summary>The date in the signature dictionary's <c>/M</c>, which should agree with the one inside the signature.</summary>
+    internal DateTimeOffset? StatedTime { get; init; }
+
     /// <summary>The <c>/Reason</c> the signer gave, as stored.</summary>
     internal string? Reason { get; set; }
 
@@ -94,6 +97,18 @@ public class SignatureVerificationResult
 
     /// <summary>The service behind <see cref="StampedTime"/> is trusted, so its date is more than a claim.</summary>
     internal bool IsStampTrusted { get; set; }
+
+    /// <summary>
+    /// The signature's own date, when nothing in the file speaks against it and the issuer's list of cancelled
+    /// certificates inside the signature is from the same days. It is still only the signer's word.
+    /// </summary>
+    internal DateTimeOffset? BackedTime { get; set; }
+
+    /// <summary>
+    /// When the certificate of a service's seal expired, if the service's own date was accepted as proof that the
+    /// seal is older. A service runs its own clock; for a person's signature this is never enough.
+    /// </summary>
+    internal DateTimeOffset? ExpiredAfterSealing { get; set; }
 
     /// <summary>What the certificate's issuer said about cancelling it, in evidence the file carries.</summary>
     internal CancellationAnswer? Cancellation { get; set; }
@@ -326,6 +341,7 @@ public class SignatureVerificationService
             SignerName = Excise.Core.Signatures.SignerName.Of(document, valueDict),
             Reason = Text(document, valueDict, "Reason"),
             ClaimedTime = PdfDate.Parse(Text(document, valueDict, "M")),
+            StatedTime = PdfDate.Parse(Text(document, valueDict, "M")),
             IsTimestamp = subFilter == "ETSI.RFC3161",
         };
 
@@ -670,7 +686,16 @@ public class SignatureVerificationService
             return;
         }
         if (evidence.TimestampOf(signer) is not { } stamp)
+        {
+            // A signature with a timestamp stands or falls with that.
+            if (result.SigningTime == default)
+                return;
+            var own = new DateTimeOffset(DateTime.SpecifyKind(result.SigningTime, DateTimeKind.Utc));
+            if ((result.StatedTime is not { } stated || (own - stated).Duration() <= TimeSpan.FromDays(1))
+                && evidence.HasListInSignature(signer, certificate, own))
+                result.BackedTime = own;
             return;
+        }
         result.StampedTime = stamp.Time;
         result.StampedBy = Excise.Core.Signatures.SignerName.Of(stamp.Service);
         var service = stamp.Service.GetEncoded();
@@ -698,6 +723,15 @@ public class SignatureVerificationService
             {
                 result.TrustStatus = SignatureTrustStatus.Trusted;
                 result.TrustDetails = "a certificate has expired, but a trusted timestamp shows that the signature is older";
+                result.ExpiredOn = null;
+            }
+            else if (result is { SealedBy: not null, IsForAnotherPurpose: false, ExpiredOn: not null, Cancellation.CancelledOn: null }
+                && result.BackedTime is { } own && !(proven < own)
+                && result.CertificateValid is var (start, end) && own >= start && own <= end)
+            {
+                result.TrustStatus = SignatureTrustStatus.Trusted;
+                result.TrustDetails = "a certificate has expired since; the service's own date is from before, and the evidence in the seal fits it";
+                result.ExpiredAfterSealing = result.ExpiredOn;
                 result.ExpiredOn = null;
             }
             if (result.Cancellation?.CancelledOn is { } cancelled && !(proven < cancelled))

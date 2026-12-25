@@ -90,9 +90,13 @@ release notes:
   signer's own claim. A timestamp service whose own certificate has expired is
   not trusted, even if a later timestamp covers it. A DocuSign or Acrobat Sign
   seal is recognised by the names on the certificates in five
-  files from 2022 to 2026; under another name it shows as an ordinary signature. Acrobat
-  Sign adds no timestamp in the files we saw, so its seals give a warning once
-  the certificate has expired. When
+  files from 2022 to 2026; under another name it shows as an ordinary signature. Neither
+  adds a timestamp in the files we saw. After the certificate has expired, a
+  seal stays good on the service's own date, if the issuer's list of cancelled
+  certificates inside the seal was current then. That list does not prove that
+  the seal is no younger, so a stolen old key could backdate one. DocuSign's
+  seals hold no such list and give a warning once their certificate expires.
+  When
   something was added after the last signature, excise says so but does not
   work out what: Open Signed Version shows the file as it was signed (#2558).
   A signer's name in letters the standard PDF fonts lack, such as Greek, is

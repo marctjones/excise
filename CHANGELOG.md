@@ -15,6 +15,7 @@ semantic versioning.
 
 ### Changed
 
+- **Older contracts from Acrobat Sign no longer get a warning only because Acrobat Sign's certificate has expired since.** Its own date for the seal counts if the certificate was valid then and the issuer's list of cancelled certificates in the seal is from the same days. The details say whose date it is. This holds only for recognised DocuSign and Acrobat Sign seals. A person's own date is still not enough.
 - **Evidence added after the last signature no longer counts as a change.** Some signing services add timestamps and saved answers to a file after it is signed, and the notice then said that something had been added.
 - **Redacted, cleaned and flattened copies no longer keep certificate signatures that cannot match them.** Other readers reported such a copy as changed after signing, and it kept the signer's name and certificates. The copy now has neither the signature nor what its box showed, and Excise says so. The original keeps its signatures.
 

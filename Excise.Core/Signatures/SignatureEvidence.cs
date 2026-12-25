@@ -75,25 +75,52 @@ internal sealed class SignatureEvidence
         both._ocsp.AddRange(_ocsp);
         both._crls.AddRange(_crls);
         both._certificates.AddRange(cms.GetCertificates().EnumerateMatches(null).Take(MostItems));
+        var (lists, responses) = Archived(signer);
+        both._crls.AddRange(lists);
+        both._ocsp.AddRange(responses);
         Read<object>(() =>
         {
             both._crls.AddRange(cms.GetCrls().EnumerateMatches(null).Take(MostItems).Select(crl => crl.GetEncoded()));
             return null;
         });
+        return both;
+    }
+
+    /// <summary>The answers that are part of what was signed: RevocationInfoArchival, ISO 32000-2 §12.8.3.3.2.</summary>
+    private static (List<byte[]> Lists, List<byte[]> Responses) Archived(SignerInformation signer)
+    {
+        var (lists, responses) = (new List<byte[]>(), new List<byte[]>());
         Read<object>(() =>
         {
-            // RevocationInfoArchival, ISO 32000-2 §12.8.3.3.2: [0] revocation lists, [1] OCSP responses.
             if (signer.SignedAttributes?[new DerObjectIdentifier("1.2.840.113583.1.1.8")] is not { AttrValues.Count: 1 } archive)
                 return null;
             foreach (var part in Asn1Sequence.GetInstance(archive.AttrValues[0]).Select(e => Asn1TaggedObject.GetInstance(e)))
             {
-                var list = part.TagNo switch { 0 => both._crls, 1 => both._ocsp, _ => null };
+                var list = part.TagNo switch { 0 => lists, 1 => responses, _ => null };
                 if (list != null)
                     list.AddRange(Asn1Sequence.GetInstance(part, declaredExplicit: true).Take(MostItems).Select(e => e.GetEncoded()));
             }
             return null;
         });
-        return both;
+        return (lists, responses);
+    }
+
+    /// <summary>
+    /// Whether the signature has in it a list of cancelled certificates that its issuer signed, that was current
+    /// at <paramref name="time"/> and that does not name the certificate. The signature cannot be older than the
+    /// list. That it is no younger, the list does not prove.
+    /// </summary>
+    internal bool HasListInSignature(SignerInformation signer, X509Certificate certificate, DateTimeOffset time)
+    {
+        if (_certificates.FirstOrDefault(c => IsIssuedBy(certificate, c)) is not { } issuer)
+            return false;
+        var lists = Archived(signer).Lists
+            .Select(der => (Der: der, Answer: Read(() => FromCrl(der, certificate, issuer))))
+            .Where(list => list.Answer != null)
+            .ToList();
+        return lists.All(list => list.Answer!.CancelledOn == null)
+            && lists.Any(list => list.Answer!.AsOf <= time
+                && Holds(() => new X509Crl(list.Der).NextUpdate is { } next && time <= Utc(next)));
     }
 
     /// <summary>What <paramref name="certificate"/>'s issuer last said about it; null when the file does not say.</summary>

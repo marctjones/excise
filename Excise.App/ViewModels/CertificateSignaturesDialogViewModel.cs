@@ -24,7 +24,7 @@ internal sealed class CertificateSignatureItem
         Date = result.ClaimedTime is { } time
             ? string.Create(CultureInfo.CurrentCulture, $"{(result.IsTimestamp ? "Dated" : result.SealedBy != null ? "Sealed" : "Signed")} {time.ToLocalTime():f}")
             : null;
-        Evidence = string.Join(' ', new[] { SignersRecord(result.SealedBy), Timestamp(result), Cancellation(result) }.OfType<string>());
+        Evidence = string.Join(' ', new[] { SignersRecord(result.SealedBy), OwnDate(result), Timestamp(result), Cancellation(result) }.OfType<string>());
         Reason = string.IsNullOrWhiteSpace(result.Reason) ? null : $"Reason: {UnicodeTextSafety.EscapeForDisplay(result.Reason)}";
         TechnicalDetails = technicalDetails;
         CanShow = pageNumber != null;
@@ -60,6 +60,11 @@ internal sealed class CertificateSignatureItem
         Services.PlatformSeals.AcrobatSign => "Its Final Audit Report says who signed. That can be at the end of this file or a separate one.",
         _ => "Its Certificate of Completion says who signed. That can be at the end of this file or a separate one.",
     };
+
+    /// <summary>What the green of a seal with an expired certificate rests on.</summary>
+    private static string? OwnDate(Excise.Core.Signatures.SignatureVerificationResult result) =>
+        result.ExpiredAfterSealing is not { } expired ? null
+        : string.Create(CultureInfo.CurrentCulture, $"The date is {result.SealedBy}'s own. Its certificate expired later, on {expired.ToLocalTime():d}.");
 
     private static string? Timestamp(Excise.Core.Signatures.SignatureVerificationResult result) =>
         result.StampedTime is not { } time ? null

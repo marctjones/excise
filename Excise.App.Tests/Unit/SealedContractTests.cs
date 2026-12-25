@@ -33,8 +33,9 @@ public sealed class SealedContractTests : IDisposable
         var report = Check(Contract(name));
 
         report.Signatures.Should().HaveCount(1);
-        // DocuSign's certificate runs out in May 2028. Acrobat Sign's both have.
-        var isExpired = report.Signatures[0].Result.ExpiredOn != null;
+        // Acrobat Sign's certificates have expired, but its own date and the issuer's list in the seal agree.
+        // DocuSign puts no list in the seal, so its file gets a warning once the certificate runs out in May 2028.
+        var isExpired = service == "DocuSign" && report.Signatures[0].Result.ExpiredOn != null;
         report.Title.Should().Be(isExpired ? $"Sealed by {service}, certificate expired" : $"Sealed by {service}");
         report.Severity.Should().Be(isExpired ? NoticeSeverity.Warning : NoticeSeverity.Success);
         report.Message.Should().StartWith($"The file has not changed since {service} sealed it")

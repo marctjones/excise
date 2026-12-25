@@ -199,6 +199,106 @@ public sealed class SignatureEvidenceTests : IDisposable
         Row(report).Evidence.Should().BeEmpty();
     }
 
+    // ── a service's own date ────────────────────────────────────────────────
+
+    private const string DocuSign = "CN=\"DocuSign, Inc.\", O=\"DocuSign, Inc.\"";
+    private static readonly Lazy<Identity> ExpiredSeal = new(() => new Identity(DocuSign, Issuer.Value, until: Now.AddDays(-1)));
+
+    [Fact]
+    public void AnExpiredSeal_WithTheIssuersListFromThatWeek_StaysGood_AndSaysWhoseDateItIs()
+    {
+        var report = CheckSeal(Sealed(ExpiredSeal.Value, -20, ListFrom(-21)));
+
+        report.Severity.Should().Be(NoticeSeverity.Success);
+        report.Title.Should().Be("Sealed by DocuSign");
+        report.Message.Should().Be("The file has not changed since DocuSign sealed it. The seal does not show who signed.");
+        Row(report).Evidence.Should().Contain("The date is DocuSign's own. Its certificate expired later, on ");
+    }
+
+    [Theory]
+    [InlineData("no list")]
+    [InlineData("a list from later")]
+    [InlineData("a list that had run out")]
+    [InlineData("a list without an end")]
+    [InlineData("a list from someone with the issuer's name")]
+    [InlineData("a list outside the seal")]
+    [InlineData("a second list that names it")]
+    [InlineData("a date before the certificate")]
+    [InlineData("a date after it expired")]
+    [InlineData("another date in the file")]
+    [InlineData("a timestamp from after it expired")]
+    public void AnExpiredSeal_WithSomethingMissingOrAgainstIt_IsAWarning(string what)
+    {
+        var seal = ExpiredSeal.Value;
+        var path = what switch
+        {
+            "no list" => Sealed(seal, -20),
+            "a list from later" => Sealed(seal, -20, ListFrom(-19)),
+            "a list that had run out" => Sealed(seal, -20, ListFrom(-40)),
+            "a list without an end" => Sealed(seal, -20, Crl(Issuer.Value, from: -21, until: null)),
+            "a list from someone with the issuer's name" => Sealed(seal, -20, Crl(Stranger.Value, from: -21, until: -14)),
+            "a list outside the seal" => AddTo(Sealed(seal, -20), WithStore(crl: ListFrom(-21))),
+            "a second list that names it" => Sealed(seal, -20, ListFrom(-21), Crl(Issuer.Value, seal, Now.AddDays(-30), from: -21, until: -14)),
+            "a date before the certificate" => Sealed(seal, -500, ListFrom(-501)),
+            "a date after it expired" => Sealed(seal, 0, ListFrom(-3)),
+            "another date in the file" => Sealed(seal, -20, 0, [ListFrom(-21)]),
+            "a timestamp from after it expired" => Stamp(Sealed(seal, -20, ListFrom(-21)), Clock.Value, Now.AddHours(-1)),
+            _ => throw new ArgumentOutOfRangeException(nameof(what)),
+        };
+
+        var report = CheckSeal(path);
+
+        report.Severity.Should().Be(NoticeSeverity.Warning);
+        report.Title.Should().BeOneOf("Sealed by DocuSign, certificate expired", "Sealed by DocuSign, certificate cancelled",
+            "Signature could not be checked"); // A date outside the certificate's life is not checked further.
+        Row(report).Evidence.Should().NotContain("own");
+    }
+
+    [Fact]
+    public void AnExpiredSeal_WhoseCertificateWasCancelled_IsAWarning_EvenIfThatCameLater()
+    {
+        var path = AddTo(Sealed(ExpiredSeal.Value, -20, ListFrom(-21)), WithStore(crl: Crl(Issuer.Value, ExpiredSeal.Value, Now.AddDays(-10))));
+
+        CheckSeal(path).Title.Should().Be("Sealed by DocuSign, certificate cancelled");
+    }
+
+    [Fact]
+    public void APersonsOwnDate_IsNeverEnough() =>
+        CheckSeal(Sealed(ExpiredAnn.Value, -20, ListFrom(-21))).Signatures[0].Finding.Should().Be(SignatureFinding.CertificateExpired);
+
+    [Fact]
+    public void ABorrowedName_GetsNothingFromItsOwnList()
+    {
+        var forged = new Identity(DocuSign, Stranger.Value, until: Now.AddDays(-1));
+
+        var report = CheckSeal(Sealed(forged, -20, Crl(Stranger.Value, from: -21, until: -14)));
+
+        report.Severity.Should().Be(NoticeSeverity.Warning);
+        report.Title.Should().NotContain("Sealed");
+    }
+
+    [Fact]
+    public void AnExpiredSeal_OnAChangedFile_DoesNotMatch()
+    {
+        var path = Sealed(ExpiredSeal.Value, -20, ListFrom(-21));
+        var bytes = File.ReadAllBytes(path);
+        bytes[7] ^= 1; // The version in the first line.
+        File.WriteAllBytes(path, bytes);
+
+        CheckSeal(path).Severity.Should().Be(NoticeSeverity.Error);
+    }
+
+    private static byte[] ListFrom(int day) => Crl(Issuer.Value, from: day, until: day + 7);
+
+    private string Sealed(Identity who, int day, params byte[][] list) => Sealed(who, day, day, list);
+
+    private string Sealed(Identity who, int day, int statedDay, params byte[][] lists) =>
+        Signed(who, Now.AddDays(day), Now.AddDays(statedDay), lists);
+
+    private static SignatureReport CheckSeal(string path) => new(new SignatureVerificationService(trustEvaluator: new UserTrustEvaluator(
+        new KnownCertificates(Microsoft.Extensions.Logging.Abstractions.NullLogger<KnownCertificates>.Instance),
+        new SignatureTrustEvaluator([Issuer.Value.Platform]))).VerifySignatures(path));
+
     // ── helpers ─────────────────────────────────────────────────────────────
 
     private static SignatureReport Check(string path) => new(new SignatureVerificationService(
@@ -209,7 +309,7 @@ public sealed class SignatureEvidenceTests : IDisposable
 
     private string NewPath() => Path.Combine(_dir, Guid.NewGuid().ToString("N") + ".pdf");
 
-    private string Signed(Identity who, DateTimeOffset? claimed = null)
+    private string Signed(Identity who, DateTimeOffset? claimed = null, DateTimeOffset? stated = null, params byte[][] lists)
     {
         var (unsigned, path) = (NewPath(), NewPath());
         TestPdfGenerator.CreateSimpleTextPdf(unsigned, "A contract");
@@ -220,10 +320,20 @@ public sealed class SignatureEvidenceTests : IDisposable
             return path;
         return ReplaceSignature(path, (_, bytes, start, end) =>
         {
-            var attributes = new DerSet(new Org.BouncyCastle.Asn1.Cms.Attribute(CmsAttributes.SigningTime, new DerSet(new Org.BouncyCastle.Asn1.Cms.Time(time.UtcDateTime))));
+            if (stated is { } date)
+            {
+                var key = Encoding.Latin1.GetString(bytes).IndexOf("/M (D:", StringComparison.Ordinal);
+                key.Should().BePositive();
+                Encoding.ASCII.GetBytes(date.UtcDateTime.ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture)).CopyTo(bytes, key + 6);
+            }
+            var attributes = new Asn1EncodableVector(new Org.BouncyCastle.Asn1.Cms.Attribute(
+                CmsAttributes.SigningTime, new DerSet(new Org.BouncyCastle.Asn1.Cms.Time(time.UtcDateTime))));
+            if (lists.Length > 0)
+                attributes.Add(new Org.BouncyCastle.Asn1.Cms.Attribute(new DerObjectIdentifier("1.2.840.113583.1.1.8"),
+                    new DerSet(new DerSequence(new DerTaggedObject(0, new DerSequence(lists.Select(l => (Asn1Encodable)Asn1Object.FromByteArray(l)).ToArray()))))));
             var generator = new CmsSignedDataGenerator();
-            generator.AddSigner(who.Key, who.Bc, CmsSignedGenerator.DigestSha256, new Org.BouncyCastle.Asn1.Cms.AttributeTable(attributes), null);
-            generator.AddCertificates(CollectionUtilities.CreateStore([who.Bc]));
+            generator.AddSigner(who.Key, who.Bc, CmsSignedGenerator.DigestSha256, new Org.BouncyCastle.Asn1.Cms.AttributeTable(new DerSet(attributes)), null);
+            generator.AddCertificates(CollectionUtilities.CreateStore(lists.Length > 0 ? [who.Bc, Issuer.Value.Bc] : new[] { who.Bc }));
             return generator.Generate(new CmsProcessableByteArray([.. bytes.AsSpan(0, start), .. bytes.AsSpan(end)]), false).GetEncoded(Asn1Encodable.Der);
         });
     }
@@ -266,12 +376,13 @@ public sealed class SignatureEvidenceTests : IDisposable
         update.Include(update.Document.Catalog);
     };
 
-    private static byte[] Crl(Identity issuer, Identity? cancelled = null, DateTimeOffset on = default)
+    private static byte[] Crl(Identity issuer, Identity? cancelled = null, DateTimeOffset on = default, int from = -1, int? until = 6)
     {
         var generator = new X509V2CrlGenerator();
         generator.SetIssuerDN(issuer.Bc.SubjectDN);
-        generator.SetThisUpdate(Now.AddDays(-1).UtcDateTime);
-        generator.SetNextUpdate(Now.AddDays(6).UtcDateTime);
+        generator.SetThisUpdate(Now.AddDays(from).UtcDateTime);
+        if (until is { } end)
+            generator.SetNextUpdate(Now.AddDays(end).UtcDateTime);
         if (cancelled != null)
             generator.AddCrlEntry(cancelled.Bc.SerialNumber, on.UtcDateTime, CrlReason.CessationOfOperation);
         return generator.Generate(new Asn1SignatureFactory("SHA256WITHRSA", issuer.Key)).GetEncoded();
