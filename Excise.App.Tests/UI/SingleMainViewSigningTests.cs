@@ -173,12 +173,12 @@ public sealed class SingleMainViewSigningTests : IDisposable
 
         await PlaceCheck();
         view.Frame.Outline.Height.Should().BeGreaterThanOrEqualTo(48, "a check mark is smaller than a fingertip");
-        Finger(window, view, At(180, 510), default); // in the text field
+        Finger(window, view, At(100, 510), default); // in the text field, out of reach of the frame
         await UiWait.UntilAsync(() => false, window, TimeSpan.FromMilliseconds(700));
         view.FormBar.IsVisible.Should().BeFalse();
         view.Bars.IsVisible.Should().BeTrue("the tap was for the mark");
         var mark = vm.Placement!.ContentRect!.Value;
-        ((mark.Left + mark.Right) / 2).Should().BeApproximately(180, 1);
+        ((mark.Left + mark.Right) / 2).Should().BeApproximately(100, 1);
         ((mark.Bottom + mark.Top) / 2).Should().BeApproximately(510, 1);
 
         var frame = view.Frame.Outline;
