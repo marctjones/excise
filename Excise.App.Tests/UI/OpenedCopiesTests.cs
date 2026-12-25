@@ -183,6 +183,11 @@ public sealed class OpenedCopiesTests : IDisposable
         public bool FailToOpen { get; set; }
         public bool FailAfterOpening { get; set; }
 
+        public string ShareFolder { get; } = Path.Combine(Path.GetTempPath(), "excise-shared-" + Guid.NewGuid().ToString("N"));
+        public List<string> Shared { get; } = [];
+
+        public void Share(string path) => Shared.Add(path);
+
         public string NameOf(string address) => address.Split('/').Last() + ".pdf";
 
         public bool CanWrite(string address) => !ReadOnly.Contains(address);

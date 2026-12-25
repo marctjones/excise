@@ -662,35 +662,64 @@ internal partial class SingleMainView : UserControl
         if (_connected is not { } viewModel)
             return;
 
-        var items = new StackPanel { Spacing = 4 };
-        items.Classes.Add("dialog-body");
-        var sheet = Panels.CreateSheet("More", new ScrollViewer { Content = items });
-
-        void Add(string label, ICommand command)
+        Action close = () => { };
+        var sheet = Panels.CreateSheet("More", new MoreSheet(viewModel, choice =>
         {
-            var button = new Button
-            {
-                Content = label,
-                MinHeight = 48,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
-            };
-            button.Classes.Add("toolbar-button");
-            button.Click += (_, _) =>
-            {
-                sheet.Close();
-                command.Execute(null);
-            };
-            items.Children.Add(button);
-        }
-
-        Add("Save", viewModel.SaveFileCommand);
-        Add("Save As...", viewModel.SaveAsCommand);
-        Add("Open...", viewModel.OpenFileCommand);
-        Add(viewModel.BookmarksPane.IsCurrentPageBookmarked ? "Remove Bookmark" : "Bookmark This Page",
-            viewModel.BookmarksPane.ToggleCurrentPageCommand);
-        Add("Document Properties...", viewModel.DocumentPropertiesCommand);
+            close();
+            Choose(viewModel, choice);
+        }, () => _settings.Update(settings =>
+        {
+            settings.CropMargins = viewModel.Navigation.CropsMargins;
+            settings.DarkPages = viewModel.IsDarkPages;
+        })));
+        close = () => sheet.Close();
         _ = sheet.ShowAsync<object?>();
+    }
+
+    private void Choose(MainWindowViewModel viewModel, MoreChoice choice)
+    {
+        switch (choice)
+        {
+            case MoreChoice.Share:
+                _ = viewModel.ShareAsync();
+                break;
+            case MoreChoice.GoToPage:
+                _ = GoToPageAsync(viewModel);
+                break;
+            case MoreChoice.Settings:
+                _ = Panels.CreateSheet("Settings", new SettingsSheet(viewModel)).ShowAsync<object?>();
+                break;
+            case MoreChoice.Help:
+                _ = Panels.CreateSheet("Help", new HelpSheet(OpenHelpPage), tall: true).ShowAsync<object?>();
+                break;
+            default:
+                ICommand command = choice switch
+                {
+                    MoreChoice.Save => viewModel.SaveFileCommand,
+                    MoreChoice.SaveAs => viewModel.SaveAsCommand,
+                    MoreChoice.RotateView => viewModel.RotateViewRightCommand,
+                    MoreChoice.Bookmark => viewModel.BookmarksPane.ToggleCurrentPageCommand,
+                    MoreChoice.Properties => viewModel.DocumentPropertiesCommand,
+                    _ => throw new ArgumentOutOfRangeException(nameof(choice)),
+                };
+                command.Execute(null);
+                break;
+        }
+    }
+
+    private void OpenHelpPage(string title, Control page) =>
+        _ = Panels.CreateSheet(title, page, tall: true).ShowAsync<object?>();
+
+    private async Task GoToPageAsync(MainWindowViewModel viewModel)
+    {
+        var panel = new GoToPagePanel(viewModel.Navigation, viewModel.TotalPages);
+        var dialog = Panels.CreateDialog("Go to Page", panel);
+        panel.Finished += (_, page) => dialog.Close(page);
+        dialog.Opened += (_, _) => panel.FocusText();
+        if (await dialog.ShowAsync<int?>() is not { } index)
+            return;
+        viewModel.Navigation.JumpTo(index);
+        Bars.IsVisible = false; // or they would cover the top of the page gone to
     }
 
     private void OnToastRequested(object? sender, ToastService.ToastEventArgs e)

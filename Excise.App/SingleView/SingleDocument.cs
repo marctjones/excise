@@ -57,6 +57,7 @@ internal sealed class SingleDocument : IDocumentSessionHost
         ViewModel = _scope.ServiceProvider.GetRequiredService<MainWindowViewModel>();
         Host = (SingleViewHost)_scope.ServiceProvider.GetRequiredService<IWindowHost>();
         ViewModel.Copies = _scope.ServiceProvider.GetRequiredService<OpenedCopies>();
+        ViewModel.SharedCopies = _scope.ServiceProvider.GetRequiredService<SharedCopies>();
         ViewModel.SessionHost = this;
         return ViewModel;
     }

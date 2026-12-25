@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:Excise.App.Controls"
+             x:Class="Excise.App.SingleView.GoToPagePanel">
+
+    <Grid RowDefinitions="*,Auto">
+        <StackPanel Classes="dialog-body" Spacing="8">
+            <TextBlock x:Name="Range" Classes="field-label"/>
+            <TextBox x:Name="Typed" MinHeight="48" VerticalContentAlignment="Center" TextInputOptions.ReturnKeyType="Go"
+                     TextChanged="OnTextChanged"/>
+            <TextBlock x:Name="Problem" Classes="error" Text="There is no such page." IsVisible="False"
+                       AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+        <Border Grid.Row="1" Classes="dialog-footer">
+            <ctl:DialogButtonPanel>
+                <Button ctl:DialogButtonPanel.Role="Cancel" Content="Cancel" Classes="dialog-button"
+                        IsCancel="True" Click="OnCancelClicked"/>
+                <Button ctl:DialogButtonPanel.Role="Primary" Content="Go" Classes="dialog-button accent"
+                        IsDefault="True" Click="OnGoClicked"/>
+            </ctl:DialogButtonPanel>
+        </Border>
+    </Grid>
+</UserControl>

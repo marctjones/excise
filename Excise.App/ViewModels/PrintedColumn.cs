@@ -11,7 +11,7 @@ namespace Excise.App.ViewModels;
 internal readonly record struct PrintedColumn(double Left, double Right)
 {
     /// <summary>Of the page's width. Without it a page with one short line would be blown up to fill the screen.</summary>
-    private const double NarrowestShare = 0.6;
+    private const double NarrowestShare = 0.5;
 
     private const int Dpi = 36;
 

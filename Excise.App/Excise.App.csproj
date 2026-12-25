@@ -108,6 +108,7 @@
     <!-- The handwriting font for a typed signature (#2587), read only when one is typed. -->
     <EmbeddedResource Include="Assets\fonts\*.ttf" LogicalName="fonts/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets\help\guide.md" LogicalName="help/guide.md" />
+    <EmbeddedResource Include="Assets\help\phone.md" LogicalName="help/phone.md" />
     <EmbeddedResource Include="Assets\licenses\*" LogicalName="licenses/%(Filename)%(Extension)" />
   </ItemGroup>
 

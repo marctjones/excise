@@ -298,6 +298,7 @@ internal sealed class SingleViewSession
             await OpenAddressAsync(address);
         }
         ViewModel.AllowStartScreen();
+        await _services.GetRequiredService<SharedCopies>().TidyAsync();
     }
 
     /// <summary>List the documents that were open, and load the one that was in front.</summary>

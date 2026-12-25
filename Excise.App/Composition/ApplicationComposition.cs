@@ -125,6 +125,9 @@ internal static class ApplicationComposition
         services.AddSingleton(provider => new SingleView.OpenedCopies(
             documents ?? throw new InvalidOperationException("Nothing supplies this system's documents."),
             provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.OpenedCopies>>()));
+        services.AddSingleton(provider => new SingleView.SharedCopies(
+            documents ?? throw new InvalidOperationException("Nothing supplies this system's documents."),
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SingleView.SharedCopies>>()));
         services.AddScoped<IFilePicker>(provider => new SingleView.SingleViewFilePicker(
             provider.GetRequiredService<IWindowHost>(),
             provider.GetRequiredService<SingleView.OpenedCopies>(),

@@ -34,4 +34,13 @@ internal interface IContentDocuments
 
     /// <summary>Delete the document if it is empty, as one just made to be saved into is.</summary>
     void DeleteIfEmpty(string address);
+
+    /// <summary>The folder for files to share. Other apps can be let into nothing outside it.</summary>
+    string ShareFolder { get; }
+
+    /// <summary>
+    /// Show the user the apps that take a PDF, and let the one they pick read the file at
+    /// <paramref name="path"/>, in <see cref="ShareFolder"/>. Returns at once.
+    /// </summary>
+    void Share(string path);
 }

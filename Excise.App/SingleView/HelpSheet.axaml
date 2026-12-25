@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             x:Class="Excise.App.SingleView.HelpSheet"
+             x:DataType="vm:MainWindowViewModel"
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
+
+    <!-- The topics of the phone's guide (#2695); a tap opens one over this list. -->
+    <ScrollViewer>
+        <StackPanel Margin="8,0,8,16">
+            <TextBlock Classes="dialog-title" Margin="8,0,8,8" Text="Help" AutomationProperties.HeadingLevel="1"/>
+            <StackPanel x:Name="Topics"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

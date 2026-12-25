@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             x:Class="Excise.App.SingleView.SettingsSheet"
+             x:DataType="vm:PreferencesViewModel"
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
+
+    <!-- The preferences that mean something on a phone (#2695), with their explanations as text: a finger shows no tooltip. -->
+    <ScrollViewer>
+        <StackPanel Classes="dialog-body" Spacing="16">
+            <TextBlock Classes="dialog-title" Text="Settings" AutomationProperties.HeadingLevel="1"/>
+            <StackPanel Spacing="4">
+                <TextBlock Classes="field-label" Text="Appearance"/>
+                <ComboBox Classes="enum-labels" MinHeight="48" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding AppearanceOptions}" SelectedItem="{Binding SelectedAppearance}"
+                          AutomationProperties.Name="Appearance"/>
+                <TextBlock Classes="help" Text="For the bars and panels. Dark Pages, in More, is for the pages."/>
+            </StackPanel>
+            <CheckBox IsChecked="{Binding RunFormCalc}" MinHeight="48"
+                      AutomationProperties.Name="Run form calculations"
+                      AutomationProperties.HelpText="Some forms work out their own totals and show the fields that apply. JavaScript never runs.">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Run form calculations"/>
+                    <TextBlock Classes="help" Text="Some forms work out their own totals and show the fields that apply. JavaScript never runs."/>
+                </StackPanel>
+            </CheckBox>
+            <CheckBox IsChecked="{Binding EnforceDocumentRestrictions}" MinHeight="48"
+                      AutomationProperties.Name="Enforce document restrictions"
+                      AutomationProperties.HelpText="Refuse copying or editing when a document's author restricted it.">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Enforce document restrictions"/>
+                    <TextBlock Classes="help" Text="Refuse copying or editing when a document's author restricted it."/>
+                </StackPanel>
+            </CheckBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

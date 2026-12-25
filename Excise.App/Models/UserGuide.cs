@@ -38,10 +38,11 @@ internal sealed record UserGuide(IReadOnlyList<UserGuideTopic> Topics)
     internal const string ResourceName = "help/guide.md";
 
     /// <param name="shortcut">The keys of a command on this computer, by command id.</param>
-    public static UserGuide Load(Func<string, string> shortcut)
+    /// <param name="resource">Which guide: the phone has one of its own.</param>
+    public static UserGuide Load(Func<string, string> shortcut, string resource = ResourceName)
     {
-        using var stream = typeof(UserGuide).Assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException($"{ResourceName} is not built into the app.");
+        using var stream = typeof(UserGuide).Assembly.GetManifestResourceStream(resource)
+            ?? throw new InvalidOperationException($"{resource} is not built into the app.");
         using var reader = new StreamReader(stream);
         return Parse(reader.ReadToEnd(), shortcut);
     }

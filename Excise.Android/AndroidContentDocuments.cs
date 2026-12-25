@@ -5,6 +5,7 @@ using Android.Content.PM;
 using Android.OS;
 using Android.Provider;
 using Android.Runtime;
+using AndroidX.Core.Content;
 using Excise.App.SingleView;
 using AndroidUri = Android.Net.Uri;
 
@@ -79,6 +80,23 @@ internal sealed class AndroidContentDocuments(Context context) : IContentDocumen
         var uri = Parse(address);
         if (SizeOf(uri) == 0 && DocumentsContract.IsDocumentUri(context, uri))
             DocumentsContract.DeleteDocument(Resolver, uri);
+    }
+
+    public string ShareFolder => Path.Combine(context.CacheDir!.AbsolutePath, "shared");
+
+    public void Share(string path)
+    {
+        using var file = new Java.IO.File(path);
+        using var uri = FileProvider.GetUriForFile(context, SharedFiles.Authority, file)!;
+        using var send = new Intent(Intent.ActionSend);
+        send.SetType("application/pdf");
+        send.PutExtra(Intent.ExtraStream, uri);
+        // Android lets the app that is picked read what the clip holds, and the list show its name.
+        send.ClipData = ClipData.NewRawUri((string?)null, uri);
+        send.AddFlags(Read);
+        using var choose = Intent.CreateChooser(send, (string?)null)!;
+        choose.AddFlags(ActivityFlags.NewTask); // this context is the application, not its screen
+        context.StartActivity(choose);
     }
 
     private bool TryKeep(string address, ActivityFlags access)

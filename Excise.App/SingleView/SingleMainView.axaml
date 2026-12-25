@@ -22,13 +22,19 @@
             <Setter Property="MinHeight" Value="48"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+        <Style Selector="Panel.canvas">
+            <Setter Property="Background" Value="{DynamicResource CanvasBrush}"/>
+        </Style>
+        <Style Selector="Panel.canvas.dark-pages">
+            <Setter Property="Background" Value="{DynamicResource DarkPagesCanvasBrush}"/>
+        </Style>
     </UserControl.Styles>
 
     <!-- The app where there is one screen and no windows (#2678). The page fills the screen, and a
          tap on it hides or shows the two bars over it. -->
     <!-- The keyboard takes its height from the screen, so everything stays above it (#2680). -->
     <InputPaneAwareDecorator Behavior="Resize">
-    <Panel Background="{DynamicResource CanvasBrush}">
+    <Panel x:Name="Backdrop" Classes="canvas" Classes.dark-pages="{Binding ShowsDarkPages}">
 
         <controls:PdfViewerControl x:Name="Viewer"
                                    IsVisible="{Binding IsDocumentLoaded}"
