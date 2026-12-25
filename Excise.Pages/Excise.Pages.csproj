@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- #2778: draws the pages of one PDF for another program, over standard input and output. README.md. -->
+  <PropertyGroup>
+    <!-- Not Exe: on Windows that opens a console window when a program with a window starts it. -->
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>excise-pages</AssemblyName>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- It works on one thread and has no window to keep smooth, so a collector thread of its own buys nothing. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <!-- Give memory back after a heavy page: the caller ends the program at a limit. Measured in Excise.Cli.csproj. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Rendering\Excise.Rendering.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.Pages.Tests" />
+  </ItemGroup>
+
+</Project>

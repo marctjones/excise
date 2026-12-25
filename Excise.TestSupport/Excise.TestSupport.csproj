@@ -16,6 +16,7 @@
     <InternalsVisibleTo Include="Excise.Redaction.Tests" />
     <InternalsVisibleTo Include="Excise.App.Tests" />
     <InternalsVisibleTo Include="Excise.Rendering.Tests" />
+    <InternalsVisibleTo Include="Excise.Pages.Tests" />
   </ItemGroup>
 
   <ItemGroup>

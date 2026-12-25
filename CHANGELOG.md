@@ -11,6 +11,7 @@ semantic versioning.
 - **Move stamps, text boxes, lines, arrows and shapes after placing them** (#2752). With no tool in use, click one to select it and drag it. One Undo puts it back. A locked one stays, and Excise says so.
 - **Cut, copy and paste notes, stamps, signature pictures and shapes** (#2643), on the same page, another page or in another file. A copied stamp, signature or shape can also be pasted into other apps as a picture. Certificate signatures cannot be copied.
 - **A PDF opens with the owner's password too** (#2779), in the app and on the command line. It lifts the file's restrictions, and saving keeps both passwords. The one exception is an old kind of AES-256 file (Acrobat 9): a saved copy opens with the owner's password only.
+- **`excise-pages`, a small program without a window that draws PDF pages for other programs** (#2778, #2783). It gets a file through a pipe and answers with pages as pixels, the text with positions, the links and the outline. It is made for Rackmac, and comes as a package of its own for macOS, Windows and Linux. To read PDFs you don't need it.
 - **For programs built on Excise's engine:** drawing at any scale and exactly the pixels wanted (`RenderOptions.Scale` and `PixelRect`, #2780); a link's box for each line, its address whatever the scheme, and how far down the page a link or bookmark leads (#2781); and a position for every character of a page's text (`PdfPage.GetTextWithPositions`, #2782). The app still opens only web and mail links.
 
 ### Changed

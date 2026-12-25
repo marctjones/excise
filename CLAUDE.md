@@ -22,6 +22,7 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 | `Excise.Desktop` | Starts the app on Windows, Linux and macOS, and how it is published |
 | `Excise.Android` | Starts the app on Android. Not in `excise.sln`, because it needs the Android workload |
 | `Excise.Cli` | The command line |
+| `Excise.Pages` | A program without a window that draws a PDF's pages for another program. Its messages are Rackmac's, so read its `README.md` before changing one |
 | `Excise.ReferenceTools` | Other PDF tools to compare against, for development only |
 
 ## Build and run

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.Pages\Excise.Pages.csproj" />
+    <ProjectReference Include="..\Excise.TestSupport\Excise.TestSupport.csproj" />
+  </ItemGroup>
+
+</Project>
