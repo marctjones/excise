@@ -7,12 +7,16 @@
 #   bench/run-copy-bench.sh --earlier tests/copy-benchmark/first-results.tsv   # show what changed since then
 #   bench/run-copy-bench.sh --readers <dir>   # also score what other readers put on the clipboard (#2323)
 #   bench/run-copy-bench.sh --pages           # also open the copies in Pages, hidden (macOS)
+#   bench/run-copy-bench.sh --held-out        # score the documents that no fix may be tuned on, instead
 #   bench/run-copy-bench.sh --keep            # keep the PDFs, the copies and the pasted files
 #
 # Writes logs/copy-bench/<stamp>/: summary.md; results.tsv, every score; faults.tsv, what was wrong.
 #
 # Sources      tests/copy-benchmark/sources, and office.md of containers/corpus-generator. The statutes are
 #              real: tests/copy-benchmark/statutes has the published PDF and the published HTML as its answer.
+# --held-out   tests/copy-benchmark/held-out: federal contract clauses, US Code sections and EU acts, real too.
+#              They show how copying does on documents nobody looked at while fixing it. Fix faults with the other
+#              documents; a fix tuned on these makes them useless.
 # PDFs         made here by LibreOffice, with and without tags, and by Chrome where it is installed; also
 #              the office-*.pdf in test-pdfs/generated-producers (see containers/corpus-generator), and
 #              tests/copy-benchmark/exports/<source>.<program>.pdf, for programs that cannot run here.
@@ -32,12 +36,13 @@
 set -euo pipefail
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-EARLIER=""; READERS=""; PAGES=0; KEEP=0
+EARLIER=""; READERS=""; PAGES=0; KEEP=0; CASES="tests/copy-benchmark"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --earlier) EARLIER="$2"; shift 2 ;;
     --readers) READERS="$2"; shift 2 ;;
     --pages) PAGES=1; shift ;;
+    --held-out) CASES="tests/copy-benchmark/held-out"; shift ;;
     --keep) KEEP=1; shift ;;
     -h|--help) awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
@@ -51,7 +56,6 @@ SOFFICE="$(find_program soffice /Applications/LibreOffice.app/Contents/MacOS/sof
 PANDOC="$(find_program pandoc)" || { echo "need pandoc" >&2; exit 2; }
 CHROME="$(find_program google-chrome chromium "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")" || echo "no Chrome: its PDFs are left out"
 
-CASES="tests/copy-benchmark"
 OUT="logs/copy-bench/$(date +%Y%m%d-%H%M%S)"; WORK="$OUT/work"
 mkdir -p "$WORK"/{original,docx,sources,pdf,copies/excise,copies/source}
 trap '[[ $KEEP = 1 ]] || rm -rf "$WORK"' EXIT
@@ -62,43 +66,49 @@ office() { # office <filter> <out dir> <file>...: a profile of its own, so that 
 DOCX="docx:MS Word 2007 XML"
 
 echo "sources ..."
-cp "$CASES"/sources/*.fodt "$WORK/original/"
-"$PANDOC" containers/corpus-generator/office.md -M title= -M author= -M date= -o "$WORK/original/office.docx"
-office "$DOCX" "$WORK/docx" "$WORK"/original/*.fodt
-cp "$WORK/original/office.docx" "$WORK/docx/"
-for docx in "$WORK"/docx/*.docx; do "$PANDOC" "$docx" -f docx+styles -t json -o "$WORK/sources/$(basename "$docx" .docx).json"; done
+if [[ -d "$CASES/sources" ]]; then
+  cp "$CASES"/sources/*.fodt "$WORK/original/"
+  "$PANDOC" containers/corpus-generator/office.md -M title= -M author= -M date= -o "$WORK/original/office.docx"
+  office "$DOCX" "$WORK/docx" "$WORK"/original/*.fodt
+  cp "$WORK/original/office.docx" "$WORK/docx/"
+  for docx in "$WORK"/docx/*.docx; do "$PANDOC" "$docx" -f docx+styles -t json -o "$WORK/sources/$(basename "$docx" .docx).json"; done
+fi
 for html in "$CASES"/statutes/*.html; do
   "$PANDOC" "$html" -t json -o "$WORK/sources/$(basename "$html" .html).json"; cp "$html" "$WORK/original/"
 done
 
 echo "PDFs ..."
-for tagged in true false; do
-  office "pdf:writer_pdf_Export:{\"UseTaggedPDF\":{\"type\":\"boolean\",\"value\":\"$tagged\"}}" "$WORK/pdf-$tagged" "$WORK"/original/*.{fodt,docx}
-  program=libreoffice; [[ $tagged = true ]] || program=libreoffice-untagged
-  for pdf in "$WORK/pdf-$tagged"/*.pdf; do mv "$pdf" "$WORK/pdf/$(basename "$pdf" .pdf).$program.pdf"; done
-done
-if [[ -n "$CHROME" ]]; then
-  for docx in "$WORK"/docx/*.docx; do
-    name="$(basename "$docx" .docx)"; css=(--css print.css); cp "$CASES"/sources/*.css "$WORK/"
-    [[ ! -f "$CASES/sources/$name.css" ]] || css+=(--css "$name.css")
-    "$PANDOC" "$docx" --to html-task_lists --standalone --mathml --metadata title=" " "${css[@]}" -o "$WORK/$name.html"
-    "$CHROME" --headless --no-sandbox --disable-gpu --disable-background-networking "--user-data-dir=$PWD/$WORK/chrome" --no-pdf-header-footer \
-      "--print-to-pdf=$PWD/$WORK/pdf/$name.chrome.pdf" "file://$PWD/$WORK/$name.html" >>"$WORK/chrome.log" 2>&1
+if [[ -d "$CASES/sources" ]]; then
+  for tagged in true false; do
+    office "pdf:writer_pdf_Export:{\"UseTaggedPDF\":{\"type\":\"boolean\",\"value\":\"$tagged\"}}" "$WORK/pdf-$tagged" "$WORK"/original/*.{fodt,docx}
+    program=libreoffice; [[ $tagged = true ]] || program=libreoffice-untagged
+    for pdf in "$WORK/pdf-$tagged"/*.pdf; do mv "$pdf" "$WORK/pdf/$(basename "$pdf" .pdf).$program.pdf"; done
+  done
+  if [[ -n "$CHROME" ]]; then
+    for docx in "$WORK"/docx/*.docx; do
+      name="$(basename "$docx" .docx)"; css=(--css print.css); cp "$CASES"/sources/*.css "$WORK/"
+      [[ ! -f "$CASES/sources/$name.css" ]] || css+=(--css "$name.css")
+      "$PANDOC" "$docx" --to html-task_lists --standalone --mathml --metadata title=" " "${css[@]}" -o "$WORK/$name.html"
+      "$CHROME" --headless --no-sandbox --disable-gpu --disable-background-networking "--user-data-dir=$PWD/$WORK/chrome" --no-pdf-header-footer \
+        "--print-to-pdf=$PWD/$WORK/pdf/$name.chrome.pdf" "file://$PWD/$WORK/$name.html" >>"$WORK/chrome.log" 2>&1
+    done
+  fi
+  for pdf in test-pdfs/generated-producers/office-*.pdf; do
+    [[ ! -f "$pdf" || "$pdf" = *-libreoffice.pdf ]] || cp "$pdf" "$WORK/pdf/office.$(basename "${pdf#*office-}")"
   done
 fi
-for pdf in test-pdfs/generated-producers/office-*.pdf; do
-  [[ ! -f "$pdf" || "$pdf" = *-libreoffice.pdf ]] || cp "$pdf" "$WORK/pdf/office.$(basename "${pdf#*office-}")"
-done
 for pdf in "$CASES"/{exports,statutes}/*.pdf; do [[ ! -f "$pdf" ]] || cp "$pdf" "$WORK/pdf/"; done
 
 echo "copying ..."
 dotnet build tools/Excise.RenderTools -c Release --nologo -v q
 TOOL="tools/Excise.RenderTools/bin/Release/net10.0/Excise.RenderTools.dll"
 dotnet "$TOOL" copy-bench copy --pdfs "$WORK/pdf" --selections "$CASES/selections.tsv" --out "$WORK/copies/excise"
-office "html:HTML (StarWriter)" "$WORK/control" "$WORK"/original/*.{fodt,docx}
-office "rtf:Rich Text Format" "$WORK/control" "$WORK"/original/*.{fodt,docx}
+if [[ -d "$CASES/sources" ]]; then
+  office "html:HTML (StarWriter)" "$WORK/control" "$WORK"/original/*.{fodt,docx}
+  office "rtf:Rich Text Format" "$WORK/control" "$WORK"/original/*.{fodt,docx}
+fi
 office "rtf:Rich Text Format" "$WORK/control" "--infilter=HTML (StarWriter)" "$WORK"/original/*.html
-for file in "$WORK"/control/*.{html,rtf}; do name="$(basename "$file")"; cp "$file" "$WORK/copies/source/${name%.*}.original.all.${name##*.}"; done
+for file in "$WORK"/control/*.{html,rtf}; do [[ -f "$file" ]] || continue; name="$(basename "$file")"; cp "$file" "$WORK/copies/source/${name%.*}.original.all.${name##*.}"; done
 if [[ -n "$READERS" ]]; then
   for reader in "$READERS"/*/; do
     name="$(basename "$reader")"; mkdir -p "$WORK/copies/$name"; cp -R "$reader/." "$WORK/copies/$name/"

@@ -59,6 +59,8 @@ both for what the copy lost and for what it made up. Missing words count under W
 It counts paragraphs of at least 15 words, because shorter ones hardly ever wrap.
 
 The statutes in `tests/copy-benchmark/statutes/` are real: the official PDF, scored against the official HTML.
+`--held-out` scores `tests/copy-benchmark/held-out/` instead: eight more official documents, two of them federal
+contract clauses. Do not tune copying on them; they are there to show whether a fix works on documents it has not seen.
 
 `readers-2026-12-25.tsv` is what Acrobat 26, Preview, Chrome and Firefox gave for the same PDFs on macOS 27, and what
 real pastes of all of them, and of Excise's copies, gave in LibreOffice 26.8 and Pages 14.4. Pages got the PDFs that
