@@ -115,14 +115,18 @@ internal sealed class QpdfObjects : IDisposable
     public List<QpdfPage> Pages()
     {
         var pages = new List<QpdfPage>();
-        var seen = new HashSet<string>();
+        var above = new HashSet<string>();
+        var visits = 0;
         Visit(Get(Get(Trailer, "/Root"), "/Pages"), new Dictionary<string, JsonElement>());
         return pages;
 
         void Visit(JsonElement? node, Dictionary<string, JsonElement> inherited)
         {
             var (reference, value, _) = Resolve(node);
-            if (value is not { ValueKind: JsonValueKind.Object } dictionary || (reference != null && !seen.Add(reference)))
+            if (value is not { ValueKind: JsonValueKind.Object } dictionary || ++visits > 200_000)
+                return;
+            // A page may be listed twice; only a node inside itself is a mistake.
+            if (reference != null && !above.Add(reference))
                 return;
             var own = new Dictionary<string, JsonElement>(inherited);
             var kids = Resolve(Get(dictionary, "/Kids")).Value;
@@ -140,6 +144,8 @@ internal sealed class QpdfObjects : IDisposable
             {
                 pages.Add(new QpdfPage(reference ?? "", own));
             }
+            if (reference != null)
+                above.Remove(reference);
         }
     }
 
@@ -208,12 +214,17 @@ internal sealed class SavedFileComparison
         comparison._movedPages = [];
         foreach (var (from, to) in pages)
         {
-            if (to < afterPages.Count)
+            if (to < afterPages.Count && from < beforePages.Count)
                 comparison._movedPages[beforePages[from].Reference] = afterPages[to].Reference;
         }
         foreach (var (from, to) in pages)
         {
             var path = "page " + (from + 1).ToString(CultureInfo.InvariantCulture);
+            if (from >= beforePages.Count)
+            {
+                comparison.Report(SaveChange.Added, path, "a page qpdf does not find in the original");
+                continue;
+            }
             if (to >= afterPages.Count)
             {
                 comparison.Report(SaveChange.Lost, path, "the page");

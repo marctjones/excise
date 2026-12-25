@@ -364,7 +364,8 @@ public class PageCollection : IReadOnlyList<PdfPage>
         if (page != null)
             return page;
 
-        throw new PdfParseException($"Page index {targetIndex} could not be resolved from the page tree");
+        throw new PdfParseException(
+            $"Page {targetIndex + 1} is missing from this damaged file: it claims {_declaredCount} pages, but its page list has {currentIndex}");
     }
 
     private PdfPage? FindPageByIndexRecursive(
