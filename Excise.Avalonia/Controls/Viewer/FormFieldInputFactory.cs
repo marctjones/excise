@@ -230,6 +230,10 @@ internal static partial class FormFieldInputFactory
             typing.Commit();
     }
 
+    /// <summary>What is typed in an input and not yet committed, or null; the input is left as it is (#2664).</summary>
+    internal static string? UncommittedTextOf(Control input) =>
+        UncommittedText.TryGetValue(input, out var typing) ? typing.Pending() : null;
+
     /// <summary>Puts the field's present value into a text box that is not being edited (#2369).</summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextBox, Action> ShowsStoredValue = new();
 

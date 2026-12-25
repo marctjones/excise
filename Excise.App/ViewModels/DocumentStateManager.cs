@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using Excise.App.Services.Recovery;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -180,6 +181,33 @@ internal class DocumentStateManager : ReactiveObject
             UndoneSavedAnswersCount = Math.Max(0, UndoneSavedAnswersCount + step);
         else
             UndoneSavedEditsCount = Math.Max(0, UndoneSavedEditsCount + step);
+    }
+
+    /// <summary>The counts a recovery copy keeps (#2664). Marks and text boxes are counted from themselves.</summary>
+    internal UnsavedEditCounts EditCounts
+    {
+        get => new()
+        {
+            RemovedPages = RemovedPagesCount,
+            PageEdits = PageEditsCount,
+            FormFieldEdits = FormFieldEditsCount,
+            AnnotationEdits = AnnotationEditsCount,
+            AppliedRedactions = AppliedRedactionsCount,
+            FlattenedTypewriterEdits = FlattenedTypewriterEditsCount,
+            UndoneSavedEdits = UndoneSavedEditsCount,
+            UndoneSavedAnswers = UndoneSavedAnswersCount,
+        };
+        set
+        {
+            RemovedPagesCount = value.RemovedPages;
+            PageEditsCount = value.PageEdits;
+            FormFieldEditsCount = value.FormFieldEdits;
+            AnnotationEditsCount = value.AnnotationEdits;
+            AppliedRedactionsCount = value.AppliedRedactions;
+            FlattenedTypewriterEditsCount = value.FlattenedTypewriterEdits;
+            UndoneSavedEditsCount = value.UndoneSavedEdits;
+            UndoneSavedAnswersCount = value.UndoneSavedAnswers;
+        }
     }
 
     /// <summary>

@@ -44,6 +44,23 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
     internal int MutationCount { get; private set; }
 
     /// <summary>
+    /// True while this array is what the parser read: set when it finished reading it, cleared by every
+    /// mutator. See <see cref="PdfDictionary.IsPristine"/>.
+    /// </summary>
+    internal bool IsPristine { get; private set; }
+
+    internal void MarkPristine() => IsPristine = true;
+
+    /// <summary>Whether this array and everything written inside it is what the parser read (#2664).</summary>
+    internal bool IsPristineThroughout => IsPristine && PdfDictionary.ArePristine(_items);
+
+    private void Touch()
+    {
+        IsPristine = false;
+        MutationCount++;
+    }
+
+    /// <summary>
     /// Number of items in the array.
     /// </summary>
     public int Count => _items.Count;
@@ -59,7 +76,7 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
         get => _items[index];
         set
         {
-            MutationCount++;
+            Touch();
             _items[index] = value ?? PdfNull.Instance;
         }
     }
@@ -115,7 +132,7 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
     /// </summary>
     public void Add(PdfObject item)
     {
-        MutationCount++;
+        Touch();
         _items.Add(item ?? PdfNull.Instance);
     }
 
@@ -139,7 +156,7 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
     /// </summary>
     public void Insert(int index, PdfObject item)
     {
-        MutationCount++;
+        Touch();
         _items.Insert(index, item ?? PdfNull.Instance);
     }
 
@@ -148,7 +165,7 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
     /// </summary>
     public bool Remove(PdfObject item)
     {
-        MutationCount++;
+        Touch();
         return _items.Remove(item);
     }
 
@@ -157,7 +174,7 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
     /// </summary>
     public void RemoveAt(int index)
     {
-        MutationCount++;
+        Touch();
         _items.RemoveAt(index);
     }
 
@@ -166,7 +183,7 @@ public sealed class PdfArray : PdfObject, IList<PdfObject>
     /// </summary>
     public void Clear()
     {
-        MutationCount++;
+        Touch();
         _items.Clear();
     }
 

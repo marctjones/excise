@@ -3,6 +3,7 @@ using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using System;
 
@@ -94,6 +95,9 @@ internal static class ApplicationComposition
         services.AddSingleton<RecentFilesList>();
         services.AddSingleton<BookmarkStore>();
         services.AddSingleton<SignatureStore>();
+        // #2664: one per process, which its lock file stands for.
+        services.AddSingleton<Services.Recovery.RecoveryStore>();
+        services.AddSingleton<Services.Recovery.UnsavedWorkList>();
         services.AddSingleton<IInstalledCertificates, InstalledCertificates>();
 
         // One view model per document session. Use an explicit factory so
@@ -128,6 +132,8 @@ internal static class ApplicationComposition
         services.AddScoped<IDialogPresenter>(provider => new SingleView.PanelDialogPresenter(
             provider.GetRequiredService<IWindowHost>(),
             provider.GetRequiredService<ToastService>()));
+        // #2664: nothing on this screen offers work back yet, so none is kept.
+        services.RemoveAll<Services.Recovery.UnsavedWorkList>();
         return services;
     }
 
@@ -159,5 +165,6 @@ internal static class ApplicationComposition
             services.GetRequiredService<BookmarkStore>(),
             services.GetRequiredService<SignatureStore>(),
             services.GetRequiredService<IInstalledCertificates>(),
-            services.GetRequiredService<IDialogPresenter>());
+            services.GetRequiredService<IDialogPresenter>(),
+            services.GetService<Services.Recovery.UnsavedWorkList>());
 }

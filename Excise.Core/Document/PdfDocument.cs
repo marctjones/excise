@@ -329,6 +329,12 @@ public partial class PdfDocument : IDisposable
     /// </summary>
     internal byte[]? TryReadSourceBytes(long maxBytes) => _objectStore.TryReadSourceBytes(maxBytes);
 
+    /// <inheritdoc cref="PdfDocumentObjectStore.TryCopySourceTo"/>
+    internal bool TryCopySourceTo(Stream destination) => _objectStore.TryCopySourceTo(destination);
+
+    /// <inheritdoc cref="PdfDocumentObjectStore.CaptureChanges"/>
+    internal (List<ChangedObject> Changed, int[] Removed) CaptureChangedObjects() => _objectStore.CaptureChanges();
+
     /// <summary>
     /// Every indirect object in the file, whether or not anything references
     /// it. Used by the de-redaction audit (#1608): an editor that "redacts" an
@@ -542,7 +548,7 @@ public partial class PdfDocument : IDisposable
         // (#1683); see OnDiskFileState.FromSource.
         var source = IO.OnDiskFileState.FromSource(stream);
         var document = PdfDocumentOpenPipeline.Open(
-            stream, ownsStream, options?.AllowEncrypted ?? false, options?.UserPassword);
+            stream, ownsStream, options?.AllowEncrypted ?? false, options?.UserPassword, options?.Changes);
         document.SourceFileState = source;
         return document;
     }

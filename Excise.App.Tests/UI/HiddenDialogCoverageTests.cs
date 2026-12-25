@@ -45,6 +45,7 @@ public class HiddenDialogCoverageTests
                 "ReadingOrderStrategyComboBox", "WhitespaceModeComboBox",
                 // Preferences → Forms (#1570)
                 "RunFormCalcCheckBox",
+                "KeepUnsavedWorkCheckBox",
                 // Preferences → Performance
                 "PerformancePresetComboBox",
             });

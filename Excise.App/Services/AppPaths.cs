@@ -112,6 +112,12 @@ internal static class AppPaths
         "signatures");
 
     /// <summary>
+    /// The folder of the unsaved work kept against a crash (#2664). <c>RecoveryStore</c> creates it,
+    /// closed to other accounts.
+    /// </summary>
+    public static string RecoveryDir => Path.Combine(CacheDir, "Recovery");
+
+    /// <summary>
     /// Gets the path for zoom level persistence.
     /// </summary>
     public static string ZoomSettingsPath => Path.Combine(ConfigDir, "zoom.txt");

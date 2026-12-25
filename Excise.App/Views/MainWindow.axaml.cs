@@ -159,6 +159,7 @@ internal partial class MainWindow : Window
 
         // Save settings on close, and guard unsaved document changes (#1233)
         this.Closing += OnWindowClosing;
+        AddHandler(TextBox.TextChangedEvent, (_, _) => (DataContext as MainWindowViewModel)?.NoteTyping()); // #2664
 
         // Drag-and-drop a PDF onto the window to open it (#1002). Registered
         // in code rather than as XAML attributes so the DragOver handler that
@@ -203,7 +204,11 @@ internal partial class MainWindow : Window
             SchedulePlatformMenuConfigure();
             // After Background, where a document given at launch starts to open (#2547).
             Dispatcher.UIThread.Post(
-                () => (DataContext as MainWindowViewModel)?.AllowStartScreen(),
+                () =>
+                {
+                    (DataContext as MainWindowViewModel)?.AllowStartScreen();
+                    (DataContext as MainWindowViewModel)?.FindUnsavedWork(); // #2664
+                },
                 DispatcherPriority.ContextIdle);
         };
     }
@@ -616,6 +621,9 @@ internal partial class MainWindow : Window
         EventHandler commitFormFieldTyping = (_, _) => _pdfViewerControl?.CommitFormFieldTyping();
         viewModel.CommitFormFieldTypingRequested += commitFormFieldTyping;
         _viewModelUnsubscribers.Add(() => viewModel.CommitFormFieldTypingRequested -= commitFormFieldTyping);
+        // #2664: a recovery copy also holds that text, which stays uncommitted.
+        viewModel.ReadUncommittedFormFieldText = () => _pdfViewerControl?.UncommittedFormFieldText() ?? [];
+        _viewModelUnsubscribers.Add(() => viewModel.ReadUncommittedFormFieldText = null);
 
         EventHandler<int> finishDrawing = (_, minimumPoints) => _pdfViewerControl?.FinishPathInProgress(minimumPoints);
         viewModel.FinishDrawingRequested += finishDrawing;
@@ -1440,6 +1448,9 @@ internal partial class MainWindow : Window
         if (ReferenceEquals(e, _shownToast))
             CloseToast();
     }
+
+    private void OnUnsavedWorkNoticeAction(object? sender, EventArgs e) =>
+        _ = (DataContext as MainWindowViewModel)?.ActOnUnsavedWorkNoticeAsync();
 
     /// <summary>The toast's button (#2598): the toast goes first, so its button works once.</summary>
     private void OnSignatureDetailsRequested(object? sender, EventArgs e) =>

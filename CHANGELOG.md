@@ -8,6 +8,7 @@ semantic versioning.
 
 ### Added
 
+- **Unsaved work comes back after a crash** (#2664). Excise keeps your unsaved changes on this computer while you work, text still being typed and areas marked for redaction included. If it stops unexpectedly, the start screen offers them the next time it opens. For a document with a password they are encrypted. They go as soon as you save or close the document, and after 14 days if you do not recover them. You can turn this off in Preferences.
 - **Dynamic XFA forms react as you fill them** (#2690). When you fill a field, Excise runs that field's own FormCalc scripts for changing, clicking, leaving and checking it: ticking Yes can clear No, and an answer can show or hide a section. One Undo takes back your answer and everything the scripts changed. A script that fails is undone and your answer is kept. JavaScript and scripts on buttons still never run.
 
 ### Changed

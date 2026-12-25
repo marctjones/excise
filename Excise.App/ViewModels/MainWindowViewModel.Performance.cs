@@ -162,6 +162,7 @@ internal partial class MainWindowViewModel
         ApplyDocumentOpenModePreference(settings.DocumentOpenMode);
         ApplyAppearancePreference(settings.Appearance); // #2002
         RunFormCalc = settings.RunFormCalc;
+        KeepUnsavedWork = settings.KeepUnsavedWork; // #2664
         OpenNotesOnHover = settings.OpenNotesOnHover; // #2455
         ReduceMotion = settings.ReduceMotion; // #2546
         TranslucentSidebar = settings.TranslucentSidebar; // #2545
@@ -218,6 +219,7 @@ internal partial class MainWindowViewModel
         settings.DocumentOpenMode = DocumentOpenMode.ToString(); // #1463
         settings.Appearance = Appearance.ToString(); // #2002
         settings.RunFormCalc = RunFormCalc; // #1570
+        settings.KeepUnsavedWork = KeepUnsavedWork; // #2664
         settings.OpenNotesOnHover = OpenNotesOnHover; // #2455
         settings.ReduceMotion = ReduceMotion; // #2546
         settings.TranslucentSidebar = TranslucentSidebar; // #2545

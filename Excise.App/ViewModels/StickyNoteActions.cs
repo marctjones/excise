@@ -224,6 +224,30 @@ internal sealed class StickyNoteActions : ViewModelBase, Services.ISaveParticipa
         };
     }
 
+    /// <summary>The open card, when it holds text or a size that is not in the document (#2664).</summary>
+    internal StickyNotePopupViewModel? UnwrittenNote()
+    {
+        if (StickyNotePopup is not { } popup)
+            return null;
+        if (popup is { IsResized: true, IsNew: false })
+            return popup;
+        if (popup.IsReadOnly || string.IsNullOrWhiteSpace(popup.Text))
+            return null;
+        if (popup.IsNew)
+            return popup;
+        return _annotationWorkflow.GetTextNoteState(popup.PageNumber, popup.Rect) is { } stored
+            && SameNoteText(stored.Contents, popup.Text) ? null : popup;
+    }
+
+    /// <summary>Open a recovered document's card with the text typed and the size given so far (#2664).</summary>
+    internal void RestoreUnwrittenNote(
+        int pageNumber, PdfRectangle rect, PdfRectangle card, string text, bool isNew, bool isResized = false, bool isReadOnly = false) =>
+        StickyNotePopup = new StickyNotePopupViewModel(pageNumber, rect, card, text, CommitStickyNotePopupAsync, isNew)
+        {
+            IsResized = isResized,
+            IsReadOnly = isReadOnly,
+        };
+
     /// <summary>
     /// Where a note's card opens: its /Popup's /Rect, or beside the icon at the size of a new
     /// card when another program saved no window for the note, or one no larger than the icon (#1647).

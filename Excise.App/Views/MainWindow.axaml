@@ -4,6 +4,7 @@
         xmlns:models="using:Excise.App.Models"
         xmlns:access="using:Excise.App.Automation"
         xmlns:toolbar="using:Excise.App.Controls"
+        xmlns:recovery="using:Excise.App.Services.Recovery"
         xmlns:controls="using:Excise.Avalonia.Controls"
         xmlns:views="using:Excise.App.Views"
         xmlns:conv="using:Excise.App.Converters"
@@ -1955,6 +1956,45 @@
                                             </Button>
                                         </Grid>
                                     </Border>
+                                    <!-- Work a crash left behind (#2664). -->
+                                    <StackPanel Spacing="4" IsVisible="{Binding HasUnsavedWorkToRecover}">
+                                        <TextBlock Text="Unsaved work"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   FontWeight="SemiBold"
+                                                   Margin="12,0,0,0"/>
+                                        <ScrollViewer MaxHeight="220" HorizontalScrollBarVisibility="Disabled">
+                                            <ItemsControl x:Name="StartScreenUnsavedWork"
+                                                          ItemsSource="{Binding UnsavedWork}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="recovery:UnsavedWorkItem">
+                                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="12,8">
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           ToolTip.Tip="{Binding Work.Header.Path}"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                                <TextBlock Classes="status-text" Text="{Binding Details}"
+                                                                           TextWrapping="Wrap"/>
+                                                            </StackPanel>
+                                                            <Button Grid.Column="1"
+                                                                    Content="Recover"
+                                                                    VerticalAlignment="Center"
+                                                                    IsEnabled="{Binding CanRecover}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RecoverUnsavedWorkCommand}"
+                                                                    CommandParameter="{Binding}"
+                                                                    AutomationProperties.Name="{Binding RecoverName}"/>
+                                                            <Button Grid.Column="2"
+                                                                    Content="Delete"
+                                                                    VerticalAlignment="Center"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).DeleteUnsavedWorkCommand}"
+                                                                    CommandParameter="{Binding}"
+                                                                    AutomationProperties.Name="{Binding DeleteName}"/>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </StackPanel>
                                     <StackPanel Spacing="4" IsVisible="{Binding HasRecentFiles}">
                                         <TextBlock Text="Recent files"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
@@ -2264,6 +2304,15 @@
                         ZIndex="10"
                         Spacing="4"
                         Margin="12,12,12,0">
+
+                <!-- #2664: work a crash left behind, when a document is open and the start screen
+                     with its list is not. -->
+                <toolbar:NoticeBar x:Name="UnsavedWorkInfoBar" Classes="fade-in"
+                                   IsOpen="{Binding IsUnsavedWorkNoticeOpen, Mode=TwoWay}"
+                                   Title="Unsaved work"
+                                   Message="{Binding UnsavedWorkNoticeMessage}"
+                                   ActionLabel="{Binding UnsavedWorkNoticeAction}"
+                                   ActionRequested="OnUnsavedWorkNoticeAction"/>
 
                 <!-- #1547: persistent XFA notice. Stays until closed or the
                      document changes, because a dynamic XFA placeholder page

@@ -76,6 +76,10 @@ internal sealed class DocumentAcquirer
     private static Task<bool> HasLockedAttachmentsAsync(PdfCoreDocument document) =>
         Task.Run(() => document.HasLockedAttachments);
 
+    /// <summary>Open a recovered document (#2664). Its password was asked for before the work could be read.</summary>
+    internal Task<PdfCoreDocument> AcquireRecoveredAsync(Recovery.RecoveredWork work) =>
+        LoadAsync(work.PathToOpen, work.Password, work.Changes);
+
     private async Task<PdfCoreDocument> AcquirePasswordProtectedAsync(string filePath, Action<string> reportStatus)
     {
         // #643: first retry with the password used by the previous document.
@@ -121,9 +125,10 @@ internal sealed class DocumentAcquirer
     /// Open the file once and share the service-owned, byte-backed instance
     /// between saving and viewing. See #917.
     /// </summary>
-    private async Task<PdfCoreDocument> LoadAsync(string filePath, string? userPassword)
+    private async Task<PdfCoreDocument> LoadAsync(
+        string filePath, string? userPassword, Excise.Core.Document.DocumentChanges? changes = null)
     {
-        await Task.Run(() => _documentService.LoadDocument(filePath, userPassword));
+        await Task.Run(() => _documentService.LoadDocument(filePath, userPassword, changes));
         return _documentService.GetCurrentDocument()
             ?? throw new InvalidOperationException(
                 $"Document service reported no document after loading {filePath}.");

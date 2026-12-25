@@ -69,6 +69,10 @@ internal sealed class DocumentSession : IDocumentSessionHost, IDisposable
     Task IDocumentSessionHost.OpenDocumentsAsync(IReadOnlyList<string> paths, bool replaceConfirmed) =>
         _workspace.OpenDocumentsAsync(paths, this, replaceConfirmed);
 
+    Task IDocumentSessionHost.RecoverAsync(Services.Recovery.UnsavedWork work) => _workspace.RecoverAsync(work, this);
+
+    void IDocumentSessionHost.ShowStartScreen() => _workspace.ShowStartScreen(this);
+
     Task IDocumentSessionHost.OpenInNewTabAsync() => _workspace.OpenInNewTabAsync(this);
 
     bool IDocumentSessionHost.TryCloseSession() => _workspace.TryCloseSession(this);
