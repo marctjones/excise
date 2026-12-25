@@ -408,6 +408,36 @@ public sealed class SingleViewSessionTests : IDisposable
         window.Close();
     }
 
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task KeepUnsavedWork_SwitchedOff_DeletesTheCopies_AndHoldsForEveryDocument()
+    {
+        var (session, window) = await StartAsync();
+        await session.OpenAsync(Pdf("lease", pages: 1));
+        Change(session.Current);
+        await session.OpenAsync(Pdf("form", pages: 1));
+        Change(session.Current);
+        await ShownAsync(session, window);
+        session.SavePlaces();
+        foreach (var document in session.Documents)
+            await document.ViewModel!.Recovery!.Writing;
+        Directory.GetFiles(AppPaths.RecoveryDir, "*.recovery").Should().HaveCount(2);
+
+        await SingleMainViewPagesAndFindTests.TapAsync(window, () => SingleMainViewPagesAndFindTests.ButtonWith(session.Current.View!.BottomBar, "More"));
+        await TapAsync(window, "Settings");
+        await TapAsync(window, "Keep unsaved work");
+
+        _settings.Load().KeepUnsavedWork.Should().BeFalse();
+        Directory.GetFiles(AppPaths.RecoveryDir, "*.recovery").Should().BeEmpty();
+        await session.BringForwardAsync(session.Documents[0]);
+        await ShownAsync(session, window);
+        session.ViewModel.KeepUnsavedWork.Should().BeFalse();
+        Change(session.Current);
+        session.SavePlaces();
+        await session.ViewModel.Recovery!.Writing;
+        Directory.GetFiles(AppPaths.RecoveryDir, "*.recovery").Should().BeEmpty();
+        window.Close();
+    }
+
     /// <summary>What the end of the process leaves: its recovery copies, under a name that no running app has.</summary>
     private static async Task EndAsync(SingleViewSession session)
     {
