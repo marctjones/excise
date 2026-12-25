@@ -61,7 +61,7 @@ public sealed class EncryptionPreservationTests
         options.EncryptMetadata.Should().BeFalse("the source's /EncryptMetadata false must survive");
         options.UserPassword.Should().Be("pw");
         options.OwnerPassword.Should().Be("pw",
-            "the source owner password is unrecoverable from a user-password open (#324); " +
+            "the source owner password is unrecoverable from a user-password open; " +
             "reusing the user password grants no authority the caller didn't already have");
     }
 

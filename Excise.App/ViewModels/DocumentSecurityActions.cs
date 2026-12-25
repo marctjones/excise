@@ -171,8 +171,8 @@ internal sealed class DocumentSecurityActions
     }
 
     /// <summary>
-    /// Whether the open document needs a password to open. excise opens with the user password only
-    /// (#324), so an encrypted document it opened without one has an empty user password: it is
+    /// Whether the open document needs a password to open. The empty password is
+    /// tried first, so an encrypted document that opened without one has an empty user password: it is
     /// protected, if at all, only by an owner password.
     /// </summary>
     internal bool HasOpenPassword =>

@@ -212,8 +212,8 @@ Rules enforced by the batch contract:
   requires the form fill-in permission, and `form.addField` requires the modify
   permission. A denied step fails with error code `PERMISSION_DENIED`
   (category `SECURITY`). Overrides are per step and explicit:
-  `ignorePermissions: true` proceeds anyway (for document owners — excise cannot
-  yet verify owner passwords, #324), and `forAccessibility: true` on
+  `ignorePermissions: true` proceeds anyway (for document owners who no
+  longer have the owner password, which lifts the restrictions by itself), and `forAccessibility: true` on
   `text.extract` declares an assistive extraction purpose: per ISO 32000-2,
   permission bit 10 is ignored and bit 5 is treated as set for this purpose
   (#1952). Ordinary extraction still requires bit 5. `redaction.apply` is

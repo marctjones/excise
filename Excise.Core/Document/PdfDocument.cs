@@ -422,12 +422,8 @@ public partial class PdfDocument : IDisposable
     /// <summary>
     /// Whether the document was opened with the OWNER password. Per spec
     /// the owner password confers full permissions, so enforcement only
-    /// applies to user-password (including empty-password) opens. excise's
-    /// decrypt path currently verifies only the USER password —
-    /// owner-password-only opening is #324 and unsupported — so this is
-    /// always <c>false</c> today; #324's owner-open path is expected to
-    /// set it, which flips <see cref="EffectivePermissions"/> to
-    /// all-allowed without any enforcement-point changes.
+    /// applies to user-password (including empty-password) opens. A password
+    /// that is both the user's and the owner's counts as the user's (#2779).
     /// </summary>
     public bool OpenedWithOwnerPassword { get; }
 
@@ -524,9 +520,7 @@ public partial class PdfDocument : IDisposable
     {
         _objectStore = openResult.ObjectStore;
         Permissions = openResult.Permissions;
-        // Owner-password opening is #324 (unsupported): every successful
-        // open today verifies the USER password, so permissions apply.
-        OpenedWithOwnerPassword = false;
+        OpenedWithOwnerPassword = _objectStore.SecurityHandler?.OpenedWithOwnerPassword ?? false;
 
         Trailer = openResult.Trailer;
         Catalog = openResult.Catalog;

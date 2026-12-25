@@ -24,7 +24,7 @@ namespace Excise.TestSupport;
 /// is how two corpora that both ship a generic name are told apart.
 /// Nothing checks that one entry matches only one file, so qualify a generic name with its corpus.</para>
 ///
-/// <para>What this does not know: owner passwords (excise opens with the user password only), and the
+/// <para>What this does not know: whose password an entry is (either one opens the file), and the
 /// credentials nobody has — those are explained in the manifest and listed in
 /// <c>CorpusConformanceTests.PasswordKnownUnavailable</c>, whose corpus sweep fails on any other encrypted
 /// fixture that is refused for its password (#2211).</para>

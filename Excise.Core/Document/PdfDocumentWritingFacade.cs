@@ -1,3 +1,4 @@
+using System.Text;
 using Excise.Core.IO;
 using Excise.Core.Primitives;
 using Excise.Core.Encryption;
@@ -60,9 +61,13 @@ public partial class PdfDocument
     /// downgrading protection.
     ///
     /// The source owner password cannot be recovered from a user-password
-    /// open (#324), so the returned options reuse <paramref name="userPassword"/>
-    /// as the owner password. The document never retains password text.
+    /// open, so the returned options then reuse <paramref name="userPassword"/>
+    /// as the owner password. After an owner-password open both passwords stay
+    /// as they were (#2779). The exception is R=5, which excise does not write and
+    /// whose user password cannot be recovered: the copy opens with
+    /// <paramref name="userPassword"/> alone.
     /// </remarks>
+    /// <param name="userPassword">The password the document was opened with, the user's or the owner's.</param>
     public PdfEncryptionOptions? GetReEncryptionOptions(string? userPassword)
     {
         if (!IsEncrypted)
@@ -78,12 +83,29 @@ public partial class PdfDocument
 
         return new PdfEncryptionOptions
         {
-            UserPassword = userPassword,
+            UserPassword = securityHandler?.RecoveredUserPassword is { } recovered ? PasswordText(recovered) : userPassword,
             OwnerPassword = userPassword,
             Permissions = Permissions.RawValue,
             EncryptMetadata = EncryptMetadata,
             Algorithm = algorithm,
+            KeptPasswordEntries = securityHandler?.KeptPasswordEntries,
         };
+    }
+
+    /// <summary>
+    /// The text of a password from a file up to R=4. Writers use UTF-8 or PDFDocEncoding without saying
+    /// which, and bytes past ASCII that are valid UTF-8 are hardly ever anything else.
+    /// </summary>
+    private static string PasswordText(byte[] password)
+    {
+        try
+        {
+            return new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(password);
+        }
+        catch (DecoderFallbackException)
+        {
+            return new PdfString(password).Value;
+        }
     }
 
     /// <summary>

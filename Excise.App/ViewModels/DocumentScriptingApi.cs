@@ -553,8 +553,7 @@ internal sealed class DocumentScriptingApi
             throw new InvalidOperationException(
                 $"Blocked by document permissions: text extraction requires {DocumentAction.Extract.Requirement()}, " +
                 $"which this document denies ({permissions}).{accessibilityHint} If you are " +
-                "the document owner, set IgnoreDocumentPermissions = true to override — permissions bind " +
-                "user-password opens only, and excise cannot yet verify owner passwords (#324).");
+                "the document owner, open it with the owner password or set IgnoreDocumentPermissions = true to override.");
         }
         if (!extractionAllowed && _host.IgnoreDocumentPermissions)
         {

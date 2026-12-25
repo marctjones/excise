@@ -21,7 +21,7 @@ internal static class TextCommand
         };
         var passwordOption = new Option<string?>("--password")
         {
-            Description = "User password for encrypted PDFs",
+            Description = "The user's or the owner's password for encrypted PDFs",
         };
         var ignorePermissionsOption = CliPermissionOptions.CreateIgnorePermissionsOption();
         var forAccessibilityOption = CliPermissionOptions.CreateForAccessibilityOption();

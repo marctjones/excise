@@ -25,7 +25,7 @@ internal static class ValidateCommand
         };
         var passwordOption = new Option<string?>("--password")
         {
-            Description = "User password for encrypted PDFs",
+            Description = "The user's or the owner's password for encrypted PDFs",
         };
 
         var command = new Command(

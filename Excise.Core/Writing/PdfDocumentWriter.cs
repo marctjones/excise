@@ -189,6 +189,9 @@ public class PdfDocumentWriter
 
         _encryptor = options.Algorithm switch
         {
+            PdfEncryptionAlgorithm.Aes256 when options.KeptPasswordEntries is { } kept =>
+                PdfStandardSecurityEncryptor.KeepR6(kept, options.Permissions, options.EncryptMetadata),
+
             PdfEncryptionAlgorithm.Aes256 => PdfStandardSecurityEncryptor.CreateR6(
                 userPasswordBytes, ownerPasswordBytes, options.Permissions, options.EncryptMetadata),
 
@@ -211,7 +214,7 @@ public class PdfDocumentWriter
     /// <summary>
     /// Password bytes for the Standard Security Handler, encoding-matched
     /// to what <see cref="PdfStandardSecurityHandler"/>'s decrypt path tries
-    /// first for the same revision (<c>EncodeUserPasswordCandidates</c>):
+    /// first for the same revision (<c>EncodePasswordCandidates</c>):
     /// R=6 (V=5) prefers UTF-8; R&lt;=4 prefers PDFDocEncoding, falling back
     /// to UTF-8 only when the password can't be represented in it. A file
     /// excise writes must be openable by excise's own decrypt path (and by

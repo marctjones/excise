@@ -546,4 +546,75 @@ public class PdfLinkTests
         result.Should().HaveCount(1);
         result[0].DestinationPage.Should().Be(1);
     }
+
+    // ─── Boxes, places and addresses (#2781) ────────────────────────────────
+
+    private static PdfLink OnlyLink(string annotation)
+    {
+        using var doc = PdfDocument.Open(MakePdfWithLinks($"[<< /Type /Annot /Subtype /Link {annotation} >>]", "[]"));
+        return doc.GetPage(1).GetLinks().Should().ContainSingle().Subject;
+    }
+
+    [Fact]
+    public void Boxes_AreOneForEachLine()
+    {
+        var link = OnlyLink("/Rect [72 632 200 662] /Dest [4 0 R /Fit] " +
+            "/QuadPoints [72 662 200 662 72 648 200 648  72 646 110 646 72 632 110 632]");
+
+        link.Boxes.Should().Equal(new PdfRectangle(72, 648, 200, 662), new PdfRectangle(72, 632, 110, 646));
+        link.Rect.Should().Be(new PdfRectangle(72, 632, 200, 662));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("/QuadPoints [72 662 200 662]")]
+    [InlineData("/QuadPoints [72 662 300 662 72 648 300 648]")]
+    public void Boxes_WithoutUsableQuadPoints_AreTheRect(string quadPoints)
+    {
+        // The corners of a /Rect can come in any order.
+        var link = OnlyLink($"/Rect [200 662 72 632] /Dest [4 0 R /Fit] {quadPoints}");
+
+        link.Boxes.Should().Equal(new PdfRectangle(72, 632, 200, 662));
+    }
+
+    [Theory]
+    [InlineData("/XYZ 10 700 0", 10.0, 700.0)]
+    [InlineData("/XYZ null 700.5 null", null, 700.5)]
+    [InlineData("/XYZ", null, null)]
+    [InlineData("/FitH 650", null, 650.0)]
+    [InlineData("/FitBH 650", null, 650.0)]
+    [InlineData("/FitV 30", 30.0, null)]
+    [InlineData("/FitBV 30", 30.0, null)]
+    [InlineData("/FitR 1 2 3 4", 1.0, 4.0)]
+    [InlineData("/Fit", null, null)]
+    [InlineData("", null, null)]
+    public void InternalLink_SaysWhereOnThePageItLeads(string place, double? left, double? top)
+    {
+        var link = OnlyLink($"/Rect [0 0 10 10] /A << /S /GoTo /D [4 0 R {place}] >>");
+
+        link.DestinationPage.Should().Be(2);
+        link.DestinationLeft.Should().Be(left);
+        link.DestinationTop.Should().Be(top);
+        link.Address.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("https://example.com/", PdfLinkKind.ExternalUri)]
+    [InlineData("file:///etc/passwd", PdfLinkKind.Dangerous)]
+    [InlineData("javascript:alert", PdfLinkKind.Dangerous)]
+    [InlineData("page.html#here", PdfLinkKind.Dangerous)]
+    public void Address_IsGivenForEveryScheme_AndTheAppStillRefusesTheUnsafeOnes(string address, PdfLinkKind kind)
+    {
+        var link = OnlyLink($"/Rect [0 0 10 10] /A << /S /URI /URI ({address}) >>");
+
+        link.Address.Should().Be(address);
+        link.Kind.Should().Be(kind);
+        link.Uri.Should().Be(kind == PdfLinkKind.ExternalUri ? address : null);
+    }
+
+    [Theory]
+    [InlineData("/S /Launch /F (calc.exe)")]
+    [InlineData("/S /GoToR /F (other.pdf) /D [0 /Fit]")]
+    public void Address_IsNullForALinkToAnotherFile(string action) =>
+        OnlyLink($"/Rect [0 0 10 10] /A << {action} >>").Address.Should().BeNull();
 }

@@ -18,7 +18,7 @@ namespace Excise.Cli.Tests;
 ///   -8   → only printing denied (everything gated here still allowed)
 /// All fixtures use an empty USER password (open without prompting) plus an
 /// owner password — the classic "restricted but openable" document, and the
-/// only authority level excise can open with today (#324).
+/// authority level that the restrictions bind.
 /// </summary>
 public class PermissionEnforcementTests : IDisposable
 {

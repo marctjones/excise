@@ -264,8 +264,7 @@ public class CorpusConformanceTests
     }
 
     private static bool IsPasswordRefusal(Exception ex) =>
-        ex is PdfEncryptionNotSupportedException &&
-        ex.Message.StartsWith("Password verification failed", StringComparison.Ordinal);
+        ex is PdfPasswordException;
 
     /// <summary>
     /// Encrypted fixtures whose user password nobody has (#2211). Each one is explained in
@@ -273,9 +272,6 @@ public class CorpusConformanceTests
     /// </summary>
     private static readonly HashSet<string> PasswordKnownUnavailable = new(StringComparer.OrdinalIgnoreCase)
     {
-        // Only the owner password ("âge") is recoverable; excise opens with the user password only.
-        "encrypted_hello_world_r5.pdf",
-        "encrypted_hello_world_r6.pdf",
     };
 
     [Fact]

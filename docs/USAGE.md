@@ -160,7 +160,7 @@ settings; the combined PDF keeps the first source's user password.
 When the dialog closes, **Open** on the message opens the copy.
 
 - **Passwords.** The *password to open the copy* (the PDF user password) is needed to open it;
-  the *password to change permissions* (the owner password) unlocks its permissions. A document
+  the *password to change permissions* (the owner password) opens it too, and unlocks its permissions. A document
   that already has an open password asks for it first.
 - **Permissions.** The check boxes (print, high-quality print, copy, change, comment, fill in forms,
   rearrange pages) start at what the open document allows. Apply keeps exactly those until you

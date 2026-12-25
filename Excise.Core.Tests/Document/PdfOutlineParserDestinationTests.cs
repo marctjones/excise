@@ -122,4 +122,23 @@ public class PdfOutlineParserDestinationTests
         children.Single(c => c.Title == "Section without a destination").PageNumber.Should().BeNull();
         children.Single(c => c.Title == "Section with a non-GoTo action").PageNumber.Should().BeNull();
     }
+
+    [Fact]
+    public void Parse_SaysWhereOnThePageAnItemLeads()
+    {
+        using var doc = PdfDocument.CreateNew();
+        doc.Pages.AddBlank();
+        var kids = (PdfArray)doc.Resolve(((PdfDictionary)doc.Resolve(doc.Catalog["Pages"]))["Kids"]);
+        var item = Item("Costs");
+        item["Dest"] = new PdfArray(kids[0], new PdfName("XYZ"), new PdfInteger(72), new PdfInteger(696), new PdfInteger(0));
+        var outlines = new PdfDictionary();
+        outlines["First"] = Intern(doc, item);
+        doc.Catalog["Outlines"] = Intern(doc, outlines);
+
+        var parsed = PdfOutlineParser.Parse(doc).Should().ContainSingle().Subject;
+
+        parsed.PageNumber.Should().Be(1);
+        parsed.DestinationTop.Should().Be(696);
+        parsed.DestinationLeft.Should().Be(72);
+    }
 }

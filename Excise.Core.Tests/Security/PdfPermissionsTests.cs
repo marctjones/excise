@@ -246,8 +246,7 @@ public class PdfPermissionsTests
         reopened.Permissions.Allows(DocumentAction.Extract).Should().BeFalse();
         reopened.Permissions.Allows(DocumentAction.ExtractForAccessibility).Should().BeTrue();
         reopened.Permissions.Allows(DocumentAction.Print).Should().BeTrue();
-        reopened.OpenedWithOwnerPassword.Should().BeFalse(
-            "owner-password opening is #324 and unsupported; every open today is user-level");
+        reopened.OpenedWithOwnerPassword.Should().BeFalse("the empty user password opened it");
         reopened.EffectivePermissions.Should().Be(reopened.Permissions);
     }
 

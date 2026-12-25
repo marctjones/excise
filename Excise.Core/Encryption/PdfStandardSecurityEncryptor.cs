@@ -133,6 +133,15 @@ internal sealed class PdfStandardSecurityEncryptor
     }
 
     /// <summary>
+    /// An R=6 encryptor that keeps the passwords of the file it came from (#2779): the same file key and
+    /// the same entries, with <c>/Perms</c> made anew for the options given.
+    /// </summary>
+    public static PdfStandardSecurityEncryptor KeepR6(
+        PdfStandardSecurityHandler.PasswordEntries kept, long permissions, bool encryptMetadata) =>
+        new(kept.FileKey, kept.U, kept.O, kept.UE, kept.OE,
+            ComputePerms(kept.FileKey, permissions, encryptMetadata), r: 6);
+
+    /// <summary>
     /// Build a fresh V=4 R=4 encryptor (AES-128, CFM=AESV2): generates a
     /// random 16-byte file key and derives /O (Algorithm 3) and /U
     /// (Algorithm 5) from the given passwords, permission bitmask, and the

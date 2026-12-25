@@ -1,5 +1,6 @@
 using Excise.Core.Primitives;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Excise.Core.Document;
 
@@ -30,10 +31,24 @@ public sealed class PdfLink
 {
     /// <summary>Click rectangle in PDF points (Y-up, bottom-left origin).</summary>
     public PdfRectangle Rect { get; }
+    /// <summary>
+    /// The parts of the page that the link is on, usually one for each line of it (<c>/QuadPoints</c>),
+    /// or <see cref="Rect"/> alone when the file does not say or contradicts itself (#2781).
+    /// </summary>
+    public IReadOnlyList<PdfRectangle> Boxes { get; internal init; }
     /// <summary>What kind of target this link points at.</summary>
     public PdfLinkKind Kind { get; }
     /// <summary>1-based page number of the link's destination. Valid only when <see cref="Kind"/> is <see cref="PdfLinkKind.InternalDestination"/>.</summary>
     public int DestinationPage { get; }
+    /// <summary>How far up <see cref="DestinationPage"/> the link leads, in that page's own units (y up); null when the file does not say (#2781).</summary>
+    public double? DestinationTop { get; internal init; }
+    /// <summary>How far from the left of <see cref="DestinationPage"/> the link leads, in that page's own units; null when the file does not say.</summary>
+    public double? DestinationLeft { get; internal init; }
+    /// <summary>
+    /// The address of any URI action as the file has it, whatever its scheme; null for every other link (#2781).
+    /// Never open it without a check of its own: what Excise is willing to open is <see cref="Uri"/>.
+    /// </summary>
+    public string? Address { get; internal init; }
     /// <summary>The link's target URI. Valid only when <see cref="Kind"/> is <see cref="PdfLinkKind.ExternalUri"/>.</summary>
     public string? Uri { get; }
     /// <summary>What action type was refused (e.g. "Launch", "GoToE", "URI:file"). Valid only when <see cref="Kind"/> is <see cref="PdfLinkKind.Dangerous"/>.</summary>
@@ -43,20 +58,22 @@ public sealed class PdfLink
     public PdfLink(PdfRectangle rect, int destinationPage)
     {
         Rect = rect;
+        Boxes = [rect.Normalize()];
         Kind = PdfLinkKind.InternalDestination;
         DestinationPage = destinationPage;
     }
 
-    private PdfLink(PdfRectangle rect, PdfLinkKind kind, string? uri, string? dangerousActionType)
+    internal PdfLink(PdfRectangle rect, PdfLinkKind kind, string? uri, string? dangerousActionType)
     {
         Rect = rect;
+        Boxes = [rect.Normalize()];
         Kind = kind;
         Uri = uri;
         DangerousActionType = dangerousActionType;
     }
 
     public static PdfLink ExternalLink(PdfRectangle rect, string uri) =>
-        new(rect, PdfLinkKind.ExternalUri, uri, dangerousActionType: null);
+        new(rect, PdfLinkKind.ExternalUri, uri, dangerousActionType: null) { Address = uri };
 
     public static PdfLink DangerousLink(PdfRectangle rect, string actionType) =>
         new(rect, PdfLinkKind.Dangerous, uri: null, dangerousActionType: actionType);
@@ -128,10 +145,17 @@ internal static class PdfLinkParser
                     var uriObj = doc.Resolve(action.GetOptional("URI") ?? (PdfObject)PdfNull.Instance);
                     var uriValue = (uriObj as PdfString)?.Value;
                     if (string.IsNullOrWhiteSpace(uriValue)) return null;
-                    return System.Uri.TryCreate(uriValue, System.UriKind.Absolute, out var parsed)
-                        && AllowedUriSchemes.Contains(parsed.Scheme)
-                        ? PdfLink.ExternalLink(rect, uriValue)
-                        : PdfLink.DangerousLink(rect, $"URI:{(parsed?.Scheme ?? "malformed")}");
+                    var allowed = System.Uri.TryCreate(uriValue, System.UriKind.Absolute, out var parsed)
+                        && AllowedUriSchemes.Contains(parsed.Scheme);
+                    return new PdfLink(
+                        rect,
+                        allowed ? PdfLinkKind.ExternalUri : PdfLinkKind.Dangerous,
+                        allowed ? uriValue : null,
+                        allowed ? null : $"URI:{(parsed?.Scheme ?? "malformed")}")
+                    {
+                        Address = uriValue,
+                        Boxes = ReadBoxes(doc, annot, rect),
+                    };
                 // /Launch runs an external application or file — a classic
                 // malware vector. /GoToE and /GoToR navigate into an
                 // embedded or remote file rather than this document, which
@@ -141,7 +165,7 @@ internal static class PdfLinkParser
                 case "Launch":
                 case "GoToE":
                 case "GoToR":
-                    return PdfLink.DangerousLink(rect, actionType);
+                    return new PdfLink(rect, PdfLinkKind.Dangerous, uri: null, actionType) { Boxes = ReadBoxes(doc, annot, rect) };
                 default:
                     return null;
             }
@@ -166,8 +190,29 @@ internal static class PdfLinkParser
             dest = doc.Resolve(dest);
         }
 
-        return dest is PdfArray arr && arr.Count > 0 && doc.TryGetPageNumber(arr[0], out var pageNum)
-            ? new PdfLink(rect, pageNum)
+        return PdfDestination.Read(doc, dest) is { } destination
+            ? new PdfLink(rect, destination.PageNumber)
+            {
+                DestinationTop = destination.Top,
+                DestinationLeft = destination.Left,
+                Boxes = ReadBoxes(doc, annot, rect),
+            }
             : null;
+    }
+
+    /// <summary>
+    /// The link's <c>/QuadPoints</c> as boxes. §12.5.6.5: they are ignored when one lies outside
+    /// <c>/Rect</c>; a unit of slack allows for writers that round the two differently.
+    /// </summary>
+    private static IReadOnlyList<PdfRectangle> ReadBoxes(PdfDocument doc, PdfDictionary annot, PdfRectangle rect)
+    {
+        const double slack = 1;
+        var outer = rect.Normalize();
+        var boxes = PdfAnnotationParser.ParseQuadPoints(doc, annot);
+        return boxes != null && boxes.All(b =>
+            b.Left >= outer.Left - slack && b.Right <= outer.Right + slack &&
+            b.Bottom >= outer.Bottom - slack && b.Top <= outer.Top + slack)
+            ? boxes
+            : [outer];
     }
 }

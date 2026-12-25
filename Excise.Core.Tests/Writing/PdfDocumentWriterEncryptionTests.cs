@@ -202,12 +202,6 @@ public class PdfDocumentWriterEncryptionTests
 
         using var viaUser = PdfDocument.Open(bytes, new PdfOpenOptions { UserPassword = "user-pw-1" });
         viaUser.GetPage(1).Text.Should().Contain("Dual Password Text");
-
-        // Note: excise's own decrypt handler does not yet implement Algorithm
-        // 12 (owner-password recovery) — see BuildR6's thrown message
-        // referencing #324. The owner-password-unlocks-the-file property is
-        // verified independently via qpdf in
-        // Excise.Rendering.Tests/Differential/Encryption/EncryptionWriterInteropTests.cs.
     }
 
     [Fact]
@@ -390,11 +384,6 @@ public class PdfDocumentWriterEncryptionTests
 
         using var viaUser = PdfDocument.Open(bytes, new PdfOpenOptions { UserPassword = "user-pw-1" });
         viaUser.GetPage(1).Text.Should().Contain("R4 Dual Password Text");
-
-        // As with R6: excise's own decrypt handler doesn't implement owner-
-        // password recovery (#324), so the owner-password-also-opens-the-file
-        // property is verified independently via qpdf in
-        // Excise.Rendering.Tests/Differential/Encryption/EncryptionWriterInteropTests.cs.
     }
 
     [Fact]
