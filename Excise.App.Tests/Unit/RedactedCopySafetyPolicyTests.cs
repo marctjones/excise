@@ -336,6 +336,24 @@ public class RedactedCopySafetyPolicyTests : IDisposable
         _formatter.Format("out.pdf", report).Should().StartWith(start);
     }
 
+    [Theory]
+    [InlineData(AttachmentDisposition.KeptNotClean, "Check the Attachments")]
+    [InlineData(AttachmentDisposition.KeptNotChecked, "Check the Attachments")]
+    [InlineData(AttachmentDisposition.KeptTermRemoved, "Success")]
+    public void DialogFormatter_DoesNotSaySuccess_WhenAKeptAttachmentMayHoldTheText(AttachmentDisposition disposition, string title)
+    {
+        var inputPath = Path.Combine(_tempDir, "input.pdf");
+        TestPdfGenerator.CreateSimpleTextPdf(inputPath, "PLAIN CONTENT");
+        using var document = PdfDocument.Open(inputPath);
+        var report = PrepareRedactedCopy(document, []) with
+        {
+            AttachmentsScrubbed = false,
+            Attachments = [new AttachmentRedactionResult("factur-x.xml", 10, "document", disposition)],
+        };
+
+        RedactedCopyDialogFormatter.Title(report).Should().Be(title);
+    }
+
     [Fact]
     public void DialogFormatter_RollsUpWidthNotes_KeepsSurvivorWarningsFirst_AndLeavesTheReportIntact()
     {

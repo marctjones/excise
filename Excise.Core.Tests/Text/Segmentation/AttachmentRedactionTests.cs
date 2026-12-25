@@ -337,6 +337,33 @@ public class AttachmentRedactionTests
         SavedPdfLeakScanner.FindTerm(innerAfter.Bytes!, Term).Should().BeEmpty("the nested PDF's own attachment is redacted");
     }
 
+    /// <summary>#2763, #2764: both on an electronic invoice, read back from the saved file.</summary>
+    [Theory]
+    [InlineData("Test GmbH & Co. KG", AttachmentDisposition.KeptTermRemoved, "Test GmbH")]
+    [InlineData("529,87", AttachmentDisposition.KeptTermRemoved, "529.87")]
+    [InlineData("05.03.2018", AttachmentDisposition.KeptTermRemoved, "20180305")]
+    [InlineData("300,00", AttachmentDisposition.KeptNotClean, null)]
+    public void KeepAttachments_AnInvoiceXml_LosesTheTermAsTheXmlWritesIt(string term, AttachmentDisposition expected, string? gone)
+    {
+        const string xml = "<Invoice><Name>Test GmbH &amp; Co. KG</Name><Total>529.87</Total><Date>20180305</Date><Paid>300</Paid></Invoice>";
+        byte[] saved;
+        using (var doc = PdfDocument.Open(BuildAllRoutesPdf()))
+        {
+            var payload = (PdfStream)doc.GetObject(13);
+            payload.DecodedData = Encoding.UTF8.GetBytes(xml);
+            var report = doc.RedactText(term, new RedactionOptions { KeepAttachments = true });
+            report.Attachments.Single(a => a.Name == "catalog-af.xml").Disposition.Should().Be(expected);
+            saved = doc.SaveToBytes();
+        }
+
+        using var reopened = PdfDocument.Open(saved);
+        var after = Encoding.UTF8.GetString(PdfAttachmentGraph.Enumerate(reopened)
+            .Single(f => f.Name == "catalog-af.xml").Payload!.DecodedData);
+        System.Xml.Linq.XDocument.Parse(after).Root!.Elements().Should().HaveCount(4, "the XML is still well formed");
+        if (gone != null) after.Should().NotContain(gone);
+        else after.Should().Be(xml);
+    }
+
     [Fact]
     public void KeepAttachments_ChecksumOfARewrittenFileIsDropped()
     {

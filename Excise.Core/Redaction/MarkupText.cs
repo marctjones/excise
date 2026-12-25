@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Excise.Core.Document;
@@ -12,7 +13,7 @@ namespace Excise.Core.Redaction;
 /// </summary>
 internal static partial class MarkupText
 {
-    [GeneratedRegex("&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos));")]
+    [GeneratedRegex("&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-zA-Z][a-zA-Z0-9]{1,31}));")]
     private static partial Regex Reference();
 
     [GeneratedRegex("<[^>]*>")]
@@ -44,12 +45,19 @@ internal static partial class MarkupText
     private static string? CharacterOf(Match reference)
     {
         if (reference.Groups[3].Success)
-            return reference.Groups[3].Value switch { "amp" => "&", "lt" => "<", "gt" => ">", "quot" => "\"", _ => "'" };
+            return reference.Groups[3].Value switch { "amp" => "&", "lt" => "<", "gt" => ">", "quot" => "\"", "apos" => "'", _ => Named(reference.Value) };
         var code = reference.Groups[1].Success
             ? int.Parse(reference.Groups[1].Value, CultureInfo.InvariantCulture)
             : int.Parse(reference.Groups[2].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         return code is > 0 and <= 0x10FFFF and not (>= 0xD800 and <= 0xDFFF) ? char.ConvertFromUtf32(code) : null;
     }
+
+    /// <summary>An HTML name such as <c>&amp;nbsp;</c>; null when it is not one .NET knows.</summary>
+    private static string? Named(string reference) =>
+        WebUtility.HtmlDecode(reference) is var text && text != reference ? text : null;
+
+    /// <summary>Is there a character code in <paramref name="markup"/> that <see cref="Decode"/> leaves as written?</summary>
+    internal static bool HasUnknownReference(string markup) => Reference().Matches(markup).Any(r => CharacterOf(r) == null);
 
     /// <summary>The readings of rich text to search: as written, and as shown, without its markup.</summary>
     internal static IEnumerable<string> Readings(string richText)

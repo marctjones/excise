@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Redaction finds more of the redacted text in the attachments you keep.** Names that an XML, HTML or JSON file writes with codes, such as `&amp;` for "&", are cut out (#2763). So are amounts, dates and account numbers that the file writes another way: 529,87 as 529.87, 05.03.2018 as 20180305 (#2764). When Excise is not sure that an attachment is clean, the report says why, and its title is no longer "Success". Attachments are still removed unless you choose to keep them.
+
 ## [3.28.0] - 2026-12-25
 
 ### Added
