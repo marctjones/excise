@@ -499,6 +499,15 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
         var vm = await OpenAsync();
         await vm.RotatePageRightCommand.Execute();
         var item = await CrashAsync(vm);
+        var written = File.GetLastWriteTimeUtc(Source);
+        File.SetLastWriteTimeUtc(Source, written.AddTicks(-1));
+        await _list.ReadAsync();
+        _list.Items.Single().Problem.Should().BeNull("a backup tool can round a file's time");
+        File.SetLastWriteTimeUtc(Source, written.AddSeconds(1));
+        await _list.ReadAsync();
+        _list.Items.Single().Problem.Should().Contain("changed", "its length alone does not show it is the same file");
+        File.SetLastWriteTimeUtc(Source, written);
+
         File.AppendAllText(Source, "\n");
         await _list.ReadAsync();
         _list.Items.Single().Problem.Should().Contain("changed");

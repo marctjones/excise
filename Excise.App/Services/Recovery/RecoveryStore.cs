@@ -22,7 +22,9 @@ internal sealed record UnsavedWork(string CopyPath, RecoveryHeader Header)
             if (!File.Exists(Header.Path))
                 return "The original file is gone or has moved.";
             var now = OnDiskFileState.Capture(Header.Path);
-            return now.Length == Header.Length && now.LastWriteTimeUtc == Header.LastWriteTimeUtc
+            // Copying or restoring a file can round its time by less than a millisecond.
+            return now.Length == Header.Length
+                && (now.LastWriteTimeUtc - Header.LastWriteTimeUtc).Duration() < TimeSpan.FromMilliseconds(1)
                 ? null
                 : "The original file has changed since.";
         }
