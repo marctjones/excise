@@ -1,0 +1,24 @@
+# Partial selections of the copying benchmark (#2768). The selection starts with the first letter of
+# "from" and ends with the last letter of "to"; spaces in them do not matter. Each must occur once in
+# the source. The right answer is everything between them in the source's own order, so a drag from one
+# column into the next means the rest of the first column and the start of the second. "marker" is the
+# number, letter or bullet of the list item that "from" begins, or "-". The drag starts at it where the
+# page has it as text.
+# source	name	kind	marker	from	to
+agreement	half-paragraph	part of a paragraph	-	keep the same meaning	or in the plural.
+agreement	mid-lines	part of a paragraph	-	notice. If the Client ends	hands over all drafts,
+agreement	nested-list	part of a list	b	training for the staff	after the last training day.
+agreement	list-end	part of a list	2	The Client pays a fixed fee	receipts within sixty days.
+agreement	lettered-clauses	part of a list	a	was public before	party to disclose.
+agreement	across-pages	across a page break	-	A party that breaks an important	received from the other.
+newsletter	one-column	one column	-	Winter work starts	The tasks are
+newsletter	second-column	one column	-	People who would rather	before noon.
+newsletter	column-to-column	from one column to the next	•	clearing the drains	no longer exists.
+budget	table-rows	rows of a table	-	Books and journals	10,450
+budget	cells-in-row	cells within a row	-	2,600	1,900
+budget	over-table	from above a table to below it	-	The board approved	move with the market.
+budget	over-open-table	from above a table to below it	-	These people answer	Ask before 1 March.
+price-list	rows	rows of a table	-	Letter	$0.55
+price-list	over-table	from above a table to below it	-	Prices from	Tax is included.
+office	table-rows	rows of a table	-	Common area	none
+office	half-quote	part of a paragraph	-	agreement, and no waiver	of any other.”

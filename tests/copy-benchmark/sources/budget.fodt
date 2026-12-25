@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.3" office:mimetype="application/vnd.oasis.opendocument.text">
+  <office:font-face-decls>
+    <style:font-face style:name="Liberation Serif" svg:font-family="'Liberation Serif'" style:font-family-generic="roman"/>
+    <style:font-face style:name="Liberation Sans" svg:font-family="'Liberation Sans'" style:font-family-generic="swiss"/>
+  </office:font-face-decls>
+  <office:styles>
+    <style:default-style style:family="paragraph">
+      <style:paragraph-properties fo:margin-bottom="0.09in"/>
+      <style:text-properties style:font-name="Liberation Serif" fo:font-size="11pt" fo:language="en" fo:country="US"/>
+    </style:default-style>
+    <style:style style:name="Standard" style:family="paragraph" style:class="text"/>
+    <style:style style:name="Heading_20_1" style:display-name="Heading 1" style:family="paragraph" style:parent-style-name="Standard" style:default-outline-level="1">
+      <style:paragraph-properties fo:margin-top="0.16in" fo:margin-bottom="0.08in" fo:keep-with-next="always"/>
+      <style:text-properties style:font-name="Liberation Sans" fo:font-size="15pt" fo:font-weight="bold"/>
+    </style:style>
+    <style:style style:name="Header" style:family="paragraph" style:parent-style-name="Standard"/>
+    <style:style style:name="Footer" style:family="paragraph" style:parent-style-name="Standard"/>
+    <style:style style:name="Footnote" style:family="paragraph" style:parent-style-name="Standard">
+      <style:text-properties fo:font-size="9pt"/>
+    </style:style>
+    <style:style style:name="Footnote_20_anchor" style:display-name="Footnote anchor" style:family="text">
+      <style:text-properties style:text-position="super 58%"/>
+    </style:style>
+    <text:notes-configuration text:note-class="footnote" text:default-style-name="Footnote" text:citation-body-style-name="Footnote_20_anchor" style:num-format="1" text:start-value="0" text:footnotes-position="page" text:start-numbering-at="document"/>
+  </office:styles>
+  <office:automatic-styles>
+    <style:style style:name="B" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>
+    <style:style style:name="I" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
+    <style:style style:name="Cell" style:family="table-cell"><style:table-cell-properties fo:padding="0.04in" fo:border="0.5pt solid #000000"/></style:style>
+    <style:style style:name="Open" style:family="table-cell"><style:table-cell-properties fo:padding="0.02in" fo:border="none"/></style:style>
+    <style:style style:name="Wide" style:family="table-column"><style:table-column-properties style:column-width="2.1in"/></style:style>
+    <style:style style:name="Narrow" style:family="table-column"><style:table-column-properties style:column-width="1.1in"/></style:style>
+    <style:style style:name="Full" style:family="table"><style:table-properties style:width="6.5in" table:align="margins" fo:margin-bottom="0.15in"/></style:style>
+    <style:style style:name="Right" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:text-align="end"/></style:style>
+    <style:page-layout style:name="Letter">
+      <style:page-layout-properties fo:page-width="8.5in" fo:page-height="11in" fo:margin-top="1in" fo:margin-bottom="1in" fo:margin-left="1in" fo:margin-right="1in"/>
+    </style:page-layout>
+  </office:automatic-styles>
+  <office:master-styles>
+    <style:master-page style:name="Standard" style:page-layout-name="Letter"></style:master-page>
+  </office:master-styles>
+  <office:body>
+    <office:text>
+      <text:h text:style-name="Heading_20_1" text:outline-level="1">Library budget for 2027</text:h>
+      <text:p text:style-name="Standard">The board approved the budget on 9 November 2026. The figures below are in US dollars and compare the two years by quarter.<text:note text:id="ftn1" text:note-class="footnote"><text:note-citation>1</text:note-citation><text:note-body><text:p text:style-name="Footnote">The figures for 2026 are final, and those for 2027 are estimates made in October.</text:p></text:note-body></text:note></text:p>
+      <table:table table:name="Quarters" table:style-name="Full">
+        <table:table-column table:style-name="Wide"/>
+        <table:table-column table:style-name="Narrow"/>
+        <table:table-column table:style-name="Narrow"/>
+        <table:table-column table:style-name="Narrow"/>
+        <table:table-column table:style-name="Narrow"/>
+        <table:table-row>
+          <table:table-cell table:style-name="Cell" table:number-rows-spanned="2" office:value-type="string"><text:p text:style-name="Standard"><text:span text:style-name="B">Department</text:span></text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" table:number-columns-spanned="2" office:value-type="string"><text:p text:style-name="Standard"><text:span text:style-name="B">First half</text:span></text:p></table:table-cell>
+          <table:covered-table-cell/>
+          <table:table-cell table:style-name="Cell" table:number-columns-spanned="2" office:value-type="string"><text:p text:style-name="Standard"><text:span text:style-name="B">Second half</text:span></text:p></table:table-cell>
+          <table:covered-table-cell/>
+        </table:table-row>
+        <table:table-row>
+          <table:covered-table-cell/>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Standard"><text:span text:style-name="B">Q1</text:span></text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Standard"><text:span text:style-name="B">Q2</text:span></text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Standard"><text:span text:style-name="B">Q3</text:span></text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Standard"><text:span text:style-name="B">Q4</text:span></text:p></table:table-cell>
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Standard">Books and journals</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">12,400</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">11,950</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">13,100</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">15,250</text:p></table:table-cell>
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Standard">Building, including heating, cleaning and small repairs</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">9,800</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">6,300</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">5,900</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">10,450</text:p></table:table-cell>
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Standard">Programs for children</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">2,150</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">2,600</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">4,875</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Right">1,900</text:p></table:table-cell>
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell table:style-name="Cell" office:value-type="string"><text:p text:style-name="Standard">Staff training</text:p></table:table-cell>
+          <table:table-cell table:style-name="Cell" table:number-columns-spanned="4" office:value-type="string"><text:p text:style-name="Standard">Paid from the state grant</text:p></table:table-cell>
+          <table:covered-table-cell/>
+          <table:covered-table-cell/>
+          <table:covered-table-cell/>
+        </table:table-row>
+      </table:table>
+      <text:p text:style-name="Standard">The largest change is the cost of heating. The new contract runs for three years at a <text:span text:style-name="I">fixed price</text:span>, so the figure for the building will not move with the market.<text:note text:id="ftn2" text:note-class="footnote"><text:note-citation>2</text:note-citation><text:note-body><text:p text:style-name="Footnote">The contract was signed on 2 October 2026 with the county’s energy supplier.</text:p></text:note-body></text:note></text:p>
+      <text:h text:style-name="Heading_20_1" text:outline-level="1">Who to ask</text:h>
+      <text:p text:style-name="Standard">These people answer questions about their part of the budget:</text:p>
+      <table:table table:name="People" table:style-name="Full">
+        <table:table-column table:style-name="Wide"/>
+        <table:table-column table:style-name="Wide"/>
+        <table:table-column table:style-name="Wide"/>
+        <table:table-row>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard"><text:span text:style-name="B">Name</text:span></text:p></table:table-cell>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard"><text:span text:style-name="B">Part</text:span></text:p></table:table-cell>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard"><text:span text:style-name="B">Room</text:span></text:p></table:table-cell>
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard">Ada Fielding</text:p></table:table-cell>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard">Books</text:p></table:table-cell>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard">112</text:p></table:table-cell>
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard">Ben Okafor</text:p></table:table-cell>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard">Building</text:p></table:table-cell>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard">B04</text:p></table:table-cell>
+        </table:table-row>
+        <table:table-row>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard">Carla Reyes</text:p></table:table-cell>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard">Programs</text:p></table:table-cell>
+          <table:table-cell table:style-name="Open" office:value-type="string"><text:p text:style-name="Standard">118</text:p></table:table-cell>
+        </table:table-row>
+      </table:table>
+      <text:p text:style-name="Standard">Ask before 1 March.</text:p>
+      <text:p text:style-name="Standard">The full budget, with the notes of the meeting, is on <text:a xlink:type="simple" xlink:href="https://example.org/budget-2027">the library’s budget page</text:a>. Printed copies are kept at the front desk and may be taken home for one week.</text:p>
+    </office:text>
+  </office:body>
+</office:document>

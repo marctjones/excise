@@ -41,6 +41,22 @@ EXCISE_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*Per
 | `run-render-step-compare.sh [--base <ref>] [--head <ref>]` | one renderer step (#2386): pixel diff of every contracted page between two commits, each changed page's distance to mutool, pdftocairo and PDFium before and after, and render time and RSS of both builds on the reference-performance fixtures |
 | `run-annotation-bench.sh` | annotation rendering against every available reference renderer; opens encrypted fixtures with `tests/corpus-passwords.tsv` and lists any it cannot open as `NOT OPENED` |
 
+## Copying text
+
+| Run | Measures |
+|---|---|
+| `run-copy-bench.sh` | how much of a document survives copying it out of a PDF and pasting it: words, reading order, paragraphs, list numbers and levels, table cells, bold and italic, and links, each scored against the document the PDF was made from; whole documents and partial selections, as HTML, RTF and plain text. Needs LibreOffice and pandoc, and uses Chrome where it is installed; takes under a minute and no screen. `--help` says how it works and how to score other readers |
+
+The sources and the partial selections are in `tests/copy-benchmark/`. `first-results.tsv` there is the run of
+2026-12-25 on Linux (LibreOffice 24.2, pandoc 3.1.3, Chrome 159). Other versions lay pages out differently, so compare
+two builds of Excise on one machine: run the older one first, then the newer one with `--earlier`. A score is F1: it falls
+both for what the copy lost and for what it made up. Missing words count under Words only.
+
+Decided for every document: running headers and page numbers count as added words, because the person who pastes has to
+delete them; `(a)` left as typed text counts as right words but as a lost list item; a footnote's number may be there or
+not; what stands in place of a formula is not scored; bold and italic in headings and captions are not scored, because
+their style sets them.
+
 ## Redaction
 
 | Run | Measures |
