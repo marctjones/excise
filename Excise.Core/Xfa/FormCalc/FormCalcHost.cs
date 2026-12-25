@@ -22,6 +22,16 @@ internal interface IFcObject
 
     /// <summary>Set a property. False when the property does not exist or cannot be written by a script.</summary>
     bool TrySetProperty(string name, object? value);
+
+    /// <summary>
+    /// Ask a method without arguments, such as <c>pageCount</c> of <c>xfa.layout</c> (#2633), for its answer.
+    /// False when the object has no such method, which is so for every object of the form itself.
+    /// </summary>
+    bool TryAsk(string method, out object? answer)
+    {
+        answer = null;
+        return false;
+    }
 }
 
 /// <summary>What the interpreter needs from its surroundings for one script.</summary>

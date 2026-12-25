@@ -172,8 +172,7 @@ public static class PdfXfaLayout
         }
 
         var budget = new XfaBudget(options.TimeLimit, cancellationToken);
-        var report = new XfaReport();
-        if (!TryCompute(document, options, NothingShownOrHidden, budget, report, cancellationToken, out var computed, out var reason))
+        if (!TryCompute(document, options, NothingShownOrHidden, budget, cancellationToken, out var report, out var computed, out var reason))
             return Failed(document, reason, report, budget);
 
         // Only now touch the document, and undo everything on failure.
@@ -276,9 +275,8 @@ public static class PdfXfaLayout
         }
 
         var budget = new XfaBudget(options.TimeLimit, cancellationToken);
-        var report = new XfaReport();
         var presence = XfaWidgetWriter.ReadPresence(document, pages[0]);
-        if (!TryCompute(document, options, presence, budget, report, cancellationToken, out var computed, out var reason))
+        if (!TryCompute(document, options, presence, budget, cancellationToken, out var report, out var computed, out var reason))
         {
             document.XfaFillRefusal = $"the form could not be laid out again: {reason}";
             return new ReopenOutcome(report);
@@ -345,43 +343,64 @@ public static class PdfXfaLayout
     {
         if (!XfaPackets.TryRead(document, out var packets, out var reason))
             throw new XfaLayoutException(reason);
-        return MergeAndCalculate(packets!, session.Options, session.Presence, budget, new XfaReport(), CancellationToken.None).Form;
+        return MergeAndCalculate(packets!, session.Options, session.Presence, budget, new XfaReport(),
+            new XfaPageCount(document.PageCount), CancellationToken.None).Form;
     }
 
     private static (XfaTemplate Template, XfaMerge Merge, XfaFormNode Form) MergeAndCalculate(
         XfaPackets packets, XfaLayoutOptions options, IReadOnlyDictionary<string, string> presence, XfaBudget budget,
-        XfaReport report, CancellationToken cancellationToken)
+        XfaReport report, XfaPageCount pageCount, CancellationToken cancellationToken)
     {
         var template = packets.ResolveTemplate(budget, report);
         var merge = new XfaMerge(budget, report, packets.DataRoot, packets.Datasets);
         var form = merge.Merge(template.Root);
         if (options.RunFormCalc)
-            XfaScripts.Run(form, budget, report, cancellationToken, presence);
+            XfaScripts.Run(form, budget, report, cancellationToken, presence, pageCount);
         else
             XfaScripts.ApplyPresence(form, presence, budget);
         return (template, merge, form);
     }
 
+    /// <summary>Layouts before giving up on a form whose page count depends on the page count it shows (#2633).</summary>
+    private const int MaxPageCountRounds = 3;
+
     private static bool TryCompute(
-        PdfDocument document, XfaLayoutOptions options, IReadOnlyDictionary<string, string> presence, XfaBudget budget, XfaReport report, CancellationToken cancellationToken,
-        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Computed? computed, out string reason)
+        PdfDocument document, XfaLayoutOptions options, IReadOnlyDictionary<string, string> presence, XfaBudget budget, CancellationToken cancellationToken,
+        out XfaReport report, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Computed? computed, out string reason)
     {
         computed = null;
+        report = new XfaReport();
         try
         {
             if (!XfaPackets.TryRead(document, out var packets, out reason))
                 return false;
 
-            if (packets!.DataUnreadable)
-                report.Note("the saved field values are not readable XML, so fields are shown without them");
-            var datasetsHash = DatasetsHash(packets.Datasets);
-            var (template, merge, form) = MergeAndCalculate(packets, options, presence, budget, report, cancellationToken);
-            var layout = new XfaLayout(budget, report, XfaFormFonts.Read(document));
-            var pageAreas = ReadPageAreas(template.Root, merge, layout, budget, report);
-            var root = layout.Build(form, pageAreas[0].ContentAreas[0].W);
-            var pages = new XfaPaginator(pageAreas, budget, report).Paginate(root);
-            computed = new Computed(pages, form, packets.HasXmlSignature, datasetsHash);
-            return true;
+            var datasetsHash = DatasetsHash(packets!.Datasets);
+            // #2633: a calculation that asks for the page count gets the one the form had before. When the
+            // form then takes another number of pages, it is calculated and laid out once more with that one.
+            int count = document.PageCount;
+            for (int round = 1; ; round++)
+            {
+                report = new XfaReport();
+                if (packets.DataUnreadable)
+                    report.Note("the saved field values are not readable XML, so fields are shown without them");
+                var pageCount = new XfaPageCount(count);
+                var (template, merge, form) = MergeAndCalculate(packets, options, presence, budget, report, pageCount, cancellationToken);
+                var layout = new XfaLayout(budget, report, XfaFormFonts.Read(document));
+                var pageAreas = ReadPageAreas(template.Root, merge, layout, budget, report);
+                var root = layout.Build(form, pageAreas[0].ContentAreas[0].W);
+                var pages = new XfaPaginator(pageAreas, budget, report).Paginate(root);
+                bool settled = !pageCount.Asked || pages.Count == count;
+                if (!settled && round < MaxPageCountRounds)
+                {
+                    count = pages.Count;
+                    continue;
+                }
+                if (!settled)
+                    report.Note($"FormCalc: the number of pages was still changing after {MaxPageCountRounds} layouts");
+                computed = new Computed(pages, form, packets.HasXmlSignature, datasetsHash);
+                return true;
+            }
         }
         catch (XfaLayoutException ex)
         {
@@ -481,8 +500,7 @@ public static class PdfXfaLayout
         }
 
         var budget = new XfaBudget(options.TimeLimit, cancellationToken);
-        var report = new XfaReport();
-        if (!TryCompute(document, options, session.Presence, budget, report, cancellationToken, out var computed, out var reason))
+        if (!TryCompute(document, options, session.Presence, budget, cancellationToken, out var report, out var computed, out var reason))
             throw new InvalidOperationException($"the form could not be laid out again: {reason}");
 
         int newCount = computed.Pages.Count;

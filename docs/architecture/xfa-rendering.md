@@ -72,7 +72,9 @@ named below), not to this page.
    bounded; a nested `Eval` spends its parent's remaining budget. Each script is a
    transaction: a failure undoes its writes, is reported in `XfaLayoutResult.ScriptFailures`,
    and the rest carry on. `initialize` runs first; then `calculate` repeats until the values
-   settle, capped at ten passes. XFA 3.3 p407 (Rule 3) orders a merge's calculations before its
+   settle, capped at ten passes. Both may ask `xfa.layout.pageCount()` (#2633) and nothing else about the
+   layout. They run before it, so they get the count the pages had; when the form then takes another number,
+   it is calculated and laid out again, three times at most. XFA 3.3 p407 (Rule 3) orders a merge's calculations before its
    initialize events, repeating calculations whose inputs change; no fixture pins the difference.
    Scripts run in the layout pipeline and nowhere else: `ApplyXfaLayout` at open (the GUI and
    `fill-form`) and `PdfXfaLayout.Relayout` after a dynamic fill (#2029). Redaction, save,
@@ -565,8 +567,12 @@ are pure functions of their arguments except `Date`, `Time` and `Uuid`. There is
 reflection, no dynamic code, no file, network, clipboard, environment or host-application
 access: `Get`, `Post`, `Put`, `xfa.host.*` and every other host method are absent, not stubbed
 (`FormCalcInterpreterTests.HostFunctions_DoNotExist`, `NoBuiltinReachesTheOutsideWorld`).
-The only method a script may call on an object is `resolveNode`/`resolveNodes`, and its
-argument must be a plain SOM accessor.
+The only methods a script may call on an object are `resolveNode`/`resolveNodes`, whose
+argument must be a plain SOM accessor, and `xfa.layout.pageCount()`, which has none.
+`execEvent` is absent: it runs another object's script. India's LLP Form 1 and MGT-14 call it on
+opening to find out whether JavaScript is on. So is `$record`: a US urgent care insurance form fills in
+labels for the insurer's server through it, and none of the fields it shows reads them. Both are
+reported in `ScriptFailures` (#2633).
 
 **What a script can write.** A field's `rawValue` and any object's `presence`, through
 `IFcObject.TrySetProperty`, in the in-memory form model only. What an event script wrote there (#2690, an

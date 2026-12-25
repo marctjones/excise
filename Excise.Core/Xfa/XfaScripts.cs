@@ -29,10 +29,11 @@ internal static class XfaScripts
     internal static readonly TimeSpan TotalTimeLimit = TimeSpan.FromSeconds(5);
 
     /// <param name="presence">What event scripts showed or hid (<see cref="ApplyPresence"/>); a calculation may still change it.</param>
+    /// <param name="pageCount">What <c>xfa.layout.pageCount()</c> answers; without it a script cannot ask.</param>
     public static void Run(XfaFormNode root, XfaBudget budget, XfaReport report, CancellationToken cancellation,
-        IReadOnlyDictionary<string, string>? presence = null)
+        IReadOnlyDictionary<string, string>? presence = null, XfaPageCount? pageCount = null)
     {
-        var model = new ScriptModel(root, report);
+        var model = new ScriptModel(root, report, pageCount: pageCount);
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var runs = 0;
 
@@ -267,7 +268,7 @@ internal static class XfaScripts
         private readonly List<(ScriptNode Node, string? Value, XElement? Rich, string? Presence, string? Color)> _undo = new();
         private bool _changed;
 
-        public ScriptModel(XfaFormNode root, XfaReport report, EventObject? ev = null)
+        public ScriptModel(XfaFormNode root, XfaReport report, EventObject? ev = null, XfaPageCount? pageCount = null)
         {
             _report = report;
             ForEvents = ev != null;
@@ -283,6 +284,8 @@ internal static class XfaScripts
             Xfa = xfa;
             if (ev != null)
                 xfa.AddChild(ev);
+            if (pageCount != null)
+                xfa.AddChild(new LayoutObject(pageCount));
         }
 
         /// <summary>An event script runs: a property excise does not have is an error, and an exclusion group has a value.</summary>
@@ -472,6 +475,29 @@ internal static class XfaScripts
         public bool TrySetProperty(string name, object? value) => (step, name) == ("color", "value") && owner.SetColor(value);
     }
 
+    /// <summary><c>xfa.layout</c>: how many pages the form takes (#2633), and nothing else about the layout.</summary>
+    private sealed class LayoutObject(XfaPageCount pageCount) : IFcObject
+    {
+        public string Name => "layout";
+        public string ClassName => "layoutPseudoModel";
+        public IFcObject? Parent => null;
+        public IReadOnlyList<IFcObject> Children => [];
+
+        public bool TryGetProperty(string name, out object? value)
+        {
+            value = null;
+            return false;
+        }
+
+        public bool TrySetProperty(string name, object? value) => false;
+
+        public bool TryAsk(string method, out object? answer)
+        {
+            answer = method == "pageCount" ? (double)pageCount.Ask() : null;
+            return answer != null;
+        }
+    }
+
     /// <summary><c>$event</c>: the text the person entered and what was there before. Read-only.</summary>
     private sealed class EventObject(string newText, string prevText) : IFcObject
     {
@@ -493,5 +519,21 @@ internal static class XfaScripts
         }
 
         public bool TrySetProperty(string name, object? value) => false;
+    }
+}
+
+/// <summary>
+/// How many pages the form takes, for a calculation that asks (#2633). Calculations run before the layout, so
+/// this is the count of the layout before; when that was wrong, the form is calculated and laid out again.
+/// </summary>
+internal sealed class XfaPageCount(int pages)
+{
+    /// <summary>A script has asked.</summary>
+    public bool Asked { get; private set; }
+
+    public int Ask()
+    {
+        Asked = true;
+        return pages;
     }
 }
