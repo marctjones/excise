@@ -19,6 +19,26 @@ public record RenderOptions
     public int Dpi { get; init; } = 150;
 
     /// <summary>
+    /// Pixels to one unit of the page (a point, unless the page has a <c>/UserUnit</c>), for a size that
+    /// no whole <see cref="Dpi"/> gives (#2780). Null, the default, leaves the size to <see cref="Dpi"/>.
+    /// </summary>
+    public double? Scale { get; init; }
+
+    /// <summary><see cref="Scale"/>, or what <see cref="Dpi"/> comes to.</summary>
+    internal double PixelsPerUnit => Scale ?? Dpi / 72.0;
+
+    /// <summary>
+    /// The pixels wanted, counted from the top left of the whole page as it would be drawn (#2780). The
+    /// bitmap has exactly this size, and tiles side by side line up. They are the whole page's pixels but
+    /// for some at the edges of glyphs and small dots, under half a percent on the pages measured. What
+    /// lies past the page is <see cref="BackgroundColor"/>. Not to be used together with <see cref="ClipRect"/>.
+    /// </summary>
+    public SKRectI? PixelRect { get; init; }
+
+    /// <summary>True when only part of the page is drawn.</summary>
+    internal bool DrawsPartOfPage => ClipRect.HasValue || PixelRect.HasValue;
+
+    /// <summary>
     /// Background color. Default is white.
     /// </summary>
     public SKColor BackgroundColor { get; init; } = SKColors.White;

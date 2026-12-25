@@ -53,7 +53,11 @@ public partial class SkiaRenderer
     public SKBitmap RenderPage(PdfPage page, RenderOptions options, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var scale = options.Dpi / 72.0;
+        if (options.ClipRect.HasValue && options.PixelRect.HasValue)
+            throw new ArgumentException("ClipRect and PixelRect cannot be used together.", nameof(options));
+        var scale = options.PixelsPerUnit;
+        if (!double.IsFinite(scale))
+            throw new ArgumentException("The scale must be a finite number.", nameof(options));
         var displayBox = ResolveEffectiveRenderBox(page);
         float s = (float)scale;
         float L = (float)displayBox.Left;
@@ -89,6 +93,8 @@ public partial class SkiaRenderer
             ? TransformBounds(m, options.ClipRect.Value)
             : new SKRect(0, 0, fullWidth, fullHeight);
         deviceBounds.Intersect(new SKRect(0, 0, fullWidth, fullHeight));
+        if (options.PixelRect is { } pixels)
+            deviceBounds = pixels;
 
         var width = (int)Math.Ceiling(deviceBounds.Width);
         var height = (int)Math.Ceiling(deviceBounds.Height);
@@ -140,11 +146,14 @@ public partial class SkiaRenderer
             IsDeviceCmykTransparencyGroup(page.Dictionary.GetOptional("Group"), page.Document);
         canvas.Clear(startsInDeviceCmykGroup ? options.BackgroundColor : SKColors.Transparent);
 
-        if (options.ClipRect.HasValue)
+        if (options.DrawsPartOfPage)
         {
             m.TransX -= deviceBounds.Left;
             m.TransY -= deviceBounds.Top;
         }
+        var unclipped = canvas.Save();
+        if (options.PixelRect.HasValue)
+            canvas.ClipRect(SKRect.Create(-deviceBounds.Left, -deviceBounds.Top, fullWidth, fullHeight));
         canvas.SetMatrix(m);
         if (options.ClipRect.HasValue)
             canvas.ClipRect(options.ClipRect.Value, SKClipOperation.Intersect, options.AntiAlias);
@@ -200,6 +209,8 @@ public partial class SkiaRenderer
         // Reset the matrix first: content rendering leaves the PDF-space
         // transform on the canvas, and the paper must cover the whole DEVICE
         // bitmap regardless of what the page's own coordinate system was.
+        if (options.PixelRect.HasValue)
+            canvas.RestoreToCount(unclipped);
         canvas.ResetMatrix();
         using (var paper = new SKPaint
         {

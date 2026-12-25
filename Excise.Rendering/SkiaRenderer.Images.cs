@@ -657,7 +657,7 @@ internal partial class RenderContext
     }
 
     /// <summary>
-    /// True when this is a band render (<see cref="RenderOptions.ClipRect"/>) and
+    /// True when this is a band render (<see cref="RenderOptions.DrawsPartOfPage"/>) and
     /// the image's unit square, mapped to device space and padded for
     /// antialiasing and filtering, lies wholly outside the canvas's device clip.
     /// Nothing the image draws can then reach the canvas, so skipping it is
@@ -669,7 +669,7 @@ internal partial class RenderContext
     /// </summary>
     private bool ImageMissesBandClip()
     {
-        if (!_options.ClipRect.HasValue)
+        if (!_options.DrawsPartOfPage)
             return false;
 
         var device = _canvas.TotalMatrix.MapRect(new SKRect(0, 0, 1, 1));
@@ -709,7 +709,7 @@ internal partial class RenderContext
     /// like a Flate image (#2517): that reduction fills only the window.
     /// </summary>
     private bool MayDecodeOnlyBandPixels(Excise.Core.Primitives.PdfStream imageStream)
-        => _options.ClipRect.HasValue
+        => _options.DrawsPartOfPage
             && (!IsTerminalDctFilter(imageStream.Filters) || TryResolveColorantSampleColorSpace(imageStream) != null)
             && !imageStream.Filters.Contains("JPXDecode")
             && DrawsOnPageBitmap
@@ -2116,7 +2116,7 @@ internal partial class RenderContext
         var userWidth = Math.Sqrt((ctm.ScaleX * ctm.ScaleX) + (ctm.SkewY * ctm.SkewY));
         var userHeight = Math.Sqrt((ctm.SkewX * ctm.SkewX) + (ctm.ScaleY * ctm.ScaleY));
 
-        var scale = Math.Max(1, _options.Dpi) / 72.0;
+        var scale = _options.PixelsPerUnit;
         var deviceWidth = userWidth * scale;
         var deviceHeight = userHeight * scale;
 
