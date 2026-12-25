@@ -22,6 +22,10 @@
             <Setter Property="MinHeight" Value="48"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+        <Style Selector="Border#SideBar TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
         <Style Selector="Panel.canvas">
             <Setter Property="Background" Value="{DynamicResource CanvasBrush}"/>
         </Style>
@@ -35,6 +39,11 @@
     <!-- The keyboard takes its height from the screen, so everything stays above it (#2680). -->
     <InputPaneAwareDecorator Behavior="Resize">
     <Panel x:Name="Backdrop" Classes="canvas" Classes.dark-pages="{Binding ShowsDarkPages}">
+
+        <!-- For the viewer to keep the keyboard with. -->
+        <TextBox x:Name="FocusHolder" Width="1" Height="1" MinWidth="0" MinHeight="0" Opacity="0"
+                 HorizontalAlignment="Left" VerticalAlignment="Top"
+                 IsHitTestVisible="False" IsTabStop="False" AutomationProperties.AccessibilityView="Raw"/>
 
         <controls:PdfViewerControl x:Name="Viewer"
                                    IsVisible="{Binding IsDocumentLoaded}"
@@ -68,8 +77,8 @@
                                    FingerSelectionChanged="OnFingerSelectionChanged"
                                    PageChanged="OnPageChanged"/>
 
-        <StackPanel IsVisible="{Binding IsStartScreenVisible}"
-                    VerticalAlignment="Center" Margin="16" Spacing="16">
+        <ScrollViewer IsVisible="{Binding IsStartScreenVisible}">
+        <StackPanel VerticalAlignment="Center" Margin="16" Spacing="16">
             <TextBlock Classes="dialog-title" Text="Open a PDF" HorizontalAlignment="Center"/>
             <Button Classes="accent bar-button" Command="{Binding OpenFileCommand}" Content="Open File"
                     HorizontalAlignment="Center"/>
@@ -89,6 +98,7 @@
                 </ItemsControl>
             </StackPanel>
         </StackPanel>
+        </ScrollViewer>
 
         <!-- What is being put on the page (#2693), under the bars. -->
         <Canvas>
@@ -101,6 +111,8 @@
         </Canvas>
 
         <Panel x:Name="Bars">
+          <!-- With the phone held upright. Sideways, SideBar has their buttons. -->
+          <Panel x:Name="UprightBars">
             <!-- Find has a field and a list in place of these two (#2692). -->
             <Border x:Name="TopBar" VerticalAlignment="Top"
                     Background="{DynamicResource AppBackgroundBrush}"
@@ -168,6 +180,8 @@
                 </UniformGrid>
             </Border>
 
+          </Panel>
+
             <!-- While a form is filled in, over the bar above (#2680). -->
             <Border x:Name="FormBar" VerticalAlignment="Bottom" IsVisible="False"
                     Background="{DynamicResource AppBackgroundBrush}"
@@ -199,9 +213,59 @@
             </Border>
         </Panel>
 
-        <Border Background="{DynamicResource OverlayBrush}" CornerRadius="{DynamicResource OverlayCornerRadius}" Padding="12,4" Margin="16"
-                HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False"
-                IsVisible="{Binding !#Bars.IsVisible}">
+        <!-- With the phone held sideways (#2696): height is scarce, so everything goes to the sides and leaves
+             the page the middle. Nothing covers the page, so nothing has to be hidden to read it. -->
+        <Border x:Name="SideBar" Width="84" HorizontalAlignment="Right" IsVisible="False"
+                Background="{DynamicResource AppBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="4">
+            <UniformGrid Columns="1">
+                <Button x:Name="SideDocumentsButton" Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
+                        Click="OnDocumentsClicked">
+                    <Border BorderBrush="{Binding $parent[Button].Foreground}" BorderThickness="1.5"
+                            CornerRadius="{DynamicResource ControlCornerRadius}" HorizontalAlignment="Center" MinWidth="24" Padding="4">
+                        <TextBlock x:Name="SideDocumentCount" FontWeight="SemiBold"/>
+                    </Border>
+                </Button>
+                <Button Classes="accent bar-button" HorizontalAlignment="Center" VerticalAlignment="Center" Content="Save"
+                        Command="{Binding SaveFileCommand}" IsVisible="{Binding HasUnsavedDocumentChanges}"/>
+                <Button x:Name="SidePagesButton" Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
+                        Click="OnPagesClicked" AutomationProperties.Name="Pages">
+                    <StackPanel>
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconThumbnails}"/>
+                        <TextBlock Text="Pages"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="SideFindButton" Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
+                        Click="OnSideFindClicked" AutomationProperties.Name="Find">
+                    <StackPanel>
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSearch}"/>
+                        <TextBlock Text="Find"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
+                        Click="OnSignClicked" AutomationProperties.Name="Sign">
+                    <StackPanel>
+                        <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSignature}"/>
+                        <TextBlock Text="Sign"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="toolbar-button bar-button" HorizontalAlignment="Stretch"
+                        Click="OnMoreClicked" AutomationProperties.Name="More">
+                    <StackPanel>
+                        <Path Data="M2.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 M8.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 M14.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0"
+                              Width="20" Height="20" Fill="{Binding $parent[Button].Foreground}"/>
+                        <TextBlock Text="More"/>
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+        </Border>
+        <Border x:Name="PagesPane" HorizontalAlignment="Left" IsVisible="False"
+                Background="{DynamicResource AppBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0"/>
+
+        <Border x:Name="PageNumber" IsVisible="False"
+                Background="{DynamicResource OverlayBrush}" CornerRadius="{DynamicResource OverlayCornerRadius}" Padding="12,4" Margin="16"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False">
             <TextBlock Foreground="{DynamicResource OverlayTextBrush}">
                 <TextBlock.Text>
                     <MultiBinding StringFormat="{}{0} of {1}">

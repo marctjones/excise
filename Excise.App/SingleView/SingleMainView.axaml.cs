@@ -42,12 +42,19 @@ internal partial class SingleMainView : UserControl
     private DispatcherTimer? _tapTimer;
     private PdfField? _fieldBeingFilledIn;
     private bool _backToPageWidth;
+    private double? _heldZoom; // the zoom while a form is filled in sideways, where page width would change with the bars
     private bool _formBarUpdatePosted;
     private int _pagesTab;
+    private (IShownDialog Sheet, PagesSheet Pages)? _pagesSheet;
+    private bool _sideways;
+    private bool _pagesBeside; // the Pages panel stays open beside the page while the phone is held sideways
     private bool _wentToMatch; // since Find was opened
 
     /// <summary>The zoom a field is filled in at when the page was smaller: its real size.</summary>
     private const double FillInZoom = 1.0;
+
+    /// <summary>The least width that has room for a panel, the page and the buttons side by side.</summary>
+    private const double LeastSideways = 560;
 
     public SingleMainView() : this(new FileSettingsStore())
     {
@@ -57,6 +64,12 @@ internal partial class SingleMainView : UserControl
     {
         _settings = settings;
         InitializeComponent();
+        Viewer.FocusHolder = FocusHolder;
+        Bars.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty)
+                ShowPageNumber();
+        };
         Viewer.AddHandler(GotFocusEvent, (_, _) => UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
         Viewer.AddHandler(LostFocusEvent, (_, _) => UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
         Viewer.AddHandler(PointerPressedEvent, OnPagePressed, RoutingStrategies.Tunnel);
@@ -69,8 +82,79 @@ internal partial class SingleMainView : UserControl
     internal void ShowDocumentCount()
     {
         var count = Session?.Documents.Count ?? 1;
-        DocumentCount.Text = count.ToString(CultureInfo.CurrentCulture);
-        AutomationProperties.SetName(DocumentsButton, count == 1 ? "1 open document" : $"{count} open documents");
+        DocumentCount.Text = SideDocumentCount.Text = count.ToString(CultureInfo.CurrentCulture);
+        var name = count == 1 ? "1 open document" : $"{count} open documents";
+        AutomationProperties.SetName(DocumentsButton, name);
+        AutomationProperties.SetName(SideDocumentsButton, name);
+    }
+
+    // ── held upright or sideways (#2696) ────────────────────────────────────
+
+    /// <summary>By this view's own size, which the keyboard does not take from.</summary>
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        var sideways = e.NewSize.Width > e.NewSize.Height && e.NewSize.Width >= LeastSideways;
+        var turned = sideways != _sideways;
+        _sideways = sideways;
+        // The narrowest that has room for three thumbnails, and on a larger phone some more.
+        var beside = Math.Clamp(e.NewSize.Width * 0.4, 312, 360);
+        PagesPane.Width = beside;
+        Find.WidthBeside = sideways ? beside : null;
+        if (turned && sideways && _pagesSheet is { } open)
+        {
+            _pagesBeside = true;
+            _pagesTab = open.Pages.SelectedTab;
+            open.Sheet.Close();
+        }
+        Arrange();
+        if (turned && _placement is { IsPlaced: true })
+            Dispatcher.UIThread.Post(BringPlacedIntoView, DispatcherPriority.Background);
+    }
+
+    /// <summary>
+    /// Shows what goes with the way the phone is held and with what the reader is doing, and gives the page the
+    /// room that is left. Upright, the bars lie over the page; what is there while something is done does not.
+    /// </summary>
+    private void Arrange()
+    {
+        var loaded = _connected?.IsDocumentLoaded == true;
+        var busy = FormBar.IsVisible || PlacementBar.IsVisible;
+        UprightBars.IsVisible = !_sideways;
+        SideBar.IsVisible = _sideways && loaded && !busy;
+        ShowPagesPane(_sideways && loaded && _pagesBeside);
+        PagesPane.IsVisible = PagesPane.Child != null && !busy && !Find.IsVisible;
+        SidePagesButton.Classes.Set("active", PagesPane.IsVisible);
+        SideFindButton.Classes.Set("active", Find.IsVisible);
+
+        var top = _sideways ? 0 : TopBar.Bounds.Height;
+        var beside = PagesPane.IsVisible ? new Thickness(PagesPane.Width, 0, 0, 0)
+            : Find.IsVisible ? Find.Covered
+            : PlacementBar.IsVisible ? new Thickness(0, top, 0, PlacementBar.Bounds.Height)
+            : FormBar.IsVisible ? new Thickness(0, top, 0, FormBar.Bounds.Height)
+            : default;
+        Viewer.Margin = SideBar.IsVisible ? beside + new Thickness(0, 0, SideBar.Width, 0) : beside;
+        // Over the page and not over what is beside it.
+        Toast.Margin = PageNumber.Margin = new Thickness(16 + Viewer.Margin.Left, 16, 16 + Viewer.Margin.Right, 16);
+        ShowPageNumber();
+    }
+
+    private void ShowPageNumber() => PageNumber.IsVisible = _sideways
+        ? SideBar.IsVisible && !PagesPane.IsVisible && !Find.IsVisible
+        : !Bars.IsVisible;
+
+    private void ShowPagesPane(bool show)
+    {
+        if (!show || _connected is not { } viewModel)
+        {
+            if (PagesPane.Child is PagesSheet open)
+                _pagesTab = open.SelectedTab;
+            PagesPane.Child = null;
+        }
+        else if (PagesPane.Child == null)
+        {
+            PagesPane.Child = new PagesSheet(viewModel, _pagesTab, jump => jump()) { Classes = { "beside" } };
+        }
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -96,6 +180,7 @@ internal partial class SingleMainView : UserControl
     {
         CloseToast();
         _tapTimer?.Stop();
+        ShowPagesPane(false); // it lets go of its pictures, and is made again when this view is back
         foreach (var disconnect in _disconnect)
             disconnect();
         _disconnect.Clear();
@@ -131,6 +216,8 @@ internal partial class SingleMainView : UserControl
             else if (e.PropertyName == nameof(MainWindowViewModel.IsDocumentLoaded))
             {
                 Bars.IsVisible = true; // a new document starts with its bars on show
+                _pagesBeside = false;
+                Arrange();
                 _pagesTab = 0;
             }
             else if (e.PropertyName == nameof(MainWindowViewModel.Placement))
@@ -157,6 +244,7 @@ internal partial class SingleMainView : UserControl
         ConnectPlacement(viewModel);
         ConnectMargins(viewModel);
         ShowFind(viewModel.IsSearchVisible);
+        Arrange();
     }
 
     /// <summary>The matches, and the comment chosen in the Pages panel: marked on the page and brought into view (#2692).</summary>
@@ -325,7 +413,7 @@ internal partial class SingleMainView : UserControl
             return;
         if (_connected is { } viewModel)
             viewModel.CommentsPane.Selected = null; // its mark has been seen
-        if (Find.IsVisible)
+        if (Find.IsVisible || _sideways)
             return;
         if (_tapTimer == null)
         {
@@ -381,7 +469,7 @@ internal partial class SingleMainView : UserControl
     {
         const double gap = 8, handle = 24;
         var covered = Find.IsVisible ? Find.Covered
-            : Bars.IsVisible ? new Thickness(0, TopBar.Bounds.Height, 0, BottomBar.Bounds.Height)
+            : Bars.IsVisible && !_sideways ? new Thickness(0, TopBar.Bounds.Height, 0, BottomBar.Bounds.Height)
             : default;
         var top = covered.Top;
         var bottom = Overlay.Bounds.Height - covered.Bottom;
@@ -401,7 +489,8 @@ internal partial class SingleMainView : UserControl
             y = (top + bottom - size.Height) / 2;
         Canvas.SetTop(SelectionMenu, y);
         Canvas.SetLeft(SelectionMenu, Math.Clamp(
-            selection.Center.X - (size.Width / 2), gap, Math.Max(gap, Viewer.Bounds.Width - size.Width - gap)));
+            selection.Center.X - (size.Width / 2),
+            Viewer.Bounds.X + gap, Math.Max(Viewer.Bounds.X + gap, Viewer.Bounds.Right - size.Width - gap)));
     }
 
     private async void OnCopySelectionClicked(object? sender, RoutedEventArgs e)
@@ -429,7 +518,9 @@ internal partial class SingleMainView : UserControl
         if (show && FormBar.IsVisible)
             FinishFillingIn();
         Find.IsVisible = show;
-        if (!show)
+        if (show)
+            _pagesBeside = false; // Find takes its place
+        else
         {
             Viewer.Focus(); // the keyboard goes with the field
             if (_wentToMatch)
@@ -437,10 +528,10 @@ internal partial class SingleMainView : UserControl
         }
         _wentToMatch = false;
         UpdateLayout();
-        UpdateViewerMargin();
+        Arrange();
     }
 
-    private void OnFindCoverageChanged(object? sender, EventArgs e) => UpdateViewerMargin();
+    private void OnFindCoverageChanged(object? sender, EventArgs e) => Arrange();
 
     /// <summary>Puts the keyboard away, which leaves room for the page above the matches.</summary>
     private void OnFindTypingFinished(object? sender, EventArgs e) => Viewer.Focus();
@@ -449,13 +540,6 @@ internal partial class SingleMainView : UserControl
     {
         _ = Panels.CreateSheet("Find options", new FindOptions()).ShowAsync<object?>();
     }
-
-    /// <summary>The page's part of the screen: between the bars of Find, of a form or of placing, and otherwise all of it.</summary>
-    private void UpdateViewerMargin() =>
-        Viewer.Margin = Find.IsVisible ? Find.Covered
-            : PlacementBar.IsVisible ? new Thickness(0, TopBar.Bounds.Height, 0, PlacementBar.Bounds.Height)
-            : FormBar.IsVisible ? new Thickness(0, TopBar.Bounds.Height, 0, FormBar.Bounds.Height)
-            : default;
 
     // ── filling in a form ───────────────────────────────────────────────────
 
@@ -491,7 +575,13 @@ internal partial class SingleMainView : UserControl
             || (!FormBar.IsVisible && focused is not TextBox))
         {
             FormBar.IsVisible = false;
-            UpdateViewerMargin();
+            Arrange();
+            if (FocusHolder.IsFocused)
+                Viewer.Focus(); // the field is gone, and the keyboard goes with it
+            // What comes back beside the page would cut it off. Unless the reader has zoomed since.
+            if (_heldZoom != null && _connected?.ZoomLevel == _heldZoom)
+                _connected.Navigation.ZoomFitWidth();
+            _heldZoom = null;
             _fieldBeingFilledIn = null;
             return;
         }
@@ -505,18 +595,26 @@ internal partial class SingleMainView : UserControl
                 input.Focus();
             }
             _backToPageWidth = viewModel.Navigation.FitMode == ZoomFitMode.FitWidth;
+            // Sideways the page gets the width of what is beside it. Fitted to that, it would be laid out again
+            // under the field, which would lose the keyboard.
+            _heldZoom = _sideways && _backToPageWidth ? viewModel.ZoomLevel : null;
+            if (_heldZoom is { } pageWidth)
+                viewModel.Navigation.SetManualZoom(pageWidth);
             Bars.IsVisible = true;
             FormBar.IsVisible = true;
             // The first field of a form is at the top of its page, where the bar would hide it.
             UpdateLayout();
-            UpdateViewerMargin();
+            Arrange();
             UpdateLayout();
         }
         FormFieldName.Text = AutomationProperties.GetName(input);
         if (field.FullName == _fieldBeingFilledIn?.FullName)
             return;
         _fieldBeingFilledIn = field;
+        var held = _heldZoom == viewModel.ZoomLevel;
         Viewer.ShowFocusedFormField(focused is TextBox ? FillInZoom : 0);
+        if (held)
+            _heldZoom = viewModel.ZoomLevel;
     }
 
     private void OnPreviousFieldClicked(object? sender, RoutedEventArgs e) => Viewer.MoveToFormField(backward: true);
@@ -547,7 +645,7 @@ internal partial class SingleMainView : UserControl
     }
 
     /// <summary>
-    /// Back closes the open panel, drops what is being placed, closes the text selection, the form bar or Find, then
+    /// Back closes the open panel, drops what is being placed, closes the text selection, the form bar, Find or Pages, then
     /// the document, and only then leaves the app. Decided before anything is awaited: an unhandled Back leaves at
     /// once, with the question still on screen.
     /// </summary>
@@ -576,6 +674,12 @@ internal partial class SingleMainView : UserControl
         {
             e.Handled = true;
             _connected?.CloseSearchCommand?.Execute().Subscribe();
+        }
+        else if (PagesPane.IsVisible)
+        {
+            e.Handled = true;
+            _pagesBeside = false;
+            Arrange();
         }
         else if (_closing || _connected?.IsDocumentLoaded == true)
         {
@@ -638,6 +742,14 @@ internal partial class SingleMainView : UserControl
     {
         if (_connected is not { } viewModel)
             return;
+        if (_sideways)
+        {
+            _pagesBeside = !PagesPane.IsVisible;
+            if (Find.IsVisible)
+                viewModel.CloseSearchCommand?.Execute().Subscribe();
+            Arrange();
+            return;
+        }
 
         Action close = () => { };
         var pages = new PagesSheet(viewModel, _pagesTab, jump =>
@@ -647,14 +759,22 @@ internal partial class SingleMainView : UserControl
             Bars.IsVisible = false; // or they would cover the top and bottom of the page gone to
         });
         var sheet = Panels.CreateSheet("Pages", pages, tall: true);
+        _pagesSheet = (sheet, pages);
         close = () => sheet.Close();
         _ = ShowAsync();
 
         async Task ShowAsync()
         {
             await sheet.ShowAsync<object?>();
+            _pagesSheet = null;
             _pagesTab = pages.SelectedTab; // the next look at the outline starts there
         }
+    }
+
+    private void OnSideFindClicked(object? sender, RoutedEventArgs e)
+    {
+        var command = Find.IsVisible ? _connected?.CloseSearchCommand : _connected?.ShowSearchCommand;
+        command?.Execute().Subscribe();
     }
 
     private void OnMoreClicked(object? sender, RoutedEventArgs e)

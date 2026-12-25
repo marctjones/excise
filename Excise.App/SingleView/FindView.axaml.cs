@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Excise.App.Models;
@@ -18,6 +19,7 @@ internal partial class FindView : UserControl
 
     private double _share = 0.4;
     private double? _heightBeforeDrag;
+    private double? _widthBeside;
 
     public FindView()
     {
@@ -53,8 +55,30 @@ internal partial class FindView : UserControl
     /// <summary>The reader is done typing.</summary>
     public event EventHandler? TypingFinished;
 
-    /// <summary>What this covers of the page at its top and bottom.</summary>
-    internal Thickness Covered => new(0, Bar.Bounds.Height, 0, List.Bounds.Height);
+    /// <summary>The width this takes at the left of the page, or null for the top and bottom of the screen.</summary>
+    internal double? WidthBeside
+    {
+        get => _widthBeside;
+        set
+        {
+            if (_widthBeside == value)
+                return;
+            _widthBeside = value;
+            var beside = value != null;
+            Width = value ?? double.NaN;
+            HorizontalAlignment = beside ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+            Edge.BorderThickness = new Thickness(0, 0, beside ? 1 : 0, 0);
+            Parts.RowDefinitions = new RowDefinitions(beside ? "Auto,0,*" : "Auto,*,Auto");
+            Handle.IsVisible = !beside;
+            List.Classes.Set("sheet", !beside);
+            List.Classes.Set("beside", beside);
+            SetListHeight(_share * Bounds.Height);
+            CoverageChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>What this covers of the page: its left side, or its top and bottom.</summary>
+    internal Thickness Covered => _widthBeside is { } width ? new(width, 0, 0, 0) : new(0, Bar.Bounds.Height, 0, List.Bounds.Height);
 
     /// <summary>Puts the caret in the field with its text selected, so typing starts a new search.</summary>
     internal void FocusField() => Dispatcher.UIThread.Post(() =>
@@ -64,7 +88,7 @@ internal partial class FindView : UserControl
     });
 
     private void SetListHeight(double height) =>
-        List.Height = Math.Clamp(height, LeastList, Math.Max(LeastList, Bounds.Height - Bar.Bounds.Height - LeastPage));
+        List.Height = _widthBeside != null ? double.NaN : Math.Clamp(height, LeastList, Math.Max(LeastList, Bounds.Height - Bar.Bounds.Height - LeastPage));
 
     private void OnSearchBoxKeyDown(object? sender, KeyEventArgs e)
     {

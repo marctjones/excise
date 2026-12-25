@@ -80,7 +80,10 @@ internal sealed class PanelHost : Panel, IDialogSurface
         private readonly PanelHost _host;
         private readonly Border _card;
 
-        /// <summary>How much of the screen's height a sheet can take, so the page still shows above it.</summary>
+        /// <summary>
+        /// How much of the screen's height a sheet can take, so the page still shows above it. On a wide screen
+        /// it takes all of it, for the page shows beside it.
+        /// </summary>
         private const double SheetShare = 0.82;
 
         internal PanelDialog(PanelHost host, string title, Control content, bool isSheet, bool tall = false)
@@ -110,7 +113,7 @@ internal sealed class PanelHost : Panel, IDialogSurface
             View.Classes.Add("sheet");
             View.SizeChanged += (_, e) =>
             {
-                _card.MaxHeight = e.NewSize.Height * SheetShare;
+                _card.MaxHeight = e.NewSize.Height * (e.NewSize.Width > e.NewSize.Height ? 1 : SheetShare);
                 if (tall)
                     _card.Height = _card.MaxHeight;
             };

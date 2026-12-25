@@ -119,7 +119,7 @@ internal partial class SingleMainView
         PlacementBar.IsVisible = open;
         Frame.IsVisible = false; // until its place is known
         UpdateLayout();
-        UpdateViewerMargin();
+        Arrange();
         UpdateLayout();
         if (_placement is { IsPlaced: false } placement)
             PutDownInView(placement);
@@ -206,6 +206,13 @@ internal partial class SingleMainView
             Viewer.Bounds.X + whole.X + (placement.X * scale), Viewer.Bounds.Y + whole.Y + (placement.Y * scale),
             placement.Width * scale, placement.Height * scale));
         Frame.IsVisible = true;
+    }
+
+    /// <summary>After the phone is turned, which shows another part of the page.</summary>
+    private void BringPlacedIntoView()
+    {
+        if (_placement is { IsPlaced: true, ContentRect: { } at } placement)
+            Viewer.RevealPageArea(PdfPageRect.FromContentPoints(placement.PageNumber, at));
     }
 
     private void OnPlacementDoneClicked(object? sender, RoutedEventArgs e) => _connected?.Placing.Finish();

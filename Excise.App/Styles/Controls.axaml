@@ -99,6 +99,10 @@
     <Style Selector="Border.panel.sheet">
         <Setter Property="CornerRadius" Value="8,8,0,0"/>
     </Style>
+    <!-- What is a sheet on a phone held upright, down the side of the page when it is held sideways. -->
+    <Style Selector="Border.panel.beside">
+        <Setter Property="CornerRadius" Value="0"/>
+    </Style>
     <!-- One thing to tap in a sheet. 48 is the smallest target Android recommends for a finger. -->
     <Style Selector="Button.sheet-row">
         <Setter Property="MinHeight" Value="48"/>

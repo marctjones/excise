@@ -17,8 +17,10 @@
     </UserControl.Resources>
 
     <!-- Find on the phone (#2692): the field in place of the top bar and the matches in place of the
-         bottom one. Between them nothing covers the page, so it still takes the finger. -->
-    <Grid RowDefinitions="Auto,*,Auto">
+         bottom one. Between them nothing covers the page, so it still takes the finger. With the phone held
+         sideways both are beside the page (#2696), and this is only as wide as they are. -->
+    <Border x:Name="Edge" BorderBrush="{DynamicResource BorderBrush}">
+    <Grid x:Name="Parts" RowDefinitions="Auto,*,Auto">
         <Border x:Name="Bar" Background="{DynamicResource AppBackgroundBrush}"
                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="4">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto">
@@ -95,4 +97,5 @@
             </Grid>
         </Border>
     </Grid>
+    </Border>
 </UserControl>

@@ -67,6 +67,8 @@ internal sealed partial class ContinuousPageView
         }
 
         var focused = FormFieldInputFactory.CaptureFocus(slot.FormFieldControls) ?? _viewer.PendingFormFieldFocus;
+        if (focused is { PendingText: null } && slot.FormFieldControls.Any(c => c.IsKeyboardFocusWithin))
+            _viewer.HoldFocus();
         slot.FormFieldControls.Clear();
         var unitsPerPoint = PointsToDip * ZoomLevel;
         var placements = FormFieldInputFactory.Placements(fields, slot.PageNumber);

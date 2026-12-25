@@ -1345,6 +1345,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         var focused = FormFieldInputFactory.CaptureFocus([input]);
         if (minimumZoom > ZoomLevel && input.TranslatePoint(new Point(0, input.Bounds.Height / 2), this) is { } at)
         {
+            if (focused is { PendingText: null })
+                HoldFocus();
             ZoomAt(minimumZoom, at);
             UpdateLayout();
         }
@@ -1353,6 +1355,20 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         if (focused is { } lost && !ContinuousPart.InputsOnPage(page).Any(c => c.IsKeyboardFocusWithin))
             ContinuousPart.FocusFieldOnPage(page, lost);
     }
+
+    /// <summary>
+    /// Has the focus while the field that had it is not in the visual tree, which is for a moment when its page is
+    /// laid out or its inputs are built again (#2696). For Android, which closes the keyboard when nothing has the
+    /// focus, and on a phone held sideways does not open it again. A <see cref="TextBox"/> of the host's that
+    /// cannot be seen. Null, the default, leaves the focus nowhere for that moment.
+    /// </summary>
+    public TextBox? FocusHolder { get; set; }
+
+    /// <summary>Text not yet committed is committed, as whenever a field is left.</summary>
+    internal bool HoldFocus() =>
+        FocusHolder is { } holder
+        && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox { Tag: PdfField }
+        && holder.Focus();
 
     private bool MoveFromField(object? source, bool backward, bool onlyToAnotherPage)
     {
@@ -1382,7 +1398,11 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             if (target is not { } field)
                 continue;
             if (continuous)
+            {
+                if (HoldFocus())
+                    UpdateLayout(); // leaving the field may have changed the form
                 return ContinuousPart.FocusFieldOnPage(next, field);
+            }
             FormFieldInputFactory.CommitTyping(input);
             TabbedToField = (next, field);
             CurrentPage = next;

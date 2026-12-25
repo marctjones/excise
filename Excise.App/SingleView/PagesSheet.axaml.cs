@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Excise.App.Models;
 using Excise.App.ViewModels;
 
@@ -25,7 +28,7 @@ internal sealed record OutlineRow(OutlineNode Node, int Depth, bool IsCurrent)
 
 /// <summary>
 /// The Pages panel (#2692): thumbnails, outline, bookmarks and comments, each to go to a place in
-/// the document. Made for one showing.
+/// the document. It keeps up with the document, for beside the page it stays open (#2696).
 /// </summary>
 internal partial class PagesSheet : UserControl
 {
@@ -34,10 +37,12 @@ internal partial class PagesSheet : UserControl
     private readonly MainWindowViewModel _viewModel;
     private readonly Action<Action> _go;
     private readonly Dictionary<Control, ThumbnailRow> _shownRows = [];
+    private readonly ObservableCollection<OutlineRow> _outline = [];
+    private bool _fillPosted;
 
     /// <param name="viewModel">The open document's.</param>
     /// <param name="tab">The tab to start on.</param>
-    /// <param name="go">Is given the way to the chosen place, to close the panel first.</param>
+    /// <param name="go">Is given the way to the chosen place, so that it can close the panel first.</param>
     public PagesSheet(MainWindowViewModel viewModel, int tab, Action<Action> go)
     {
         _viewModel = viewModel;
@@ -46,15 +51,8 @@ internal partial class PagesSheet : UserControl
 
         Thumbnails.ContainerPrepared += OnThumbnailRowShown;
         Thumbnails.ContainerClearing += (_, e) => HideThumbnailRow(e.Container);
-        Thumbnails.ItemsSource = viewModel.PageThumbnails.Chunk(ThumbnailsInRow).Select(pages => new ThumbnailRow(pages)).ToList();
-
-        var outline = OutlineRows(viewModel.OutlineNodes, viewModel.DisplayPageNumber);
-        Outline.ItemsSource = outline;
-        Bookmarks.ItemsSource = viewModel.BookmarksPane.Rows;
-        Comments.ItemsSource = viewModel.CommentsPane.Rows;
-        NoOutline.IsVisible = outline.Count == 0;
-        NoBookmarks.IsVisible = !viewModel.HasBookmarks;
-        NoComments.IsVisible = !viewModel.HasComments;
+        Outline.ItemsSource = _outline;
+        Fill();
 
         Tabs.SelectedIndex = tab;
         ShowTab();
@@ -66,6 +64,59 @@ internal partial class PagesSheet : UserControl
     }
 
     internal int SelectedTab => Tabs.SelectedIndex;
+
+    private void Fill()
+    {
+        Thumbnails.ItemsSource = _viewModel.PageThumbnails.Chunk(ThumbnailsInRow).Select(pages => new ThumbnailRow(pages)).ToList();
+        _outline.Clear();
+        foreach (var row in OutlineRows(_viewModel.OutlineNodes, _viewModel.DisplayPageNumber))
+            _outline.Add(row);
+        Bookmarks.ItemsSource = _viewModel.BookmarksPane.Rows;
+        Comments.ItemsSource = _viewModel.CommentsPane.Rows;
+        NoOutline.IsVisible = _outline.Count == 0;
+        NoBookmarks.IsVisible = !_viewModel.HasBookmarks;
+        NoComments.IsVisible = !_viewModel.HasComments;
+    }
+
+    /// <summary>Once for all that changes together, as when a saved document is read again.</summary>
+    private void FillSoon(object? sender, EventArgs e)
+    {
+        if (_fillPosted)
+            return;
+        _fillPosted = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _fillPosted = false;
+            if (!this.IsAttachedToVisualTree())
+                return;
+            Fill();
+            ScrollToCurrentPage();
+        }, DispatcherPriority.Background);
+    }
+
+    private void OnRowsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(BookmarksPaneViewModel.Rows) or nameof(CommentsPaneViewModel.Rows))
+            FillSoon(sender, e);
+    }
+
+    private void OnDocumentChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainWindowViewModel.DisplayPageNumber))
+            return;
+        MarkCurrentEntry();
+        ScrollToCurrentPage();
+    }
+
+    private void MarkCurrentEntry()
+    {
+        var now = OutlineRows(_viewModel.OutlineNodes, _viewModel.DisplayPageNumber);
+        for (var i = 0; i < Math.Min(now.Count, _outline.Count); i++)
+        {
+            if (_outline[i].IsCurrent != now[i].IsCurrent)
+                _outline[i] = now[i];
+        }
+    }
 
     /// <summary>Every entry in reading order, with the first one on the page being read, or before it, marked.</summary>
     internal static IReadOnlyList<OutlineRow> OutlineRows(IEnumerable<OutlineNode> nodes, int currentPage)
@@ -96,9 +147,24 @@ internal partial class PagesSheet : UserControl
         ScrollToCurrentPage();
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _viewModel.PropertyChanged += OnDocumentChanged;
+        _viewModel.PageThumbnails.CollectionChanged += FillSoon;
+        _viewModel.OutlineNodes.CollectionChanged += FillSoon;
+        _viewModel.BookmarksPane.PropertyChanged += OnRowsChanged;
+        _viewModel.CommentsPane.PropertyChanged += OnRowsChanged;
+    }
+
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        _viewModel.PropertyChanged -= OnDocumentChanged;
+        _viewModel.PageThumbnails.CollectionChanged -= FillSoon;
+        _viewModel.OutlineNodes.CollectionChanged -= FillSoon;
+        _viewModel.BookmarksPane.PropertyChanged -= OnRowsChanged;
+        _viewModel.CommentsPane.PropertyChanged -= OnRowsChanged;
         // Or their pictures would stay in memory until another document is opened.
         foreach (var row in _shownRows.Keys.ToList())
             HideThumbnailRow(row);

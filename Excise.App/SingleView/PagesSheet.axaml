@@ -35,6 +35,22 @@
         <Style Selector="Border.row-ground.current">
             <Setter Property="Background" Value="{DynamicResource SelectedBrush}"/>
         </Style>
+        <!-- Of three beside each other on the narrowest phone. -->
+        <Style Selector="Border.thumbnail Image">
+            <Setter Property="Width" Value="100"/>
+            <Setter Property="Height" Value="132"/>
+        </Style>
+        <Style Selector="Grid#Parts">
+            <Setter Property="Margin" Value="16,0"/>
+        </Style>
+        <!-- Down the side of the page while the phone is held sideways (#2696), and narrower. -->
+        <Style Selector="single|PagesSheet.beside Border.thumbnail Image">
+            <Setter Property="Width" Value="84"/>
+            <Setter Property="Height" Value="111"/>
+        </Style>
+        <Style Selector="single|PagesSheet.beside Grid#Parts">
+            <Setter Property="Margin" Value="8,0"/>
+        </Style>
         <Style Selector="TextBlock.heading">
             <Setter Property="FontWeight" Value="Medium"/>
         </Style>
@@ -42,7 +58,7 @@
 
     <!-- The Pages panel (#2692). It only goes to places: moving, rotating and deleting pages, and
          writing comments, are not in the phone's first version. -->
-    <Grid RowDefinitions="Auto,*" RowSpacing="8" Margin="16,0">
+    <Grid x:Name="Parts" RowDefinitions="Auto,*" RowSpacing="8">
         <TabStrip x:Name="Tabs">
             <TabStrip.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -74,7 +90,7 @@
                                                 AutomationProperties.Name="{Binding AccessibleName}">
                                             <StackPanel Spacing="4">
                                                 <Border Classes="thumbnail" Classes.current="{Binding IsSelected}">
-                                                    <Image Source="{Binding ThumbnailImage}" Width="100" Height="132" Stretch="Uniform"/>
+                                                    <Image Source="{Binding ThumbnailImage}" Stretch="Uniform"/>
                                                 </Border>
                                                 <TextBlock Classes="caption" Text="{Binding PageNumber}" HorizontalAlignment="Center"/>
                                             </StackPanel>

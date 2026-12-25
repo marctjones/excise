@@ -203,6 +203,7 @@ namespace Excise.Avalonia.Controls
         public Excise.Avalonia.Controls.IDocumentWorkTracker? DocumentWorkTracker { get; set; }
         public string? ErrorMessage { get; }
         public System.Windows.Input.ICommand? ExternalLinkClickedCommand { get; set; }
+        public Avalonia.Controls.TextBox? FocusHolder { get; set; }
         public System.Func<bool>? FormFieldEditGate { get; set; }
         public System.Windows.Input.ICommand? FormFieldEditRejectedCommand { get; set; }
         public System.Windows.Input.ICommand? FormFieldEditedCommand { get; set; }
