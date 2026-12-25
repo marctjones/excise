@@ -45,6 +45,8 @@ internal sealed class ThumbnailCacheService : IDisposable
     // underlying PdfDocument's parser holds shared lexer state — two
     // concurrent GetPage calls would corrupt it. Disk-cache hits skip
     // this gate entirely so the common path stays fast.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
+        Justification = "Loads may be waiting on it when the file closes, and a disposed semaphore never lets them go: each would hold a pool thread for good (#2749). It owns no handle.")]
     private readonly SemaphoreSlim _renderGate = new(1, 1);
 
     // De-duplicates concurrent in-flight requests for the same page. Every
@@ -497,7 +499,7 @@ internal sealed class ThumbnailCacheService : IDisposable
             try
             {
                 ct.ThrowIfCancellationRequested();
-                if (pageIndex < 0 || pageIndex >= _doc.PageCount) return null;
+                if (_disposed || pageIndex < 0 || pageIndex >= _doc.PageCount) return null;
                 var page = _doc.GetPage(pageIndex + 1);
                 Interlocked.Increment(ref _renderCount);
                 // Pre-warm renders every page of the document exactly once, and
@@ -598,7 +600,6 @@ internal sealed class ThumbnailCacheService : IDisposable
     {
         lock (_publishLock)
             _disposed = true;
-        _renderGate.Dispose();
     }
 
     // --- Helpers ---

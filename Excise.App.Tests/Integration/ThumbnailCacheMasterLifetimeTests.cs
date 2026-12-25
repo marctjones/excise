@@ -57,6 +57,21 @@ public class ThumbnailCacheMasterLifetimeTests
         }
     }
 
+    /// <summary>#2749: each load that waited when the file closed held a thread for good.</summary>
+    [Fact]
+    public async Task ClosingTheFile_EndsTheLoadsThatWait()
+    {
+        await using var fixture = await ThumbnailFixture.CreateAsync(pages: 12);
+        var loads = Enumerable.Range(0, 12).Select(page => fixture.Service.GetThumbnailAsync(page)).ToArray();
+        SpinWait.SpinUntil(() => fixture.Service.RenderCount > 0, TimeSpan.FromSeconds(20)).Should().BeTrue();
+
+        fixture.Service.Dispose();
+
+        var ended = Task.WhenAll(loads);
+        (await Task.WhenAny(ended, Task.Delay(TimeSpan.FromSeconds(20)))).Should().BeSameAs(ended);
+        fixture.Owned.AddRange((await ended).OfType<SKBitmap>());
+    }
+
     [Fact]
     public async Task AnAwaiterThatGivesUp_NeitherLeaksNorDoubleReleasesTheMaster()
     {
@@ -108,10 +123,10 @@ public class ThumbnailCacheMasterLifetimeTests
             get { lock (_released) return _released.Count; }
         }
 
-        public static Task<ThumbnailFixture> CreateAsync()
+        public static Task<ThumbnailFixture> CreateAsync(int pages = 2)
         {
             var pdfPath = Path.Combine(Path.GetTempPath(), $"excise-thumb-master-{Guid.NewGuid():N}.pdf");
-            TestPdfGenerator.CreateMultiPagePdf(pdfPath, pageCount: 2);
+            TestPdfGenerator.CreateMultiPagePdf(pdfPath, pageCount: pages);
             var doc = PdfDocument.Open(pdfPath);
             // A unique salt gives this instance an empty cache directory, so the
             // first request renders (a slow, coalescable load) rather than
