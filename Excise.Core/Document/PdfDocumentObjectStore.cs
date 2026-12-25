@@ -43,6 +43,11 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     private const long MinObjectStreamParseBudget = 1024 * 1024;
 
+    private readonly DecodedStreamBudget _decodedBudget = new(Filters.StreamDecodeLimits.MaxDecompressedBytes);
+
+    /// <summary>Decoded bytes of all object streams, which stay in memory for the objects in them.</summary>
+    private long _objectStreamBytes;
+
     internal PdfDocumentObjectStore(
         Stream stream,
         bool ownsStream,
@@ -418,6 +423,12 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                     }
                     else
                     {
+                        // A file can have any number of object streams (#2743). Past the limit one more is
+                        // still read, so the total stays under twice the limit.
+                        var isObjectStream = filteredStream.GetNameOrNull("Type") == "ObjStm";
+                        if (isObjectStream)
+                            Filters.StreamDecodeLimits.ThrowIfExceeded(_objectStreamBytes, Filters.StreamDecodeLimits.MaxDecompressedBytes);
+
                         DecodeStream(filteredStream);
 
                         // #1613: still decoded now, exactly as before, but a page
@@ -427,8 +438,16 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                         // verified against a hash of what was dropped. Not object
                         // streams: GetObjectFromStream decompresses those itself
                         // when they read as undecoded, outside the stream's lock.
-                        if (filteredStream.GetNameOrNull("Type") != "ObjStm")
+                        if (isObjectStream)
+                        {
+                            _objectStreamBytes += filteredStream.IsDecoded ? filteredStream.DecodedData.LongLength : 0;
+                        }
+                        else if (filteredStream.IsDecoded)
+                        {
+                            var bytes = filteredStream.DecodedData.LongLength;
                             filteredStream.MarkReleasable(DecodeDeferredStream);
+                            _decodedBudget.Add(filteredStream, bytes);
+                        }
                     }
                 }
             }
@@ -566,7 +585,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     }
 
     /// <summary>
-    /// The deferred decode installed on image XObjects (#1468). Runs on
+    /// The deferred decode installed on image XObjects (#1468) and re-run for released streams (#1613). Runs on
     /// whichever thread first reads <see cref="PdfStream.DecodedData"/>, under
     /// that stream's own lock.
     /// </summary>
@@ -582,7 +601,12 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// the reverse. <see cref="_decompressor"/> is shared without a lock: the
     /// filter registry and its decoders hold no per-decode mutable state.
     /// </remarks>
-    private void DecodeDeferredStream(PdfStream stream) => DecodeStream(stream);
+    private void DecodeDeferredStream(PdfStream stream)
+    {
+        DecodeStream(stream);
+        if (stream.IsDecoded && !IsDeferredDecodeImage(stream))
+            _decodedBudget.Add(stream, stream.DecodedData.LongLength);
+    }
 
     /// <summary>
     /// Follows a chain of indirect references to the value it names. A chain
@@ -838,6 +862,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                     // be shaped like an image is decoded now, at resolve time,
                     // under _parseLock — the only lock order that exists is
                     // _parseLock → stream lock (#1468).
+                    _decodedBudget.Keep(globals);
                     globals.TryEnsureDecoded();
                     parameters["JBIG2Globals"] = globals;
                 }

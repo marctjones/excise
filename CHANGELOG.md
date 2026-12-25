@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Encrypted PDFs that treat text, pages and attachments differently open correctly** (#2742). Titles, comments, pages or attachments came out garbled, and saving kept the damage. When only the attachments are protected, Excise asks for the password; without it the PDF opens for reading and can't be saved, so that the attachments aren't lost.
+
+### Security
+
+- **Bookmarks that point at each other no longer freeze Excise on opening** (#2741).
+- **A small PDF can no longer use up the computer's memory with many compressed parts** (#2743). The content of one page, and the decoded parts kept for a document, have a total limit.
+- **A page with a very long color formula no longer draws for minutes** (#2744).
+
 ## [3.25.0] - 2026-12-24
 
 ### Added

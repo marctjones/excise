@@ -916,6 +916,7 @@ internal readonly record struct ContentStreamReadWarning(
 {
     public const string ImageOnlyFilterInContentStreamCode = "IMAGE_ONLY_FILTER_IN_CONTENT_STREAM";
     public const string UndecodedFilteredContentStreamCode = "UNDECODED_FILTERED_CONTENT_STREAM";
+    public const string TooMuchContentCode = "TOO_MUCH_CONTENT";
 
     internal static ContentStreamReadWarning ImageOnlyFilter(
         int objectNumber,
@@ -944,6 +945,13 @@ internal readonly record struct ContentStreamReadWarning(
             generationNumber,
             detail);
     }
+
+    internal static ContentStreamReadWarning TooMuchContent(int objectNumber, int generationNumber)
+        => new(
+            TooMuchContentCode,
+            $"The page's content is over the {Filters.StreamDecodeLimits.MaxDecompressedBytes:N0}-byte limit from stream {FormatObjectId(objectNumber, generationNumber)} on; the rest was skipped for best-effort rendering.",
+            objectNumber,
+            generationNumber);
 
     public override string ToString()
         => string.IsNullOrWhiteSpace(Detail) ? $"{Code}: {Message}" : $"{Code}: {Message} ({Detail})";

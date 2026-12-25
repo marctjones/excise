@@ -28,6 +28,7 @@ public sealed class HangingFileAppTests : IDisposable
 
     [FixedAvaloniaTheory(Timeout = 60000)]
     [InlineData("action-loop")]
+    [InlineData("outline-loop")]
     [InlineData("object-streams-extend-each-other")]
     [InlineData("object-streams-inside-each-other")]
     [InlineData("endless-script")]
