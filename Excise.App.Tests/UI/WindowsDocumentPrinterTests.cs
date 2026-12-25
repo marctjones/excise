@@ -34,11 +34,9 @@ namespace Excise.App.Tests.UI;
 /// <c>.github/workflows/windows.yml</c> provisions. Both were observed passing
 /// there on 2026-09-20.
 /// <para>
-/// So the two dialogs, <c>PrintDlgExW</c> and <c>WindowsPrintSheetUi</c>, are
-/// unexercised by any automated run; they cannot be driven headlessly and stay
-/// a manual check (see the #1546 PR description). This remark said "nothing
-/// here runs on Windows" until 2026-09-20, which was true when written and
-/// has not been since the runner started provisioning a printer.
+/// <c>PrintedPaperTests</c> prints through both dialogs' code with their answers given, and
+/// <c>scripts/print-through-windows-dialog.ps1</c> works the current dialog on screen. The older one,
+/// <c>PrintDlgExW</c>, stays a manual check (see the #1546 PR description).
 /// </para>
 /// </remarks>
 [Collection("AvaloniaTests")]

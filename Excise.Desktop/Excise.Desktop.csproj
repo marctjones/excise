@@ -112,6 +112,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Excise.App.Tests" />
     <InternalsVisibleTo Include="Excise.App.Scripts" />
+    <InternalsVisibleTo Include="Excise.MacPrint" />
   </ItemGroup>
 
   <ItemGroup>

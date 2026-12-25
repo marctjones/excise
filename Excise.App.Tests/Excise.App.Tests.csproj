@@ -9,6 +9,8 @@
          600+ test methods would be churn for very little signal. -->
     <NoWarn>$(NoWarn);CA1416;xUnit1051</NoWarn>
 
+    <!-- Printing/WindowsUnattendedPrinting.cs stands in for Windows' print dialog. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -53,6 +55,8 @@
     <!-- Reference to main project -->
     <ProjectReference Include="..\Excise.App\Excise.App.csproj" />
     <ProjectReference Include="..\Excise.Desktop\Excise.Desktop.csproj" />
+    <!-- Started by the printing tests on a Mac. -->
+    <ProjectReference Include="..\tools\Excise.MacPrint\Excise.MacPrint.csproj" />
     <!-- Direct ref so tests can use the extracted viewer control + its InternalsVisibleTo. -->
     <ProjectReference Include="..\Excise.Avalonia\Excise.Avalonia.csproj" />
   </ItemGroup>

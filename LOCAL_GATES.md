@@ -33,6 +33,18 @@ skip instead. A missing corpus still skips, so
 drops: `check-oracle-floor.sh` and `check-redaction-suite-floor.sh`. Test corpora:
 `scripts/check-test-prereqs.sh`.
 
+## Printing
+
+`scripts/run-print-tests.sh` (Linux, Mac) and `scripts/run-print-tests.ps1` (Windows) print through the
+system's real print path and check what the printer received: pages, range, paper, orientation, copies,
+the look of each sheet against excise's own drawing, and planted hidden content. On Linux and a Mac the
+printer is a pretend network printer on a queue that is removed afterwards; on Windows it is
+"Microsoft Print to PDF". Nothing goes to a real printer and the default printer stays as it is.
+
+They skip the system's print dialog and give its answers instead. On Windows, `-Dialog` also works the
+real dialog and its preview, which takes the mouse and keyboard. `windows-printing.yml` runs both on
+GitHub when started by hand.
+
 ## Benchmarks
 
 Benchmarks measure quality and speed. They are not tests and nothing runs them
@@ -48,7 +60,7 @@ GUI benchmarks and GUI smokes take the screen; ask before running them.
 
 ## GitHub runners
 
-`linux.yml`, `windows.yml` and `macos.yml` in `.github/workflows/` start only by hand, never on a
+`linux.yml`, `windows.yml`, `windows-printing.yml` and `macos.yml` in `.github/workflows/` start only by hand, never on a
 push. The first two run excise on platforms the dev box cannot
 (Windows printing, the Unix-socket single-instance channel, Linux with no Microsoft
 fonts). `release.yml` builds, checks and

@@ -94,7 +94,7 @@ internal sealed partial class WindowsPrintSheetUi(ILogger logger) : IWindowsPrin
     /// back at Windows, so each call logs its error and returns it.
     /// </summary>
     [GeneratedComClass]
-    private sealed partial class Job(
+    internal sealed partial class Job(
         WindowsPrintPages pages, string title, double scale, ILogger logger, CancellationToken cancellationToken)
         : IPrintTaskRequestedHandler, IPrintTaskSourceRequestedHandler, IPrintTaskCompletedHandler, IBooleanOperationCompletedHandler,
             IPrintDocumentSource, IPrintDocumentPageSource, IPrintPreviewPageCollection, IAgileObject, IDisposable

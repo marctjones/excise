@@ -47,6 +47,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.LibJpeg", "Excise.Li
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.Desktop", "Excise.Desktop\Excise.Desktop.csproj", "{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.MacPrint", "tools\Excise.MacPrint\Excise.MacPrint.csproj", "{705B1575-4071-485F-BFFE-55D08BFC9008}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -309,6 +311,18 @@ Global
 		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Release|x64.Build.0 = Release|Any CPU
 		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Release|x86.ActiveCfg = Release|Any CPU
 		{18B5438D-50D7-4089-B1DF-B05D9FF10BE7}.Release|x86.Build.0 = Release|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Debug|x64.Build.0 = Debug|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Debug|x86.Build.0 = Debug|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Release|Any CPU.Build.0 = Release|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Release|x64.ActiveCfg = Release|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Release|x64.Build.0 = Release|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Release|x86.ActiveCfg = Release|Any CPU
+		{705B1575-4071-485F-BFFE-55D08BFC9008}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -316,5 +330,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{1E41E2F0-C1ED-4352-8B86-5B117C6DCA6D} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{E792918B-A169-4113-A2DF-1658B2117C6E} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
+		{705B1575-4071-485F-BFFE-55D08BFC9008} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 EndGlobal

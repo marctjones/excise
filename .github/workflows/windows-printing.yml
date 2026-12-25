@@ -1,0 +1,69 @@
+# Advisory: prints on Windows to "Microsoft Print to PDF" and checks what came out, without a person.
+# Runs only when started by hand. The same checks run on any Windows 10 or 11 PC with
+# scripts/run-print-tests.ps1.
+name: Windows printing (advisory)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: windows-printing-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  DOTNET_NUGET_SIGNATURE_VERIFICATION: false
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  print:
+    name: Print on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm] # Windows Server, and Windows 11 itself
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Provision "Microsoft Print to PDF"
+        run: |
+          if (-not (Get-Printer -Name 'Microsoft Print to PDF' -ErrorAction SilentlyContinue)) {
+            Enable-WindowsOptionalFeature -Online -FeatureName Printing-PrintToPDFServices-Features -NoRestart -All
+          }
+          Get-Printer | Select-Object Name, DriverName | Format-Table -AutoSize
+
+      - name: Print without the dialog
+        run: |
+          $env:EXCISE_PRINT_TESTS_KEEP = "${{ github.workspace }}\artifacts\wrong-sheets"
+          scripts/run-print-tests.ps1
+
+      - name: Print through Windows' own dialog
+        if: success() || failure()
+        run: |
+          dotnet build Excise.Desktop -c Release -v q
+          scripts/print-through-windows-dialog.ps1 -Output artifacts/print-dialog
+
+      - name: Upload what was printed
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: printed-${{ matrix.os }}
+          path: |
+            artifacts/print-dialog/
+            artifacts/wrong-sheets/
+          retention-days: 14
+          if-no-files-found: warn

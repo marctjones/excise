@@ -77,8 +77,13 @@ release notes:
     queue's defaults. When CUPS is not installed or not running, there are no
     queues, or `lp` refuses the job, Print… says so and quotes CUPS's own
     message.
-    **What is tested:** GNOME's dialog and `lp`, against a real `cupsd` with a
-    PDF queue. KDE's dialog and a physical printer have not been tried.
+    ⚠️ GNOME's print service, which many other desktops use too, can lose a job
+    and still answer that it was sent, so excise says it was printed (#2759).
+    Seen with `xdg-desktop-portal-gtk` 1.15.1; by its source,
+    `xdg-desktop-portal-gnome` 46 has the same fault. Printing again may help.
+    **What is tested:** GNOME's dialog and `lp`, against a real `cupsd`; `lp`
+    also with a pretend network printer (`scripts/run-print-tests.sh`). KDE's
+    dialog and a physical printer have not been tried.
 - **Digital signatures** — excise checks ByteRange structure, verifies the
   detached CMS signature/digest over the signed bytes, and evaluates the signer
   certificate chain against the OS trust store, reporting a consolidated state

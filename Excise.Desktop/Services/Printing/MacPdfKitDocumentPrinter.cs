@@ -431,7 +431,7 @@ internal static unsafe class MacPdfKitInterop
         }
     }
 
-    private static nint OpenPdfDocument(string path)
+    internal static nint OpenPdfDocument(string path)
     {
         nint nsPath = NSString(path);
         if (nsPath == 0)
@@ -449,7 +449,7 @@ internal static unsafe class MacPdfKitInterop
     /// paper are the starting point but PDFKit's auto-rotate does not change
     /// the app-wide object. +1 retained.
     /// </summary>
-    private static nint CopySharedPrintInfo()
+    internal static nint CopySharedPrintInfo()
     {
         nint shared = SendId(Class("NSPrintInfo"), Selector("sharedPrintInfo"));
         return shared == 0 ? 0 : SendId(shared, Selector("copy"));
@@ -493,7 +493,7 @@ internal static unsafe class MacPdfKitInterop
     }
 
     /// <summary>Autoreleased NSPrintOperation, or 0.</summary>
-    private static nint CreatePrintOperation(nint document, nint printInfo, PrintScalingMode scaling, string jobTitle, bool showPanels = true)
+    internal static nint CreatePrintOperation(nint document, nint printInfo, PrintScalingMode scaling, string jobTitle, bool showPanels = true)
     {
         nint operation = SendPrintOperation(
             document,
@@ -520,7 +520,7 @@ internal static unsafe class MacPdfKitInterop
     }
 
     /// <summary>Autoreleased NSString, or 0.</summary>
-    private static nint NSString(string value)
+    internal static nint NSString(string value)
     {
         var buffer = Utf8Z(value);
         fixed (byte* p = buffer)
@@ -544,19 +544,19 @@ internal static unsafe class MacPdfKitInterop
             ((delegate* unmanaged[Cdecl]<nint, nint, void>)s_msgSend)(receiver, Selector("release"));
     }
 
-    private static nint SendId(nint receiver, nint selector) =>
+    internal static nint SendId(nint receiver, nint selector) =>
         ((delegate* unmanaged[Cdecl]<nint, nint, nint>)s_msgSend)(receiver, selector);
 
-    private static nint SendIdId(nint receiver, nint selector, nint arg) =>
+    internal static nint SendIdId(nint receiver, nint selector, nint arg) =>
         ((delegate* unmanaged[Cdecl]<nint, nint, nint, nint>)s_msgSend)(receiver, selector, arg);
 
     private static nuint SendNUInt(nint receiver, nint selector) =>
         ((delegate* unmanaged[Cdecl]<nint, nint, nuint>)s_msgSend)(receiver, selector);
 
-    private static void SendVoidId(nint receiver, nint selector, nint arg) =>
+    internal static void SendVoidId(nint receiver, nint selector, nint arg) =>
         ((delegate* unmanaged[Cdecl]<nint, nint, nint, void>)s_msgSend)(receiver, selector, arg);
 
-    private static void SendVoidIdId(nint receiver, nint selector, nint arg1, nint arg2) =>
+    internal static void SendVoidIdId(nint receiver, nint selector, nint arg1, nint arg2) =>
         ((delegate* unmanaged[Cdecl]<nint, nint, nint, nint, void>)s_msgSend)(receiver, selector, arg1, arg2);
 
     private static void SendVoidByte(nint receiver, nint selector, byte arg) =>

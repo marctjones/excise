@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Prints on a Mac without the print sheet, for scripts/run-print-tests.sh. Never shipped. AppKit prints only
+       on a program's first thread, which a test runner keeps for itself. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Excise.Desktop\Excise.Desktop.csproj" />
+  </ItemGroup>
+
+</Project>
