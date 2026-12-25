@@ -127,6 +127,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         IWindowHost windowHost,
         ITextClipboard clipboard,
         IImageClipboard imageClipboard,
+        IAnnotationClipboard annotationClipboard,
         ISettingsStore settingsStore,
         RecentFilesList recentFilesList,
         BookmarkStore bookmarkStore,
@@ -217,6 +218,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
         // #2455: a text box still being typed is written before the typed text is flattened.
         _saver.Register(Annotations);
+        AnnotationSelection = new AnnotationSelectionActions(
+            _logger, _documentService, Annotations,
+            annotationClipboard ?? throw new ArgumentNullException(nameof(annotationClipboard)),
+            _toastService, _history, this, this);
+        AnnotationSelection.PropertyChanged += (_, _) => RaiseAnnotationSelection();
         Placing = new PlacementActions(_documentService, Lifecycle);
         Placing.PropertyChanged += OnPlacingPropertyChanged;
         _saver.Register(Placing);
@@ -963,9 +969,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>
     /// Copy is available when text is selected, whichever tool selected it (#2320: a drag over
     /// text selects it with no tool active), or in the text-selection tool, where Copy with
-    /// nothing selected copies the page's text.
+    /// nothing selected copies the page's text. A selected annotation can be copied too (#2643),
+    /// unless the keyboard is in a text box, whose own text Copy then takes.
     /// </summary>
-    public bool CanCopyText => IsDocumentLoaded && (IsTextSelectionMode || HasCopyableSelection);
+    public bool CanCopyText =>
+        IsDocumentLoaded && (IsTextSelectionMode || HasCopyableSelection || ActsOnSelectedAnnotation);
 
     private void RaisePageCommandStateWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -985,6 +993,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             this.RaisePropertyChanged(nameof(IsStartScreenVisible));
         if (e.PropertyName is nameof(IsDocumentLoaded))
         {
+            this.RaisePropertyChanged(nameof(CanPaste)); // #2643: a page to paste on
             this.RaisePropertyChanged(nameof(StatusBarText));
             RedactionReview.RaiseCanStart();
         }
@@ -1524,15 +1533,41 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     public bool CanCutFocusedText
     {
         get => _canCutFocusedText;
-        set => this.RaiseAndSetIfChanged(ref _canCutFocusedText, value);
+        set
+        {
+            if (_canCutFocusedText == value) return;
+            this.RaiseAndSetIfChanged(ref _canCutFocusedText, value);
+            RaiseAnnotationSelection();
+        }
     }
 
     /// <summary>Asks the view to cut the focused text box's selection (#1888). Always
     /// invocable, like Undo/Redo: it no-ops if nothing is focused to cut from, and
-    /// the Edit menu binds IsEnabled to <see cref="CanCutFocusedText"/> separately.</summary>
+    /// the Edit menu binds IsEnabled to <see cref="CanCut"/> separately.</summary>
     public event EventHandler? CutFocusedTextRequested;
 
     private void CutFocusedText() => CutFocusedTextRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Edit > Cut: the focused text box's selection, else the selected annotation (#2643).</summary>
+    private async Task CutAsync()
+    {
+        if (ActsOnSelectedAnnotation)
+            await AnnotationSelection.CutAsync();
+        else
+            CutFocusedText();
+    }
+
+    /// <summary>Copy: the selected annotation (#2643), else the selected text.</summary>
+    private Task CopyAsync() => ActsOnSelectedAnnotation ? AnnotationSelection.CopyAsync() : TextCopy.CopyTextAsync();
+
+    /// <summary>Edit > Paste: into the focused text box, else onto the page (#2643).</summary>
+    private async Task PasteAsync()
+    {
+        if (CanPasteFocusedText && ContextMenuPageNumber == 0)
+            PasteFocusedText();
+        else
+            await AnnotationSelection.PasteAsync();
+    }
 
     private bool _canPasteFocusedText;
 
@@ -1543,11 +1578,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     public bool CanPasteFocusedText
     {
         get => _canPasteFocusedText;
-        set => this.RaiseAndSetIfChanged(ref _canPasteFocusedText, value);
+        set
+        {
+            if (_canPasteFocusedText == value) return;
+            this.RaiseAndSetIfChanged(ref _canPasteFocusedText, value);
+            this.RaisePropertyChanged(nameof(CanPaste));
+        }
     }
 
     /// <summary>Asks the view to paste the clipboard into the focused text box. The Edit menu
-    /// binds IsEnabled to <see cref="CanPasteFocusedText"/>.</summary>
+    /// binds IsEnabled to <see cref="CanPaste"/>.</summary>
     public event EventHandler? PasteFocusedTextRequested;
 
     private void PasteFocusedText() => PasteFocusedTextRequested?.Invoke(this, EventArgs.Empty);

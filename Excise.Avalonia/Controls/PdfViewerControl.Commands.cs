@@ -236,6 +236,7 @@ public partial class PdfViewerControl
         StickyNoteHovered += (_, e) => ExecuteEventCommand(StickyNoteHoveredCommand, e);
         StickyNotePlacementRequested += (_, e) => ExecuteEventCommand(StickyNotePlacementRequestedCommand, e);
         StickyNoteMoved += (_, e) => ExecuteEventCommand(StickyNoteMovedCommand, e);
+        AnnotationMoved += (_, e) => ExecuteEventCommand(AnnotationMovedCommand, e);
         FormFieldEdited += (_, e) => ExecuteEventCommand(FormFieldEditedCommand, e);
         FormFieldEditRejected += (_, e) => ExecuteEventCommand(FormFieldEditRejectedCommand, e);
         FormFieldRectDrawn += (_, e) => ExecuteEventCommand(FormFieldRectDrawnCommand, e);

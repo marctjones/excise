@@ -900,6 +900,14 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             change.Property == ShowAnnotationsProperty || change.Property == ShowCommentAnnotationsProperty)
             HideLockBadge();
 
+        if (change.Property == DocumentProperty || change.Property == InteractionModeProperty)
+            SelectedAnnotation = null;
+        if (change.Property == SelectedAnnotationProperty)
+        {
+            var (before, now) = change.GetOldAndNewValue<PageAnnotation?>();
+            OnSelectedAnnotationChanged(before, now);
+        }
+
         if (change.Property == DocumentProperty ||
             change.Property == InteractionModeProperty ||
             change.Property == PathCaptureKindProperty)
@@ -1169,6 +1177,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         {
             ContextMenuPageNumber = 0;
             ContextMenuAnnotation = null;
+            ContextMenuPagePoint = null;
         }, DispatcherPriority.Background);
 
     /// <summary>
@@ -1234,7 +1243,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         // Enter / Escape / Backspace terminate a path drawn by clicks (#934 F). Checked
         // first and only while one is in progress, so these keys stay available
         // to everything else the rest of the time.
-        if (HandlePathInProgressKey(e.Key))
+        if (HandlePathInProgressKey(e.Key) || HandleAnnotationEscape(e.Key))
         {
             e.Handled = true;
             return;
@@ -1719,6 +1728,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         _pageCaches.ClearLinks();
         ClearSelectionHighlight();
         RefreshPageAnnotations();
+        RefreshSelectedAnnotation();
         RedrawTypewriterLayer();
 
         if (ViewMode == PdfViewMode.Continuous)
@@ -1896,6 +1906,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     {
         RememberFocusedFormField();
         RefreshContinuousLayout();
+        _pageCaches.Clear(); // the line above does so only in continuous view
+        RefreshSelectedAnnotation();
         if (Document == null || ViewMode != PdfViewMode.SinglePage)
             return;
 

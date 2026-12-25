@@ -63,15 +63,15 @@ public static class PdfCommandRegistry
         Search(PdfCommandIds.SearchUseSelection, "Use Selection for Find", "Search for the selected text.", "Ctrl+E"),
 
         Edit(PdfCommandIds.SelectTextMode, "Select Text Mode", "Toggle select-text mode."),
-        Edit(PdfCommandIds.CopyText, "Copy", "Copy the selected text to the clipboard.", "Ctrl+C"),
+        Edit(PdfCommandIds.CopyText, "Copy", "Copy the selected text, note, stamp, signature or shape to the clipboard.", "Ctrl+C"),
         Edit(PdfCommandIds.CopyPageImage, "Copy Page as Image", "Copy the page to the clipboard as a picture, with no text behind it."),
         Edit(PdfCommandIds.CopyAreaImage, "Copy Area as Image", "Drag over part of the page to copy it to the clipboard as a picture, with no text behind it."),
         Edit(PdfCommandIds.SelectAll, "Select All", "Select all text on the current page.", "Ctrl+A"),
         // Not document-gated, unlike other Edit commands: Cut acts on whatever text box
-        // is focused (e.g. Find), which works with no PDF open.
-        New(PdfCommandIds.Cut, "Cut", "Cut the focused text field's selection to the clipboard.", "Edit", "Ctrl+X"),
-        // Like Cut: the focused text box or form field, with or without a PDF open.
-        New(PdfCommandIds.Paste, "Paste", "Paste the clipboard's text into the focused text field.", "Edit", "Ctrl+V"),
+        // is focused (e.g. Find), which works with no PDF open, else on the selected annotation.
+        New(PdfCommandIds.Cut, "Cut", "Cut the focused text field's selection, or the selected note, stamp, signature or shape, to the clipboard.", "Edit", "Ctrl+X"),
+        // Like Cut: the focused text box or form field, with or without a PDF open, else the page in view.
+        New(PdfCommandIds.Paste, "Paste", "Paste text into the focused text field, or a copied note, stamp, signature or shape onto the page.", "Edit", "Ctrl+V"),
         Edit(PdfCommandIds.TypewriterMode, "Add Text", "Place editable text that saves as page content."),
         Annotate(PdfCommandIds.AddHighlight, "Add Highlight From Selection", "Create a PDF highlight annotation from the current text selection."),
         Annotate(PdfCommandIds.AddUnderline, "Add Underline From Selection", "Create a PDF underline annotation from the current text selection."),

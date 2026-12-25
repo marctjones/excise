@@ -219,7 +219,11 @@ internal sealed partial class SinglePageView
             .Normalize();
     }
 
-    internal Rect PdfRectToViewerDips(PdfRectangle pdfRect, int pageNumber)
+    internal Rect PdfRectToViewerDips(PdfRectangle pdfRect, int pageNumber) =>
+        NormalizeTypewriterDipRect(PdfRectToExactViewerDips(pdfRect, pageNumber));
+
+    /// <summary>The same without the smallest size a text box has: for something thin, such as a level line.</summary>
+    internal Rect PdfRectToExactViewerDips(PdfRectangle pdfRect, int pageNumber)
     {
         if (Document == null || pageNumber < 1 || pageNumber > Document.PageCount)
             return default;
@@ -229,7 +233,7 @@ internal sealed partial class SinglePageView
             page,
             PdfPageRect.FromContentPoints(pageNumber, pdfRect),
             _currentSinglePageRenderDpi);
-        return NormalizeTypewriterDipRect(ToAvaloniaRect(viewerRect));
+        return ToAvaloniaRect(viewerRect);
     }
 
 }

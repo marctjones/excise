@@ -47,6 +47,7 @@ internal static class MainWindowViewModelTestFactory
         DocumentPrintWorkflowService? printWorkflow = null,
         IDialogPresenter? dialogPresenter = null,
         IImageClipboard? imageClipboard = null,
+        IAnnotationClipboard? annotationClipboard = null,
         IInstalledCertificates? installedCertificates = null,
         Excise.App.Services.Recovery.UnsavedWorkList? unsavedWork = null)
     {
@@ -144,6 +145,7 @@ internal static class MainWindowViewModelTestFactory
             windowHost,
             clipboard,
             imageClipboard ?? new AvaloniaImageClipboard(),
+            annotationClipboard ?? new AvaloniaAnnotationClipboard(),
             settingsStore,
             new RecentFilesList(recentFilesStore, NullLogger<RecentFilesList>.Instance),
             new BookmarkStore(NullLogger<BookmarkStore>.Instance),

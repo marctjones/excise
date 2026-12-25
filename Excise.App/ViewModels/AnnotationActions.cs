@@ -937,7 +937,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
     /// link; the removed objects stay in the store (RemoveAnnotation only detaches them), so putting the
     /// references back brings the annotation back verbatim.
     /// </summary>
-    public async Task DeleteAnnotationAsync(int pageNumber, PdfAnnotation annotation)
+    public async Task DeleteAnnotationAsync(int pageNumber, PdfAnnotation annotation, string undoName = "Delete annotation")
     {
         var document = _documentService.GetCurrentDocument();
         if (document == null || pageNumber < 1 || pageNumber > document.PageCount)
@@ -968,7 +968,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
                 return;
 
             _host.AdjustAnnotationBookkeeping(+1);
-            _history.Push("Delete annotation",
+            _history.Push(undoName,
                 () => RestorePageAnnotationsAsync(snapshot, dirtyDelta: -1),
                 () => RemoveAnnotationByDictionaryAsync(pageNumber, dictionary));
             await _host.RefreshAfterDocumentMutationAsync();

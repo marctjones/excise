@@ -87,6 +87,7 @@ internal static class ApplicationComposition
             provider.GetRequiredService<IWindowHost>()));
         services.AddSingleton<ITextClipboard>(_ => new AvaloniaTextClipboard());
         services.AddSingleton<IImageClipboard>(_ => new AvaloniaImageClipboard());
+        services.AddSingleton<IAnnotationClipboard>(_ => new AvaloniaAnnotationClipboard());
         services.AddSingleton<ISettingsStore>(_ => new FileSettingsStore());
         services.AddSingleton<IRecentFilesStore>(_ => new FileRecentFilesStore());
         services.AddSingleton<RecentFilesList>();
@@ -169,6 +170,7 @@ internal static class ApplicationComposition
             services.GetRequiredService<IWindowHost>(),
             services.GetRequiredService<ITextClipboard>(),
             services.GetRequiredService<IImageClipboard>(),
+            services.GetRequiredService<IAnnotationClipboard>(),
             services.GetRequiredService<ISettingsStore>(),
             services.GetRequiredService<RecentFilesList>(),
             services.GetRequiredService<BookmarkStore>(),

@@ -288,11 +288,11 @@
                           AutomationProperties.Name="Redo"/>
                 <Separator/>
                 <MenuItem Header="Cu_t" Command="{Binding CutFocusedTextCommand}" InputGesture="Ctrl+X"
-                          IsEnabled="{Binding CanCutFocusedText}"
+                          IsEnabled="{Binding CanCut}"
                           access:CommandAccessibility.CommandId="edit.cut"/>
-                <!-- Paste goes into the focused text box or form field; there is nothing to paste onto a page. -->
+                <!-- Paste goes into the focused text box or form field, else onto the page (#2643). -->
                 <MenuItem Header="_Paste" Command="{Binding PasteFocusedTextCommand}" InputGesture="Ctrl+V"
-                          IsEnabled="{Binding CanPasteFocusedText}"
+                          IsEnabled="{Binding CanPaste}"
                           access:CommandAccessibility.CommandId="edit.paste"/>
                 <MenuItem Header="_Copy" Command="{Binding CopyTextCommand}" InputGesture="Ctrl+C"
                           access:CommandAccessibility.CommandId="edit.copyText">
@@ -2088,6 +2088,7 @@
                                                PageFormFieldsProvider="{Binding FormFieldsForPage}"
                                                FormFieldEditGate="{Binding FormFieldEditGate}"
                                                ContextMenuPageNumber="{Binding ContextMenuPageNumber, Mode=OneWayToSource}"
+                                               ContextMenuPagePoint="{Binding ContextMenuPagePoint, Mode=OneWayToSource}"
                                                ContextMenuAnnotation="{Binding ContextMenuAnnotation, Mode=OneWayToSource}"
                                                TypewriterTextOperations="{Binding TypewriterTextOperations}"
                                                RedactionDrawnCommand="{Binding RedactionDrawnCommand}"
@@ -2103,6 +2104,9 @@
                                                StickyNoteHoveredCommand="{Binding StickyNotes.HoveredCommand}"
                                                StickyNotePlacementRequestedCommand="{Binding StickyNotes.PlacementRequestedCommand}"
                                                StickyNoteMovedCommand="{Binding StickyNotes.MovedCommand}"
+                                               IsAnnotationSelectionEnabled="True"
+                                               SelectedAnnotation="{Binding AnnotationSelection.Selected, Mode=TwoWay}"
+                                               AnnotationMovedCommand="{Binding AnnotationSelection.MovedCommand}"
                                                ShowAnnotationLockBadge="True"
                                                AnnotationLockToggleRequestedCommand="{Binding AnnotationLockToggleRequestedCommand}"
                                                FormFieldEditedCommand="{Binding FormFields.EditedCommand}"
@@ -2144,6 +2148,19 @@
                                           IsVisible="{Binding ContextMenuAnnotationIsSignature}"
                                           IsEnabled="{Binding CanAnnotateContent}"
                                           ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          access:CommandAccessibility.KeepToolTip="True"/>
+                                <!-- #2643: the Edit menu's commands; they act on what the right-click selected. -->
+                                <MenuItem access:CommandAccessibility.CommandId="edit.cut"
+                                          Header="Cu_t" Command="{Binding CutFocusedTextCommand}"
+                                          IsVisible="{Binding ContextMenuAnnotationIsSelected}"
+                                          IsEnabled="{Binding CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          access:CommandAccessibility.KeepToolTip="True"/>
+                                <MenuItem access:CommandAccessibility.CommandId="edit.copyText"
+                                          Header="_Copy" Command="{Binding CopyTextCommand}"
+                                          IsVisible="{Binding ContextMenuAnnotationIsSelected}"
+                                          IsEnabled="{Binding CanCopyContent}"
+                                          ToolTip.Tip="{Binding CopyDisabledReason}"
                                           access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.unlock"
                                           Header="_Unlock Annotation" Command="{Binding ToggleContextAnnotationLockCommand}"
@@ -2208,6 +2225,11 @@
                                           Header="_Redact Selection" Command="{Binding RedactSelectionCommand}"
                                           IsVisible="{Binding HasTextSelection}"/>
                                 <Separator IsVisible="{Binding HasCopyableSelection}"/>
+                                <MenuItem access:CommandAccessibility.CommandId="edit.paste"
+                                          Header="_Paste" Command="{Binding PasteFocusedTextCommand}"
+                                          IsEnabled="{Binding CanAnnotateContent}"
+                                          ToolTip.Tip="{Binding AnnotateDisabledReason}"
+                                          access:CommandAccessibility.KeepToolTip="True"/>
                                 <MenuItem access:CommandAccessibility.CommandId="edit.selectAll"
                                           Header="Select _All Text" Command="{Binding SelectAllTextCommand}"/>
                                 <MenuItem access:CommandAccessibility.CommandId="annotation.placeSignature"

@@ -14,6 +14,7 @@ public partial class PdfViewerControl
     public bool SelectAllText(int pageNumber = 0)
     {
         if (Document == null) return false;
+        SelectedAnnotation = null;
         return ViewMode == PdfViewMode.Continuous
             ? ContinuousPart.SelectAll(pageNumber > 0 ? pageNumber : ContextMenuPageNumber)
             : SinglePagePart.SelectAll();

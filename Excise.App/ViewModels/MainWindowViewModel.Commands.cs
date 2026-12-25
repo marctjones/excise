@@ -454,10 +454,10 @@ internal partial class MainWindowViewModel
         ToggleCoverPageCommand = ReactiveCommand.Create(ToggleCoverPage);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
         ReviewHiddenContentCommand = ReactiveCommand.Create(ReviewHiddenContent);
-        CopyTextCommand = ReactiveCommand.CreateFromTask(TextCopy.CopyTextAsync);
+        CopyTextCommand = ReactiveCommand.CreateFromTask(CopyAsync);
         SelectAllTextCommand = ReactiveCommand.Create(SelectAllText);
-        CutFocusedTextCommand = ReactiveCommand.Create(CutFocusedText);
-        PasteFocusedTextCommand = ReactiveCommand.Create(PasteFocusedText);
+        CutFocusedTextCommand = ReactiveCommand.CreateFromTask(CutAsync);
+        PasteFocusedTextCommand = ReactiveCommand.CreateFromTask(PasteAsync);
         UseSelectionForFindCommand = ReactiveCommand.Create(UseSelectionForFind);
         RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
         DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(DeleteContextAnnotationAsync);
@@ -682,6 +682,15 @@ internal partial class MainWindowViewModel
                 break;
             case WindowShortcut.CopyText:
                 CopyTextCommand.Execute().Subscribe();
+                break;
+            case WindowShortcut.Cut:
+                CutFocusedTextCommand.Execute().Subscribe();
+                break;
+            case WindowShortcut.Paste:
+                PasteFocusedTextCommand.Execute().Subscribe();
+                break;
+            case WindowShortcut.DeleteAnnotation:
+                _ = AnnotationSelection.DeleteAsync();
                 break;
         }
     }

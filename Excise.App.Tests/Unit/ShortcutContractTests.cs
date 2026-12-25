@@ -108,10 +108,9 @@ public class ShortcutContractTests
     }
 
     /// <summary>
-    /// A shortcut the menu advertises must be one the window actually handles: Ctrl+X belongs to the
-    /// focused text box, and so does Ctrl+V; every other gesture resolves to a window shortcut when
-    /// the mode that enables it is on (Return only applies a redaction in redaction mode, Ctrl+C only
-    /// copies in text-selection mode).
+    /// A shortcut the menu advertises must be one the window actually handles: every gesture resolves
+    /// to a window shortcut when what enables it is there (Return only applies a redaction in redaction
+    /// mode, Ctrl+C only copies in text-selection mode, Ctrl+X only cuts a selected annotation).
     /// </summary>
     [FixedAvaloniaFact]
     public void EveryMenuGesture_IsHandledByTheWindowShortcutResolver()
@@ -123,11 +122,10 @@ public class ShortcutContractTests
         {
             var context = new WindowShortcutContext(
                 SearchVisible: true, RedactionMode: true, CanCopyText: true,
-                TextBoxFocused: false, ComboBoxFocused: false);
+                TextBoxFocused: false, ComboBoxFocused: false, AnnotationSelected: true);
             var unhandled = window.GetLogicalDescendants().OfType<MenuItem>()
                 .Where(m => m.InputGesture is KeyGesture)
                 .Select(m => (Header: (m.Header?.ToString() ?? "?").Replace("_", ""), Gesture: (KeyGesture)m.InputGesture!))
-                .Where(x => x.Header is not ("Cut" or "Paste"))
                 .Where(x => WindowShortcutResolver.Resolve(x.Gesture.Key, x.Gesture.KeyModifiers, context) == WindowShortcut.None)
                 .Select(x => $"{x.Header} ({x.Gesture})")
                 .ToList();
@@ -140,19 +138,17 @@ public class ShortcutContractTests
     }
 
     /// <summary>
-    /// The other direction: a chord the registry documents for a command must reach it. Ctrl+X and Ctrl+V belong
-    /// to the focused text box.
+    /// The other direction: a chord the registry documents for a command must reach it.
     /// </summary>
     [Fact]
     public void EveryRegistryChord_IsHandledByTheWindowShortcutResolver()
     {
         var context = new WindowShortcutContext(
             SearchVisible: true, RedactionMode: true, CanCopyText: true,
-            TextBoxFocused: false, ComboBoxFocused: false);
+            TextBoxFocused: false, ComboBoxFocused: false, AnnotationSelected: true);
         var unhandled = new List<string>();
         foreach (var command in PdfCommandRegistry.All.Where(c => !string.IsNullOrEmpty(c.Shortcut)))
         {
-            if (command.Shortcut is "Ctrl+X" or "Ctrl+V") continue;   // the focused text box owns them
             var chord = command.Shortcut!.Replace(" ", "").Replace("Esc", "Escape").Replace("Enter", "Return");
             // Avalonia's parser wants key names: "," and "+" are OemComma/OemPlus, digits D0..D9.
             chord = chord.Replace("Ctrl+,", "Ctrl+OemComma").Replace("Ctrl++", "Ctrl+OemPlus")

@@ -140,6 +140,7 @@ public partial class PdfViewerControl
 
         // What a right click sets for the menu that Avalonia opens after this (#1817, #1815).
         ContextMenuPageNumber = page;
+        ContextMenuPagePoint = new Point(x, y);
         ContextMenuAnnotation = ContextMenuAnnotationAt(page, x, y);
         if (ViewMode != PdfViewMode.Continuous || !SelectWord(page, x, y))
             return;

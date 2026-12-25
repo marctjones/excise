@@ -34,6 +34,15 @@
              pointer input where it draws nothing. -->
         <controls:SinglePageView x:Name="SinglePagePart" />
 
+        <!-- The outline of the selected annotation (#2752). -->
+        <Canvas x:Name="AnnotationOutlineLayer" IsHitTestVisible="False" ClipToBounds="True">
+            <Rectangle x:Name="AnnotationOutline" IsVisible="False" StrokeThickness="2" StrokeDashArray="3,2">
+                <Rectangle.Stroke>
+                    <SolidColorBrush Color="{DynamicResource SystemAccentColor}" />
+                </Rectangle.Stroke>
+            </Rectangle>
+        </Canvas>
+
         <!-- The lock badge on the hovered annotation (#2508): closed when the author locked
              it, open when not; a click locks or unlocks it. The canvas has no background, so
              only the badge itself takes pointer input. -->
