@@ -88,11 +88,20 @@ internal static class StructureTreeRedactionScrubber
             affectedMcids.UnionWith(CollectAffectedMcids(page, area));
             removed.UnionWith(CollectRemovedText(page, area));
         }
-        var removedText = removed.ToList();
+        return Scrub(page, root, affectedMcids, removed.ToList());
+    }
 
+    /// <summary>Scrub the elements that own the marked content <paramref name="mcids"/> of this page.</summary>
+    internal static bool ScrubContent(PdfPage page, HashSet<int> mcids) =>
+        page.Document.Resolve(page.Document.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is PdfDictionary root
+        && Scrub(page, root, mcids, []);
+
+    private static bool Scrub(PdfPage page, PdfDictionary root, HashSet<int> affectedMcids, IReadOnlyList<string> removedText)
+    {
         if (affectedMcids.Count == 0 && removedText.Count == 0)
             return false;
 
+        var doc = page.Document;
         // Struct elements point at their page by reference (/Pg).
         var pageRef = doc.GetPageReference(page.PageNumber);
 

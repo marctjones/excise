@@ -256,6 +256,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         CommentsPane = new CommentsPaneViewModel(
             _logger, _documentService, _annotationWorkflow, clipboard, _toastService, this, Lifecycle);
         CommentsPane.PropertyChanged += OnCommentsPanePropertyChanged;
+        HiddenContent = new HiddenContentPaneViewModel(
+            _logger, _documentService, OutgoingCopies, _filePicker, _dialogService, _toastService, this, Lifecycle, _uiThread);
+        HiddenContent.PropertyChanged += OnHiddenContentPropertyChanged;
+        Lifecycle.Closing += (_, _) => WithdrawHiddenContentPane();
+        // An edit makes the list out of date.
+        FileState.PropertyChanged += (_, _) => HiddenContent.DocumentMayHaveChanged();
+        _history.Changed += (_, _) => HiddenContent.DocumentMayHaveChanged();
         AnnotationInventory = new AnnotationInventory(_documentService, CommentsPane);
         AnnotationInventory.PropertyChanged += (_, e) => this.RaisePropertyChanged(e.PropertyName switch
         {

@@ -585,8 +585,12 @@ public static class AcroFormAuthoring
     {
         ArgumentNullException.ThrowIfNull(document);
         var field = document.GetAcroForm()?.FindField(fieldName);
-        if (field == null) return false;
+        return field != null && RemoveField(document, field);
+    }
 
+    /// <summary>As <see cref="RemoveField(PdfDocument, string)"/>, for a field already at hand: two can share a name.</summary>
+    internal static bool RemoveField(PdfDocument document, PdfField field)
+    {
         var targets = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance) { field.RawDictionary };
         foreach (var widget in field.WidgetDictionaries) targets.Add(widget);
 

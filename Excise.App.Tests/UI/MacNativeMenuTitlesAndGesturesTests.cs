@@ -172,6 +172,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Tools/Check Certificate Signatures...|",
         "Tools/Auto-detect Form Fields|",
         "Tools/Audit|",
+        "Tools/Audit/Review Hidden Content|",
         "Tools/Audit/Reveal Hidden Text|",
         "Tools/Audit/Reveal Hidden Annotations|",
         "Tools/Audit/Show Extended Layer Content|",

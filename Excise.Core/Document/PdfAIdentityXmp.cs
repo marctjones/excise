@@ -237,12 +237,13 @@ internal static class PdfAIdentityXmp
     /// declare both identifications inside it. Writing them separately would
     /// mean the second call silently discarded the first.
     /// </remarks>
-    internal static void Write(PdfDocument document, PdfAIdentity? pdfA, PdfUaIdentity? pdfUa)
+    internal static void Write(
+        PdfDocument document, PdfAIdentity? pdfA, PdfUaIdentity? pdfUa, string placeholderTitle = PdfUaIdentityXmp.PlaceholderTitle)
     {
         if (pdfA == null && pdfUa == null)
             throw new ArgumentException("at least one identification must be given", nameof(pdfA));
 
-        var bytes = Encoding.UTF8.GetBytes(BuildPacket(pdfA, pdfUa));
+        var bytes = Encoding.UTF8.GetBytes(BuildPacket(pdfA, pdfUa, placeholderTitle));
 
         var dict = new PdfDictionary();
         dict.SetName("Type", "Metadata");
@@ -274,12 +275,12 @@ internal static class PdfAIdentityXmp
     /// nothing downstream depends on which one is written here.</para>
     /// </summary>
     /// <remarks>
-    /// The three interpolated values need no XML escaping: each is one token from
-    /// a closed set, enforced by <see cref="TryRead"/>. That is a property of the
+    /// The interpolated identification values need no XML escaping: each is one token from
+    /// a closed set, enforced by <see cref="TryRead"/>. A placeholder title is a constant without markup. That is a property of the
     /// validation, so do not widen the patterns there without adding escaping
     /// here.
     /// </remarks>
-    private static string BuildPacket(PdfAIdentity? pdfA, PdfUaIdentity? pdfUa)
+    private static string BuildPacket(PdfAIdentity? pdfA, PdfUaIdentity? pdfUa, string placeholderTitle)
     {
         var sb = new StringBuilder();
         sb.Append("<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n");
@@ -312,7 +313,7 @@ internal static class PdfAIdentityXmp
         if (pdfUa != null)
         {
             sb.Append("   <dc:title>\n    <rdf:Alt xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n");
-            sb.Append($"     <rdf:li xml:lang=\"x-default\">{PdfUaIdentityXmp.PlaceholderTitle}</rdf:li>\n");
+            sb.Append(CultureInfo.InvariantCulture, $"     <rdf:li xml:lang=\"x-default\">{placeholderTitle}</rdf:li>\n");
             sb.Append("    </rdf:Alt>\n   </dc:title>\n");
         }
         sb.Append("  </rdf:Description>\n");

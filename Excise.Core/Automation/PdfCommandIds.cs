@@ -317,5 +317,7 @@ internal static class PdfCommandIds
     public const string AuditHiddenText = "audit.hiddenText";
 
     public const string RevealHiddenText = "tools.revealHiddenText";
+    /// <summary>#2687 — list what the document holds and does not show, in the sidebar.</summary>
+    public const string ReviewHiddenContent = "tools.reviewHiddenContent";
     public const string VerifySignatures = "tools.verifySignatures";
 }

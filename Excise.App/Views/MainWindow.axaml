@@ -774,6 +774,14 @@
                 <!-- #2410: the forensic views live together, at the bottom. Toggle items bind
                      IsChecked ONE-WAY and change state only through their Command. -->
                 <MenuItem Header="A_udit">
+                    <!-- #2687: lists the whole document's hidden content; the items under it are quick switches. -->
+                    <MenuItem x:Name="ReviewHiddenContentMenuItem"
+                              Header="Re_view Hidden Content"
+                              ToolTip.Tip="List what this document holds and does not show, and save a copy without it."
+                              IsEnabled="{Binding IsDocumentLoaded}"
+                              Command="{Binding ReviewHiddenContentCommand}"
+                              access:CommandAccessibility.CommandId="tools.reviewHiddenContent"/>
+                    <Separator/>
                     <MenuItem x:Name="RevealHiddenTextMenuItem"
                               Header="Reveal _Hidden Text (audit overlay)"
                               views:MacMenu.Header="Reveal Hidden Text"
@@ -1892,6 +1900,16 @@
                                 AutomationProperties.Name="Copy History">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconClipboard}"/>
                         </toolbar:ToolbarToggleButton>
+                        <toolbar:ToolbarToggleButton x:Name="SidebarHiddenContentButton"
+                                Command="{Binding SelectSidebarPaneCommand}"
+                                CommandParameter="{x:Static vm:SidebarPane.HiddenContent}"
+                                IsVisible="{Binding IsHiddenContentOffered}"
+                                Classes="toggle toolbar-button"
+                                IsChecked="{Binding IsHiddenContentSidebarVisible, Mode=OneWay}"
+                                ToolTip.Tip="Hidden Content"
+                                AutomationProperties.Name="Hidden Content">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconHiddenContent}"/>
+                        </toolbar:ToolbarToggleButton>
                     </StackPanel>
                 </Border>
 
@@ -1913,6 +1931,9 @@
 
                 <views:CopyHistoryPaneView x:Name="CopyHistoryPanel"
                                           IsVisible="{Binding IsCopyHistorySidebarVisible}"/>
+
+                <views:HiddenContentPaneView x:Name="HiddenContentPanel"
+                                            IsVisible="{Binding IsHiddenContentSidebarVisible}"/>
                 </Grid>
               </Grid>
             </Border>
