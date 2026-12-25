@@ -68,9 +68,29 @@ internal static partial class XfaTypedValue
         _ => false,
     };
 
-    /// <summary>How to write a number in this field, for a hint or a refusal: "1234.5" with the locale's decimal sign.</summary>
+    /// <summary>
+    /// How to write a number in this field, for a hint or a refusal: "1234.5" with the locale's decimal sign, or
+    /// "2026-12-31" where the field shows its digits in groups like that.
+    /// </summary>
     public static string NumberExample(XElement field)
-        => IsWhole(field) ? "1234" : "1234" + (Locale(field)?.Decimal ?? ".") + "5";
+        => GroupedExample(field) ?? (IsWhole(field) ? "1234" : "1234" + (Locale(field)?.Decimal ?? ".") + "5");
+
+    /// <summary>
+    /// An example for a field whose <c>format</c> picture sets digits apart with marks, such as a date or a telephone
+    /// number kept as a number (<c>num{zzzz-zz-zz}</c>, #2674); null for any other field.
+    /// </summary>
+    private static string? GroupedExample(XElement field)
+    {
+        if (XfaFieldPictures.Picture(field, "format") is not { IsSupported: true } picture
+            || DigitGroups().Match(picture.Source) is not { Success: true } match)
+        {
+            return null;
+        }
+        var groups = match.Groups["digits"].Captures.Select(c => c.Length).ToList();
+        var digits = groups is [4, 2, 2] ? "20261231" : string.Concat(Enumerable.Range(1, groups.Sum()).Select(i => (char)('0' + i % 10)));
+        int next = 0;
+        return string.Concat(match.Groups["body"].Value.Select(c => char.IsAsciiLetterOrDigit(c) ? digits[next++] : c));
+    }
 
     /// <summary>How the field writes a date: "DD/MM/YYYY", or an example for a predefined picture; null when only YYYY-MM-DD is known.</summary>
     public static string? DateStyle(XElement field)
@@ -199,6 +219,9 @@ internal static partial class XfaTypedValue
 
     [GeneratedRegex(@"^date\{([^{}']+)\}")]
     private static partial Regex DateBody();
+
+    [GeneratedRegex(@"^num\{(?<body>(?<digits>[9zZ8]+)(?:[-/ ](?<digits>[9zZ8]+))+)\}$")]
+    private static partial Regex DigitGroups();
 
     [GeneratedRegex(@"[ \u00a0\u2007\u2009\u202f]")]
     private static partial Regex AnySpace();

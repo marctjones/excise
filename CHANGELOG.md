@@ -25,6 +25,7 @@ semantic versioning.
 - **The NuGet packages carry their licence texts** (#2541). `Excise.Core` and `Excise.Rendering` now include the licences of the third-party code, data and fonts inside them, in `licenses/`, and all packages include Excise's own.
 - **Entries in XFA forms no longer freeze the window for as long** (#2629). After each entry Excise read the form's whole template three times, and read and embedded the system font again for characters the standard fonts lack. It now does both once. Fonts of earlier entries also no longer pile up in memory and in the recovery file while a form is filled in.
 - **Labels an XFA form turns on their side are drawn that way** (#2676). On IRS Form 941-V the word "Form" now runs up beside the large "941-V" instead of lying over the line below it.
+- **An XFA field that keeps a date as a number shows a date when it refuses an entry** (#2674). Field 8 of Canada's IMM 5650 now asks for something like 2026-12-31, not 1234,5.
 
 ## [3.29.0] - 2026-12-25
 
