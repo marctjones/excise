@@ -57,8 +57,9 @@ internal sealed class VirtualPrinter : IAsyncDisposable
         var printer = new VirtualPrinter();
         try
         {
+            // macOS finds a printer by its description (-D), not by its queue, so both are the same.
             await RunAsync("lpadmin", "-p", QueueName, "-E", "-v", $"ipp://{printer._address}/ipp/print", "-m", "everywhere",
-                "-o", "printer-is-shared=false", "-D", "Excise print tests, safe to delete");
+                "-o", "printer-is-shared=false", "-D", QueueName);
             return printer;
         }
         catch
