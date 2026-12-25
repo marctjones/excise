@@ -17,6 +17,9 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
     /// <summary>File > Sign with Certificate (#2557).</summary>
     internal CertificateSigningActions CertificateSigning { get; }
 
+    /// <summary>Tools > Certificates: the user's own, and whom they trust.</summary>
+    internal CertificateActions Certificates { get; }
+
     /// <summary>The notice over a signed file (#2558). Raises the same property names as the forwarding members below.</summary>
     internal SignatureNoticeViewModel SignatureNotice { get; }
 

@@ -113,6 +113,7 @@ document.exportCurrentPage	WritesCopy	-
 document.exportAllPages	WritesCopy	-
 document.properties	Recorded	UI/DocumentPropertiesTests.cs
 document.print	NotMutating	-
+document.printToPdf	NotMutating	-
 document.security	WritesCopy	-
 document.removeRestrictions	WritesCopy	-
 document.attachments	NotMutating	-
@@ -178,4 +179,5 @@ automation.batch	CliOnly	-
 audit.hiddenText	NotMutating	-
 tools.reviewHiddenContent	NotMutating	-
 tools.revealHiddenText	NotMutating	-
+tools.manageCertificates	NotMutating	-
 tools.verifySignatures	NotMutating	-

@@ -240,6 +240,7 @@ public static class PdfCommandRegistry
         Tool(PdfCommandIds.RevealHiddenText, "Reveal Hidden Text", "Show text that is present in the PDF but visually covered.", isSecuritySensitive: true),
         Tool(PdfCommandIds.VerifySignatures, "Check Certificate Signatures", "Check the certificate signatures in the current document.", isSecuritySensitive: true,
             disabledReason: "There are no digital signatures to verify."),
+        New(PdfCommandIds.ManageCertificates, "Certificates", "Make a certificate to sign with, share it, and choose whose certificates to trust.", "Tools"),
     ];
 
     private static readonly IReadOnlyDictionary<string, PdfCommandMetadata> ById =

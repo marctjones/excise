@@ -80,7 +80,7 @@ internal sealed class SignatureVerificationSummaryFormatter
     private static string FormatOverallState(SignatureVerificationState state) => state switch
     {
         SignatureVerificationState.ValidTrusted =>
-            "VALID signature from a trusted signer (cryptographically valid; signer chains to a trusted root)",
+            "VALID signature from a trusted signer (cryptographically valid; the certificate is trusted)",
         SignatureVerificationState.ValidUntrusted =>
             "valid signature, but the signer is UNTRUSTED (cryptographically valid; signer does not chain to a trusted root)",
         SignatureVerificationState.ValidTrustUnknown =>

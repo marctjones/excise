@@ -765,6 +765,8 @@
                           access:CommandAccessibility.CommandId="tools.verifySignatures">
                     <MenuItem.Icon><PathIcon Classes="menu-icon" Data="{StaticResource IconLock}"/></MenuItem.Icon>
                 </MenuItem>
+                <MenuItem Header="_Certificates..." Command="{Binding ManageCertificatesCommand}"
+                          access:CommandAccessibility.CommandId="tools.manageCertificates"/>
                 <!-- #1476: the auto-detect button sits on the optional Forms toolbar, so it needs a menu home. -->
                 <MenuItem Header="Auto-detect Form _Fields" Command="{Binding AutoDetectFieldsCommand}"
                           ToolTip.Tip="Heuristically add form fields where the page has underline placeholders or empty squares."

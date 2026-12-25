@@ -28,6 +28,10 @@ internal sealed class CertificateSignatureItem
         TechnicalDetails = technicalDetails;
         CanShow = pageNumber != null;
         CanOpenVersion = result is { SignedLength: > 0, CoversWholeDocument: false };
+        // Nothing is left to doubt but who it is. A timestamp service is nobody to telephone.
+        CanTrust = result is { State: Excise.Core.Signatures.SignatureVerificationState.ValidUntrusted, IsTimestamp: false,
+            SignerCertificate: not null, IsForAnotherPurpose: false, ExpiredOn: null };
+        TrustCommand = ReactiveCommand.Create(() => owner.Trust(result.SignerCertificate!));
         ShowCommand = ReactiveCommand.Create(() => owner.Show(pageNumber!.Value));
         OpenVersionCommand = ReactiveCommand.Create(() => owner.OpenVersion(result.SignedLength));
     }
@@ -53,6 +57,11 @@ internal sealed class CertificateSignatureItem
 
     /// <summary>The file has more in it than this signature covers, so there is an earlier version to see.</summary>
     public bool CanOpenVersion { get; }
+
+    /// <summary>The user can say that they know whose certificate it is.</summary>
+    public bool CanTrust { get; }
+
+    public ReactiveCommand<Unit, Unit> TrustCommand { get; }
 
     public ReactiveCommand<Unit, Unit> ShowCommand { get; }
 
@@ -93,6 +102,9 @@ internal sealed class CertificateSignaturesDialogViewModel : ReactiveObject
     /// <summary>How many bytes of the file make the version to open; null for none.</summary>
     public long? VersionToOpen { get; private set; }
 
+    /// <summary>The certificate to look at and maybe trust; null for none.</summary>
+    public byte[]? CertificateToTrust { get; private set; }
+
     public event EventHandler? CloseRequested;
 
     public ReactiveCommand<Unit, Unit> CloseCommand { get; }
@@ -106,6 +118,12 @@ internal sealed class CertificateSignaturesDialogViewModel : ReactiveObject
     internal void OpenVersion(long length)
     {
         VersionToOpen = length;
+        RequestClose();
+    }
+
+    internal void Trust(byte[] certificate)
+    {
+        CertificateToTrust = certificate;
         RequestClose();
     }
 

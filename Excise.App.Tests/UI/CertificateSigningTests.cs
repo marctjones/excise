@@ -529,6 +529,10 @@ public sealed class CertificateSigningTests : IDisposable
         public Func<IEnumerable<X509Certificate2>> Certificates { get; set; } = () => [];
 
         public InstalledCertificateList Read() => InstalledCertificates.Sort(Certificates(), DateTimeOffset.Now);
+
+        public string? PlaceName => null;
+
+        public void Add(byte[] pkcs12, string password) => throw new NotSupportedException();
     }
 
     [FixedAvaloniaTheory]

@@ -37,6 +37,7 @@ internal sealed class CertificateSigningActions
     private readonly DocumentStateManager _fileState;
     private readonly SignatureNoticeViewModel _notice;
     private readonly Func<Task<DecodedStampImage?>> _makePicture;
+    private readonly CertificateActions _certificates;
     private readonly ICertificateSigningHost _host;
 
     /// <param name="makePicture">Asks for a new signature picture; null when cancelled.</param>
@@ -45,7 +46,7 @@ internal sealed class CertificateSigningActions
         SignatureStore signatureStore, IInstalledCertificates installedCertificates, IFilePicker filePicker,
         IDialogPresenter dialogs, IUserDialogService dialogService, ToastService toastService, ISettingsStore settingsStore,
         DocumentStateManager fileState, SignatureNoticeViewModel notice, Func<Task<DecodedStampImage?>> makePicture,
-        ICertificateSigningHost host)
+        CertificateActions certificates, ICertificateSigningHost host)
     {
         _logger = logger;
         _documentService = documentService;
@@ -60,6 +61,7 @@ internal sealed class CertificateSigningActions
         _fileState = fileState;
         _notice = notice;
         _makePicture = makePicture;
+        _certificates = certificates;
         _host = host;
     }
 
@@ -93,15 +95,27 @@ internal sealed class CertificateSigningActions
         var isNew = _documentService.GetCurrentDocument()?.GetAcroForm()?.FindField(field) == null;
         var settings = _settingsStore.Load();
         var picture = _signatureStore.Usual(initials: false) is { } usual ? _signatureStore.LoadPicture(usual.Id) : null;
-        var dialog = new SignWithCertificateDialogViewModel(_filePicker, _installedCertificates, new SigningChoices(
-            File.Exists(settings.SigningCertificatePath) ? settings.SigningCertificatePath : null,
-            settings.SigningCertificateThumbprint,
-            Enum.TryParse<SignatureShows>(settings.SignatureShows, out var shows) ? shows : SignatureShows.NameAndDate,
-            picture, isNew, HasBox: isNew || box != null,
-            signers.Count == 0 ? null : signers.Count == 1
-                ? $"{signers[0]}'s signature will stay valid."
-                : "The signatures in this file will stay valid."));
-        await _dialogs.ShowDialogAsync(dialog);
+        SignWithCertificateDialogViewModel dialog;
+        while (true)
+        {
+            dialog = new SignWithCertificateDialogViewModel(_filePicker, _installedCertificates, new SigningChoices(
+                File.Exists(settings.SigningCertificatePath) ? settings.SigningCertificatePath : null,
+                settings.SigningCertificateThumbprint,
+                Enum.TryParse<SignatureShows>(settings.SignatureShows, out var shows) ? shows : SignatureShows.NameAndDate,
+                picture, isNew, HasBox: isNew || box != null,
+                signers.Count == 0 ? null : signers.Count == 1
+                    ? $"{signers[0]}'s signature will stay valid."
+                    : "The signatures in this file will stay valid."));
+            await _dialogs.ShowDialogAsync(dialog);
+            if (!dialog.WantsNew)
+                break;
+            if (await _certificates.CreateAsync() is { } made)
+            {
+                if (made.IsInstallFailed)
+                    _toastService.ShowWarning("New certificate", _certificates.Describe(made));
+                settings = _settingsStore.Load();
+            }
+        }
         if (dialog.Result is not { } certificate)
             return;
 

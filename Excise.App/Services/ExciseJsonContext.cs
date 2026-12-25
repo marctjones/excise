@@ -28,6 +28,7 @@ namespace Excise.App.Services;
 [JsonSerializable(typeof(WindowSettings))]
 [JsonSerializable(typeof(BookmarkFile))]
 [JsonSerializable(typeof(SignatureFile))]
+[JsonSerializable(typeof(CertificateFile))]
 [JsonSerializable(typeof(Recovery.RecoveryHeader))]
 [JsonSerializable(typeof(Recovery.RecoveryState))]
 [JsonSerializable(typeof(LicenseManifest))]

@@ -132,6 +132,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         BookmarkStore bookmarkStore,
         SignatureStore signatureStore,
         IInstalledCertificates installedCertificates,
+        KnownCertificates knownCertificates,
         IDialogPresenter dialogPresenter,
         Services.Recovery.UnsavedWorkList? unsavedWork = null)
     {
@@ -227,14 +228,18 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, this, this);
         QuickMarks = new QuickMarkActions(_logger, _documentService, _toastService, this, this);
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
+        Certificates = new CertificateActions(
+            _logger, knownCertificates ?? throw new ArgumentNullException(nameof(knownCertificates)),
+            installedCertificates ?? throw new ArgumentNullException(nameof(installedCertificates)),
+            _filePicker, _dialogs, clipboard ?? throw new ArgumentNullException(nameof(clipboard)), _settingsStore);
         SignatureNotice = new SignatureNoticeViewModel(
-            _logger, _documentService, signatureWorkflowService, _dialogs, _toastService, this);
+            _logger, _documentService, signatureWorkflowService, _dialogs, _toastService, Certificates.TrustAsync, this);
         SignatureNotice.PropertyChanged += OnSignatureNoticePropertyChanged;
         CertificateSigning = new CertificateSigningActions(
             _logger, _documentService, signatureWorkflowService, signatureStore,
-            installedCertificates ?? throw new ArgumentNullException(nameof(installedCertificates)),
+            installedCertificates,
             _filePicker, _dialogs, _dialogService, _toastService, _settingsStore, FileState, SignatureNotice,
-            Signatures.MakePictureAsync, this);
+            Signatures.MakePictureAsync, Certificates, this);
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
         Printing = new PrintActions(
             _logger, _documentService, _printWorkflow, _dialogService, _toastService, _windowHost,
@@ -252,7 +257,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         CopyHistory = new CopyHistoryViewModel(Lifecycle, entry => TextCopy!.CopyAgainAsync(entry));
         TextCopy = new TextCopyActions(
             _logger, _documentService, _textExtractionService,
-            clipboard ?? throw new ArgumentNullException(nameof(clipboard)), _toastService, Permissions, CopyHistory, this);
+            clipboard, _toastService, Permissions, CopyHistory, this);
         CommentsPane = new CommentsPaneViewModel(
             _logger, _documentService, _annotationWorkflow, clipboard, _toastService, this, Lifecycle);
         CommentsPane.PropertyChanged += OnCommentsPanePropertyChanged;

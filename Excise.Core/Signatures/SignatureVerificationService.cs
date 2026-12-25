@@ -68,6 +68,9 @@ public class SignatureVerificationResult
     /// <summary>What was added after the last signature, which nobody signed (#2714).</summary>
     internal ChangesBeforeNextSignature AfterLast { get; set; } = ChangesBeforeNextSignature.None;
 
+    /// <summary>The signer's certificate (DER), for the user to look at; null when there is none to read.</summary>
+    internal byte[]? SignerCertificate { get; set; }
+
     /// <inheritdoc cref="SignatureTrustResult.ExpiredOn"/>
     internal DateTimeOffset? ExpiredOn { get; set; }
 
@@ -588,6 +591,7 @@ public class SignatureVerificationService
                 .Select(c => c.GetEncoded())
                 .ToList();
             var trust = _trustEvaluator.Evaluate(signerCertificate.GetEncoded(), candidates);
+            result.SignerCertificate = signerCertificate.GetEncoded();
             result.TrustStatus = trust.Status;
             result.TrustDetails = trust.Details;
             result.ExpiredOn = trust.ExpiredOn;

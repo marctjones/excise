@@ -6,6 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Tools > Certificates** makes a certificate to sign with. It is saved in a file with a password, and on macOS and Windows it is also added to the keychain or your Windows account. The same window copies a certificate's fingerprint, saves it without its private key to share, and says when it is about to expire. **Sign with Certificate** has a **New Certificate** button too.
+- **Trust a person or an issuer** after comparing the fingerprint of their certificate: from a signature's details, or from a certificate file in Tools > Certificates. Trust in a person covers that one certificate, and trust in an issuer, such as your firm's, covers every certificate it issued.
+
 ### Changed
 
 - **Redacted, cleaned and flattened copies no longer keep certificate signatures that cannot match them.** Other readers reported such a copy as changed after signing, and it kept the signer's name and certificates. The copy now has neither the signature nor what its box showed, and Excise says so. The original keeps its signatures.

@@ -39,8 +39,11 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </Expander>
-          <Button x:Name="SignChooseCertificateButton" Content="Choose File..." Command="{Binding ChooseFileCommand}"
-                  ToolTip.Tip="A certificate file ends in .p12 or .pfx."/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="SignChooseCertificateButton" Content="Choose File..." Command="{Binding ChooseFileCommand}"
+                    ToolTip.Tip="A certificate file ends in .p12 or .pfx."/>
+            <Button x:Name="SignNewCertificateButton" Content="New Certificate..." Command="{Binding NewCommand}"/>
+          </StackPanel>
         </StackPanel>
 
         <StackPanel Spacing="4" IsVisible="{Binding NeedsPassword}">

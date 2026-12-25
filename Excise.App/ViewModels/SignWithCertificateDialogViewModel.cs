@@ -35,9 +35,7 @@ internal sealed class CertificateChoice
     {
         Installed = installed;
         Name = installed.Name;
-        var issuer = installed.Certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: true);
-        Detail = $"{(string.IsNullOrWhiteSpace(issuer) ? string.Empty : $"Issued by {issuer}, ")}expires {installed.Certificate.NotAfter:d}";
-        Detail = char.ToUpper(Detail[0], CultureInfo.CurrentCulture) + Detail[1..];
+        Detail = CertificateText.Detail(installed.Certificate, DateTimeOffset.Now);
     }
 
     public CertificateChoice(string path)
@@ -82,6 +80,11 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
         _shows = start.HasBox ? start.Shows : SignatureShows.Nothing;
 
         ChooseFileCommand = ReactiveCommand.CreateFromTask(ChooseFileAsync);
+        NewCommand = ReactiveCommand.Create(() =>
+        {
+            WantsNew = true;
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+        });
         ConfirmCommand = ReactiveCommand.CreateFromTask(ConfirmAsync);
         CancelCommand = ReactiveCommand.Create(() => CloseRequested?.Invoke(this, EventArgs.Empty));
         RefreshPreview();
@@ -390,10 +393,14 @@ internal sealed class SignWithCertificateDialogViewModel : ReactiveObject
 
     private void RaiseCanConfirm() => this.RaisePropertyChanged(nameof(CanConfirm));
 
+    /// <summary>The window closed to make a new certificate, and opens again after that.</summary>
+    public bool WantsNew { get; private set; }
+
     /// <summary>Raised when the window should close.</summary>
     public event EventHandler? CloseRequested;
 
     public ReactiveCommand<Unit, Unit> ChooseFileCommand { get; }
+    public ReactiveCommand<Unit, Unit> NewCommand { get; }
     public ReactiveCommand<Unit, Unit> ConfirmCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelCommand { get; }
 }

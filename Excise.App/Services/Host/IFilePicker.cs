@@ -46,6 +46,10 @@ internal static class FilePickerFilters
 
     internal static FilePickerFilter Pkcs12Certificate { get; } =
         new("PKCS#12 certificate", new[] { "*.p12", "*.pfx" });
+
+    /// <summary>A certificate without its private key, to give to others.</summary>
+    internal static FilePickerFilter PublicCertificate { get; } =
+        new("Certificate", new[] { "*.cer", "*.crt", "*.pem", "*.der" });
 }
 
 /// <summary>Request for the "open file(s)" picker.</summary>

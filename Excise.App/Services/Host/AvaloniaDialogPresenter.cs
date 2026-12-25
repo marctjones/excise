@@ -44,6 +44,9 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
             SignWithCertificateDialogViewModel => new SignWithCertificateDialog(),
             CertificateSignaturesDialogViewModel => new CertificateSignaturesDialog(),
             SignaturesDialogViewModel => new SignaturesDialog(),
+            CertificatesDialogViewModel => new CertificatesDialog(),
+            NewCertificateDialogViewModel => new NewCertificateDialog(),
+            TrustCertificateDialogViewModel => new TrustCertificateDialog(),
             PreferencesViewModel => new PreferencesWindow(),
             _ => throw new ArgumentException(
                 $"No dialog view for {dialogViewModel.GetType().Name}", nameof(dialogViewModel)),

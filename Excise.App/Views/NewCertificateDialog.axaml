@@ -1,0 +1,58 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Excise.App.ViewModels"
+        xmlns:ctl="using:Excise.App.Controls"
+        x:Class="Excise.App.Views.NewCertificateDialog"
+        x:DataType="vm:NewCertificateDialogViewModel"
+        Title="New Certificate"
+        Width="480" SizeToContent="Height" MinWidth="400" MaxHeight="760"
+        WindowStartupLocation="CenterOwner"
+        CanMinimize="False" CanMaximize="False" ShowInTaskbar="False">
+
+    <Grid RowDefinitions="*,Auto">
+      <ScrollViewer>
+      <StackPanel Classes="dialog-body" Spacing="16">
+        <TextBlock Classes="help"
+                   Text="A certificate you make yourself is free and lasts three years. No company has checked who you are, so people who receive your signature have to compare its fingerprint with you once. Some offices accept only a certificate from a certificate company."/>
+        <StackPanel Spacing="4">
+          <Label Classes="field-label" Content="_Name" Target="{Binding #NewCertificateName}"/>
+          <TextBox x:Name="NewCertificateName" Text="{Binding Name}" MaxLength="64" AutomationProperties.Name="Name"/>
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <Label Classes="field-label" Content="_Organization (optional)" Target="{Binding #NewCertificateOrganization}"/>
+          <TextBox x:Name="NewCertificateOrganization" Text="{Binding Organization}" MaxLength="64"
+                   AutomationProperties.Name="Organization, optional"/>
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <Label Classes="field-label" Content="_Email (optional)" Target="{Binding #NewCertificateEmail}"/>
+          <TextBox x:Name="NewCertificateEmail" Text="{Binding Email}" MaxLength="200" AutomationProperties.Name="Email, optional"/>
+          <TextBlock Classes="help" Text="Everyone who gets a file you signed can read these."/>
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <Label Classes="field-label" Content="_Password for the certificate file" Target="{Binding #NewCertificatePassword}"/>
+          <TextBox x:Name="NewCertificatePassword" Text="{Binding Password}" PasswordChar="&#x2022;"
+                   AutomationProperties.Name="Password for the certificate file"/>
+          <TextBlock Classes="help" Text="{Binding PasswordHelp}"/>
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <Label Classes="field-label" Content="Password _again" Target="{Binding #NewCertificateRepeat}"/>
+          <TextBox x:Name="NewCertificateRepeat" Text="{Binding RepeatedPassword}" PasswordChar="&#x2022;"
+                   AutomationProperties.Name="Password again"/>
+        </StackPanel>
+        <TextBlock Classes="help" Text="{Binding PlaceText}"/>
+        <TextBlock x:Name="NewCertificateProblem" Classes="error" Text="{Binding Problem}"
+                   IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   AutomationProperties.LiveSetting="Assertive"/>
+      </StackPanel>
+      </ScrollViewer>
+
+    <Border Grid.Row="1" Classes="dialog-footer">
+        <ctl:DialogButtonPanel>
+            <Button ctl:DialogButtonPanel.Role="Cancel" x:Name="NewCertificateCancelButton" Content="Cancel"
+                    Classes="dialog-button" IsCancel="True" Command="{Binding CancelCommand}"/>
+            <Button ctl:DialogButtonPanel.Role="Primary" x:Name="NewCertificateCreateButton" Content="Create..."
+                    Classes="dialog-button accent" IsDefault="True" Command="{Binding CreateCommand}" IsEnabled="{Binding CanCreate}"/>
+        </ctl:DialogButtonPanel>
+    </Border>
+    </Grid>
+</Window>

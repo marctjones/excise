@@ -150,6 +150,7 @@ internal static class MainWindowViewModelTestFactory
             new SignatureStore(NullLogger<SignatureStore>.Instance),
             // Never the real one: a test must not read the developer's keychain (#2559).
             installedCertificates ?? new NoInstalledCertificates(),
+            new KnownCertificates(NullLogger<KnownCertificates>.Instance),
             dialogPresenter,
             unsavedWork);
         viewModel.ThumbnailPrewarmEnabled = thumbnailPrewarmEnabled;

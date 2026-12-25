@@ -290,6 +290,7 @@ internal partial class MainWindowViewModel
     public ReactiveCommand<string, Unit> OpenExternalLinkCommand { get; private set; } = null!;
     public ReactiveCommand<string, Unit> ShowDangerousLinkRefusalCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> VerifySignaturesCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> ManageCertificatesCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ShowPreferencesCommand { get; private set; } = null!;
 
     public ReactiveCommand<Unit, Unit> AboutCommand { get; private set; } = null!;
@@ -530,6 +531,7 @@ internal partial class MainWindowViewModel
         OpenExternalLinkCommand = ReactiveCommand.CreateFromTask<string>(Links.OpenExternalLinkAsync);
         ShowDangerousLinkRefusalCommand = ReactiveCommand.CreateFromTask<string>(Links.ShowDangerousLinkRefusalAsync);
         VerifySignaturesCommand = ReactiveCommand.CreateFromTask(SignatureNotice.CheckAgainAsync);
+        ManageCertificatesCommand = ReactiveCommand.CreateFromTask(Certificates.ManageAsync);
         ShowPreferencesCommand = ReactiveCommand.Create(ShowPreferences);
     }
 

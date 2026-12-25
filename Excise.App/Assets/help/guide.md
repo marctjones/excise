@@ -82,7 +82,7 @@ There are two kinds of signature. If you are not sure which one is wanted, it is
 
 ## A certificate signature
 
-This proves who signed and shows if the file was changed afterwards. You need a certificate. Your organization may have installed one on your computer already, or it or a certificate company gives you a file, ending in .p12 or .pfx, and its password.
+This proves who signed and shows if the file was changed afterwards. You need a certificate. Your organization may have installed one on your computer already, or it or a certificate company gives you a file, ending in .p12 or .pfx, and its password. You can also make one yourself, as described below.
 
 1. Finish everything else first, because most later changes break the signature.
 2. Choose **File > Sign with Certificate**.
@@ -97,6 +97,15 @@ Your computer may ask for permission to use the certificate, or for its password
 
 If somebody has already signed the file, yours is added and theirs stays valid. Some signers lock a file so that nobody can sign after them, and then Excise tells you who did.
 
+## Make your own certificate
+
+1. Choose **Tools > Certificates**, then **New Certificate**.
+2. Type your name and a password, and choose where to save the file. Keep both: nobody can recover the password, and the file is your backup.
+3. Choose **Save to Share** and send that file to the people who will receive your signature. It holds nothing secret.
+4. Read them the fingerprint by phone or in person, so that they know the certificate is really yours.
+
+A certificate you make is free, but no company has checked who you are. Other people's programs warn about your signature until they choose to trust you. If you sign for people who don't know you, buy a certificate from a certificate company instead.
+
 ## Fill in a form that is already signed
 
 Fill it in and choose **File > Save**. When answers are all you changed, they are added to the file and the signatures stay valid. A signer can lock some of the answers, and those can no longer be changed.
@@ -104,6 +113,8 @@ Fill it in and choose **File > Save**. When answers are all you changed, they ar
 ## Check a signature you received
 
 When you open a file signed with a certificate, a message above the page says who signed, whether the file has changed since, and whether your computer recognises who issued the certificate. **Tools > Check Certificate Signatures** shows the details, and can open the file as it was when each person signed. Excise does not check whether a certificate was cancelled, because that needs the internet.
+
+If you know the person, you can tell Excise to trust their certificate. Choose **Details** in the message, then **Trust**. Ask the person for the fingerprint of their certificate, by phone or in person, and compare it with the one shown. Anyone can make a certificate with somebody else's name on it, but not with the same fingerprint. **Tools > Certificates** lists everyone you trust and can remove them. There you can also trust a certificate file that somebody sent you, or your organization's own issuer.
 
 # Comment and mark up
 

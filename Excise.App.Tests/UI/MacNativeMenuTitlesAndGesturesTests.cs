@@ -170,6 +170,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "Redaction/Apply Redactions...|",
         "Tools|",
         "Tools/Check Certificate Signatures...|",
+        "Tools/Certificates...|",
         "Tools/Auto-detect Form Fields|",
         "Tools/Audit|",
         "Tools/Audit/Review Hidden Content|",
