@@ -6,6 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **A PDF opens with the owner's password too** (#2779), in the app and on the command line. It lifts the file's restrictions, and saving keeps both passwords. The one exception is an old kind of AES-256 file (Acrobat 9): a saved copy opens with the owner's password only.
+- **For programs built on Excise's engine:** drawing at any scale and exactly the pixels wanted (`RenderOptions.Scale` and `PixelRect`, #2780); a link's box for each line, its address whatever the scheme, and how far down the page a link or bookmark leads (#2781); and a position for every character of a page's text (`PdfPage.GetTextWithPositions`, #2782). The app still opens only web and mail links.
+
 ## [3.29.0] - 2026-12-25
 
 ### Added
