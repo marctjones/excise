@@ -21,6 +21,7 @@ semantic versioning.
 
 ### Fixed
 
+- **No thin strip of the page is missing after scrolling** (#2751). At many zoom levels a line up to a pixel high could be left out where two parts of a page met, sometimes through a line of text. Every part is now drawn at the exact size it has on the screen.
 - **Printing on a Mac puts a page of the paper's own size in the middle of the sheet** (#2374). With "Shrink oversized", which is the default, and "Fit to page", a Letter page on Letter paper came out a quarter of an inch too far left and a third too low, so a printer could cut its edges.
 - **Correction for 3.27.0:** a PDF saved from the macOS print sheet cannot be searched, because macOS turns its letters into shapes. File > Print to PDF keeps visible text searchable.
 - **Adding page numbers, typing on a page or flattening form fields no longer garbles the text already there** (#2800). In PDFs that keep the page's list of fonts as a separate object, Excise replaced the list, so the page lost its own fonts.

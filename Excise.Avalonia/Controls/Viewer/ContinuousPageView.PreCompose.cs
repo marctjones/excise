@@ -38,12 +38,9 @@ internal sealed partial class ContinuousPageView
     /// <summary>
     /// Gather the cached bitmap of every cell in <paramref name="cells"/>, or null
     /// when one is missing that <paramref name="mayBeMissing"/> does not allow.
-    /// Each cell is laid out by its CONTENT pixel size (floored), NOT its bitmap's
-    /// ceil'd size: a cell's bitmap is ceil(content) px, so its last row/column is
-    /// the empty sub-pixel ceil overhang, and tiling by the ceil'd size would leave
-    /// those empty edges between cells as seams. Flooring makes cells abut at true
-    /// content boundaries (a &lt;1px content shift per cell, invisible in one
-    /// downscaled bitmap).
+    /// Each cell is laid out by its place on the page
+    /// (<see cref="ContinuousCellPixelExtent"/>), so cells of different renders
+    /// abut; what one render shifts by is under a pixel and does not add up.
     /// </summary>
     private BandParts? GatherBand(PdfPageSlot slot, IReadOnlyList<GridCell> cells, int dpi, double pxPerDip,
         Func<ContinuousTileKey, bool>? mayBeMissing)
@@ -56,8 +53,8 @@ internal sealed partial class ContinuousPageView
             var cell = cells[i];
             var key = CellKey(slot.PageNumber, dpi, slot.DisplayWidth, slot.DisplayHeight, cell);
             var bmp = PeekContinuousCached(key);
-            int pxW = ContinuousCellPixelExtent(cell.WidthDip, pxPerDip);
-            int pxH = ContinuousCellPixelExtent(cell.HeightDip, pxPerDip);
+            int pxW = ContinuousCellPixelExtent(cell.XDip, cell.WidthDip, pxPerDip);
+            int pxH = ContinuousCellPixelExtent(cell.YDip, cell.HeightDip, pxPerDip);
             if (bmp == null)
             {
                 if (mayBeMissing == null || !mayBeMissing(key)) return null;
@@ -78,8 +75,13 @@ internal sealed partial class ContinuousPageView
         }
         var compositeKey = new ContinuousTileKey(slot.PageNumber, dpi,
             (int)Math.Round(slot.DisplayWidth), (int)Math.Round(slot.DisplayHeight), minCol, minRow);
+        // Shown at the size of its own pixels, from the pixel it starts at: shown at the cells' size, which may
+        // end inside a pixel, the picture is stretched by a part of one, which softens the text and costs time (#2751).
+        double left = PagePixelAt(bandX, pxPerDip), top = PagePixelAt(bandY, pxPerDip);
         return new BandParts(slot.PageNumber, parts, compositeKey,
-            bandX, bandY, bandRight - bandX, bandBottom - bandY, missing);
+            left / pxPerDip, top / pxPerDip,
+            (PagePixelAt(bandRight, pxPerDip) - left) / pxPerDip, (PagePixelAt(bandBottom, pxPerDip) - top) / pxPerDip,
+            missing);
     }
 
     /// <summary>
@@ -139,7 +141,7 @@ internal sealed partial class ContinuousPageView
             predicted, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip, SlotLeftInItems(slot));
         if (cells.Count == 0)
             return;
-        if (GatherBand(slot, cells, dpi, dpi / (96.0 * ZoomLevel), mayBeMissing: null) is not { } band)
+        if (GatherBand(slot, cells, dpi, ContinuousPxPerDip, mayBeMissing: null) is not { } band)
             return;
         if (_preComposedBand != null && SameBand(_preComposedBand, band))
             return;

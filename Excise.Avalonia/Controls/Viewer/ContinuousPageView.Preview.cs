@@ -111,7 +111,7 @@ internal sealed partial class ContinuousPageView : IPagePreviewSource
             || Math.Abs(slot.DisplayHeight - pageHeightDip) > 1)
             return false;
 
-        double pxPerDip = dpi / (96.0 * ZoomLevel);
+        double pxPerDip = ContinuousPxPerDip;
         int width = (int)Math.Ceiling(slot.DisplayWidth * pxPerDip);
         int height = (int)Math.Ceiling(slot.DisplayHeight * pxPerDip);
         if (width <= 0 || height <= 0 || (long)width * height > MaxSinglePagePreviewPixels)

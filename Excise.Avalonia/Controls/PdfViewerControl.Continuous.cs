@@ -150,13 +150,18 @@ public partial class PdfViewerControl
     /// resamplers sit on the far side of 1:1.
     /// </para>
     /// </summary>
-    internal static int EffectiveContinuousDpi(int baseDpi, double zoom, int maxDpi, double renderScaling)
+    internal static int EffectiveContinuousDpi(int baseDpi, double zoom, int maxDpi, double renderScaling) =>
+        (int)Math.Round(ExactContinuousDpi(baseDpi, zoom, maxDpi, renderScaling));
+
+    /// <summary>
+    /// What a page is drawn at; <see cref="EffectiveContinuousDpi"/> is its short name in cache keys and traces.
+    /// Drawing at the rounded number made a tile a part of a pixel larger or smaller than its place on the
+    /// screen (#2751).
+    /// </summary>
+    internal static double ExactContinuousDpi(int baseDpi, double zoom, int maxDpi, double renderScaling)
     {
         double dpr = Math.Clamp(renderScaling <= 0 ? 1.0 : renderScaling, 1.0, 4.0);
-        return (int)Math.Clamp(
-            Math.Round(baseDpi * zoom * dpr),
-            MinContinuousDpi,
-            Math.Round(maxDpi * dpr));
+        return Math.Clamp(baseDpi * zoom * dpr, MinContinuousDpi, maxDpi * dpr);
     }
 
     /// <summary>
@@ -528,12 +533,21 @@ public partial class PdfViewerControl
         (long)pixelWidth * pixelHeight * 4;
 
     /// <summary>
-    /// A cell's CONTENT extent in pixels (floored, at least 1) — the size the
-    /// band is sliced into and a composite is laid out with. A cell's bitmap is
-    /// the ceiling of this; see RecomposeSlotCore for why layout uses the floor.
+    /// A cell's extent in pixels: from its first edge on the page to its last, each rounded down. Every render
+    /// cuts and lays out a cell by these, wherever that render starts, so cells of two renders meet without a
+    /// strip of the page missing between them. Rounding the length instead loses up to a pixel a cell, which
+    /// adds up down the page.
     /// </summary>
-    internal static int ContinuousCellPixelExtent(double dip, double pxPerDip) =>
-        Math.Max(1, (int)Math.Floor(dip * pxPerDip));
+    internal static int ContinuousCellPixelExtent(double startDip, double lengthDip, double pxPerDip) =>
+        Math.Max(1, PagePixelAt(startDip + lengthDip, pxPerDip) - PagePixelAt(startDip, pxPerDip));
+
+    /// <summary>
+    /// The page's pixel a place on it falls in, counted from the page's own corner. A render starts at one, so
+    /// that its first and last rows are not partly paper.
+    /// </summary>
+    internal static int PagePixelAt(double dip, double pxPerDip) =>
+        // A place that falls between two pixels must not land in the first by a rounding error.
+        (int)Math.Floor((dip * pxPerDip) + 1e-6);
 
     /// <summary>
     /// Resident bytes of the composite RecomposeSlotCore builds for
@@ -545,7 +559,7 @@ public partial class PdfViewerControl
     internal static long ContinuousCompositeByteSize(IEnumerable<GridCell> cells, double pxPerDip)
     {
         var (totalW, totalH, _) = ComputeMosaic(System.Linq.Enumerable.Select(cells, c =>
-            (c.Col, c.Row, ContinuousCellPixelExtent(c.WidthDip, pxPerDip), ContinuousCellPixelExtent(c.HeightDip, pxPerDip))));
+            (c.Col, c.Row, ContinuousCellPixelExtent(c.XDip, c.WidthDip, pxPerDip), ContinuousCellPixelExtent(c.YDip, c.HeightDip, pxPerDip))));
         return ContinuousTileByteSize(totalW, totalH);
     }
     // Stable, content-addressed grid-cell key (#848). Two cells collide iff they
