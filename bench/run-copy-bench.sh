@@ -6,6 +6,7 @@
 #   bench/run-copy-bench.sh
 #   bench/run-copy-bench.sh --earlier tests/copy-benchmark/first-results.tsv   # show what changed since then
 #   bench/run-copy-bench.sh --readers <dir>   # also score what other readers put on the clipboard (#2323)
+#   bench/run-copy-bench.sh --pages           # also open the copies in Pages, hidden (macOS)
 #   bench/run-copy-bench.sh --keep            # keep the PDFs, the copies and the pasted files
 #
 # Writes logs/copy-bench/<stamp>/: summary.md; results.tsv, every score; faults.tsv, what was wrong.
@@ -20,15 +21,17 @@
 # LibreOffice does the pasting: it opens the copied HTML or RTF and saves it as .docx, and pandoc reads
 # that the same way as the source. The reader "source" is the control: the source's own HTML and RTF, as
 # LibreOffice writes them, pasted the same way. What it loses is the fault of the method, not of Excise.
+# With --pages, Pages opens the RTF as well: the format "rtf-pages". See bench/paste-into-pages.sh.
 # LibreOffice also restarts some numbered lists when it opens HTML, so for lists the RTF scores say more.
 set -euo pipefail
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-EARLIER=""; READERS=""; KEEP=0
+EARLIER=""; READERS=""; PAGES=0; KEEP=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --earlier) EARLIER="$2"; shift 2 ;;
     --readers) READERS="$2"; shift 2 ;;
+    --pages) PAGES=1; shift ;;
     --keep) KEEP=1; shift ;;
     -h|--help) awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
@@ -98,6 +101,12 @@ for reader in "$WORK"/copies/*/; do
     for docx in "$WORK"/pasted/*.docx; do "$PANDOC" "$docx" -t json -o "$reader$(basename "$docx" .docx).$format.json"; done
     rm -r "$WORK/pasted"
   done
+  if [[ $PAGES = 1 ]] && compgen -G "$reader*.rtf" >/dev/null; then
+    bench/paste-into-pages.sh "$reader" "$WORK/pages"
+    dotnet "$TOOL" copy-bench number "$WORK/pages"
+    for docx in "$WORK"/pages/*.docx; do "$PANDOC" "$docx" -t json -o "$reader$(basename "$docx" .docx).rtf-pages.json"; done
+    rm -r "$WORK/pages"
+  fi
 done
 
 dotnet "$TOOL" copy-bench score --sources "$WORK/sources" --copies "$WORK/copies" --selections "$CASES/selections.tsv" \

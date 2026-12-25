@@ -5,12 +5,13 @@ using Excise.RenderTools.CopyBench;
 
 namespace Excise.RenderTools;
 
-// bench/run-copy-bench.sh drives these two verbs; LibreOffice and pandoc run between them (#2767).
+// bench/run-copy-bench.sh drives these verbs; LibreOffice and pandoc run between them (#2767).
 partial class Program
 {
     static Command CreateCopyBenchCommand() => new("copy-bench", "Score copied text against the document it came from (#2767)")
     {
         CreateCopyBenchCopyCommand(),
+        CreateCopyBenchNumberCommand(),
         CreateCopyBenchScoreCommand(),
     };
 
@@ -54,6 +55,18 @@ partial class Program
                     }
                 }
             }
+        });
+        return command;
+    }
+
+    /// <summary><c>copy-bench number DIR</c>: see <see cref="PagesNumbering"/>. Changes the .docx files in place.</summary>
+    private static Command CreateCopyBenchNumberCommand()
+    {
+        var directory = new Argument<DirectoryInfo>("directory") { Description = "The .docx files that Pages saved" };
+        var command = new Command("number", "Write out the list numbers that Pages shows, for pandoc") { directory };
+        command.SetAction(parsed =>
+        {
+            foreach (var docx in parsed.GetValue(directory)!.EnumerateFiles("*.docx")) PagesNumbering.WriteOut(docx.FullName);
         });
         return command;
     }

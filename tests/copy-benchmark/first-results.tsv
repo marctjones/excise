@@ -6,6 +6,13 @@ excise	agreement	chrome	across-pages	html	Lists	0	0	0	0
 excise	agreement	chrome	across-pages	html	Tables	0	0	0	0	
 excise	agreement	chrome	across-pages	html	Emphasis	0	0	0	0	
 excise	agreement	chrome	across-pages	html	Links	0	0	0	0	
+excise	agreement	chrome	across-pages	rtf-pages	Order	73	73	73	73	1.0000
+excise	agreement	chrome	across-pages	rtf-pages	Words	73	73	73	73	1.0000
+excise	agreement	chrome	across-pages	rtf-pages	Paragraphs	0	0	1	0	0.0000
+excise	agreement	chrome	across-pages	rtf-pages	Lists	0	0	0	0	
+excise	agreement	chrome	across-pages	rtf-pages	Tables	0	0	0	0	
+excise	agreement	chrome	across-pages	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	chrome	across-pages	rtf-pages	Links	0	0	0	0	
 excise	agreement	chrome	across-pages	rtf	Order	73	73	73	73	1.0000
 excise	agreement	chrome	across-pages	rtf	Words	73	73	73	73	1.0000
 excise	agreement	chrome	across-pages	rtf	Paragraphs	0	0	1	0	0.0000
@@ -23,6 +30,13 @@ excise	agreement	chrome	all	html	Lists	13	12	13	12	0.9231
 excise	agreement	chrome	all	html	Tables	0	0	0	0	
 excise	agreement	chrome	all	html	Emphasis	8	8	8	8	1.0000
 excise	agreement	chrome	all	html	Links	4	4	4	4	1.0000
+excise	agreement	chrome	all	rtf-pages	Order	517	517	517	517	1.0000
+excise	agreement	chrome	all	rtf-pages	Words	517	517	517	517	1.0000
+excise	agreement	chrome	all	rtf-pages	Paragraphs	31	31	32	31	0.9841
+excise	agreement	chrome	all	rtf-pages	Lists	13	13	13	13	1.0000
+excise	agreement	chrome	all	rtf-pages	Tables	0	0	0	0	
+excise	agreement	chrome	all	rtf-pages	Emphasis	8	8	8	8	1.0000
+excise	agreement	chrome	all	rtf-pages	Links	4	4	4	4	1.0000
 excise	agreement	chrome	all	rtf	Order	517	517	517	517	1.0000
 excise	agreement	chrome	all	rtf	Words	517	517	517	517	1.0000
 excise	agreement	chrome	all	rtf	Paragraphs	31	31	32	31	0.9841
@@ -40,6 +54,13 @@ excise	agreement	chrome	half-paragraph	html	Lists	0	0	0	0
 excise	agreement	chrome	half-paragraph	html	Tables	0	0	0	0	
 excise	agreement	chrome	half-paragraph	html	Emphasis	0	0	0	0	
 excise	agreement	chrome	half-paragraph	html	Links	0	0	0	0	
+excise	agreement	chrome	half-paragraph	rtf-pages	Order	20	20	20	20	1.0000
+excise	agreement	chrome	half-paragraph	rtf-pages	Words	20	20	20	20	1.0000
+excise	agreement	chrome	half-paragraph	rtf-pages	Paragraphs	0	0	0	0	
+excise	agreement	chrome	half-paragraph	rtf-pages	Lists	0	0	0	0	
+excise	agreement	chrome	half-paragraph	rtf-pages	Tables	0	0	0	0	
+excise	agreement	chrome	half-paragraph	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	chrome	half-paragraph	rtf-pages	Links	0	0	0	0	
 excise	agreement	chrome	half-paragraph	rtf	Order	20	20	20	20	1.0000
 excise	agreement	chrome	half-paragraph	rtf	Words	20	20	20	20	1.0000
 excise	agreement	chrome	half-paragraph	rtf	Paragraphs	0	0	0	0	
@@ -57,6 +78,13 @@ excise	agreement	chrome	lettered-clauses	html	Lists	3	3	3	3	1.0000
 excise	agreement	chrome	lettered-clauses	html	Tables	0	0	0	0	
 excise	agreement	chrome	lettered-clauses	html	Emphasis	0	0	0	0	
 excise	agreement	chrome	lettered-clauses	html	Links	0	0	0	0	
+excise	agreement	chrome	lettered-clauses	rtf-pages	Order	30	30	30	30	1.0000
+excise	agreement	chrome	lettered-clauses	rtf-pages	Words	30	30	30	30	1.0000
+excise	agreement	chrome	lettered-clauses	rtf-pages	Paragraphs	2	2	2	2	1.0000
+excise	agreement	chrome	lettered-clauses	rtf-pages	Lists	3	3	3	3	1.0000
+excise	agreement	chrome	lettered-clauses	rtf-pages	Tables	0	0	0	0	
+excise	agreement	chrome	lettered-clauses	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	chrome	lettered-clauses	rtf-pages	Links	0	0	0	0	
 excise	agreement	chrome	lettered-clauses	rtf	Order	30	30	30	30	1.0000
 excise	agreement	chrome	lettered-clauses	rtf	Words	30	30	30	30	1.0000
 excise	agreement	chrome	lettered-clauses	rtf	Paragraphs	2	2	2	2	1.0000
@@ -74,6 +102,13 @@ excise	agreement	chrome	list-end	html	Lists	4	2	4	2	0.5000
 excise	agreement	chrome	list-end	html	Tables	0	0	0	0	
 excise	agreement	chrome	list-end	html	Emphasis	4	4	4	4	1.0000
 excise	agreement	chrome	list-end	html	Links	0	0	0	0	
+excise	agreement	chrome	list-end	rtf-pages	Order	56	56	56	56	1.0000
+excise	agreement	chrome	list-end	rtf-pages	Words	56	56	56	56	1.0000
+excise	agreement	chrome	list-end	rtf-pages	Paragraphs	3	3	3	3	1.0000
+excise	agreement	chrome	list-end	rtf-pages	Lists	4	4	4	4	1.0000
+excise	agreement	chrome	list-end	rtf-pages	Tables	0	0	0	0	
+excise	agreement	chrome	list-end	rtf-pages	Emphasis	4	4	4	4	1.0000
+excise	agreement	chrome	list-end	rtf-pages	Links	0	0	0	0	
 excise	agreement	chrome	list-end	rtf	Order	56	56	56	56	1.0000
 excise	agreement	chrome	list-end	rtf	Words	56	56	56	56	1.0000
 excise	agreement	chrome	list-end	rtf	Paragraphs	3	3	3	3	1.0000
@@ -91,6 +126,13 @@ excise	agreement	chrome	mid-lines	html	Lists	0	0	0	0
 excise	agreement	chrome	mid-lines	html	Tables	0	0	0	0	
 excise	agreement	chrome	mid-lines	html	Emphasis	0	0	0	0	
 excise	agreement	chrome	mid-lines	html	Links	0	0	0	0	
+excise	agreement	chrome	mid-lines	rtf-pages	Order	29	29	29	29	1.0000
+excise	agreement	chrome	mid-lines	rtf-pages	Words	29	29	29	29	1.0000
+excise	agreement	chrome	mid-lines	rtf-pages	Paragraphs	0	0	0	0	
+excise	agreement	chrome	mid-lines	rtf-pages	Lists	0	0	0	0	
+excise	agreement	chrome	mid-lines	rtf-pages	Tables	0	0	0	0	
+excise	agreement	chrome	mid-lines	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	chrome	mid-lines	rtf-pages	Links	0	0	0	0	
 excise	agreement	chrome	mid-lines	rtf	Order	29	29	29	29	1.0000
 excise	agreement	chrome	mid-lines	rtf	Words	29	29	29	29	1.0000
 excise	agreement	chrome	mid-lines	rtf	Paragraphs	0	0	0	0	
@@ -108,6 +150,13 @@ excise	agreement	chrome	nested-list	html	Lists	4	4	4	4	1.0000
 excise	agreement	chrome	nested-list	html	Tables	0	0	0	0	
 excise	agreement	chrome	nested-list	html	Emphasis	0	0	0	0	
 excise	agreement	chrome	nested-list	html	Links	0	0	0	0	
+excise	agreement	chrome	nested-list	rtf-pages	Order	33	33	33	33	1.0000
+excise	agreement	chrome	nested-list	rtf-pages	Words	33	33	33	33	1.0000
+excise	agreement	chrome	nested-list	rtf-pages	Paragraphs	3	3	3	3	1.0000
+excise	agreement	chrome	nested-list	rtf-pages	Lists	4	4	4	4	1.0000
+excise	agreement	chrome	nested-list	rtf-pages	Tables	0	0	0	0	
+excise	agreement	chrome	nested-list	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	chrome	nested-list	rtf-pages	Links	0	0	0	0	
 excise	agreement	chrome	nested-list	rtf	Order	33	33	33	33	1.0000
 excise	agreement	chrome	nested-list	rtf	Words	33	33	33	33	1.0000
 excise	agreement	chrome	nested-list	rtf	Paragraphs	3	3	3	3	1.0000
@@ -125,6 +174,13 @@ excise	agreement	libreoffice-untagged	across-pages	html	Lists	0	0	0	0
 excise	agreement	libreoffice-untagged	across-pages	html	Tables	0	0	0	0	
 excise	agreement	libreoffice-untagged	across-pages	html	Emphasis	0	0	0	0	
 excise	agreement	libreoffice-untagged	across-pages	html	Links	0	0	0	0	
+excise	agreement	libreoffice-untagged	across-pages	rtf-pages	Order	73	73	73	73	1.0000
+excise	agreement	libreoffice-untagged	across-pages	rtf-pages	Words	73	73	84	73	0.9299
+excise	agreement	libreoffice-untagged	across-pages	rtf-pages	Paragraphs	0	0	2	0	0.0000
+excise	agreement	libreoffice-untagged	across-pages	rtf-pages	Lists	0	0	0	0	
+excise	agreement	libreoffice-untagged	across-pages	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice-untagged	across-pages	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	libreoffice-untagged	across-pages	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice-untagged	across-pages	rtf	Order	73	73	73	73	1.0000
 excise	agreement	libreoffice-untagged	across-pages	rtf	Words	73	73	84	73	0.9299
 excise	agreement	libreoffice-untagged	across-pages	rtf	Paragraphs	0	0	2	0	0.0000
@@ -142,6 +198,13 @@ excise	agreement	libreoffice-untagged	all	html	Lists	13	9	10	9	0.7826
 excise	agreement	libreoffice-untagged	all	html	Tables	0	0	0	0	
 excise	agreement	libreoffice-untagged	all	html	Emphasis	8	8	8	8	1.0000
 excise	agreement	libreoffice-untagged	all	html	Links	4	4	4	4	1.0000
+excise	agreement	libreoffice-untagged	all	rtf-pages	Order	517	517	517	517	1.0000
+excise	agreement	libreoffice-untagged	all	rtf-pages	Words	517	517	539	517	0.9792
+excise	agreement	libreoffice-untagged	all	rtf-pages	Paragraphs	31	31	39	33	0.9167
+excise	agreement	libreoffice-untagged	all	rtf-pages	Lists	13	10	10	10	0.8696
+excise	agreement	libreoffice-untagged	all	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice-untagged	all	rtf-pages	Emphasis	8	8	8	8	1.0000
+excise	agreement	libreoffice-untagged	all	rtf-pages	Links	4	4	4	4	1.0000
 excise	agreement	libreoffice-untagged	all	rtf	Order	517	517	517	517	1.0000
 excise	agreement	libreoffice-untagged	all	rtf	Words	517	517	539	517	0.9792
 excise	agreement	libreoffice-untagged	all	rtf	Paragraphs	31	31	39	33	0.9167
@@ -159,6 +222,13 @@ excise	agreement	libreoffice-untagged	half-paragraph	html	Lists	0	0	0	0
 excise	agreement	libreoffice-untagged	half-paragraph	html	Tables	0	0	0	0	
 excise	agreement	libreoffice-untagged	half-paragraph	html	Emphasis	0	0	0	0	
 excise	agreement	libreoffice-untagged	half-paragraph	html	Links	0	0	0	0	
+excise	agreement	libreoffice-untagged	half-paragraph	rtf-pages	Order	20	20	20	20	1.0000
+excise	agreement	libreoffice-untagged	half-paragraph	rtf-pages	Words	20	20	20	20	1.0000
+excise	agreement	libreoffice-untagged	half-paragraph	rtf-pages	Paragraphs	0	0	0	0	
+excise	agreement	libreoffice-untagged	half-paragraph	rtf-pages	Lists	0	0	0	0	
+excise	agreement	libreoffice-untagged	half-paragraph	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice-untagged	half-paragraph	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	libreoffice-untagged	half-paragraph	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice-untagged	half-paragraph	rtf	Order	20	20	20	20	1.0000
 excise	agreement	libreoffice-untagged	half-paragraph	rtf	Words	20	20	20	20	1.0000
 excise	agreement	libreoffice-untagged	half-paragraph	rtf	Paragraphs	0	0	0	0	
@@ -176,6 +246,13 @@ excise	agreement	libreoffice-untagged	lettered-clauses	html	Lists	3	0	0	0	0.0000
 excise	agreement	libreoffice-untagged	lettered-clauses	html	Tables	0	0	0	0	
 excise	agreement	libreoffice-untagged	lettered-clauses	html	Emphasis	0	0	0	0	
 excise	agreement	libreoffice-untagged	lettered-clauses	html	Links	0	0	0	0	
+excise	agreement	libreoffice-untagged	lettered-clauses	rtf-pages	Order	30	30	30	30	1.0000
+excise	agreement	libreoffice-untagged	lettered-clauses	rtf-pages	Words	30	30	30	30	1.0000
+excise	agreement	libreoffice-untagged	lettered-clauses	rtf-pages	Paragraphs	2	1	1	1	0.6667
+excise	agreement	libreoffice-untagged	lettered-clauses	rtf-pages	Lists	3	0	0	0	0.0000
+excise	agreement	libreoffice-untagged	lettered-clauses	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice-untagged	lettered-clauses	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	libreoffice-untagged	lettered-clauses	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice-untagged	lettered-clauses	rtf	Order	30	30	30	30	1.0000
 excise	agreement	libreoffice-untagged	lettered-clauses	rtf	Words	30	30	30	30	1.0000
 excise	agreement	libreoffice-untagged	lettered-clauses	rtf	Paragraphs	2	1	1	1	0.6667
@@ -193,6 +270,13 @@ excise	agreement	libreoffice-untagged	list-end	html	Lists	4	2	4	2	0.5000
 excise	agreement	libreoffice-untagged	list-end	html	Tables	0	0	0	0	
 excise	agreement	libreoffice-untagged	list-end	html	Emphasis	4	4	4	4	1.0000
 excise	agreement	libreoffice-untagged	list-end	html	Links	0	0	0	0	
+excise	agreement	libreoffice-untagged	list-end	rtf-pages	Order	56	56	56	56	1.0000
+excise	agreement	libreoffice-untagged	list-end	rtf-pages	Words	56	56	56	56	1.0000
+excise	agreement	libreoffice-untagged	list-end	rtf-pages	Paragraphs	3	3	3	3	1.0000
+excise	agreement	libreoffice-untagged	list-end	rtf-pages	Lists	4	4	4	4	1.0000
+excise	agreement	libreoffice-untagged	list-end	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice-untagged	list-end	rtf-pages	Emphasis	4	4	4	4	1.0000
+excise	agreement	libreoffice-untagged	list-end	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice-untagged	list-end	rtf	Order	56	56	56	56	1.0000
 excise	agreement	libreoffice-untagged	list-end	rtf	Words	56	56	56	56	1.0000
 excise	agreement	libreoffice-untagged	list-end	rtf	Paragraphs	3	3	3	3	1.0000
@@ -210,6 +294,13 @@ excise	agreement	libreoffice-untagged	mid-lines	html	Lists	0	0	0	0
 excise	agreement	libreoffice-untagged	mid-lines	html	Tables	0	0	0	0	
 excise	agreement	libreoffice-untagged	mid-lines	html	Emphasis	0	0	0	0	
 excise	agreement	libreoffice-untagged	mid-lines	html	Links	0	0	0	0	
+excise	agreement	libreoffice-untagged	mid-lines	rtf-pages	Order	29	29	29	29	1.0000
+excise	agreement	libreoffice-untagged	mid-lines	rtf-pages	Words	29	29	29	29	1.0000
+excise	agreement	libreoffice-untagged	mid-lines	rtf-pages	Paragraphs	0	0	0	0	
+excise	agreement	libreoffice-untagged	mid-lines	rtf-pages	Lists	0	0	0	0	
+excise	agreement	libreoffice-untagged	mid-lines	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice-untagged	mid-lines	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	libreoffice-untagged	mid-lines	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice-untagged	mid-lines	rtf	Order	29	29	29	29	1.0000
 excise	agreement	libreoffice-untagged	mid-lines	rtf	Words	29	29	29	29	1.0000
 excise	agreement	libreoffice-untagged	mid-lines	rtf	Paragraphs	0	0	0	0	
@@ -227,6 +318,13 @@ excise	agreement	libreoffice-untagged	nested-list	html	Lists	4	4	4	4	1.0000
 excise	agreement	libreoffice-untagged	nested-list	html	Tables	0	0	0	0	
 excise	agreement	libreoffice-untagged	nested-list	html	Emphasis	0	0	0	0	
 excise	agreement	libreoffice-untagged	nested-list	html	Links	0	0	0	0	
+excise	agreement	libreoffice-untagged	nested-list	rtf-pages	Order	33	33	33	33	1.0000
+excise	agreement	libreoffice-untagged	nested-list	rtf-pages	Words	33	33	33	33	1.0000
+excise	agreement	libreoffice-untagged	nested-list	rtf-pages	Paragraphs	3	3	3	3	1.0000
+excise	agreement	libreoffice-untagged	nested-list	rtf-pages	Lists	4	4	4	4	1.0000
+excise	agreement	libreoffice-untagged	nested-list	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice-untagged	nested-list	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	libreoffice-untagged	nested-list	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice-untagged	nested-list	rtf	Order	33	33	33	33	1.0000
 excise	agreement	libreoffice-untagged	nested-list	rtf	Words	33	33	33	33	1.0000
 excise	agreement	libreoffice-untagged	nested-list	rtf	Paragraphs	3	3	3	3	1.0000
@@ -244,6 +342,13 @@ excise	agreement	libreoffice	across-pages	html	Lists	0	0	0	0
 excise	agreement	libreoffice	across-pages	html	Tables	0	0	0	0	
 excise	agreement	libreoffice	across-pages	html	Emphasis	0	0	0	0	
 excise	agreement	libreoffice	across-pages	html	Links	0	0	0	0	
+excise	agreement	libreoffice	across-pages	rtf-pages	Order	73	73	73	73	1.0000
+excise	agreement	libreoffice	across-pages	rtf-pages	Words	73	73	84	73	0.9299
+excise	agreement	libreoffice	across-pages	rtf-pages	Paragraphs	0	0	2	0	0.0000
+excise	agreement	libreoffice	across-pages	rtf-pages	Lists	0	0	0	0	
+excise	agreement	libreoffice	across-pages	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice	across-pages	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	libreoffice	across-pages	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice	across-pages	rtf	Order	73	73	73	73	1.0000
 excise	agreement	libreoffice	across-pages	rtf	Words	73	73	84	73	0.9299
 excise	agreement	libreoffice	across-pages	rtf	Paragraphs	0	0	2	0	0.0000
@@ -261,6 +366,13 @@ excise	agreement	libreoffice	all	html	Lists	13	9	10	9	0.7826
 excise	agreement	libreoffice	all	html	Tables	0	0	0	0	
 excise	agreement	libreoffice	all	html	Emphasis	8	8	8	8	1.0000
 excise	agreement	libreoffice	all	html	Links	4	4	4	4	1.0000
+excise	agreement	libreoffice	all	rtf-pages	Order	517	517	517	517	1.0000
+excise	agreement	libreoffice	all	rtf-pages	Words	517	517	539	517	0.9792
+excise	agreement	libreoffice	all	rtf-pages	Paragraphs	31	31	39	33	0.9167
+excise	agreement	libreoffice	all	rtf-pages	Lists	13	10	10	10	0.8696
+excise	agreement	libreoffice	all	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice	all	rtf-pages	Emphasis	8	8	8	8	1.0000
+excise	agreement	libreoffice	all	rtf-pages	Links	4	4	4	4	1.0000
 excise	agreement	libreoffice	all	rtf	Order	517	517	517	517	1.0000
 excise	agreement	libreoffice	all	rtf	Words	517	517	539	517	0.9792
 excise	agreement	libreoffice	all	rtf	Paragraphs	31	31	39	33	0.9167
@@ -278,6 +390,13 @@ excise	agreement	libreoffice	half-paragraph	html	Lists	0	0	0	0
 excise	agreement	libreoffice	half-paragraph	html	Tables	0	0	0	0	
 excise	agreement	libreoffice	half-paragraph	html	Emphasis	0	0	0	0	
 excise	agreement	libreoffice	half-paragraph	html	Links	0	0	0	0	
+excise	agreement	libreoffice	half-paragraph	rtf-pages	Order	20	20	20	20	1.0000
+excise	agreement	libreoffice	half-paragraph	rtf-pages	Words	20	20	20	20	1.0000
+excise	agreement	libreoffice	half-paragraph	rtf-pages	Paragraphs	0	0	0	0	
+excise	agreement	libreoffice	half-paragraph	rtf-pages	Lists	0	0	0	0	
+excise	agreement	libreoffice	half-paragraph	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice	half-paragraph	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	libreoffice	half-paragraph	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice	half-paragraph	rtf	Order	20	20	20	20	1.0000
 excise	agreement	libreoffice	half-paragraph	rtf	Words	20	20	20	20	1.0000
 excise	agreement	libreoffice	half-paragraph	rtf	Paragraphs	0	0	0	0	
@@ -295,6 +414,13 @@ excise	agreement	libreoffice	lettered-clauses	html	Lists	3	0	0	0	0.0000
 excise	agreement	libreoffice	lettered-clauses	html	Tables	0	0	0	0	
 excise	agreement	libreoffice	lettered-clauses	html	Emphasis	0	0	0	0	
 excise	agreement	libreoffice	lettered-clauses	html	Links	0	0	0	0	
+excise	agreement	libreoffice	lettered-clauses	rtf-pages	Order	30	30	30	30	1.0000
+excise	agreement	libreoffice	lettered-clauses	rtf-pages	Words	30	30	30	30	1.0000
+excise	agreement	libreoffice	lettered-clauses	rtf-pages	Paragraphs	2	1	1	1	0.6667
+excise	agreement	libreoffice	lettered-clauses	rtf-pages	Lists	3	0	0	0	0.0000
+excise	agreement	libreoffice	lettered-clauses	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice	lettered-clauses	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	libreoffice	lettered-clauses	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice	lettered-clauses	rtf	Order	30	30	30	30	1.0000
 excise	agreement	libreoffice	lettered-clauses	rtf	Words	30	30	30	30	1.0000
 excise	agreement	libreoffice	lettered-clauses	rtf	Paragraphs	2	1	1	1	0.6667
@@ -312,6 +438,13 @@ excise	agreement	libreoffice	list-end	html	Lists	4	2	4	2	0.5000
 excise	agreement	libreoffice	list-end	html	Tables	0	0	0	0	
 excise	agreement	libreoffice	list-end	html	Emphasis	4	4	4	4	1.0000
 excise	agreement	libreoffice	list-end	html	Links	0	0	0	0	
+excise	agreement	libreoffice	list-end	rtf-pages	Order	56	56	56	56	1.0000
+excise	agreement	libreoffice	list-end	rtf-pages	Words	56	56	56	56	1.0000
+excise	agreement	libreoffice	list-end	rtf-pages	Paragraphs	3	3	3	3	1.0000
+excise	agreement	libreoffice	list-end	rtf-pages	Lists	4	4	4	4	1.0000
+excise	agreement	libreoffice	list-end	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice	list-end	rtf-pages	Emphasis	4	4	4	4	1.0000
+excise	agreement	libreoffice	list-end	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice	list-end	rtf	Order	56	56	56	56	1.0000
 excise	agreement	libreoffice	list-end	rtf	Words	56	56	56	56	1.0000
 excise	agreement	libreoffice	list-end	rtf	Paragraphs	3	3	3	3	1.0000
@@ -329,6 +462,13 @@ excise	agreement	libreoffice	mid-lines	html	Lists	0	0	0	0
 excise	agreement	libreoffice	mid-lines	html	Tables	0	0	0	0	
 excise	agreement	libreoffice	mid-lines	html	Emphasis	0	0	0	0	
 excise	agreement	libreoffice	mid-lines	html	Links	0	0	0	0	
+excise	agreement	libreoffice	mid-lines	rtf-pages	Order	29	29	29	29	1.0000
+excise	agreement	libreoffice	mid-lines	rtf-pages	Words	29	29	29	29	1.0000
+excise	agreement	libreoffice	mid-lines	rtf-pages	Paragraphs	0	0	0	0	
+excise	agreement	libreoffice	mid-lines	rtf-pages	Lists	0	0	0	0	
+excise	agreement	libreoffice	mid-lines	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice	mid-lines	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	libreoffice	mid-lines	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice	mid-lines	rtf	Order	29	29	29	29	1.0000
 excise	agreement	libreoffice	mid-lines	rtf	Words	29	29	29	29	1.0000
 excise	agreement	libreoffice	mid-lines	rtf	Paragraphs	0	0	0	0	
@@ -346,6 +486,13 @@ excise	agreement	libreoffice	nested-list	html	Lists	4	4	4	4	1.0000
 excise	agreement	libreoffice	nested-list	html	Tables	0	0	0	0	
 excise	agreement	libreoffice	nested-list	html	Emphasis	0	0	0	0	
 excise	agreement	libreoffice	nested-list	html	Links	0	0	0	0	
+excise	agreement	libreoffice	nested-list	rtf-pages	Order	33	33	33	33	1.0000
+excise	agreement	libreoffice	nested-list	rtf-pages	Words	33	33	33	33	1.0000
+excise	agreement	libreoffice	nested-list	rtf-pages	Paragraphs	3	3	3	3	1.0000
+excise	agreement	libreoffice	nested-list	rtf-pages	Lists	4	4	4	4	1.0000
+excise	agreement	libreoffice	nested-list	rtf-pages	Tables	0	0	0	0	
+excise	agreement	libreoffice	nested-list	rtf-pages	Emphasis	0	0	0	0	
+excise	agreement	libreoffice	nested-list	rtf-pages	Links	0	0	0	0	
 excise	agreement	libreoffice	nested-list	rtf	Order	33	33	33	33	1.0000
 excise	agreement	libreoffice	nested-list	rtf	Words	33	33	33	33	1.0000
 excise	agreement	libreoffice	nested-list	rtf	Paragraphs	3	3	3	3	1.0000
@@ -363,6 +510,13 @@ excise	budget	chrome	all	html	Lists	0	0	0	0
 excise	budget	chrome	all	html	Tables	60	60	60	60	1.0000
 excise	budget	chrome	all	html	Emphasis	14	14	14	14	1.0000
 excise	budget	chrome	all	html	Links	4	4	4	4	1.0000
+excise	budget	chrome	all	rtf-pages	Order	162	162	162	162	1.0000
+excise	budget	chrome	all	rtf-pages	Words	190	190	190	190	1.0000
+excise	budget	chrome	all	rtf-pages	Paragraphs	6	5	5	5	0.9091
+excise	budget	chrome	all	rtf-pages	Lists	0	0	0	0	
+excise	budget	chrome	all	rtf-pages	Tables	60	54	62	54	0.8852
+excise	budget	chrome	all	rtf-pages	Emphasis	14	14	14	14	1.0000
+excise	budget	chrome	all	rtf-pages	Links	4	4	4	4	1.0000
 excise	budget	chrome	all	rtf	Order	162	162	162	162	1.0000
 excise	budget	chrome	all	rtf	Words	190	190	190	190	1.0000
 excise	budget	chrome	all	rtf	Paragraphs	6	5	5	5	0.9091
@@ -380,6 +534,13 @@ excise	budget	chrome	cells-in-row	html	Lists	0	0	0	0
 excise	budget	chrome	cells-in-row	html	Tables	2	2	25	2	0.1481
 excise	budget	chrome	cells-in-row	html	Emphasis	0	0	0	0	
 excise	budget	chrome	cells-in-row	html	Links	0	0	0	0	
+excise	budget	chrome	cells-in-row	rtf-pages	Order	3	3	3	3	1.0000
+excise	budget	chrome	cells-in-row	rtf-pages	Words	3	3	18	3	0.2857
+excise	budget	chrome	cells-in-row	rtf-pages	Paragraphs	0	0	0	0	
+excise	budget	chrome	cells-in-row	rtf-pages	Lists	0	0	0	0	
+excise	budget	chrome	cells-in-row	rtf-pages	Tables	2	2	28	2	0.1333
+excise	budget	chrome	cells-in-row	rtf-pages	Emphasis	0	0	0	0	
+excise	budget	chrome	cells-in-row	rtf-pages	Links	0	0	0	0	
 excise	budget	chrome	cells-in-row	rtf	Order	3	3	3	3	1.0000
 excise	budget	chrome	cells-in-row	rtf	Words	3	3	18	3	0.2857
 excise	budget	chrome	cells-in-row	rtf	Paragraphs	0	0	0	0	
@@ -397,6 +558,13 @@ excise	budget	chrome	over-open-table	html	Lists	0	0	0	0
 excise	budget	chrome	over-open-table	html	Tables	17	10	10	10	0.7407
 excise	budget	chrome	over-open-table	html	Emphasis	2	2	2	2	1.0000
 excise	budget	chrome	over-open-table	html	Links	0	0	0	0	
+excise	budget	chrome	over-open-table	rtf-pages	Order	25	25	25	25	1.0000
+excise	budget	chrome	over-open-table	rtf-pages	Words	29	25	25	25	0.9259
+excise	budget	chrome	over-open-table	rtf-pages	Paragraphs	0	0	0	0	
+excise	budget	chrome	over-open-table	rtf-pages	Lists	0	0	0	0	
+excise	budget	chrome	over-open-table	rtf-pages	Tables	17	10	10	10	0.7407
+excise	budget	chrome	over-open-table	rtf-pages	Emphasis	2	2	2	2	1.0000
+excise	budget	chrome	over-open-table	rtf-pages	Links	0	0	0	0	
 excise	budget	chrome	over-open-table	rtf	Order	25	25	25	25	1.0000
 excise	budget	chrome	over-open-table	rtf	Words	29	25	25	25	0.9259
 excise	budget	chrome	over-open-table	rtf	Paragraphs	0	0	0	0	
@@ -414,6 +582,13 @@ excise	budget	chrome	over-table	html	Lists	0	0	0	0
 excise	budget	chrome	over-table	html	Tables	43	43	43	43	1.0000
 excise	budget	chrome	over-table	html	Emphasis	11	11	11	11	1.0000
 excise	budget	chrome	over-table	html	Links	0	0	0	0	
+excise	budget	chrome	over-table	rtf-pages	Order	95	95	95	95	1.0000
+excise	budget	chrome	over-table	rtf-pages	Words	95	95	95	95	1.0000
+excise	budget	chrome	over-table	rtf-pages	Paragraphs	0	0	0	0	
+excise	budget	chrome	over-table	rtf-pages	Lists	0	0	0	0	
+excise	budget	chrome	over-table	rtf-pages	Tables	43	37	45	37	0.8409
+excise	budget	chrome	over-table	rtf-pages	Emphasis	11	11	11	11	1.0000
+excise	budget	chrome	over-table	rtf-pages	Links	0	0	0	0	
 excise	budget	chrome	over-table	rtf	Order	95	95	95	95	1.0000
 excise	budget	chrome	over-table	rtf	Words	95	95	95	95	1.0000
 excise	budget	chrome	over-table	rtf	Paragraphs	0	0	0	0	
@@ -431,6 +606,13 @@ excise	budget	chrome	table-rows	html	Lists	0	0	0	0
 excise	budget	chrome	table-rows	html	Tables	13	13	38	13	0.5098
 excise	budget	chrome	table-rows	html	Emphasis	0	0	0	0	
 excise	budget	chrome	table-rows	html	Links	0	0	0	0	
+excise	budget	chrome	table-rows	rtf-pages	Order	18	18	18	18	1.0000
+excise	budget	chrome	table-rows	rtf-pages	Words	18	18	35	18	0.6792
+excise	budget	chrome	table-rows	rtf-pages	Paragraphs	0	0	0	0	
+excise	budget	chrome	table-rows	rtf-pages	Lists	0	0	0	0	
+excise	budget	chrome	table-rows	rtf-pages	Tables	13	13	40	13	0.4906
+excise	budget	chrome	table-rows	rtf-pages	Emphasis	0	0	0	0	
+excise	budget	chrome	table-rows	rtf-pages	Links	0	0	0	0	
 excise	budget	chrome	table-rows	rtf	Order	18	18	18	18	1.0000
 excise	budget	chrome	table-rows	rtf	Words	18	18	35	18	0.6792
 excise	budget	chrome	table-rows	rtf	Paragraphs	0	0	0	0	
@@ -448,6 +630,13 @@ excise	budget	libreoffice-untagged	all	html	Lists	0	0	0	0
 excise	budget	libreoffice-untagged	all	html	Tables	60	0	0	0	0.0000
 excise	budget	libreoffice-untagged	all	html	Emphasis	14	14	14	14	1.0000
 excise	budget	libreoffice-untagged	all	html	Links	4	4	4	4	1.0000
+excise	budget	libreoffice-untagged	all	rtf-pages	Order	162	156	162	156	0.9630
+excise	budget	libreoffice-untagged	all	rtf-pages	Words	190	190	190	190	1.0000
+excise	budget	libreoffice-untagged	all	rtf-pages	Paragraphs	6	5	7	5	0.7692
+excise	budget	libreoffice-untagged	all	rtf-pages	Lists	0	0	0	0	
+excise	budget	libreoffice-untagged	all	rtf-pages	Tables	60	0	0	0	0.0000
+excise	budget	libreoffice-untagged	all	rtf-pages	Emphasis	14	14	14	14	1.0000
+excise	budget	libreoffice-untagged	all	rtf-pages	Links	4	4	4	4	1.0000
 excise	budget	libreoffice-untagged	all	rtf	Order	162	156	162	156	0.9630
 excise	budget	libreoffice-untagged	all	rtf	Words	190	190	190	190	1.0000
 excise	budget	libreoffice-untagged	all	rtf	Paragraphs	6	5	7	5	0.7692
@@ -465,6 +654,13 @@ excise	budget	libreoffice-untagged	cells-in-row	html	Lists	0	0	0	0
 excise	budget	libreoffice-untagged	cells-in-row	html	Tables	2	0	0	0	0.0000
 excise	budget	libreoffice-untagged	cells-in-row	html	Emphasis	0	0	0	0	
 excise	budget	libreoffice-untagged	cells-in-row	html	Links	0	0	0	0	
+excise	budget	libreoffice-untagged	cells-in-row	rtf-pages	Order	3	3	3	3	1.0000
+excise	budget	libreoffice-untagged	cells-in-row	rtf-pages	Words	3	3	12	3	0.4000
+excise	budget	libreoffice-untagged	cells-in-row	rtf-pages	Paragraphs	0	0	0	0	
+excise	budget	libreoffice-untagged	cells-in-row	rtf-pages	Lists	0	0	0	0	
+excise	budget	libreoffice-untagged	cells-in-row	rtf-pages	Tables	2	0	0	0	0.0000
+excise	budget	libreoffice-untagged	cells-in-row	rtf-pages	Emphasis	0	0	0	0	
+excise	budget	libreoffice-untagged	cells-in-row	rtf-pages	Links	0	0	0	0	
 excise	budget	libreoffice-untagged	cells-in-row	rtf	Order	3	3	3	3	1.0000
 excise	budget	libreoffice-untagged	cells-in-row	rtf	Words	3	3	12	3	0.4000
 excise	budget	libreoffice-untagged	cells-in-row	rtf	Paragraphs	0	0	0	0	
@@ -482,6 +678,13 @@ excise	budget	libreoffice-untagged	over-open-table	html	Lists	0	0	0	0
 excise	budget	libreoffice-untagged	over-open-table	html	Tables	17	0	0	0	0.0000
 excise	budget	libreoffice-untagged	over-open-table	html	Emphasis	3	3	3	3	1.0000
 excise	budget	libreoffice-untagged	over-open-table	html	Links	0	0	0	0	
+excise	budget	libreoffice-untagged	over-open-table	rtf-pages	Order	29	29	29	29	1.0000
+excise	budget	libreoffice-untagged	over-open-table	rtf-pages	Words	29	29	29	29	1.0000
+excise	budget	libreoffice-untagged	over-open-table	rtf-pages	Paragraphs	0	0	0	0	
+excise	budget	libreoffice-untagged	over-open-table	rtf-pages	Lists	0	0	0	0	
+excise	budget	libreoffice-untagged	over-open-table	rtf-pages	Tables	17	0	0	0	0.0000
+excise	budget	libreoffice-untagged	over-open-table	rtf-pages	Emphasis	3	3	3	3	1.0000
+excise	budget	libreoffice-untagged	over-open-table	rtf-pages	Links	0	0	0	0	
 excise	budget	libreoffice-untagged	over-open-table	rtf	Order	29	29	29	29	1.0000
 excise	budget	libreoffice-untagged	over-open-table	rtf	Words	29	29	29	29	1.0000
 excise	budget	libreoffice-untagged	over-open-table	rtf	Paragraphs	0	0	0	0	
@@ -499,6 +702,13 @@ excise	budget	libreoffice-untagged	over-table	html	Lists	0	0	0	0
 excise	budget	libreoffice-untagged	over-table	html	Tables	43	0	0	0	0.0000
 excise	budget	libreoffice-untagged	over-table	html	Emphasis	11	11	11	11	1.0000
 excise	budget	libreoffice-untagged	over-table	html	Links	0	0	0	0	
+excise	budget	libreoffice-untagged	over-table	rtf-pages	Order	95	89	95	89	0.9368
+excise	budget	libreoffice-untagged	over-table	rtf-pages	Words	95	95	95	95	1.0000
+excise	budget	libreoffice-untagged	over-table	rtf-pages	Paragraphs	0	0	1	0	0.0000
+excise	budget	libreoffice-untagged	over-table	rtf-pages	Lists	0	0	0	0	
+excise	budget	libreoffice-untagged	over-table	rtf-pages	Tables	43	0	0	0	0.0000
+excise	budget	libreoffice-untagged	over-table	rtf-pages	Emphasis	11	11	11	11	1.0000
+excise	budget	libreoffice-untagged	over-table	rtf-pages	Links	0	0	0	0	
 excise	budget	libreoffice-untagged	over-table	rtf	Order	95	89	95	89	0.9368
 excise	budget	libreoffice-untagged	over-table	rtf	Words	95	95	95	95	1.0000
 excise	budget	libreoffice-untagged	over-table	rtf	Paragraphs	0	0	1	0	0.0000
@@ -516,6 +726,13 @@ excise	budget	libreoffice-untagged	table-rows	html	Lists	0	0	0	0
 excise	budget	libreoffice-untagged	table-rows	html	Tables	13	0	0	0	0.0000
 excise	budget	libreoffice-untagged	table-rows	html	Emphasis	0	0	0	0	
 excise	budget	libreoffice-untagged	table-rows	html	Links	0	0	0	0	
+excise	budget	libreoffice-untagged	table-rows	rtf-pages	Order	18	14	18	14	0.7778
+excise	budget	libreoffice-untagged	table-rows	rtf-pages	Words	18	18	31	18	0.7347
+excise	budget	libreoffice-untagged	table-rows	rtf-pages	Paragraphs	0	0	0	0	
+excise	budget	libreoffice-untagged	table-rows	rtf-pages	Lists	0	0	0	0	
+excise	budget	libreoffice-untagged	table-rows	rtf-pages	Tables	13	0	0	0	0.0000
+excise	budget	libreoffice-untagged	table-rows	rtf-pages	Emphasis	0	0	0	0	
+excise	budget	libreoffice-untagged	table-rows	rtf-pages	Links	0	0	0	0	
 excise	budget	libreoffice-untagged	table-rows	rtf	Order	18	14	18	14	0.7778
 excise	budget	libreoffice-untagged	table-rows	rtf	Words	18	18	31	18	0.7347
 excise	budget	libreoffice-untagged	table-rows	rtf	Paragraphs	0	0	0	0	
@@ -533,6 +750,13 @@ excise	budget	libreoffice	all	html	Lists	0	0	0	0
 excise	budget	libreoffice	all	html	Tables	60	60	60	60	1.0000
 excise	budget	libreoffice	all	html	Emphasis	14	14	14	14	1.0000
 excise	budget	libreoffice	all	html	Links	4	4	4	4	1.0000
+excise	budget	libreoffice	all	rtf-pages	Order	162	162	162	162	1.0000
+excise	budget	libreoffice	all	rtf-pages	Words	190	190	190	190	1.0000
+excise	budget	libreoffice	all	rtf-pages	Paragraphs	6	5	5	5	0.9091
+excise	budget	libreoffice	all	rtf-pages	Lists	0	0	0	0	
+excise	budget	libreoffice	all	rtf-pages	Tables	60	54	62	54	0.8852
+excise	budget	libreoffice	all	rtf-pages	Emphasis	14	14	14	14	1.0000
+excise	budget	libreoffice	all	rtf-pages	Links	4	4	4	4	1.0000
 excise	budget	libreoffice	all	rtf	Order	162	162	162	162	1.0000
 excise	budget	libreoffice	all	rtf	Words	190	190	190	190	1.0000
 excise	budget	libreoffice	all	rtf	Paragraphs	6	5	5	5	0.9091
@@ -550,6 +774,13 @@ excise	budget	libreoffice	cells-in-row	html	Lists	0	0	0	0
 excise	budget	libreoffice	cells-in-row	html	Tables	2	2	15	2	0.2353
 excise	budget	libreoffice	cells-in-row	html	Emphasis	0	0	0	0	
 excise	budget	libreoffice	cells-in-row	html	Links	0	0	0	0	
+excise	budget	libreoffice	cells-in-row	rtf-pages	Order	3	3	3	3	1.0000
+excise	budget	libreoffice	cells-in-row	rtf-pages	Words	3	3	12	3	0.4000
+excise	budget	libreoffice	cells-in-row	rtf-pages	Paragraphs	0	0	0	0	
+excise	budget	libreoffice	cells-in-row	rtf-pages	Lists	0	0	0	0	
+excise	budget	libreoffice	cells-in-row	rtf-pages	Tables	2	2	16	2	0.2222
+excise	budget	libreoffice	cells-in-row	rtf-pages	Emphasis	0	0	0	0	
+excise	budget	libreoffice	cells-in-row	rtf-pages	Links	0	0	0	0	
 excise	budget	libreoffice	cells-in-row	rtf	Order	3	3	3	3	1.0000
 excise	budget	libreoffice	cells-in-row	rtf	Words	3	3	12	3	0.4000
 excise	budget	libreoffice	cells-in-row	rtf	Paragraphs	0	0	0	0	
@@ -567,6 +798,13 @@ excise	budget	libreoffice	over-open-table	html	Lists	0	0	0	0
 excise	budget	libreoffice	over-open-table	html	Tables	17	17	17	17	1.0000
 excise	budget	libreoffice	over-open-table	html	Emphasis	3	3	3	3	1.0000
 excise	budget	libreoffice	over-open-table	html	Links	0	0	0	0	
+excise	budget	libreoffice	over-open-table	rtf-pages	Order	29	29	29	29	1.0000
+excise	budget	libreoffice	over-open-table	rtf-pages	Words	29	29	29	29	1.0000
+excise	budget	libreoffice	over-open-table	rtf-pages	Paragraphs	0	0	0	0	
+excise	budget	libreoffice	over-open-table	rtf-pages	Lists	0	0	0	0	
+excise	budget	libreoffice	over-open-table	rtf-pages	Tables	17	17	17	17	1.0000
+excise	budget	libreoffice	over-open-table	rtf-pages	Emphasis	3	3	3	3	1.0000
+excise	budget	libreoffice	over-open-table	rtf-pages	Links	0	0	0	0	
 excise	budget	libreoffice	over-open-table	rtf	Order	29	29	29	29	1.0000
 excise	budget	libreoffice	over-open-table	rtf	Words	29	29	29	29	1.0000
 excise	budget	libreoffice	over-open-table	rtf	Paragraphs	0	0	0	0	
@@ -584,6 +822,13 @@ excise	budget	libreoffice	over-table	html	Lists	0	0	0	0
 excise	budget	libreoffice	over-table	html	Tables	43	43	43	43	1.0000
 excise	budget	libreoffice	over-table	html	Emphasis	11	11	11	11	1.0000
 excise	budget	libreoffice	over-table	html	Links	0	0	0	0	
+excise	budget	libreoffice	over-table	rtf-pages	Order	95	95	95	95	1.0000
+excise	budget	libreoffice	over-table	rtf-pages	Words	95	95	95	95	1.0000
+excise	budget	libreoffice	over-table	rtf-pages	Paragraphs	0	0	0	0	
+excise	budget	libreoffice	over-table	rtf-pages	Lists	0	0	0	0	
+excise	budget	libreoffice	over-table	rtf-pages	Tables	43	37	45	37	0.8409
+excise	budget	libreoffice	over-table	rtf-pages	Emphasis	11	11	11	11	1.0000
+excise	budget	libreoffice	over-table	rtf-pages	Links	0	0	0	0	
 excise	budget	libreoffice	over-table	rtf	Order	95	95	95	95	1.0000
 excise	budget	libreoffice	over-table	rtf	Words	95	95	95	95	1.0000
 excise	budget	libreoffice	over-table	rtf	Paragraphs	0	0	0	0	
@@ -601,6 +846,13 @@ excise	budget	libreoffice	table-rows	html	Lists	0	0	0	0
 excise	budget	libreoffice	table-rows	html	Tables	13	13	28	13	0.6341
 excise	budget	libreoffice	table-rows	html	Emphasis	0	0	0	0	
 excise	budget	libreoffice	table-rows	html	Links	0	0	0	0	
+excise	budget	libreoffice	table-rows	rtf-pages	Order	18	18	18	18	1.0000
+excise	budget	libreoffice	table-rows	rtf-pages	Words	18	18	31	18	0.7347
+excise	budget	libreoffice	table-rows	rtf-pages	Paragraphs	0	0	0	0	
+excise	budget	libreoffice	table-rows	rtf-pages	Lists	0	0	0	0	
+excise	budget	libreoffice	table-rows	rtf-pages	Tables	13	13	28	13	0.6341
+excise	budget	libreoffice	table-rows	rtf-pages	Emphasis	0	0	0	0	
+excise	budget	libreoffice	table-rows	rtf-pages	Links	0	0	0	0	
 excise	budget	libreoffice	table-rows	rtf	Order	18	18	18	18	1.0000
 excise	budget	libreoffice	table-rows	rtf	Words	18	18	31	18	0.7347
 excise	budget	libreoffice	table-rows	rtf	Paragraphs	0	0	0	0	
@@ -618,6 +870,13 @@ excise	newsletter	chrome	all	html	Lists	5	0	0	0	0.0000
 excise	newsletter	chrome	all	html	Tables	0	0	0	0	
 excise	newsletter	chrome	all	html	Emphasis	4	4	4	4	1.0000
 excise	newsletter	chrome	all	html	Links	0	0	0	0	
+excise	newsletter	chrome	all	rtf-pages	Order	301	301	301	301	1.0000
+excise	newsletter	chrome	all	rtf-pages	Words	301	301	301	301	1.0000
+excise	newsletter	chrome	all	rtf-pages	Paragraphs	11	11	12	11	0.9565
+excise	newsletter	chrome	all	rtf-pages	Lists	5	0	0	0	0.0000
+excise	newsletter	chrome	all	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	chrome	all	rtf-pages	Emphasis	4	4	4	4	1.0000
+excise	newsletter	chrome	all	rtf-pages	Links	0	0	0	0	
 excise	newsletter	chrome	all	rtf	Order	301	301	301	301	1.0000
 excise	newsletter	chrome	all	rtf	Words	301	301	301	301	1.0000
 excise	newsletter	chrome	all	rtf	Paragraphs	11	11	12	11	0.9565
@@ -635,6 +894,13 @@ excise	newsletter	chrome	column-to-column	html	Lists	5	0	0	0	0.0000
 excise	newsletter	chrome	column-to-column	html	Tables	0	0	0	0	
 excise	newsletter	chrome	column-to-column	html	Emphasis	0	0	0	0	
 excise	newsletter	chrome	column-to-column	html	Links	0	0	0	0	
+excise	newsletter	chrome	column-to-column	rtf-pages	Order	72	72	72	72	1.0000
+excise	newsletter	chrome	column-to-column	rtf-pages	Words	72	72	72	72	1.0000
+excise	newsletter	chrome	column-to-column	rtf-pages	Paragraphs	5	5	6	5	0.9091
+excise	newsletter	chrome	column-to-column	rtf-pages	Lists	5	0	0	0	0.0000
+excise	newsletter	chrome	column-to-column	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	chrome	column-to-column	rtf-pages	Emphasis	0	0	0	0	
+excise	newsletter	chrome	column-to-column	rtf-pages	Links	0	0	0	0	
 excise	newsletter	chrome	column-to-column	rtf	Order	72	72	72	72	1.0000
 excise	newsletter	chrome	column-to-column	rtf	Words	72	72	72	72	1.0000
 excise	newsletter	chrome	column-to-column	rtf	Paragraphs	5	5	6	5	0.9091
@@ -652,6 +918,13 @@ excise	newsletter	chrome	one-column	html	Lists	0	0	0	0
 excise	newsletter	chrome	one-column	html	Tables	0	0	0	0	
 excise	newsletter	chrome	one-column	html	Emphasis	2	2	2	2	1.0000
 excise	newsletter	chrome	one-column	html	Links	0	0	0	0	
+excise	newsletter	chrome	one-column	rtf-pages	Order	40	40	40	40	1.0000
+excise	newsletter	chrome	one-column	rtf-pages	Words	40	40	40	40	1.0000
+excise	newsletter	chrome	one-column	rtf-pages	Paragraphs	0	0	0	0	
+excise	newsletter	chrome	one-column	rtf-pages	Lists	0	0	0	0	
+excise	newsletter	chrome	one-column	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	chrome	one-column	rtf-pages	Emphasis	2	2	2	2	1.0000
+excise	newsletter	chrome	one-column	rtf-pages	Links	0	0	0	0	
 excise	newsletter	chrome	one-column	rtf	Order	40	40	40	40	1.0000
 excise	newsletter	chrome	one-column	rtf	Words	40	40	40	40	1.0000
 excise	newsletter	chrome	one-column	rtf	Paragraphs	0	0	0	0	
@@ -669,6 +942,13 @@ excise	newsletter	chrome	second-column	html	Lists	0	0	0	0
 excise	newsletter	chrome	second-column	html	Tables	0	0	0	0	
 excise	newsletter	chrome	second-column	html	Emphasis	2	2	2	2	1.0000
 excise	newsletter	chrome	second-column	html	Links	0	0	0	0	
+excise	newsletter	chrome	second-column	rtf-pages	Order	90	90	90	90	1.0000
+excise	newsletter	chrome	second-column	rtf-pages	Words	90	90	90	90	1.0000
+excise	newsletter	chrome	second-column	rtf-pages	Paragraphs	1	1	1	1	1.0000
+excise	newsletter	chrome	second-column	rtf-pages	Lists	0	0	0	0	
+excise	newsletter	chrome	second-column	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	chrome	second-column	rtf-pages	Emphasis	2	2	2	2	1.0000
+excise	newsletter	chrome	second-column	rtf-pages	Links	0	0	0	0	
 excise	newsletter	chrome	second-column	rtf	Order	90	90	90	90	1.0000
 excise	newsletter	chrome	second-column	rtf	Words	90	90	90	90	1.0000
 excise	newsletter	chrome	second-column	rtf	Paragraphs	1	1	1	1	1.0000
@@ -686,6 +966,13 @@ excise	newsletter	libreoffice-untagged	all	html	Lists	5	5	5	5	1.0000
 excise	newsletter	libreoffice-untagged	all	html	Tables	0	0	0	0	
 excise	newsletter	libreoffice-untagged	all	html	Emphasis	4	4	4	4	1.0000
 excise	newsletter	libreoffice-untagged	all	html	Links	0	0	0	0	
+excise	newsletter	libreoffice-untagged	all	rtf-pages	Order	301	301	301	301	1.0000
+excise	newsletter	libreoffice-untagged	all	rtf-pages	Words	301	301	301	301	1.0000
+excise	newsletter	libreoffice-untagged	all	rtf-pages	Paragraphs	11	10	21	10	0.6250
+excise	newsletter	libreoffice-untagged	all	rtf-pages	Lists	5	5	5	5	1.0000
+excise	newsletter	libreoffice-untagged	all	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	libreoffice-untagged	all	rtf-pages	Emphasis	4	4	4	4	1.0000
+excise	newsletter	libreoffice-untagged	all	rtf-pages	Links	0	0	0	0	
 excise	newsletter	libreoffice-untagged	all	rtf	Order	301	301	301	301	1.0000
 excise	newsletter	libreoffice-untagged	all	rtf	Words	301	301	301	301	1.0000
 excise	newsletter	libreoffice-untagged	all	rtf	Paragraphs	11	10	21	10	0.6250
@@ -703,6 +990,13 @@ excise	newsletter	libreoffice-untagged	column-to-column	html	Lists	5	5	5	5	1.000
 excise	newsletter	libreoffice-untagged	column-to-column	html	Tables	0	0	0	0	
 excise	newsletter	libreoffice-untagged	column-to-column	html	Emphasis	0	0	0	0	
 excise	newsletter	libreoffice-untagged	column-to-column	html	Links	0	0	0	0	
+excise	newsletter	libreoffice-untagged	column-to-column	rtf-pages	Order	72	72	72	72	1.0000
+excise	newsletter	libreoffice-untagged	column-to-column	rtf-pages	Words	72	72	72	72	1.0000
+excise	newsletter	libreoffice-untagged	column-to-column	rtf-pages	Paragraphs	5	4	4	4	0.8889
+excise	newsletter	libreoffice-untagged	column-to-column	rtf-pages	Lists	5	5	5	5	1.0000
+excise	newsletter	libreoffice-untagged	column-to-column	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	libreoffice-untagged	column-to-column	rtf-pages	Emphasis	0	0	0	0	
+excise	newsletter	libreoffice-untagged	column-to-column	rtf-pages	Links	0	0	0	0	
 excise	newsletter	libreoffice-untagged	column-to-column	rtf	Order	72	72	72	72	1.0000
 excise	newsletter	libreoffice-untagged	column-to-column	rtf	Words	72	72	72	72	1.0000
 excise	newsletter	libreoffice-untagged	column-to-column	rtf	Paragraphs	5	4	4	4	0.8889
@@ -720,6 +1014,13 @@ excise	newsletter	libreoffice-untagged	one-column	html	Lists	0	0	0	0
 excise	newsletter	libreoffice-untagged	one-column	html	Tables	0	0	0	0	
 excise	newsletter	libreoffice-untagged	one-column	html	Emphasis	2	2	2	2	1.0000
 excise	newsletter	libreoffice-untagged	one-column	html	Links	0	0	0	0	
+excise	newsletter	libreoffice-untagged	one-column	rtf-pages	Order	40	40	40	40	1.0000
+excise	newsletter	libreoffice-untagged	one-column	rtf-pages	Words	40	40	40	40	1.0000
+excise	newsletter	libreoffice-untagged	one-column	rtf-pages	Paragraphs	0	0	0	0	
+excise	newsletter	libreoffice-untagged	one-column	rtf-pages	Lists	0	0	0	0	
+excise	newsletter	libreoffice-untagged	one-column	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	libreoffice-untagged	one-column	rtf-pages	Emphasis	2	2	2	2	1.0000
+excise	newsletter	libreoffice-untagged	one-column	rtf-pages	Links	0	0	0	0	
 excise	newsletter	libreoffice-untagged	one-column	rtf	Order	40	40	40	40	1.0000
 excise	newsletter	libreoffice-untagged	one-column	rtf	Words	40	40	40	40	1.0000
 excise	newsletter	libreoffice-untagged	one-column	rtf	Paragraphs	0	0	0	0	
@@ -737,6 +1038,13 @@ excise	newsletter	libreoffice-untagged	second-column	html	Lists	0	0	0	0
 excise	newsletter	libreoffice-untagged	second-column	html	Tables	0	0	0	0	
 excise	newsletter	libreoffice-untagged	second-column	html	Emphasis	2	2	2	2	1.0000
 excise	newsletter	libreoffice-untagged	second-column	html	Links	0	0	0	0	
+excise	newsletter	libreoffice-untagged	second-column	rtf-pages	Order	90	90	90	90	1.0000
+excise	newsletter	libreoffice-untagged	second-column	rtf-pages	Words	90	90	90	90	1.0000
+excise	newsletter	libreoffice-untagged	second-column	rtf-pages	Paragraphs	1	1	1	1	1.0000
+excise	newsletter	libreoffice-untagged	second-column	rtf-pages	Lists	0	0	0	0	
+excise	newsletter	libreoffice-untagged	second-column	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	libreoffice-untagged	second-column	rtf-pages	Emphasis	2	2	2	2	1.0000
+excise	newsletter	libreoffice-untagged	second-column	rtf-pages	Links	0	0	0	0	
 excise	newsletter	libreoffice-untagged	second-column	rtf	Order	90	90	90	90	1.0000
 excise	newsletter	libreoffice-untagged	second-column	rtf	Words	90	90	90	90	1.0000
 excise	newsletter	libreoffice-untagged	second-column	rtf	Paragraphs	1	1	1	1	1.0000
@@ -754,6 +1062,13 @@ excise	newsletter	libreoffice	all	html	Lists	5	5	5	5	1.0000
 excise	newsletter	libreoffice	all	html	Tables	0	0	0	0	
 excise	newsletter	libreoffice	all	html	Emphasis	4	4	4	4	1.0000
 excise	newsletter	libreoffice	all	html	Links	0	0	0	0	
+excise	newsletter	libreoffice	all	rtf-pages	Order	301	301	301	301	1.0000
+excise	newsletter	libreoffice	all	rtf-pages	Words	301	301	301	301	1.0000
+excise	newsletter	libreoffice	all	rtf-pages	Paragraphs	11	10	21	10	0.6250
+excise	newsletter	libreoffice	all	rtf-pages	Lists	5	5	5	5	1.0000
+excise	newsletter	libreoffice	all	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	libreoffice	all	rtf-pages	Emphasis	4	4	4	4	1.0000
+excise	newsletter	libreoffice	all	rtf-pages	Links	0	0	0	0	
 excise	newsletter	libreoffice	all	rtf	Order	301	301	301	301	1.0000
 excise	newsletter	libreoffice	all	rtf	Words	301	301	301	301	1.0000
 excise	newsletter	libreoffice	all	rtf	Paragraphs	11	10	21	10	0.6250
@@ -771,6 +1086,13 @@ excise	newsletter	libreoffice	column-to-column	html	Lists	5	5	5	5	1.0000
 excise	newsletter	libreoffice	column-to-column	html	Tables	0	0	0	0	
 excise	newsletter	libreoffice	column-to-column	html	Emphasis	0	0	0	0	
 excise	newsletter	libreoffice	column-to-column	html	Links	0	0	0	0	
+excise	newsletter	libreoffice	column-to-column	rtf-pages	Order	72	72	72	72	1.0000
+excise	newsletter	libreoffice	column-to-column	rtf-pages	Words	72	72	72	72	1.0000
+excise	newsletter	libreoffice	column-to-column	rtf-pages	Paragraphs	5	4	4	4	0.8889
+excise	newsletter	libreoffice	column-to-column	rtf-pages	Lists	5	5	5	5	1.0000
+excise	newsletter	libreoffice	column-to-column	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	libreoffice	column-to-column	rtf-pages	Emphasis	0	0	0	0	
+excise	newsletter	libreoffice	column-to-column	rtf-pages	Links	0	0	0	0	
 excise	newsletter	libreoffice	column-to-column	rtf	Order	72	72	72	72	1.0000
 excise	newsletter	libreoffice	column-to-column	rtf	Words	72	72	72	72	1.0000
 excise	newsletter	libreoffice	column-to-column	rtf	Paragraphs	5	4	4	4	0.8889
@@ -788,6 +1110,13 @@ excise	newsletter	libreoffice	one-column	html	Lists	0	0	0	0
 excise	newsletter	libreoffice	one-column	html	Tables	0	0	0	0	
 excise	newsletter	libreoffice	one-column	html	Emphasis	2	2	2	2	1.0000
 excise	newsletter	libreoffice	one-column	html	Links	0	0	0	0	
+excise	newsletter	libreoffice	one-column	rtf-pages	Order	40	40	40	40	1.0000
+excise	newsletter	libreoffice	one-column	rtf-pages	Words	40	40	40	40	1.0000
+excise	newsletter	libreoffice	one-column	rtf-pages	Paragraphs	0	0	0	0	
+excise	newsletter	libreoffice	one-column	rtf-pages	Lists	0	0	0	0	
+excise	newsletter	libreoffice	one-column	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	libreoffice	one-column	rtf-pages	Emphasis	2	2	2	2	1.0000
+excise	newsletter	libreoffice	one-column	rtf-pages	Links	0	0	0	0	
 excise	newsletter	libreoffice	one-column	rtf	Order	40	40	40	40	1.0000
 excise	newsletter	libreoffice	one-column	rtf	Words	40	40	40	40	1.0000
 excise	newsletter	libreoffice	one-column	rtf	Paragraphs	0	0	0	0	
@@ -805,6 +1134,13 @@ excise	newsletter	libreoffice	second-column	html	Lists	0	0	0	0
 excise	newsletter	libreoffice	second-column	html	Tables	0	0	0	0	
 excise	newsletter	libreoffice	second-column	html	Emphasis	2	2	2	2	1.0000
 excise	newsletter	libreoffice	second-column	html	Links	0	0	0	0	
+excise	newsletter	libreoffice	second-column	rtf-pages	Order	90	90	90	90	1.0000
+excise	newsletter	libreoffice	second-column	rtf-pages	Words	90	90	90	90	1.0000
+excise	newsletter	libreoffice	second-column	rtf-pages	Paragraphs	1	1	1	1	1.0000
+excise	newsletter	libreoffice	second-column	rtf-pages	Lists	0	0	0	0	
+excise	newsletter	libreoffice	second-column	rtf-pages	Tables	0	0	0	0	
+excise	newsletter	libreoffice	second-column	rtf-pages	Emphasis	2	2	2	2	1.0000
+excise	newsletter	libreoffice	second-column	rtf-pages	Links	0	0	0	0	
 excise	newsletter	libreoffice	second-column	rtf	Order	90	90	90	90	1.0000
 excise	newsletter	libreoffice	second-column	rtf	Words	90	90	90	90	1.0000
 excise	newsletter	libreoffice	second-column	rtf	Paragraphs	1	1	1	1	1.0000
@@ -822,6 +1158,13 @@ excise	office	chrome	all	html	Lists	8	5	5	5	0.7692
 excise	office	chrome	all	html	Tables	31	31	31	31	1.0000
 excise	office	chrome	all	html	Emphasis	9	9	9	9	1.0000
 excise	office	chrome	all	html	Links	4	4	4	4	1.0000
+excise	office	chrome	all	rtf-pages	Order	192	192	192	192	1.0000
+excise	office	chrome	all	rtf-pages	Words	212	205	211	205	0.9693
+excise	office	chrome	all	rtf-pages	Paragraphs	19	19	21	19	0.9500
+excise	office	chrome	all	rtf-pages	Lists	8	5	5	5	0.7692
+excise	office	chrome	all	rtf-pages	Tables	31	24	31	24	0.7742
+excise	office	chrome	all	rtf-pages	Emphasis	8	8	8	8	1.0000
+excise	office	chrome	all	rtf-pages	Links	4	4	4	4	1.0000
 excise	office	chrome	all	rtf	Order	195	195	195	195	1.0000
 excise	office	chrome	all	rtf	Words	212	208	211	208	0.9835
 excise	office	chrome	all	rtf	Paragraphs	19	19	21	19	0.9500
@@ -839,6 +1182,13 @@ excise	office	chrome	half-quote	html	Lists	0	0	0	0
 excise	office	chrome	half-quote	html	Tables	0	0	0	0	
 excise	office	chrome	half-quote	html	Emphasis	0	0	0	0	
 excise	office	chrome	half-quote	html	Links	0	0	0	0	
+excise	office	chrome	half-quote	rtf-pages	Order	13	13	13	13	1.0000
+excise	office	chrome	half-quote	rtf-pages	Words	13	13	13	13	1.0000
+excise	office	chrome	half-quote	rtf-pages	Paragraphs	0	0	0	0	
+excise	office	chrome	half-quote	rtf-pages	Lists	0	0	0	0	
+excise	office	chrome	half-quote	rtf-pages	Tables	0	0	0	0	
+excise	office	chrome	half-quote	rtf-pages	Emphasis	0	0	0	0	
+excise	office	chrome	half-quote	rtf-pages	Links	0	0	0	0	
 excise	office	chrome	half-quote	rtf	Order	13	13	13	13	1.0000
 excise	office	chrome	half-quote	rtf	Words	13	13	13	13	1.0000
 excise	office	chrome	half-quote	rtf	Paragraphs	0	0	0	0	
@@ -856,6 +1206,13 @@ excise	office	chrome	table-rows	html	Lists	0	0	2	0	0.0000
 excise	office	chrome	table-rows	html	Tables	10	10	24	10	0.5882
 excise	office	chrome	table-rows	html	Emphasis	0	0	0	0	
 excise	office	chrome	table-rows	html	Links	0	0	0	0	
+excise	office	chrome	table-rows	rtf-pages	Order	11	11	11	11	1.0000
+excise	office	chrome	table-rows	rtf-pages	Words	12	11	78	11	0.2444
+excise	office	chrome	table-rows	rtf-pages	Paragraphs	0	0	0	0	
+excise	office	chrome	table-rows	rtf-pages	Lists	0	0	2	0	0.0000
+excise	office	chrome	table-rows	rtf-pages	Tables	10	8	24	8	0.4706
+excise	office	chrome	table-rows	rtf-pages	Emphasis	0	0	0	0	
+excise	office	chrome	table-rows	rtf-pages	Links	0	0	0	0	
 excise	office	chrome	table-rows	rtf	Order	12	12	12	12	1.0000
 excise	office	chrome	table-rows	rtf	Words	12	12	78	12	0.2667
 excise	office	chrome	table-rows	rtf	Paragraphs	0	0	0	0	
@@ -873,6 +1230,13 @@ excise	office	libreoffice-untagged	all	html	Lists	8	6	8	6	0.7500
 excise	office	libreoffice-untagged	all	html	Tables	31	0	0	0	0.0000
 excise	office	libreoffice-untagged	all	html	Emphasis	9	9	9	9	1.0000
 excise	office	libreoffice-untagged	all	html	Links	4	4	4	4	1.0000
+excise	office	libreoffice-untagged	all	rtf-pages	Order	198	191	198	191	0.9646
+excise	office	libreoffice-untagged	all	rtf-pages	Words	212	211	214	211	0.9906
+excise	office	libreoffice-untagged	all	rtf-pages	Paragraphs	19	19	19	18	0.9730
+excise	office	libreoffice-untagged	all	rtf-pages	Lists	8	8	8	8	1.0000
+excise	office	libreoffice-untagged	all	rtf-pages	Tables	31	0	0	0	0.0000
+excise	office	libreoffice-untagged	all	rtf-pages	Emphasis	9	9	9	9	1.0000
+excise	office	libreoffice-untagged	all	rtf-pages	Links	4	4	4	4	1.0000
 excise	office	libreoffice-untagged	all	rtf	Order	198	191	198	191	0.9646
 excise	office	libreoffice-untagged	all	rtf	Words	212	211	214	211	0.9906
 excise	office	libreoffice-untagged	all	rtf	Paragraphs	19	19	19	18	0.9730
@@ -890,6 +1254,13 @@ excise	office	libreoffice-untagged	half-quote	html	Lists	0	0	0	0
 excise	office	libreoffice-untagged	half-quote	html	Tables	0	0	0	0	
 excise	office	libreoffice-untagged	half-quote	html	Emphasis	0	0	0	0	
 excise	office	libreoffice-untagged	half-quote	html	Links	0	0	0	0	
+excise	office	libreoffice-untagged	half-quote	rtf-pages	Order	13	13	13	13	1.0000
+excise	office	libreoffice-untagged	half-quote	rtf-pages	Words	13	13	13	13	1.0000
+excise	office	libreoffice-untagged	half-quote	rtf-pages	Paragraphs	0	0	0	0	
+excise	office	libreoffice-untagged	half-quote	rtf-pages	Lists	0	0	0	0	
+excise	office	libreoffice-untagged	half-quote	rtf-pages	Tables	0	0	0	0	
+excise	office	libreoffice-untagged	half-quote	rtf-pages	Emphasis	0	0	0	0	
+excise	office	libreoffice-untagged	half-quote	rtf-pages	Links	0	0	0	0	
 excise	office	libreoffice-untagged	half-quote	rtf	Order	13	13	13	13	1.0000
 excise	office	libreoffice-untagged	half-quote	rtf	Words	13	13	13	13	1.0000
 excise	office	libreoffice-untagged	half-quote	rtf	Paragraphs	0	0	0	0	
@@ -907,6 +1278,13 @@ excise	office	libreoffice-untagged	table-rows	html	Lists	0	0	2	0	0.0000
 excise	office	libreoffice-untagged	table-rows	html	Tables	10	0	0	0	0.0000
 excise	office	libreoffice-untagged	table-rows	html	Emphasis	0	0	0	0	
 excise	office	libreoffice-untagged	table-rows	html	Links	0	0	0	0	
+excise	office	libreoffice-untagged	table-rows	rtf-pages	Order	12	9	12	9	0.7500
+excise	office	libreoffice-untagged	table-rows	rtf-pages	Words	12	12	52	12	0.3750
+excise	office	libreoffice-untagged	table-rows	rtf-pages	Paragraphs	0	0	0	0	
+excise	office	libreoffice-untagged	table-rows	rtf-pages	Lists	0	0	2	0	0.0000
+excise	office	libreoffice-untagged	table-rows	rtf-pages	Tables	10	0	0	0	0.0000
+excise	office	libreoffice-untagged	table-rows	rtf-pages	Emphasis	0	0	0	0	
+excise	office	libreoffice-untagged	table-rows	rtf-pages	Links	0	0	0	0	
 excise	office	libreoffice-untagged	table-rows	rtf	Order	12	9	12	9	0.7500
 excise	office	libreoffice-untagged	table-rows	rtf	Words	12	12	52	12	0.3750
 excise	office	libreoffice-untagged	table-rows	rtf	Paragraphs	0	0	0	0	
@@ -924,6 +1302,13 @@ excise	office	libreoffice	all	html	Lists	8	8	8	8	1.0000
 excise	office	libreoffice	all	html	Tables	31	31	31	31	1.0000
 excise	office	libreoffice	all	html	Emphasis	9	9	9	9	1.0000
 excise	office	libreoffice	all	html	Links	4	4	4	4	1.0000
+excise	office	libreoffice	all	rtf-pages	Order	195	195	195	195	1.0000
+excise	office	libreoffice	all	rtf-pages	Words	212	208	214	208	0.9765
+excise	office	libreoffice	all	rtf-pages	Paragraphs	19	19	20	19	0.9744
+excise	office	libreoffice	all	rtf-pages	Lists	8	8	8	8	1.0000
+excise	office	libreoffice	all	rtf-pages	Tables	31	24	31	24	0.7742
+excise	office	libreoffice	all	rtf-pages	Emphasis	8	8	8	8	1.0000
+excise	office	libreoffice	all	rtf-pages	Links	4	4	4	4	1.0000
 excise	office	libreoffice	all	rtf	Order	198	198	198	198	1.0000
 excise	office	libreoffice	all	rtf	Words	212	211	214	211	0.9906
 excise	office	libreoffice	all	rtf	Paragraphs	19	19	20	19	0.9744
@@ -941,6 +1326,13 @@ excise	office	libreoffice	half-quote	html	Lists	0	0	0	0
 excise	office	libreoffice	half-quote	html	Tables	0	0	0	0	
 excise	office	libreoffice	half-quote	html	Emphasis	0	0	0	0	
 excise	office	libreoffice	half-quote	html	Links	0	0	0	0	
+excise	office	libreoffice	half-quote	rtf-pages	Order	13	13	13	13	1.0000
+excise	office	libreoffice	half-quote	rtf-pages	Words	13	13	13	13	1.0000
+excise	office	libreoffice	half-quote	rtf-pages	Paragraphs	0	0	0	0	
+excise	office	libreoffice	half-quote	rtf-pages	Lists	0	0	0	0	
+excise	office	libreoffice	half-quote	rtf-pages	Tables	0	0	0	0	
+excise	office	libreoffice	half-quote	rtf-pages	Emphasis	0	0	0	0	
+excise	office	libreoffice	half-quote	rtf-pages	Links	0	0	0	0	
 excise	office	libreoffice	half-quote	rtf	Order	13	13	13	13	1.0000
 excise	office	libreoffice	half-quote	rtf	Words	13	13	13	13	1.0000
 excise	office	libreoffice	half-quote	rtf	Paragraphs	0	0	0	0	
@@ -958,6 +1350,13 @@ excise	office	libreoffice	table-rows	html	Lists	0	0	2	0	0.0000
 excise	office	libreoffice	table-rows	html	Tables	10	10	24	10	0.5882
 excise	office	libreoffice	table-rows	html	Emphasis	0	0	0	0	
 excise	office	libreoffice	table-rows	html	Links	0	0	0	0	
+excise	office	libreoffice	table-rows	rtf-pages	Order	11	11	11	11	1.0000
+excise	office	libreoffice	table-rows	rtf-pages	Words	12	11	52	11	0.3438
+excise	office	libreoffice	table-rows	rtf-pages	Paragraphs	0	0	0	0	
+excise	office	libreoffice	table-rows	rtf-pages	Lists	0	0	2	0	0.0000
+excise	office	libreoffice	table-rows	rtf-pages	Tables	10	8	24	8	0.4706
+excise	office	libreoffice	table-rows	rtf-pages	Emphasis	0	0	0	0	
+excise	office	libreoffice	table-rows	rtf-pages	Links	0	0	0	0	
 excise	office	libreoffice	table-rows	rtf	Order	12	12	12	12	1.0000
 excise	office	libreoffice	table-rows	rtf	Words	12	12	52	12	0.3750
 excise	office	libreoffice	table-rows	rtf	Paragraphs	0	0	0	0	
@@ -975,6 +1374,13 @@ excise	price-list	chrome	all	html	Lists	0	0	0	0
 excise	price-list	chrome	all	html	Tables	17	3	3	3	0.3000
 excise	price-list	chrome	all	html	Emphasis	1	1	1	1	1.0000
 excise	price-list	chrome	all	html	Links	0	0	0	0	
+excise	price-list	chrome	all	rtf-pages	Order	18	18	18	18	1.0000
+excise	price-list	chrome	all	rtf-pages	Words	26	18	18	18	0.8182
+excise	price-list	chrome	all	rtf-pages	Paragraphs	2	2	2	2	1.0000
+excise	price-list	chrome	all	rtf-pages	Lists	0	0	0	0	
+excise	price-list	chrome	all	rtf-pages	Tables	17	3	3	3	0.3000
+excise	price-list	chrome	all	rtf-pages	Emphasis	1	1	1	1	1.0000
+excise	price-list	chrome	all	rtf-pages	Links	0	0	0	0	
 excise	price-list	chrome	all	rtf	Order	18	18	18	18	1.0000
 excise	price-list	chrome	all	rtf	Words	26	18	18	18	0.8182
 excise	price-list	chrome	all	rtf	Paragraphs	2	2	2	2	1.0000
@@ -992,6 +1398,13 @@ excise	price-list	chrome	over-table	html	Lists	0	0	0	0
 excise	price-list	chrome	over-table	html	Tables	17	3	3	3	0.3000
 excise	price-list	chrome	over-table	html	Emphasis	1	1	1	1	1.0000
 excise	price-list	chrome	over-table	html	Links	0	0	0	0	
+excise	price-list	chrome	over-table	rtf-pages	Order	11	11	11	11	1.0000
+excise	price-list	chrome	over-table	rtf-pages	Words	19	11	11	11	0.7333
+excise	price-list	chrome	over-table	rtf-pages	Paragraphs	0	0	0	0	
+excise	price-list	chrome	over-table	rtf-pages	Lists	0	0	0	0	
+excise	price-list	chrome	over-table	rtf-pages	Tables	17	3	3	3	0.3000
+excise	price-list	chrome	over-table	rtf-pages	Emphasis	1	1	1	1	1.0000
+excise	price-list	chrome	over-table	rtf-pages	Links	0	0	0	0	
 excise	price-list	chrome	over-table	rtf	Order	11	11	11	11	1.0000
 excise	price-list	chrome	over-table	rtf	Words	19	11	11	11	0.7333
 excise	price-list	chrome	over-table	rtf	Paragraphs	0	0	0	0	
@@ -1009,6 +1422,13 @@ excise	price-list	chrome	rows	html	Lists	0	0	0	0
 excise	price-list	chrome	rows	html	Tables	7	7	7	7	1.0000
 excise	price-list	chrome	rows	html	Emphasis	0	0	0	0	
 excise	price-list	chrome	rows	html	Links	0	0	0	0	
+excise	price-list	chrome	rows	rtf-pages	Order	6	6	6	6	1.0000
+excise	price-list	chrome	rows	rtf-pages	Words	6	6	6	6	1.0000
+excise	price-list	chrome	rows	rtf-pages	Paragraphs	0	0	0	0	
+excise	price-list	chrome	rows	rtf-pages	Lists	0	0	0	0	
+excise	price-list	chrome	rows	rtf-pages	Tables	7	7	7	7	1.0000
+excise	price-list	chrome	rows	rtf-pages	Emphasis	0	0	0	0	
+excise	price-list	chrome	rows	rtf-pages	Links	0	0	0	0	
 excise	price-list	chrome	rows	rtf	Order	6	6	6	6	1.0000
 excise	price-list	chrome	rows	rtf	Words	6	6	6	6	1.0000
 excise	price-list	chrome	rows	rtf	Paragraphs	0	0	0	0	
@@ -1026,6 +1446,13 @@ excise	price-list	libreoffice-untagged	all	html	Lists	0	0	0	0
 excise	price-list	libreoffice-untagged	all	html	Tables	17	0	0	0	0.0000
 excise	price-list	libreoffice-untagged	all	html	Emphasis	1	1	1	1	1.0000
 excise	price-list	libreoffice-untagged	all	html	Links	0	0	0	0	
+excise	price-list	libreoffice-untagged	all	rtf-pages	Order	18	18	18	18	1.0000
+excise	price-list	libreoffice-untagged	all	rtf-pages	Words	26	18	18	18	0.8182
+excise	price-list	libreoffice-untagged	all	rtf-pages	Paragraphs	2	2	2	2	1.0000
+excise	price-list	libreoffice-untagged	all	rtf-pages	Lists	0	0	0	0	
+excise	price-list	libreoffice-untagged	all	rtf-pages	Tables	17	0	0	0	0.0000
+excise	price-list	libreoffice-untagged	all	rtf-pages	Emphasis	1	1	1	1	1.0000
+excise	price-list	libreoffice-untagged	all	rtf-pages	Links	0	0	0	0	
 excise	price-list	libreoffice-untagged	all	rtf	Order	18	18	18	18	1.0000
 excise	price-list	libreoffice-untagged	all	rtf	Words	26	18	18	18	0.8182
 excise	price-list	libreoffice-untagged	all	rtf	Paragraphs	2	2	2	2	1.0000
@@ -1043,6 +1470,13 @@ excise	price-list	libreoffice-untagged	over-table	html	Lists	0	0	0	0
 excise	price-list	libreoffice-untagged	over-table	html	Tables	17	0	0	0	0.0000
 excise	price-list	libreoffice-untagged	over-table	html	Emphasis	1	1	1	1	1.0000
 excise	price-list	libreoffice-untagged	over-table	html	Links	0	0	0	0	
+excise	price-list	libreoffice-untagged	over-table	rtf-pages	Order	11	11	11	11	1.0000
+excise	price-list	libreoffice-untagged	over-table	rtf-pages	Words	19	11	11	11	0.7333
+excise	price-list	libreoffice-untagged	over-table	rtf-pages	Paragraphs	0	0	0	0	
+excise	price-list	libreoffice-untagged	over-table	rtf-pages	Lists	0	0	0	0	
+excise	price-list	libreoffice-untagged	over-table	rtf-pages	Tables	17	0	0	0	0.0000
+excise	price-list	libreoffice-untagged	over-table	rtf-pages	Emphasis	1	1	1	1	1.0000
+excise	price-list	libreoffice-untagged	over-table	rtf-pages	Links	0	0	0	0	
 excise	price-list	libreoffice-untagged	over-table	rtf	Order	11	11	11	11	1.0000
 excise	price-list	libreoffice-untagged	over-table	rtf	Words	19	11	11	11	0.7333
 excise	price-list	libreoffice-untagged	over-table	rtf	Paragraphs	0	0	0	0	
@@ -1060,6 +1494,13 @@ excise	price-list	libreoffice-untagged	rows	html	Lists	0	0	0	0
 excise	price-list	libreoffice-untagged	rows	html	Tables	7	0	0	0	0.0000
 excise	price-list	libreoffice-untagged	rows	html	Emphasis	0	0	0	0	
 excise	price-list	libreoffice-untagged	rows	html	Links	0	0	0	0	
+excise	price-list	libreoffice-untagged	rows	rtf-pages	Order	6	6	6	6	1.0000
+excise	price-list	libreoffice-untagged	rows	rtf-pages	Words	6	6	6	6	1.0000
+excise	price-list	libreoffice-untagged	rows	rtf-pages	Paragraphs	0	0	0	0	
+excise	price-list	libreoffice-untagged	rows	rtf-pages	Lists	0	0	0	0	
+excise	price-list	libreoffice-untagged	rows	rtf-pages	Tables	7	0	0	0	0.0000
+excise	price-list	libreoffice-untagged	rows	rtf-pages	Emphasis	0	0	0	0	
+excise	price-list	libreoffice-untagged	rows	rtf-pages	Links	0	0	0	0	
 excise	price-list	libreoffice-untagged	rows	rtf	Order	6	6	6	6	1.0000
 excise	price-list	libreoffice-untagged	rows	rtf	Words	6	6	6	6	1.0000
 excise	price-list	libreoffice-untagged	rows	rtf	Paragraphs	0	0	0	0	
@@ -1077,6 +1518,13 @@ excise	price-list	libreoffice	all	html	Lists	0	0	0	0
 excise	price-list	libreoffice	all	html	Tables	17	3	3	3	0.3000
 excise	price-list	libreoffice	all	html	Emphasis	1	1	1	1	1.0000
 excise	price-list	libreoffice	all	html	Links	0	0	0	0	
+excise	price-list	libreoffice	all	rtf-pages	Order	18	18	18	18	1.0000
+excise	price-list	libreoffice	all	rtf-pages	Words	26	18	18	18	0.8182
+excise	price-list	libreoffice	all	rtf-pages	Paragraphs	2	2	2	2	1.0000
+excise	price-list	libreoffice	all	rtf-pages	Lists	0	0	0	0	
+excise	price-list	libreoffice	all	rtf-pages	Tables	17	3	3	3	0.3000
+excise	price-list	libreoffice	all	rtf-pages	Emphasis	1	1	1	1	1.0000
+excise	price-list	libreoffice	all	rtf-pages	Links	0	0	0	0	
 excise	price-list	libreoffice	all	rtf	Order	18	18	18	18	1.0000
 excise	price-list	libreoffice	all	rtf	Words	26	18	18	18	0.8182
 excise	price-list	libreoffice	all	rtf	Paragraphs	2	2	2	2	1.0000
@@ -1094,6 +1542,13 @@ excise	price-list	libreoffice	over-table	html	Lists	0	0	0	0
 excise	price-list	libreoffice	over-table	html	Tables	17	3	3	3	0.3000
 excise	price-list	libreoffice	over-table	html	Emphasis	1	1	1	1	1.0000
 excise	price-list	libreoffice	over-table	html	Links	0	0	0	0	
+excise	price-list	libreoffice	over-table	rtf-pages	Order	11	11	11	11	1.0000
+excise	price-list	libreoffice	over-table	rtf-pages	Words	19	11	11	11	0.7333
+excise	price-list	libreoffice	over-table	rtf-pages	Paragraphs	0	0	0	0	
+excise	price-list	libreoffice	over-table	rtf-pages	Lists	0	0	0	0	
+excise	price-list	libreoffice	over-table	rtf-pages	Tables	17	3	3	3	0.3000
+excise	price-list	libreoffice	over-table	rtf-pages	Emphasis	1	1	1	1	1.0000
+excise	price-list	libreoffice	over-table	rtf-pages	Links	0	0	0	0	
 excise	price-list	libreoffice	over-table	rtf	Order	11	11	11	11	1.0000
 excise	price-list	libreoffice	over-table	rtf	Words	19	11	11	11	0.7333
 excise	price-list	libreoffice	over-table	rtf	Paragraphs	0	0	0	0	
@@ -1111,6 +1566,13 @@ excise	price-list	libreoffice	rows	html	Lists	0	0	0	0
 excise	price-list	libreoffice	rows	html	Tables	7	7	7	7	1.0000
 excise	price-list	libreoffice	rows	html	Emphasis	0	0	0	0	
 excise	price-list	libreoffice	rows	html	Links	0	0	0	0	
+excise	price-list	libreoffice	rows	rtf-pages	Order	6	6	6	6	1.0000
+excise	price-list	libreoffice	rows	rtf-pages	Words	6	6	6	6	1.0000
+excise	price-list	libreoffice	rows	rtf-pages	Paragraphs	0	0	0	0	
+excise	price-list	libreoffice	rows	rtf-pages	Lists	0	0	0	0	
+excise	price-list	libreoffice	rows	rtf-pages	Tables	7	7	7	7	1.0000
+excise	price-list	libreoffice	rows	rtf-pages	Emphasis	0	0	0	0	
+excise	price-list	libreoffice	rows	rtf-pages	Links	0	0	0	0	
 excise	price-list	libreoffice	rows	rtf	Order	6	6	6	6	1.0000
 excise	price-list	libreoffice	rows	rtf	Words	6	6	6	6	1.0000
 excise	price-list	libreoffice	rows	rtf	Paragraphs	0	0	0	0	
@@ -1128,6 +1590,13 @@ source	agreement	original	all	html	Lists	13	13	13	13	1.0000
 source	agreement	original	all	html	Tables	0	0	0	0	
 source	agreement	original	all	html	Emphasis	8	8	8	8	1.0000
 source	agreement	original	all	html	Links	4	4	4	4	1.0000
+source	agreement	original	all	rtf-pages	Order	517	517	517	517	1.0000
+source	agreement	original	all	rtf-pages	Words	517	517	517	517	1.0000
+source	agreement	original	all	rtf-pages	Paragraphs	31	31	31	31	1.0000
+source	agreement	original	all	rtf-pages	Lists	13	13	19	13	0.8125
+source	agreement	original	all	rtf-pages	Tables	0	0	0	0	
+source	agreement	original	all	rtf-pages	Emphasis	8	8	8	8	1.0000
+source	agreement	original	all	rtf-pages	Links	4	4	4	4	1.0000
 source	agreement	original	all	rtf	Order	517	517	517	517	1.0000
 source	agreement	original	all	rtf	Words	517	517	517	517	1.0000
 source	agreement	original	all	rtf	Paragraphs	31	31	31	31	1.0000
@@ -1142,6 +1611,13 @@ source	budget	original	all	html	Lists	0	0	0	0
 source	budget	original	all	html	Tables	60	60	60	60	1.0000
 source	budget	original	all	html	Emphasis	14	14	14	14	1.0000
 source	budget	original	all	html	Links	4	4	4	4	1.0000
+source	budget	original	all	rtf-pages	Order	162	162	162	162	1.0000
+source	budget	original	all	rtf-pages	Words	190	162	162	162	0.9205
+source	budget	original	all	rtf-pages	Paragraphs	5	5	4	4	1.0000
+source	budget	original	all	rtf-pages	Lists	0	0	2	0	0.0000
+source	budget	original	all	rtf-pages	Tables	60	54	62	54	0.8852
+source	budget	original	all	rtf-pages	Emphasis	14	14	14	14	1.0000
+source	budget	original	all	rtf-pages	Links	4	4	4	4	1.0000
 source	budget	original	all	rtf	Order	162	162	162	162	1.0000
 source	budget	original	all	rtf	Words	190	190	190	190	1.0000
 source	budget	original	all	rtf	Paragraphs	6	6	6	6	1.0000
@@ -1156,6 +1632,13 @@ source	newsletter	original	all	html	Lists	5	5	5	5	1.0000
 source	newsletter	original	all	html	Tables	0	0	0	0	
 source	newsletter	original	all	html	Emphasis	4	4	4	4	1.0000
 source	newsletter	original	all	html	Links	0	0	0	0	
+source	newsletter	original	all	rtf-pages	Order	301	301	301	301	1.0000
+source	newsletter	original	all	rtf-pages	Words	301	301	301	301	1.0000
+source	newsletter	original	all	rtf-pages	Paragraphs	11	11	11	11	1.0000
+source	newsletter	original	all	rtf-pages	Lists	5	5	6	5	0.9091
+source	newsletter	original	all	rtf-pages	Tables	0	0	0	0	
+source	newsletter	original	all	rtf-pages	Emphasis	4	4	4	4	1.0000
+source	newsletter	original	all	rtf-pages	Links	0	0	0	0	
 source	newsletter	original	all	rtf	Order	301	301	301	301	1.0000
 source	newsletter	original	all	rtf	Words	301	301	301	301	1.0000
 source	newsletter	original	all	rtf	Paragraphs	11	11	11	11	1.0000
@@ -1170,6 +1653,13 @@ source	office	original	all	html	Lists	8	7	8	7	0.8750
 source	office	original	all	html	Tables	31	31	31	31	1.0000
 source	office	original	all	html	Emphasis	9	9	9	9	1.0000
 source	office	original	all	html	Links	4	4	4	4	1.0000
+source	office	original	all	rtf-pages	Order	196	196	196	196	1.0000
+source	office	original	all	rtf-pages	Words	212	196	199	196	0.9538
+source	office	original	all	rtf-pages	Paragraphs	19	19	17	17	1.0000
+source	office	original	all	rtf-pages	Lists	8	6	8	6	0.7500
+source	office	original	all	rtf-pages	Tables	31	24	31	24	0.7742
+source	office	original	all	rtf-pages	Emphasis	8	8	8	8	1.0000
+source	office	original	all	rtf-pages	Links	4	4	4	4	1.0000
 source	office	original	all	rtf	Order	199	199	199	199	1.0000
 source	office	original	all	rtf	Words	212	212	212	212	1.0000
 source	office	original	all	rtf	Paragraphs	19	19	18	18	1.0000
@@ -1184,6 +1674,13 @@ source	price-list	original	all	html	Lists	0	0	0	0
 source	price-list	original	all	html	Tables	17	17	17	17	1.0000
 source	price-list	original	all	html	Emphasis	3	3	3	3	1.0000
 source	price-list	original	all	html	Links	0	0	0	0	
+source	price-list	original	all	rtf-pages	Order	26	26	26	26	1.0000
+source	price-list	original	all	rtf-pages	Words	26	26	26	26	1.0000
+source	price-list	original	all	rtf-pages	Paragraphs	2	2	2	2	1.0000
+source	price-list	original	all	rtf-pages	Lists	0	0	1	0	0.0000
+source	price-list	original	all	rtf-pages	Tables	17	17	17	17	1.0000
+source	price-list	original	all	rtf-pages	Emphasis	3	3	3	3	1.0000
+source	price-list	original	all	rtf-pages	Links	0	0	0	0	
 source	price-list	original	all	rtf	Order	26	26	26	26	1.0000
 source	price-list	original	all	rtf	Words	26	26	26	26	1.0000
 source	price-list	original	all	rtf	Paragraphs	2	2	2	2	1.0000

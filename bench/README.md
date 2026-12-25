@@ -45,12 +45,16 @@ EXCISE_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*Per
 
 | Run | Measures |
 |---|---|
-| `run-copy-bench.sh` | how much of a document survives copying it out of a PDF and pasting it: words, reading order, paragraphs, list numbers and levels, table cells, bold and italic, and links, each scored against the document the PDF was made from; whole documents and partial selections, as HTML, RTF and plain text. Needs LibreOffice and pandoc, and uses Chrome where it is installed; takes under a minute and no screen. `--help` says how it works and how to score other readers |
+| `run-copy-bench.sh` | how much of a document survives copying it out of a PDF and pasting it: words, reading order, paragraphs, list numbers and levels, table cells, bold and italic, and links, each scored against the document the PDF was made from; whole documents and partial selections, as HTML, RTF and plain text. LibreOffice does the pasting, and with `--pages` also Pages, hidden. Needs LibreOffice and pandoc, and uses Chrome where it is installed; takes under a minute and no screen. `--help` says how it works and how to score other readers |
 
 The sources and the partial selections are in `tests/copy-benchmark/`. `first-results.tsv` there is the run of
 2026-12-25 on Linux (LibreOffice 24.2, pandoc 3.1.3, Chrome 159). Other versions lay pages out differently, so compare
 two builds of Excise on one machine: run the older one first, then the newer one with `--earlier`. A score is F1: it falls
 both for what the copy lost and for what it made up. Missing words count under Words only.
+
+The `rtf-pages` rows are the same copies opened in Pages 14.4 on a Mac, which is close to a paste but not one: the
+clipboard is not used. Read them against the `source` rows, because Pages has losses of its own. It numbers the
+headings of LibreOffice's RTF, drops its footnotes, and takes the plus off "+3.0%" in a table cell.
 
 Decided for every document: running headers and page numbers count as added words, because the person who pastes has to
 delete them; `(a)` left as typed text counts as right words but as a lost list item; a footnote's number may be there or

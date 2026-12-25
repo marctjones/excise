@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.RenderTools.CopyBench;
 using Excise.TestSupport;
@@ -141,6 +142,37 @@ public class CopyBenchTests
 
         selections.Should().OnlyHaveUniqueItems(selection => selection.Source + "." + selection.Name);
         selections.Should().NotContain(selection => selection.Name == CopySelection.All || selection.Name.Contains('.'));
+    }
+
+    /// <summary>
+    /// As Pages saves "1. a. b. 2. 3. a.": item 2 is in a list of its own, the look is behind a list style,
+    /// and item 3 goes on from item 2 because both lists share a template.
+    /// </summary>
+    [Fact]
+    public void ListNumbersFromPages_AreWrittenOutAsPagesShowsThem()
+    {
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        var numbering = XDocument.Parse($"""
+            <w:numbering xmlns:w="{w}">
+              <w:abstractNum w:abstractNumId="0"><w:numStyleLink w:val="Numbered"/></w:abstractNum>
+              <w:abstractNum w:abstractNumId="1"><w:styleLink w:val="Numbered"/>
+                <w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/></w:lvl>
+                <w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/></w:lvl>
+              </w:abstractNum>
+              <w:num w:numId="2"><w:abstractNumId w:val="0"/></w:num>
+              <w:num w:numId="3"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="2"/></w:lvlOverride></w:num>
+            </w:numbering>
+            """);
+        (int List, int Level)[] items = [(2, 0), (2, 1), (2, 1), (3, 0), (2, 0), (2, 1)];
+        var document = new XDocument(new XElement(w + "document", items.Select(item => new XElement(w + "numPr",
+            new XElement(w + "ilvl", new XAttribute(w + "val", item.Level)), new XElement(w + "numId", new XAttribute(w + "val", item.List))))));
+
+        var written = PagesNumbering.WriteOut(document, numbering);
+
+        document.Descendants(w + "numId").Select(id => (int)id.Attribute(w + "val")!).Should().Equal(1, 2, 3, 4, 5, 6);
+        written.Descendants(w + "lvl").Select(level =>
+                ((string)level.Element(w + "numFmt")!.Attribute(w + "val")!, (int)level.Element(w + "start")!.Attribute(w + "val")!))
+            .Should().Equal(("decimal", 1), ("lowerLetter", 1), ("lowerLetter", 2), ("decimal", 2), ("decimal", 3), ("lowerLetter", 1));
     }
 
     private static CopiedDocument Document(params string[] blocks) =>
