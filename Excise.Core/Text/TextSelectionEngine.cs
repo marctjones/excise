@@ -1120,13 +1120,13 @@ public static class TextSelectionEngine
             widths.Clear();
             ems.Clear();
             widths.Add(GlyphWidth(letters[i]));
-            ems.Add(EmSize(letters[i]));
+            ems.Add(DrawnEm(letters[i]));
             while (end < letters.Count && !WritingModeChanges(letters[end - 1], letters[end])
                    && SameLine(Frame(letters[end - 1]), Frame(letters[end])))
             {
                 advances.Add(Advance(letters[end - 1], letters[end]));
                 widths.Add(GlyphWidth(letters[end]));
-                ems.Add(EmSize(letters[end]));
+                ems.Add(DrawnEm(letters[end]));
                 end++;
             }
 
@@ -1141,6 +1141,13 @@ public static class TextSelectionEngine
             // when widths are DEGENERATE (~0, #833) fall back to the
             // width-independent advance-vs-median rule.
             bool degenerateWidths = lineEm > 0 && medianWidth < 0.2 * lineEm;
+            // Narrow glyphs that fill their advances have true widths, and it is the em that is wrong: a
+            // Type 3 font whose glyphs are drawn in dots has no em to give. A letter is about half of one.
+            if (degenerateWidths && medianAdvance > 0 && medianWidth > 0.8 * medianAdvance)
+            {
+                degenerateWidths = false;
+                for (int n = 0; n < ems.Count; n++) ems[n] = 2 * medianWidth;
+            }
             for (int k = i + 1; k < end; k++)
             {
                 // A pair where either glyph is already whitespace is skipped — the
@@ -1244,6 +1251,18 @@ public static class TextSelectionEngine
     {
         var frame = Frame(l);
         return Math.Max(l.FontSize, Math.Abs(frame.Top - frame.Bottom));
+    }
+
+    /// <summary>
+    /// The height a glyph is drawn at: <see cref="EmSize"/> without the <c>Tf</c> operand, which says
+    /// nothing on a page that draws at size 220 and scales it by 0.05. There the bar was twenty times
+    /// too high, and "requirements" came apart after its m.
+    /// </summary>
+    private static double DrawnEm(Letter l)
+    {
+        var frame = Frame(l);
+        var height = Math.Abs(frame.Top - frame.Bottom);
+        return height > 0 && !l.IsVerticalWriting ? height : EmSize(l);
     }
 
     private static double Advance(Letter a, Letter b) =>

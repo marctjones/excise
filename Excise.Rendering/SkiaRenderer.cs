@@ -1455,6 +1455,7 @@ internal partial class RenderContext : IDisposable
         // the post-Q line 76 px wide and 28 px tall where mutool, pdftocairo
         // and Ghostscript all draw it 26 px wide and 10 px tall — the leaked
         // 36 pt and 2 Tc, still applied.
+        Excise.Core.Content.ContentStreamWalker.ThrowIfTooManySavedStates(_stateStack.Count);
         var saved = _state.Clone();
         saved.SavedTextParameters = CaptureTextParameters();
         _stateStack.Push(saved);

@@ -363,6 +363,12 @@ public partial class PdfPage
     /// <summary>
     /// <see cref="Text"/>, and where on the page each character of it stands (#2782).
     /// </summary>
+    /// <param name="onlyAsShown">
+    /// For a reader of the page rather than of the file. Text in layers that are off is left out, text
+    /// painted several times in one place to look bold is read once, and a form field or note reads as
+    /// what it draws, without its stored value. Never use it to decide what the file holds.
+    /// </param>
+    /// <param name="cancellationToken">Gives up reading a very large page.</param>
     /// <returns>
     /// The text, and one entry for each Unicode code point of it (<c>string.EnumerateRunes</c>, which
     /// counts half of a surrogate pair as one), in the page's own units (y up). The boxes of a line are
@@ -371,9 +377,16 @@ public partial class PdfPage
     /// end has null, and so has a space where the letters around it leave no gap.
     /// </returns>
     public (string Text, IReadOnlyList<PdfRectangle?> Positions) GetTextWithPositions(
-        CancellationToken cancellationToken = default) =>
-        Excise.Core.Text.TextPositions.Join(
-            InPageTextOrder(Excise.Core.Text.ActualTextReading.Read(GetLetters(cancellationToken))));
+        bool onlyAsShown = false, CancellationToken cancellationToken = default)
+    {
+        var letters = onlyAsShown
+            ? Excise.Core.Text.RepeatedLetters.LeaveOut(
+                Excise.Core.Text.TextExtractor.AsDrawn(this)
+                    .ExtractLetters(cancellationToken)
+                    .Where(letter => !letter.IsInHiddenOptionalContent))
+            : GetLetters(cancellationToken);
+        return Excise.Core.Text.TextPositions.Join(InPageTextOrder(Excise.Core.Text.ActualTextReading.Read(letters)));
+    }
 
     private void StoreText(string text, int generation)
     {

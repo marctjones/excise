@@ -127,6 +127,7 @@ public class ContentStreamParser
         _current = null;
         _spanCursor = 0;
         _openSpans = [];
+        _savedStates = 0;
         _pendingUnexecuted = null;
 
         var sink = new OperatorSink(this);
@@ -191,6 +192,8 @@ public class ContentStreamParser
     // next recorded operator, whose source span holds their bytes.
     private List<UnexecutedOperands>? _pendingUnexecuted;
 
+    private int _savedStates;
+
     private void TakeUnexecuted(ContentOperator op)
     {
         if (_pendingUnexecuted == null) return;
@@ -202,6 +205,12 @@ public class ContentStreamParser
 
     private void BeginOperator(string name, List<PdfObject> operands)
     {
+        // Counted here too: without metadata the walker keeps no states.
+        if (name == "q")
+            ContentStreamWalker.ThrowIfTooManySavedStates(_savedStates++);
+        else if (name == "Q" && _savedStates > 0)
+            _savedStates--;
+
         var op = new ContentOperator(name, operands.ToList());
         _operators.Add(op);
         _current = op;

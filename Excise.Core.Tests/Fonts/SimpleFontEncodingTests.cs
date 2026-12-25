@@ -57,6 +57,18 @@ public class SimpleFontEncodingTests
     }
 
     [Fact]
+    public void AType3Font_NamesItsGlyphsAfterTheirCodes_AndTheyAreNoDingbats()
+    {
+        // a109 to a112 are spade, heart, diamond and club in ZapfDingbats. pdftotext reads "mnop" here.
+        Text("(mnop)",
+            "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 750 750] /FontMatrix [0.001 0 0 0.001 0 0] "
+            + "/FirstChar 109 /LastChar 112 /Widths [800 800 800 800] /CharProcs << /a109 6 0 R /a110 6 0 R /a111 6 0 R /a112 6 0 R >> "
+            + "/Encoding << /Type /Encoding /Differences [109 /a109 /a110 /a111 /a112] >> >>",
+            "6 0 obj\n<< /Length 32 >>\nstream\n800 0 0 0 750 750 d1 0 0 9 9 re f\nendstream\nendobj\n")
+            .Should().Be("mnop");
+    }
+
+    [Fact]
     public void AFaceThatMerelyContainsSymbol_IsNotSymbol()
     {
         // mutool and pdftotext read SegoeUISymbol's codes as Latin text.

@@ -851,7 +851,7 @@ namespace Excise.Core.Document
         [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Text",
                 "Positions"})]
-        public System.ValueTuple<string, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle?>> GetTextWithPositions(System.Threading.CancellationToken cancellationToken = default) { }
+        public System.ValueTuple<string, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle?>> GetTextWithPositions(bool onlyAsShown = false, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Word> GetWords() { }
         public Excise.Core.Primitives.PdfObject? GetXObject(string name) { }
         public Excise.Core.Primitives.PdfObject? GetXObject(string name, Excise.Core.Primitives.PdfDictionary? containingStream) { }

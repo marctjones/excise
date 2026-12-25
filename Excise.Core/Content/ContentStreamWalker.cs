@@ -1501,6 +1501,7 @@ internal sealed class ContentStreamWalker
                     // and leading of that run applied to everything after the
                     // `Q`. mutool corroborates the spec reading (its stext
                     // reports the pre-`q` size after `Q`).
+                    ThrowIfTooManySavedStates(_stateStack.Count);
                     var saved = _state.Clone();
                     saved.SavedTextState = CaptureTextState();
                     _stateStack.Push(saved);
@@ -3355,6 +3356,27 @@ internal sealed class ContentStreamWalker
         >= 'A' and <= 'F' => c - 'A' + 10,
         _ => -1
     };
+
+    /// <summary>
+    /// The most graphics states a page may have saved at once (<c>q</c> without its <c>Q</c>). Annex C
+    /// asks readers for 28; real pages that never close theirs reach some thousands.
+    /// </summary>
+    internal const int MaxSavedStates = 100_000;
+
+    /// <summary>
+    /// Refuses a page that saves states without end: 20 million <c>q</c>, 39 KB in the file, took more
+    /// than 4 GB. Leaving out the extra saves instead would put what follows in another place than other
+    /// readers show it, and redaction would look for it there.
+    /// </summary>
+    internal static void ThrowIfTooManySavedStates(int saved)
+    {
+        if (saved < MaxSavedStates)
+            return;
+        throw new PdfParseException($"More than {MaxSavedStates:N0} graphics states are saved at once.")
+        {
+            IsResourceGuard = true,
+        };
+    }
 
     private PdfArray ParseArray()
     {

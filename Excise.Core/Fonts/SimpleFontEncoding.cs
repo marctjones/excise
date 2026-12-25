@@ -55,9 +55,11 @@ internal sealed class SimpleFontEncoding
     private readonly string?[] _baseNames;
     private readonly string?[] _names;
     private readonly bool[] _isDifference;
+    private readonly bool _isType3;
 
-    private SimpleFontEncoding(BaseKind kind, string?[] baseNames, Dictionary<int, string>? differences)
+    private SimpleFontEncoding(BaseKind kind, string?[] baseNames, Dictionary<int, string>? differences, bool isType3)
     {
+        _isType3 = isType3;
         Base = kind;
         _baseNames = baseNames;
         _names = (string?[])baseNames.Clone();
@@ -147,6 +149,9 @@ internal sealed class SimpleFontEncoding
     {
         if (Base == BaseKind.ZapfDingbats && ZapfDingbatsEncoding.TryGetChar(glyphName, out var dingbat))
             return dingbat.ToString();
+        // A Type 3 font names its own glyphs, and /a109 there is usually code 109, "m", not a dingbat.
+        if (_isType3 && ZapfDingbatsEncoding.TryGetChar(glyphName, out _))
+            return null;
         return GlyphNames.ToUnicode(glyphName);
     }
 
@@ -177,7 +182,7 @@ internal sealed class SimpleFontEncoding
             "StandardEncoding" => (BaseKind.Standard, StandardEncoding.Copy()),
             _ => BuiltIn(resolve, font, subtype),
         };
-        return new SimpleFontEncoding(kind, names, differences);
+        return new SimpleFontEncoding(kind, names, differences, subtype == "Type3");
     }
 
     /// <summary>Table 112: the base encoding when the font dictionary names none.</summary>
