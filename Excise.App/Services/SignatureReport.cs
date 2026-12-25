@@ -11,6 +11,12 @@ internal enum SignatureFinding
 {
     Confirmed,
 
+    /// <summary>Confirmed, and the next signer filled in fields, as a signer had allowed (#2719).</summary>
+    FilledInAsAllowed,
+
+    /// <summary>Confirmed, and the next signer filled in fields. Nobody had said whether that was allowed (#2719).</summary>
+    FilledInUnasked,
+
     /// <summary>Intact, but this computer does not recognise who issued the certificate.</summary>
     SignerNotConfirmed,
 
@@ -19,6 +25,9 @@ internal enum SignatureFinding
 
     /// <summary>Intact, but the next signer put a box on a page this one had already signed (#2712).</summary>
     BoxAddedByNext,
+
+    /// <summary>Intact, but the next signer changed an answer this one had signed (#2719).</summary>
+    AnswerChangedByNext,
 
     /// <summary>Intact, but something was added before the next signature, which covers it (#2712).</summary>
     AddedToBeforeNext,
@@ -54,14 +63,16 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
         {
             var intact = Result.CoversWholeDocument ? "The file has not changed since signing" : "What was signed has not changed";
             var doubt = Result.State == SignatureVerificationState.ValidTrusted ? "" : $", and {Doubt}";
-            return Finding switch
+            var sentence = Finding switch
             {
                 // An earlier signer's part is intact, but the file has the later signatures in it too.
-                SignatureFinding.Confirmed when !Result.CoversWholeDocument => "What was signed has not changed.",
+                SignatureFinding.Confirmed or SignatureFinding.FilledInAsAllowed or SignatureFinding.FilledInUnasked
+                    when !Result.CoversWholeDocument => "What was signed has not changed.",
                 SignatureFinding.Confirmed => "Not changed since signing.",
                 SignatureFinding.SignerNotConfirmed or SignatureFinding.NotForSigning => $"{intact}, but {Doubt}.",
                 SignatureFinding.BoxAddedByNext =>
                     $"The next signer added a signature box after this signature{doubt}. Check that the box hides nothing.",
+                SignatureFinding.AnswerChangedByNext => $"{intact}{doubt}.",
                 SignatureFinding.AddedToBeforeNext =>
                     $"Something was added to the file after this signature and before the next one{doubt}.",
                 SignatureFinding.AddedTo => $"Something was added to the file after this signature{doubt}.",
@@ -69,7 +80,19 @@ internal sealed record CheckedSignature(SignatureVerificationResult Result, Sign
                     $"The file changed after {Signer ?? "it"} {(Signer == null ? "was signed" : "signed it")}, or the signature is damaged.",
                 _ => $"Excise could not check it: {Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(Result.StatusMessage).TrimEnd('.')}.",
             };
+            return string.Join(' ', new[] { sentence, Answers("The next signer filled in", Result.BeforeNext.FilledIn),
+                Answers("The next signer changed", Result.BeforeNext.ChangedAnswers) }.Where(s => s.Length > 0));
         }
+    }
+
+    private const int NamesShown = 5;
+
+    private static string Answers(string what, IReadOnlyList<string> fields)
+    {
+        if (fields.Count == 0)
+            return "";
+        var names = string.Join(", ", fields.Take(NamesShown).Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay));
+        return fields.Count > NamesShown ? $"{what}: {names} and {fields.Count - NamesShown} more." : $"{what}: {names}.";
     }
 }
 
@@ -105,8 +128,11 @@ internal sealed class SignatureReport
         SignatureVerificationState.Invalid => SignatureFinding.DoesNotMatch,
         SignatureVerificationState.Indeterminate => SignatureFinding.CouldNotCheck,
         _ when isLast && !result.CoversWholeDocument => SignatureFinding.AddedTo,
-        _ when !isLast && result.AddedBeforeNext == AdditionBeforeNextSignature.Other => SignatureFinding.AddedToBeforeNext,
-        _ when !isLast && result.AddedBeforeNext == AdditionBeforeNextSignature.SignatureBox => SignatureFinding.BoxAddedByNext,
+        _ when !isLast && result.BeforeNext.Addition == AdditionBeforeNextSignature.Other => SignatureFinding.AddedToBeforeNext,
+        _ when !isLast && result.BeforeNext.ChangedAnswers.Count > 0 => SignatureFinding.AnswerChangedByNext,
+        _ when !isLast && result.BeforeNext.Addition == AdditionBeforeNextSignature.SignatureBox => SignatureFinding.BoxAddedByNext,
+        SignatureVerificationState.ValidTrusted when !isLast && result.BeforeNext.FilledIn.Count > 0 =>
+            result.BeforeNext.IsFillingAllowed ? SignatureFinding.FilledInAsAllowed : SignatureFinding.FilledInUnasked,
         SignatureVerificationState.ValidTrusted => SignatureFinding.Confirmed,
         _ when result.IsForAnotherPurpose => SignatureFinding.NotForSigning,
         _ => SignatureFinding.SignerNotConfirmed,
@@ -140,6 +166,17 @@ internal sealed class SignatureReport
                     IsEveryoneConfirmed(signatures) ? $"{signedBy}, added to in between" : "Signed, added to in between",
                     BetweenSignatures(signatures, worst, (first, next) =>
                         $"{first} signed an earlier version. The file was added to before {next} signed it.")),
+            SignatureFinding.AnswerChangedByNext =>
+                (NoticeSeverity.Warning,
+                    IsEveryoneConfirmed(signatures) ? $"{signedBy}, with a changed answer" : "Signed, with a changed answer",
+                    BetweenSignatures(signatures, worst, (first, next) =>
+                        $"{next} changed {Count(worst.Result.BeforeNext.ChangedAnswers, "answer")} that {(worst.Result.BeforeNext.ChangedAnswers.Count == 1 ? "was" : "were")} there when {first} signed.")),
+            SignatureFinding.FilledInUnasked =>
+                (NoticeSeverity.Informational, signedBy, BetweenSignatures(signatures, worst, (first, next) =>
+                    $"{next} filled in {Count(worst.Result.BeforeNext.FilledIn, "field")} after {first} signed. {first}'s signature does not say whether that was allowed.")),
+            SignatureFinding.FilledInAsAllowed =>
+                (NoticeSeverity.Success, signedBy, BetweenSignatures(signatures, worst, (_, next) =>
+                    $"{next} filled in {Count(worst.Result.BeforeNext.FilledIn, "field")} before signing, as allowed.")),
             SignatureFinding.BoxAddedByNext =>
                 (NoticeSeverity.Warning,
                     IsEveryoneConfirmed(signatures) ? signedBy : "Signed, not every signer confirmed",
@@ -155,6 +192,9 @@ internal sealed class SignatureReport
             _ => (NoticeSeverity.Success, signedBy, isOne ? worst.Sentence : LastCoversAll),
         };
     }
+
+    private static string Count(IReadOnlyList<string> fields, string noun) =>
+        fields.Count == 1 ? $"1 {noun}" : $"{fields.Count} {noun}s";
 
     private static bool IsEveryoneConfirmed(IReadOnlyList<CheckedSignature> signatures) =>
         signatures.All(s => s.Result.State == SignatureVerificationState.ValidTrusted);

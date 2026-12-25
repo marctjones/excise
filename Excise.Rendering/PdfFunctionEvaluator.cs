@@ -21,6 +21,9 @@ internal static class PdfFunctionEvaluator
     public static CorePdfFunctionEvaluator.PreparedPdfFunction Prepare(PdfObject? funcObj, PdfDocument document) =>
         CorePdfFunctionEvaluator.Prepare(funcObj, document.Resolve);
 
+    public static long EvaluationCost(PdfObject? funcObj, PdfDocument document) =>
+        CorePdfFunctionEvaluator.EvaluationCost(funcObj, document.Resolve);
+
     public static bool IsUsable(PdfObject? funcObj, PdfDocument document) =>
         CorePdfFunctionEvaluator.IsUsable(funcObj, document.Resolve);
 }

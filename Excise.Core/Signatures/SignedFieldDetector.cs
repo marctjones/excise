@@ -60,15 +60,18 @@ internal static class SignedFieldDetector
     }
 
     /// <summary>§12.7.4.1: <c>/FT</c> is inheritable, so a kid finds it on an ancestor.</summary>
-    internal static bool IsSignatureField(PdfDocument document, PdfDictionary field)
+    internal static bool IsSignatureField(PdfDocument document, PdfDictionary field) => TypeOf(document, field) == "Sig";
+
+    /// <summary>A field's <c>/FT</c>, its own or inherited; null when there is none.</summary>
+    internal static string? TypeOf(PdfDocument document, PdfDictionary field)
     {
         PdfDictionary? node = field;
         for (var depth = 0; node != null && depth < MaxDepth; depth++)
         {
             if (node.GetNameOrNull("FT") is { } type)
-                return type == "Sig";
+                return type;
             node = document.Resolve(node.GetOptional("Parent") ?? PdfNull.Instance) as PdfDictionary;
         }
-        return false;
+        return null;
     }
 }

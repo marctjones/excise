@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -96,6 +97,33 @@ public class OpenFailureDialogTests : IDisposable
         dialog.PasswordPrompts[1].Should().Contain("incorrect");
         dialog.Messages.Should().BeEmpty();
         vm.IsDocumentLoaded.Should().BeTrue();
+    }
+
+    /// <summary>#2742: only the attachments are encrypted, so the PDF opens for reading without the password.</summary>
+    [Fact]
+    public async Task ProtectedAttachments_AskForThePassword_AndCancelStillOpensThePdf()
+    {
+        var path = Path.Combine(_tempDir, "attachments.pdf");
+        await File.WriteAllBytesAsync(path, AlteredEncryptedFixtures.MixedMethods("attachments-only"));
+
+        var dialog = new RecordingDialogService();
+        dialog.Passwords.Enqueue("wrong-2706");
+        dialog.Passwords.Enqueue(AlteredEncryptedFixtures.Password);
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: dialog);
+        await vm.LoadDocumentAsync(path);
+
+        dialog.PasswordPrompts.Should().HaveCount(2);
+        dialog.PasswordPrompts[0].Should().Contain("attachments");
+        vm.PdfCoreDocument!.GetEmbeddedFiles().Should().ContainSingle().Which.Bytes.Should().NotBeNull();
+
+        var cancelled = new RecordingDialogService();
+        var reader = MainWindowViewModelTestFactory.Create(dialogService: cancelled);
+        await reader.LoadDocumentAsync(path);
+
+        cancelled.PasswordPrompts.Should().ContainSingle();
+        cancelled.Messages.Should().BeEmpty();
+        reader.IsDocumentLoaded.Should().BeTrue();
+        reader.PdfCoreDocument!.GetPage(1).Text.Should().Contain(AlteredEncryptedFixtures.PageText);
     }
 
     [Fact]

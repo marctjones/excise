@@ -10,6 +10,11 @@ semantic versioning.
 
 - **Dynamic XFA forms react as you fill them** (#2690). When you fill a field, Excise runs that field's own FormCalc scripts for changing, clicking, leaving and checking it: ticking Yes can clear No, and an answer can show or hide a section. One Undo takes back your answer and everything the scripts changed. A script that fails is undone and your answer is kept. JavaScript and scripts on buttons still never run.
 
+### Changed
+
+- **Form fields filled in between two certificate signatures are named, not treated as suspicious** (#2719). If the first signer allowed filling in, the notice stays green: "Bo Chen filled in 2 fields before signing, as allowed." If the first signature does not say, the notice is neutral and says so. An answer that was already there and was changed still gets a yellow notice, and so does a field the first signer locked.
+- **Marks that some signing software leaves in a file no longer cause a warning** (#2718), such as a new date in the document's properties or a read-only mark on the box just signed.
+
 ### Fixed
 
 - **A form says when a formula fails after you fill a field** (#2689). Before, only a formula that failed as the form opened was reported, so a total could be blank or out of date without a word.
@@ -19,6 +24,13 @@ semantic versioning.
 - **A reference to an object the file does not have stays empty after a save.** Before, it could end up pointing at something the save had added.
 - **Saved files list the right generation number for each object.** Before, strict PDF readers could fail to find some objects.
 - **Text and fonts compressed in one unusual way are now read.**
+- **Encrypted PDFs that treat text, pages and attachments differently open correctly** (#2742). Titles, comments, pages or attachments came out garbled, and saving kept the damage. When only the attachments are protected, Excise asks for the password; without it the PDF opens for reading and can't be saved, so that the attachments aren't lost.
+
+### Security
+
+- **Bookmarks that point at each other no longer freeze Excise on opening** (#2741).
+- **A small PDF can no longer use up the computer's memory with many compressed parts** (#2743). The content of one page, and the decoded parts kept for a document, have a total limit.
+- **A page with a very long color formula no longer draws for minutes** (#2744).
 
 ## [3.25.0] - 2026-12-24
 

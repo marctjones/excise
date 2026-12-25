@@ -1147,6 +1147,14 @@ public partial class PdfDocument : IDisposable
     public bool IsDecrypting => _objectStore.IsDecrypting;
 
     /// <summary>
+    /// True when the document can be read but its attachments are encrypted and the password for them was
+    /// missing or wrong. Such a document cannot be saved, because that would destroy them.
+    /// </summary>
+    internal bool HasLockedAttachments => _objectStore.HasLockedAttachments;
+
+    internal bool IsLocked(PdfStream stream) => _objectStore.IsLocked(stream);
+
+    /// <summary>
     /// Get the page label for a given page number (1-based).
     /// Returns the formatted label string (e.g., "i", "1", "A-1"), or null if no labels defined.
     /// </summary>

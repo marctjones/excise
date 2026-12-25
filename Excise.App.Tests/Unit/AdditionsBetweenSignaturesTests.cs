@@ -143,6 +143,204 @@ public sealed class AdditionsBetweenSignaturesTests : IDisposable
             "The file has not changed since the last signature, but www.example.com's certificate was not issued for signing documents.");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MarksOfSigningSoftware_AreGreen_ButHideNoRealChange(bool isTextAdded)
+    {
+        // #2718: dates in the properties and on the page, and marks on the box just signed.
+        var signed = SignedByAnn(document =>
+        {
+            document.AddSignatureField(1, new PdfRectangle(100, 200, 300, 260), "Bo");
+            document.Catalog["Info"] = document.AddIndirectObject(new PdfDictionary { ["ModDate"] = new PdfString("D:20260101") });
+        });
+        var path = AddTo(SignedByBo(signed), update =>
+        {
+            var document = update.Document;
+            var box = document.GetAcroForm()!.FindField("Bo")!.RawDictionary;
+            box.SetInt("F", 4 | 64 | 128 | 512);
+            box.SetInt("CA", 1);
+            box.SetInt("NumberOfPage", 1);
+            update.Include(box);
+            var properties = (PdfDictionary)document.Resolve(document.Catalog["Info"]);
+            properties.SetString("ModDate", "D:20260102");
+            update.Include(properties);
+            var page = document.GetPage(1).Dictionary;
+            page.SetString("LastModified", "D:20260102");
+            update.Include(page);
+            if (isTextAdded)
+                Add(update, "page text");
+        });
+
+        using var earlier = PdfDocument.Open(signed);
+        using var later = PdfDocument.Open(path);
+        SignedVersionComparer.Compare(earlier, later, default).Addition.Should().Be(
+            isTextAdded ? AdditionBeforeNextSignature.Other : AdditionBeforeNextSignature.None);
+    }
+
+    [Fact]
+    public void FilledIn_AsTheFirstSignerAllowed_IsGreen_AndSaysWho()
+    {
+        var report = Check(SignedByBo(AddTo(SignedByAnn(d => AddForm(d, permission: 2)), FillIn)));
+
+        report.Severity.Should().Be(NoticeSeverity.Success);
+        report.Title.Should().Be("Signed by 2 people");
+        report.Message.Should().Be("Bo Chen filled in 2 fields before signing, as allowed.");
+        report.Signatures[0].Sentence.Should().Be("What was signed has not changed. The next signer filled in: Name, Agreed.");
+    }
+
+    [Fact]
+    public void FilledIn_WithoutAWordFromTheFirstSigner_IsSaidWithoutAWarning()
+    {
+        var report = Check(SignedByBo(AddTo(SignedByAnn(d => AddForm(d)), FillIn)));
+
+        report.Severity.Should().Be(NoticeSeverity.Informational);
+        report.Message.Should().Be(
+            "Bo Chen filled in 2 fields after Ann Lee signed. Ann Lee's signature does not say whether that was allowed.");
+    }
+
+    [Theory]
+    [InlineData("All", 2)]
+    [InlineData("Include", 2)]
+    [InlineData("Include", 1)]
+    public void FilledIn_ThoughTheFirstSignerLockedIt_IsAWarning(string action, int permission)
+    {
+        var signed = SignedByAnn(d => AddForm(d, permission, action, "Name"));
+
+        // Excise refuses to sign a file that allows no changes, so this compares without Bo's signature.
+        using var earlier = PdfDocument.Open(signed);
+        using var later = PdfDocument.Open(AddTo(signed, FillIn));
+        SignedVersionComparer.Compare(earlier, later, default).Addition.Should().Be(AdditionBeforeNextSignature.Other);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(2)]
+    public void AnAnswerAnnHadSigned_IsNotFilledIn(int? permission)
+    {
+        var signed = SignedByAnn(d =>
+        {
+            AddForm(d, permission);
+            d.GetAcroForm()!.FindField("Name")!.SetValue("1000");
+        });
+
+        var report = Check(SignedByBo(AddTo(signed, FillIn)));
+
+        report.Severity.Should().Be(NoticeSeverity.Warning);
+        report.Title.Should().Be("Signed by 2 people, with a changed answer");
+        report.Message.Should().Be("Bo Chen changed 1 answer that was there when Ann Lee signed.");
+        report.Signatures[0].Sentence.Should().Contain("filled in: Agreed.").And.Contain("changed: Name.");
+    }
+
+    [Fact]
+    public void AnEmptyFieldThatShowedSomething_IsAChangedAnswer()
+    {
+        var signed = SignedByAnn(d =>
+        {
+            AddForm(d, permission: 2);
+            var field = d.GetAcroForm()!.FindField("Name")!;
+            field.SetValue("1000");
+            field.RawDictionary.Remove("V");
+        });
+
+        Check(SignedByBo(AddTo(signed, FillIn))).Signatures[0].Finding.Should().Be(SignatureFinding.AnswerChangedByNext);
+    }
+
+    [Theory]
+    [InlineData("the box moved")]
+    [InlineData("only the picture")]
+    [InlineData("another picture for the tick")]
+    [InlineData("text on the page too")]
+    public void MoreThanAnswers_IsStillAnAddition(string what)
+    {
+        var signed = AddTo(SignedByAnn(d => AddForm(d, permission: 2)), update =>
+        {
+            var form = update.Document.GetAcroForm()!;
+            var name = form.FindField("Name")!.RawDictionary;
+            var agreed = form.FindField("Agreed")!.RawDictionary;
+            if (what != "only the picture")
+                FillIn(update);
+            switch (what)
+            {
+                case "the box moved":
+                    name["Rect"] = PdfArray.FromRectangle(0, 0, 600, 700);
+                    break;
+                case "only the picture":
+                    name["AP"] = new PdfDictionary { ["N"] = update.Document.AddIndirectObject(new PdfStream(Encoding.ASCII.GetBytes("0 0 9 9 re f"))) };
+                    break;
+                case "another picture for the tick":
+                    agreed["AP"] = new PdfDictionary();
+                    break;
+                default:
+                    Add(update, "page text");
+                    break;
+            }
+            update.Include(name);
+            update.Include(agreed);
+        });
+
+        Check(SignedByBo(signed)).Signatures[0].Finding.Should().Be(SignatureFinding.AddedToBeforeNext);
+    }
+
+    [Fact]
+    public void AFieldWithSeveralBoxes_CountsOnce()
+    {
+        var signed = SignedByAnn(document =>
+        {
+            AddForm(document, permission: 2);
+            // One field, two boxes: the field's own dictionary moves its box into kids.
+            var field = document.GetAcroForm()!.FindField("Name")!.RawDictionary;
+            var kids = new PdfArray();
+            foreach (var bottom in new[] { 400, 450 })
+            {
+                var box = new PdfDictionary { ["Rect"] = PdfArray.FromRectangle(100, bottom, 300, bottom + 20) };
+                box.SetName("Type", "Annot");
+                box.SetName("Subtype", "Widget");
+                box["Parent"] = document.GetPage(1).Dictionary["Annots"] is var list
+                    ? ((PdfArray)document.Resolve(list)).First(a => ReferenceEquals(document.Resolve(a), field)) : null!;
+                kids.Add(document.AddIndirectObject(box));
+            }
+            foreach (var key in new[] { "Rect", "Subtype", "Type", "AP" })
+                field.Remove(key);
+            field["Kids"] = kids;
+            var annotations = (PdfArray)document.Resolve(document.GetPage(1).Dictionary["Annots"]);
+            document.GetPage(1).Dictionary["Annots"] = new PdfArray(
+                [.. annotations.Where(a => !ReferenceEquals(document.Resolve(a), field)), .. kids]);
+        });
+
+        var report = Check(SignedByBo(AddTo(signed, FillIn)));
+
+        report.Message.Should().Be("Bo Chen filled in 2 fields before signing, as allowed.");
+    }
+
+    private static void AddForm(PdfDocument document, int? permission = null, string action = "Include", params string[] locked)
+    {
+        document.AddTextField(1, new PdfRectangle(100, 500, 300, 520), "Name");
+        document.AddCheckBox(1, new PdfRectangle(100, 530, 115, 545), "Agreed");
+        document.AddSignatureField(1, new PdfRectangle(100, 200, 300, 260), "Bo");
+        var ann = document.AddSignatureField(1, new PdfRectangle(100, 300, 300, 360), "Ann").RawDictionary;
+        if (permission is not { } p)
+            return;
+        var fieldLock = new PdfDictionary { ["Fields"] = new PdfArray(locked.Select(n => (PdfObject)new PdfString(n)).ToArray()) };
+        fieldLock.SetName("Type", "SigFieldLock");
+        fieldLock.SetName("Action", action);
+        fieldLock.SetInt("P", p);
+        ann["Lock"] = fieldLock;
+    }
+
+    /// <summary>Fill in both fields the way any program may, whatever the signer allowed.</summary>
+    private static void FillIn(PdfIncrementalUpdate update)
+    {
+        foreach (var (name, value) in new[] { ("Name", "9000"), ("Agreed", "Yes") })
+        {
+            var field = update.Document.GetAcroForm()!.FindField(name)!;
+            field.RestoreValue(value);
+            update.Include(field.RawDictionary);
+            foreach (var box in field.WidgetDictionaries)
+                update.Include(box);
+        }
+    }
+
     private static void Add(PdfIncrementalUpdate update, string what)
     {
         var document = update.Document;

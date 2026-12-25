@@ -28,9 +28,22 @@ internal sealed class PdfCalculatorFunction
     private const int MaxStackDepth = 1000;
     private const int MaxNesting = 100;
 
+    /// <summary>
+    /// The longest program accepted, in tokens. It runs for every sample of a shading and every colour of an
+    /// image, so its length multiplies (#2744). Real programs have a few thousand at most.
+    /// </summary>
+    internal const int MaxTokens = 100_000;
+
     private readonly Instruction[] _program;
 
-    private PdfCalculatorFunction(Instruction[] program) => _program = program;
+    private PdfCalculatorFunction(Instruction[] program, int length)
+    {
+        _program = program;
+        Length = length;
+    }
+
+    /// <summary>The program's length in tokens. One run takes at most as many steps.</summary>
+    public int Length { get; }
 
     private enum Op
     {
@@ -105,6 +118,8 @@ internal sealed class PdfCalculatorFunction
     public static PdfCalculatorFunction? TryCompile(ReadOnlySpan<byte> data)
     {
         var tokens = Tokenize(System.Text.Encoding.Latin1.GetString(data));
+        if (tokens.Count > MaxTokens)
+            return null;
         var pos = 0;
         // §7.10.5: the program is one procedure. mutool, Ghostscript and pdftoppm
         // refuse a program without its braces, and Ghostscript and pdftoppm ignore
@@ -116,7 +131,7 @@ internal sealed class PdfCalculatorFunction
         if (program == null)
             return null;
 
-        return new PdfCalculatorFunction(program);
+        return new PdfCalculatorFunction(program, tokens.Count);
     }
 
     // Parses up to the matching "}" (consumed); null when there is none.
@@ -206,7 +221,7 @@ internal sealed class PdfCalculatorFunction
     private static List<string> Tokenize(string program)
     {
         var tokens = new List<string>();
-        for (var i = 0; i < program.Length;)
+        for (var i = 0; i < program.Length && tokens.Count <= MaxTokens;)
         {
             var c = program[i];
             if (char.IsWhiteSpace(c) || c == '\0')

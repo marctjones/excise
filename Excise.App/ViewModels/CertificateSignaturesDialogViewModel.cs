@@ -20,7 +20,7 @@ internal sealed class CertificateSignatureItem
         Signer = signature.Signer ?? (result.IsTimestamp ? "Timestamp service" : "Unknown signer");
         Result = signature.Sentence;
         IsError = signature.Finding == SignatureFinding.DoesNotMatch;
-        IsWarning = !IsError && signature.Finding != SignatureFinding.Confirmed;
+        IsWarning = !IsError && signature.Finding > SignatureFinding.FilledInUnasked;
         Date = result.ClaimedTime is { } time
             ? string.Create(CultureInfo.CurrentCulture, $"{(result.IsTimestamp ? "Dated" : "Signed")} {time.ToLocalTime():f}")
             : null;

@@ -63,7 +63,7 @@ public class SignatureVerificationResult
     internal bool IsTimestamp { get; set; }
 
     /// <summary>What else was added before the next signature. The next signer signed it, this one did not (#2712).</summary>
-    internal AdditionBeforeNextSignature AddedBeforeNext { get; set; }
+    internal ChangesBeforeNextSignature BeforeNext { get; set; } = ChangesBeforeNextSignature.None;
 
     /// <summary>The issuer is trusted, but issued the certificate for something else, such as a website (#2713).</summary>
     internal bool IsForAnotherPurpose { get; set; }
@@ -206,13 +206,13 @@ public class SignatureVerificationService
                 {
                     earlier ??= OpenVersion(signature.SignedLength);
                     later = OpenVersion(next.SignedLength);
-                    signature.AddedBeforeNext = SignedVersionComparer.Compare(earlier, later, cancellationToken);
+                    signature.BeforeNext = SignedVersionComparer.Compare(earlier, later, cancellationToken);
                 }
                 catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
                 {
                     // Unknown is not unchanged.
                     _diagnostics?.Invoke($"Could not compare what {signature.SignatureName} and {next.SignatureName} cover: {ex}");
-                    signature.AddedBeforeNext = AdditionBeforeNextSignature.Other;
+                    signature.BeforeNext = ChangesBeforeNextSignature.Other;
                 }
                 earlier?.Dispose();
                 earlier = later;
