@@ -187,14 +187,10 @@ internal sealed class SingleViewSession
 
     private void Show(SingleDocument document)
     {
-        var viewModel = document.Start(_services);
+        document.Start(_services);
         var before = _current;
-        if (before != document)
-        {
-            if (before.IsLoaded)
-                before.ViewModel!.FinishTypingOnPage();
-            viewModel.IsDarkPages = before.ViewModel!.IsDarkPages;
-        }
+        if (before != document && before.IsLoaded)
+            before.ViewModel!.FinishTypingOnPage();
 
         _current = document;
         document.LastShown = ++_shown;

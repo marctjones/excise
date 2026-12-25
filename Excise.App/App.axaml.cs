@@ -92,7 +92,8 @@ internal partial class App : Application
         {
             if (mainViewModel != null)
             {
-                OpenPathsOnUiThread(mainViewModel, paths, logger);
+                // Where there is one screen, the first document may have been closed since (#2694).
+                OpenPathsOnUiThread(_singleView?.ViewModel ?? mainViewModel, paths, logger);
                 return;
             }
 

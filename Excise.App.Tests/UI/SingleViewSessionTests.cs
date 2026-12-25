@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
@@ -6,6 +7,7 @@ using System.Threading.Tasks;
 using AwesomeAssertions;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Excise.App.Composition;
 using Excise.App.Services.Host;
@@ -13,6 +15,8 @@ using Excise.App.SingleView;
 using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
+using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -26,9 +30,16 @@ public sealed class SingleViewSessionTests : IDisposable
     private readonly string _folder = Directory.CreateTempSubdirectory("excise-several-").FullName;
     private readonly OpenedCopiesTests.FakeDocuments _documents = new();
     private readonly InMemorySettingsStore _settings = new();
+    private readonly List<(SingleViewSession Session, ServiceProvider Services)> _started = [];
 
     public void Dispose()
     {
+        foreach (var (session, services) in _started)
+        {
+            foreach (var document in session.Documents)
+                document.Release();
+            services.Dispose();
+        }
         Directory.Delete(_folder, recursive: true);
         // The storage is shared by the whole test run.
         var copies = Path.Combine(Excise.App.Services.AppPaths.DataDir, "opened");
@@ -108,6 +119,55 @@ public sealed class SingleViewSessionTests : IDisposable
         SingleMainViewTests.PressBack(window).Should().BeTrue();
         await UiWait.UntilAsync(() => session.ViewModel.IsStartScreenVisible, window);
         session.ViewModel.IsStartScreenVisible.Should().BeTrue("the last one leaves the start screen");
+        window.Close();
+    }
+
+    /// <summary>Text still being typed is in the document, so its cross asks before losing it.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TextStillBeingTyped_Counts_WhenTheListOpensOrAnotherDocumentComesForward()
+    {
+        var (session, window) = await StartAsync();
+        var path = Path.Combine(_folder, "form.pdf");
+        using (var form = PdfDocument.CreateNew())
+        {
+            form.Pages.AddBlank();
+            form.AddTextField(1, new PdfRectangle(72, 500, 300, 520), "name");
+            form.Save(path);
+        }
+        await session.OpenAsync(path);
+        var document = session.Current;
+        await ShownAsync(session, window);
+        TextBox? Input() => document.View!.Viewer.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(box => box.Tag is PdfField);
+        await UiWait.UntilAsync(() => Input() != null, window);
+
+        Input()!.Focus();
+        Input()!.Text = "Jordan";
+        document.HasUnsavedChanges.Should().BeFalse("fixture: nothing has taken the text yet");
+        document.View!.DocumentsButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await UiWait.UntilAsync(() => SingleMainViewPagesAndFindTests.Named(window, "form.pdf, Page 1 of 1, Not saved") != null, window);
+        SingleMainViewPagesAndFindTests.Named(window, "form.pdf, Page 1 of 1, Not saved").Should().NotBeNull();
+        SingleMainViewTests.PressBack(window);
+
+        await UiWait.UntilAsync(() => Input() != null, window);
+        Input()!.Focus();
+        Input()!.Text = "Jordan Ellis";
+        await session.OpenAsync(Pdf("other", pages: 1));
+        document.ViewModel!.PdfCoreDocument!.GetAcroForm()!.FindField("name")!.Value.Should().Be("Jordan Ellis");
+        window.Close();
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ALongList_LeavesOpenFileOnTheScreen()
+    {
+        var (session, window) = await StartAsync();
+        for (var i = 1; i <= 12; i++)
+            await session.OpenAsync(Pdf("document " + i, pages: 1));
+        await ShownAsync(session, window);
+
+        await OpenListAsync(window);
+
+        // It waits until the button is on the screen.
+        await SingleMainViewPagesAndFindTests.TapAsync(window, () => SingleMainViewPagesAndFindTests.ButtonWith(session.Current.View!.Panels, "Open File"));
         window.Close();
     }
 
@@ -216,6 +276,7 @@ public sealed class SingleViewSessionTests : IDisposable
             .AddSingleton<ISettingsStore>(_settings)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         var session = new SingleViewSession(provider, NullLogger.Instance);
+        _started.Add((session, provider));
         var window = new Window { Content = session.CreateView(), Width = 412, Height = 860 };
         window.Show();
         await UiWait.UntilAsync(() => session.IsRestored, window);

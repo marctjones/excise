@@ -134,7 +134,7 @@
                     <Button x:Name="DocumentsButton" Grid.Column="3" Classes="toolbar-button bar-button"
                             IsVisible="{Binding !#PlacementBar.IsVisible}" Click="OnDocumentsClicked">
                         <Border BorderBrush="{Binding $parent[Button].Foreground}" BorderThickness="1.5"
-                                CornerRadius="{DynamicResource ControlCornerRadius}" MinWidth="24" Padding="4,2">
+                                CornerRadius="{DynamicResource ControlCornerRadius}" MinWidth="24" Padding="4">
                             <TextBlock x:Name="DocumentCount" FontWeight="SemiBold" HorizontalAlignment="Center"/>
                         </Border>
                     </Button>
