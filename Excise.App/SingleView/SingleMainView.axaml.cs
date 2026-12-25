@@ -47,8 +47,9 @@ internal partial class SingleMainView : UserControl
     private bool _formBarUpdatePosted;
     private int _pagesTab;
     private (IShownDialog Sheet, PagesSheet Pages)? _pagesSheet;
-    private bool _sideways;
-    private bool _pagesBeside; // the Pages panel stays open beside the page while the phone is held sideways
+    private bool _sideways; // a phone
+    private bool _tablet;
+    private bool _pagesBeside; // the Pages panel stays open beside the page, on a tablet or a phone held sideways
     private bool _wentToMatch; // since Find was opened
 
     /// <summary>The zoom a field is filled in at when the page was smaller: its real size.</summary>
@@ -56,6 +57,15 @@ internal partial class SingleMainView : UserControl
 
     /// <summary>The least width that has room for a panel, the page and the buttons side by side.</summary>
     private const double LeastSideways = 560;
+
+    /// <summary>
+    /// From this size on it is a tablet: what Android calls a medium window. By the window and not the device, so
+    /// a narrow half of a tablet's screen gets the phone's layout.
+    /// </summary>
+    private const double TabletWidth = 600, TabletHeight = 480;
+
+    /// <summary>Panels open beside the page and not over it.</summary>
+    private bool OpensBeside => _sideways || _tablet;
 
     public SingleMainView() : this(new FileSettingsStore())
     {
@@ -90,10 +100,11 @@ internal partial class SingleMainView : UserControl
     internal void ShowDocumentCount()
     {
         var count = Session?.Documents.Count ?? 1;
-        DocumentCount.Text = SideDocumentCount.Text = count.ToString(CultureInfo.CurrentCulture);
+        DocumentCount.Text = SideDocumentCount.Text = TabletDocumentCount.Text = count.ToString(CultureInfo.CurrentCulture);
         var name = count == 1 ? "1 open document" : $"{count} open documents";
         AutomationProperties.SetName(DocumentsButton, name);
         AutomationProperties.SetName(SideDocumentsButton, name);
+        AutomationProperties.SetName(TabletDocumentsButton, name);
 
         // The start screen has no bars, and documents can be open behind it.
         var others = Session?.Documents.Count(document => document != Session.Current && document.Path != null) ?? 0;
@@ -101,20 +112,25 @@ internal partial class SingleMainView : UserControl
         StartDocumentsButton.Content = others == 1 ? "1 open document" : $"{others} open documents";
     }
 
-    // ── held upright or sideways (#2696) ────────────────────────────────────
+    // ── a tablet, or a phone held upright or sideways (#2696) ────────────────────────────────────
 
     /// <summary>By this view's own size, which the keyboard does not take from.</summary>
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
-        var sideways = e.NewSize.Width > e.NewSize.Height && e.NewSize.Width >= LeastSideways;
-        var turned = sideways != _sideways;
+        var tablet = e.NewSize is { Width: >= TabletWidth, Height: >= TabletHeight };
+        var sideways = !tablet && e.NewSize.Width > e.NewSize.Height && e.NewSize.Width >= LeastSideways;
+        var turned = sideways != _sideways || tablet != _tablet;
         _sideways = sideways;
+        _tablet = tablet;
+        if (tablet)
+            Bars.IsVisible = true;
+        Panels.SheetsUnder = tablet ? TabletBar.Height : null;
         // The narrowest that has room for three thumbnails, and on a larger phone some more.
         var beside = Math.Clamp(e.NewSize.Width * 0.4, 312, 360);
         PagesPane.Width = beside;
-        Find.WidthBeside = sideways ? beside : null;
-        if (turned && sideways && _pagesSheet is { } open)
+        Find.WidthBeside = OpensBeside ? beside : null;
+        if (turned && OpensBeside && _pagesSheet is { } open)
         {
             _pagesBeside = true;
             _pagesTab = open.Pages.SelectedTab;
@@ -139,12 +155,15 @@ internal partial class SingleMainView : UserControl
     {
         var loaded = _connected?.IsDocumentLoaded == true;
         var busy = FormBar.IsVisible || PlacementBar.IsVisible;
-        UprightBars.IsVisible = !_sideways;
+        UprightBars.IsVisible = !OpensBeside;
+        TabletBar.IsVisible = _tablet && loaded;
         SideBar.IsVisible = _sideways && loaded && !busy;
-        ShowPagesPane(_sideways && loaded && _pagesBeside);
-        PagesPane.IsVisible = PagesPane.Child != null && !busy && !Find.IsVisible;
-        SidePagesButton.Classes.Set("active", PagesPane.IsVisible);
-        SideFindButton.Classes.Set("active", Find.IsVisible);
+        ShowPagesPane(OpensBeside && loaded && _pagesBeside);
+        PagesPane.IsVisible = PagesPane.Child != null && (_tablet || !busy) && !Find.IsVisible;
+        foreach (var button in new[] { SidePagesButton, TabletPagesButton })
+            button.Classes.Set("active", PagesPane.IsVisible);
+        foreach (var button in new[] { SideFindButton, TabletFindButton })
+            button.Classes.Set("active", Find.IsVisible);
 
         var top = _sideways ? 0 : TopBar.Bounds.Height;
         var beside = PagesPane.IsVisible ? new Thickness(PagesPane.Width, 0, 0, 0)
@@ -152,9 +171,17 @@ internal partial class SingleMainView : UserControl
             : PlacementBar.IsVisible ? new Thickness(0, top, 0, PlacementBar.Bounds.Height)
             : FormBar.IsVisible ? new Thickness(0, top, 0, FormBar.Bounds.Height)
             : default;
+        if (_tablet)
+        {
+            var left = PagesPane.IsVisible ? PagesPane.Width : Find.IsVisible ? Find.Covered.Left : 0;
+            var bottom = PlacementBar.IsVisible ? PlacementBar.Bounds.Height : FormBar.IsVisible ? FormBar.Bounds.Height : 0;
+            beside = new Thickness(left, loaded ? TabletBar.Height : 0, 0, bottom);
+        }
+        PagesPane.Margin = Find.Margin = _tablet ? new Thickness(0, beside.Top, 0, beside.Bottom) : default;
         Viewer.Margin = SideBar.IsVisible ? beside + new Thickness(0, 0, SideBar.Width, 0) : beside;
         // Over the page and not over what is beside it.
-        Toast.Margin = PageNumber.Margin = new Thickness(16 + Viewer.Margin.Left, 16, 16 + Viewer.Margin.Right, 16);
+        PageNumber.Margin = new Thickness(16 + Viewer.Margin.Left, 16, 16 + Viewer.Margin.Right, 16);
+        Toast.Margin = PageNumber.Margin + new Thickness(0, _tablet ? beside.Top : 0, 0, 0);
         ShowPageNumber();
     }
 
@@ -173,7 +200,13 @@ internal partial class SingleMainView : UserControl
 
     private void ShowPageNumber() => PageNumber.IsVisible = _sideways
         ? SideBar.IsVisible && !PagesPane.IsVisible && !Find.IsVisible
-        : !Bars.IsVisible;
+        : !Bars.IsVisible; // a tablet has it in its bar
+
+    private void HideBars()
+    {
+        if (!_tablet)
+            Bars.IsVisible = false;
+    }
 
     private void ShowPagesPane(bool show)
     {
@@ -472,7 +505,7 @@ internal partial class SingleMainView : UserControl
             return;
         if (_connected is { } viewModel)
             viewModel.CommentsPane.Selected = null; // its mark has been seen
-        if (Find.IsVisible || _sideways)
+        if (Find.IsVisible || OpensBeside)
             return;
         if (_tapTimer == null)
         {
@@ -527,7 +560,8 @@ internal partial class SingleMainView : UserControl
     private void OnFingerSelectionChanged(object? sender, FingerSelectionChangedEventArgs e)
     {
         const double gap = 8, handle = 24;
-        var covered = Find.IsVisible ? Find.Covered
+        var covered = _tablet ? Viewer.Margin
+            : Find.IsVisible ? Find.Covered
             : Bars.IsVisible && !_sideways ? new Thickness(0, TopBar.Bounds.Height, 0, BottomBar.Bounds.Height)
             : default;
         var top = covered.Top;
@@ -583,7 +617,7 @@ internal partial class SingleMainView : UserControl
         {
             Viewer.Focus(); // the keyboard goes with the field
             if (_wentToMatch)
-                Bars.IsVisible = false; // the page moves up to the top of the screen, and the title would cover the match
+                HideBars(); // the page moves up to the top of the screen, and the title would cover the match
         }
         _wentToMatch = false;
         UpdateLayout();
@@ -656,7 +690,7 @@ internal partial class SingleMainView : UserControl
             _backToPageWidth = viewModel.Navigation.FitMode == ZoomFitMode.FitWidth;
             // Sideways the page gets the width of what is beside it. Fitted to that, it would be laid out again
             // under the field, which would lose the keyboard.
-            _heldZoom = _sideways && _backToPageWidth ? viewModel.ZoomLevel : null;
+            _heldZoom = OpensBeside && _backToPageWidth ? viewModel.ZoomLevel : null;
             if (_heldZoom is { } pageWidth)
                 viewModel.Navigation.SetManualZoom(pageWidth);
             Bars.IsVisible = true;
@@ -801,7 +835,7 @@ internal partial class SingleMainView : UserControl
     {
         if (_connected is not { } viewModel)
             return;
-        if (_sideways)
+        if (OpensBeside)
         {
             _pagesBeside = !PagesPane.IsVisible;
             if (Find.IsVisible)
@@ -815,7 +849,7 @@ internal partial class SingleMainView : UserControl
         {
             close();
             jump();
-            Bars.IsVisible = false; // or they would cover the top and bottom of the page gone to
+            HideBars(); // or they would cover the top and bottom of the page gone to
         });
         var sheet = Panels.CreateSheet("Pages", pages, tall: true);
         _pagesSheet = (sheet, pages);
@@ -899,7 +933,7 @@ internal partial class SingleMainView : UserControl
         if (await dialog.ShowAsync<int?>() is not { } index)
             return;
         viewModel.Navigation.JumpTo(index);
-        Bars.IsVisible = false; // or they would cover the top of the page gone to
+        HideBars(); // or they would cover the top of the page gone to
     }
 
     private void OnToastRequested(object? sender, ToastService.ToastEventArgs e)

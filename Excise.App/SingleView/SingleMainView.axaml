@@ -27,6 +27,10 @@
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
         </Style>
+        <Style Selector="Border#TabletBar Button.bar-button StackPanel TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
         <Style Selector="Panel.canvas">
             <Setter Property="Background" Value="{DynamicResource CanvasBrush}"/>
         </Style>
@@ -79,7 +83,7 @@
                                    PageChanged="OnPageChanged"/>
 
         <ScrollViewer IsVisible="{Binding IsStartScreenVisible}">
-        <StackPanel VerticalAlignment="Center" Margin="16" Spacing="16">
+        <StackPanel VerticalAlignment="Center" Margin="16" Spacing="16" MaxWidth="560">
             <TextBlock Classes="dialog-title" Text="Open a PDF" HorizontalAlignment="Center"/>
             <Button Classes="accent bar-button" Command="{Binding OpenFileCommand}" Content="Open File"
                     HorizontalAlignment="Center"/>
@@ -284,6 +288,77 @@
                     </StackPanel>
                 </Button>
             </UniformGrid>
+        </Border>
+        <!-- On a tablet (#2696): one bar with everything, which stays, for there is room for it and the page. -->
+        <Border x:Name="TabletBar" Height="57" VerticalAlignment="Top" IsVisible="False"
+                Background="{DynamicResource AppBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="4">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="4">
+                <Button Classes="toolbar-button bar-button" Click="OnCloseDocumentClicked"
+                        AutomationProperties.Name="Close Document">
+                    <PathIcon Classes="toolbar-icon" Data="{StaticResource IconChevronLeft}"/>
+                </Button>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding DocumentName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                    <TextBlock Classes="help">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}Page {0} of {1}">
+                                <Binding Path="DisplayPageNumber"/>
+                                <Binding Path="TotalPages"/>
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+                <!-- Before the others, so that none of them moves when it appears. -->
+                <Button Grid.Column="2" Classes="accent bar-button" Content="Save" Margin="0,0,4,0"
+                        Command="{Binding SaveFileCommand}">
+                    <Button.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="HasUnsavedDocumentChanges"/>
+                            <Binding Path="!#PlacementBar.IsVisible"/>
+                        </MultiBinding>
+                    </Button.IsVisible>
+                </Button>
+                <StackPanel x:Name="TabletButtons" Grid.Column="3" Orientation="Horizontal" Spacing="4"
+                            IsEnabled="{Binding !#PlacementBar.IsVisible}">
+                    <Button x:Name="TabletPagesButton" Classes="toolbar-button bar-button" MinWidth="64"
+                            Click="OnPagesClicked" AutomationProperties.Name="Pages">
+                        <StackPanel Spacing="2">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconThumbnails}"/>
+                            <TextBlock Text="Pages"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="TabletFindButton" Classes="toolbar-button bar-button" MinWidth="64"
+                            Click="OnSideFindClicked" AutomationProperties.Name="Find">
+                        <StackPanel Spacing="2">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSearch}"/>
+                            <TextBlock Text="Find"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="toolbar-button bar-button" MinWidth="64"
+                            Click="OnSignClicked" AutomationProperties.Name="Sign">
+                        <StackPanel Spacing="2">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconSignature}"/>
+                            <TextBlock Text="Sign"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Button x:Name="TabletDocumentsButton" Grid.Column="4" Classes="toolbar-button bar-button"
+                        IsEnabled="{Binding !#PlacementBar.IsVisible}" Click="OnDocumentsClicked">
+                    <Border BorderBrush="{Binding $parent[Button].Foreground}" BorderThickness="1.5"
+                            CornerRadius="{DynamicResource ControlCornerRadius}" MinWidth="24" Padding="4">
+                        <TextBlock x:Name="TabletDocumentCount" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                    </Border>
+                </Button>
+                <Button Grid.Column="5" Classes="toolbar-button bar-button" MinWidth="64"
+                        IsEnabled="{Binding !#PlacementBar.IsVisible}"
+                        Click="OnMoreClicked" AutomationProperties.Name="More">
+                    <StackPanel Spacing="2">
+                        <Path Data="M2.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 M8.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 M14.5,10 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0" Width="20" Height="20" Fill="{Binding $parent[Button].Foreground}"/>
+                        <TextBlock Text="More"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
         </Border>
         <Border x:Name="PagesPane" HorizontalAlignment="Left" IsVisible="False"
                 Background="{DynamicResource AppBackgroundBrush}"
