@@ -96,25 +96,30 @@ internal static class AttachmentCarrierScrubber
                 case FileKind.Text:
                     {
                         var (encoding, preamble, text) = DecodeText(bytes);
-                        var masked = TermMatch.Mask(text, terms, caseSensitive, wholeWord, separators);
-                        if (masked == null)
+                        var syntax = SyntaxOf(file, text);
+                        var outcome = AttachedText.Redact(text, syntax, terms, caseSensitive, wholeWord, separators);
+                        if (outcome is { Text: null, Doubt: null })
                         {
                             // #2660: UTF-16 without its marker is also valid UTF-8 or Latin-1, with the term unreadable in it.
                             foreach (var utf16 in new[] { new UnicodeEncoding(false, false), new UnicodeEncoding(true, false) })
                             {
-                                text = utf16.GetString(bytes);
-                                if (!utf16.GetBytes(text).AsSpan().SequenceEqual(bytes)
-                                    || TermMatch.Mask(text, terms, caseSensitive, wholeWord, separators) is not { } cut) continue;
-                                (encoding, preamble, masked) = (utf16, [], cut);
+                                var wide = utf16.GetString(bytes);
+                                if (!utf16.GetBytes(wide).AsSpan().SequenceEqual(bytes)
+                                    || AttachedText.Redact(wide, SyntaxOf(file, wide), terms, caseSensitive, wholeWord, separators)
+                                        is not { Text: not null } cut) continue;
+                                (encoding, preamble, outcome) = (utf16, [], cut);
                                 break;
                             }
                         }
-                        if (masked is not { } redacted)
+                        if (outcome.Text is not { } redacted)
                         {
                             results.Add((file, ContainsTerm(bytes, terms, caseSensitive, wholeWord, separators)
                                 ? Result(AttachmentDisposition.KeptNotClean,
                                     "the term can be read in it in another text encoding than the file's own, so it was not cut out")
-                                : Result(AttachmentDisposition.KeptTermNotFound, null)));
+                                : outcome.Doubt != null
+                                    ? Result(AttachmentDisposition.KeptNotClean, outcome.Doubt)
+                                    : Result(AttachmentDisposition.KeptTermNotFound,
+                                        "only this text was looked for, and its amounts and dates in other common forms")));
                             break;
                         }
 
@@ -130,7 +135,11 @@ internal static class AttachmentCarrierScrubber
                         results.Add((file, stillThere
                             ? Result(AttachmentDisposition.KeptNotClean,
                                 "the term was cut out but can still be read in another encoding of the file")
-                            : Result(AttachmentDisposition.KeptTermRemoved, "the term was cut out of the text")));
+                            : outcome.Doubt != null
+                                ? Result(AttachmentDisposition.KeptNotClean, $"text was cut out of it, but {outcome.Doubt}")
+                                : Result(AttachmentDisposition.KeptTermRemoved, outcome.CutValues
+                                    ? "the term was cut out of the text, amounts and dates also where they are written another way"
+                                    : "the term was cut out of the text")));
                         break;
                     }
 
@@ -255,6 +264,21 @@ internal static class AttachmentCarrierScrubber
             return FileKind.Text;
 
         return FileKind.Other;
+    }
+
+    private static AttachedText.Syntax SyntaxOf(Found file, string text)
+    {
+        var mime = file.Payload?.GetNameOrNull("Subtype") ?? "";
+        return Path.GetExtension(file.Name).ToLowerInvariant() switch
+        {
+            ".json" => AttachedText.Syntax.Json,
+            ".xml" or ".html" or ".htm" or ".md" => AttachedText.Syntax.Markup,
+            _ when mime.Contains("json", StringComparison.OrdinalIgnoreCase) => AttachedText.Syntax.Json,
+            _ when mime.Contains("xml", StringComparison.OrdinalIgnoreCase)
+                || mime.Contains("html", StringComparison.OrdinalIgnoreCase)
+                || text.AsSpan().TrimStart().StartsWith("<", StringComparison.Ordinal) => AttachedText.Syntax.Markup,
+            _ => AttachedText.Syntax.Plain,
+        };
     }
 
     private static string DescribeType(Found file)

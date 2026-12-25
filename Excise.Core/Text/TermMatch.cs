@@ -340,23 +340,53 @@ internal static class TermMatch
     private static string? CutUnder(
         string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching separators)
     {
-        if (string.IsNullOrEmpty(term)) return null;
+        var spans = SpansUnder(value, term, caseSensitive, wholeWord, separators);
+        if (spans.Count == 0) return null;
+
+        var sb = new StringBuilder(value.Length);
+        var kept = 0;
+        foreach (var (start, end) in spans)
+        {
+            sb.Append(value, kept, start - kept);
+            kept = end;
+        }
+        return sb.Append(value, kept, value.Length - kept).ToString();
+    }
+
+    /// <summary>
+    /// What one pass of <see cref="Mask"/> cuts for <paramref name="term"/>, in order; the ends are exclusive.
+    /// For a caller whose text is a reading of other text and has to cut that.
+    /// </summary>
+    internal static List<(int Start, int End)> Spans(
+        string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching separators)
+    {
+        var plain = separators.WithoutWordForms;
+        var spans = plain.IgnoreSeparators
+            ? SpansUnder(value, term, caseSensitive, wholeWord, plain with { IgnoreSeparators = false })
+            : SpansUnder(value, term, caseSensitive, wholeWord, plain);
+        if (spans.Count == 0 && plain.IgnoreSeparators)
+            spans = SpansUnder(value, term, caseSensitive, wholeWord: true, plain);
+        if (spans.Count == 0 && separators.WordForms && FormKeys(term, plain) is { } keys)
+            for (var at = FormIndexOf(value, keys, 0, plain, out var length); at >= 0;
+                 at = FormIndexOf(value, keys, at + length, plain, out length))
+                spans.Add((at, at + length));
+        return spans;
+    }
+
+    private static List<(int Start, int End)> SpansUnder(
+        string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching separators)
+    {
+        var spans = new List<(int Start, int End)>();
+        if (string.IsNullOrEmpty(term)) return spans;
         Func<int, (int Start, int End)>? next = from =>
             IndexOf(value, term, caseSensitive, wholeWord, from, separators, out var length) is var at and >= 0
                 ? (at, at + length - 1) : (-1, -1);
         var span = next(0);
         if (span.Start < 0 && (next = FoldedSpans(value, MatchingNormalization.Fold(value), term, caseSensitive, wholeWord, separators)) != null)
             span = next(0);
-        if (span.Start < 0) return null;
-
-        var sb = new StringBuilder(value.Length);
-        var kept = 0;
         for (; span.Start >= 0; span = next!(span.End + 1))
-        {
-            sb.Append(value, kept, span.Start - kept);
-            kept = span.End + 1;
-        }
-        return sb.Append(value, kept, value.Length - kept).ToString();
+            spans.Add((span.Start, span.End + 1));
+        return spans;
     }
 
     /// <summary>

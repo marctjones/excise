@@ -9,9 +9,11 @@ namespace Excise.App.Services;
 internal sealed class RedactedCopyDialogFormatter
 {
     /// <summary>The report for a new file another command redacted (#2561): the open document stays as it was.</summary>
-    /// <summary>The window's title: never "Success" when a marked area was left as it was (#2661).</summary>
+    /// <summary>The window's title: never "Success" when a marked area was left as it was (#2661), or when a kept attachment may still hold the text (#2764).</summary>
     public static string Title(RedactedCopySafetyReport report) =>
-        report.SkippedRedactionAreaCount > 0 ? "Some Areas Were Not Redacted" : "Success";
+        report.SkippedRedactionAreaCount > 0 ? "Some Areas Were Not Redacted"
+        : !report.AttachmentsScrubbed && report.AttachmentResults.Any(file => !file.IsClean) ? "Check the Attachments"
+        : "Success";
 
     public string FormatNewFile(string savedPath, RedactedCopySafetyReport report) =>
         Format(savedPath, report, "Redacted file saved to:",
