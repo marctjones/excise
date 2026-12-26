@@ -4,8 +4,11 @@ using Excise.Core.Document;
 using Excise.Core.Encryption;
 using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
+using ReactiveUI;
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Reactive;
 using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
@@ -18,6 +21,18 @@ internal interface ISignatureHost
 
     /// <summary>Draw the pages again; nothing was edited.</summary>
     void RedrawPages();
+
+    /// <summary>Whether the open document has form fields.</summary>
+    bool HasFormFields { get; }
+
+    /// <summary>The form fields on a 1-based page.</summary>
+    Func<int, IReadOnlyList<PdfField>> FormFieldsForPage { get; }
+
+    /// <summary>The annotation that was right-clicked, or null.</summary>
+    PdfAnnotation? ContextMenuAnnotation { get; }
+
+    /// <summary>The 1-based page of the right-clicked annotation, or 0.</summary>
+    int ContextMenuPageNumber { get; }
 }
 
 /// <summary>
@@ -56,7 +71,44 @@ internal sealed class SignatureActions
         _history = history;
         _host = host;
         _window = window;
+        PlaceSignatureCommand = ReactiveCommand.CreateFromTask(() => PlaceAsync(initials: false));
+        PlaceInitialsCommand = ReactiveCommand.CreateFromTask(() => PlaceAsync(initials: true));
+        ManageSignaturesCommand = ReactiveCommand.CreateFromTask(ManageAsync);
+        MoveContextSignatureCommand = ReactiveCommand.CreateFromTask(() =>
+            ContextMenuAnnotationIsSignature && _window.ContextMenuPageNumber >= 1
+                ? MoveOrResizeAsync(_window.ContextMenuPageNumber, _window.ContextMenuAnnotation!)
+                : Task.CompletedTask);
     }
+
+    /// <summary>Annotate ▸ Place My Signature.</summary>
+    public ReactiveCommand<Unit, Unit> PlaceSignatureCommand { get; }
+
+    /// <summary>Annotate ▸ Place My Initials.</summary>
+    public ReactiveCommand<Unit, Unit> PlaceInitialsCommand { get; }
+
+    /// <summary>Annotate ▸ Signatures…</summary>
+    public ReactiveCommand<Unit, Unit> ManageSignaturesCommand { get; }
+
+    /// <summary>Right-click ▸ Move or Resize, on a placed signature.</summary>
+    public ReactiveCommand<Unit, Unit> MoveContextSignatureCommand { get; }
+
+    /// <summary>Whether the right-clicked annotation is a signature picture.</summary>
+    public bool ContextMenuAnnotationIsSignature =>
+        _window.ContextMenuAnnotation is { } annotation && PdfSignaturePictures.IsSignaturePicture(annotation);
+
+    /// <summary>The unsigned signature field at a point of a page, or null.</summary>
+    internal PdfField? UnsignedSignatureFieldAt(int pageNumber, double pdfX, double pdfY) =>
+        _window.HasFormFields
+            ? _window.FormFieldsForPage(pageNumber).FirstOrDefault(f =>
+                f.FieldType == PdfFieldType.Signature
+                && !f.RawDictionary.ContainsKey("V")
+                && f.Rect?.Normalize() is { } r
+                && pdfX >= r.Left && pdfX <= r.Right && pdfY >= r.Bottom && pdfY <= r.Top)
+            : null;
+
+    /// <summary>Put the usual signature picture in a form's signature box. The field stays unsigned.</summary>
+    internal Task PlaceSignatureInFieldAsync(int pageNumber, PdfField field) =>
+        field.Rect is { } box ? PlaceAsync(initials: false, (pageNumber, box)) : Task.CompletedTask;
 
     /// <summary>Annotate ▸ Place My Signature, Place My Initials: the usual one, or a new one when none is saved.</summary>
     /// <param name="box">A form's signature box to fit it to, as a 1-based page and rectangle.</param>

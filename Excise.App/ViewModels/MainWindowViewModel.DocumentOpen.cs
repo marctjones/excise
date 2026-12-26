@@ -144,7 +144,7 @@ internal partial class MainWindowViewModel
         ViewRotation = 0; // #2324
         IsRedactionMode = false;
         IsTypewriterMode = false;
-        _hasWarnedAboutSignedDocumentThisSession = false;
+        CertificateSigning.ResetSignedDocumentWarning();
 
         _logger.LogInformation(">>> STEP 3: Setting current file and document state");
         _currentFilePath = filePath;

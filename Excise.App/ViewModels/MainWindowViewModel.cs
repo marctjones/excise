@@ -30,7 +30,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private readonly RedactedCopyDialogFormatter _redactedCopyDialogFormatter;
     private readonly RedactionWorkflowService _redactionWorkflowService;
     private readonly PdfTextExtractionService _textExtractionService;
-    private readonly Services.Printing.DocumentPrintWorkflowService _printWorkflow;
     private readonly AnnotationWorkflowService _annotationWorkflow;
     private readonly FilenameSuggestionService _filenameSuggestionService;
     private readonly ToastService _toastService;
@@ -81,11 +80,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Excise.Core.Text.WhitespaceMode.Smart;
     private RedactionPreferences _redactionPreferences = new();
     private PdfPageRect? _currentRedactionPageArea;
-    // Whether the user has already confirmed editing a signed document this
-    // document-session (#1415). Reset in PrepareDocumentOpen for each newly
-    // opened document; there's no "remember across documents" -- each signed
-    // document gets its own one-time warning.
-    private bool _hasWarnedAboutSignedDocumentThisSession;
     // Tracked by MainWindow's window-level GotFocus handler (#1888): the ViewModel
     // owns no reference to the focused control, only whether cutting from it is possible.
     private bool _canCutFocusedText;
@@ -193,7 +187,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         // #2384: background work on a document reports to the reclaimer.
         _thumbnailSession.WorkTracker = _memoryReclaimer;
         _textIndexSession.WorkTracker = _memoryReclaimer;
-        _printWorkflow = printWorkflow ?? throw new ArgumentNullException(nameof(printWorkflow));
         _filePicker = filePicker ?? throw new ArgumentNullException(nameof(filePicker));
         OutgoingCopies = new OutgoingCopyActions(
             _logger, _documentService, _redactionWorkflowService, RedactionWorkflow, _dialogService,
@@ -249,7 +242,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             Signatures.MakePictureAsync, Certificates, this);
         _recentFilesList = recentFilesList ?? throw new ArgumentNullException(nameof(recentFilesList));
         Printing = new PrintActions(
-            _logger, _documentService, _printWorkflow, _dialogService, _toastService, _windowHost,
+            _logger, _documentService, printWorkflow ?? throw new ArgumentNullException(nameof(printWorkflow)),
+            _dialogService, _toastService, _windowHost,
             _filePicker, Permissions, RedactionWorkflow, OutgoingCopies, this);
         Printing.PropertyChanged += OnPrintingPropertyChanged;
         PageImageExport = new PageImageExportActions(
@@ -297,7 +291,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _documentService.GetCurrentDocument() is { } open && pageNumber >= 1 && pageNumber <= open.PageCount
                 ? open.Pages[pageNumber - 1].Dictionary
                 : null;
-        PropertyChanged += RaiseCanPrintWithDocumentState;
+        PropertyChanged += RaiseContentPermissionsWithDocumentState;
         PropertyChanged += RaiseCanCopyTextWithItsInputs; // #2320
         PropertyChanged += RaisePageCommandStateWithItsInputs; // #2411
         PropertyChanged += RaiseSidebarWithDocumentState; // #2452
@@ -305,17 +299,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PropertyChanged += RaiseEditingStateWithDocumentState; // #1989
         RedactionWorkflow.PropertyChanged += OnRedactionWorkflowCountChanged; // #1989
 
+        InitializeSession(); // #2814: session state before recovery, which asks the host
         InitializeCommands();
         InitializeRecovery(); // #2664
         _logger.LogInformation("MainWindowViewModel initialized");
-        InitializeSessionState();
-        _logger.LogDebug("MainWindowViewModel initialization complete");
-    }
-
-    private void InitializeSessionState()
-    {
-        ObserveRecentFiles(_recentFilesList.Files);
         Navigation.LoadZoomPreference(); // Issue #32: Persist zoom level
+        _logger.LogDebug("MainWindowViewModel initialization complete");
     }
 
     // Properties
@@ -1193,32 +1182,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     // PdfDocumentService.GetReEncryptionOptions(), so there is no loss to
     // confirm. Dropping protection is only possible through the Security
     // dialog's explicit Remove Protection action (#641).
-
-    /// <summary>
-    /// Ask the user to confirm before a save that would invalidate an
-    /// existing digital signature (#1415). It is safe to proceed when the
-    /// document isn't signed, when form answers are the only edits, because
-    /// those are added to the file (#2593), when the user already confirmed
-    /// once this document-session, or when they confirm now. Fail-closed like
-    /// <see cref="IUserDialogService.ShowConfirmAsync"/> itself: declining
-    /// blocks the save. Call it after <see cref="FinishTypingOnPage"/>.
-    /// </summary>
-    private async Task<(bool Proceed, FormAnswers? Answers)> ConfirmProceedIfDocumentSignedAsync()
-    {
-        if (!_documentService.HasSignatures)
-            return (true, null);
-        var (answers, reason) = AnswersForSignedFile();
-        if (answers != null || _hasWarnedAboutSignedDocumentThisSession)
-            return (true, answers);
-
-        var signers = SigningRules.For(_documentService.GetCurrentDocument()!).Signers;
-        var confirmed = await _dialogService.ShowConfirmAsync(
-            "This Document Is Signed",
-            $"{reason} Saving will break {SignatureText.SignatureOf(signers)}. Save anyway?".TrimStart());
-        if (confirmed)
-            _hasWarnedAboutSignedDocumentThisSession = true;
-        return (confirmed, null);
-    }
 
     /// <summary>What a save can add to the signed file on disk, or why it would break the signatures in it.</summary>
     private (FormAnswers? Answers, string? Reason) AnswersForSignedFile()

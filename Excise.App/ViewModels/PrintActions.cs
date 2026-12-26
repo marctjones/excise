@@ -1,5 +1,7 @@
 using System;
+using System.ComponentModel;
 using System.IO;
+using System.Reactive;
 using System.Threading;
 using System.Threading.Tasks;
 using Excise.App.Services;
@@ -61,7 +63,16 @@ internal sealed class PrintActions : ViewModelBase
         _permissions = permissions;
         _redactionWorkflow = redactionWorkflow;
         _host = host;
+        PrintCommand = ReactiveCommand.CreateFromTask(PrintAsync);
+        PrintToPdfCommand = ReactiveCommand.CreateFromTask(PrintToPdfAsync);
+        _host.PropertyChanged += RaiseCanPrintWithDocumentState;
     }
+
+    /// <summary>File ▸ Print… / Cmd+P.</summary>
+    public ReactiveCommand<Unit, Unit> PrintCommand { get; }
+
+    /// <summary>File ▸ Print to PDF…</summary>
+    public ReactiveCommand<Unit, Unit> PrintToPdfCommand { get; }
 
     internal const string PrintDialogTitle = "Print";
     internal const string PrintToPdfTitle = "Print to PDF";
@@ -132,6 +143,17 @@ internal sealed class PrintActions : ViewModelBase
 
     /// <summary>Abort a print job still being sent. A no-op when none is.</summary>
     internal void CancelPrintInProgress() => _printCancellation?.Cancel();
+
+    /// <summary>The menu item follows whether a document is open and what /P allows.</summary>
+    private void RaiseCanPrintWithDocumentState(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(IPrintHost.IsDocumentLoaded) or "PdfCoreDocument"))
+            return;
+        this.RaisePropertyChanged(nameof(CanPrint));
+        this.RaisePropertyChanged(nameof(PrintDisabledReason));
+        this.RaisePropertyChanged(nameof(PrintToolTip));
+        this.RaisePropertyChanged(nameof(PrintToPdfToolTip));
+    }
 
     private static bool IsPrintPermitted(PdfPermissions permissions) =>
         permissions.Allows(DocumentAction.PrintHighQuality);

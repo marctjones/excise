@@ -5,10 +5,12 @@ using Excise.Core.Encryption;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Microsoft.Extensions.Logging;
+using ReactiveUI;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reactive;
 using System.Threading.Tasks;
 
 namespace Excise.App.ViewModels;
@@ -40,7 +42,12 @@ internal sealed class QuickMarkActions
         _toastService = toastService;
         _host = host;
         _window = window;
+        PlaceQuickMarkCommand = ReactiveCommand.CreateFromTask<string>(
+            mark => PlaceAsync(Enum.Parse<PdfQuickMark>(mark)));
     }
+
+    /// <summary>Place marks of the kind named by the parameter (<see cref="PdfQuickMark"/>) until Escape.</summary>
+    public ReactiveCommand<string, Unit> PlaceQuickMarkCommand { get; }
 
     public Task PlaceAsync(PdfQuickMark mark)
     {

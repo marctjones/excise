@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Threading.Tasks;
 using Excise.Core.Editing;
 using Excise.Core.Redaction;
@@ -9,7 +10,7 @@ namespace Excise.App.ViewModels;
 /// What <see cref="PrintActions"/> needs from the window's view-model: the edits the printed
 /// copy carries and the name the print job takes.
 /// </summary>
-internal interface IPrintHost
+internal interface IPrintHost : INotifyPropertyChanged
 {
     bool IsDocumentLoaded { get; }
 
