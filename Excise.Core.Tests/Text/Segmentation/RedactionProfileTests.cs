@@ -362,6 +362,41 @@ public class RedactionProfileTests
         ((PdfArray)reopened.Resolve(properties.GetOptional("OCGs")!)).Count.Should().Be(1);
     }
 
+    /// <summary>
+    /// #2747: a removed layer takes its name, its label in the layer list and the people named in its /Usage
+    /// with it, though the page's /Properties still points to it. The layer that is on stays listed.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void RemoveHiddenLayerContent_TakesTheNameOfARemovedLayer(bool area, bool inAnotherConfiguration)
+    {
+        const string order = "/Order [[(Drafts by Vandermolen) [7 0 R]] 8 0 R [(Office) 8 0 R 7 0 R]]";
+        using var doc = PdfDocument.Open(RecoveryFixtureBuilder.Build(
+            "/OC /Off BDC BT /F1 12 Tf 72 700 Td (OFFLAYERTEXT) Tj ET EMC\n" +
+            "/OC /On BDC BT /F1 12 Tf 72 650 Td (ONLAYERTEXT) Tj ET EMC\n",
+            [
+                new("<< /Type /OCG /Name (Quillfeather draft) /Usage << /User << /Type /Ind /Name (Oosterhuis) >> >> >>"),
+                new("<< /Type /OCG /Name (Letterhead) >>"),
+            ],
+            catalogExtra: "/OCProperties << /OCGs [7 0 R 8 0 R] /D << /OFF [7 0 R] " +
+                (inAnotherConfiguration ? $">> /Configs [<< {order} >>]" : $"{order} >>") + " >>",
+            resourcesExtra: "/Properties << /Off 7 0 R /On 8 0 R >>"));
+
+        var report = area
+            ? doc.GetPage(1).RedactAreaWithReport(new PdfRectangle(60, 200, 200, 220), RedactionOptions.Default)
+            : doc.RedactText("NOMATCHXYZ", RedactionOptions.Default);
+
+        report.Removals.Should().ContainSingle(r => r.Feature == "hidden optional-content group(s)").Which.Count.Should().Be(1);
+        var saved = doc.SaveToBytes();
+        foreach (var gone in new[] { "OFFLAYERTEXT", "Quillfeather", "Vandermolen", "Oosterhuis" })
+            SavedPdfLeakScanner.FindTerm(saved, gone).Should().BeEmpty();
+        foreach (var kept in new[] { "ONLAYERTEXT", "Letterhead", "Office" })
+            SavedPdfLeakScanner.FindTerm(saved, kept).Should().NotBeEmpty();
+    }
+
     /// <summary>Layer 7 is off and holds OFFLAYERTEXT, layer 8 is on, and RULETEXT shows by <paramref name="rule"/>.</summary>
     private static byte[] LayerRule(string rule) => RecoveryFixtureBuilder.Build(
         "/OC /Off BDC BT /F1 12 Tf 72 700 Td (OFFLAYERTEXT) Tj ET EMC\n" +
