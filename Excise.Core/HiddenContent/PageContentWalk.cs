@@ -1,4 +1,3 @@
-using System.Text;
 using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
@@ -6,25 +5,6 @@ using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
 
 namespace Excise.Core.HiddenContent;
-
-/// <summary>Hidden text of one page that belongs together: a word, a line or a block.</summary>
-internal sealed record HiddenTextBlock(HiddenContentKind Kind, string Explanation, string Text, PdfRectangle Area);
-
-/// <summary>One hidden-text audit hit from <see cref="PageContentWalk"/>.</summary>
-internal sealed record HiddenTextAuditHit(string Text, PdfRectangle Area, string HiddenBy, PdfRectangle? ObstructionBox);
-
-/// <summary>What a page draws outside its visible part, one kind at a time.</summary>
-internal sealed class OutsideContent
-{
-    public PdfRectangle? Area { get; private set; }
-    public int Count { get; private set; }
-
-    public void Add(PdfRectangle area)
-    {
-        Area = Area is { } sofar ? PlaceList.Union(sofar, area) : area;
-        Count++;
-    }
-}
 
 /// <summary>
 /// Walks what one page draws, in drawing order, and works out which of it does not show (#2687, #2697): a sink
@@ -35,6 +15,9 @@ internal sealed class OutsideContent
 /// <para>A glyph is judged at five points of its cell. It is covered when most of them, the middle one among
 /// them, lie under something opaque drawn later; it is in the background's colour when the last thing drawn
 /// under it, or the paper, has nearly its colour.</para>
+/// <para>Coverage, background colour, outside content and form descent stay on this sink: each is decided
+/// from the same drawing-order lists of glyphs and shapes, and a form is how nested drawing enters that
+/// order. Colour conversion is <see cref="WalkColour"/>; the audit records are <see cref="HiddenTextAudit"/>.</para>
 /// <para>Where the colour behind text is not known, on a picture, a pattern or a blend, the text counts as
 /// visible. Text in tiling patterns, soft masks and Type 3 glyph procedures is not looked at.</para>
 /// </remarks>
@@ -70,10 +53,11 @@ internal sealed class PageContentWalk
     private readonly PdfRectangle _visible;
     private readonly ContentStreamWalker.FontCache _fonts;
     private ContentStreamWalker _walker; // the page's, then the annotations'
+    private readonly WalkColour _colour;
 
-    private enum GlyphState { Visible, Covered, BackgroundColored, Invisible, Clipped }
+    internal enum GlyphState { Visible, Covered, BackgroundColored, Invisible, Clipped }
 
-    private sealed class Glyph
+    internal sealed class Glyph
     {
         public required string Text { get; init; }
         public required PdfRectangle Cell { get; init; }
@@ -88,7 +72,7 @@ internal sealed class PageContentWalk
         public GlyphMark? Mark { get; set; }
     }
 
-    private readonly List<Glyph> _glyphs = [];
+    internal readonly List<Glyph> Glyphs = [];
     private readonly Dictionary<(int, int), List<Glyph>> _uncovered = [];
     private bool _spacePending;
 
@@ -99,7 +83,7 @@ internal sealed class PageContentWalk
     private readonly List<(Glyph Glyph, int Depth)> _clippingText = [];
 
     private int _order;
-    private readonly List<PageShape> _shapes = [];
+    internal readonly List<PageShape> Shapes = [];
     private readonly Dictionary<FillColour, List<PageShape>> _shapesByColor = [];
     private readonly List<PdfRectangle> _pictures = [];
 
@@ -145,6 +129,7 @@ internal sealed class PageContentWalk
         _cancellationToken = cancellationToken;
         _visible = page.EffectiveCropBox.Normalize();
         _fonts = fonts;
+        _colour = new WalkColour(page.Document);
         _walker = new ContentStreamWalker(page.GetContentStreamBytes(), page, fonts);
         if (page.Resources is { } resources)
             _walker.PushResources(resources);
@@ -461,7 +446,7 @@ internal sealed class PageContentWalk
     /// </summary>
     private void WalkAnnotations(IReadOnlyList<PdfAnnotation> annotations)
     {
-        if (_glyphs.Count == 0)
+        if (Glyphs.Count == 0)
             return;
         TrimMarked(0);
         // A fresh one: what the page's last operators set does not carry over to an annotation (§12.5.5).
@@ -510,7 +495,7 @@ internal sealed class PageContentWalk
         var path = _walker.CurrentPath;
         if (path.IsEmpty || PagePath.Create(path.Verbs, path.Points, _walker.Ctm, evenOdd) is not { } shape)
             return;
-        PaintPath(shape, FillColor(), _walker.FillAlpha, isPattern: _walker.FillPatternName != null);
+        PaintPath(shape, _colour.Fill(_walker), _walker.FillAlpha, isPattern: _walker.FillPatternName != null);
     }
 
     private void Stroke(bool close)
@@ -522,7 +507,7 @@ internal sealed class PageContentWalk
         if (PagePath.Create(verbs, path.Points, _walker.Ctm, false, _walker.LineWidth) is not { } shape)
             return;
         // A dashed line leaves gaps.
-        PaintPath(shape, _walker.Dash.Array is { Length: > 0 } ? null : StrokeColor(), _walker.StrokeAlpha,
+        PaintPath(shape, _walker.Dash.Array is { Length: > 0 } ? null : _colour.Stroke(_walker), _walker.StrokeAlpha,
             isPattern: _walker.StrokePatternName != null);
     }
 
@@ -604,7 +589,7 @@ internal sealed class PageContentWalk
             return !IsOutside(area);
 
         var shape = new PageShape(_order++, path, clip, _formBox, color, hides, _annotation ?? name, isPicture, auditName);
-        _shapes.Add(shape);
+        Shapes.Add(shape);
         if (color is { } known)
         {
             if (!_shapesByColor.TryGetValue(known, out var same))
@@ -695,13 +680,13 @@ internal sealed class PageContentWalk
             Cell = cell,
             SpaceBefore = space,
             State = StateOf(in glyph, cell),
-            Fill = FillColor() ?? Paper,
+            Fill = _colour.Fill(_walker) ?? Paper,
             DrawnBeforeOrder = _order,
             TextRenderMode = glyph.TextRenderMode,
         };
         if (added.State == GlyphState.BackgroundColored && IsOnItself(added))
             added.State = GlyphState.Visible;
-        _glyphs.Add(added);
+        Glyphs.Add(added);
         added.Mark = _marks?.AddGlyph(_form, _operator, in glyph, isSpace: false, kind: null); // Collect says what it is
         if (glyph.TextRenderMode == 7 && added.State == GlyphState.Invisible)
             _clippingText.Add((added, _walker.GraphicsStateDepth));
@@ -756,8 +741,8 @@ internal sealed class PageContentWalk
             || _walker.CurrentFont?.GetNameOrNull("Subtype") == "Type3"
             || (fills && _walker.FillPatternName != null) || (strokes && _walker.StrokePatternName != null))
             return GlyphState.Visible;
-        var matches = (!fills || (FillColor() is { } fill && IsColorBehind(fill, cell)))
-            && (!strokes || (StrokeColor() is { } stroke && IsColorBehind(stroke, cell)));
+        var matches = (!fills || (_colour.Fill(_walker) is { } fill && IsColorBehind(fill, cell)))
+            && (!strokes || (_colour.Stroke(_walker) is { } stroke && IsColorBehind(stroke, cell)));
         return matches ? GlyphState.BackgroundColored : GlyphState.Visible;
     }
 
@@ -801,13 +786,13 @@ internal sealed class PageContentWalk
         }
         if (last is not { } behind)
             return false;
-        for (var i = _shapes.Count - 1; i >= 0 && _shapes[i].Order > behind; i--)
-            if (_shapes[i].Contains(x, y))
+        for (var i = Shapes.Count - 1; i >= 0 && Shapes[i].Order > behind; i--)
+            if (Shapes[i].Contains(x, y))
                 return false;
         return true;
     }
 
-    private static double Distance(FillColour a, FillColour b) =>
+    internal static double Distance(FillColour a, FillColour b) =>
         Math.Sqrt((a.R - b.R) * (a.R - b.R) + (a.G - b.G) * (a.G - b.G) + (a.B - b.B) * (a.B - b.B));
 
     private void Cover(PageShape shape, PdfRectangle area)
@@ -834,7 +819,7 @@ internal sealed class PageContentWalk
         }
     }
 
-    private static bool IsCovered(PdfRectangle cell, PageShape shape)
+    internal static bool IsCovered(PdfRectangle cell, PageShape shape)
     {
         var points = Points(cell);
         if (!shape.Contains(points[0].X, points[0].Y))
@@ -847,7 +832,7 @@ internal sealed class PageContentWalk
     }
 
     /// <summary>The middle of a glyph's cell, then the middles of its quarters.</summary>
-    private static (double X, double Y)[] Points(PdfRectangle cell)
+    internal static (double X, double Y)[] Points(PdfRectangle cell)
     {
         double w = cell.Right - cell.Left, h = cell.Top - cell.Bottom;
         return
@@ -870,68 +855,6 @@ internal sealed class PageContentWalk
                 yield return (x, y);
     }
 
-    // ── Colour ────────────────────────────────────────────────────────────
-
-    private FillColour? FillColor() => ColorOf(_walker.FillColor);
-
-    private FillColour? StrokeColor() => ColorOf(_walker.StrokeColor);
-
-    // A setting is this walk's own, so what it converts to is kept on it.
-    private FillColour? ColorOf(ColorSetting setting)
-    {
-        if (setting.Derived is Converted known)
-            return known.Color;
-        var converted = new Converted(Convert(setting));
-        // The initial colour is shared by every walk and by the renderer.
-        if (!ReferenceEquals(setting, ColorSetting.Initial))
-            setting.Derived = converted;
-        return converted.Color;
-    }
-
-    private sealed record Converted(FillColour? Color);
-
-    /// <summary>As the renderer converts it; null when that takes more than the setting says (a pattern, a space that cannot be read).</summary>
-    private FillColour? Convert(ColorSetting setting)
-    {
-        if (setting.Kind == ColorSettingKind.Tint || setting.Space == "Pattern")
-            return null;
-        try
-        {
-            var space = Space(setting);
-            var values = setting.Operands?.Select(o => _document.Resolve(o).TryGetNumber(out var n) ? n : 0).ToArray()
-                // §8.6.8: a new space starts at its initial colour.
-                ?? space.Type switch
-                {
-                    ColorSpaces.PdfColorSpaceType.Separation or ColorSpaces.PdfColorSpaceType.DeviceN =>
-                        Enumerable.Repeat(1.0, space.Components).ToArray(),
-                    ColorSpaces.PdfColorSpaceType.DeviceCMYK => [0, 0, 0, 1],
-                    _ => new double[space.Components],
-                };
-            if (!space.IsUsable || space.Type is ColorSpaces.PdfColorSpaceType.Pattern or ColorSpaces.PdfColorSpaceType.Unknown
-                || values.Length < space.Components)
-                return null;
-            var (r, g, b) = space.ToRgb(values);
-            return new FillColour(Math.Clamp(r, 0, 1), Math.Clamp(g, 0, 1), Math.Clamp(b, 0, 1));
-        }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-        {
-            return null; // text in a colour we cannot read counts as visible
-        }
-    }
-
-    private ColorSpaces.PdfColorSpace Space(ColorSetting setting)
-    {
-        if (setting.Kind != ColorSettingKind.Device && setting.Space is not ("DeviceGray" or "DeviceRGB" or "DeviceCMYK"))
-        {
-            var entry = setting.Resources?.GetOptional("ColorSpace") is { } raw && _document.Resolve(raw) is PdfDictionary own
-                ? own.GetOptional(setting.Space) : null;
-            entry ??= _walker.ResolveResource("ColorSpace", setting.Space);
-            if (entry != null)
-                return ColorSpaces.PdfColorSpace.Parse(entry, _document);
-        }
-        return ColorSpaces.PdfColorSpace.FromName(setting.Space, _document);
-    }
-
     // ── Findings ──────────────────────────────────────────────────────────
 
     private void Collect()
@@ -945,7 +868,7 @@ internal sealed class PageContentWalk
         var blocks = new List<Block>();
         var rest = new Dictionary<(GlyphState, string?), Block>();
         Block? current = null;
-        foreach (var glyph in _glyphs)
+        foreach (var glyph in Glyphs)
         {
             if (glyph.State == GlyphState.Visible)
                 continue;
@@ -975,167 +898,7 @@ internal sealed class PageContentWalk
     }
 
     /// <summary>Turns this walk's glyphs and shapes into the audit's records, without a second walk.</summary>
-    private void CollectAudit()
-    {
-        const double darkBoxMaxComponent = 0.25;
-        const double darkFillThreshold = 0.35;
-        const double redactionBoxAreaRatio = 4.0;
-
-        foreach (var shape in _shapes)
-        {
-            if (shape.Hides && shape.Color is { } color
-                && color.R <= darkBoxMaxComponent && color.G <= darkBoxMaxComponent && color.B <= darkBoxMaxComponent)
-                DarkFilledBoxes.Add(shape.Path.Bounds.Normalize());
-        }
-
-        var blocks = new List<AuditBlock>();
-        AuditBlock? current = null;
-        foreach (var glyph in _glyphs)
-        {
-            // Nearly white fills are paper-coloured, not a covering redaction (#2819 keeps this detector rule).
-            if (glyph.State == GlyphState.Visible
-                || (glyph.State == GlyphState.Covered && glyph.Cover?.Color?.IsNearlyWhite == true))
-            {
-                current = null;
-                continue;
-            }
-
-            if (current?.Continues(glyph) != true)
-            {
-                current = new AuditBlock(glyph);
-                blocks.Add(current);
-            }
-            current.Add(glyph);
-        }
-        foreach (var block in blocks)
-            AuditHits.Add(block.Hit);
-
-        TextJoiner? failedText = null;
-        PdfRectangle failedArea = default;
-        PdfRectangle failedBox = default;
-        string? failedWhy = null;
-        PageShape? failedShape = null;
-
-        void FlushFailed()
-        {
-            if (failedText == null || failedWhy == null)
-                return;
-            // Judge the box against the whole run, not each letter: a box sized to a word is
-            // many times one glyph and still a failed redaction (#1180).
-            var text = failedArea.Normalize();
-            var textArea = Math.Max(1e-6, text.Width * text.Height);
-            var boxArea = Math.Max(0, failedBox.Width) * Math.Max(0, failedBox.Height);
-            if (boxArea <= redactionBoxAreaRatio * textArea)
-                FailedRedactions.Add(new HiddenTextAuditHit(failedText.ToString(), failedArea, failedWhy, failedBox));
-            failedText = null;
-            failedWhy = null;
-            failedShape = null;
-        }
-
-        foreach (var glyph in _glyphs)
-        {
-            PageShape? on = null;
-            FillColour fill = default;
-            if (glyph.State == GlyphState.Visible)
-            {
-                foreach (var shape in _shapes)
-                {
-                    if (shape.Order >= glyph.DrawnBeforeOrder || !shape.Hides || shape.Color is not { } color)
-                        continue;
-                    if (!color.IsDark(darkFillThreshold))
-                        continue;
-                    if (Distance(glyph.Fill, color) < SameColorDistance)
-                        continue;
-                    if (!IsCovered(glyph.Cell, shape))
-                        continue;
-                    on = shape;
-                    fill = color;
-                    break;
-                }
-            }
-
-            if (on == null)
-            {
-                FlushFailed();
-                continue;
-            }
-
-            if (failedShape == null || !ReferenceEquals(failedShape, on))
-            {
-                FlushFailed();
-                failedText = new TextJoiner();
-                failedArea = glyph.Cell;
-                failedBox = on.Path.Bounds.Normalize();
-                failedWhy = $"readable text ({glyph.Fill.Describe()}) on a redaction-shaped {fill.Describe()} fill";
-                failedShape = on;
-            }
-            else
-            {
-                failedArea = PlaceList.Union(failedArea, glyph.Cell);
-            }
-            failedText!.Add(glyph.Text, glyph.Cell, glyph.SpaceBefore);
-        }
-        FlushFailed();
-    }
-
-    private static string DescribeCover(PageShape? cover)
-    {
-        if (cover == null)
-            return "a later drawing";
-        if (cover.IsPicture)
-            return cover.AuditName ?? "image";
-        if (cover.Path.IsRectangle && cover.Color is { } color)
-            return $"{color.Describe()} filled rectangle";
-        return cover.Name;
-    }
-
-    private sealed class AuditBlock
-    {
-        private readonly TextJoiner _text = new();
-        private PdfRectangle _area;
-        private readonly Glyph _first;
-        private Glyph _last;
-
-        public HiddenTextAuditHit Hit { get; private set; }
-
-        public AuditBlock(Glyph first)
-        {
-            _first = first;
-            _last = first;
-            _area = first.Cell;
-            _text.Add(first.Text, first.Cell, first.SpaceBefore);
-            Hit = MakeHit();
-        }
-
-        public bool Continues(Glyph glyph) => glyph.State == _last.State && glyph.Cover?.Name == _last.Cover?.Name
-            && ((glyph.Cover != null && ReferenceEquals(glyph.Cover, _last.Cover)) || IsNear(_area, glyph.Cell));
-
-        public void Add(Glyph glyph)
-        {
-            if (ReferenceEquals(glyph, _first))
-                return;
-            _last = glyph;
-            _area = PlaceList.Union(_area, glyph.Cell);
-            _text.Add(glyph.Text, glyph.Cell, glyph.SpaceBefore);
-            Hit = MakeHit();
-        }
-
-        private HiddenTextAuditHit MakeHit()
-        {
-            var why = _last.State switch
-            {
-                GlyphState.Covered => DescribeCover(_last.Cover),
-                GlyphState.BackgroundColored =>
-                    $"low-contrast text ({_last.Fill.Describe()}) on the background",
-                GlyphState.Clipped => "clipped away: outside the area its part of the page draws in",
-                _ => _last.TextRenderMode == 7
-                    ? "invisible text (render mode 7, clip only) — extractable, never painted"
-                    : "invisible text (render mode 3) — extractable, never painted; the shape of an OCR layer",
-            };
-            var obstruction = _last.Cover?.Path.Bounds.Normalize();
-            return new HiddenTextAuditHit(_text.ToString(), _area, why, obstruction);
-        }
-    }
+    private void CollectAudit() => HiddenTextAudit.Collect(this);
 
     private static HiddenContentKind KindOf(GlyphState state) => state switch
     {
@@ -1183,44 +946,10 @@ internal sealed class PageContentWalk
     }
 
     /// <summary>Within about two lines of the block so far.</summary>
-    private static bool IsNear(PdfRectangle block, PdfRectangle cell)
+    internal static bool IsNear(PdfRectangle block, PdfRectangle cell)
     {
         var reach = 2 * Math.Max(cell.Height, 1);
         return cell.Left <= block.Right + reach && cell.Right >= block.Left - reach
             && cell.Bottom <= block.Top + reach && cell.Top >= block.Bottom - reach;
     }
-}
-
-/// <summary>Puts glyphs back together as text: a space for a gap, a line break for a new line.</summary>
-internal sealed class TextJoiner
-{
-    internal const int MaxLength = 2000;
-
-    private readonly StringBuilder _text = new();
-    private PdfRectangle _last;
-    private bool _full;
-
-    public void Add(string text, PdfRectangle cell, bool spaceBefore)
-    {
-        if (_full)
-            return;
-        if (_text.Length > 0)
-        {
-            var height = Math.Max(cell.Height, 1);
-            if (Math.Abs(cell.Bottom - _last.Bottom) > height * 0.7)
-                _text.Append('\n');
-            else if (spaceBefore || cell.Left - _last.Right > height * 0.25 || cell.Right < _last.Left - height)
-                _text.Append(' ');
-        }
-        _last = cell;
-        if (_text.Length + text.Length > MaxLength)
-        {
-            _text.Append('…');
-            _full = true;
-            return;
-        }
-        _text.Append(text);
-    }
-
-    public override string ToString() => _text.ToString();
 }
