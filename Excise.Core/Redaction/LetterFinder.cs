@@ -77,10 +77,6 @@ internal class LetterFinder
             var textBuilder = new System.Text.StringBuilder(letters.Count);
             for (var letterIndex = 0; letterIndex < letters.Count; letterIndex++)
             {
-                // A mark of no width is not in the operator's text (#2611). Leaving it
-                // in the page string kept the operator from pairing, so its glyphs stayed.
-                if (BidiReorderer.IsCombiningMark(letters[letterIndex]))
-                    continue;
                 var value = letters[letterIndex].Value;
                 textBuilder.Append(value);
                 for (var charIndex = 0; charIndex < value.Length; charIndex++)

@@ -151,7 +151,7 @@ internal static class BidiReorderer
         Letter? previous = null;
         foreach (var letter in fromLeft)
         {
-            if (string.IsNullOrWhiteSpace(letter.Value) || IsCombiningMark(letter)) continue;
+            if (string.IsNullOrWhiteSpace(letter.Value) || IsZeroWidthMark(letter)) continue;
             if (previous is not null && previous.StartX + previous.Width - letter.StartX
                 > Math.Min(previous.Width, letter.Width) / 2)
                 return false;
@@ -413,6 +413,19 @@ internal static class BidiReorderer
     }
 
     /// <summary>
+    /// A combining mark drawn on its letter with no advance. Marks that take their own
+    /// width stay in place order: attaching those by nearest start moves a Hebrew point
+    /// onto the next letter and splits the word (#725).
+    /// </summary>
+    internal static bool IsZeroWidthMark(Letter letter)
+    {
+        if (letter.Width > 0.05 || string.IsNullOrEmpty(letter.Value)) return false;
+        foreach (var c in letter.Value)
+            if (MatchingNormalization.IsCombiningMark(c)) return true;
+        return false;
+    }
+
+    /// <summary>
     /// Put each combining mark immediately after the letter it stands on, in reading order.
     /// Place order sorts by where a glyph starts, so a mark at the same place as its letter
     /// can come out in front of it.
@@ -425,7 +438,7 @@ internal static class BidiReorderer
             var marks = new List<(Letter Mark, Letter? Host)>();
             for (var at = end - 1; at >= start; at--)
             {
-                if (!IsCombiningMark(letters[at])) continue;
+                if (!IsZeroWidthMark(letters[at])) continue;
                 var hostIndex = HostOf(letters, start, end, at);
                 marks.Add((letters[at], hostIndex >= 0 ? letters[hostIndex] : null));
                 letters.RemoveAt(at);
@@ -442,7 +455,7 @@ internal static class BidiReorderer
                     continue;
                 }
                 var insert = hostAt + 1;
-                while (insert < end && IsCombiningMark(letters[insert])) insert++;
+                while (insert < end && IsZeroWidthMark(letters[insert])) insert++;
                 letters.Insert(insert, mark);
                 end++;
             }
@@ -456,7 +469,7 @@ internal static class BidiReorderer
         var bestDistance = double.MaxValue;
         for (var i = start; i < end; i++)
         {
-            if (i == mark || IsCombiningMark(letters[i]) || string.IsNullOrWhiteSpace(letters[i].Value))
+            if (i == mark || IsZeroWidthMark(letters[i]) || string.IsNullOrWhiteSpace(letters[i].Value))
                 continue;
             var left = letters[i].StartX;
             var right = left + Math.Max(letters[i].Width, 0);
@@ -472,7 +485,7 @@ internal static class BidiReorderer
 
     private static BidiClass Classify(Letter letter)
     {
-        if (IsCombiningMark(letter)) return BidiClass.Neutral;
+        if (IsZeroWidthMark(letter)) return BidiClass.Neutral;
         var value = letter.Value;
         if (string.IsNullOrEmpty(value)) return BidiClass.Other;
 

@@ -272,6 +272,11 @@ internal static class XfaScripts
         private readonly List<(XElement Element, string? TypeName, string Value)> _recordUndo = new();
         private bool _changed;
 
+        public ScriptModel(XfaFormNode root, XfaReport report, EventObject? ev, XfaPageCount? pageCount)
+            : this(root, report, ev, pageCount, dataRoot: null)
+        {
+        }
+
         public ScriptModel(XfaFormNode root, XfaReport report, EventObject? ev = null, XfaPageCount? pageCount = null,
             XElement? dataRoot = null)
         {
