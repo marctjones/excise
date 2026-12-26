@@ -175,10 +175,10 @@ public partial class TextExtractor
         // and therefore RedactText — silently miss the word. Applied only to
         // content-stream letters: the synthetic AcroForm/annotation letters
         // emitted below are laid out from logical-order source strings.
-        if (OnlyAsDrawn)
-            BidiReorderer.ReorderByPlace(_letters);
-        else
-            BidiReorderer.ReorderVisualRtlRuns(_letters);
+        // A line of Hebrew or Arabic is read by where its letters stand, including
+        // a line drawn in several pieces (#2803) and a word drawn after the rest of
+        // the line (#2611). LetterFinder pairs an operator with that order.
+        BidiReorderer.ReorderByPlace(_letters);
         if (IncludeFormFieldValues)
         {
             EmitFormFieldLetters();
@@ -439,7 +439,7 @@ public partial class TextExtractor
         _letters.RemoveRange(start, _letters.Count - start);
         // An appearance is a content stream like any other: RTL runs in it
         // are in visual order (#632).
-        BidiReorderer.ReorderVisualRtlRuns(result);
+        BidiReorderer.ReorderByPlace(result);
         return result;
     }
 
@@ -906,7 +906,7 @@ public partial class TextExtractor
         _walker = walker;
         var sink = new LetterSink(this, walker);
         walker.Walk(ref sink, cancellationToken);
-        BidiReorderer.ReorderVisualRtlRuns(_letters);
+        BidiReorderer.ReorderByPlace(_letters);
         return _letters.AsReadOnly();
     }
 
@@ -1151,7 +1151,7 @@ public partial class TextExtractor
 
             var drawn = _letters.GetRange(start, _letters.Count - start);
             _letters.RemoveRange(start, _letters.Count - start);
-            BidiReorderer.ReorderVisualRtlRuns(drawn);
+            BidiReorderer.ReorderByPlace(drawn);
             var text = string.Concat(drawn.Select(l => l.Value));
             if (unread != null)
                 _nestedTextCarriers.Add(new NestedTextCarrier(stream, kind, extraResources ?? scope, null, unread,

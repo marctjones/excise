@@ -111,7 +111,15 @@ internal static class ResidueRecoveryEngine
             ? DetectGaps(letters, baseFontOf).ToList()
             : new List<Gap>();
         foreach (var gap in twoAnchor)
-            results.Add(Rank(gap, dictionary, opt));
+        {
+            var ranked = Rank(gap, dictionary, opt);
+            // #2753: a wide gap with no covering box is set apart. It may be ordinary
+            // spacing, or a removal that drew no box. A boxed redaction stays a leak.
+            if (!fills.Any(fill => fill.BoundingBox is { } box
+                    && box.Normalize().Left < gap.X1 && gap.X0 < box.Normalize().Right))
+                ranked = ranked with { Status = "no-box" };
+            results.Add(ranked);
+        }
 
         // #1140: box gaps SUPPLEMENT the two-anchor gaps — only where a
         // two-anchor gulf did not already cover the same span (a width-preserving

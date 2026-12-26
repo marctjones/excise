@@ -58,6 +58,7 @@ internal sealed record UnredactCertainFinding(
     /// buries the second in the first. Measured: 28 of 57 clean court filings
     /// reported something, and metadata plus link targets were 3/4 of it.
     /// </summary>
+    [property: JsonConverter(typeof(JsonStringEnumConverter<RecoveryFindingClass>))]
     RecoveryFindingClass Class = RecoveryFindingClass.RedactionResidue)
 {
     /// <summary>

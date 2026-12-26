@@ -56,9 +56,9 @@ internal static class UnredactCommand
         var includeDeferredOption = new Option<bool>(RecoveryChannelTiers.OptInFlag)
         {
             Description =
-                "Also run the DEFERRED channels (#1690): raster content under a mark and " +
-                "orphaned/masked image originals. Off by default — they report presence, not a " +
-                "value, so nothing grades them. Text inside images is never checked: excise has no OCR.",
+                "Also check pictures: content under a mark and image originals left in the file. " +
+                "Off by default — they report that something is there, not what it says. " +
+                "Text inside images is never checked: excise has no OCR.",
         };
         // #1707 — the caller picks the threshold instead of inheriting ours.
         var failOnOption = new Option<string>("--fail-on")
@@ -73,8 +73,7 @@ internal static class UnredactCommand
         var command = new Command(
             "unredact",
             "Recover or estimate TEXT a redaction leaked (audit; reports constraints, not asserted secrets). " +
-            "#1690: focused on text recovery — the image channels are deferred behind " +
-            RecoveryChannelTiers.OptInFlag + ".")
+            "Pictures are checked only with " + RecoveryChannelTiers.OptInFlag + ".")
         {
             fileArg, modeOption, dictOption, toleranceOption, maxOption,
             jsonOption, restoreOption,

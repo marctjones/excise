@@ -91,9 +91,9 @@ public static class RecoveryChannelTiers
             absent.Contains(RecoveryScanner.Channels.ImageLayer, StringComparer.Ordinal))
         {
             lines.Add(
-                "DEFERRED (#1690): a page whose redaction box covers PIXELS — with no surviving " +
+                "Not checked: a page whose redaction box covers PIXELS — with no surviving " +
                 "text layer beneath it — is reported as holding nothing. That document class is " +
-                "NOT covered by this report.");
+                "NOT covered by this report. Add " + OptInFlag + ".");
         }
 
         foreach (var channel in absent)
@@ -107,21 +107,20 @@ public static class RecoveryChannelTiers
         // #2413: OCR was removed, so this channel never runs. It stays in the
         // vocabulary so every report names what it did not check.
         [RecoveryScanner.Channels.OcrDifferential] =
-            "not available (#2413): excise has no OCR, so text inside images was not checked. " +
+            "not available: excise has no OCR, so text inside images was not checked. " +
             "A word painted into a scanned or pictured page under a mark is not reported.",
 
         // No crisp ground truth for "recovered": an image under a box is
         // PresentOnly, never a value, so there is nothing to grade a match
         // against.
         [RecoveryScanner.Channels.CoveredImage] =
-            "deferred (#1690): raster content under a mark is reported present-only, never as a " +
-            "value, so there is no exact answer to grade a recovery against. Still implemented " +
-            "and tested; opt in with " + OptInFlag + ".",
+            "not checked: raster content under a mark is reported present-only, never as a " +
+            "value, so there is no exact answer to grade a recovery against. Add " + OptInFlag + ".",
 
         [RecoveryScanner.Channels.ImageLayer] =
-            "deferred (#1690): an orphaned or fully masked image original is reported " +
+            "not checked: an orphaned or fully masked image original is reported " +
             "present-only, never as a value, so there is no exact answer to grade a recovery " +
-            "against. Still implemented and tested; opt in with " + OptInFlag + ".",
+            "against. Add " + OptInFlag + ".",
     };
 
     /// <summary>
@@ -142,7 +141,7 @@ public static class RecoveryChannelTiers
     public static string DeferralReason(string channel) =>
         channel != null && Deferred.TryGetValue(channel, out var reason)
             ? reason
-            : throw new ArgumentException($"'{channel}' is not a deferred channel (#1690)", nameof(channel));
+            : throw new ArgumentException($"'{channel}' is not a deferred channel", nameof(channel));
 }
 
 /// <summary>

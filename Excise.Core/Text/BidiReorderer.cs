@@ -107,9 +107,9 @@ internal static class BidiReorderer
     }
 
     /// <summary>
-    /// <see cref="ReorderVisualRtlRuns"/> for a reader of the page: a line without left-to-right letters is
-    /// read from right to left by where its letters stand, in whatever pieces and order it was drawn.
-    /// Redaction pairs a drawing instruction's text with the page's text and expects the other order.
+    /// A line without left-to-right letters is read from right to left by where
+    /// its letters stand, in whatever pieces and order it was drawn (#2803).
+    /// Page text, find and redaction all use this order.
     /// </summary>
     internal static void ReorderByPlace(List<Letter> letters) => ReorderRuns(letters, ascending: true, byPlace: true);
 

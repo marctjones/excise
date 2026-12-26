@@ -323,6 +323,9 @@ internal static class UnredactCommandHandler
                 recovery.CandidatesFit.Take(20).ToArray(),
                 recovery.Status));
 
+            // #2753: a gap with no covering box is listed, and is not a mark.
+            if (recovery.Status == "no-box") continue;
+
             // #1587: the gap into the shared model. The engine reports a span
             // on one baseline, not a rectangle, so the box is that span at the
             // anchoring glyph's line -- enough to link it to a mark and to
@@ -454,7 +457,7 @@ internal static class UnredactCommandHandler
 
         // A width-residue gap IS the mark — an emptied region inferred from the
         // glyph advances — so it needs no separate link to count.
-        if (residue.Count > 0 || all.Any(f => f.Confidence == "candidate"))
+        if (residue.Any(finding => finding.Status != "no-box") || all.Any(f => f.Confidence == "candidate"))
             return UnredactBreach.ConstrainedUnderMark;
 
         // The #1707 rung. PRESENT-ONLY IS NOT A RECOVERY — but present-only
@@ -506,7 +509,8 @@ internal static class UnredactCommandHandler
         IReadOnlyList<UnredactResidueFinding> residue,
         UnredactRecoveryModel recovery)
     {
-        var uniqueRecoveries = residue.Count(finding => finding.CandidatesFit == 1);
+        var leaks = residue.Where(finding => finding.Status != "no-box").ToList();
+        var uniqueRecoveries = leaks.Count(finding => finding.CandidatesFit == 1);
 
         // Channels that report ONLY into the model. The legacy lists already
         // hold hidden-text and carrier findings, so counting those again would
@@ -541,7 +545,7 @@ internal static class UnredactCommandHandler
             .ToList();
         var modelCertain = modelOnly.Count(
             f => f.Confidence == "certain" && !RecoveryChannelTiers.IsDeferred(f.Channel));
-        var residueBitsTotal = Math.Round(residue.Sum(finding => finding.ResidualEntropyBits), 2);
+        var residueBitsTotal = Math.Round(leaks.Sum(finding => finding.ResidualEntropyBits), 2);
         var corroboration = mode is UnredactMode.Residue or UnredactMode.Both
             ? "none — uncorroborated width estimate"
             : "n/a (certain mode)";
@@ -550,9 +554,9 @@ internal static class UnredactCommandHandler
         // ones: that number answers "how much is in this report", and hiding
         // rows from it would make the lists below not add up.
         return new UnredactQuantification(
-            certain.Count + residue.Count + modelOnly.Count,
+            certain.Count + leaks.Count + modelOnly.Count,
             gradedCertain.Count + modelCertain,
-            residue.Count,
+            leaks.Count,
             residueBitsTotal,
             gradedCertain.Count + uniqueRecoveries + modelCertain,
             corroboration);

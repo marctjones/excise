@@ -1,7 +1,7 @@
 # Redaction compared with published attacks and guidance
 
 What others have published about failed redactions, and what Excise does about each point
-([#1689](https://github.com/marctjones/excise/issues/1689)). Last checked 2026-12-22.
+([#1689](https://github.com/marctjones/excise/issues/1689)). Last checked 2026-12-26.
 
 **Removing the letters is necessary, but it is not always enough.** With the default settings the space
 a removed word leaves still shows how wide it was. For a name or one or two words, that can be enough to
@@ -54,7 +54,7 @@ This is one simple kind of page. It does not measure the small shifts in the fou
 | Metadata inside a picture | **Does** for JPEG and JPEG 2000 | Camera, place, captions and comments removed; the picture is not recompressed |
 | Attached files and embedded content | **Does** | Removed unless you keep them |
 | Scripts | **Does** | Removed, with actions that open files or send data |
-| Hidden layers | **Does** | Content on layers that are switched off is removed |
+| Hidden layers | **Does** | Content on layers that are switched off is removed, and so is the layer's name |
 | Embedded search index | **Does**, not tried on a real file | Private application data is removed whole |
 | Form data | **Does** for the term | XFA data is removed whole. Maximum flattens the form |
 | Comments and review marks | **Does** for the term | Maximum removes them all |

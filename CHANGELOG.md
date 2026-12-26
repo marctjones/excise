@@ -6,6 +6,19 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.34.0] - 2026-12-26
+
+### Fixed
+
+- **A removed hidden layer does not leave its name in the file** (#2747). The name goes even when the page's properties or a nested layer list still pointed at the layer.
+- **Find and redaction read a Hebrew or Arabic line by where its letters stand** (#2803, #2611). A line drawn in several pieces, or with a word drawn after the rest of the line, is found and removed. Lines that also have Latin letters are unchanged.
+- **`excise unredact --mode residue` sets apart a wide gap that has no covering box** (#2753). The gap is still measured. A boxed redaction is still listed as a width leak.
+- **`excise unredact --json` writes each finding's class as a word** (#1704), and the report no longer puts issue numbers in what it prints.
+
+### Changed
+
+- **The redaction baseline says a removed layer's name is removed with the layer** (#1689).
+
 ## [3.33.0] - 2026-12-26
 
 ### Fixed

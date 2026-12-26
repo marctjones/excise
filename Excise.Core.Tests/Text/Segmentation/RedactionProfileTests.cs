@@ -1228,9 +1228,10 @@ public class RedactionProfileTests
         SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), HiddenFormToken).Should().BeEmpty(
             "the only Do of the form was in the removed span, so the form goes with it");
         report.Carriers.Should().NotContain(c => c.Carrier.StartsWith("form XObject 8 0 R"));
-        // #2661: an area has no term to search the layer's own name for, so the report lists it.
-        report.Carriers.Where(c => c.RefusedReason != null).Select(c => c.Carrier).Should().Equal(
-            entry == "area" ? ["layer names"] : Array.Empty<string>());
+        // #2747: the removed layer's name leaves with it, so an area no longer lists layer names.
+        report.Carriers.Where(c => c.RefusedReason != null).Select(c => c.Carrier).Should().BeEmpty();
+        SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), "Draft").Should().BeEmpty(
+            "the layer's name goes with the layer it named");
         // The area path's flattener inlines and frees the form before this pass runs.
         if (entry != "area")
             report.Removals.Should().ContainSingle(r => r.Feature == "XObject(s) drawn only in hidden optional content")
@@ -1370,9 +1371,9 @@ public class RedactionProfileTests
             var report = Redact(doc, options);
             SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), HiddenImageToken).Should().BeEmpty(
                 "the image's only Do was in the removed span, so the image goes with it");
-            // #2661: an area has no term to search the layer's own name for, so the report lists it.
-            report.Carriers.Where(c => c.RefusedReason != null).Select(c => c.Carrier).Should().Equal(
-                entry == "area" ? ["layer names"] : Array.Empty<string>());
+            // #2747: the removed layer's name leaves with it.
+            report.Carriers.Where(c => c.RefusedReason != null).Select(c => c.Carrier).Should().BeEmpty();
+            SavedPdfLeakScanner.FindTerm(doc.SaveToBytes(), "Draft").Should().BeEmpty();
             report.Removals.Should().ContainSingle(r => r.Feature == "XObject(s) drawn only in hidden optional content")
                 .Which.Count.Should().Be(1, "every removal is reported");
         }

@@ -228,26 +228,37 @@ internal static class UnredactCommandOutput
             }
         }
 
-        if (report.Residue.Count == 0)
+        var leaks = report.Residue.Where(finding => finding.Status != "no-box").ToList();
+        var spaces = report.Residue.Where(finding => finding.Status == "no-box").ToList();
+        if (spaces.Count > 0)
+        {
+            output.WriteLine($"gaps with no covering box ({spaces.Count}): a wide space, or a removal that drew no box");
+            foreach (var finding in spaces)
+                WriteResidueLine(output, finding);
+        }
+        if (leaks.Count == 0)
             return;
 
-        output.WriteLine($"~ RECOVERED from width leak ({report.Residue.Count} gap(s)):");
-        foreach (var finding in report.Residue)
+        output.WriteLine($"~ RECOVERED from width leak ({leaks.Count} gap(s)):");
+        foreach (var finding in leaks)
+            WriteResidueLine(output, finding);
+    }
+
+    private static void WriteResidueLine(TextWriter output, UnredactResidueFinding finding)
+    {
+        if (finding.CandidatesFit == 1 && finding.Candidates.Count == 1)
         {
-            if (finding.CandidatesFit == 1 && finding.Candidates.Count == 1)
-            {
-                output.WriteLine(
-                    $"  page {finding.Page} gap {finding.GapWidthPt}pt {finding.Font}: " +
-                    $"RECOVERED \"{finding.Candidates[0]}\" " +
-                    $"(unique width fit, {finding.ResidualEntropyBits} bits)");
-            }
-            else
-            {
-                output.WriteLine(
-                    $"  page {finding.Page} gap {finding.GapWidthPt}pt {finding.Font}: " +
-                    $"{finding.CandidatesFit} candidates, {finding.ResidualEntropyBits} bits -> " +
-                    $"[{string.Join(", ", finding.Candidates)}]");
-            }
+            output.WriteLine(
+                $"  page {finding.Page} gap {finding.GapWidthPt}pt {finding.Font}: " +
+                $"RECOVERED \"{finding.Candidates[0]}\" " +
+                $"(unique width fit, {finding.ResidualEntropyBits} bits)");
+        }
+        else
+        {
+            output.WriteLine(
+                $"  page {finding.Page} gap {finding.GapWidthPt}pt {finding.Font}: " +
+                $"{finding.CandidatesFit} candidates, {finding.ResidualEntropyBits} bits -> " +
+                $"[{string.Join(", ", finding.Candidates)}]");
         }
     }
 
@@ -350,7 +361,7 @@ internal static class UnredactCommandOutput
                 "  ⚠ channels NOT run (this report does not cover them): " +
                 string.Join(", ", recovery.ChannelsSkipped.Select(c =>
                     RecoveryChannelTiers.IsDeferred(c.Key)
-                        ? $"{c.Key} (deferred #1690 — see NOT COVERED below)"
+                        ? $"{c.Key} (not checked — see NOT COVERED below)"
                         : $"{c.Key} ({c.Value})")));
         }
 

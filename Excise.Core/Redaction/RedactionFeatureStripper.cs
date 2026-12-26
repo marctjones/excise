@@ -1367,13 +1367,47 @@ internal static class RedactionFeatureStripper
         hiddenGroups.ExceptWith(inUse);
         if (hiddenGroups.Count == 0) return 0;
 
+        // The page's /Properties, or a nested list in /Order, can still reach a
+        // group after it has left /OCGs (#2747). Its /Name is what the layer was
+        // called, so empty it even when a reference we do not drop keeps the object.
+        foreach (var group in hiddenGroups)
+            group["Name"] = new PdfString("");
+
         var removed = 0;
+        PdfObject? WithoutRemoved(PdfObject item)
+        {
+            var value = Resolve(document, item);
+            if (value is PdfDictionary d && hiddenGroups.Contains(d)) return null;
+            if (value is not PdfArray nested) return item;
+            var kept = new List<PdfObject>();
+            var changed = false;
+            foreach (var child in nested)
+            {
+                var next = WithoutRemoved(child);
+                if (next == null) { changed = true; continue; }
+                if (!ReferenceEquals(next, child)) changed = true;
+                kept.Add(next);
+            }
+            return changed ? new PdfArray(kept) : item;
+        }
+
         void Filter(PdfDictionary owner, string key)
         {
             if (Resolve(document, owner.GetOptional(key) ?? PdfNull.Instance) is not PdfArray array) return;
-            var keep = array.Where(item =>
-                Resolve(document, item) is not PdfDictionary d || !hiddenGroups.Contains(d)).ToList();
-            if (keep.Count != array.Count) owner[key] = new PdfArray(keep);
+            if (WithoutRemoved(array) is PdfArray kept && !ReferenceEquals(kept, array))
+                owner[key] = kept;
+        }
+
+        void DropProperties(PdfDictionary? resources)
+        {
+            if (Resolve(document, resources?.GetOptional("Properties") ?? PdfNull.Instance) is not PdfDictionary properties)
+                return;
+            foreach (var key in properties.Keys.ToList())
+            {
+                if (Resolve(document, properties.GetOptional(key) ?? PdfNull.Instance) is PdfDictionary group
+                    && hiddenGroups.Contains(group))
+                    properties.Remove(key.Value);
+            }
         }
 
         Filter(props, "OCGs");
@@ -1383,6 +1417,14 @@ internal static class RedactionFeatureStripper
                 is not PdfDictionary config) continue;
             foreach (var arrayKey in new[] { "OFF", "ON", "Order", "Locked", "RBGroups", "AS" })
                 Filter(config, arrayKey);
+        }
+
+        foreach (var page in SafePages(document))
+            DropProperties(page.Resources);
+        foreach (var dict in ReachableDictionaries(document))
+        {
+            if (dict.GetNameOrNull("Subtype") == "Form")
+                DropProperties(Resolve(document, dict.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary);
         }
 
         // A group nothing references any more falls out of the saved file (Save
