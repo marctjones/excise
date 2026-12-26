@@ -327,7 +327,7 @@ public partial class PdfViewerControl
             // the document would hover notes from the previous file (#1074).
             _pageCaches.Clear();
             Photos.PagesChanged();
-            _lastHoveredAnnotation = null;
+            _pointer.ForgetHoveredAnnotation();
         };
         ContinuousPart.Attach(this);
     }

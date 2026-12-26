@@ -398,7 +398,7 @@ public partial class PdfViewerControl
     /// stack in Continuous mode, otherwise the single-page scroller. The
     /// wheel/pan handlers and the viewport diagnostics share it.
     /// </summary>
-    private ScrollViewer? ActiveViewportScrollViewer() =>
+    internal ScrollViewer? ActiveViewportScrollViewer() =>
         ViewMode == PdfViewMode.Continuous ? ContinuousPart.ContinuousScrollViewer : SinglePagePart.PdfScrollViewer;
 
     private static void SetVerticalOffset(ScrollViewer viewport, double requestedY)

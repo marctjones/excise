@@ -28,7 +28,7 @@ public partial class PdfViewerControl
 
     PdfPage IViewerState.ShownPage(PdfDocument document, int pageNumber) => ShownPage(document, pageNumber);
 
-    private PdfPage ShownPage(PdfDocument document, int pageNumber) =>
+    internal PdfPage ShownPage(PdfDocument document, int pageNumber) =>
         document.GetPage(pageNumber).TurnedForView(_shownRotation);
 
     PdfPageRect IViewerState.FromDocumentPage(PdfPageRect rect) =>

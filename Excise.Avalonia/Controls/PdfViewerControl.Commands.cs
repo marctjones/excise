@@ -249,7 +249,7 @@ public partial class PdfViewerControl
         TypewriterTextDeleted += (_, e) => ExecuteEventCommand(TypewriterTextDeletedCommand, e);
     }
 
-    private static void ExecuteEventCommand(ICommand? command, object parameter)
+    internal static void ExecuteEventCommand(ICommand? command, object parameter)
     {
         if (command?.CanExecute(parameter) == true)
             command.Execute(parameter);

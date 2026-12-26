@@ -52,7 +52,7 @@ internal sealed partial class ContinuousPageView
         {
             var cell = cells[i];
             var key = CellKey(slot.PageNumber, dpi, slot.DisplayWidth, slot.DisplayHeight, cell);
-            var bmp = PeekContinuousCached(key);
+            var bmp = _tiles.Peek(key);
             int pxW = ContinuousCellPixelExtent(cell.XDip, cell.WidthDip, pxPerDip);
             int pxH = ContinuousCellPixelExtent(cell.YDip, cell.HeightDip, pxPerDip);
             if (bmp == null)
@@ -127,7 +127,7 @@ internal sealed partial class ContinuousPageView
     /// page would show, if every cell of it is cached. Cheap to call again: a
     /// band already composed from the same cells is kept.
     /// </summary>
-    private void PreComposeNextPage(Vector offset, Size viewport, int dpi)
+    internal void PreComposeNextPage(Vector offset, Size viewport, int dpi)
     {
         if (!_renderAheadEnabled || _continuousSlots == null || ContinuousScrollViewer == null || Document is not { } doc)
             return;
@@ -190,7 +190,7 @@ internal sealed partial class ContinuousPageView
     }
 
     /// <summary>Release the idle composite, if any.</summary>
-    private void DropPreComposedBand()
+    internal void DropPreComposedBand()
     {
         _preComposedBand = null;
         var bitmap = _preComposedBitmap;
