@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 
-namespace Excise.JavaScript;
+namespace Excise.XfaJavaScript;
 
 internal sealed class JsInterpreter
 {

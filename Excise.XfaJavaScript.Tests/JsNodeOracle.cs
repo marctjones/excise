@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Excise.TestSupport;
 
-namespace Excise.JavaScript.Tests;
+namespace Excise.XfaJavaScript.Tests;
 
 /// <summary>Node is the independent oracle for stage 1 values. The library is not its own oracle.</summary>
 internal static class JsNodeOracle

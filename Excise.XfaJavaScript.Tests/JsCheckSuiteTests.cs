@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Excise.JavaScript;
+using Excise.XfaJavaScript;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.JavaScript.Tests;
+namespace Excise.XfaJavaScript.Tests;
 
 /// <summary>
 /// Check suite for #2754: the parts stage 1 must not implement stay unimplemented.
@@ -103,8 +103,8 @@ public class JsCheckSuiteTests
     [Fact]
     public void TheLibrarySource_DoesNotReachOutside()
     {
-        var root = TestRepoLayout.FindDirectory("Excise.JavaScript");
-        Assert.SkipWhen(root == null, TestRepoLayout.AbsenceReason("source tree", "Excise.JavaScript"));
+        var root = TestRepoLayout.FindDirectory("Excise.XfaJavaScript");
+        Assert.SkipWhen(root == null, TestRepoLayout.AbsenceReason("source tree", "Excise.XfaJavaScript"));
         var banned = new[]
         {
             "System.IO.File", "System.IO.Directory", "HttpClient", "WebRequest", "TcpClient",

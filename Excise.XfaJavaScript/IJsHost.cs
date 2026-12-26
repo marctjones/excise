@@ -1,4 +1,4 @@
-namespace Excise.JavaScript;
+namespace Excise.XfaJavaScript;
 
 /// <summary>
 /// One object a script can reach. The library itself exposes no object that
@@ -32,6 +32,6 @@ public interface IJsHost
     /// <summary>The object the script belongs to (<c>this</c>).</summary>
     object? This { get; }
 
-    /// <summary>A global name such as <c>xfa</c> or <c>app</c>. False when it is not there.</summary>
+    /// <summary>A global name such as <c>xfa</c>. False when it is not there.</summary>
     bool TryGetGlobal(string name, out object? value);
 }

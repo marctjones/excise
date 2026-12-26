@@ -53,9 +53,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.Pages", "Excise.Page
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.Pages.Tests", "Excise.Pages.Tests\Excise.Pages.Tests.csproj", "{0A599091-4851-4A7C-9D22-4F47E0F9D248}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.JavaScript", "Excise.JavaScript\Excise.JavaScript.csproj", "{628943AB-F990-4BBC-9AB2-65184DC81F1D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.XfaJavaScript", "Excise.XfaJavaScript\Excise.XfaJavaScript.csproj", "{628943AB-F990-4BBC-9AB2-65184DC81F1D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.JavaScript.Tests", "Excise.JavaScript.Tests\Excise.JavaScript.Tests.csproj", "{142F4898-0F31-408A-8220-A32C32C56A7D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Excise.XfaJavaScript.Tests", "Excise.XfaJavaScript.Tests\Excise.XfaJavaScript.Tests.csproj", "{142F4898-0F31-408A-8220-A32C32C56A7D}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

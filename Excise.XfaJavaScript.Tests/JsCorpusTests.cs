@@ -2,11 +2,11 @@ using System.Reflection;
 using System.Xml.Linq;
 using AwesomeAssertions;
 using Excise.Core.Document;
-using Excise.JavaScript;
+using Excise.XfaJavaScript;
 using Excise.TestSupport;
 using Xunit;
 
-namespace Excise.JavaScript.Tests;
+namespace Excise.XfaJavaScript.Tests;
 
 /// <summary>
 /// #2754: every JavaScript script in the collected XFA forms is either run as
@@ -62,8 +62,8 @@ public class JsCorpusTests
             .Where(p =>
             {
                 var dir = Path.GetFileName(Path.GetDirectoryName(p));
-                return dir is not ("Excise.JavaScript" or "Excise.JavaScript.Tests")
-                       && File.ReadAllText(p).Contains("Excise.JavaScript.csproj", StringComparison.Ordinal);
+                return dir is not ("Excise.XfaJavaScript" or "Excise.XfaJavaScript.Tests")
+                       && File.ReadAllText(p).Contains("Excise.XfaJavaScript.csproj", StringComparison.Ordinal);
             })
             .ToList();
         offenders.Should().BeEmpty();

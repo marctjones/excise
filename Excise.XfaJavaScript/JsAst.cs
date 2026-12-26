@@ -1,4 +1,4 @@
-namespace Excise.JavaScript;
+namespace Excise.XfaJavaScript;
 
 internal abstract record JsExpr;
 internal sealed record JsNumber(double Value) : JsExpr;

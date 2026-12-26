@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Excise.JavaScript;
+namespace Excise.XfaJavaScript;
 
 internal enum JsTokenKind
 {

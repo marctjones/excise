@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
 using AwesomeAssertions;
-using Excise.JavaScript;
+using Excise.XfaJavaScript;
 using Xunit;
 
-namespace Excise.JavaScript.Tests;
+namespace Excise.XfaJavaScript.Tests;
 
 /// <summary>
 /// Stage 1 conformance (#2754): each implemented script produces the JavaScript

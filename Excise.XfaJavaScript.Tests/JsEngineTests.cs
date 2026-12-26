@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Excise.JavaScript;
+using Excise.XfaJavaScript;
 using Xunit;
 
-namespace Excise.JavaScript.Tests;
+namespace Excise.XfaJavaScript.Tests;
 
 public class JsEngineTests
 {

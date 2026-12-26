@@ -1,8 +1,8 @@
-namespace Excise.JavaScript;
+namespace Excise.XfaJavaScript;
 
 /// <summary>
-/// Stage 1 JavaScript (#2754). A script that uses a loop, a function, a pattern
-/// or a date is refused and named, and is not run. Nothing in this library
+/// Stage 1 JavaScript for XFA forms (#2754). A script that uses a loop, a function,
+/// a pattern or a date is refused and named, and is not run. Nothing in this library
 /// opens a file, uses the network or talks to the computer.
 /// </summary>
 public static class JsEngine

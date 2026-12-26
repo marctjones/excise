@@ -1,4 +1,4 @@
-namespace Excise.JavaScript.Tests;
+namespace Excise.XfaJavaScript.Tests;
 
 /// <summary>Tables for the stage 1 conformance suite and the not-implemented check suite.</summary>
 internal static class JsSuite

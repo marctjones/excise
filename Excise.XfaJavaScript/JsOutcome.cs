@@ -1,4 +1,4 @@
-namespace Excise.JavaScript;
+namespace Excise.XfaJavaScript;
 
 /// <summary>The result of checking or running one script.</summary>
 public sealed class JsOutcome

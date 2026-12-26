@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Excise.JavaScript;
+namespace Excise.XfaJavaScript;
 
 internal sealed class JsRuntimeException : Exception
 {

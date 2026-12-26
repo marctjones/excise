@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- #2754: a small JavaScript interpreter for XFA forms only. Nothing else in Excise references it. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Excise.XfaJavaScript</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.XfaJavaScript.Tests" />
+  </ItemGroup>
+
+</Project>

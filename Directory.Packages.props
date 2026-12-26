@@ -24,7 +24,7 @@
        temp directory and start reference tools by design. Here and not in
        Directory.Build.targets: NuGet turns GlobalPackageReference items into package
        references before that file is read. -->
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Excise.Core' Or '$(MSBuildProjectName)' == 'Excise.Rendering' Or '$(MSBuildProjectName)' == 'Excise.Redaction' Or '$(MSBuildProjectName)' == 'Excise.Avalonia' Or '$(MSBuildProjectName)' == 'Excise.App' Or '$(MSBuildProjectName)' == 'Excise.Desktop' Or '$(MSBuildProjectName)' == 'Excise.Android' Or '$(MSBuildProjectName)' == 'Excise.Cli' Or '$(MSBuildProjectName)' == 'Excise.Native' Or '$(MSBuildProjectName)' == 'Excise.Pages' Or '$(MSBuildProjectName)' == 'Excise.JavaScript'">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Excise.Core' Or '$(MSBuildProjectName)' == 'Excise.Rendering' Or '$(MSBuildProjectName)' == 'Excise.Redaction' Or '$(MSBuildProjectName)' == 'Excise.Avalonia' Or '$(MSBuildProjectName)' == 'Excise.App' Or '$(MSBuildProjectName)' == 'Excise.Desktop' Or '$(MSBuildProjectName)' == 'Excise.Android' Or '$(MSBuildProjectName)' == 'Excise.Cli' Or '$(MSBuildProjectName)' == 'Excise.Native' Or '$(MSBuildProjectName)' == 'Excise.Pages' Or '$(MSBuildProjectName)' == 'Excise.XfaJavaScript'">
     <GlobalPackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" Link="BannedSymbols.txt" Visible="false" />
   </ItemGroup>

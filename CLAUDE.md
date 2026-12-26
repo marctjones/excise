@@ -24,7 +24,7 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 | `Excise.Cli` | The command line |
 | `Excise.Pages` | A program without a window that draws a PDF's pages for another program. Its messages are Rackmac's, so read its `README.md` before changing one |
 | `Excise.Native` | A C ABI over `Excise.Core` for other languages. See `docs/native-api.md` |
-| `Excise.JavaScript` | A small stage 1 JavaScript interpreter. Nothing else in Excise depends on it. See its `README.md` |
+| `Excise.XfaJavaScript` | A small stage 1 JavaScript interpreter for XFA forms only. Nothing else in Excise depends on it. See its `README.md` |
 | `Excise.ReferenceTools` | Other PDF tools to compare against, for development only |
 | `Excise.Benchmarks` | Performance benchmarks. Not in `excise.sln`; run it from `bench/README.md` |
 | `tools/Excise.ImageTools` | Image inspection for development. Not in `excise.sln` |

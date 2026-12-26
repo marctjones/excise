@@ -1,4 +1,4 @@
-namespace Excise.JavaScript;
+namespace Excise.XfaJavaScript;
 
 /// <summary>Bounds for one script run. Every statement, call and constructed value ticks these.</summary>
 public sealed class JsLimits

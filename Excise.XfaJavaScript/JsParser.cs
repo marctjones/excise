@@ -1,6 +1,6 @@
-using static Excise.JavaScript.JsTokenKind;
+using static Excise.XfaJavaScript.JsTokenKind;
 
-namespace Excise.JavaScript;
+namespace Excise.XfaJavaScript;
 
 internal sealed class JsParser
 {
