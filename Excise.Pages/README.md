@@ -13,7 +13,12 @@ version 1 of them. Changing an answer means changing that text first.
 | File | What |
 |---|---|
 | `Message.cs` | The form of a message |
-| `PageProgram.cs` | The five questions, the limits and the errors |
+| `PageProgram.cs` | Dispatch, the limits, the open file, the JSON answer and the errors |
+| `PageOpen.cs` | `open`: the file, page sizes, labels and restrictions |
+| `PageDraw.cs` | `draw` |
+| `PageWords.cs` | `words` |
+| `PageLinks.cs` | `links` |
+| `PageOutline.cs` | `outline` |
 | `DrawnPages.cs` | Draws, and keeps what it drew: up to 256 MB, whole pages up to 32 million pixels, larger ones in blocks |
 
 - A program that is started by a stranger's file has to go on after a bad page. Whatever goes wrong in one answer
