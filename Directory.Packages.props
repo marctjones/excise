@@ -42,6 +42,7 @@
     <PackageVersion Include="BenchmarkDotNet" Version="0.14.0" />
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <PackageVersion Include="CoreJ2K" Version="2.4.2.112" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.13.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />

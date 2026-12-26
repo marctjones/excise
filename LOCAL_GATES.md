@@ -14,6 +14,12 @@ for every redaction leak assertion, XAML resource keys, chrome colour literals, 
 sync, gitignored sources, the shared fixture locator) are xunit tests in
 `Excise.Core.Tests/Repository/`, so they run with the fast set.
 
+Ownership measurements (file, type and function length, partial-file spread, mixed
+feature areas) are xunit tests in `Excise.Repository.Tests`. Run them by name:
+`dotnet test --project Excise.Repository.Tests`. Current known offenders are listed
+and do not fail the suite. A long file that is still one job is reported, not treated
+as an automatic split.
+
 Tests run on Microsoft.Testing.Platform, opted in by `global.json`; each test project is an
 executable. `dotnet test` shows live progress and ends with the failures and a summary.
 Select tests with `--filter-class`, `--filter-method` or `--filter-namespace` (wildcard `*`,
