@@ -88,7 +88,7 @@ public static class TextSelectionEngine
         => PageReadingOrder.DeterminePageTextOrder(letters, out boundaries);
 
     internal static List<Letter> ReadLateGlyphsOnTheirLine(List<Letter> ordered)
-        => PageReadingOrder.ReadLateGlyphsOnTheirLine(ordered);
+        => LateDrawnSigns.ReadLateGlyphsOnTheirLine(ordered);
 
     internal static List<Letter> SortSimple(IEnumerable<Letter> letters)
         => PageReadingOrder.SortSimple(letters);

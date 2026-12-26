@@ -150,12 +150,26 @@ internal static class CopiedWordSpaces
                 // left in: PageMaker's 0.025 em per-glyph Tc would otherwise
                 // pull its 0.171 em word gaps under the bar (0126272).
                 var tracking = letters[k - 1].CharSpacingAfter;
-                var isTracking = tracking > LetterGeometry.WordGapEmFraction * fontSize && tracking <= MaxTrackingEm * fontSize;
+                var isTracking = tracking > LetterGeometry.WordGapEmFraction * fontSize && tracking <= MaxTrackingEm * fontSize
+                    && !StandsAlone(letters, k, start, line.End, tracking);
                 var gap = Math.Max(cr.Left - pr.Right, pr.Left - cr.Right) - (isTracking ? tracking : 0);
                 result[k] = fontSize > 0 && gap > LetterGeometry.WordGapEmFraction * fontSize;
             }
         }
     }
+
+    /// <summary>
+    /// Whether the letters on both sides of this pair are set close while the pair alone has
+    /// <paramref name="tracking"/>. That is how a producer without a space glyph sets a word space
+    /// ("PARTS SOLUTION"); a letter-spaced word has the same gap after its other letters too.
+    /// </summary>
+    private static bool StandsAlone(IReadOnlyList<Letter> letters, int k, int start, int end, double tracking) =>
+        k - 2 >= start && k + 1 < end
+        && IsClose(letters[k - 2], letters[k - 1], tracking) && IsClose(letters[k], letters[k + 1], tracking);
+
+    private static bool IsClose(Letter a, Letter b, double tracking) =>
+        !LetterGeometry.IsSpaceGlyph(a.Value) && !LetterGeometry.IsSpaceGlyph(b.Value)
+        && LetterGeometry.Frame(b).Left - LetterGeometry.Frame(a).Right < 0.25 * tracking;
 
     private static bool SeamSpace(IReadOnlyList<Letter> letters, int k, int end, double fontSize)
     {

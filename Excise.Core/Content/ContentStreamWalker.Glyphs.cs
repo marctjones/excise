@@ -745,12 +745,28 @@ partial class ContentStreamWalker
 
     /// <summary>
     /// Glyph-space height of one em. 1000 when the font matrix is the usual
-    /// thousandth; otherwise the <c>/FontBBox</c> height when the file states one.
+    /// thousandth; otherwise the <c>/FontBBox</c> height when the file states one. Where it is empty
+    /// or can't be ([0 0 1 -1] from TeX), the widest letter is taken for the em: a letter box that is
+    /// next to nothing high is one an area redaction misses.
     /// </summary>
     private double Type3GlyphEm(PdfDictionary font, double matrixY)
     {
         if (Math.Abs(matrixY * 1000.0 - 1.0) <= 0.5)
             return 1000.0;
+
+        // The widest letter, in units of the glyph's height. Widths are measured along x
+        // (Type3WidthScale: FontMatrix a, in thousandths).
+        double widest = 0;
+        var widthsObj = _page != null
+            ? _page.Document.Resolve(font.GetOptional("Widths") ?? PdfNull.Instance)
+            : font.GetOptional("Widths");
+        if (widthsObj is PdfArray widths && matrixY != 0)
+        {
+            for (int i = 0; i < widths.Count; i++)
+                widest = Math.Max(widest, Math.Abs(widths.NumberAt(i, _page?.Document)));
+            widest *= Math.Abs(Type3WidthScale(font)) / 1000.0 / Math.Abs(matrixY);
+            if (!double.IsFinite(widest)) widest = 0;
+        }
 
         var boxObj = _page != null
             ? _page.Document.Resolve(font.GetOptional("FontBBox") ?? PdfNull.Instance)
@@ -758,10 +774,10 @@ partial class ContentStreamWalker
         if (boxObj is PdfArray box && box.Count >= 4)
         {
             double height = Math.Abs(box.NumberAt(3, _page?.Document) - box.NumberAt(1, _page?.Document));
-            if (height > 0)
+            if (height > 0 && (widest == 0 || (height >= widest / 10 && height <= widest * 10)))
                 return height;
         }
-        return 1000.0;
+        return widest > 0 ? widest : 1000.0;
     }
 
     /// <summary>

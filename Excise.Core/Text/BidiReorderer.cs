@@ -435,6 +435,9 @@ internal static class BidiReorderer
         for (int start = 0, end; start < letters.Count; start = end)
         {
             for (end = start + 1; end < letters.Count && IsSameLine(letters[end - 1], letters[end]);) end++;
+            // Only a line with right-to-left letters was sorted by place. Any other, Thai for one,
+            // still has its marks where its producer drew them.
+            if (!HasRightToLeft(letters, start, end)) continue;
             var marks = new List<(Letter Mark, Letter? Host)>();
             for (var at = end - 1; at >= start; at--)
             {
@@ -462,9 +465,25 @@ internal static class BidiReorderer
         }
     }
 
+    private static bool HasRightToLeft(List<Letter> letters, int start, int end)
+    {
+        for (var i = start; i < end; i++)
+            if (LetterGeometry.ContainsStrongRtl(letters[i].Value)) return true;
+        return false;
+    }
+
     private static int HostOf(List<Letter> letters, int start, int end, int mark)
     {
         var x = letters[mark].StartX;
+
+        // A mark drawn where two letters meet touches both. It belongs to the one it follows.
+        var before = mark - 1;
+        while (before >= start && IsZeroWidthMark(letters[before])) before--;
+        if (before >= start && !string.IsNullOrWhiteSpace(letters[before].Value)
+            && x >= letters[before].StartX - 0.05
+            && x <= letters[before].StartX + Math.Max(letters[before].Width, 0) + 0.05)
+            return before;
+
         var best = -1;
         var bestDistance = double.MaxValue;
         for (var i = start; i < end; i++)

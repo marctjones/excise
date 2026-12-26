@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Text drawn in pieces no longer comes out with its words torn apart** (#2802). Since 3.32.0, a note or a check mark drawn apart from its line could swap letters with it, so "particular" read as "par" and "ticular". Check marks and bullets now read on the line they stand on.
+- **Thai and Arabic accents stay with their letter** (#2803). Since 3.34.0, one drawn where two letters meet moved to the next letter in the page's text.
+- **A word space made only of letter spacing is read** ("PARTS SOLUTION").
+- **Letters of a Type 3 font whose box is empty or one unit high have boxes of a plausible height** (#2804). They were either many lines high or almost flat.
+- **Fields without an appearance draw their text over their background** (#2801). A list box or text field with a background color looked empty.
+- **Page labels in letters go from Z to AA, BB, CC** as the PDF standard says, not AA, AB, AC. A damaged start number no longer makes labels of millions of letters.
+- **`excise-pages` answers `unsupported` to any `turn` it does not know** (#2805), and never cuts a page label in the middle of a character.
+
 ## [3.36.0] - 2026-12-26
 
 ### Added
