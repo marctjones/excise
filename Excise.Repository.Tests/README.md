@@ -23,3 +23,16 @@ A new finding that is not on that list fails.
 ```bash
 dotnet test --project Excise.Repository.Tests
 ```
+
+## Code metrics
+
+`tools/Excise.Metrics` reports, per function and per type or module: lines, cyclomatic
+complexity, nesting depth, parameter count, outside types, Halstead measures, and
+maintainability index. The suite lists the worst functions and types. Current findings
+do not fail.
+
+```bash
+dotnet run --project tools/Excise.Metrics
+```
+
+Agents read [`skills/excise-code-metrics/SKILL.md`](../skills/excise-code-metrics/SKILL.md).
