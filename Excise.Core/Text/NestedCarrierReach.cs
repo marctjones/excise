@@ -25,8 +25,10 @@ namespace Excise.Core.Text;
 /// Only the page walk is in page space. A carrier first met inside another
 /// carrier's probe, or a Type3 font shown there, has no reach.
 /// </summary>
-public partial class TextExtractor
+internal sealed class NestedCarrierReach(PdfPage page)
 {
+    private readonly PdfPage _page = page;
+
     // More distinct glyph orientations than this in one Type3 font and its
     // procedures are given no reach rather than a list that grows with the page.
     private const int MaxType3Placements = 256;
@@ -39,6 +41,24 @@ public partial class TextExtractor
     // colour: each with the save depth at its `scn`. Once a `Q` restores to a
     // shallower depth, no state left holds it.
     private readonly List<(PdfStream Pattern, int Depth)> _paintingPatterns = new();
+    internal int PaintingPatternCount => _paintingPatterns.Count;
+    internal bool InPageSpace
+    {
+        get => _reachInPageSpace;
+        set => _reachInPageSpace = value;
+    }
+    internal bool ShowFontIsType3
+    {
+        get => _showFontIsType3;
+        set => _showFontIsType3 = value;
+    }
+
+    internal void TrimPaintingPatterns(int count)
+    {
+        if (_paintingPatterns.Count > count)
+            _paintingPatterns.RemoveRange(count, _paintingPatterns.Count - count);
+    }
+
     private PdfRectangle? _pathBox;
     private bool _reachInPageSpace;
     private bool _showFontIsType3;
@@ -61,7 +81,7 @@ public partial class TextExtractor
         public readonly Dictionary<(double A, double B, double C, double D), PdfRectangle> Origins = new();
     }
 
-    private void ResetCarrierReach()
+    internal void Reset()
     {
         _carrierReach.Clear();
         _procedureFonts.Clear();
@@ -73,7 +93,7 @@ public partial class TextExtractor
     }
 
     /// <summary>A widget or annotation appearance starts from the default state: no pattern colour.</summary>
-    private void EndPageWalkReach()
+    internal void EndPageWalk()
     {
         _paintingPatterns.Clear();
         _pathBox = null;
@@ -86,7 +106,7 @@ public partial class TextExtractor
         return reach;
     }
 
-    private void NotePatternColour(PdfStream pattern, ContentStreamWalker walker)
+    internal void NotePatternColour(PdfStream pattern, ContentStreamWalker walker)
     {
         if (_reachInPageSpace)
             _paintingPatterns.Add((pattern, walker.GraphicsStateDepth));
@@ -94,7 +114,7 @@ public partial class TextExtractor
             ReachEntry(pattern).Unbounded = true;
     }
 
-    private void NoteSoftMaskGroup(PdfStream group, ContentStreamWalker walker)
+    internal void NoteSoftMaskGroup(PdfStream group, ContentStreamWalker walker)
     {
         var reach = ReachEntry(group);
         if (_reachInPageSpace && ReadBox(group.GetOptional("BBox")) is { } bbox)
@@ -108,7 +128,7 @@ public partial class TextExtractor
         }
     }
 
-    private void NoteType3Procedure(PdfStream procedure, PdfDictionary font)
+    internal void NoteType3Procedure(PdfStream procedure, PdfDictionary font)
     {
         if (!_procedureFonts.TryGetValue(procedure, out var fonts))
             _procedureFonts[procedure] = fonts = new List<PdfDictionary>();
@@ -121,7 +141,7 @@ public partial class TextExtractor
     /// Called for every operator BEFORE the walker executes it, so the save
     /// depth read here is the one the previous operator left.
     /// </summary>
-    private void NotePaintOperator(string name, List<PdfObject> operands, ContentStreamWalker walker)
+    internal void NotePaintOperator(string name, List<PdfObject> operands, ContentStreamWalker walker)
     {
         if (_paintingPatterns.Count == 0) return;
         var depth = walker.GraphicsStateDepth;
@@ -212,14 +232,14 @@ public partial class TextExtractor
         _pathBox = null;
     }
 
-    private void NoteImagePaint(ContentStreamWalker walker)
+    internal void NoteImagePaint(ContentStreamWalker walker)
     {
         if (_paintingPatterns.Count > 0)
             AddToPaintingPatterns(walker.Ctm.TransformBounds(new PdfRectangle(0, 0, 1, 1)));
     }
 
     /// <summary>Something may paint with the pattern colour where this walk cannot see.</summary>
-    private void NoteUnwalkedPaint()
+    internal void NoteUnwalkedPaint()
     {
         foreach (var (pattern, _) in _paintingPatterns)
             ReachEntry(pattern).Unbounded = true;
@@ -231,7 +251,7 @@ public partial class TextExtractor
             ReachEntry(pattern).Add(box);
     }
 
-    private void NoteGlyphPaint(in WalkedGlyph glyph, ContentStreamWalker walker)
+    internal void NoteGlyphPaint(in WalkedGlyph glyph, ContentStreamWalker walker)
     {
         if (_showFontIsType3 && walker.CurrentFont is { } font)
             NoteType3Glyph(font, walker);
@@ -278,7 +298,7 @@ public partial class TextExtractor
     /// The page-space bound of a probed carrier's text. <paramref name="drawn"/>
     /// is what the probe read, in the carrier's own space; null when it read nothing.
     /// </summary>
-    private PdfRectangle? ReachOf(PdfStream stream, IReadOnlyList<Letter>? drawn) =>
+    internal PdfRectangle? ReachOf(PdfStream stream, IReadOnlyList<Letter>? drawn) =>
         BoundOf(stream, drawn) is { } r && double.IsFinite(r.Left) && double.IsFinite(r.Bottom) &&
         double.IsFinite(r.Right) && double.IsFinite(r.Top)
             ? r
@@ -334,4 +354,14 @@ public partial class TextExtractor
 
     private static PdfRectangle Expand(PdfRectangle r, double by) =>
         new(r.Left - by, r.Bottom - by, r.Right + by, r.Top + by);
+
+    private static bool TryNumber(PdfObject? obj, out double v)
+    {
+        switch (obj)
+        {
+            case PdfInteger i: v = i.Value; return true;
+            case PdfReal r: v = r.Value; return true;
+            default: v = 0; return false;
+        }
+    }
 }
