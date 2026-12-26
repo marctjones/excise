@@ -21,6 +21,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Hidden-text detection follows form XObjects, clipping and transparency groups** (#2819). Reveal hidden text, `excise audit`, unredact and redaction matching used a walk of the page's own operators, so covered text drawn in a form, under a clip, or in a transparency group could be missed. They now use the same content walk as Hidden Content review.
 - **No thin strip of the page is missing after scrolling** (#2751). At many zoom levels a line up to a pixel high could be left out where two parts of a page met, sometimes through a line of text. Every part is now drawn at the exact size it has on the screen.
 - **Printing on a Mac puts a page of the paper's own size in the middle of the sheet** (#2374). With "Shrink oversized", which is the default, and "Fit to page", a Letter page on Letter paper came out a quarter of an inch too far left and a third too low, so a printer could cut its edges.
 - **Correction for 3.27.0:** a PDF saved from the macOS print sheet cannot be searched, because macOS turns its letters into shapes. File > Print to PDF keeps visible text searchable.

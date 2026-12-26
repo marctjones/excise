@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
+using System.Threading;
+using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
 using Excise.Core.Graphics;
+using Excise.Core.HiddenContent;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction.Recovery;
 
@@ -36,27 +38,15 @@ public sealed record HiddenTextRecord(
 
 /// <summary>
 /// Scans a PDF for text that is structurally present but visually
-/// occluded by a later-drawn opaque object in the same content stream.
+/// hidden: covered by a later drawing, matching the background, clipped
+/// away, or painted in an invisible render mode.
 /// </summary>
 /// <remarks>
-/// <para>Algorithm:</para>
-/// <list type="number">
-///   <item>Walk the page's operator list in order, tracking the fill
-///     color (<c>rg</c>/<c>g</c>/<c>k</c>) and placing geometry through the
-///     CTM the parser stamped on each operator.</item>
-///   <item>For each text-showing op (<c>Tj</c>/<c>TJ</c>/<c>'</c>/<c>"</c>),
-///     resolve its glyphs via <see cref="LetterFinder"/> and record
-///     bounding box + stream index.</item>
-///   <item>For each opaque-fill op (<c>f</c>/<c>F</c>/<c>f*</c>/<c>B</c>/
-///     <c>B*</c>/<c>b</c>/<c>b*</c>) and image invocation (<c>Do</c> on an
-///     Image XObject), record bounding box + stream index.</item>
-///   <item>Emit a <see cref="HiddenTextRecord"/> for every text entry
-///     whose bbox is substantially covered by an obstruction appearing
-///     later in the stream.</item>
-/// </list>
-/// <para>Deferred: Form XObject recursion, clipping-path analysis,
-/// transparency-group compositing — any of these can mask text in
-/// ways this v1 doesn't see.</para>
+/// Visibility comes from <see cref="HiddenContent.PageContentWalk"/>, a sink
+/// on <see cref="Content.ContentStreamWalker"/>, so form XObjects, clipping,
+/// transparency and layers are read as the renderer and text extraction read
+/// them. Reveal-hidden-text, unredact, audit and redaction matching all use
+/// this scan.
 /// </remarks>
 public static class HiddenTextDetector
 {
@@ -70,6 +60,12 @@ public static class HiddenTextDetector
     /// </summary>
     internal const string SymbolCmapUnrecoverable =
         "visible text via (3,0) symbol cmap not recoverable by extraction — redaction may not reach it";
+
+    /// <summary>
+    /// RGB distance below which text cannot be told from its background.
+    /// Shared with <see cref="PageContentWalk"/>.
+    /// </summary>
+    internal const double SameColorDistance = 0.20;
 
     /// <summary>Scan every page of <paramref name="document"/>.</summary>
     /// <param name="includeVisibleFailedRedactions">#1184: when true, ALSO report
@@ -111,374 +107,87 @@ public static class HiddenTextDetector
         bool includeVisibleFailedRedactions, List<PdfRectangle>? darkBoxes)
     {
         var records = new List<HiddenTextRecord>();
-        var ops = page.GetContentStream().Operators;
-        var letters = page.Letters;
-        if (ops.Count == 0 || (letters.Count == 0 && darkBoxes == null)) return records;
+        var layers = new HiddenLayers(page.Document);
+        var fonts = new ContentStreamWalker.FontCache();
+        var walk = PageContentWalk.Run(page, page.GetAnnotations(), layers, fonts, CancellationToken.None);
 
-        var textEntries = new List<TextEntry>();
-        var obstructions = new List<Obstruction>();
-
-        // §8.6.8: the initial fill colour is BLACK. Starting white here made a
-        // bar drawn before any colour operator read as non-obstructive, so text
-        // under it was never reported hidden — the leak-detection half of the
-        // same wrong assumption fixed in RedactionMarkDetector (#1617). Measured
-        // on D.D.C. 1:17-cr-00201 #471 (Manafort, 2019-01-08), whose bars are
-        // `x y w -h re f` with no colour operator in scope: excise saw nothing
-        // under bars that are plainly visible and whose text pdftotext reads.
-        // #1624: §8.4.2 q/Q save and restore the fill colour. `q` used to push
-        // ONLY the CTM, so a colour set inside a block leaked past its Q — which
-        // read white pleading-line bands as the same grey as the body text and
-        // reported 83.7% of a clean court filing as hidden.
-        var fillState = new FillColourState();
-        var currentPath = new List<PdfRectangle>();
-        var finder = new LetterFinder();
-
-        // #796: the active simple-TrueType (3,0)+/Encoding symbol map, tracked
-        // via Tf. Non-null only for the font class whose visible glyphs spell
-        // text extraction cannot recover; null for every other font.
-        IReadOnlyDictionary<int, string>? symbolMap = null;
-        var symbolMapCache = new Dictionary<PdfDictionary, IReadOnlyDictionary<int, string>?>(
-            ReferenceEqualityComparer.Instance);
-
-        for (int i = 0; i < ops.Count; i++)
+        foreach (var hit in walk.AuditHits)
         {
-            var op = ops[i];
+            if (string.IsNullOrWhiteSpace(hit.Text))
+                continue;
+            records.Add(new HiddenTextRecord(pageNumber, hit.Text, hit.Area, hit.HiddenBy, hit.ObstructionBox));
+        }
 
-            // q/Q and every colour operator, in one place (#1624). The CTM is
-            // the parser's stamp: the operators come from this fresh parse, so
-            // a missing one throws rather than placing geometry at identity.
-            if (fillState.Apply(op)) continue;
-
-            switch (op.Name)
+        if (includeVisibleFailedRedactions)
+        {
+            foreach (var hit in walk.FailedRedactions)
             {
-                case "re":
-                    if (op.Operands.Count >= 4)
-                    {
-                        var x = op.GetNumber(0);
-                        var y = op.GetNumber(1);
-                        var w = op.GetNumber(2);
-                        var h = op.GetNumber(3);
-                        currentPath.Add(op.GraphicsTransform!.Value.TransformBounds(new PdfRectangle(x, y, x + w, y + h)));
-                    }
-                    break;
-
-                case "f":
-                case "F":
-                case "f*":
-                case "B":
-                case "B*":
-                case "b":
-                case "b*":
-                    // White-on-white fills are decorative; everything darker is a candidate redaction-by-overlay.
-                    var fill = fillState.Current;
-                    if (!fill.IsNearlyWhite)
-                    {
-                        foreach (var rect in currentPath)
-                            obstructions.Add(new Obstruction(i, $"{fill.Describe()} filled rectangle", rect, fill));
-                    }
-                    currentPath.Clear();
-                    break;
-
-                case "S":
-                case "s":
-                case "n":
-                    // Stroke-only or no-op — doesn't hide underlying text.
-                    currentPath.Clear();
-                    break;
-
-                case "Tf":
-                    // Track the active font so a text-showing op can be tested
-                    // against the #796 symbolic (3,0)+/Encoding class.
-                    symbolMap = op.Operands.Count >= 1
-                        ? ResolveSymbolDivergenceMap(page, page.GetFont(op.GetName(0)), symbolMapCache)
-                        : null;
-                    break;
-
-                case "Tj":
-                case "TJ":
-                case "'":
-                case "\"":
-                    {
-                        var text = op.TextContent ?? op.RawTextOperand;
-                        if (string.IsNullOrEmpty(text)) break;
-                        var matches = finder.FindOperationLetters(text, letters);
-                        if (matches.Count == 0) break;
-                        textEntries.Add(new TextEntry(i, text, BoundingBoxOf(matches), fillState.Current, matches));
-
-                        // #796: does the active (3,0) symbol cmap spell text that
-                        // extraction (honouring /Encoding) does NOT recover? Compare
-                        // the (3,0)/post decode against what extraction ACTUALLY
-                        // yielded for this op — the matched page.Letters values, i.e.
-                        // TextExtractor's output, not this parser's decode. If they
-                        // diverge, the visible text is beyond redaction's reach.
-                        if (symbolMap != null
-                            && TrySymbolCmapDivergence(
-                                op.RawTextOperand ?? "", symbolMap,
-                                string.Concat(matches.Select(m => m.Letter.Value)),
-                                out var visible))
-                        {
-                            records.Add(new HiddenTextRecord(
-                                pageNumber, visible, BoundingBoxOf(matches), SymbolCmapUnrecoverable));
-                        }
-                        break;
-                    }
-
-                case "Do":
-                    if (op.Operands.Count > 0)
-                    {
-                        var name = op.GetName(0);
-                        var xobj = page.GetXObject(name);
-                        if (xobj is PdfStream s && s.GetNameOrNull("Subtype") == "Image")
-                        {
-                            obstructions.Add(new Obstruction(i, $"image /{name}", op.GraphicsTransform!.Value.UnitSquareBounds(), new FillColour(0.5, 0.5, 0.5)));
-                        }
-                    }
-                    break;
-
-                case "BI":
-                    // Inline image (#354): fills the CTM-mapped unit square,
-                    // same as a named image XObject — count it as an obstruction
-                    // so text drawn underneath it is flagged as hidden.
-                    obstructions.Add(new Obstruction(i, "inline image", op.BoundingBox!.Value, new FillColour(0.5, 0.5, 0.5)));
-                    break;
+                if (string.IsNullOrWhiteSpace(hit.Text))
+                    continue;
+                records.Add(new HiddenTextRecord(pageNumber, hit.Text, hit.Area, hit.HiddenBy, hit.ObstructionBox));
             }
         }
+
+        AddSymbolCmapRecords(page, pageNumber, records);
 
         if (darkBoxes != null)
-        {
-            foreach (var o in obstructions)
-                if (o.Fill.R <= DarkBoxMaxComponent && o.Fill.G <= DarkBoxMaxComponent && o.Fill.B <= DarkBoxMaxComponent)
-                    darkBoxes.Add(o.Bbox);
-            if (letters.Count == 0) return records;
-        }
-
-        // Pairing A: text UNDER a later obstruction (the classic black-box case).
-        // Pairing B (#1131): text ON TOP of an EARLIER low-contrast fill.
-        //
-        // #1149: GLYPH-LEVEL. A box need not cover the majority of a whole text
-        // operator -- the common real fake redaction covers just the sensitive
-        // WORD inside a longer line ("James" in "Name: James (on file)"). Report
-        // the contiguous RUN of glyphs a box covers, not the whole operator only
-        // when it happens to reach 50%.
-        foreach (var t in textEntries)
-        {
-            var reported = false;
-            foreach (var o in obstructions)
-            {
-                if (o.Index <= t.Index) continue;                 // later: covers the text
-                var run = CoveredRun(t, o.Bbox);
-                if (run != null)
-                {
-                    records.Add(new HiddenTextRecord(pageNumber, run.Value.Text, run.Value.Box,
-                        o.Description, o.Bbox));
-                    reported = true;
-                    break;
-                }
-            }
-            if (reported) continue;
-
-            var reportedB = false;
-            foreach (var o in obstructions)
-            {
-                if (o.Index >= t.Index) continue;                 // earlier: behind the text
-                if (Contrast(t.Fill, o.Fill) >= LowContrastThreshold) continue;
-                var run = CoveredRun(t, o.Bbox);
-                if (run != null)
-                {
-                    records.Add(new HiddenTextRecord(pageNumber, run.Value.Text, run.Value.Box,
-                        $"low-contrast text ({t.Fill.Describe()}) on {o.Fill.Describe()} background",
-                        o.Bbox));
-                    reportedB = true;
-                    break;
-                }
-            }
-            if (reportedB) continue;
-
-            // Pairing C (#1180): READABLE text on an earlier DARK, box-sized fill
-            // — a visible FAILED redaction (white text drawn on a black box).
-            // The text is legible, so it is neither occluded (A) nor low-contrast
-            // (B); both miss it. Distinguished from a legitimate dark banner or
-            // colour-inverted heading by requiring the fill to be DARK and sized
-            // to the text (a redaction box), not a wide background. A de-redaction
-            // audit must surface it: a box with legible text on it is a redaction
-            // that did not take.
-            if (includeVisibleFailedRedactions)
-                foreach (var o in obstructions)
-                {
-                    if (o.Index >= t.Index) continue;
-                    if (Contrast(t.Fill, o.Fill) < LowContrastThreshold) continue;   // B owns the faint case
-                    if (!o.Fill.IsDark(DarkFillThreshold)) continue;                 // redaction boxes are dark
-                    var run = CoveredRun(t, o.Bbox);
-                    if (run == null) continue;
-                    if (Area(o.Bbox) > RedactionBoxAreaRatio * Area(run.Value.Box)) continue;  // box-sized, not a banner
-                    records.Add(new HiddenTextRecord(pageNumber, run.Value.Text, run.Value.Box,
-                        $"readable text ({t.Fill.Describe()}) on a redaction-shaped {o.Fill.Describe()} fill",
-                        o.Bbox));
-                    break;
-                }
-        }
-
-        // Pairing D (#1607): INVISIBLE text — §9.3.6 render mode 3 (neither
-        // filled nor stroked) or 7 (clip only). Hidden by render mode, not by
-        // anything drawn over it, so pairings A-C are all blind to it: there is
-        // no obstruction to find and no contrast to measure. This is how every
-        // OCR layer in every searchable-image PDF is written, and equally how
-        // text can be planted on a page that appears to show nothing.
-        //
-        // Runs over the page's letters directly rather than the text entries
-        // above, because the mechanism has nothing to do with draw order.
-        AddInvisibleTextRecords(letters, pageNumber, records);
+            darkBoxes.AddRange(walk.DarkFilledBoxes);
 
         return records;
     }
 
     /// <summary>
-    /// #1607 — runs of glyphs whose render mode paints nothing, grouped into
-    /// contiguous runs on a line so the report names words rather than letters.
+    /// #796: a simple symbolic TrueType whose (3,0) cmap spells text that
+    /// extraction, honouring /Encoding, does not recover.
     /// </summary>
-    private static void AddInvisibleTextRecords(
-        IReadOnlyList<Graphics.Letter> letters, int pageNumber, List<HiddenTextRecord> records)
+    private static void AddSymbolCmapRecords(PdfPage page, int pageNumber, List<HiddenTextRecord> records)
     {
-        var invisible = letters.Where(l => l.IsInvisible).ToList();
-        if (invisible.Count == 0) return;
+        var cache = new Dictionary<PdfDictionary, IReadOnlyDictionary<int, string>?>(
+            ReferenceEqualityComparer.Instance);
+        string? run = null;
+        PdfRectangle box = default;
+        string? fontName = null;
 
-        foreach (var line in invisible
-                     .GroupBy(l => Math.Round(l.GlyphRectangle.Bottom, 0))
-                     .OrderByDescending(g => g.Key))
+        void Flush()
         {
-            var ordered = line.OrderBy(l => l.GlyphRectangle.Left).ToList();
-            var text = string.Concat(ordered.Select(l => l.Value));
-            if (string.IsNullOrWhiteSpace(text)) continue;
-
-            var box = new PdfRectangle(
-                ordered.Min(l => l.GlyphRectangle.Left),
-                ordered.Min(l => l.GlyphRectangle.Bottom),
-                ordered.Max(l => l.GlyphRectangle.Right),
-                ordered.Max(l => l.GlyphRectangle.Top));
-
-            var mode = ordered[0].TextRenderMode;
-            records.Add(new HiddenTextRecord(
-                pageNumber, text, box,
-                mode == 7
-                    ? "invisible text (render mode 7, clip only) — extractable, never painted"
-                    : "invisible text (render mode 3) — extractable, never painted; "
-                      + "the shape of an OCR layer"));
+            if (run == null)
+                return;
+            records.Add(new HiddenTextRecord(pageNumber, run, box, SymbolCmapUnrecoverable));
+            run = null;
+            fontName = null;
         }
-    }
 
-    /// <summary>
-    /// True if <paramref name="area"/> covers at least half of
-    /// <paramref name="text"/> by area. "Half" chosen over "full" so
-    /// partial-overlap redactions (which still leak a visible fragment)
-    /// still register as hidden for audit purposes.
-    /// </summary>
-    private static bool CoversMajority(PdfRectangle area, PdfRectangle text)
-    {
-        var a = area.Normalize();
-        var t = text.Normalize();
-        if (!a.IntersectsWith(t)) return false;
-
-        double left = Math.Max(a.Left, t.Left);
-        double right = Math.Min(a.Right, t.Right);
-        double bottom = Math.Max(a.Bottom, t.Bottom);
-        double top = Math.Min(a.Top, t.Top);
-        double interArea = Math.Max(0, right - left) * Math.Max(0, top - bottom);
-
-        double textArea = Math.Max(1e-6, (t.Right - t.Left) * (t.Top - t.Bottom));
-        return interArea / textArea >= 0.5;
-    }
-
-    /// <summary>
-    /// #1131: a fill whose colour is close to the text drawn over it hides that
-    /// text as surely as a box does. Uses full RGB distance, NOT luminance:
-    /// pure red on black has low luminance contrast (0.21) but is chromatically
-    /// distinct and readable, so a luminance-only test false-positives on it.
-    /// Euclidean distance separates black-on-black (0, hidden) from red-on-black
-    /// (1.0, visible) and white-on-black (1.73, visible). 0.20 flags only
-    /// near-matching colours.
-    /// </summary>
-    private const double LowContrastThreshold = 0.20;
-
-    // #1180: a redaction box is DARK and sized to the text it covers. These
-    // separate a VISIBLE failed redaction (readable text on a black box) from a
-    // legitimate dark banner (wide relative to the run) or an inverted heading.
-    private const double DarkFillThreshold = 0.35;
-    private const double RedactionBoxAreaRatio = 4.0;
-
-    /// <summary><see cref="DarkFilledBoxes"/>: every channel at or below this is a redaction mark.</summary>
-    private const double DarkBoxMaxComponent = 0.25;
-
-    private static double Area(PdfRectangle r)
-    { var n = r.Normalize(); return (n.Right - n.Left) * (n.Top - n.Bottom); }
-
-    /// <summary>Euclidean RGB distance of two fills; 0 identical, ~1.73 max.</summary>
-    private static double Contrast(FillColour a, FillColour b)
-    {
-        var dr = a.R - b.R; var dg = a.G - b.G; var db = a.B - b.B;
-        return Math.Sqrt(dr * dr + dg * dg + db * db);
-    }
-
-    private static PdfRectangle BoundingBoxOf(List<LetterMatch> matches)
-    {
-        double left = double.MaxValue, bottom = double.MaxValue;
-        double right = double.MinValue, top = double.MinValue;
-        foreach (var m in matches)
+        foreach (var letter in page.Letters)
         {
-            var r = m.Letter.GlyphRectangle;
-            if (r.Left < left) left = r.Left;
-            if (r.Bottom < bottom) bottom = r.Bottom;
-            if (r.Right > right) right = r.Right;
-            if (r.Top > top) top = r.Top;
-        }
-        return new PdfRectangle(left, bottom, right, top);
-    }
-
-    /// <summary>
-    /// #1149 — the longest contiguous run of glyphs in <paramref name="t"/>
-    /// whose cells are majority-covered by <paramref name="box"/>, with its
-    /// text and bounding box, or null if the box covers no glyph. This makes a
-    /// word-sized box over a longer line register (full coverage of the SECRET,
-    /// partial coverage of the operator) as surely as a whole-line box.
-    /// </summary>
-    /// <summary>
-    /// The longest contiguous run of this operator's glyphs that the box
-    /// majority-covers — and that contains at least one NON-WHITESPACE glyph.
-    ///
-    /// <para>⚠️ #1625: the ink requirement is load-bearing, not tidiness. A run
-    /// of pure spaces carries nothing to recover, so reporting it is a false
-    /// positive by construction — there is no leaked text in a space. On
-    /// <c>recap_ddff65c821d6b7d1.pdf</c> a 0.48 pt table rule produced seven
-    /// findings whose entire recovered value was <c>" "</c>, and those seven
-    /// then synthesised a redaction mark that made a clean filing read as a
-    /// failed redaction.</para>
-    ///
-    /// <para>The check is per-RUN rather than on the final string, so a box
-    /// covering four spaces and, further along, "Jo" still reports "Jo" — the
-    /// longest run is no longer automatically the winner. Pairing D already
-    /// rejected whitespace for the invisible-text case; A, B and C all funnel
-    /// through here, so this is the one place the other three share.</para>
-    /// </summary>
-    private static (string Text, PdfRectangle Box)? CoveredRun(TextEntry t, PdfRectangle box)
-    {
-        int bestStart = -1, bestLen = 0, curStart = -1, curLen = 0;
-        var curHasInk = false;
-        for (var k = 0; k < t.Matches.Count; k++)
-        {
-            if (CoversMajority(box, t.Matches[k].Letter.GlyphRectangle))
+            var font = page.GetFont(letter.FontName);
+            var map = ResolveSymbolDivergenceMap(page, font, cache);
+            var raw = letter.CodeByteLength == 1 ? ((char)(letter.CharacterCode & 0xFF)).ToString() : "";
+            if (map == null || !TrySymbolCmapDivergence(raw, map, letter.Value, out var visible))
             {
-                if (curStart < 0) { curStart = k; curLen = 0; curHasInk = false; }
-                curLen++;
-                if (!string.IsNullOrWhiteSpace(t.Matches[k].Letter.Value)) curHasInk = true;
-                if (curHasInk && curLen > bestLen) { bestLen = curLen; bestStart = curStart; }
+                Flush();
+                continue;
             }
-            else { curStart = -1; curLen = 0; curHasInk = false; }
-        }
-        if (bestLen == 0) return null;
 
-        var run = t.Matches.Skip(bestStart).Take(bestLen).ToList();
-        var text = string.Concat(run.Select(m => m.Letter.Value));
-        return (text, BoundingBoxOf(run));
+            if (run != null && fontName == letter.FontName)
+            {
+                run += visible;
+                box = Union(box, letter.GlyphRectangle);
+            }
+            else
+            {
+                Flush();
+                run = visible;
+                box = letter.GlyphRectangle;
+                fontName = letter.FontName;
+            }
+        }
+
+        Flush();
     }
+
+    private static PdfRectangle Union(PdfRectangle a, PdfRectangle b) => new(
+        Math.Min(a.Left, b.Left), Math.Min(a.Bottom, b.Bottom),
+        Math.Max(a.Right, b.Right), Math.Max(a.Top, b.Top));
 
     /// <summary>
     /// Returns the symbolic (3,0) symbol-cmap code→Unicode map for
@@ -555,7 +264,4 @@ public static class HiddenTextDetector
         if (!hasRealText) return false;
         return !string.Equals(visible.Trim(), (extracted ?? string.Empty).Trim(), StringComparison.Ordinal);
     }
-
-    private readonly record struct TextEntry(int Index, string Text, PdfRectangle Bbox, FillColour Fill, IReadOnlyList<LetterMatch> Matches);
-    private readonly record struct Obstruction(int Index, string Description, PdfRectangle Bbox, FillColour Fill);
 }
