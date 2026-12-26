@@ -5,22 +5,23 @@
   "RootCause": "FULL_CORPUS_BASELINE",
   "ImprovementPriority": "NONE",
   "Confidence": "MEDIUM",
-  "Notes": "Baseline contract inferred from the raw all-pages scan of 2026-12-13 (2026-12-13 expansion of contract coverage).",
+  "Notes": "Opens with the owner password âge (#2779). Contract covers page 1, which the file now reports.",
+  "Password": "âge",
   "Pages": {
-    "0": {
-      "ExpectedRawStatus": "PASSWORD_REQUIRED",
+    "1": {
+      "ExpectedRawStatus": "PASS",
       "ReleaseStatus": "PASS",
-      "QualityStatus": "NON_RENDERABLE_ACCEPTED",
-      "PixelAgreement": "NOT_COMPARABLE",
-      "ReferenceSituation": "REFS_INCOMPLETE",
-      "RootCause": "PASSWORD_REQUIRED_NO_CREDENTIAL",
+      "QualityStatus": "PIXEL_EXACT",
+      "PixelAgreement": "MATCHES_ALL_REQUIRED",
+      "ReferenceSituation": "REFS_DISAGREE",
+      "RootCause": "UNKNOWN",
       "Target": {
-        "Mode": "MALFORMED_INPUT_POLICY",
-        "Reason": "Correct behavior is bounded refusal or documented non-renderable handling."
+        "Mode": "REFERENCE_CONSENSUS",
+        "Reason": "The page draws Hello, world! the same way mutool does once the owner password is given."
       },
       "ImprovementPriority": "NONE",
-      "Confidence": "MEDIUM",
-      "QualityReason": "Baseline classification inferred from the raw all-pages scan; promote to a reviewed contract when triaged."
+      "Confidence": "HIGH",
+      "QualityReason": "Page 1 renders after owner-password open; promote to a reviewed contract when triaged."
     }
   }
 }

@@ -229,8 +229,8 @@ encrypted_hello_world_r2.pdf	1	PASS
 encrypted_hello_world_r2_bad_okey.pdf	1	MALFORMED_PDF
 encrypted_hello_world_r3.pdf	1	PASS
 encrypted_hello_world_r3_bad_okey.pdf	1	MALFORMED_PDF
-encrypted_hello_world_r5.pdf	1	UNSUPPORTED_ENCRYPTED
-encrypted_hello_world_r6.pdf	1	PASSWORD_REQUIRED
+encrypted_hello_world_r5.pdf	1	PASS
+encrypted_hello_world_r6.pdf	1	PASS
 feature_linearized_loading.pdf	1	PASS
 feature_linearized_loading.pdf	2	PASS
 find_text_consecutive.pdf	1	PASS

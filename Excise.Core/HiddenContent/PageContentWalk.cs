@@ -210,7 +210,7 @@ internal sealed class PageContentWalk
         public void OnInlineImage(PdfDictionary imageParams, byte[] imageData)
         {
             owner._operator++;
-            owner.AddPicture(isOpaque: !imageParams.GetBool("IM") && !imageParams.GetBool("ImageMask"));
+            owner.AddPicture(isOpaque: !imageParams.GetBool("IM") && !imageParams.GetBool("ImageMask"), "inline image");
         }
         public void OnGlyph(in WalkedGlyph glyph) => owner.AddGlyph(in glyph);
         public void OnTextShowBegin() { }
@@ -379,7 +379,7 @@ internal sealed class PageContentWalk
         try
         {
             if (subtype == "Image")
-                AddPicture(IsOpaque(stream));
+                AddPicture(IsOpaque(stream), $"image /{name}");
             else
                 RunForm(stream, Matrix(stream), fromIdentity: false);
         }
@@ -444,11 +444,11 @@ internal sealed class PageContentWalk
         }
     }
 
-    private void AddPicture(bool isOpaque)
+    private void AddPicture(bool isOpaque, string auditName)
     {
         var path = PagePath.Quad(new PdfRectangle(0, 0, 1, 1), _walker.Ctm);
         if (Paint(path, null, hides: isOpaque && IsPlain(_walker.FillAlpha), _walker.FillAlpha, "a picture", PicturesOutside,
-                isPicture: true, isPath: false))
+                isPicture: true, isPath: false, auditName: auditName))
             _pictures.Add(Intersect(path.Bounds, _visible));
     }
 
@@ -556,7 +556,7 @@ internal sealed class PageContentWalk
 
     /// <returns>True when it was painted on the visible page.</returns>
     private bool Paint(PagePath path, FillColour? color, bool hides, double alpha, string name, OutsideContent outside,
-        bool isPicture = false, bool isPath = true)
+        bool isPicture = false, bool isPath = true, string? auditName = null)
     {
         if (alpha * _groupAlpha <= 0.01)
             return false;
@@ -600,7 +600,7 @@ internal sealed class PageContentWalk
         if (area.Width < MinShapeSize || area.Height < MinShapeSize || path.StrokeWidth is > 0 and < MinShapeSize)
             return !IsOutside(area);
 
-        var shape = new PageShape(_order++, path, clip, _formBox, color, hides, _annotation ?? name, isPicture);
+        var shape = new PageShape(_order++, path, clip, _formBox, color, hides, _annotation ?? name, isPicture, auditName);
         _shapes.Add(shape);
         if (color is { } known)
         {
@@ -984,7 +984,9 @@ internal sealed class PageContentWalk
         AuditBlock? current = null;
         foreach (var glyph in _glyphs)
         {
-            if (glyph.State == GlyphState.Visible)
+            // Nearly white fills are paper-coloured, not a covering redaction (#2819 keeps this detector rule).
+            if (glyph.State == GlyphState.Visible
+                || (glyph.State == GlyphState.Covered && glyph.Cover?.Color?.IsNearlyWhite == true))
             {
                 current = null;
                 continue;
@@ -1010,7 +1012,13 @@ internal sealed class PageContentWalk
         {
             if (failedText == null || failedWhy == null)
                 return;
-            FailedRedactions.Add(new HiddenTextAuditHit(failedText.ToString(), failedArea, failedWhy, failedBox));
+            // Judge the box against the whole run, not each letter: a box sized to a word is
+            // many times one glyph and still a failed redaction (#1180).
+            var text = failedArea.Normalize();
+            var textArea = Math.Max(1e-6, text.Width * text.Height);
+            var boxArea = Math.Max(0, failedBox.Width) * Math.Max(0, failedBox.Height);
+            if (boxArea <= redactionBoxAreaRatio * textArea)
+                FailedRedactions.Add(new HiddenTextAuditHit(failedText.ToString(), failedArea, failedWhy, failedBox));
             failedText = null;
             failedWhy = null;
             failedShape = null;
@@ -1031,12 +1039,6 @@ internal sealed class PageContentWalk
                     if (Distance(glyph.Fill, color) < SameColorDistance)
                         continue;
                     if (!IsCovered(glyph.Cell, shape))
-                        continue;
-                    var box = shape.Path.Bounds.Normalize();
-                    var text = glyph.Cell.Normalize();
-                    var boxArea = Math.Max(0, box.Width) * Math.Max(0, box.Height);
-                    var textArea = Math.Max(1e-6, text.Width * text.Height);
-                    if (boxArea > redactionBoxAreaRatio * textArea)
                         continue;
                     on = shape;
                     fill = color;
@@ -1073,7 +1075,7 @@ internal sealed class PageContentWalk
         if (cover == null)
             return "a later drawing";
         if (cover.IsPicture)
-            return "image";
+            return cover.AuditName ?? "image";
         if (cover.Path.IsRectangle && cover.Color is { } color)
             return $"{color.Describe()} filled rectangle";
         return cover.Name;

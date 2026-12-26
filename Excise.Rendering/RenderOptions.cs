@@ -30,7 +30,7 @@ public record RenderOptions
     /// <summary>
     /// The pixels wanted, counted from the top left of the whole page as it would be drawn (#2780). The
     /// bitmap has exactly this size, and tiles side by side line up. They are the whole page's pixels but
-    /// for some at the edges of glyphs and small dots, under half a percent on the pages measured. What
+    /// for some at the edges of glyphs and small dots, under one percent on the pages measured. What
     /// lies past the page is <see cref="BackgroundColor"/>. Not to be used together with <see cref="ClipRect"/>.
     /// </summary>
     public SKRectI? PixelRect { get; init; }

@@ -229,7 +229,8 @@ internal sealed class ClipArea
 /// <param name="Hides">Nothing below it shows through.</param>
 /// <param name="Name">What to call it: "a black shape", "a picture".</param>
 internal sealed record PageShape(
-    int Order, PagePath Path, ClipArea? Clip, ClipArea? FormBox, FillColour? Color, bool Hides, string Name, bool IsPicture = false)
+    int Order, PagePath Path, ClipArea? Clip, ClipArea? FormBox, FillColour? Color, bool Hides, string Name, bool IsPicture = false,
+    string? AuditName = null)
 {
     public bool Contains(double x, double y) =>
         Path.Contains(x, y) && Clip?.Contains(x, y) != false && FormBox?.Contains(x, y) != false;
