@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.36.0] - 2026-12-26
+
 ### Added
 
 - **Copying has its own test suite**, beside rendering, with unit, corpus and oracle runs.
