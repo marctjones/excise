@@ -12,386 +12,199 @@ internal static class RedactCommand
     /// </summary>
     internal static Command Create()
     {
-        var inputArgument = new Argument<FileInfo>("input") { Description = "Input PDF file" };
-        var outputArgument = new Argument<FileInfo>("output") { Description = "Output PDF path" };
-        var textArgument = new Argument<string>("text") { Description = "Text to remove (all occurrences)" };
-        var caseSensitiveOption = new Option<bool>("--case-sensitive")
-        {
-            Description = "Match case exactly (default: case-insensitive)",
-            DefaultValueFactory = _ => false,
-        };
-        var closeWidthOption = new Option<bool>("--close-width")
-        {
-            Description = "Close the width gap so the removed text's width can't be recovered (moves " +
-                "surviving text), and draw NO covering box (#1725: the box would itself be a residue " +
-                "oracle). #1715 measured this at 0% recall@5 vs 91% when the width is kept.",
-            DefaultValueFactory = _ => false,
-        };
-        var fixedMarkerOption = new Option<bool>("--fixed-marker")
-        {
-            Description = "Close the width gap like --close-width AND draw a covering box of ONE " +
-                "CONTENT-INDEPENDENT SIZE, so the redaction stays visibly marked (#1725) without the " +
-                "box's width leaking the removed run's length (#1715: 0% recall@5, same as --close-width, " +
-                "with a mark). The line keeps exactly the marker's width, so the box covers none of the " +
-                "text that follows it. The line reflows; a centred, right-aligned or justified line keeps " +
-                "its alignment, with the box moved along with it. What --profile maximum uses.",
-            DefaultValueFactory = _ => false,
-        };
-        var preserveLayoutOption = new Option<bool>("--preserve-layout")
-        {
-            Description = "Keep the removed text's advance so nothing on the line moves, and draw the " +
-                "covering box to the removed text's EXACT extent. Both the kept gap and the box state " +
-                "how wide the removed text was: #1715 recovered 91% of names at rank 5 from that " +
-                "width. The default (--overshoot-box) keeps the same layout with a widened box.",
-            DefaultValueFactory = _ => false,
-        };
-        var quantizeGapOption = new Option<bool>("--quantize-gap")
-        {
-            Description = "Keep a gap where the removed text was, rounded UP to a whole em of its size, " +
-                "so the layout states only a bucket, not the exact width (#1754); the rest of the line " +
-                "moves right by at most one em. Draws no covering box. A line with no room to grow has " +
-                "its gap closed fully instead, and says so. Weaker than --close-width: a bucket still " +
-                "narrows the candidates.",
-            DefaultValueFactory = _ => false,
-        };
-        var passwordOption = new Option<string?>("--password")
-        {
-            Description = "The user's or the owner's password for encrypted PDFs. The output is re-encrypted " +
-                "with it by default (see --allow-decrypt).",
-        };
-        var allowDecryptOption = new Option<bool>("--allow-decrypt")
-        {
-            Description = "Write UNENCRYPTED output from an encrypted source. By default (#643) an " +
-                "encrypted source is re-encrypted with the same algorithm and permissions (RC4 " +
-                "sources are upgraded to AES-256) and the same password it was opened with; this " +
-                "flag is the explicit opt-out that drops the protection instead.",
-            DefaultValueFactory = _ => false,
-        };
-        var noBoxOption = new Option<bool>("--no-box")
-        {
-            Description = "Remove the text but draw NO covering rectangle (glyph removal is unchanged).",
-            DefaultValueFactory = _ => false,
-        };
-        var boxColorOption = new Option<string?>("--box-color")
-        {
-            Description = "Covering-box fill color: 'black' (default), 'white', or 'R,G,B' with each " +
-                "component 0-255. Ignored with --no-box.",
-        };
-        var overshootBoxOption = new Option<bool>("--overshoot-box")
-        {
-            Description = "The default (standard profile): nothing on the page moves. Round the " +
-                "covering box's width UP to a whole em, growing into the space beside it without " +
-                "covering neighbouring text, so the box stops being a ruler for the removed " +
-                "string's length (#1189). NOTE: this blurs only the RENDERED width -- the content " +
-                "stream still carries the removed run's advance, so a determined analyst with the " +
-                "font metrics can still measure how wide the removed text was. --profile maximum, " +
-                "--fixed-marker or --close-width close that, at the cost of reflowing the line.",
-            DefaultValueFactory = _ => false,
-        };
-        var wholeWordOption = new Option<bool>("--whole-word")
-        {
-            Description = "Match whole words only: the term must be bounded by a non-word " +
-                "character (or the start/end of the run) on both sides. Default is substring " +
-                "matching, which is right for a case number inside a longer citation and wrong " +
-                "for 'Lee' inside 'Sleeman' -- the tool does not guess, you choose (#1052). " +
-                "Applies to page content AND the document-level carrier scrub.",
-            DefaultValueFactory = _ => false,
-        };
-        var exactSeparatorsOption = new Option<bool>("--exact-separators")
-        {
-            Description = "Match a hyphen or a space inside the term only as itself. By default " +
-                "they match each other, so 'open source' also removes 'open-source', " +
-                "'open–source' and 'open—source' (and the reverse), as the GUI search finds " +
-                "them. Applies to page content AND the document-level carrier scrub.",
-            DefaultValueFactory = _ => false,
-        };
-        var matchClosedCompoundsOption = new Option<bool>("--match-closed-compounds")
-        {
-            Description = "Also match the term with no separator where it has a hyphen or a " +
-                "space: 'open source' also removes 'opensource'. Off by default because it " +
-                "can match across a word boundary ('pen nest' in 'pennest'). Combines with " +
-                "--exact-separators ('open source' then removes 'open source' and 'opensource' only).",
-            DefaultValueFactory = _ => false,
-        };
-        var matchWordFormsOption = new Option<bool>("--match-word-forms")
-        {
-            Description = "Also remove the other English forms of a one-word term, as whole " +
-                "words in any case: 'goose' also removes 'geese', 'burn' also removes 'burnt' " +
-                "and 'burning', 'went' also removes 'go' and 'gone' (#2067). Irregular forms come " +
-                "from a table; regular ones from suffix rules, which can over-match ('numb' also " +
-                "removes 'number', 'man' the surname 'Manning'). Off by default. Applies to page content AND the document-level carrier scrub.",
-            DefaultValueFactory = _ => false,
-        };
-        var exactAccentsOption = new Option<bool>("--exact-accents")
-        {
-            Description = "Match an accented letter only as itself. By default accents are " +
-                "ignored in the term and the text, so 'cafe' also removes 'café' (and 'café' " +
-                "removes 'cafe'), as the GUI search finds them. Only the accents of Latin, " +
-                "Greek and Cyrillic letters. Applies to page content AND the document-level carrier scrub.",
-            DefaultValueFactory = _ => false,
-        };
-        var carrierPolicyOption = new Option<string[]>("--carrier-policy")
-        {
-            Description = "How a document-level carrier holding the term is handled: " +
-                "'<carrier>=<mode>', repeatable. Carriers: " + CarrierNameList + ". " +
-                "Modes: strip (default; cut the term out), remove-whole (drop the entire value), " +
-                "report-only (change nothing and report it). " +
-                "Use remove-whole where the surrounding text is KNOWN -- stripping 'your' from " +
-                "https://www.irs.gov/your-account leaves a residue that reveals the removed word (#1169).",
-            Arity = ArgumentArity.ZeroOrMore,
-            AllowMultipleArgumentsPerToken = true,
-        };
-        var keepAttachmentsOption = new Option<bool>("--keep-attachments")
-        {
-            Description = "Keep the PDF's embedded files. By default every attachment is removed " +
-                "from the output (#1572). With this flag, text attachments (txt, csv, xml, html, " +
-                "json, md) have the term cut out, nested PDFs are redacted with the same options, " +
-                "and any other attachment is reported as NOT checked -- it may still contain the term.",
-            DefaultValueFactory = _ => false,
-        };
-        var profileOption = new Option<string>("--profile")
-        {
-            Description = "Output profile (#1586). 'standard' (the default) removes the hidden " +
-                "machinery a term scrub cannot make safe: all JavaScript, Launch/SubmitForm/" +
-                "ImportData/GoToR/GoToE actions (internal navigation is kept), /PieceInfo, page " +
-                "thumbnails, appearances of hidden annotations, content in optional-content " +
-                "layers that are OFF by default, and the document /Info and XMP packet (keeping " +
-                "the PDF/A and PDF/UA identification). Accessibility and navigation carriers -- " +
-                "tooltips, /Alt, /ActualText, structure titles, field names, bookmark titles, " +
-                "link targets -- are KEPT and term-scrubbed. " +
-                "'maximum' adds: remove the whole value of every kept carrier, strip bookmarks, " +
-                "link annotations, comments and field names, flatten forms and annotations, and " +
-                "close the removed text's width (--fixed-marker: the line reflows). Standard keeps " +
-                "the layout, so the removed text's width stays measurable. " +
-                "THE MAXIMUM OUTPUT IS NO LONGER ACCESSIBLE OR INTERACTIVE.",
-            DefaultValueFactory = _ => "standard",
-        };
-        profileOption.AcceptOnlyFromAmong("standard", "maximum");
-        var progressOption = new Option<bool>("--progress")
-        {
-            Description = "Write page-based overall completion to stderr (0% through 100%).",
-            DefaultValueFactory = _ => false,
-        };
-
-        var verboseOption = new Option<bool>("--verbose")
-        {
-            Description = "Print every per-line 'WIDTH NOT CLOSED' note. By default they are summarised in one line " +
-                          "(count, pages, largest shift) after the notes about text that was not removed.",
-            DefaultValueFactory = _ => false,
-        };
-
+        var options = RedactCommandOptions.Build();
         var command = new Command(
             "redact",
             "Remove text from a PDF (glyph-level removal). Excise can only remove text it can read, and no other " +
-            "program checks the result: open an important file in another PDF reader and search it for the text.")
-        {
-            inputArgument,
-            outputArgument,
-            textArgument,
-            caseSensitiveOption,
-            closeWidthOption,
-            fixedMarkerOption,
-            preserveLayoutOption,
-            quantizeGapOption,
-            passwordOption,
-            allowDecryptOption,
-            noBoxOption,
-            boxColorOption,
-            profileOption,
-            overshootBoxOption,
-            wholeWordOption,
-            exactSeparatorsOption,
-            matchClosedCompoundsOption,
-            exactAccentsOption,
-            matchWordFormsOption,
-            carrierPolicyOption,
-            keepAttachmentsOption,
-            progressOption,
-            verboseOption,
-        };
-
-        command.SetAction(parseResult =>
-        {
-            var input = parseResult.GetValue(inputArgument)!;
-            var output = parseResult.GetValue(outputArgument)!;
-            var text = parseResult.GetValue(textArgument)!;
-            var noBox = parseResult.GetValue(noBoxOption);
-            var boxColorSpec = parseResult.GetValue(boxColorOption);
-            var closeWidth = parseResult.GetValue(closeWidthOption);
-            var overshootBox = parseResult.GetValue(overshootBoxOption);
-            var fixedMarker = parseResult.GetValue(fixedMarkerOption);
-            var quantizeGap = parseResult.GetValue(quantizeGapOption);
-            var preserveLayout = parseResult.GetValue(preserveLayoutOption);
-
-            if (!input.Exists)
-            {
-                Console.Error.WriteLine($"File not found: {input.FullName}");
-                return 1;
-            }
-
-            if (string.IsNullOrEmpty(text))
-            {
-                Console.Error.WriteLine("Redaction text must not be empty.");
-                return 1;
-            }
-
-            if (overshootBox && closeWidth)
-            {
-                // Two different answers to the same question, and --close-width
-                // draws no box at all (#1140), so there would be nothing to
-                // overshoot. Refuse rather than silently pick one.
-                Console.Error.WriteLine(
-                    "--overshoot-box and --close-width are mutually exclusive: --close-width " +
-                    "removes the advance and draws no box, so there is no box width to obscure.");
-                return 1;
-            }
-
-            // #1755/#1754/#1715: --close-width, --overshoot-box, --fixed-marker,
-            // --quantize-gap and --preserve-layout are different, mutually
-            // exclusive answers to the same width-policy question.
-            if ((fixedMarker ? 1 : 0) + (quantizeGap ? 1 : 0) + (preserveLayout ? 1 : 0) +
-                (closeWidth || overshootBox ? 1 : 0) > 1)
-            {
-                Console.Error.WriteLine(
-                    "--fixed-marker, --quantize-gap, --preserve-layout, --close-width and --overshoot-box " +
-                    "are mutually exclusive width policies.");
-                return 1;
-            }
-
-            if (overshootBox && noBox)
-            {
-                Console.Error.WriteLine(
-                    "--overshoot-box and --no-box are mutually exclusive: there is no box to widen.");
-                return 1;
-            }
-
-            if (noBox && boxColorSpec != null)
-            {
-                Console.Error.WriteLine(
-                    "--no-box and --box-color are mutually exclusive: --no-box draws no box to colour.");
-                return 1;
-            }
-
-            var keepAttachments = parseResult.GetValue(keepAttachmentsOption);
-
-            var profileName = parseResult.GetValue(profileOption) ?? "standard";
-            var profile = profileName == "maximum"
-                ? Excise.Core.Redaction.RedactionProfile.Maximum
-                : Excise.Core.Redaction.RedactionProfile.Standard;
-
-            // An explicit --carrier-policy overrides only the carriers it names; every other
-            // carrier keeps the PROFILE's mode. With no spec at all the request carries no
-            // policy, and the handler uses the profile's whole policy. Passing the parse of an
-            // empty spec list (all Strip) made `--profile maximum` run the Standard-strength
-            // carrier policy (#2046).
-            var carrierPolicySpecs = parseResult.GetValue(carrierPolicyOption) ?? Array.Empty<string>();
-            if (!TryParseCarrierPolicy(
-                    carrierPolicySpecs, out var parsedCarrierPolicy, out var policyError,
-                    Excise.Core.Redaction.RedactionOptions.ForProfile(profile).CarrierPolicy))
-            {
-                Console.Error.WriteLine($"Invalid --carrier-policy: {policyError}");
-                return 1;
-            }
-            Excise.Core.Redaction.CarrierScrubPolicy? carrierPolicy =
-                carrierPolicySpecs.Any(spec => !string.IsNullOrWhiteSpace(spec)) ? parsedCarrierPolicy : null;
-
-            (double R, double G, double B)? boxColor = null;
-            if (boxColorSpec != null && !TryParseBoxColor(boxColorSpec, out boxColor, out var colorError))
-            {
-                Console.Error.WriteLine($"Invalid --box-color '{boxColorSpec}': {colorError}");
-                return 1;
-            }
-
-            try
-            {
-                var progressReporter = parseResult.GetValue(progressOption)
-                    ? new PageProgressReporter(Console.Error)
-                    : null;
-                Action<int, int>? progress = progressReporter == null
-                    ? null
-                    : progressReporter.Report;
-                var result = RedactCommandHandler.Execute(new RedactCommandRequest(
-                    input.FullName,
-                    output.FullName,
-                    text,
-                    parseResult.GetValue(caseSensitiveOption),
-                    parseResult.GetValue(allowDecryptOption),
-                    parseResult.GetValue(passwordOption),
-                    closeWidth,
-                    DrawBox: !noBox,
-                    boxColor,
-                    carrierPolicy,
-                    parseResult.GetValue(wholeWordOption),
-                    overshootBox,
-                    fixedMarker,
-                    keepAttachments,
-                    profile,
-                    quantizeGap,
-                    preserveLayout,
-                    ExactSeparators: parseResult.GetValue(exactSeparatorsOption),
-                    MatchClosedCompounds: parseResult.GetValue(matchClosedCompoundsOption),
-                    ExactAccents: parseResult.GetValue(exactAccentsOption),
-                    MatchWordForms: parseResult.GetValue(matchWordFormsOption)),
-                    progress);
-
-                foreach (var diagnostic in result.Diagnostics)
-                    Console.Error.WriteLine(diagnostic);
-
-                // #1052: the rule that ran is part of the result. A user who
-                // does not know whether 'Lee' could have matched inside
-                // 'Sleeman' cannot reason about what was left behind.
-                Console.WriteLine(
-                    $"Redacted {result.Count} occurrence(s) of '{result.Text}'" +
-                    (result.WholeWord ? " (whole-word matching)" : "") +
-                    (parseResult.GetValue(exactSeparatorsOption) ? " (exact separators)" : "") +
-                    (parseResult.GetValue(matchClosedCompoundsOption) ? " (closed compounds matched)" : "") +
-                    (parseResult.GetValue(exactAccentsOption) ? " (exact accents)" : "") +
-                    (parseResult.GetValue(matchWordFormsOption) ? " (word forms matched)" : ""));
-
-                // #1586: a removal made WITHOUT a term match is destruction the
-                // user is entitled to know about. Printing it is the only thing
-                // between the profile and "the tool mangled my document".
-                foreach (var removal in result.Removals)
-                    Console.WriteLine($"  removed: {removal}");
-
-                // Refs #1715: the keep-layout default leaves the removed text's
-                // width in the file. Say so on every run that removed something,
-                // with the way to close it.
-                if (result.Count > 0 && result.WidthMeasurable)
-                    Console.WriteLine(
-                        "  width: layout kept, nothing else on the page moved; the removed text's width is " +
-                        "still measurable from the file by someone with the font metrics. " +
-                        "--profile maximum or --fixed-marker closes it (the line reflows).");
-
-                // The Maximum accessibility warning arrives here, from the
-                // safety pass the GUI dialog reads too (#1857).
-                // #2057: survivors first, the per-line width notes rolled up unless --verbose.
-                PrintNotes(result.CarrierNotes, parseResult.GetValue(verboseOption), Console.Out);
-                Console.WriteLine($"Output: {result.OutputPath}");
-                // #1750: a term excise located but could not structurally
-                // remove (a hyphen- or line-wrapped occurrence) is still fully
-                // readable in the saved output. The notes above say so, but a
-                // caller that only checks the exit code must not see success.
-                // The same holds for every other reason the report is not clean (a font or other carrier
-                // excise could not scrub, an unclean attachment, a survivor): the closing "NOT clean" note
-                // above is added exactly when the report's IsCleanSuccess is false, and the C API returns
-                // EXCISE_ERR_REDACTION_INCOMPLETE for it, so the exit code says the same (#2078 follow-up
-                // found by the full tier: `redact irs-w9.pdf Taxpayer` printed NOT clean and exited 0).
-                var notClean = result.HasUnremovedWrappedOccurrence
-                    || result.CarrierNotes.Any(n => n.StartsWith(
-                        Excise.Core.Redaction.RedactionNoteSummary.NotCleanClosingPrefix, StringComparison.Ordinal));
-                return notClean ? 3 : 0;
-            }
-#pragma warning disable CA1031 // process boundary: every failure, out of memory included, prints an error and exits non-zero (#1679)
-            catch (Exception ex)
-            {
-                Console.Error.WriteLine($"Error: {ex.Message}");
-                return 1;
-            }
-#pragma warning restore CA1031
-        });
-
+            "program checks the result: open an important file in another PDF reader and search it for the text.");
+        options.Attach(command);
+        command.SetAction(parseResult => Run(parseResult, options));
         return command;
+    }
+
+    /// <summary>
+    /// Validate the parsed flags, run the shared redact workflow, and translate
+    /// the result into console output and an exit code.
+    /// </summary>
+    private static int Run(ParseResult parseResult, RedactCommandOptions options)
+    {
+        var input = parseResult.GetValue(options.Input)!;
+        var output = parseResult.GetValue(options.Output)!;
+        var text = parseResult.GetValue(options.Text)!;
+        var noBox = parseResult.GetValue(options.NoBox);
+        var boxColorSpec = parseResult.GetValue(options.BoxColor);
+        var closeWidth = parseResult.GetValue(options.CloseWidth);
+        var overshootBox = parseResult.GetValue(options.OvershootBox);
+        var fixedMarker = parseResult.GetValue(options.FixedMarker);
+        var quantizeGap = parseResult.GetValue(options.QuantizeGap);
+        var preserveLayout = parseResult.GetValue(options.PreserveLayout);
+
+        if (!input.Exists)
+        {
+            Console.Error.WriteLine($"File not found: {input.FullName}");
+            return 1;
+        }
+
+        if (string.IsNullOrEmpty(text))
+        {
+            Console.Error.WriteLine("Redaction text must not be empty.");
+            return 1;
+        }
+
+        if (overshootBox && closeWidth)
+        {
+            // Two different answers to the same question, and --close-width
+            // draws no box at all (#1140), so there would be nothing to
+            // overshoot. Refuse rather than silently pick one.
+            Console.Error.WriteLine(
+                "--overshoot-box and --close-width are mutually exclusive: --close-width " +
+                "removes the advance and draws no box, so there is no box width to obscure.");
+            return 1;
+        }
+
+        // #1755/#1754/#1715: --close-width, --overshoot-box, --fixed-marker,
+        // --quantize-gap and --preserve-layout are different, mutually
+        // exclusive answers to the same width-policy question.
+        if ((fixedMarker ? 1 : 0) + (quantizeGap ? 1 : 0) + (preserveLayout ? 1 : 0) +
+            (closeWidth || overshootBox ? 1 : 0) > 1)
+        {
+            Console.Error.WriteLine(
+                "--fixed-marker, --quantize-gap, --preserve-layout, --close-width and --overshoot-box " +
+                "are mutually exclusive width policies.");
+            return 1;
+        }
+
+        if (overshootBox && noBox)
+        {
+            Console.Error.WriteLine(
+                "--overshoot-box and --no-box are mutually exclusive: there is no box to widen.");
+            return 1;
+        }
+
+        if (noBox && boxColorSpec != null)
+        {
+            Console.Error.WriteLine(
+                "--no-box and --box-color are mutually exclusive: --no-box draws no box to colour.");
+            return 1;
+        }
+
+        var keepAttachments = parseResult.GetValue(options.KeepAttachments);
+
+        var profileName = parseResult.GetValue(options.Profile) ?? "standard";
+        var profile = profileName == "maximum"
+            ? Excise.Core.Redaction.RedactionProfile.Maximum
+            : Excise.Core.Redaction.RedactionProfile.Standard;
+
+        // An explicit --carrier-policy overrides only the carriers it names; every other
+        // carrier keeps the PROFILE's mode. With no spec at all the request carries no
+        // policy, and the handler uses the profile's whole policy. Passing the parse of an
+        // empty spec list (all Strip) made `--profile maximum` run the Standard-strength
+        // carrier policy (#2046).
+        var carrierPolicySpecs = parseResult.GetValue(options.CarrierPolicy) ?? Array.Empty<string>();
+        if (!TryParseCarrierPolicy(
+                carrierPolicySpecs, out var parsedCarrierPolicy, out var policyError,
+                Excise.Core.Redaction.RedactionOptions.ForProfile(profile).CarrierPolicy))
+        {
+            Console.Error.WriteLine($"Invalid --carrier-policy: {policyError}");
+            return 1;
+        }
+        Excise.Core.Redaction.CarrierScrubPolicy? carrierPolicy =
+            carrierPolicySpecs.Any(spec => !string.IsNullOrWhiteSpace(spec)) ? parsedCarrierPolicy : null;
+
+        (double R, double G, double B)? boxColor = null;
+        if (boxColorSpec != null && !TryParseBoxColor(boxColorSpec, out boxColor, out var colorError))
+        {
+            Console.Error.WriteLine($"Invalid --box-color '{boxColorSpec}': {colorError}");
+            return 1;
+        }
+
+        try
+        {
+            var progressReporter = parseResult.GetValue(options.Progress)
+                ? new PageProgressReporter(Console.Error)
+                : null;
+            Action<int, int>? progress = progressReporter == null
+                ? null
+                : progressReporter.Report;
+            var result = RedactCommandHandler.Execute(new RedactCommandRequest(
+                input.FullName,
+                output.FullName,
+                text,
+                parseResult.GetValue(options.CaseSensitive),
+                parseResult.GetValue(options.AllowDecrypt),
+                parseResult.GetValue(options.Password),
+                closeWidth,
+                DrawBox: !noBox,
+                boxColor,
+                carrierPolicy,
+                parseResult.GetValue(options.WholeWord),
+                overshootBox,
+                fixedMarker,
+                keepAttachments,
+                profile,
+                quantizeGap,
+                preserveLayout,
+                ExactSeparators: parseResult.GetValue(options.ExactSeparators),
+                MatchClosedCompounds: parseResult.GetValue(options.MatchClosedCompounds),
+                ExactAccents: parseResult.GetValue(options.ExactAccents),
+                MatchWordForms: parseResult.GetValue(options.MatchWordForms)),
+                progress);
+
+            foreach (var diagnostic in result.Diagnostics)
+                Console.Error.WriteLine(diagnostic);
+
+            // #1052: the rule that ran is part of the result. A user who
+            // does not know whether 'Lee' could have matched inside
+            // 'Sleeman' cannot reason about what was left behind.
+            Console.WriteLine(
+                $"Redacted {result.Count} occurrence(s) of '{result.Text}'" +
+                (result.WholeWord ? " (whole-word matching)" : "") +
+                (parseResult.GetValue(options.ExactSeparators) ? " (exact separators)" : "") +
+                (parseResult.GetValue(options.MatchClosedCompounds) ? " (closed compounds matched)" : "") +
+                (parseResult.GetValue(options.ExactAccents) ? " (exact accents)" : "") +
+                (parseResult.GetValue(options.MatchWordForms) ? " (word forms matched)" : ""));
+
+            // #1586: a removal made WITHOUT a term match is destruction the
+            // user is entitled to know about. Printing it is the only thing
+            // between the profile and "the tool mangled my document".
+            foreach (var removal in result.Removals)
+                Console.WriteLine($"  removed: {removal}");
+
+            // Refs #1715: the keep-layout default leaves the removed text's
+            // width in the file. Say so on every run that removed something,
+            // with the way to close it.
+            if (result.Count > 0 && result.WidthMeasurable)
+                Console.WriteLine(
+                    "  width: layout kept, nothing else on the page moved; the removed text's width is " +
+                    "still measurable from the file by someone with the font metrics. " +
+                    "--profile maximum or --fixed-marker closes it (the line reflows).");
+
+            // The Maximum accessibility warning arrives here, from the
+            // safety pass the GUI dialog reads too (#1857).
+            // #2057: survivors first, the per-line width notes rolled up unless --verbose.
+            PrintNotes(result.CarrierNotes, parseResult.GetValue(options.Verbose), Console.Out);
+            Console.WriteLine($"Output: {result.OutputPath}");
+            // #1750: a term excise located but could not structurally
+            // remove (a hyphen- or line-wrapped occurrence) is still fully
+            // readable in the saved output. The notes above say so, but a
+            // caller that only checks the exit code must not see success.
+            // The same holds for every other reason the report is not clean (a font or other carrier
+            // excise could not scrub, an unclean attachment, a survivor): the closing "NOT clean" note
+            // above is added exactly when the report's IsCleanSuccess is false, and the C API returns
+            // EXCISE_ERR_REDACTION_INCOMPLETE for it, so the exit code says the same (#2078 follow-up
+            // found by the full tier: `redact irs-w9.pdf Taxpayer` printed NOT clean and exited 0).
+            var notClean = result.HasUnremovedWrappedOccurrence
+                || result.CarrierNotes.Any(n => n.StartsWith(
+                    Excise.Core.Redaction.RedactionNoteSummary.NotCleanClosingPrefix, StringComparison.Ordinal));
+            return notClean ? 3 : 0;
+        }
+#pragma warning disable CA1031 // process boundary: every failure, out of memory included, prints an error and exits non-zero (#1679)
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            return 1;
+        }
+#pragma warning restore CA1031
     }
 
     /// <summary>
