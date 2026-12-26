@@ -18,10 +18,12 @@ user or automation intent and must not create substitute PDF engines.
 **Status:** accepted
 
 Callers that need text or graphics semantics use the shared content model and
-walker. Redaction, extraction, search geometry, and conservation must not drift
-into independent operator interpretations. Rendering retains a separate
-graphics interpreter because rasterization has different state/output needs;
-that exception is explicit and measured.
+walker. Redaction, extraction, search geometry, conservation, hidden-content
+review, and rendering must not drift into independent operator interpretations.
+Rendering is a sink on that walker: the walker owns text position, clip, and
+colour, and the renderer draws. Remaining drawing-side state, such as the
+renderer’s `_textState` view and text-render-mode clips, is not a second
+interpreter. A new consumer adds a sink.
 
 ## AD-003 — Redaction is verified content removal
 
@@ -82,7 +84,7 @@ mutable singleton workflow or document state is not.
 
 ## AD-008 — Architecture status is structured and evidence-backed
 
-**Status:** accepted
+**Status:** superseded by AD-019
 
 Prose explains the desired design. Machine-readable registries own observed
 inventory, current/target assessment, evidence, gaps, and issue links.
@@ -287,3 +289,13 @@ writer-constructor, and `GetReEncryptionOptions` surfaces remain compatibility
 facades with the established plaintext default. The lifecycle composes the
 single `PdfDocumentObjectStore`; it is not another object graph, parser,
 incremental writer, or encryption implementation.
+
+## AD-019 — Architecture status lives in the code and in Issues
+
+**Status:** accepted  
+**Supersedes:** AD-008
+
+`docs/architecture/` explains boundaries, reasons, and invariants. It does not
+keep a machine-readable registry of what is implemented. What exists today is
+the code. Remaining work lives in GitHub Issues and milestones. A directory or
+type name alone cannot establish that a behaviour is implemented.

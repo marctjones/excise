@@ -5,8 +5,8 @@
 Excise is a cross-platform PDF workbench whose defining security property is
 content-level redaction: selected information is removed from the PDF object and
 content model, not merely hidden by drawn ink. The application also provides
-viewing, search, editing, document assembly, forms, annotations, OCR, and
-signature inspection through shared domain libraries.
+viewing, search, editing, document assembly, forms, annotations, and
+signature inspection through shared domain libraries. Excise has no OCR.
 
 This document describes the intended architecture. Implementation status,
 known gaps, and proof belong in GitHub Issues rather than prose.
@@ -26,7 +26,7 @@ scheduled (issue #1240 was closed as not planned on 2026-09-21).
    security result.
 4. **Explicit state ownership.** Document lifetime, mutations, render state,
    UI state, caches, and native handles have named owners and bounded lifetimes.
-5. **Dependency direction is inward.** UI, CLI, platform, OCR, and verification
+5. **Dependency direction is inward.** UI, CLI, platform, and verification
    layers may depend on stable domain contracts; domain code does not depend on
    delivery or operating-system policy.
 6. **Conservation is a first-class property.** A mutation preserves unrelated
@@ -47,17 +47,17 @@ delivery surfaces. Stable IDs are shown in parentheses.
 |---|---|---|
 | Foundation | Core project (`core`), PDF primitives (`core-primitives`), parsing and filters (`core-parsing`), encryption contracts and standard security handler (`core-encryption`) | Represent, safely load, and decrypt untrusted PDF structures. |
 | Domain engine | Document/mutation (`core-document`), content walking (`core-content`), fonts (`core-fonts`), text (`core-text`), redaction (`core-redaction`), writing (`core-writing`), document validation (`core-security`) | Own PDF semantics and mutations without UI or platform policy. |
-| Rendering engine | Renderer (`rendering`) | Interpret pages into raster output behind a stable API and one explicit render context. |
+| Rendering engine | Renderer (`rendering`) | Rasterize pages behind a stable API. Drawing is a sink on the shared content walker, not a second operator interpreter. |
 | Redaction workflow | Redact a file (`redaction`) | The one redact-a-file workflow the app and CLI share. |
 | Presentation | Reusable Avalonia viewer (`avalonia`) | Own viewport layout, scheduling, input, selection, and accessibility presentation. |
-| Delivery | CLI (`cli`), native C-ABI library (`native-abi`), desktop app (`app`), main-window orchestration (`app-main-window`) | Compose workflows, translate user intent, and own transient delivery state. |
+| Delivery | CLI (`cli`), native C-ABI library (`native-abi`), desktop app (`app`), Android host (`android`), main-window orchestration (`app-main-window`) | Compose workflows, translate user intent, and own transient delivery state. Desktop and Android start the same app library. |
 | Assurance | Verification (`verification`) | Judge properties independently. |
 
 `Excise.Core` is the domain boundary. `Excise.Rendering` may depend on it.
 `Excise.Redaction` holds the redact-a-file workflow on top of Core. No shipped
 code runs a third-party PDF tool; mutool and the others are for tests only.
-`Excise.Avalonia`, the CLI, and the desktop app consume those layers; they do
-not become alternate PDF engines.
+`Excise.Avalonia`, the CLI, the desktop app, and the Android host consume those
+layers; they do not become alternate PDF engines.
 
 ## Primary workflows
 
@@ -83,11 +83,16 @@ The main chains are:
 
 - `PdfDocument` owns the object graph and lifetime, but focused mutation and
   conservation services own workflow-specific policy.
-- The content-stream walker is the shared text/graphics semantic path for domain
-  consumers. Rendering's execution state is a deliberate separate interpreter,
-  not permission to create more walkers.
-- A render operation owns one context and graphics-state stack. Operator-family
-  modules receive that state explicitly rather than recreating it.
+- The content-stream walker is the shared text and graphics semantic path.
+  Redaction, text extraction, hidden-content review, and rendering are sinks on
+  that walk. A new consumer adds a sink; it does not add a parser.
+- Rendering draws. The walker owns text position, clip, and colour for walked
+  content. `SkiaRenderer` still keeps `_textState` as a drawing view refreshed
+  from the walker, and text-render-mode clips stay on the renderer because they
+  need glyph outlines. Those leftovers are not a second interpreter and not
+  permission to create more walkers.
+- A render operation owns one context. Operator-family modules receive the
+  walker's state rather than recreating graphics or text state.
 - Raster consumers share `SkiaRenderer` semantics but do not share an ambient
   bitmap cache. Their keys, memory budgets, invalidation events, and ownership
   differ, so cache unification would couple unrelated lifetimes.
@@ -97,8 +102,8 @@ The main chains are:
   scenarios, artifact paths, and dialogs.
 - CLI command adapters own option parsing, presentation, and exit/error
   translation. Focused handlers own typed delivery inputs/results,
-  cancellation, and resource lifetime; they compose Core, Rendering, and OCR
-  engines without copying those engines or pushing console policy inward.
+  cancellation, and resource lifetime; they compose Core and Rendering
+  without copying those engines or pushing console policy inward.
 - Redacted-copy scrub and audit requests, options, statuses, and reports belong
   to `core-redaction`. Desktop dialogs, CLI notes/JSON/exit codes, file paths,
   passwords, and encryption choices are delivery adapters. Delivery surfaces
@@ -106,7 +111,7 @@ The main chains are:
   underlying carrier, text, hidden-content, or raster audit policy.
 - `MainWindowViewModel` is a composition surface. Feature state and workflows
   move behind focused collaborators.
-- Native OCR and operating-system services are accessed through narrow adapters;
+- Operating-system services are accessed through narrow adapters;
   capability absence has an explicit outcome.
 
 ### Raster and bitmap lifetime ownership
