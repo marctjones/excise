@@ -51,7 +51,7 @@ internal partial class MainWindow
     /// ready yet (document not loaded, popup null), this simply no-ops — the
     /// host's IsVisible binding already hides it while StickyNotePopup is null.
     /// </summary>
-    private void RepositionStickyNotePopup(MainWindowViewModel viewModel)
+    internal void RepositionStickyNotePopup(MainWindowViewModel viewModel)
     {
         var popup = viewModel.StickyNotePopup;
         if (popup == null)

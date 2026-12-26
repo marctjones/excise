@@ -1,8 +1,5 @@
 using Avalonia;
-using Avalonia.Collections;
 using Avalonia.Controls;
-using Avalonia.Controls.Platform;
-using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -10,33 +7,31 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Excise.Avalonia.Controls;
-using Excise.Core.Document;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using System;
-using System.Collections.Generic;
-using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Linq;
 
 namespace Excise.App.Views;
 
+/// <summary>
+/// View wiring that cannot be bound: window events, named controls, drag and
+/// drop, keyboard, toast, and overlays laid over named hosts. Session bind,
+/// native-menu attach, preference apply and viewer connection live on
+/// <see cref="MainWindowSessionBinding"/>, <see cref="MainWindowNativeMenu"/>,
+/// <see cref="MainWindowPreferences"/> and <see cref="MainWindowViewerConnection"/>.
+/// The remaining file is still one job: the window's own view mechanics.
+/// </summary>
 internal partial class MainWindow : Window
 {
     private PdfViewerControl? _pdfViewerControl;
     private readonly ISettingsStore _settingsStore;
-    private readonly WindowSettings _windowSettings;
-    // #1584: ONE native menu for the window's life. Avalonia.Native throws if
-    // a window is given a second NativeMenu instance. #2473: it mirrors
-    // MainMenuBar, whose bindings follow a tab switch (see MacNativeMenuBuilder).
-    private NativeMenu? _nativeMenu;
-    private bool _isNativeWindowOpened;
-    private bool _nativeMenuAttachScheduled;
-    private int _nativeMenuAttachAttempts;
-    private const int MaxNativeMenuAttachAttempts = 40;
-    private static readonly TimeSpan NativeMenuAttachRetryDelay = TimeSpan.FromMilliseconds(50);
+    private readonly MainWindowPreferences _preferences;
+    private readonly MainWindowNativeMenu _nativeMenu;
+    private readonly MainWindowSessionBinding _sessionBinding;
+    private readonly MainWindowViewerConnection _viewerConnection;
 
     // Single reusable UI-thread timer for toast auto-dismiss. A DispatcherTimer
     // (vs System.Timers.Timer) ticks on the dispatcher itself, so it stops when
@@ -49,64 +44,37 @@ internal partial class MainWindow : Window
     private DispatcherTimer? _toastTimer;
     private Excise.App.Services.ToastService.ToastEventArgs? _shownToast;
 
+    internal PdfViewerControl? Viewer =>
+        _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
+
+    internal MainWindowPreferences Preferences => _preferences;
+    internal MainWindowNativeMenu NativeMenu => _nativeMenu;
+    internal MainWindowSessionBinding SessionBinding => _sessionBinding;
+    internal MainWindowViewerConnection ViewerConnection => _viewerConnection;
+
     /// <summary>
     /// The viewer and the #1478 cache-trim policy from this window's settings.
     /// App wires the trim coordinator; the window only reports what to wire.
     /// </summary>
     internal (PdfViewerControl? Viewer, Excise.App.Services.CacheTrimPolicy Policy) CacheTrimTarget() =>
-        (_pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl"),
-         CacheTrimPolicyFor(_performanceSettings));
+        _preferences.CacheTrimTarget();
 
     /// <summary>
     /// Join (or, with null, leave) the app-wide tile budget every document
     /// window shares (#1551 follow-up). Set by App when the window is created
-    /// and cleared when it closes. The shared budget takes this window's
-    /// Preferences → Performance tile budget, like every later apply does, so
-    /// the most recently applied value is the app-wide one.
+    /// and cleared when it closes.
     /// </summary>
-    internal void UseSharedTileBudget(PdfViewerTileBudget? budget)
-    {
-        _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
-        if (_pdfViewerControl == null)
-            return;
-        if (budget != null)
-            budget.ByteBudget = _performanceSettings.TileCacheBudgetBytes;
-        _pdfViewerControl.SharedTileBudget = budget;
-    }
-
-    /// <summary>
-    /// The performance settings last applied to this window's viewer. Starts as
-    /// the persisted values so <see cref="CacheTrimTarget"/> is right even when
-    /// it is read before a DataContext is set.
-    /// </summary>
-    private PerformanceSettings _performanceSettings = PerformanceSettings.Balanced;
+    internal void UseSharedTileBudget(PdfViewerTileBudget? budget) =>
+        _preferences.UseSharedTileBudget(budget);
 
     /// <summary>
     /// Raised on the UI thread when Preferences → Performance changes the soft
     /// cache-trim policy; App forwards it to the live trim coordinator.
     /// </summary>
-    internal event Action<Excise.App.Services.CacheTrimPolicy>? CacheTrimPolicyChanged;
-
-    private Excise.App.Services.CacheTrimPolicy CacheTrimPolicyFor(PerformanceSettings settings) =>
-        Excise.App.Services.CacheTrimPolicy.For(_windowSettings.CacheTrimOnMemoryPressure, settings);
-
-    /// <summary>
-    /// Push performance settings into the viewer (UI thread): tile budget,
-    /// single-page cache, render concurrency; then the trim policy to App.
-    /// </summary>
-    private void OnPerformanceSettingsApplied(object? sender, PerformanceSettings settings)
+    internal event Action<Excise.App.Services.CacheTrimPolicy>? CacheTrimPolicyChanged
     {
-        _performanceSettings = settings;
-        _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
-        if (_pdfViewerControl != null)
-        {
-            _pdfViewerControl.ContinuousTileCacheByteBudget = settings.TileCacheBudgetBytes;
-            if (_pdfViewerControl.SharedTileBudget is { } shared)
-                shared.ByteBudget = settings.TileCacheBudgetBytes;
-            _pdfViewerControl.SinglePageCacheCapacity = settings.SinglePageCachedPages;
-            _pdfViewerControl.ContinuousRenderConcurrency = settings.RenderThreads;
-        }
-        CacheTrimPolicyChanged?.Invoke(CacheTrimPolicyFor(settings));
+        add => _preferences.CacheTrimPolicyChanged += value;
+        remove => _preferences.CacheTrimPolicyChanged -= value;
     }
 
     /// <summary>
@@ -124,6 +92,10 @@ internal partial class MainWindow : Window
     internal MainWindow(ISettingsStore settingsStore)
     {
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
+        _preferences = new MainWindowPreferences(this, _settingsStore);
+        _nativeMenu = new MainWindowNativeMenu(this);
+        _sessionBinding = new MainWindowSessionBinding(this);
+        _viewerConnection = new MainWindowViewerConnection(this);
 
         InitializeComponent();
         SelectedTextDrag = new TextDrag();
@@ -151,11 +123,9 @@ internal partial class MainWindow : Window
         };
 
         // Load and apply window settings (Issue #23)
-        _windowSettings = _settingsStore.Load();
-        _windowSettings.ApplyTo(this);
+        _preferences.LoadAndApplyWindowSettings();
         // #2402: Restore from maximized can leave the window huge at 175 % (Windows).
         WindowScalingWorkarounds.KeepRestoreSize(this);
-        _performanceSettings = PerformanceSettings.FromWindowSettings(_windowSettings);
 
         // Save settings on close, and guard unsaved document changes (#1233)
         this.Closing += OnWindowClosing;
@@ -196,12 +166,11 @@ internal partial class MainWindow : Window
         {
             UnbindViewModel();
             // #2165: the viewer owns bitmap caches and token sources; the window's end is its end.
-            (_pdfViewerControl ?? this.FindControl<PdfViewerControl>("PdfViewerControl"))?.Dispose();
+            Viewer?.Dispose();
         };
         this.Opened += (_, _) =>
         {
-            _isNativeWindowOpened = true;
-            SchedulePlatformMenuConfigure();
+            _nativeMenu.NoteOpened();
             // After Background, where a document given at launch starts to open (#2547).
             Dispatcher.UIThread.Post(
                 () =>
@@ -290,15 +259,13 @@ internal partial class MainWindow : Window
     /// session it shows. A window whose tabs were all merged elsewhere holds nothing, even though
     /// it still shows the last of them until it closes.
     /// </summary>
-    private bool HasUnsavedChanges => _documentTabs is { } tabs
-        ? tabs.HasUnsavedChanges
-        : DataContext is MainWindowViewModel { HasUnsavedDocumentChanges: true };
+    private bool HasUnsavedChanges => _sessionBinding.HasUnsavedChanges;
 
     private async System.Threading.Tasks.Task PromptThenCloseAsync()
     {
         try
         {
-            var proceed = _documentTabs is { } tabs
+            var proceed = _sessionBinding.DocumentTabs is { } tabs
                 ? await tabs.ConfirmDiscardAllAsync("close this window")
                 : DataContext is not MainWindowViewModel { HasUnsavedDocumentChanges: true } viewModel
                     || await viewModel.ConfirmDiscardUnsavedChangesAsync("close this window");
@@ -322,9 +289,8 @@ internal partial class MainWindow : Window
 
     private void PersistWindowStateOnClose()
     {
-        // Through the store, never by saving _windowSettings: that snapshot is
-        // from startup, so saving it would revert a Preferences save and every
-        // document state written since.
+        // Through the store, never by saving the startup snapshot: saving that
+        // would revert a Preferences save and every document state written since.
         var viewModel = DataContext as MainWindowViewModel;
 
         _settingsStore.Update(settings =>
@@ -420,271 +386,57 @@ internal partial class MainWindow : Window
 #pragma warning restore CA1031
     }
 
-    // #1551: the session this window is bound to, and how to let go of it.
-    // Every subscription made in BindViewModel is undone in UnbindViewModel,
-    // so a window can show another session (a tab switch) and a closed
-    // session is not kept alive by its window's handlers.
-    private MainWindowViewModel? _boundViewModel;
-    private readonly List<Action> _viewModelUnsubscribers = new();
-    private bool _hasBoundViewModel;
+    private void OnDataContextChanged(object? sender, EventArgs e) =>
+        _sessionBinding.OnDataContextChanged();
 
-    private void OnDataContextChanged(object? sender, EventArgs e)
+    private void UnbindViewModel() => _sessionBinding.UnbindViewModel();
+
+    internal void Subscribe(MainWindowViewModel viewModel)
     {
-        // Get reference to PdfViewerControl
-        _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
-
-        var next = DataContext as MainWindowViewModel;
-        if (ReferenceEquals(next, _boundViewModel))
-            return;
-
-        UnbindViewModel();
-        if (next != null)
-            BindViewModel(next);
-    }
-
-    private void BindViewModel(MainWindowViewModel viewModel)
-    {
-        var rebinding = _hasBoundViewModel;
-        _hasBoundViewModel = true;
-        _boundViewModel = viewModel;
-
-        if (!viewModel.WindowPreferencesApplied)
-        {
-            // The first session shown by this window takes the settings loaded
-            // when the window was built, exactly as before #1551. A session
-            // shown later reads them again, because a Preferences save since
-            // then changed them.
-            ApplyPersistedPreferences(viewModel, rebinding ? _settingsStore.Load() : _windowSettings);
-        }
-        else
-        {
-            Subscribe(viewModel);
-            OnPerformanceSettingsApplied(viewModel, viewModel.PerformanceSettings);
-        }
-
-        // #2316: full screen and dark pages are the window's, so the session it shows next takes them over.
-        viewModel.IsFullScreen = _isFullScreen;
-        if (_isDarkPages is { } darkPages)
-            viewModel.IsDarkPages = darkPages;
-        _isDarkPages = viewModel.IsDarkPages;
-        viewModel.PropertyChanged += OnViewingModeChanged;
-        _viewModelUnsubscribers.Add(() => viewModel.PropertyChanged -= OnViewingModeChanged);
-
-        // #1650: the page a "current page" command acts on, which is the page
-        // filling the viewport rather than the one owning its top edge.
-        viewModel.ViewerMostVisiblePageProvider = MostVisibleViewerPage;
-        SchedulePlatformMenuConfigure();
-
-        // Push the viewer's *visible* viewport (inside-the-scrollbars)
-        // into the VM so Fit Width / Fit Page fit against what the user
-        // actually sees, not the outer control bounds. Using outer
-        // bounds gave a result ~16-20 DIPs too big — exactly the strip
-        // a vertical scrollbar reserves — which made Fit Width pop a
-        // horizontal scrollbar that then stole more space and broke
-        // the fit recursively.
-        if (_pdfViewerControl != null)
-        {
-            var initial = _pdfViewerControl.GetVisibleViewportSize();
-            viewModel.ViewportWidth = initial.Width;
-            viewModel.ViewportHeight = initial.Height;
-        }
-
-        if (rebinding)
-        {
-            // The overlays and the toast belonged to the session shown before.
-            CloseToast();
-            UpdateContinuousSearchHighlights();
-            UpdateSearchHighlightsCanvas();
-            UpdateRedactionOverlays();
-        }
-    }
-
-    private void ApplyPersistedPreferences(MainWindowViewModel viewModel, WindowSettings settings)
-    {
-        viewModel.ApplyPersistedPreferences(settings);
-        // Preferences → Performance: subscribe first so the restore below
-        // reaches the viewer through the same path a Save does.
-        Subscribe(viewModel);
-        viewModel.ApplyPersistedPerformanceSettings(settings);
-    }
-
-    private void Subscribe(MainWindowViewModel viewModel)
-    {
-        if (_isNativeWindowOpened)
+        if (_nativeMenu.IsNativeWindowOpened)
             viewModel.AllowStartScreen(); // #2547: another tab's session; the first waits for Opened
 
-        // #2002: the Appearance preference applies app-wide, now and on change.
-        AppearanceService.Apply(Application.Current, viewModel.Appearance);
-        System.ComponentModel.PropertyChangedEventHandler appearanceChanged = (_, e) =>
-        {
-            if (e.PropertyName == nameof(MainWindowViewModel.Appearance))
-                AppearanceService.Apply(Application.Current, viewModel.Appearance);
-            else if (e.PropertyName == nameof(MainWindowViewModel.TranslucentSidebar))
-                AppearanceService.RequestTranslucency(this, viewModel.TranslucentSidebar);
-        };
-        AppearanceService.RequestTranslucency(this, viewModel.TranslucentSidebar);
-        viewModel.PropertyChanged += appearanceChanged;
-        _viewModelUnsubscribers.Add(() => viewModel.PropertyChanged -= appearanceChanged);
-
-        viewModel.PerformanceSettingsApplied += OnPerformanceSettingsApplied;
-        _viewModelUnsubscribers.Add(() => viewModel.PerformanceSettingsApplied -= OnPerformanceSettingsApplied);
+        _preferences.SubscribeAppearance(viewModel, _sessionBinding.Remember);
+        _preferences.SubscribePerformance(viewModel, _sessionBinding.Remember);
 
         // Subscribe to toast notifications
         var toasts = viewModel.ToastService;
         toasts.ToastRequested += OnToastRequested;
-        _viewModelUnsubscribers.Add(() => toasts.ToastRequested -= OnToastRequested);
+        _sessionBinding.Remember(() => toasts.ToastRequested -= OnToastRequested);
         toasts.ToastDismissed += OnToastDismissed;
-        _viewModelUnsubscribers.Add(() => toasts.ToastDismissed -= OnToastDismissed);
+        _sessionBinding.Remember(() => toasts.ToastDismissed -= OnToastDismissed);
 
-        // #2384: the viewer's renders report to the reclaimer that waits for them.
-        _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
-        if (_pdfViewerControl != null)
-        {
-            _pdfViewerControl.DocumentWorkTracker = viewModel.DocumentWork;
-            _pdfViewerControl.FormFieldRefusal = viewModel.RefusalToFill;
-        }
-
-        // Subscribe to search highlights collection changes
-        var highlights = viewModel.CurrentPageSearchHighlights;
-        highlights.CollectionChanged += OnSearchHighlightsChanged;
-        _viewModelUnsubscribers.Add(() => highlights.CollectionChanged -= OnSearchHighlightsChanged);
-
-        // #2523: the continuous view draws every shown page's matches, and Find Next scrolls the
-        // match itself into view, not only its page.
-        var search = viewModel.Search;
-        search.SearchHighlightsChanged += OnSearchResultsChanged;
-        search.SearchMatchRevealRequested += OnSearchMatchRevealRequested;
-        _viewModelUnsubscribers.Add(() =>
-        {
-            search.SearchHighlightsChanged -= OnSearchResultsChanged;
-            search.SearchMatchRevealRequested -= OnSearchMatchRevealRequested;
-        });
-
-        // #2372: the Comments pane scrolls the chosen comment into view and marks it as a match is marked.
-        var comments = viewModel.CommentsPane;
-        comments.RevealRequested += OnSearchMatchRevealRequested;
-        viewModel.PropertyChanged += OnMarkedPlaceChanged;
-        _viewModelUnsubscribers.Add(() =>
-        {
-            comments.RevealRequested -= OnSearchMatchRevealRequested;
-            viewModel.PropertyChanged -= OnMarkedPlaceChanged;
-        });
-
-        // #2687: the Hidden Content pane, likewise.
-        var hidden = viewModel.HiddenContent;
-        hidden.RevealRequested += OnSearchMatchRevealRequested;
-        _viewModelUnsubscribers.Add(() => hidden.RevealRequested -= OnSearchMatchRevealRequested);
-
-        // #2568: the review of matches to redact, likewise.
-        var review = viewModel.RedactionReview;
-        review.HighlightsChanged += OnSearchResultsChanged;
-        review.RevealRequested += OnSearchMatchRevealRequested;
-        review.ListReady += OnRedactionReviewReady;
-        _viewModelUnsubscribers.Add(() =>
-        {
-            review.HighlightsChanged -= OnSearchResultsChanged;
-            review.RevealRequested -= OnSearchMatchRevealRequested;
-            review.ListReady -= OnRedactionReviewReady;
-        });
-
-        // #2553: the Form rows panel scrolls to a row the same way, clear of itself.
-        var formFields = viewModel.FormFields;
-        formFields.XfaRowRevealRequested += OnXfaRowRevealRequested;
-        _viewModelUnsubscribers.Add(() => formFields.XfaRowRevealRequested -= OnXfaRowRevealRequested);
-
-        // Subscribe to redaction collection changes
-        var pending = viewModel.RedactionWorkflow.PendingRedactions;
-        var applied = viewModel.RedactionWorkflow.AppliedRedactions;
-        pending.CollectionChanged += OnRedactionsChanged;
-        applied.CollectionChanged += OnRedactionsChanged;
-        _viewModelUnsubscribers.Add(() =>
-        {
-            pending.CollectionChanged -= OnRedactionsChanged;
-            applied.CollectionChanged -= OnRedactionsChanged;
-        });
-
-        viewModel.AnnotationsChanged += OnAnnotationsChanged;
-        _viewModelUnsubscribers.Add(() => viewModel.AnnotationsChanged -= OnAnnotationsChanged);
+        _viewerConnection.Connect(viewModel);
 
         // #1563: Document ▸ Attachments moves keyboard focus into the pane.
         viewModel.AttachmentsPaneFocusRequested += OnAttachmentsPaneFocusRequested;
-        _viewModelUnsubscribers.Add(() => viewModel.AttachmentsPaneFocusRequested -= OnAttachmentsPaneFocusRequested);
-
-        // #846: before a structural mutation reloads the document, let the
-        // continuous view snapshot the reader's position so the rebuild
-        // restores it instead of jumping to the top of the page.
-        EventHandler preserveReadingPosition = (_, _) =>
-            _pdfViewerControl?.PreserveContinuousReadingPositionOnNextRebuild();
-        viewModel.PreserveReadingPositionRequested += preserveReadingPosition;
-        _viewModelUnsubscribers.Add(() => viewModel.PreserveReadingPositionRequested -= preserveReadingPosition);
-
-        // #1876: a save's reload keeps the pages on screen until they re-render.
-        EventHandler<PdfDocument> keepPagesOnScreen = (_, reopened) =>
-            _pdfViewerControl?.KeepPagesOnScreenUntilRendered(reopened);
-        viewModel.KeepPagesOnScreenRequested += keepPagesOnScreen;
-        _viewModelUnsubscribers.Add(() => viewModel.KeepPagesOnScreenRequested -= keepPagesOnScreen);
-
-        // #2284: text typed in a form field and not yet committed counts before a save or a close.
-        EventHandler commitFormFieldTyping = (_, _) => _pdfViewerControl?.CommitFormFieldTyping();
-        viewModel.CommitFormFieldTypingRequested += commitFormFieldTyping;
-        _viewModelUnsubscribers.Add(() => viewModel.CommitFormFieldTypingRequested -= commitFormFieldTyping);
-        // #2664: a recovery copy also holds that text, which stays uncommitted.
-        viewModel.ReadUncommittedFormFieldText = () => _pdfViewerControl?.UncommittedFormFieldText() ?? [];
-        _viewModelUnsubscribers.Add(() => viewModel.ReadUncommittedFormFieldText = null);
-
-        EventHandler<int> finishDrawing = (_, minimumPoints) => _pdfViewerControl?.FinishPathInProgress(minimumPoints);
-        viewModel.FinishDrawingRequested += finishDrawing;
-        _viewModelUnsubscribers.Add(() => viewModel.FinishDrawingRequested -= finishDrawing);
-
-        // #917: one document means the viewer's Document reference no
-        // longer changes on a structural mutation, so nothing tells the
-        // continuous view to re-lay-out, nor the single page to re-render
-        // (#1983: a rotated page kept its old bitmap). This does.
-        EventHandler structureChanged = (_, _) => _pdfViewerControl?.RefreshAfterStructureChange();
-        viewModel.DocumentStructureChanged += structureChanged;
-        _viewModelUnsubscribers.Add(() => viewModel.DocumentStructureChanged -= structureChanged);
-
-        // #1814: Select All is a request to the viewer; the ViewModel owns no selection state.
-        EventHandler selectAllRequested = (_, _) =>
-        {
-            // Text can be selected in a read-only box too.
-            if (FocusManager?.GetFocusedElement() is TextBox box)
-                box.SelectAll();
-            else
-                viewModel.SelectAllPageText(() => _pdfViewerControl?.SelectAllText());
-        };
-        viewModel.SelectAllTextRequested += selectAllRequested;
-        _viewModelUnsubscribers.Add(() => viewModel.SelectAllTextRequested -= selectAllRequested);
-
-        // #2643: a pasted annotation is shown.
-        viewModel.PageAreaRevealRequested += OnSearchMatchRevealRequested;
-        _viewModelUnsubscribers.Add(() => viewModel.PageAreaRevealRequested -= OnSearchMatchRevealRequested);
+        _sessionBinding.Remember(() => viewModel.AttachmentsPaneFocusRequested -= OnAttachmentsPaneFocusRequested);
 
         // #2447: Find (menu, native menu or shortcut) focuses the search field.
         EventHandler searchFocusRequested = (_, _) => FocusSearchField(viewModel);
         viewModel.Search.SearchFocusRequested += searchFocusRequested;
-        _viewModelUnsubscribers.Add(() => viewModel.Search.SearchFocusRequested -= searchFocusRequested);
+        _sessionBinding.Remember(() => viewModel.Search.SearchFocusRequested -= searchFocusRequested);
 
         // #2315: Go to Page focuses the status bar's page box.
         EventHandler focusPageBoxRequested = (_, _) => FocusPageBox();
         viewModel.FocusPageBoxRequested += focusPageBoxRequested;
-        _viewModelUnsubscribers.Add(() => viewModel.FocusPageBoxRequested -= focusPageBoxRequested);
+        _sessionBinding.Remember(() => viewModel.FocusPageBoxRequested -= focusPageBoxRequested);
 
         // #1888: Cut is a request to whatever text box has focus; the ViewModel owns
         // no reference to it, only whether CanCutFocusedText makes the menu item live.
         EventHandler cutFocusedTextRequested = (_, _) => CutFocusedText(FocusManager?.GetFocusedElement());
         viewModel.CutFocusedTextRequested += cutFocusedTextRequested;
-        _viewModelUnsubscribers.Add(() => viewModel.CutFocusedTextRequested -= cutFocusedTextRequested);
+        _sessionBinding.Remember(() => viewModel.CutFocusedTextRequested -= cutFocusedTextRequested);
         EventHandler pasteFocusedTextRequested = (_, _) => PasteFocusedText(FocusManager?.GetFocusedElement());
         viewModel.PasteFocusedTextRequested += pasteFocusedTextRequested;
-        _viewModelUnsubscribers.Add(() => viewModel.PasteFocusedTextRequested -= pasteFocusedTextRequested);
+        _sessionBinding.Remember(() => viewModel.PasteFocusedTextRequested -= pasteFocusedTextRequested);
 
         // Subscribe to page changes to update redaction overlays
         System.ComponentModel.PropertyChangedEventHandler pageChanged = (_, args) =>
         {
             if (args.PropertyName == nameof(viewModel.CurrentPageIndex))
             {
-                UpdateRedactionOverlays();
+                _viewerConnection.UpdateRedactionOverlays();
                 ThumbnailsPanel.KeepPageInView(viewModel.CurrentPageIndex);
             }
 
@@ -727,55 +479,10 @@ internal partial class MainWindow : Window
             }
         };
         viewModel.PropertyChanged += pageChanged;
-        _viewModelUnsubscribers.Add(() => viewModel.PropertyChanged -= pageChanged);
-
-        if (_pdfViewerControl != null)
-        {
-            var viewer = _pdfViewerControl;
-            EventHandler<Size> viewportChanged = (_, size) =>
-            {
-                viewModel.ViewportWidth = size.Width;
-                viewModel.ViewportHeight = size.Height;
-            };
-            viewer.VisibleViewportChanged += viewportChanged;
-            _viewModelUnsubscribers.Add(() => viewer.VisibleViewportChanged -= viewportChanged);
-
-            // #2455: in Continuous view a scroll moves the page under an open text box or
-            // note card, so they follow it.
-            EventHandler<ScrollChangedEventArgs> scrolled = (_, _) =>
-            {
-                RepositionStickyNotePopup(viewModel);
-                RepositionFreeTextEditor(viewModel);
-                FollowPlacementAfterScroll(viewModel);
-            };
-            viewer.AddHandler(ScrollViewer.ScrollChangedEvent, scrolled);
-            _viewModelUnsubscribers.Add(() => viewer.RemoveHandler(ScrollViewer.ScrollChangedEvent, scrolled));
-        }
-
-    }
-
-    private void UnbindViewModel()
-    {
-        var viewModel = _boundViewModel;
-        if (viewModel == null)
-            return;
-
-        _boundViewModel = null;
-        foreach (var unsubscribe in _viewModelUnsubscribers)
-            unsubscribe();
-        _viewModelUnsubscribers.Clear();
-
-        // Only clear the provider if it is still this window's.
-        if (viewModel.ViewerMostVisiblePageProvider == (Func<int?>)MostVisibleViewerPage)
-            viewModel.ViewerMostVisiblePageProvider = null;
+        _sessionBinding.Remember(() => viewModel.PropertyChanged -= pageChanged);
     }
 
     // ── #1554: in-app document tabs ─────────────────────────────────────────
-
-    private ViewModels.DocumentTabsViewModel? _documentTabs;
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<MainWindowViewModel, System.Runtime.CompilerServices.StrongBox<double>> _scrollFractions = new();
-    private bool _switchingSession;
-    private int _switchGeneration;
 
     /// <summary>
     /// The tabs this window holds. The window shows the selected tab's
@@ -783,87 +490,8 @@ internal partial class MainWindow : Window
     /// </summary>
     internal ViewModels.DocumentTabsViewModel? DocumentTabs
     {
-        get => _documentTabs;
-        set
-        {
-            if (ReferenceEquals(value, _documentTabs))
-                return;
-            if (_documentTabs != null)
-                _documentTabs.PropertyChanged -= OnDocumentTabsPropertyChanged;
-
-            _documentTabs = value;
-            DocumentTabStripHost.DataContext = value;
-            DocumentTabStripHost.IsVisible = value != null;
-            if (value != null)
-            {
-                value.PropertyChanged += OnDocumentTabsPropertyChanged;
-                ShowSelectedTab();
-            }
-        }
-    }
-
-    private void OnDocumentTabsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(ViewModels.DocumentTabsViewModel.SelectedTab))
-            ShowSelectedTab();
-    }
-
-    private void ShowSelectedTab()
-    {
-        var next = _documentTabs?.SelectedTab?.Session.ViewModel;
-        // No selection means the last tab is leaving and the window is about
-        // to close: keep what is shown.
-        if (next == null || ReferenceEquals(next, DataContext))
-            return;
-
-        SwitchSession(next);
-    }
-
-    /// <summary>
-    /// Show <paramref name="next"/> in this window. The outgoing session's
-    /// scroll position is remembered and the incoming one's restored once the
-    /// viewer has laid the document out again.
-    /// </summary>
-    private void SwitchSession(MainWindowViewModel next)
-    {
-        if (DataContext is MainWindowViewModel current && _pdfViewerControl != null)
-        {
-            var viewport = _pdfViewerControl.GetViewportDiagnostics();
-            if (viewport.IsAvailable)
-                _scrollFractions.AddOrUpdate(current, new System.Runtime.CompilerServices.StrongBox<double>(VerticalFraction(viewport)));
-        }
-
-        var generation = ++_switchGeneration;
-        _switchingSession = true;
-        DataContext = next;
-
-        double? saved = _scrollFractions.TryGetValue(next, out var box) ? box.Value : null;
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (generation != _switchGeneration)
-                return;
-            try
-            {
-                if (ReferenceEquals(DataContext, next))
-                    // #1974: a new tab has no saved viewport, but the shared
-                    // scroller can still hold the outgoing tab's late offset.
-                    // Restore its initial top explicitly, just as we restore an
-                    // existing tab's saved fraction, before enabling feedback.
-                    _pdfViewerControl?.TrySetViewportVerticalFraction(saved ?? 0);
-            }
-            finally
-            {
-                _switchingSession = false;
-            }
-        }, DispatcherPriority.ContextIdle);
-    }
-
-    internal static double VerticalFraction(PdfViewerViewportDiagnostics viewport)
-    {
-        var range = viewport.Extent.Height - viewport.Viewport.Height;
-        if (!(range > 0))
-            return 0;
-        return Math.Clamp(viewport.Offset.Y / range, 0, 1);
+        get => _sessionBinding.DocumentTabs;
+        set => _sessionBinding.DocumentTabs = value;
     }
 
     /// <summary>
@@ -873,7 +501,7 @@ internal partial class MainWindow : Window
     /// </summary>
     private void OnTabSwitchKeyDown(object? sender, KeyEventArgs e)
     {
-        if (_documentTabs is not { Tabs.Count: > 1 } tabs)
+        if (_sessionBinding.DocumentTabs is not { Tabs.Count: > 1 } tabs)
             return;
 
         var step = Excise.App.Services.Input.TabSwitchGesture.Step(e.Key, e.KeyModifiers, OperatingSystem.IsMacOS());
@@ -885,41 +513,7 @@ internal partial class MainWindow : Window
     }
 
     /// <summary>#1650: the page filling the viewport, for "current page" commands.</summary>
-    private int? MostVisibleViewerPage() => _pdfViewerControl?.MostVisiblePage;
-
-    private void ConfigurePlatformMenu()
-    {
-        // NativeMenu caches the platform exporter lookup. Attaching before the
-        // native window/exporter exists can cache a null exporter and leave
-        // macOS with only its default app menu, so wait until the exporter is
-        // actually available before setting the attached menu property.
-        if (!AttachesNativeMenuWithoutExporterForTesting)
-        {
-            if (!OperatingSystem.IsMacOS() || !_isNativeWindowOpened)
-            {
-                return;
-            }
-
-            if (PlatformImpl?.TryGetFeature<ITopLevelNativeMenuExporter>() is null)
-            {
-                if (_nativeMenuAttachAttempts++ < MaxNativeMenuAttachAttempts)
-                    SchedulePlatformMenuConfigure(NativeMenuAttachRetryDelay);
-                return;
-            }
-        }
-
-        _nativeMenuAttachAttempts = 0;
-        _nativeMenu ??= MacNativeMenuBuilder.Create(MainMenuBar);
-
-        // The application (app-name) menu is owned by App and set on the
-        // Application before the first window exists (#834) — it must precede
-        // Avalonia's one-shot app-menu exporter, which a window-side set cannot.
-        // Here we only attach the window (menu-bar) menu; the TopLevel exporter
-        // does subscribe to changes, so setting it after the window opens works.
-        // Always the same instance, so after the first call this is a no-op
-        // for the exporter; the mirrored items' changes are what it re-exports.
-        NativeMenu.SetMenu(this, _nativeMenu);
-    }
+    internal int? MostVisibleViewerPage() => Viewer?.MostVisiblePage;
 
     /// <summary>
     /// #1584: the headless platform has no native-menu exporter, so the window
@@ -927,48 +521,17 @@ internal partial class MainWindow : Window
     /// anyway (NativeMenu.SetMenu is a no-op without an exporter) and observe
     /// the menu a tab switch leaves on the window.
     /// </summary>
-    internal bool AttachesNativeMenuWithoutExporterForTesting { get; set; }
-
-    private void SchedulePlatformMenuConfigure(TimeSpan? delay = null)
+    internal bool AttachesNativeMenuWithoutExporterForTesting
     {
-        if ((!OperatingSystem.IsMacOS() && !AttachesNativeMenuWithoutExporterForTesting)
-            || _nativeMenuAttachScheduled)
-            return;
-
-        _nativeMenuAttachScheduled = true;
-
-        void Configure()
-        {
-            _nativeMenuAttachScheduled = false;
-            if (DataContext is MainWindowViewModel)
-                ConfigurePlatformMenu();
-        }
-
-        if (delay is { } retryDelay)
-            DispatcherTimer.RunOnce(Configure, retryDelay, DispatcherPriority.Background);
-        else
-            Dispatcher.UIThread.Post(Configure, DispatcherPriority.ApplicationIdle);
+        get => _nativeMenu.AttachesWithoutExporterForTesting;
+        set => _nativeMenu.AttachesWithoutExporterForTesting = value;
     }
 
-    private void OnSearchHighlightsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        // The view model fills the collection one match at a time; redrawing on each change
-        // rebuilt the page's highlights once per match, quadratic in the hits (#2516). Redraw
-        // once, after the batch that changed it.
-        if (_searchHighlightsCanvasPending)
-            return;
-        _searchHighlightsCanvasPending = true;
-        Dispatcher.UIThread.Post(() =>
-        {
-            _searchHighlightsCanvasPending = false;
-            UpdateSearchHighlightsCanvas();
-        });
-    }
-
-    private bool _searchHighlightsCanvasPending;
+    internal static double VerticalFraction(PdfViewerViewportDiagnostics viewport) =>
+        MainWindowSessionBinding.VerticalFraction(viewport);
 
     /// <summary>The matches to redact are listed (#2568): the keyboard goes to the chosen one, so arrows and Space work.</summary>
-    private void OnRedactionReviewReady(object? sender, EventArgs e)
+    internal void OnRedactionReviewReady(object? sender, EventArgs e)
     {
         Dispatcher.UIThread.Post(() =>
         {
@@ -1025,190 +588,11 @@ internal partial class MainWindow : Window
         }
     }
 
-    private void UpdateSearchHighlightsCanvas()
+    internal bool IsFullScreen => _isFullScreen;
+    internal bool? DarkPages
     {
-        if (_pdfViewerControl == null)
-            return;
-
-        if (DataContext is not MainWindowViewModel viewModel)
-        {
-            _pdfViewerControl.ClearSearchHighlights();
-            return;
-        }
-
-        if (viewModel.RedactionReview is { IsListed: true } review)
-        {
-            _pdfViewerControl.SetCurrentPageSearchHighlights(review.AreasOn(viewModel.DisplayPageNumber), review.SelectedArea);
-            return;
-        }
-
-        if (MarkedPlace(viewModel) is { } place)
-        {
-            _pdfViewerControl.SetCurrentPageSearchHighlights(
-                place.PageNumber == viewModel.DisplayPageNumber ? [place] : [], place);
-            return;
-        }
-
-        // One pass over the page's matches (#2516): the layer draws them all in one render.
-        _pdfViewerControl.SetCurrentPageSearchHighlights(
-            viewModel.CurrentPageSearchHighlights, viewModel.Search.CurrentSearchMatchArea);
-    }
-
-    /// <summary>The matches or the current match changed (#2523): redraw both views' highlights.</summary>
-    private void OnSearchResultsChanged(object? sender, EventArgs e)
-    {
-        UpdateContinuousSearchHighlights();
-        UpdateSearchHighlightsCanvas();
-    }
-
-    private void UpdateContinuousSearchHighlights()
-    {
-        _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
-        if (_pdfViewerControl == null || DataContext is not MainWindowViewModel viewModel)
-            return;
-        if (viewModel.RedactionReview is { IsListed: true } review)
-        {
-            _pdfViewerControl.SetSearchHighlights(review.AreasOn, review.SelectedArea);
-            return;
-        }
-        if (MarkedPlace(viewModel) is { } place)
-        {
-            _pdfViewerControl.SetSearchHighlights(page => page == place.PageNumber ? [place] : [], place);
-            return;
-        }
-        var search = viewModel.Search;
-        _pdfViewerControl.SetSearchHighlights(
-            search.SearchMatches.Count > 0 ? search.GetPageSearchHighlights : null,
-            search.CurrentSearchMatchArea);
-    }
-
-    /// <summary>
-    /// The place chosen in the Comments (#2372) or Hidden Content (#2687) pane; the find bar's matches take its
-    /// place while there are any.
-    /// </summary>
-    private static PdfPageRect? MarkedPlace(MainWindowViewModel viewModel) =>
-        viewModel.Search.SearchMatches.Count > 0 ? null : viewModel.MarkedCommentArea ?? viewModel.MarkedHiddenContentArea;
-
-    private PdfPageRect? _markedPlace;
-
-    private void OnMarkedPlaceChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is not (nameof(MainWindowViewModel.MarkedCommentArea) or nameof(MainWindowViewModel.MarkedHiddenContentArea))
-            || sender is not MainWindowViewModel viewModel)
-        {
-            return;
-        }
-        var place = viewModel.MarkedCommentArea ?? viewModel.MarkedHiddenContentArea;
-        if (place == _markedPlace)
-            return;
-        _markedPlace = place;
-        OnSearchResultsChanged(sender, EventArgs.Empty);
-    }
-
-    /// <summary>
-    /// Scroll the match into view once the page change it may have caused has been laid out (#2523).
-    /// </summary>
-    private void OnSearchMatchRevealRequested(object? sender, PdfPageRect area)
-    {
-        Dispatcher.UIThread.Post(() => _pdfViewerControl?.RevealPageArea(area), DispatcherPriority.Background);
-    }
-
-    /// <summary>
-    /// Scroll the form row into view below the Form rows panel, which lies over the page's top right
-    /// (#2553). Where the window or the page leaves no room for that, the panel folds up.
-    /// </summary>
-    private void OnXfaRowRevealRequested(object? sender, PdfPageRect area)
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (_pdfViewerControl is not { } viewer)
-                return;
-            const double gap = 8;
-            if (XfaRowsPanelInViewer() is { } open && XfaRowsExpander.IsExpanded &&
-                open.Bottom + gap + (XfaRowInViewer(area)?.Height ?? 0) > viewer.Bounds.Height)
-            {
-                XfaRowsExpander.IsExpanded = false;
-                UpdateLayout();
-            }
-            viewer.RevealPageArea(area, XfaRowsPanelInViewer() is { } panel ? panel.Bottom + gap : 0);
-
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (XfaRowsPanelInViewer() is { } panel && XfaRowInViewer(area) is { } row && row.Intersects(panel))
-                    XfaRowsExpander.IsExpanded = false;
-            }, DispatcherPriority.Background);
-        }, DispatcherPriority.Background);
-    }
-
-    private Rect? XfaRowInViewer(PdfPageRect area) =>
-        _pdfViewerControl?.Document is { } document && area.PageNumber <= document.PageCount
-            ? _pdfViewerControl.GetViewerPositionForPageRect(
-                area.PageNumber,
-                PdfCoordinateMapper.ToContentPoints(document.GetPage(area.PageNumber), area).ToPdfRectangle())
-            : null;
-
-    /// <summary>Where the Form rows panel lies over the viewer; null when it is not shown.</summary>
-    private Rect? XfaRowsPanelInViewer() =>
-        _pdfViewerControl != null && XfaRowsPanel.IsEffectivelyVisible &&
-        XfaRowsPanel.TranslatePoint(default, _pdfViewerControl) is { } topLeft
-            ? new Rect(topLeft, XfaRowsPanel.Bounds.Size)
-            : null;
-
-    private void OnRedactionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        UpdateRedactionOverlays();
-    }
-
-    private void OnAnnotationsChanged(object? sender, EventArgs e)
-    {
-        _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
-        if (_pdfViewerControl?.Document == null ||
-            _pdfViewerControl.CurrentPage < 1 ||
-            _pdfViewerControl.CurrentPage > _pdfViewerControl.Document.PageCount)
-        {
-            if (_pdfViewerControl != null)
-                _pdfViewerControl.Annotations = null;
-            return;
-        }
-
-        _pdfViewerControl.Annotations = _pdfViewerControl.Document
-            .GetPage(_pdfViewerControl.CurrentPage)
-            .GetAnnotations();
-    }
-
-    private void UpdateRedactionOverlays()
-    {
-        if (_pdfViewerControl == null)
-            return;
-
-        _pdfViewerControl.ClearPendingRedactions();
-        _pdfViewerControl.ClearAppliedRedactions();
-
-        if (DataContext is not MainWindowViewModel viewModel)
-        {
-            _pdfViewerControl.SetRedactionMarks(null);
-            return;
-        }
-
-        var workflow = viewModel.RedactionWorkflow;
-        _pdfViewerControl.SetRedactionMarks(workflow.HasPendingRedactions
-            ? page => workflow.GetPendingForPage(page).SelectMany(p => p.DrawnAreas).ToArray()
-            : null);
-
-        var currentPage = viewModel.CurrentPageIndex + 1; // DisplayPageNumber is 1-based
-
-        // Draw pending redactions (red dashed border)
-        foreach (var pending in viewModel.RedactionWorkflow.GetPendingForPage(currentPage))
-        {
-            foreach (var area in pending.DrawnAreas)
-                _pdfViewerControl.AddPendingRedaction(area);
-        }
-
-        // Draw applied redactions (black solid rectangle)
-        foreach (var applied in viewModel.RedactionWorkflow.GetAppliedForPage(currentPage))
-        {
-            _pdfViewerControl.AddAppliedRedaction(applied.PageArea);
-        }
+        get => _isDarkPages;
+        set => _isDarkPages = value;
     }
 
     private bool _isFullScreen;
@@ -1219,7 +603,7 @@ internal partial class MainWindow : Window
     /// The window follows View ▸ Full Screen (#2316). Leaving puts back the state it had, which on
     /// macOS can be full screen too: the green button keeps the toolbar, this command hides it.
     /// </summary>
-    private void OnViewingModeChanged(object? sender, PropertyChangedEventArgs e)
+    internal void OnViewingModeChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainWindowViewModel.IsDarkPages))
             _isDarkPages = (sender as MainWindowViewModel)?.IsDarkPages;
@@ -1228,8 +612,8 @@ internal partial class MainWindow : Window
             // #2324: these are laid out once, where the page was; the viewer turns it in this same turn.
             Dispatcher.UIThread.Post(() =>
             {
-                UpdateSearchHighlightsCanvas();
-                UpdateRedactionOverlays();
+                _viewerConnection.UpdateSearchHighlightsCanvas();
+                _viewerConnection.UpdateRedactionOverlays();
             });
         }
         if (e.PropertyName != nameof(MainWindowViewModel.IsFullScreen)
@@ -1241,7 +625,7 @@ internal partial class MainWindow : Window
             _stateBeforeFullScreen = WindowState;
             WindowState = WindowState.FullScreen;
             // The control that had the focus may be hidden now, and the keys go to the focused one.
-            _pdfViewerControl?.Focus();
+            Viewer?.Focus();
         }
         else if (WindowState == WindowState.FullScreen)
         {
@@ -1352,7 +736,7 @@ internal partial class MainWindow : Window
     /// <see cref="PdfViewerControl.GetViewerPositionForPageRect"/> is the one coordinate
     /// conversion; the scale is the ratio of the rect it returns to the rect in points.
     /// </summary>
-    private void RepositionFreeTextEditor(MainWindowViewModel viewModel)
+    internal void RepositionFreeTextEditor(MainWindowViewModel viewModel)
     {
         var editor = viewModel.FreeTextEditor;
         if (editor == null)
@@ -1360,15 +744,15 @@ internal partial class MainWindow : Window
 
         var host = this.FindControl<Border>("FreeTextEditorHost");
         var documentArea = this.FindControl<Control>("DocumentArea");
-        if (host == null || documentArea == null || _pdfViewerControl == null)
+        if (host == null || documentArea == null || Viewer == null)
             return;
 
-        var dips = _pdfViewerControl.GetViewerPositionForPageRect(editor.PageNumber, editor.Rect);
+        var dips = Viewer.GetViewerPositionForPageRect(editor.PageNumber, editor.Rect);
         if (dips == null)
             return;
 
         var anchor = new Point(dips.Value.Left, dips.Value.Top);
-        var inDocumentArea = _pdfViewerControl.TranslatePoint(anchor, documentArea) ?? anchor;
+        var inDocumentArea = Viewer.TranslatePoint(anchor, documentArea) ?? anchor;
         // Not clamped to the area: a box scrolled half out of view stays on its page.
         host.Margin = new Thickness(inDocumentArea.X, inDocumentArea.Y, 0, 0);
 
@@ -1412,7 +796,7 @@ internal partial class MainWindow : Window
 
         // #1554: while the viewer swaps documents it reports pages of its own
         // rebuild; the incoming tab's page is the view model's, not those.
-        if (_switchingSession)
+        if (_sessionBinding.SwitchingSession)
             return;
 
         // Update ViewModel page index (convert from 1-based to 0-based)
@@ -1485,7 +869,7 @@ internal partial class MainWindow : Window
     }
 
     /// <summary>Close the toast now.</summary>
-    private void CloseToast()
+    internal void CloseToast()
     {
         _toastTimer?.Stop();
         _shownToast = null;
