@@ -90,10 +90,16 @@ public class PdfPageLabelTests
         label.Format(1).Should().Be("B");
         label.Format(25).Should().Be("Z");
         label.Format(26).Should().Be("AA");
-        label.Format(27).Should().Be("AB");
-        label.Format(51).Should().Be("AZ");
-        label.Format(52).Should().Be("BA");
+        label.Format(27).Should().Be("BB");
+        label.Format(51).Should().Be("ZZ");
+        label.Format(52).Should().Be("AAA");
     }
+
+    [Theory]
+    [InlineData(PdfPageLabelStyle.UppercaseRoman)]
+    [InlineData(PdfPageLabelStyle.LowercaseLetters)]
+    public void PdfPageLabel_StartNumberBeyondReason_StaysShort(PdfPageLabelStyle style) =>
+        new PdfPageLabel(null, style, int.MaxValue).Format(5).Should().Be("2147483647");
 
     [Fact]
     public void PdfPageLabel_LowercaseLetters_FormatsCorrectly()
@@ -102,7 +108,7 @@ public class PdfPageLabelTests
         label.Format(0).Should().Be("a");
         label.Format(25).Should().Be("z");
         label.Format(26).Should().Be("aa");
-        label.Format(27).Should().Be("ab");
+        label.Format(27).Should().Be("bb");
     }
 
     [Fact]

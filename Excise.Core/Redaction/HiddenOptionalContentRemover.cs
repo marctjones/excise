@@ -197,6 +197,9 @@ internal static class HiddenOptionalContentRemover
     /// </summary>
     internal const int MaxHiddenFormNesting = 8;
 
+    /// <summary>How deep <see cref="RemoveHiddenGroupDefinitions"/> follows the nested arrays of a layer list. A stack guard.</summary>
+    private const int MaxLayerOrderNesting = 64;
+
     /// <summary>The groups whose content one hidden-layer pass removed, and the test for whether an <c>/OC</c> entry's content goes.</summary>
     internal sealed class HiddenGroupSet(Func<PdfObject, bool> isToRemove) : HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance)
     {
@@ -446,25 +449,40 @@ internal static class HiddenOptionalContentRemover
             is not PdfDictionary props) return 0;
 
         var inUse = GroupsInUse(document, props);
-        // A group that is off and stays only for a rule loses its /Name, which says what was on it.
+        // A group that is off and stays only for a rule loses its /Name, which says what was on it, and the
+        // parts of its /Usage that name people. The rest of /Usage decides when the group shows.
         foreach (var group in hiddenGroups.Where(inUse.Contains))
             if (!OptionalContentVisibility.IsVisibleByDefault(document, group))
+            {
                 group["Name"] = new PdfString("");
+                if (RedactionObjectGraph.Resolve(document, group.GetOptional("Usage") ?? PdfNull.Instance) is PdfDictionary usage)
+                {
+                    usage.Remove("User");
+                    usage.Remove("CreatorInfo");
+                }
+            }
         hiddenGroups.ExceptWith(inUse);
         if (hiddenGroups.Count == 0) return 0;
 
         // The page's /Properties, or a nested list in /Order, can still reach a
         // group after it has left /OCGs (#2747). Its /Name is what the layer was
         // called, so empty it even when a reference we do not drop keeps the object.
+        // /Usage can name its author and its users.
         foreach (var group in hiddenGroups)
+        {
             group["Name"] = new PdfString("");
+            group.Remove("Usage");
+        }
 
         var removed = 0;
+        var path = new HashSet<PdfArray>(ReferenceEqualityComparer.Instance);
+        // Null when the item goes: a removed group, or a nested array that lost its last group. The label
+        // /Order gives such an array goes with it.
         PdfObject? WithoutRemoved(PdfObject item)
         {
             var value = RedactionObjectGraph.Resolve(document, item);
             if (value is PdfDictionary d && hiddenGroups.Contains(d)) return null;
-            if (value is not PdfArray nested) return item;
+            if (value is not PdfArray nested || path.Count >= MaxLayerOrderNesting || !path.Add(nested)) return item;
             var kept = new List<PdfObject>();
             var changed = false;
             foreach (var child in nested)
@@ -474,7 +492,10 @@ internal static class HiddenOptionalContentRemover
                 if (!ReferenceEquals(next, child)) changed = true;
                 kept.Add(next);
             }
-            return changed ? new PdfArray(kept) : item;
+            path.Remove(nested);
+            if (!changed) return item;
+            return path.Count == 0 || kept.Exists(entry => RedactionObjectGraph.Resolve(document, entry) is PdfDictionary or PdfArray)
+                ? new PdfArray(kept) : null;
         }
 
         void Filter(PdfDictionary owner, string key)
@@ -497,10 +518,12 @@ internal static class HiddenOptionalContentRemover
         }
 
         Filter(props, "OCGs");
-        foreach (var configKey in new[] { "D" })
+        var configs = new List<PdfObject> { props.GetOptional("D") ?? PdfNull.Instance };
+        if (RedactionObjectGraph.Resolve(document, props.GetOptional("Configs") ?? PdfNull.Instance) is PdfArray others)
+            configs.AddRange(others);
+        foreach (var item in configs)
         {
-            if (RedactionObjectGraph.Resolve(document, props.GetOptional(configKey) ?? PdfNull.Instance)
-                is not PdfDictionary config) continue;
+            if (RedactionObjectGraph.Resolve(document, item) is not PdfDictionary config) continue;
             foreach (var arrayKey in new[] { "OFF", "ON", "Order", "Locked", "RBGroups", "AS" })
                 Filter(config, arrayKey);
         }

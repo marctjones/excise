@@ -17,10 +17,10 @@ internal readonly struct PageQuestion(JsonElement json)
             ? number
             : throw Wrong(name);
 
-    public int WholeNumber(string name) =>
-        Value(name) is { ValueKind: JsonValueKind.Number } value && value.TryGetInt32(out var number)
-            ? number
-            : throw Wrong(name);
+    public int WholeNumber(string name) => WholeNumberOrNull(name) ?? throw Wrong(name);
+
+    public int? WholeNumberOrNull(string name) =>
+        Value(name) is { ValueKind: JsonValueKind.Number } value && value.TryGetInt32(out var number) ? number : null;
 
     public bool Has(string name) =>
         json.ValueKind == JsonValueKind.Object && json.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null;

@@ -60,10 +60,11 @@
     "clipped-remnant-inside-rect": "some ink, all of it inside the rect, and far less than the row named by comparedWith draws - what survives clipping when the run lands outside",
     "stroked-path-inside-rect": "ink inside the rect that fills little of its own bbox - a stroke, not a fill",
     "filled-band-over-quad": "the quad is inked solid",
-    "horizontal-band": "a line spanning the quad's width, a small fraction of its height"
+    "horizontal-band": "a line spanning the quad's width, a small fraction of its height",
+    "option-rows-inside-rect": "at least three rows of ink with blank between them, all inside the rect - a list, not one value"
   },
   "howToUpdate": "By hand, from the gate's failure message, which prints what it measured. There is deliberately no --update flag: this file records decisions and the evidence they rest on, and a regenerator would let a behaviour change rewrite its own justification. That is the failure mode scripts/update-corpus-expectations.sh has already caused twice.",
-  "rowCount": 47,
+  "rowCount": 48,
   "rows": [
     {
       "id": "link.explicit-width-positive",
@@ -2211,7 +2212,7 @@
       "id": "widget.ch.with-value",
       "subtype": "Widget",
       "state": "ch",
-      "condition": "/FT /Ch (choice) with a /V and no /AP",
+      "condition": "/FT /Ch (choice) with a /V, no /Opt and no /AP",
       "decision": "nothing",
       "shape": "none",
       "rendererSite": "RenderWidgetDefault",
@@ -2291,6 +2292,79 @@
         "verdict": "blank"
       },
       "note": "1 of 3 - only Ghostscript draws the value. The /Tx path deliberately does not extend to /Ch. (Widget rows have a THREE-engine pool: pdfbox and pdfium abstain structurally, see rules.)"
+    },
+    {
+      "id": "widget.ch.listbox-options",
+      "subtype": "Widget",
+      "state": "ch",
+      "condition": "/FT /Ch list box (no combo flag) with /Opt, nothing chosen, and no /AP",
+      "decision": "draw",
+      "shape": "option-rows-inside-rect",
+      "rendererSite": "RenderListBoxDefault",
+      "fixture": {
+        "annotation": "<< /Type /Annot /Subtype /Widget /FT /Ch /T (c) /F 4 /Opt [(Apple) (Banana) (Cherry)] /DA (0 0 0 rg /Helv 12 Tf) /Rect [50 50 150 110] >>",
+        "pageSize": 200,
+        "dpi": 72,
+        "annotDeviceRect": [
+          50,
+          90,
+          150,
+          150
+        ],
+        "extraObjects": [
+          "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Name /Helv /Encoding /WinAnsiEncoding >>\nendobj\n"
+        ],
+        "catalogExtra": "/AcroForm << /Fields [4 0 R] /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >> "
+      },
+      "evidence": [
+        {
+          "oracle": "mutool",
+          "engine": "mupdf",
+          "counts": true,
+          "vote": "draws",
+          "inkedPixels": 622,
+          "bbox": [
+            52,
+            96,
+            94,
+            135
+          ],
+          "bboxClass": "inside-annot-rect"
+        },
+        {
+          "oracle": "pdftocairo",
+          "engine": "poppler",
+          "counts": true,
+          "vote": "draws",
+          "inkedPixels": 620,
+          "bbox": [
+            52,
+            94,
+            94,
+            133
+          ],
+          "bboxClass": "inside-annot-rect"
+        },
+        {
+          "oracle": "ghostscript",
+          "engine": "ghostscript",
+          "counts": true,
+          "vote": "blank",
+          "inkedPixels": 0,
+          "bbox": null,
+          "bboxClass": "none"
+        }
+      ],
+      "majority": {
+        "voters": 3,
+        "draws": 2,
+        "blank": 1,
+        "verdict": "draw"
+      },
+      "issues": [
+        "#2801"
+      ],
+      "note": "Measured 2026-12-26 on Linux: mutool 1.23.10, pdftocairo 24.02.0, Ghostscript 10.02.1. pdfbox and pdfium were not available there and have no entry; both abstain on Widget rows (see oracles). With /V (Banana) added, all three draw: mutool the three options with nothing marked, Poppler the three with the chosen row white on a black band, Ghostscript the value alone. So the band is 1 of 3; excise draws it because a list box that does not show its choice hides what the form says. With /DA (0 0 1 rg ...) all three draw the text blue, and Poppler keeps the chosen row white on black, as excise does."
     },
     {
       "id": "text.degenerate-rect",

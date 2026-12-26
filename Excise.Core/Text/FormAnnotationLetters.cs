@@ -270,7 +270,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
         _e._letters.RemoveRange(start, _e._letters.Count - start);
         // An appearance is a content stream like any other: RTL runs in it
         // are in visual order (#632).
-        BidiReorderer.ReorderByPlace(result);
+        BidiReorderer.ReorderVisualRtlRuns(result);
         return result;
     }
 

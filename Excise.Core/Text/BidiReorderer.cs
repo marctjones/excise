@@ -109,12 +109,22 @@ internal static class BidiReorderer
     /// <summary>
     /// <see cref="ReorderVisualRtlRuns"/> for a reader of the page: a line without left-to-right letters is
     /// read from right to left by where its letters stand, in whatever pieces and order it was drawn.
-    /// Find and redaction both use this order, so a word Find can see is a word redaction can remove.
+    /// Redaction can't pair an operator with letters in this order; <see cref="ActualTextReading"/> is
+    /// where Find and redaction get it.
     /// </summary>
     internal static void ReorderByPlace(List<Letter> letters)
     {
         ReorderRuns(letters, ascending: true, byPlace: true);
         AttachCombiningMarks(letters);
+    }
+
+    /// <summary><see cref="ReorderByPlace"/> for the letters of one line. False, and nothing changed, when their
+    /// places don't give an order.</summary>
+    internal static bool TryReorderLineByPlace(List<Letter> line)
+    {
+        if (!TryReadByPlace(line, line.ConvertAll(Classify).ToArray(), 0, line.Count - 1)) return false;
+        AttachCombiningMarks(line);
+        return true;
     }
 
     /// <summary>Turn round the runs whose X positions ascend, or those whose X positions descend.</summary>
@@ -435,6 +445,9 @@ internal static class BidiReorderer
         for (int start = 0, end; start < letters.Count; start = end)
         {
             for (end = start + 1; end < letters.Count && IsSameLine(letters[end - 1], letters[end]);) end++;
+            // Only a line with right-to-left letters was sorted by place. Any other, Thai for one,
+            // still has its marks where its producer drew them.
+            if (!HasRightToLeft(letters, start, end)) continue;
             var marks = new List<(Letter Mark, Letter? Host)>();
             for (var at = end - 1; at >= start; at--)
             {
@@ -462,9 +475,25 @@ internal static class BidiReorderer
         }
     }
 
+    private static bool HasRightToLeft(List<Letter> letters, int start, int end)
+    {
+        for (var i = start; i < end; i++)
+            if (LetterGeometry.ContainsStrongRtl(letters[i].Value)) return true;
+        return false;
+    }
+
     private static int HostOf(List<Letter> letters, int start, int end, int mark)
     {
         var x = letters[mark].StartX;
+
+        // A mark drawn where two letters meet touches both. It belongs to the one it follows.
+        var before = mark - 1;
+        while (before >= start && IsZeroWidthMark(letters[before])) before--;
+        if (before >= start && !string.IsNullOrWhiteSpace(letters[before].Value)
+            && x >= letters[before].StartX - 0.05
+            && x <= letters[before].StartX + Math.Max(letters[before].Width, 0) + 0.05)
+            return before;
+
         var best = -1;
         var bestDistance = double.MaxValue;
         for (var i = start; i < end; i++)

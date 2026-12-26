@@ -10,7 +10,7 @@ namespace Excise.Core.Document;
 internal sealed class PdfDocumentNavigation(PdfDocument document)
 {
     private readonly PdfDocument _document = document;
-    private Dictionary<int, PdfPageLabel>? _pageLabelCache;
+    private SortedList<int, PdfPageLabel>? _pageLabelCache;
     private Dictionary<string, NamedDestination>? _namedDestinationsCache;
 
     internal void InvalidatePageLabels() => _pageLabelCache = null;
@@ -31,25 +31,17 @@ internal sealed class PdfDocumentNavigation(PdfDocument document)
         if (_pageLabelCache.Count == 0)
             return null;
 
-        // Find the label definition that applies to this page (0-based index)
+        // The last definition that starts on this page or before it.
         int pageIndex = pageNumber - 1;
-        int applicableIndex = -1;
-
-        // Find the highest index <= pageIndex that has a label definition
-        foreach (var key in _pageLabelCache.Keys.OrderBy(k => k))
+        var starts = _pageLabelCache.Keys;
+        int low = 0, high = starts.Count;
+        while (low < high)
         {
-            if (key <= pageIndex)
-                applicableIndex = key;
-            else
-                break;
+            var middle = (low + high) / 2;
+            if (starts[middle] <= pageIndex) low = middle + 1;
+            else high = middle;
         }
-
-        if (applicableIndex < 0)
-            return null;
-
-        var label = _pageLabelCache[applicableIndex];
-        int offset = pageIndex - applicableIndex;
-        return label.Format(offset);
+        return low == 0 ? null : _pageLabelCache.Values[low - 1].Format(pageIndex - starts[low - 1]);
     }
 
     /// <summary>
