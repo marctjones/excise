@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.30.0] - 2026-12-25
+
 ### Added
 
 - **On Linux, selected text goes to the PRIMARY selection** (#2391). A middle-click in another app pastes it, as in Evince and Okular. Copy still waits for Copy.
