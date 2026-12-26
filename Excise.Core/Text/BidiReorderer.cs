@@ -109,12 +109,22 @@ internal static class BidiReorderer
     /// <summary>
     /// <see cref="ReorderVisualRtlRuns"/> for a reader of the page: a line without left-to-right letters is
     /// read from right to left by where its letters stand, in whatever pieces and order it was drawn.
-    /// Find and redaction both use this order, so a word Find can see is a word redaction can remove.
+    /// Redaction can't pair an operator with letters in this order; <see cref="ActualTextReading"/> is
+    /// where Find and redaction get it.
     /// </summary>
     internal static void ReorderByPlace(List<Letter> letters)
     {
         ReorderRuns(letters, ascending: true, byPlace: true);
         AttachCombiningMarks(letters);
+    }
+
+    /// <summary><see cref="ReorderByPlace"/> for the letters of one line. False, and nothing changed, when their
+    /// places don't give an order.</summary>
+    internal static bool TryReorderLineByPlace(List<Letter> line)
+    {
+        if (!TryReadByPlace(line, line.ConvertAll(Classify).ToArray(), 0, line.Count - 1)) return false;
+        AttachCombiningMarks(line);
+        return true;
     }
 
     /// <summary>Turn round the runs whose X positions ascend, or those whose X positions descend.</summary>

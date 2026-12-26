@@ -174,9 +174,12 @@ public class TextExtractor
         // and therefore RedactText — silently miss the word. Applied only to
         // content-stream letters: the synthetic AcroForm/annotation letters
         // emitted below are laid out from logical-order source strings.
-        // A line drawn in several pieces is read by where the letters stand (#2803).
-        // Redaction uses the same letters, so Find and RedactText see the same order.
-        BidiReorderer.ReorderByPlace(_letters);
+        // The letters keep the runs their operators drew, because LetterFinder pairs an operator with one run
+        // of them. A line drawn in several pieces is put in reading order in ActualTextReading (#2803, #2611).
+        if (OnlyAsDrawn)
+            BidiReorderer.ReorderByPlace(_letters);
+        else
+            BidiReorderer.ReorderVisualRtlRuns(_letters);
         if (IncludeFormFieldValues)
         {
             _formLetters.EmitFormFieldLetters();
@@ -290,7 +293,7 @@ public class TextExtractor
         _walker = walker;
         var sink = new LetterSink(this, walker);
         walker.Walk(ref sink, cancellationToken);
-        BidiReorderer.ReorderByPlace(_letters);
+        BidiReorderer.ReorderVisualRtlRuns(_letters);
         return _letters.AsReadOnly();
     }
 

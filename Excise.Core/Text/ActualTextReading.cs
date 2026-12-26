@@ -40,7 +40,7 @@ internal sealed class ActualTextSpan(string text, PdfDictionary? widget)
 /// <see cref="Located"/> says so.</para>
 ///
 /// <para>In a right-to-left line, punctuation drawn after the rest of the line is read where
-/// it stands (<see cref="PlaceLateMarks"/>).</para>
+/// it stands (<see cref="PlaceLateMarks"/>), and so is a word (<see cref="PlaceLateRuns"/>).</para>
 ///
 /// <para>A span only partly present in the letters given (a selection that starts inside
 /// it) and a span with an empty text are read as their glyphs.</para>
@@ -118,6 +118,7 @@ internal sealed class ActualTextReading
                     && l.Value.Any(char.IsLetter) && !TextSelectionEngine.ContainsStrongRtl(l.Value)))
                 continue;
 
+            moved |= PlaceLateRuns(start, end);
             for (var at = start + 1; at < end;)
             {
                 var count = MarkLength(at, end);
@@ -155,6 +156,79 @@ internal sealed class ActualTextReading
             var items = list.GetRange(from, count);
             list.RemoveRange(from, count);
             list.InsertRange(to, items);
+        }
+    }
+
+    /// <summary>
+    /// #2611: put the parts of a right-to-left line that are drawn after the rest where they stand. LibreOffice
+    /// draws a word with an accent last, and the line's first word then reads after its last one, so a phrase
+    /// that runs over the line's end or start was neither found nor reported. Returns whether anything moved.
+    /// </summary>
+    /// <remarks>
+    /// The parts keep the order of their own letters where they lie side by side on one line of text. Parts that
+    /// overlap, such as a word drawn in pieces (#2803), or that stand farther apart than words do are read letter
+    /// by letter, by place.
+    /// </remarks>
+    private bool PlaceLateRuns(int start, int end)
+    {
+        var runs = new List<(int Start, int Count, double Left, double Right)>();
+        for (var i = start; i < end; i++)
+        {
+            var box = Box(i);
+            if (i > start && Continues(i))
+            {
+                var run = runs[^1];
+                runs[^1] = (run.Start, run.Count + 1, Math.Min(run.Left, box.Left), Math.Max(run.Right, box.Right));
+            }
+            else runs.Add((i, 1, box.Left, box.Right));
+        }
+        if (runs.Count == 1) return false;
+
+        var size = Size(start);
+        var placed = runs.OrderByDescending(r => r.Right).ToList();
+        var gaps = placed.Zip(placed.Skip(1), (right, left) => right.Left - left.Right).ToList();
+        if (gaps.Exists(gap => gap < -0.2 * size)) return PlaceEachLetter(start, end);
+        if (placed.SequenceEqual(runs)) return false;
+        if (gaps.Exists(gap => gap > 2 * size))
+            // A sign that far off says nothing about where it is read.
+            return runs.TrueForAll(r => _letters.GetRange(r.Start, r.Count).Exists(l => l.Value.Any(char.IsLetterOrDigit)))
+                && PlaceEachLetter(start, end);
+
+        Rearrange(start, placed.SelectMany(r => Enumerable.Range(r.Start, r.Count)).ToList());
+        return true;
+
+        // The next letter stands left of the last one, or is a mark over it. Figures run the other way.
+        bool Continues(int i)
+        {
+            var (last, next, em) = (Box(i - 1), Box(i), Size(i));
+            if (next.Right <= last.Right + 0.1 * em) return last.Left - next.Right < em;
+            return !TextSelectionEngine.ContainsStrongRtl(_letters[i].Value) && !string.IsNullOrWhiteSpace(_letters[i].Value)
+                && !TextSelectionEngine.ContainsStrongRtl(_letters[i - 1].Value) && !string.IsNullOrWhiteSpace(_letters[i - 1].Value)
+                && Math.Abs(next.Left - last.Right) < 0.1 * em;
+        }
+    }
+
+    private bool PlaceEachLetter(int start, int end)
+    {
+        var line = _letters.GetRange(start, end - start);
+        if (!BidiReorderer.TryReorderLineByPlace(line)) return false;
+        var indexOf = new Dictionary<Letter, int>(ReferenceEqualityComparer.Instance);
+        for (var i = start; i < end; i++) indexOf[_letters[i]] = i;
+        Rearrange(start, line.ConvertAll(letter => indexOf[letter]));
+        return true;
+    }
+
+    /// <summary>Put the letters at <paramref name="order"/> one after the other from <paramref name="start"/>.</summary>
+    private void Rearrange(int start, List<int> order)
+    {
+        Apply(_letters);
+        Apply(_sources);
+        Apply(_located);
+
+        void Apply<T>(List<T> list)
+        {
+            var items = order.ConvertAll(i => list[i]);
+            for (var i = 0; i < items.Count; i++) list[start + i] = items[i];
         }
     }
 

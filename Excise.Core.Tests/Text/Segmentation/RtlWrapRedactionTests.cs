@@ -18,7 +18,7 @@ public class RtlWrapRedactionTests
     private static byte[] Page(string content)
     {
         const string map = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /T def /CMapType 2 def "
-            + "1 begincodespacerange <00> <FF> endcodespacerange 7 beginbfchar <20> <0020> "
+            + "1 begincodespacerange <00> <FF> endcodespacerange 9 beginbfchar <20> <0020> <2C> <002C> <2E> <002E> "
             + "<41> <05D0> <42> <05D1> <43> <05D2> <44> <05D3> <45> <05D4> <58> <FFFF> endbfchar endcmap end end";
         return ContentStreamFixture.Build(
             $"BT /F1 20 Tf {content} ET",
@@ -77,5 +77,37 @@ public class RtlWrapRedactionTests
         // The word "בא" is drawn "AB", and "אב" stands in the word above it.
         const string content = "1 0 0 1 200 700 Tm (EBAE) Tj 1 0 0 1 200 640 Tm (AB) Tj";
         RedactedText(Page(content), "בא", 1).Should().Be("האבה");
+    }
+
+    // #2611: LibreOffice draws the first word of a line, and its space, after the rest of the line.
+    // The lines are "אאא בבב" and "גגג דדד", as in TwoLines.
+    private const string FirstWordsDrawnLast =
+        "1 0 0 1 214 700 Tm (BBB) Tj 1 0 0 1 259.6 700 Tm (AAA) Tj 1 0 0 1 254 700 Tm ( ) Tj "
+        + "1 0 0 1 208 676 Tm (DDD) Tj 1 0 0 1 256.9 676 Tm (CCC) Tj 1 0 0 1 251.3 676 Tm ( ) Tj";
+
+    [Fact]
+    public void ALineWhoseFirstWordIsDrawnLast_ReadsInItsOrder()
+    {
+        using var doc = PdfDocument.Open(Page(FirstWordsDrawnLast));
+        string.Join(" ", doc.GetPage(1).Text.Split((char[]?)null, System.StringSplitOptions.RemoveEmptyEntries))
+            .Should().Be("אאא בבב גגג דדד");
+    }
+
+    [Fact]
+    public void APhraseOverTheBreakOfSuchLines_IsRemoved_AndNothingElse()
+    {
+        RedactedText(Page(FirstWordsDrawnLast), "בבב גגג", 1).Should().Be("אאא דדד");
+    }
+
+    [Theory]
+    [InlineData("(.BBB AAA CCC) Tj", "אאא בבב")]
+    [InlineData("(.BBB AAA CCC) Tj", "גגג אאא")]
+    [InlineData("(.CCC ,BBB AAA) Tj", "אאא בבב")]
+    [InlineData("(.CCC ,BBB AAA) Tj", "אאא")]
+    public void APhraseOfALineThatEndsInAFullStop_IsRemoved(string show, string phrase)
+    {
+        // The line is drawn from left to right, so its full stop comes first in the operator. Another line stands
+        // close below, as in any paragraph.
+        RedactedText(Page("1 0 0 1 100 700 Tm " + show + " 1 0 0 1 100 679 Tm (EDE DED EED) Tj"), phrase, 1).Should().NotContainAny(phrase.Split(' '));
     }
 }
