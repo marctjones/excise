@@ -31,13 +31,14 @@ pick the word out of a list. Use the Maximum profile, or redact the whole line.
 
 ### Measurement
 
-40 first names, each in the same sentence in 12-point Times and redacted on its own, then examined with
-`excise unredact --mode residue` against a list of 1,306 first names, with a tolerance of 0.02 points.
+Measured on 2026-12-26. 40 first names, each in the same sentence in 12-point Times and redacted on its own, then
+examined with `excise unredact --mode residue --tolerance 0.02`. The list was the 700 most common first names of women
+and of men in the US census of 1990, 1,355 different ones.
 
 | Setting | Different gap widths left by the 40 names | What the gap tells |
 |---|---|---|
-| Default (`--preserve-layout` is the same) | 31 | The name is one of about 38 in the list (median) |
-| `--quantize-gap` | 2 | Only short or long |
+| Default (`--preserve-layout` is the same) | 34 | The name is one of about 38 in the list (median), and one of 2 in the worst case |
+| `--quantize-gap` | 4 | Roughly how long the name is: the gap is a whole number of ems |
 | `--fixed-marker`, `--profile maximum` | 1 | Nothing: the gap is the same for every name |
 | `--close-width` | none | Nothing: there is no gap |
 
@@ -54,7 +55,7 @@ This is one simple kind of page. It does not measure the small shifts in the fou
 | Metadata inside a picture | **Does** for JPEG and JPEG 2000 | Camera, place, captions and comments removed; the picture is not recompressed |
 | Attached files and embedded content | **Does** | Removed unless you keep them |
 | Scripts | **Does** | Removed, with actions that open files or send data |
-| Hidden layers | **Does** | Content on layers that are switched off is removed, and so is the layer's name |
+| Hidden layers | **Does** | Content on layers that are switched off is removed, and so are the layer's name and its label in the list of layers |
 | Embedded search index | **Does**, not tried on a real file | Private application data is removed whole |
 | Form data | **Does** for the term | XFA data is removed whole. Maximum flattens the form |
 | Comments and review marks | **Does** for the term | Maximum removes them all |
