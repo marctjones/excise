@@ -20,6 +20,12 @@ feature areas) are xunit tests in `Excise.Repository.Tests`. Run them by name:
 and do not fail the suite. A long file that is still one job is reported, not treated
 as an automatic split.
 
+Function, type and module metrics (lines, cyclomatic complexity, nesting depth,
+parameter count, outside types, Halstead measures, maintainability index) come from
+`tools/Excise.Metrics`. Run `dotnet run --project tools/Excise.Metrics`. The command
+prints every function and type. The repository suite lists the same worst rows.
+Current findings do not fail the build. Agents: `skills/excise-code-metrics/SKILL.md`.
+
 Tests run on Microsoft.Testing.Platform, opted in by `global.json`; each test project is an
 executable. `dotnet test` shows live progress and ends with the failures and a summary.
 Select tests with `--filter-class`, `--filter-method` or `--filter-namespace` (wildcard `*`,
