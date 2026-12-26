@@ -10,6 +10,9 @@ namespace Excise.Core.HiddenContent;
 /// <summary>Hidden text of one page that belongs together: a word, a line or a block.</summary>
 internal sealed record HiddenTextBlock(HiddenContentKind Kind, string Explanation, string Text, PdfRectangle Area);
 
+/// <summary>One hidden-text audit hit from <see cref="PageContentWalk"/>.</summary>
+internal sealed record HiddenTextAuditHit(string Text, PdfRectangle Area, string HiddenBy, PdfRectangle? ObstructionBox);
+
 /// <summary>What a page draws outside its visible part, one kind at a time.</summary>
 internal sealed class OutsideContent
 {
@@ -38,10 +41,10 @@ internal sealed class OutsideContent
 internal sealed class PageContentWalk
 {
     /// <summary>
-    /// RGB distance below which text cannot be told from its background; as
-    /// <see cref="Redaction.HiddenTextDetector"/> has it.
+    /// RGB distance below which text cannot be told from its background.
+    /// One value for this walk and for <see cref="Redaction.HiddenTextDetector"/>.
     /// </summary>
-    private const double SameColorDistance = 0.20;
+    internal const double SameColorDistance = Redaction.HiddenTextDetector.SameColorDistance;
 
     /// <summary>Points. A thinner shape is a rule or an underline: it neither covers text nor lies behind it.</summary>
     private const double MinShapeSize = 3;
@@ -77,6 +80,9 @@ internal sealed class PageContentWalk
         public bool SpaceBefore { get; init; }
         public GlyphState State { get; set; }
         public PageShape? Cover { get; set; }
+        public FillColour Fill { get; init; }
+        public int DrawnBeforeOrder { get; init; }
+        public int TextRenderMode { get; init; }
 
         /// <summary>Where it is in the content, when that is asked for.</summary>
         public GlyphMark? Mark { get; set; }
@@ -147,6 +153,18 @@ internal sealed class PageContentWalk
     /// <summary>Hidden text, in drawing order.</summary>
     public List<HiddenTextBlock> HiddenText { get; } = [];
 
+    /// <summary>
+    /// The same visibility answer, as runs the hidden-text audit reports: covered, matching the
+    /// background, clipped, or invisible, including a scan's searchable text.
+    /// </summary>
+    internal List<HiddenTextAuditHit> AuditHits { get; } = [];
+
+    /// <summary>Dark opaque fills that can hide text, in page space.</summary>
+    internal List<PdfRectangle> DarkFilledBoxes { get; } = [];
+
+    /// <summary>Readable text sitting on a dark box sized to that text: a redaction that did not take.</summary>
+    internal List<HiddenTextAuditHit> FailedRedactions { get; } = [];
+
     /// <summary>The searchable text of a scan; null when the page is not one.</summary>
     public PdfRectangle? ScanText { get; private set; }
 
@@ -171,6 +189,7 @@ internal sealed class PageContentWalk
         walk._walker.Walk(ref sink, cancellationToken);
         walk.WalkAnnotations(annotations);
         walk.Collect();
+        walk.CollectAudit();
         marks?.EndPage();
         return walk;
     }
@@ -662,7 +681,16 @@ internal sealed class PageContentWalk
             return;
         }
 
-        var added = new Glyph { Text = glyph.Unicode, Cell = cell, SpaceBefore = space, State = StateOf(in glyph, cell) };
+        var added = new Glyph
+        {
+            Text = glyph.Unicode,
+            Cell = cell,
+            SpaceBefore = space,
+            State = StateOf(in glyph, cell),
+            Fill = FillColor() ?? Paper,
+            DrawnBeforeOrder = _order,
+            TextRenderMode = glyph.TextRenderMode,
+        };
         if (added.State == GlyphState.BackgroundColored && IsOnItself(added))
             added.State = GlyphState.Visible;
         _glyphs.Add(added);
@@ -936,6 +964,167 @@ internal sealed class PageContentWalk
             glyph.Mark?.Kind = KindOf(glyph.State);
         }
         HiddenText.AddRange(blocks.Select(b => b.ToHiddenText()));
+    }
+
+    /// <summary>Turns this walk's glyphs and shapes into the audit's records, without a second walk.</summary>
+    private void CollectAudit()
+    {
+        const double darkBoxMaxComponent = 0.25;
+        const double darkFillThreshold = 0.35;
+        const double redactionBoxAreaRatio = 4.0;
+
+        foreach (var shape in _shapes)
+        {
+            if (shape.Hides && shape.Color is { } color
+                && color.R <= darkBoxMaxComponent && color.G <= darkBoxMaxComponent && color.B <= darkBoxMaxComponent)
+                DarkFilledBoxes.Add(shape.Path.Bounds.Normalize());
+        }
+
+        var blocks = new List<AuditBlock>();
+        AuditBlock? current = null;
+        foreach (var glyph in _glyphs)
+        {
+            if (glyph.State == GlyphState.Visible)
+            {
+                current = null;
+                continue;
+            }
+
+            if (current?.Continues(glyph) != true)
+            {
+                current = new AuditBlock(glyph);
+                blocks.Add(current);
+            }
+            current.Add(glyph);
+        }
+        foreach (var block in blocks)
+            AuditHits.Add(block.Hit);
+
+        TextJoiner? failedText = null;
+        PdfRectangle failedArea = default;
+        PdfRectangle failedBox = default;
+        string? failedWhy = null;
+        PageShape? failedShape = null;
+
+        void FlushFailed()
+        {
+            if (failedText == null || failedWhy == null)
+                return;
+            FailedRedactions.Add(new HiddenTextAuditHit(failedText.ToString(), failedArea, failedWhy, failedBox));
+            failedText = null;
+            failedWhy = null;
+            failedShape = null;
+        }
+
+        foreach (var glyph in _glyphs)
+        {
+            PageShape? on = null;
+            FillColour fill = default;
+            if (glyph.State == GlyphState.Visible)
+            {
+                foreach (var shape in _shapes)
+                {
+                    if (shape.Order >= glyph.DrawnBeforeOrder || !shape.Hides || shape.Color is not { } color)
+                        continue;
+                    if (!color.IsDark(darkFillThreshold))
+                        continue;
+                    if (Distance(glyph.Fill, color) < SameColorDistance)
+                        continue;
+                    if (!IsCovered(glyph.Cell, shape))
+                        continue;
+                    var box = shape.Path.Bounds.Normalize();
+                    var text = glyph.Cell.Normalize();
+                    var boxArea = Math.Max(0, box.Width) * Math.Max(0, box.Height);
+                    var textArea = Math.Max(1e-6, text.Width * text.Height);
+                    if (boxArea > redactionBoxAreaRatio * textArea)
+                        continue;
+                    on = shape;
+                    fill = color;
+                    break;
+                }
+            }
+
+            if (on == null)
+            {
+                FlushFailed();
+                continue;
+            }
+
+            if (failedShape == null || !ReferenceEquals(failedShape, on))
+            {
+                FlushFailed();
+                failedText = new TextJoiner();
+                failedArea = glyph.Cell;
+                failedBox = on.Path.Bounds.Normalize();
+                failedWhy = $"readable text ({glyph.Fill.Describe()}) on a redaction-shaped {fill.Describe()} fill";
+                failedShape = on;
+            }
+            else
+            {
+                failedArea = PlaceList.Union(failedArea, glyph.Cell);
+            }
+            failedText!.Add(glyph.Text, glyph.Cell, glyph.SpaceBefore);
+        }
+        FlushFailed();
+    }
+
+    private static string DescribeCover(PageShape? cover)
+    {
+        if (cover == null)
+            return "a later drawing";
+        if (cover.IsPicture)
+            return "image";
+        if (cover.Path.IsRectangle && cover.Color is { } color)
+            return $"{color.Describe()} filled rectangle";
+        return cover.Name;
+    }
+
+    private sealed class AuditBlock
+    {
+        private readonly TextJoiner _text = new();
+        private PdfRectangle _area;
+        private readonly Glyph _first;
+        private Glyph _last;
+
+        public HiddenTextAuditHit Hit { get; private set; }
+
+        public AuditBlock(Glyph first)
+        {
+            _first = first;
+            _last = first;
+            _area = first.Cell;
+            _text.Add(first.Text, first.Cell, first.SpaceBefore);
+            Hit = MakeHit();
+        }
+
+        public bool Continues(Glyph glyph) => glyph.State == _last.State && glyph.Cover?.Name == _last.Cover?.Name
+            && ((glyph.Cover != null && ReferenceEquals(glyph.Cover, _last.Cover)) || IsNear(_area, glyph.Cell));
+
+        public void Add(Glyph glyph)
+        {
+            if (ReferenceEquals(glyph, _first))
+                return;
+            _last = glyph;
+            _area = PlaceList.Union(_area, glyph.Cell);
+            _text.Add(glyph.Text, glyph.Cell, glyph.SpaceBefore);
+            Hit = MakeHit();
+        }
+
+        private HiddenTextAuditHit MakeHit()
+        {
+            var why = _last.State switch
+            {
+                GlyphState.Covered => DescribeCover(_last.Cover),
+                GlyphState.BackgroundColored =>
+                    $"low-contrast text ({_last.Fill.Describe()}) on the background",
+                GlyphState.Clipped => "clipped away: outside the area its part of the page draws in",
+                _ => _last.TextRenderMode == 7
+                    ? "invisible text (render mode 7, clip only) — extractable, never painted"
+                    : "invisible text (render mode 3) — extractable, never painted; the shape of an OCR layer",
+            };
+            var obstruction = _last.Cover?.Path.Bounds.Normalize();
+            return new HiddenTextAuditHit(_text.ToString(), _area, why, obstruction);
+        }
     }
 
     private static HiddenContentKind KindOf(GlyphState state) => state switch
