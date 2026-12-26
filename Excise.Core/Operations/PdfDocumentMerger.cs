@@ -25,7 +25,13 @@ public static class PdfDocumentMerger
     /// the given order. <c>PageIndices</c> are 0-based indices into each
     /// source document.
     /// </summary>
-    public static PdfDocument Merge(IReadOnlyList<(PdfDocument Document, IReadOnlyList<int> PageIndices)> sources)
+    /// <remarks>The files attached to each source come along (#2755), except encrypted ones without a password.</remarks>
+    public static PdfDocument Merge(IReadOnlyList<(PdfDocument Document, IReadOnlyList<int> PageIndices)> sources) =>
+        Merge(sources, out _);
+
+    /// <param name="attachmentsLeftOut">The attached files that could not be copied.</param>
+    internal static PdfDocument Merge(
+        IReadOnlyList<(PdfDocument Document, IReadOnlyList<int> PageIndices)> sources, out IReadOnlyList<string> attachmentsLeftOut)
     {
         if (sources == null || sources.Count == 0)
             throw new ArgumentException("At least one source document is required.", nameof(sources));
@@ -53,6 +59,10 @@ public static class PdfDocumentMerger
             MergeAcroForm(target, doc, cloner, ClonedRefsFor(clonedRefsBySource, doc), usedTopLevelFieldNames);
         }
 
+        // A document given twice still has each file once.
+        attachmentsLeftOut = [.. sources.Select(s => s.Document).Distinct()
+            .SelectMany(doc => AttachmentCarryOver.Copy(target, doc, cloner, ClonedRefsFor(clonedRefsBySource, doc)))];
+
         // Last of the copying, so layers used only by a form field are found too.
         foreach (var (doc, _) in sources)
             LayerSettings.Copy(target, doc, cloner, ClonedRefsFor(clonedRefsBySource, doc));
@@ -60,15 +70,16 @@ public static class PdfDocumentMerger
         // Phase 5 (#1056/#1058): conserve the PRIMARY (first) source's
         // page-independent catalog identity — chiefly /Metadata (XMP pdfaid) and
         // /OutputIntents (ICC), whose silent loss stripped a merged document's
-        // PDF/A conformance. First-source-wins for what is copied; AdjustClaims
-        // then drops a claim the combined file no longer meets (#2756).
+        // PDF/A conformance. First-source-wins by policy; what the combined file
+        // does not live up to is taken out again (#2756).
         var firstSource = sources[0].Document;
         ConserveCatalogIdentity(target, firstSource, cloner, ClonedRefsFor(clonedRefsBySource, firstSource));
-
-        // #2755, #2756: keep every source's document attachments, then drop claims the combined
-        // file no longer meets. Page attachments already travel with their pages.
-        AssembledDocuments.CopyDocumentAttachments(target, sources.Select(s => s.Document));
-        AssembledDocuments.AdjustClaims(target, sources.Select(s => s.Document).ToList(), attachmentsKept: true);
+        // A PDF/A file without an output intent has no colours that need one, so another's does it no harm.
+        if (!target.Catalog.ContainsKey("OutputIntents") && sources.All(s => PdfAIdentityXmp.TryRead(s.Document) != null)
+            && sources.Select(s => s.Document).FirstOrDefault(d => d.Catalog.ContainsKey("OutputIntents")) is { } colored)
+            target.Catalog["OutputIntents"] = cloner.CloneObject(
+                colored, colored.Catalog.GetOptional("OutputIntents")!, ClonedRefsFor(clonedRefsBySource, colored));
+        AssembledFileClaims.Settle(target, [.. sources.Select(s => s.Document).Distinct()]);
 
         return target;
     }
@@ -80,10 +91,9 @@ public static class PdfDocumentMerger
 
     /// <summary>PAGE-INDEPENDENT catalog entries safe to carry verbatim into an
     /// assembled output. Chiefly the PDF/A carriers /Metadata and /OutputIntents.
-    /// XMP is copied verbatim: correct for the pdfaid identification (#1056);
-    /// #1059's caveat (descriptive XMP like dc:title/page-count may no longer fit
-    /// a page SUBSET) is left as documented behaviour — rewriting XMP is out of
-    /// scope.</summary>
+    /// XMP is copied, and <see cref="AssembledFileClaims"/> then takes out what no
+    /// longer holds. Descriptive XMP (dc:title) may not fit a page SUBSET (#1059);
+    /// that is left as it is.</summary>
     private static readonly HashSet<string> ConservedCatalogKeys =
         new(StringComparer.Ordinal)
         {

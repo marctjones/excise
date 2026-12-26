@@ -66,7 +66,7 @@ public class Release333Tests
         using var subset = PdfDocumentSplitter.ExtractPages(tagged, [0]);
         var xmp = Encoding.UTF8.GetString(subset.GetXmpMetadata() ?? []);
         xmp.Should().Contain("pdfaid:part");
-        xmp.Should().Contain(">B<").And.NotContain(">A<");
+        xmp.Should().Contain(">U<", "level U asks for all that A does except the tags").And.NotContain(">A<");
     }
 
     [Fact]

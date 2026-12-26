@@ -465,7 +465,8 @@ internal class PdfDocumentService
     /// merge, /P bit 11 gates this document and every source, before any page goes in.
     /// </summary>
     /// <param name="pageIndices">The pages to take from each source; null for all of them.</param>
-    public void InsertPages(
+    /// <returns>The files attached to the sources as a whole, which do not come along (#2755).</returns>
+    public IReadOnlyList<string> InsertPages(
         IReadOnlyList<(PdfDocument Document, string Name)> sources, int insertAtIndex,
         IEnumerable<int>? pageIndices = null, bool ignorePermissions = false)
     {
@@ -490,6 +491,7 @@ internal class PdfDocumentService
         _logger.LogInformation(
             "Inserted {Count} page(s) from {Sources} source(s) at {Index}; total now: {Total}",
             cursor - insertAtIndex, sources.Count, insertAtIndex, PageCount);
+        return [.. sources.SelectMany(s => AttachmentCarryOver.NamesIn(s.Document))];
     }
 
     /// <summary>
@@ -498,7 +500,8 @@ internal class PdfDocumentService
     /// (#1829), and /P bit 11 gates it as it gates merge and split.
     /// </summary>
     /// <param name="copy">What to extract from (#2565); null for the loaded document as it is.</param>
-    public void ExtractPagesToPdf(
+    /// <returns>The files attached to the document as a whole, which the new file does not have (#2755).</returns>
+    public IReadOnlyList<string> ExtractPagesToPdf(
         string outputPath, IEnumerable<int> pageIndices, bool ignorePermissions = false, OutgoingCopy? copy = null)
     {
         // The gate and the protection are the open document's: a prepared copy has neither.
@@ -521,6 +524,7 @@ internal class PdfDocumentService
         extracted.Save(outputPath, copy != null ? copy.Encryption : GetReEncryptionOptions());
         _logger.LogInformation(
             "Extracted {Count} page(s) to {OutputPath}", indices.Count, outputPath);
+        return AttachmentCarryOver.NamesIn(document);
     }
 
     /// <summary>

@@ -31,24 +31,7 @@ internal static class XmpDescription
         byte[] packet, string title, string author, string subject, string keywords, DateTimeOffset modified)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        XDocument document;
-        try
-        {
-            using var reader = XmlReader.Create(new MemoryStream(packet), new XmlReaderSettings
-            {
-                DtdProcessing = DtdProcessing.Prohibit,
-                XmlResolver = null,
-                IgnoreWhitespace = false,
-            });
-            document = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
-        }
-        catch (XmlException)
-        {
-            return null;
-        }
-
-        var rdf = document.Descendants(Rdf + "RDF").FirstOrDefault();
-        if (rdf == null)
+        if (Load(packet) is not { } document || document.Descendants(Rdf + "RDF").FirstOrDefault() is not { } rdf)
             return null;
 
         Set(rdf, Dc + "title", Shape.LangAlt, title);
@@ -60,7 +43,30 @@ internal static class XmpDescription
         // XMP part 1 §8.4: MetadataDate changes whenever the metadata does; only an existing one.
         if (Find(rdf, Xmp + "MetadataDate"))
             Set(rdf, Xmp + "MetadataDate", Shape.Simple, date);
+        return Save(document);
+    }
 
+    /// <summary>The packet as XML, reading nothing outside it; null when it is not XML.</summary>
+    internal static XDocument? Load(byte[] packet)
+    {
+        try
+        {
+            using var reader = XmlReader.Create(new MemoryStream(packet), new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                IgnoreWhitespace = false,
+            });
+            return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+        }
+        catch (XmlException)
+        {
+            return null;
+        }
+    }
+
+    internal static byte[] Save(XDocument document)
+    {
         var settings = new XmlWriterSettings
         {
             Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),

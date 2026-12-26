@@ -66,6 +66,35 @@ internal static class PdfAttachmentGraph
 
     // ───────────────────────── enumeration ─────────────────────────
 
+    /// <summary>A file attached to the document as a whole, in its list of files or its <c>/AF</c>.</summary>
+    /// <param name="Entry">Its specification as the list holds it, usually a reference.</param>
+    /// <param name="Key">Its name in the list; null when only <c>/AF</c> has it.</param>
+    /// <param name="IsLocked">Encrypted, with no password given for attachments.</param>
+    internal sealed record DocumentFile(string Name, PdfObject Entry, string? Key, bool IsAssociated, bool IsLocked);
+
+    /// <summary>The files attached to the document as a whole, once each. Unlike <see cref="Enumerate"/> it reads no page.</summary>
+    internal static List<DocumentFile> OfDocument(PdfDocument document)
+    {
+        var associated = (document.Resolve(document.Catalog.GetOptional("AF") ?? PdfNull.Instance) as PdfArray ?? new PdfArray())
+            .Select(entry => (Entry: entry, Spec: document.Resolve(entry) as PdfDictionary)).Where(a => a.Spec != null).ToList();
+        var names = ResolveDict(document, document.Catalog.GetOptional("Names"));
+        var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        var files = new List<DocumentFile>();
+        foreach (var (key, value) in PdfNameTree.Enumerate(document, names?.GetOptional("EmbeddedFiles")))
+            Add(value, (document.Resolve(key) as PdfString)?.Value);
+        foreach (var (entry, _) in associated)
+            Add(entry, null);
+        return files;
+
+        void Add(PdfObject entry, string? key)
+        {
+            if (document.Resolve(entry) is not PdfDictionary spec || !seen.Add(spec) || PayloadOf(document, spec) is not { } payload)
+                return;
+            files.Add(new(NameOf(document, spec, key), entry, key,
+                associated.Exists(a => ReferenceEquals(a.Spec, spec)), document.IsLocked(payload)));
+        }
+    }
+
     /// <summary>Every embedded file in <paramref name="document"/>, once each.</summary>
     internal static List<Found> Enumerate(PdfDocument document)
     {
