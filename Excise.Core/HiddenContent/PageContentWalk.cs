@@ -22,7 +22,8 @@ namespace Excise.Core.HiddenContent;
 /// <see cref="HiddenAnnotationWalk"/>; grouping judged glyphs into blocks is
 /// <see cref="HiddenTextCollector"/>.</para>
 /// <para>Where the colour behind text is not known, on a picture, a pattern or a blend, the text counts as
-/// visible. Text in tiling patterns, soft masks and Type 3 glyph procedures is not looked at.</para>
+/// visible. Text in tiling patterns, soft masks and Type 3 glyph procedures is not judged;
+/// <see cref="HasUncheckedDrawing"/> says that there is some.</para>
 /// </remarks>
 internal sealed class PageContentWalk
 {
@@ -141,6 +142,7 @@ internal sealed class PageContentWalk
         _visible = page.EffectiveCropBox.Normalize();
         _fonts = fonts;
         _colour = new WalkColour(page.Document);
+        _unchecked = new UncheckedTextFinder(page, fonts, MaxFormDepth, cancellationToken);
         _walker = new ContentStreamWalker(page.GetContentStreamBytes(), page, fonts);
         if (page.Resources is { } resources)
             _walker.PushResources(resources);
@@ -174,10 +176,16 @@ internal sealed class PageContentWalk
     private readonly TextJoiner _outsideText = new();
 
     /// <summary>Everything the page draws could be read.</summary>
-    public bool IsComplete { get; private set; } = true;
+    public bool IsComplete
+    {
+        get => field && !_unchecked.CouldNotRead;
+        private set;
+    } = true;
 
-    /// <summary>The page draws text in a tiling pattern, a soft mask or a Type 3 font, which this walk does not check (#2740).</summary>
-    public bool HasUncheckedDrawing { get; private set; }
+    /// <summary>The page draws text in a tiling pattern, a soft mask or a Type 3 glyph, which this walk does not check (#2740).</summary>
+    public bool HasUncheckedDrawing => _unchecked.Found;
+
+    private readonly UncheckedTextFinder _unchecked;
 
     public static PageContentWalk Run(
         PdfPage page, IReadOnlyList<PdfAnnotation> annotations, HiddenLayers layers,
@@ -511,6 +519,7 @@ internal sealed class PageContentWalk
     {
         if (alpha * _groupAlpha <= 0.01)
             return false;
+        _unchecked.Painted(_walker, usesColors: !isPicture);
         var clip = Clip();
         var area = path.Bounds;
         if (clip != null)
@@ -609,17 +618,13 @@ internal sealed class PageContentWalk
     {
         if (_annotation != null)
             return;
+        _unchecked.Shown(_walker, glyph.CharCode);
         if (string.IsNullOrWhiteSpace(glyph.Unicode))
         {
             _marks?.AddGlyph(_form, _operator, in glyph, isSpace: !string.IsNullOrEmpty(glyph.Unicode), kind: null);
             _spacePending = true;
             return;
         }
-
-        if (_walker.SoftMask != null
-            || _walker.FillPatternName != null || _walker.StrokePatternName != null
-            || _walker.CurrentFont?.GetNameOrNull("Subtype") == "Type3")
-            HasUncheckedDrawing = true;
 
         var cell = glyph.Cell.Normalize();
         if (AddToLayer(cell))

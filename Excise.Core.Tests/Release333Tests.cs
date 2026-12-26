@@ -31,7 +31,7 @@ public class Release333Tests
     {
         var report = HiddenContentScanner.Scan(PdfDocument.Open(Type3Pdf(clipped: false)));
         report.Findings.Should().NotContain(f => f.Kind == HiddenContentKind.ClippedText);
-        report.UncheckedDrawing.Should().Equal(1);
+        report.UncheckedDrawing.Should().BeEmpty("the letter is drawn as a shape, which was checked");
     }
 
     [Fact]

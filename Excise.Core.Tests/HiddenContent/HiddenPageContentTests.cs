@@ -268,6 +268,46 @@ public class HiddenPageContentTests
         findings.Should().OnlyContain(f => f.Places.Count == 3, "the line beside every page differs in its number only");
     }
 
+    // ── Fonts with odd measurements (#2739) ───────────────────────────────
+
+    // The letter is 6 by 7 points. The font's matrix makes its cell 120 points tall.
+    private const string TallFont = "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 60 70] /FontMatrix [0.01 0 0 0.01 0 0] " +
+        "/FirstChar 65 /LastChar 65 /Widths [60] /Encoding << /Differences [65 /A] >> /CharProcs << /A 8 0 R >> >>";
+    private static readonly byte[] Letter = Stream("", "60 0 0 0 60 70 d1 0 0 50 70 re f");
+
+    [Theory]
+    [InlineData("q 90 695 200 20 re W n BT /T3 12 Tf 100 700 Td (AAA) Tj ET Q", false)]
+    [InlineData("q 90 760 200 20 re W n BT /T3 12 Tf 100 700 Td (AAA) Tj ET Q", true)] // only the cell of the font reaches the area
+    [InlineData("q 90 300 200 20 re W n BT /T3 12 Tf 100 700 Td (AAA) Tj ET Q", true)]
+    public void TextInAFontThatClaimsToBeTall_IsCutOffOnlyWhenItIs(string content, bool isCutOff) =>
+        ScanPage(content, Letter, font: TallFont).Findings.Select(f => f.Kind).Should()
+            .Equal(isCutOff ? [HiddenContentKind.ClippedText] : []);
+
+    // ── Text that is not checked (#2740) ──────────────────────────────────
+
+    private const string Words = "BT /F1 12 Tf 10 10 Td (SECRET) Tj ET";
+    private const string Lines = "0 0 5 5 re f";
+    private const string Tiling = "/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 100 50] /XStep 100 /YStep 50 /Resources << /Font << /F1 5 0 R >> >>";
+    private const string Group = Box + "/Group << /S /Transparency /CS /DeviceGray >> /Resources << /Font << /F1 5 0 R >> >>";
+
+    [Theory]
+    [InlineData("/Pattern cs /P scn 0 0 300 300 re f", Tiling, Words, true)]
+    [InlineData("/Pattern CS /P SCN 0 0 300 300 re S", Tiling, Words, true)]
+    [InlineData("/Pattern cs /P scn 0 0 300 300 re f", Tiling, Lines, false)]
+    [InlineData("/Pattern cs /P scn 0 g 0 0 300 300 re f", Tiling, Words, false)] // chosen and not used
+    [InlineData("/Masked gs 0 0 300 300 re f", Group, Words, true)]
+    [InlineData("/Masked gs " + Secret, Group, Words, true)]
+    [InlineData("/Masked gs 0 0 300 300 re f", Group, Lines, false)]
+    [InlineData("BT /T3 12 Tf 100 700 Td (A) Tj ET", "", "60 0 d0 " + Words, true)]
+    [InlineData("BT /T3 12 Tf 100 700 Td (A) Tj ET", "", "60 0 d0 " + Lines, false)]
+    public void TextInAPatternAMaskOrADrawnFont_IsSaidToBeUnchecked(string content, string dictionary, string drawn, bool isSaid)
+    {
+        var report = ScanPage(content, Stream(dictionary, drawn), font: TallFont.Replace("/CharProcs", "/Resources << /Font << /F1 5 0 R >> >> /CharProcs"));
+
+        report.UncheckedDrawing.Should().Equal(isSaid ? [1] : []);
+        report.PagesNotFullyChecked.Should().BeEmpty();
+    }
+
     // ── The scan itself ───────────────────────────────────────────────────
 
     [Fact]
@@ -337,7 +377,8 @@ public class HiddenPageContentTests
 
     // ── Fixtures ──────────────────────────────────────────────────────────
 
-    private static HiddenContentReport ScanPage(string content, byte[]? form = null, string page = "") => Scan(Pdf(content, form, page));
+    private static HiddenContentReport ScanPage(string content, byte[]? form = null, string page = "", string font = "null") =>
+        Scan(Pages(1, content, page.TrimEnd('\0'), form, font: font));
 
     private static HiddenContentReport Scan(byte[] pdf)
     {
@@ -348,7 +389,7 @@ public class HiddenPageContentTests
     internal static byte[] Pdf(string content, byte[]? form = null, string page = "") => Pages(1, content, page.TrimEnd('\0'), form);
 
     internal static byte[] Pages(int count, string content, string page = "", byte[]? form = null, string catalog = "",
-        string layer = "", string properties = "")
+        string layer = "", string properties = "", string font = "null")
     {
         const int first = 10;
         var objects = new List<byte[]>
@@ -366,8 +407,8 @@ public class HiddenPageContentTests
         for (var i = 0; i < count; i++)
         {
             objects.Add(Obj($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] {page} /Contents {first + 2 * i + 1} 0 R /Resources << " +
-                $"/Font << /F1 5 0 R >> /XObject << /Im0 6 0 R /Masked 7 0 R /Fm 8 0 R >> /Properties << /L 9 0 R {properties} >> " +
-                "/ExtGState << /Clear 3 0 R /Half 4 0 R /Mult << /BM /Multiply >> >> " +
+                $"/Font << /F1 5 0 R /T3 {font} >> {(font == "null" ? "" : "/Pattern << /P 8 0 R >>")} /XObject << /Im0 6 0 R /Masked 7 0 R /Fm 8 0 R >> /Properties << /L 9 0 R {properties} >> " +
+                $"/ExtGState << /Clear 3 0 R /Half 4 0 R /Mult << /BM /Multiply >> {(font == "null" ? "" : "/Masked << /SMask << /S /Luminosity /G 8 0 R >> >>")} >> " +
                 "/ColorSpace << /Spot [/Separation /Gold /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 0.2 0.8 0.1] /N 1 >>] >> >> >>"));
             objects.Add(Stream("", content.Replace("{page}", (i + 1).ToString())));
         }
