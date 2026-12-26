@@ -7,7 +7,7 @@ namespace Excise.Rendering;
 internal partial class RenderContext
 {
     // Keep detailed byte lengths only where the old path required them; no new hot-path tuple allocation (#1964).
-    private static int[] DecodeCidRun(byte[] bytes, ResolvedRenderFont currentFont,
+    internal static int[] DecodeCidRun(byte[] bytes, ResolvedRenderFont currentFont,
         out IReadOnlyList<(int Code, int Cid, int ByteLength)>? decoded)
     {
         // DecodeDetailed keeps the per-code byte length, which vertical
@@ -39,7 +39,7 @@ internal partial class RenderContext
     }
 
     // Existing precedence, not a new glyph-selection policy. Explicit GID 0 and map fallbacks are retained.
-    private static ushort ResolveCidGlyphId(int cid, int code, ResolvedRenderFont currentFont, SKFont font)
+    internal static ushort ResolveCidGlyphId(int cid, int code, ResolvedRenderFont currentFont, SKFont font)
     {
         // #2207: non-embedded CIDFont. Its CIDs index a font we do not have, so
         // CID-as-GID in the substitute draws arbitrary glyphs; go through the

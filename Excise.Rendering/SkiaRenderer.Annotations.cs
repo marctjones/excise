@@ -706,7 +706,7 @@ internal partial class RenderContext
                 if (typeface == null)
                     return;
 
-                float fontSize = Math.Abs(_textState.FontSize) > 0.001f ? Math.Abs(_textState.FontSize) : 12f;
+                float fontSize = Math.Abs(DrawingFontSize) > 0.001f ? Math.Abs(DrawingFontSize) : 12f;
                 float lineHeight = fontSize * 1.2f;
                 int first = Math.Max(0, InheritedInt(annot, "TI"));
                 using var font = new SKFont(typeface, fontSize) { Subpixel = true };
@@ -1149,7 +1149,7 @@ internal partial class RenderContext
             if (primary == null)
                 return;
 
-            float statedSize = _textState.FontSize;
+            float statedSize = DrawingFontSize;
             if (statedSize < 0f)
             {
                 AddDiagnostic("FreeText /Contents not drawn: a negative /DA font size is not " +
@@ -1158,7 +1158,7 @@ internal partial class RenderContext
             }
 
             float fontSize = statedSize > 0.001f ? statedSize : ComplexScriptAutoSize;
-            var mode = _textState.RenderMode;
+            var mode = DrawingRenderMode;
             bool fill = TextRenderModeFills(mode);
             bool stroke = TextRenderModeStrokes(mode);
             if (!fill && !stroke)
@@ -2148,7 +2148,7 @@ internal partial class RenderContext
                 // text ever on the page). Resolve a plain Helvetica fallback
                 // the same way any other font resolves, rather than patching
                 // a single field on an immutable ResolvedRenderFont. Note that
-                // no Tf at all leaves _textState.FontSize at its default 12,
+                // no Tf at all leaves DrawingFontSize at its default 12,
                 // NOT at 0, so a field with no /DA anywhere takes the branch
                 // below rather than the auto-size one — which is what the
                 // oracles do with it (row widget.tx.value-no-da-anywhere:
@@ -2158,8 +2158,8 @@ internal partial class RenderContext
                     _currentFont = ResolveRenderFont("Helvetica", null);
 
                 const float padX = 2f;
-                float fontSize = Math.Abs(_textState.FontSize) > 0.001f
-                    ? _textState.FontSize
+                float fontSize = Math.Abs(DrawingFontSize) > 0.001f
+                    ? DrawingFontSize
                     : AutoFitFontSize(value, rect, _currentFont?.Typeface, padX);
 
                 // Measure text to compute alignment. Use the active

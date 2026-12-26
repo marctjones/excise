@@ -326,7 +326,7 @@ internal partial class RenderContext
         return ordering is "GB1" or "CNS1" or "Japan1" or "Korea1" or "KR" ? ordering : null;
     }
 
-    private static bool IsNotdefText(char c) => c < 0x20 || c is >= '\u007F' and <= '\u009F' or '\uFFFD';
+    internal static bool IsNotdefText(char c) => c < 0x20 || c is >= '\u007F' and <= '\u009F' or '\uFFFD';
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SKTypeface?> CjkFaces = new();
 
@@ -1425,7 +1425,7 @@ internal partial class RenderContext
     //     what made pdfium's text_form_negative_fontsize.pdf come out with no
     //     page text while mutool, pdftocairo, pdftoppm and Ghostscript all
     //     drew it mirrored.
-    private float GetEffectiveFontSize() => _textState.FontSize * ComputeTextMatrixYScale();
+    internal float GetEffectiveFontSize() => DrawingFontSize * ComputeTextMatrixYScale();
 
     /// <summary>
     /// −1 when <c>Tf</c> was given a negative size, +1 otherwise. The
@@ -1433,7 +1433,7 @@ internal partial class RenderContext
     /// <see cref="CreateTextRenderingMatrix"/>; this is what the glyph-frame
     /// call sites multiply back in when they hand a value to the text matrix.
     /// </summary>
-    private float GetFontSizeSign() => _textState.FontSize < 0f ? -1f : 1f;
+    internal float GetFontSizeSign() => DrawingFontSize < 0f ? -1f : 1f;
 
     /// <summary>
     /// The text matrix's Y-axis scale magnitude -- sqrt(Tm.c^2 + Tm.d^2).
@@ -1444,10 +1444,10 @@ internal partial class RenderContext
     /// Shared by every per-glyph cursor-advance site in this file so they
     /// can't drift from each other the way two of them once did.
     /// </summary>
-    private float ComputeTextMatrixYScale()
+    internal float ComputeTextMatrixYScale()
     {
-        var c = _textState.TextMatrixC;
-        var d = _textState.TextMatrixD;
+        var c = DrawingTextMatrixC;
+        var d = DrawingTextMatrixD;
         var yScale = (float)Math.Sqrt(c * c + d * d);
         return yScale < 1e-6f ? 1f : yScale;
     }
@@ -1458,24 +1458,24 @@ internal partial class RenderContext
     // — glyphs must render horizontally squeezed by this ratio and advance
     // must scale by this ratio too, otherwise accumulated per-glyph error
     // shows up as mid-word gaps.
-    private float GetTextMatrixXYRatio()
+    internal float GetTextMatrixXYRatio()
     {
-        var a = _textState.TextMatrixA;
-        var b = _textState.TextMatrixB;
-        var c = _textState.TextMatrixC;
-        var d = _textState.TextMatrixD;
+        var a = DrawingTextMatrixA;
+        var b = DrawingTextMatrixB;
+        var c = DrawingTextMatrixC;
+        var d = DrawingTextMatrixD;
         var xScale = (float)Math.Sqrt(a * a + b * b);
         var yScale = (float)Math.Sqrt(c * c + d * d);
         if (xScale < 1e-6f || yScale < 1e-6f) return 1f;
         return xScale / yScale;
     }
 
-    private SKMatrix CreateTextRenderingMatrix(float x, float y, float horizontalScale, float ySign)
+    internal SKMatrix CreateTextRenderingMatrix(float x, float y, float horizontalScale, float ySign)
     {
-        var a = _textState.TextMatrixA;
-        var b = _textState.TextMatrixB;
-        var c = _textState.TextMatrixC;
-        var d = _textState.TextMatrixD;
+        var a = DrawingTextMatrixA;
+        var b = DrawingTextMatrixB;
+        var c = DrawingTextMatrixC;
+        var d = DrawingTextMatrixD;
         var yScale = (float)Math.Sqrt(c * c + d * d);
         if (yScale < 1e-6f)
             yScale = 1f;
@@ -1518,18 +1518,18 @@ internal partial class RenderContext
     /// formula. Adding Ts to f in user space raised a <c>4 Ts</c> run under a
     /// 10× Tm by 4 pt where mutool, poppler and the walker raise it 40 (#2125).
     /// </summary>
-    private (float X, float Y) PenOriginWithRise() => (
-        _textState.TextMatrixE + _textState.TextRise * _textState.TextMatrixC,
-        _textState.TextMatrixF + _textState.TextRise * _textState.TextMatrixD);
+    internal (float X, float Y) PenOriginWithRise() => (
+        DrawingTextMatrixE + DrawingTextRise * DrawingTextMatrixC,
+        DrawingTextMatrixF + DrawingTextRise * DrawingTextMatrixD);
 
-    private void AdvanceTextMatrixX(float distance)
+    internal void AdvanceTextMatrixX(float distance)
     {
         // The walker already laid this string out. Drawing used those pens; the
         // renderer does not step a second text machine (#2813).
         if (_walkedGlyphOffsets != null)
             return;
-        var a = _textState.TextMatrixA;
-        var b = _textState.TextMatrixB;
+        var a = DrawingTextMatrixA;
+        var b = DrawingTextMatrixB;
         var xScale = (float)Math.Sqrt(a * a + b * b);
         if (xScale < 1e-6f)
         {
@@ -1545,12 +1545,12 @@ internal partial class RenderContext
     // the text matrix's normalized Y basis (c, d). Distances are already
     // scaled by effectiveSize (which carries the Tm Y scale), matching how
     // AdvanceTextMatrixX receives X-basis distances. #515
-    private void AdvanceTextMatrixY(float distance)
+    internal void AdvanceTextMatrixY(float distance)
     {
         if (_walkedGlyphOffsets != null)
             return;
-        var c = _textState.TextMatrixC;
-        var d = _textState.TextMatrixD;
+        var c = DrawingTextMatrixC;
+        var d = DrawingTextMatrixD;
         var yScale = (float)Math.Sqrt(c * c + d * d);
         if (yScale < 1e-6f)
         {
@@ -1902,19 +1902,19 @@ internal partial class RenderContext
     /// </summary>
     private void TextMove(double tx, double ty)
     {
-        var a = _textState.TextMatrixA;
-        var b = _textState.TextMatrixB;
-        var c = _textState.TextMatrixC;
-        var d = _textState.TextMatrixD;
+        var a = DrawingTextMatrixA;
+        var b = DrawingTextMatrixB;
+        var c = DrawingTextMatrixC;
+        var d = DrawingTextMatrixD;
         var dx = a * tx + c * ty;
         var dy = b * tx + d * ty;
         _textState.TextMatrixE = _textState.LineMatrixE + (float)dx;
         _textState.TextMatrixF = _textState.LineMatrixF + (float)dy;
-        _textState.LineMatrixE = _textState.TextMatrixE;
-        _textState.LineMatrixF = _textState.TextMatrixF;
+        _textState.LineMatrixE = DrawingTextMatrixE;
+        _textState.LineMatrixF = DrawingTextMatrixF;
     }
 
-    private void TextNewLine() => TextMove(0, -_textState.TextLeading);
+    private void TextNewLine() => TextMove(0, -DrawingTextLeading);
 
     private void ShowText(PdfString? text)
     {
@@ -1949,11 +1949,11 @@ internal partial class RenderContext
     /// <c>u = tx · |Tm y| / (Th · sign Tfs)</c>. False when the walker laid out no run for this
     /// string or laid it out with another glyph count; the caller keeps its own advance.
     /// </summary>
-    private bool TryWalkedCursor(int index, int glyphCount, float sizeSign, out float cursor)
+    internal bool TryWalkedCursor(int index, int glyphCount, float sizeSign, out float cursor)
     {
         cursor = 0f;
         var offsets = _walkedGlyphOffsets;
-        var th = _textState.HorizontalScale / 100f;
+        var th = DrawingHorizontalScale / 100f;
         if (offsets == null || offsets.Length != glyphCount || Math.Abs(th) < 1e-6f)
             return false;
         cursor = (float)(offsets[index] * ComputeTextMatrixYScale() / (th * sizeSign));
@@ -1992,363 +1992,21 @@ internal partial class RenderContext
                     // compounds a ~6% per-glyph error into visible mid-word gaps.
                     var xyRatio = GetTextMatrixXYRatio();
                     var xOffset = (float)(-adjustment * effectiveSize / 1000.0) * xyRatio;
-                    AdvanceTextMatrixX(xOffset * _textState.HorizontalScale / 100.0f);
+                    AdvanceTextMatrixX(xOffset * DrawingHorizontalScale / 100.0f);
                 }
             }
         }
     }
 
     private void RenderText(string text, byte[]? sourceBytes = null)
-    {
-        if (!_inTextBlock || _currentFont?.Typeface == null)
-            return;
-        var currentFont = _currentFont!;
-
-        // GLYPH FRAME from here down: everything below draws inside the matrix
-        // CreateTextRenderingMatrix builds, and that matrix already carries the
-        // sign of a negative Tf size as a basis flip (#970). So the magnitude
-        // is what the SKFont and the local cursor want; sizeSign is multiplied
-        // back in only where a value leaves for the TEXT-MATRIX frame.
-        var sizeSign = GetFontSizeSign();
-        var effectiveSize = Math.Abs(GetEffectiveFontSize());
-        var xyRatio = GetTextMatrixXYRatio();
-        var mode = _textState.RenderMode;
-        var fillText = TextRenderModeFills(mode);
-        var strokeText = TextRenderModeStrokes(mode);
-        var clipText = TextRenderModeAddsClip(mode);
-        var fillWithPattern = fillText && CurrentFillPatternName != null;
-#pragma warning disable CA2000 // #2363: disposed at the end of the run
-        SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
-#pragma warning restore CA2000
-        // #2229: a pattern stroke collects the glyph outlines and strokes them
-        // through the pattern after the run, as a pattern fill does.
-#pragma warning disable CA2000 // #2363: disposed at the end of the run
-        SKPath? localStrokePatternPath = strokeText && CurrentStrokePatternName != null ? new SKPath() : null;
-#pragma warning restore CA2000
-
-        // SkiaSharp 3 separated SKPaint and SKFont — draw calls now take
-        // both arguments rather than a paint that wraps a font.
-        using var font = CreateTextFont(currentFont.Typeface!, effectiveSize);
-        using var fillPaint = CreateTextPaint(SKPaintStyle.Fill, CurrentFillColor, CurrentFillAlpha);
-        using var strokePaint = CreateTextPaint(SKPaintStyle.Stroke, CurrentStrokeColor, CurrentStrokeAlpha);
-        using var measurePaint = new SKPaint { IsAntialias = _options.AntiAlias };
-        using var strokeDash = CreateDashEffect();
-        if (strokeDash != null)
-            strokePaint.PathEffect = strokeDash;
-
-        // Calculate position in PDF coordinates
-        var (x, y) = PenOriginWithRise();
-
-        // The canvas has been transformed with Scale(scale, -scale) to flip
-        // Y for paths. Un-flip for text. When the text matrix has non-uniform
-        // X/Y scaling, squeeze glyphs horizontally to match the X-scale.
-        //
-        // For Y direction, follow the *sign* of Tm.d:
-        //   d > 0 (typical PDF, Y-up text-space) → -1 cancels outer Y-flip
-        //   d < 0 (browser-style Tm `1 0 0 -1`, e.g. WeasyPrint, Word, Word-derived
-        //         and most CJK-producing toolchains) → +1 keeps Skia's natural
-        //         Y-down glyph drawing, which the outer flip turns into Y-up
-        //         on screen exactly as the PDF intends.
-        // Without this, browser-flipped text (and most CJK) renders upside-down.
-        //
-        // Per PDF 32000-2 §9.4.4 the text rendering matrix multiplies the
-        // X axis by Th (= Tz / 100). Tz=100 is the default and the no-op,
-        // but conformance fixtures use Tz=300, Tz=30000 etc. to test wide
-        // / condensed text. Without folding Th into this Scale the glyph
-        // itself is drawn at native width while the cursor advances by
-        // Th×width, leaving microscopic letters with huge gaps between
-        // them (visible as excise rendering only ~5% of the expected pixel
-        // count on TWG A001 / 6-1-12-t02 fixtures).
-        float ySign = _textState.TextMatrixD >= 0 ? -1f : 1f;
-        float th = _textState.HorizontalScale / 100.0f;
-        // A clip-only Type 3 glyph pass (Tr 7, #514) executes the CharProc
-        // for coverage only — nested text it shows must not mark the page.
-        if (!IsOptionalContentSuppressed && !_type3ClipOnlyPass)
-        {
-            _canvas.Save();
-            var textMatrix = CreateTextRenderingMatrix(x, y, th, ySign);
-            _canvas.Concat(in textMatrix);
-
-            bool drawWithPdfWidths =
-                !currentFont.HasEmbeddedProgram &&
-                currentFont.Widths != null &&
-                sourceBytes != null &&
-                text.Length == sourceBytes.Length;
-            // Embedded and looked up by Unicode, with /Widths: glyph ids to place at /Widths (#2195).
-            var unicodeGidsAtPdfWidths = drawWithPdfWidths || currentFont.ByteToGlyph != null
-                ? null
-                : TryGetGlyphIdsForPdfWidths(text, sourceBytes, currentFont, font);
-            // A font with no /Widths drew the string at its own advances. When the walker laid
-            // it out glyph for glyph, draw the glyphs at the walker's pens instead (#2386).
-            if (!drawWithPdfWidths && unicodeGidsAtPdfWidths == null && currentFont.ByteToGlyph == null
-                && sourceBytes != null && _walkedGlyphOffsets?.Length == text.Length
-                && text.Length == sourceBytes.Length)
-            {
-                unicodeGidsAtPdfWidths = font.GetGlyphs(text);
-            }
-
-            if (drawWithPdfWidths)
-            {
-                // Walk the bytes in lock-step with the decoded characters,
-                // drawing each glyph at the cumulative PDF-/Widths position
-                // *plus* the character/word spacing the PDF asked for.
-                // Visible layout matches what the PDF author authored
-                // against Times/Helvetica, regardless of the system font we
-                // substituted for the actual glyphs.
-                //
-                // Per PDF spec 9.4.3 (equation for horizontal displacement):
-                //   tx = ((w0/1000) * Tfs + Tc + (b == 0x20 ? Tw : 0)) * Th
-                // Tc and Tw are ALREADY in unscaled text-space units -- same
-                // units as Tfs itself -- and are added AFTER the glyph-width
-                // term is scaled by Tfs, never scaled by Tfs a second time.
-                // (This file previously scaled the whole sum, including Tc/Tw,
-                // by effectiveSize here -- a real bug caught by a mutool
-                // differential test, since fixed. The ByteToGlyph branch
-                // below already had this right; see its longer comment.)
-                //
-                // We're inside a canvas that's already been scaled by xyRatio
-                // for the X axis, so cursor is in the pre-xyRatio frame, and
-                // by Scale(xyRatio, -1) -- the outer Scale already folded Th
-                // into the canvas X axis, so cursor advances in the *pre-Th*
-                // frame. Tc/Tw are scaled by the text matrix's Y-axis scale
-                // (yScale) rather than by effectiveSize, to land in that same
-                // frame -- consistent with effectiveSize itself being
-                // fontSize*yScale (GetEffectiveFontSize), and with how the
-                // ByteToGlyph branch below computes it.
-                float cursor = 0f;
-                float tc = _textState.CharSpacing;
-                float tw = _textState.WordSpacing;
-                var spacingYScale = ComputeTextMatrixYScale();
-#pragma warning disable CA2000 // #2363: disposed at the end of the run
-                SKPath? localClipPath = clipText ? new SKPath() : null;
-#pragma warning restore CA2000
-                for (int i = 0; i < sourceBytes!.Length; i++)
-                {
-                    if (TryWalkedCursor(i, sourceBytes.Length, sizeSign, out var walkedCursor))
-                        cursor = walkedCursor;
-                    var glyphText = text[i].ToString();
-                    var glyphIndex = i;
-                    int idx = sourceBytes[i] - currentFont.FirstChar;
-                    float w = idx >= 0 && idx < currentFont.Widths!.Length
-                        ? currentFont.Widths[idx]
-                        : currentFont.MissingWidth;
-                    // #2208: a code that names no glyph decodes to a control
-                    // character or U+FFFD. It is .notdef, and the substitute's
-                    // .notdef (a box in macOS Times) is not the PDF's: mutool,
-                    // Ghostscript and pdftocairo draw nothing. Advance only.
-                    if (IsNotdefText(text[i]))
-                    {
-                        cursor += (w / 1000f) * effectiveSize
-                            + (tc + (sourceBytes[i] == 0x20 ? tw : 0f)) * spacingYScale * sizeSign;
-                        continue;
-                    }
-                    var pdfGlyphWidth = Math.Max(0f, (w / 1000f) * effectiveSize);
-                    // #1502: the substitute glyph's ADVANCE width is a poor
-                    // proxy for how wide it actually looks — a symbol-font
-                    // substitute (e.g. ZapfDingbats -> a system "Symbols"
-                    // face) can carry generous side bearings on some glyphs
-                    // (♥, ♣) and tight ones on others (♠, ♦) that have
-                    // nothing to do with the shape's visual size, so squeezing
-                    // by advance alone compressed only the wide-sidebearing
-                    // glyphs. The glyph's own INK bounds (the same outline
-                    // FillTextUsingGlyphPath below actually draws) is the
-                    // right measure of "how wide does this glyph look" — fall
-                    // back to advance width only when there is no usable
-                    // outline (e.g. a space).
-                    var naturalAdvanceWidth = font.MeasureText(glyphText, measurePaint);
-                    var glyphOutlineForWidth = GetCachedGlyphOutline(font, currentFont.Typeface!, glyphText);
-                    // #2196: never the WIDER of the two. An italic text glyph's ink overhangs its
-                    // advance on purpose (Times-Italic "f" descends left and swashes right), so
-                    // squeezing by ink alone pressed it into a vertical bar. Taking the smaller
-                    // keeps #1502's symbol case (ink narrower than a generous advance) and never
-                    // squeezes a glyph more than its advance requires.
-                    var naturalGlyphWidth = glyphOutlineForWidth is { IsEmpty: false } outline
-                        ? Math.Min(outline.TightBounds.Width, naturalAdvanceWidth > 0f ? naturalAdvanceWidth : float.MaxValue)
-                        : naturalAdvanceWidth;
-                    var fallbackGlyphScale = SubstituteGlyphScale(
-                        pdfGlyphWidth, naturalAdvanceWidth, naturalGlyphWidth, currentFont.FitGlyphsToWidths);
-
-                    PlacedGlyph[] OneGlyph() => [new PlacedGlyph(
-                        font.GetGlyphs(glyphText)[0], new SKPoint(cursor, 0), fallbackGlyphScale,
-                        _shownText?.Count == sourceBytes.Length ? _shownText[glyphIndex] : glyphText)];
-
-                    if (fillText)
-                    {
-                        if (fillWithPattern)
-                        {
-                            var glyphPath = GetCachedGlyphOutline(font, currentFont.Typeface!, glyphText);
-                            AddScaledGlyphPath(localFillPatternPath, glyphPath, cursor, fallbackGlyphScale);
-                        }
-                        else
-                        {
-                            // #710: fill from the outline path, not the
-                            // platform glyph mask (see FillTextUsingGlyphPath).
-                            using var fillGlyphPath = BuildScaledGlyphPath(font, currentFont.Typeface!, glyphText, cursor, fallbackGlyphScale);
-                            FillTextUsingGlyphPath(
-                                fillGlyphPath, fillPaint,
-                                () => DrawFallbackGlyph(glyphText, cursor, fallbackGlyphScale, font, fillPaint),
-                                font, OneGlyph);
-                        }
-                    }
-                    if (strokeText && localStrokePatternPath != null)
-                        AddScaledGlyphPath(localStrokePatternPath, GetCachedGlyphOutline(font, currentFont.Typeface!, glyphText), cursor, fallbackGlyphScale);
-                    else if (strokeText && _canvas.IsCollecting)
-                        StrokeGlyphsOnPaper(OneGlyph(), font, strokePaint);
-                    else if (strokeText)
-                        RenderWithCurrentSoftMask(
-                            () => DrawFallbackGlyph(glyphText, cursor, fallbackGlyphScale, font, strokePaint),
-                            strokePaint);
-                    if (localClipPath != null)
-                    {
-                        var glyphPath = GetCachedGlyphOutline(font, currentFont.Typeface!, glyphText);
-                        if (glyphPath != null && !glyphPath.IsEmpty)
-                        {
-                            using var transformedGlyphPath = new SKPath();
-                            var glyphMatrix = new SKMatrix(
-                                fallbackGlyphScale, 0, cursor,
-                                0, 1, 0,
-                                0, 0, 1);
-                            glyphPath.Transform(glyphMatrix, transformedGlyphPath);
-                            localClipPath.AddPath(transformedGlyphPath, SKPathAddMode.Append);
-                        }
-                    }
-
-                    // sizeSign on the SPACING term only: the glyph-width term
-                    // is already in the mirrored frame, while Tc/Tw are added
-                    // after the Tfs multiply in §9.4.4 and so keep pushing in
-                    // the text's nominal direction. No-op when Tf is positive.
-                    // Tc/Tw are scaled by spacingYScale, NOT effectiveSize --
-                    // see the comment above this block.
-                    float spacing = (tc + (sourceBytes[i] == 0x20 ? tw : 0f)) * spacingYScale;
-                    cursor += (w / 1000f) * effectiveSize + spacing * sizeSign;
-                }
-                AddPendingTextClipPath(localClipPath, x, y, th, ySign);
-                localClipPath?.Dispose();
-            }
-            else if ((currentFont.ByteToGlyph != null && sourceBytes != null) || unicodeGidsAtPdfWidths != null)
-            {
-                // The active typeface's cmap is byte-coded (Mac Roman / format-0)
-                // and Skia's shaper can't read it. Look each PDF byte code up in
-                // the parsed cmap and dispatch via SKTextBlob with explicit
-                // glyph IDs (SkiaSharp 3 dropped the DrawText(byte[], …)
-                // overload — SKTextBlob is the supported entry point).
-                // Without this branch every glyph would render as .notdef and
-                // the page would be blank.
-                //
-                // #2195/#2175: an embedded font found by Unicode takes this branch too
-                // whenever the PDF gives /Widths, so its glyphs sit at the /Widths
-                // positions the cursor advances by, not at the program's own advances.
-                var gids = currentFont.ByteToGlyph != null && sourceBytes != null
-                    ? BuildGlyphIds(sourceBytes, currentFont.ByteToGlyph)
-                    : unicodeGidsAtPdfWidths!;
-
-                var positions = BuildSimpleGlyphPositions(sourceBytes!, gids.Length, currentFont,
-                    new SimpleTextLayoutFrame(effectiveSize, sizeSign, xyRatio));
-                using var blob = positions != null
-                    ? BuildPositionedGlyphBlob(gids, positions, font)
-                    : BuildGlyphBlob(gids, font);
-                if (blob != null)
-                {
-                    if (fillText && fillWithPattern)
-                    {
-                        using var localPath = positions != null
-                            ? BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font)
-                            : BuildGlyphIdTextPath(gids, currentFont.Typeface!, font, measurePaint);
-                        if (localPath != null && !localPath.IsEmpty)
-                            localFillPatternPath!.AddPath(localPath, SKPathAddMode.Append);
-                    }
-                    else if (fillText)
-                    {
-                        // #710: fill from the outline path, not the platform
-                        // glyph mask (see FillTextUsingGlyphPath).
-                        using var fillGlyphPath = positions != null
-                            ? BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font)
-                            : BuildGlyphIdTextPath(gids, currentFont.Typeface!, font, measurePaint);
-                        var blobToFill = blob;
-                        FillTextUsingGlyphPath(
-                            fillGlyphPath, fillPaint,
-                            () => _canvas.DrawText(blobToFill, 0, 0, fillPaint),
-                            font, () => Placed(gids, positions, null, font));
-                    }
-                    if (strokeText && localStrokePatternPath != null)
-                    {
-                        using var localPath = positions != null
-                            ? BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font)
-                            : BuildGlyphIdTextPath(gids, currentFont.Typeface!, font, measurePaint);
-                        if (localPath != null && !localPath.IsEmpty)
-                            localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
-                    }
-                    else if (strokeText && _canvas.IsCollecting)
-                        StrokeGlyphsOnPaper(Placed(gids, positions, null, font), font, strokePaint);
-                    else if (strokeText)
-                        RenderWithCurrentSoftMask(
-                            () => _canvas.DrawText(blob, 0, 0, strokePaint),
-                            strokePaint);
-                }
-
-                if (clipText)
-                {
-                    using var localClipPath = positions != null
-                        ? BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font)
-                        : BuildGlyphIdTextPath(gids, currentFont.Typeface!, font, measurePaint);
-                    AddPendingTextClipPath(localClipPath, x, y, th, ySign);
-                }
-            }
-            else
-            {
-                if (fillText && fillWithPattern)
-                {
-                    var localPath = GetCachedGlyphOutline(font, currentFont.Typeface!, text);
-                    if (localPath != null && !localPath.IsEmpty)
-                        localFillPatternPath!.AddPath(localPath, SKPathAddMode.Append);
-                }
-                else if (fillText)
-                {
-                    // #710: fill from the outline path, not the platform
-                    // glyph mask (see FillTextUsingGlyphPath).
-                    var fillGlyphPath = GetCachedGlyphOutline(font, currentFont.Typeface!, text);
-                    FillTextUsingGlyphPath(
-                        fillGlyphPath, fillPaint,
-                        () => _canvas.DrawText(text, 0, 0, font, fillPaint),
-                        font, () => PageCanvas.Place(text, font));
-                }
-                if (strokeText && localStrokePatternPath != null)
-                {
-                    var localPath = GetCachedGlyphOutline(font, currentFont.Typeface!, text);
-                    if (localPath != null && !localPath.IsEmpty)
-                        localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
-                }
-                else if (strokeText && _canvas.IsCollecting)
-                    StrokeGlyphsOnPaper(PageCanvas.Place(text, font), font, strokePaint);
-                else if (strokeText)
-                    RenderWithCurrentSoftMask(
-                        () => _canvas.DrawText(text, 0, 0, font, strokePaint),
-                        strokePaint);
-                if (clipText)
-                {
-                    var localClipPath = GetCachedGlyphOutline(font, currentFont.Typeface!, text);
-                    AddPendingTextClipPath(localClipPath, x, y, th, ySign);
-                }
-            }
-
-            _canvas.Restore();
-            RenderTextPatternFill(localFillPatternPath, x, y, th, ySign);
-            RenderTextPatternStroke(localStrokePatternPath, x, y, th, ySign);
-        }
-
-        localFillPatternPath?.Dispose();
-        localStrokePatternPath?.Dispose();
-
-        AdvanceSimpleTextMatrix(text, sourceBytes, currentFont, font, measurePaint,
-            new SimpleTextLayoutFrame(effectiveSize, sizeSign, xyRatio));
-    }
+        => TextRunPaint.PaintSimple(this, text, sourceBytes);
 
     /// <summary>
     /// Glyph ids for a simple embedded font drawn by Unicode, one per source byte, so the run
     /// can be placed at the PDF's /Widths (#2195). Null when the PDF gives no /Widths, when the
     /// decoded text is not one character per byte: those keep the whole-string draw.
     /// </summary>
-    private static ushort[]? TryGetGlyphIdsForPdfWidths(
+    internal static ushort[]? TryGetGlyphIdsForPdfWidths(
         string text, byte[]? sourceBytes, ResolvedRenderFont currentFont, SKFont font)
     {
         if (currentFont.Widths == null || sourceBytes == null || text.Length == 0
@@ -2360,13 +2018,13 @@ internal partial class RenderContext
         return gids.Length == text.Length ? gids : null;
     }
 
-    private static bool TextRenderModeFills(int mode) => mode is 0 or 2 or 4 or 6;
+    internal static bool TextRenderModeFills(int mode) => mode is 0 or 2 or 4 or 6;
 
-    private static bool TextRenderModeStrokes(int mode) => mode is 1 or 2 or 5 or 6;
+    internal static bool TextRenderModeStrokes(int mode) => mode is 1 or 2 or 5 or 6;
 
-    private static bool TextRenderModeAddsClip(int mode) => mode is 4 or 5 or 6 or 7;
+    internal static bool TextRenderModeAddsClip(int mode) => mode is 4 or 5 or 6 or 7;
 
-    private static SKFont CreateTextFont(SKTypeface typeface, float size)
+    internal static SKFont CreateTextFont(SKTypeface typeface, float size)
     {
         return new SKFont(typeface, size)
         {
@@ -2395,7 +2053,7 @@ internal partial class RenderContext
             : 1f;
     }
 
-    private void DrawFallbackGlyph(string glyphText, float cursor, float horizontalScale, SKFont font, SKPaint paint)
+    internal void DrawFallbackGlyph(string glyphText, float cursor, float horizontalScale, SKFont font, SKPaint paint)
     {
         if (Math.Abs(horizontalScale - 1f) < 0.001f)
         {
@@ -2455,7 +2113,7 @@ internal partial class RenderContext
     /// Verified both ways: PdfJsFontFallbackDifferentialTests (raw Type 1
     /// vs mutool) and TextRasterInkParityTests (embedded CFF ink parity).
     /// </summary>
-    private void FillTextUsingGlyphPath(
+    internal void FillTextUsingGlyphPath(
         SKPath? glyphRunPath, SKPaint fillPaint, Action fallbackDraw, SKFont font, Func<PlacedGlyph[]> glyphs)
     {
         if (_options.OmitText)
@@ -2490,7 +2148,7 @@ internal partial class RenderContext
     /// has no outline (bitmap-only face) and the caller must fall back to
     /// <see cref="DrawFallbackGlyph"/>.
     /// </summary>
-    private SKPath? BuildScaledGlyphPath(SKFont font, SKTypeface typeface, string glyphText, float cursor, float horizontalScale)
+    internal SKPath? BuildScaledGlyphPath(SKFont font, SKTypeface typeface, string glyphText, float cursor, float horizontalScale)
     {
         var glyphPath = GetCachedGlyphOutline(font, typeface, glyphText);
         if (glyphPath == null || glyphPath.IsEmpty)
@@ -2517,7 +2175,7 @@ internal partial class RenderContext
     /// or <c>dest.AddPath(cached)</c> forms, never an in-place transform. May
     /// be null (whitespace / bitmap-only faces), matching SKFont.GetTextPath.
     /// </summary>
-    private SKPath? GetCachedGlyphOutline(SKFont font, SKTypeface typeface, string glyphText)
+    internal SKPath? GetCachedGlyphOutline(SKFont font, SKTypeface typeface, string glyphText)
     {
         var sizeBits = BitConverter.SingleToInt32Bits(font.Size);
         if (_resourceScope.TryGetGlyphOutline(typeface, sizeBits, glyphText, out var cached))
@@ -2532,7 +2190,7 @@ internal partial class RenderContext
         return path;
     }
 
-    private SKPaint CreateTextPaint(SKPaintStyle style, SKColor color, float alpha)
+    internal SKPaint CreateTextPaint(SKPaintStyle style, SKColor color, float alpha)
     {
         var paint = new SKPaint
         {
@@ -2563,7 +2221,7 @@ internal partial class RenderContext
         return paint;
     }
 
-    private void RenderTextPatternFill(SKPath? localTextPath, float x, float y, float horizontalScale, float ySign)
+    internal void RenderTextPatternFill(SKPath? localTextPath, float x, float y, float horizontalScale, float ySign)
     {
         if (localTextPath == null || localTextPath.IsEmpty || CurrentFillPatternName == null)
             return;
@@ -2579,7 +2237,7 @@ internal partial class RenderContext
     /// glyph outlines are taken to user space first, so the line width applies there as for
     /// any stroke (§9.3.6), then stroked through the pattern.
     /// </summary>
-    private void RenderTextPatternStroke(SKPath? localTextPath, float x, float y, float horizontalScale, float ySign)
+    internal void RenderTextPatternStroke(SKPath? localTextPath, float x, float y, float horizontalScale, float ySign)
     {
         if (localTextPath == null || localTextPath.IsEmpty || CurrentStrokePatternName == null)
             return;
@@ -2590,7 +2248,7 @@ internal partial class RenderContext
         RenderStrokePattern(textPath);
     }
 
-    private static void AddScaledGlyphPath(SKPath? destination, SKPath? glyphPath, float cursor, float horizontalScale)
+    internal static void AddScaledGlyphPath(SKPath? destination, SKPath? glyphPath, float cursor, float horizontalScale)
     {
         if (destination == null || glyphPath == null || glyphPath.IsEmpty)
             return;
@@ -2604,7 +2262,7 @@ internal partial class RenderContext
         destination.AddPath(transformedGlyphPath, SKPathAddMode.Append);
     }
 
-    private void AddPendingTextClipPath(SKPath? localPath, float x, float y, float horizontalScale, float scaleY)
+    internal void AddPendingTextClipPath(SKPath? localPath, float x, float y, float horizontalScale, float scaleY)
     {
         if (localPath == null || localPath.IsEmpty)
             return;
@@ -2627,7 +2285,7 @@ internal partial class RenderContext
     /// </summary>
     private void MarkClipGlyphShown()
     {
-        if (_inTextBlock && TextRenderModeAddsClip(_textState.RenderMode)
+        if (_inTextBlock && TextRenderModeAddsClip(DrawingRenderMode)
             && !IsOptionalContentSuppressed && !_type3ClipOnlyPass)
             _pendingTextClipPath ??= new SKPath();
     }
@@ -2664,7 +2322,7 @@ internal partial class RenderContext
     /// <c>AddPath</c> or two-arg <c>Transform</c> forms. May be null for glyphs
     /// with no outline, matching SKFont.GetGlyphPath.
     /// </summary>
-    private SKPath? GetCachedGlyphOutlineById(SKFont font, SKTypeface typeface, ushort gid)
+    internal SKPath? GetCachedGlyphOutlineById(SKFont font, SKTypeface typeface, ushort gid)
     {
         var sizeBits = BitConverter.SingleToInt32Bits(font.Size);
         if (_resourceScope.TryGetGlyphOutlineById(typeface, sizeBits, gid, out var cached))
@@ -2679,7 +2337,7 @@ internal partial class RenderContext
         return path;
     }
 
-    private SKPath BuildGlyphIdTextPath(ushort[] gids, SKTypeface typeface, SKFont font, SKPaint measurePaint)
+    internal SKPath BuildGlyphIdTextPath(ushort[] gids, SKTypeface typeface, SKFont font, SKPaint measurePaint)
     {
         var path = new SKPath();
         if (gids.Length == 0)
@@ -2699,7 +2357,7 @@ internal partial class RenderContext
         return path;
     }
 
-    private SKPath BuildGlyphIdTextPath(ushort[] gids, SKPoint[] positions, SKTypeface typeface, SKFont font)
+    internal SKPath BuildGlyphIdTextPath(ushort[] gids, SKPoint[] positions, SKTypeface typeface, SKFont font)
     {
         var path = new SKPath();
         var count = Math.Min(gids.Length, positions.Length);
@@ -2713,7 +2371,7 @@ internal partial class RenderContext
         return path;
     }
 
-    private SKPath BuildGlyphIdTextPath(ushort[] gids, SKPoint[] positions, float[] horizontalScales, SKTypeface typeface, SKFont font)
+    internal SKPath BuildGlyphIdTextPath(ushort[] gids, SKPoint[] positions, float[] horizontalScales, SKTypeface typeface, SKFont font)
     {
         var path = new SKPath();
         var count = Math.Min(Math.Min(gids.Length, positions.Length), horizontalScales.Length);
@@ -2742,7 +2400,7 @@ internal partial class RenderContext
         return path;
     }
 
-    private void DrawPositionedGlyphIds(ushort[] gids, SKPoint[] positions, float[] horizontalScales, SKFont font, SKPaint paint)
+    internal void DrawPositionedGlyphIds(ushort[] gids, SKPoint[] positions, float[] horizontalScales, SKFont font, SKPaint paint)
     {
         var count = Math.Min(Math.Min(gids.Length, positions.Length), horizontalScales.Length);
         for (int i = 0; i < count; i++)
@@ -2779,7 +2437,7 @@ internal partial class RenderContext
     /// (byte − FirstChar); falls back to /MissingWidth or 0 for codes
     /// outside the table.
     /// </summary>
-    private float SumPdfWidths(byte[] bytes)
+    internal float SumPdfWidths(byte[] bytes)
     {
         var widths = _currentFont?.Widths;
         if (widths == null || widths.Length == 0) return 0f;
@@ -2804,7 +2462,7 @@ internal partial class RenderContext
     // typeface-load time. SkiaSharp 3 routes glyph IDs through
     // SKTextBlob (BuildGlyphBlob below) — the v2 byte-array
     // SKTextEncoding.GlyphId path was removed.
-    private static ushort[] BuildGlyphIds(byte[] sourceBytes, ushort[] byteToGlyph)
+    internal static ushort[] BuildGlyphIds(byte[] sourceBytes, ushort[] byteToGlyph)
     {
         var gids = new ushort[sourceBytes.Length];
         for (int i = 0; i < sourceBytes.Length; i++)
@@ -2822,7 +2480,7 @@ internal partial class RenderContext
     /// right Translate/Scale onto the canvas; per-glyph advance comes
     /// from the font's hmtx via the run's default positioning.
     /// </summary>
-    private static SKTextBlob? BuildGlyphBlob(ushort[] gids, SKFont font)
+    internal static SKTextBlob? BuildGlyphBlob(ushort[] gids, SKFont font)
     {
         if (gids.Length == 0) return null;
         using var builder = new SKTextBlobBuilder();
@@ -2830,7 +2488,7 @@ internal partial class RenderContext
         return builder.Build();
     }
 
-    private static SKTextBlob? BuildPositionedGlyphBlob(ushort[] gids, SKPoint[] positions, SKFont font)
+    internal static SKTextBlob? BuildPositionedGlyphBlob(ushort[] gids, SKPoint[] positions, SKFont font)
     {
         if (gids.Length == 0) return null;
         var count = Math.Min(gids.Length, positions.Length);
@@ -2855,15 +2513,15 @@ internal partial class RenderContext
         // A clip-only pass for an OUTER Type 3 glyph suppresses nested glyph
         // painting the same way hidden optional content does.
         var visible = !IsOptionalContentSuppressed && !_type3ClipOnlyPass;
-        var canPaint = visible && _textState.RenderMode is not (3 or 7);
+        var canPaint = visible && DrawingRenderMode is not (3 or 7);
         // Clipping text render modes (Tr 4-7) add the glyph's painted shape
         // to the text object's accumulated clip (#514). Tr 7 collects the
         // clip without painting; Tr 4-6 paint AND collect in one execution.
-        var collectClip = visible && TextRenderModeAddsClip(_textState.RenderMode);
+        var collectClip = visible && TextRenderModeAddsClip(DrawingRenderMode);
         var cursorTextUnits = 0f;
         var glyphUnits = 0f;
         var spacingUnits = 0f;
-        var th = _textState.HorizontalScale / 100.0f;
+        var th = DrawingHorizontalScale / 100.0f;
 
         foreach (var code in bytes)
         {
@@ -2884,17 +2542,17 @@ internal partial class RenderContext
             // space units and must not be. cursorTextUnits is in the glyph
             // frame, which RenderType3Glyph scales by Tfs, so the spacing
             // enters it divided by Tfs (#2206).
-            var spacing = _textState.CharSpacing;
+            var spacing = DrawingCharSpacing;
             if (code == 0x20)
-                spacing += _textState.WordSpacing;
+                spacing += DrawingWordSpacing;
             glyphUnits += GetType3TextSpaceAdvance(code, charProc, fontMatrix);
             spacingUnits += spacing;
-            cursorTextUnits = Math.Abs(_textState.FontSize) > 1e-9f
-                ? glyphUnits + spacingUnits / _textState.FontSize
+            cursorTextUnits = Math.Abs(DrawingFontSize) > 1e-9f
+                ? glyphUnits + spacingUnits / DrawingFontSize
                 : glyphUnits;
         }
 
-        var width = (glyphUnits * _textState.FontSize + spacingUnits)
+        var width = (glyphUnits * DrawingFontSize + spacingUnits)
             * ComputeTextMatrixYScale() * GetTextMatrixXYRatio() * th;
         AdvanceTextMatrixX(width);
     }
@@ -3085,22 +2743,22 @@ internal partial class RenderContext
         {
             var (riseX, riseY) = PenOriginWithRise();
             var textMatrix = new SKMatrix(
-                _textState.TextMatrixA,
-                _textState.TextMatrixC,
+                DrawingTextMatrixA,
+                DrawingTextMatrixC,
                 riseX,
-                _textState.TextMatrixB,
-                _textState.TextMatrixD,
+                DrawingTextMatrixB,
+                DrawingTextMatrixD,
                 riseY,
                 0,
                 0,
                 1);
             _canvas.Concat(in textMatrix);
-            _canvas.Scale(_textState.FontSize * horizontalScale, _textState.FontSize);
+            _canvas.Scale(DrawingFontSize * horizontalScale, DrawingFontSize);
             _canvas.Translate(cursorTextUnits, 0);
             _canvas.Concat(in fontMatrix);
 
             AsGlyphMarks(() => ExecuteType3CharProc(
-                charProc.DecodedDataOrEmpty, cursorTextUnits * _textState.FontSize * horizontalScale));
+                charProc.DecodedDataOrEmpty, cursorTextUnits * DrawingFontSize * horizontalScale));
         }
         finally
         {
@@ -3147,15 +2805,15 @@ internal partial class RenderContext
         var afterString = walker.EnterNested(resources: null, matrix: null, fromIdentityCtm: false, startsStream: false);
         try
         {
-            var a = _textState.TextMatrixA;
-            var b = _textState.TextMatrixB;
+            var a = DrawingTextMatrixA;
+            var b = DrawingTextMatrixB;
             var sink = new PositionOnlySink();
             walker.Execute(new ContentOperator("Tm",
             [
                 new PdfReal(a), new PdfReal(b),
-                new PdfReal(_textState.TextMatrixC), new PdfReal(_textState.TextMatrixD),
-                new PdfReal(_textState.TextMatrixE + penTextX * a),
-                new PdfReal(_textState.TextMatrixF + penTextX * b),
+                new PdfReal(DrawingTextMatrixC), new PdfReal(DrawingTextMatrixD),
+                new PdfReal(DrawingTextMatrixE + penTextX * a),
+                new PdfReal(DrawingTextMatrixF + penTextX * b),
             ]), ref sink);
             ExecuteWalkedNested(charProc, w => w.EnterType3Glyph());
         }
@@ -3189,258 +2847,7 @@ internal partial class RenderContext
     // common 2-byte no-op maps, while embedded CMap streams can remap retained
     // Unicode-ish codes onto the descendant font's CID/glyph space.
     private void RenderCidBytes(byte[] bytes)
-    {
-        if (!_inTextBlock || _currentFont?.Typeface == null || bytes.Length == 0)
-            return;
-        var currentFont = _currentFont!;
-
-        var cids = DecodeCidRun(bytes, currentFont, out var decoded);
-        if (cids.Length == 0)
-            return;
-
-        var count = cids.Length;
-        // Glyph frame, same rule as RenderText: the mirroring half of a
-        // negative Tf size is already in CreateTextRenderingMatrix (#970), so
-        // the magnitude is what the font and the cursor want here.
-        var sizeSign = GetFontSizeSign();
-        var effectiveSize = Math.Abs(GetEffectiveFontSize());
-
-        var isVertical = currentFont.CidIsVertical;
-        // Tc/Tw are unscaled text-space units; local blob units carry the
-        // text matrix's Y scale (effectiveSize = |Tfs|·yScale), so convert.
-        // Both sides are magnitudes so the ratio stays +yScale.
-        var absFontSize = Math.Abs(_textState.FontSize);
-        var spacingScale = absFontSize != 0f ? effectiveSize / absFontSize : 1f;
-        using var font = CreateTextFont(currentFont.Typeface!, effectiveSize);
-        // Two parallel arrays: CIDs (used for /W width lookup, which is
-        // keyed by CID per spec) and GIDs (what Skia actually draws). The
-        // CID → GID resolution depends on the descendant font subtype:
-        //   - CIDFontType2, or CIDFontType0 with a non-CID-keyed CFF, with a
-        //     /CIDToGIDMap stream → CidToGidMap is the array indexed by CID
-        //     (Word / NotoSans / Office subsets, LibreOffice signatures #2232).
-        //   - CIDFontType0 (CFF-keyed, Adobe-Japan1 etc.) → the mapping is
-        //     inside the embedded CFF charset; CffCidToGlyph holds it.
-        //   - CIDFontType2 with /CIDToGIDMap = /Identity (or absent) → CID
-        //     equals GID and we draw straight through.
-        var gids = new ushort[count];
-        var positions = new SKPoint[count];
-        float[]? fallbackGlyphScales = !currentFont.HasEmbeddedProgram
-            ? new float[count]
-            : null;
-        var cursor = 0f;
-        for (int i = 0; i < count; i++)
-        {
-            var cid = cids[i];
-            var gid = ResolveCidGlyphId(cid, decoded != null ? decoded[i].Code : cid, currentFont, font);
-            gids[i] = gid;
-
-            var pdfGlyphWidth = GetCidWidthThousandths(cid) * effectiveSize / 1000f;
-            if (isVertical)
-            {
-                // Vertical writing (§9.7.4.3): the pen is the glyph's VERTICAL
-                // origin; the outline's horizontal origin sits at pen − v.
-                // In this local frame +y is down the page, so the glyph draws
-                // at (−vx, cursor + vy) and the pen then advances by
-                // −w1y (w1y is negative = downwards) plus Tc/Tw (§9.4.4).
-                var vm = GetCidVerticalMetrics(cid);
-                var vxScaled = (float)(vm.Vx * effectiveSize / 1000.0);
-                var vyScaled = (float)(vm.Vy * effectiveSize / 1000.0);
-                positions[i] = new SKPoint(-vxScaled, cursor + vyScaled);
-
-                var ty = (float)(vm.W1Y * effectiveSize / 1000.0);
-                var spacing = _textState.CharSpacing;
-                if (decoded![i].ByteLength == 1 && decoded[i].Code == 32)
-                    spacing += _textState.WordSpacing;
-                cursor += -(ty + spacing * spacingScale * sizeSign);
-            }
-            else
-            {
-                if (TryWalkedCursor(i, count, sizeSign, out var walkedCursor))
-                    cursor = walkedCursor;
-                positions[i] = new SKPoint(cursor, 0);
-            }
-
-            if (fallbackGlyphScales != null)
-            {
-                using var glyphPath = font.GetGlyphPath(gid);
-                var boundsWidth = glyphPath != null && !glyphPath.IsEmpty
-                    ? glyphPath.Bounds.Width
-                    : 0f;
-                fallbackGlyphScales[i] = pdfGlyphWidth > 0f && boundsWidth > 0f
-                    ? Math.Min(1f, pdfGlyphWidth / boundsWidth)
-                    : 1f;
-            }
-
-            if (!isVertical)
-            {
-                // §9.4.4/#734: horizontal advance also gets Tc (every glyph)
-                // and Tw (single-byte code 32 only, §9.3.3 — mirrors the
-                // vertical branch above, which already applies this; the
-                // horizontal path previously advanced by /W width alone).
-                // spacingScale converts the unscaled Tc/Tw text-space units
-                // into this loop's yScale-scaled local frame, same as vertical.
-                var spacing = _textState.CharSpacing;
-                if (decoded != null && decoded[i].ByteLength == 1 && decoded[i].Code == 32)
-                    spacing += _textState.WordSpacing;
-                cursor += pdfGlyphWidth + spacing * spacingScale * sizeSign;
-            }
-        }
-
-        var xyRatio = GetTextMatrixXYRatio();
-        var mode = _textState.RenderMode;
-        var fillText = TextRenderModeFills(mode);
-        var strokeText = TextRenderModeStrokes(mode);
-        var clipText = TextRenderModeAddsClip(mode);
-        var fillWithPattern = fillText && CurrentFillPatternName != null;
-#pragma warning disable CA2000 // #2363: disposed at the end of the run
-        SKPath? localFillPatternPath = fillWithPattern ? new SKPath() : null;
-#pragma warning restore CA2000
-        // #2229: a pattern stroke collects the glyph outlines and strokes them
-        // through the pattern after the run, as a pattern fill does.
-#pragma warning disable CA2000 // #2363: disposed at the end of the run
-        SKPath? localStrokePatternPath = strokeText && CurrentStrokePatternName != null ? new SKPath() : null;
-#pragma warning restore CA2000
-
-        // SkiaSharp 3: SKPaint no longer carries the font or text encoding;
-        // SKTextBlob (built below) embeds glyph IDs natively, so DrawText
-        // doesn't need a paint-side encoding hint anymore.
-        using var fillPaint = CreateTextPaint(SKPaintStyle.Fill, CurrentFillColor, CurrentFillAlpha);
-        using var strokePaint = CreateTextPaint(SKPaintStyle.Stroke, CurrentStrokeColor, CurrentStrokeAlpha);
-        using var measurePaint = new SKPaint { IsAntialias = _options.AntiAlias };
-        using var strokeDash = CreateDashEffect();
-        if (strokeDash != null)
-            strokePaint.PathEffect = strokeDash;
-
-        // Match RenderText's Tm.d-aware Y-flip — without this, all CJK text
-        // and any other content authored with a browser-style flipped Tm
-        // (`1 0 0 -1`) renders upside-down.
-        float ySign = _textState.TextMatrixD >= 0 ? -1f : 1f;
-        // Th (horizontal scaling) applies only in horizontal writing (§9.2.4).
-        float drawHScale = isVertical ? 1f : _textState.HorizontalScale / 100.0f;
-        var (x, y) = PenOriginWithRise();
-        // Clip-only Type 3 glyph pass: coverage only, no page marks (#514).
-        if (!IsOptionalContentSuppressed && !_type3ClipOnlyPass)
-        {
-            _canvas.Save();
-            var textMatrix = CreateTextRenderingMatrix(x, y, drawHScale, ySign);
-            _canvas.Concat(in textMatrix);
-
-            // Build a glyph-id text blob — SkiaSharp 3 routes glyph IDs
-            // through SKTextBlob (the v2 byte[] overload was removed). The
-            // GID array was already remapped through /CIDToGIDMap (or
-            // CFF charset) above, so we feed it straight in.
-            if (fallbackGlyphScales != null)
-            {
-                if (fillText && fillWithPattern)
-                {
-                    using var localPath = BuildGlyphIdTextPath(gids, positions, fallbackGlyphScales, currentFont.Typeface!, font);
-                    if (localPath != null && !localPath.IsEmpty)
-                        localFillPatternPath!.AddPath(localPath, SKPathAddMode.Append);
-                }
-                else if (fillText)
-                {
-                    // #710: fill from the outline path, not the platform
-                    // glyph mask (see FillTextUsingGlyphPath).
-                    using var fillGlyphPath = BuildGlyphIdTextPath(gids, positions, fallbackGlyphScales, currentFont.Typeface!, font);
-                    FillTextUsingGlyphPath(
-                        fillGlyphPath, fillPaint,
-                        () => DrawPositionedGlyphIds(gids, positions, fallbackGlyphScales, font, fillPaint),
-                        font, () => Placed(gids, positions, fallbackGlyphScales, font));
-                }
-                if (strokeText && localStrokePatternPath != null)
-                {
-                    using var localPath = BuildGlyphIdTextPath(gids, positions, fallbackGlyphScales, currentFont.Typeface!, font);
-                    if (localPath != null && !localPath.IsEmpty)
-                        localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
-                }
-                else if (strokeText && _canvas.IsCollecting)
-                    StrokeGlyphsOnPaper(Placed(gids, positions, fallbackGlyphScales, font), font, strokePaint);
-                else if (strokeText)
-                    RenderWithCurrentSoftMask(
-                        () => DrawPositionedGlyphIds(gids, positions, fallbackGlyphScales, font, strokePaint),
-                        strokePaint);
-            }
-            else
-            {
-                using var blob = BuildPositionedGlyphBlob(gids, positions, font);
-                if (blob != null)
-                {
-                    if (fillText && fillWithPattern)
-                    {
-                        using var localPath = BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font);
-                        if (localPath != null && !localPath.IsEmpty)
-                            localFillPatternPath!.AddPath(localPath, SKPathAddMode.Append);
-                    }
-                    else if (fillText)
-                    {
-                        // #710: fill from the outline path, not the platform
-                        // glyph mask (see FillTextUsingGlyphPath).
-                        using var fillGlyphPath = BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font);
-                        var blobToFill = blob;
-                        FillTextUsingGlyphPath(
-                            fillGlyphPath, fillPaint,
-                            () => _canvas.DrawText(blobToFill, 0, 0, fillPaint),
-                            font, () => Placed(gids, positions, null, font));
-                    }
-                    if (strokeText && localStrokePatternPath != null)
-                    {
-                        using var localPath = BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font);
-                        if (localPath != null && !localPath.IsEmpty)
-                            localStrokePatternPath.AddPath(localPath, SKPathAddMode.Append);
-                    }
-                    else if (strokeText && _canvas.IsCollecting)
-                        StrokeGlyphsOnPaper(Placed(gids, positions, null, font), font, strokePaint);
-                    else if (strokeText)
-                        RenderWithCurrentSoftMask(
-                            () => _canvas.DrawText(blob, 0, 0, strokePaint),
-                            strokePaint);
-                }
-            }
-
-            if (clipText)
-            {
-                using var localClipPath = fallbackGlyphScales != null
-                    ? BuildGlyphIdTextPath(gids, positions, fallbackGlyphScales, currentFont.Typeface!, font)
-                    : BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font);
-                AddPendingTextClipPath(localClipPath, x, y, drawHScale, ySign);
-            }
-
-            _canvas.Restore();
-            RenderTextPatternFill(
-                localFillPatternPath,
-                x,
-                y,
-                drawHScale,
-                ySign);
-            RenderTextPatternStroke(localStrokePatternPath, x, y, drawHScale, ySign);
-        }
-
-        localFillPatternPath?.Dispose();
-        localStrokePatternPath?.Dispose();
-
-        if (isVertical)
-        {
-            // Vertical: `cursor` accumulated the full downward displacement
-            // (−Σ(w1y + Tc + Tw)) in device-scaled units — move the text
-            // matrix down its Y basis by it. No Th in vertical mode (§9.4.4).
-            AdvanceTextMatrixY(-cursor * sizeSign);
-        }
-        else
-        {
-            // Advance by the SAME cursor accumulated while positioning glyphs
-            // above — Σ(/W width + Tc + single-byte-code-32 Tw) in the local
-            // yScale-scaled frame — converted to the text matrix's X-basis via
-            // xyRatio (X/Y aspect of a non-uniform Tm) and Th (§9.4.4:
-            // tx = ((w0/1000)·Tfs + Tc + Tw)·Th). Reusing cursor instead of
-            // re-summing /W widths keeps drawn glyph positions and the pen
-            // advance provably in sync. #734
-            // sizeSign returns the accumulated glyph-frame cursor to the text
-            // matrix's frame (#970); +1 for every ordinary document.
-            var width = cursor * xyRatio * sizeSign;
-            width *= _textState.HorizontalScale / 100.0f;
-            AdvanceTextMatrixX(width);
-        }
-    }
+        => TextRunPaint.PaintCid(this, bytes);
 
     private static int[] DecodeIdentityCidBytes(byte[] bytes)
     {
@@ -3472,14 +2879,14 @@ internal partial class RenderContext
     private static ushort ToGlyphId(int cid)
         => cid is >= 0 and <= ushort.MaxValue ? (ushort)cid : (ushort)0;
 
-    private float GetCidWidthThousandths(int cid)
+    internal float GetCidWidthThousandths(int cid)
         => (float)(_currentFont?.CidMetrics?.GetWidth(cid)
             ?? Excise.Core.Fonts.CidFontWidths.SpecDefaultWidth);
 
     // Vertical metrics for a CID (§9.7.4.3): the /W2 entry, else the spec
     // defaults — w1y from /DW2 (default −1000, down the page) and position
     // vector v = (w0/2, DW2[0]). #515
-    private Excise.Core.Fonts.CidVerticalMetrics GetCidVerticalMetrics(int cid)
+    internal Excise.Core.Fonts.CidVerticalMetrics GetCidVerticalMetrics(int cid)
         => _currentFont?.CidMetrics?.GetVerticalMetrics(cid)
             ?? new Excise.Core.Fonts.CidVerticalMetrics(
                 Excise.Core.Fonts.CidFontWidths.SpecDefaultVerticalDisplacement,

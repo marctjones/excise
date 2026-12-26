@@ -12,12 +12,13 @@ namespace Excise.Core.Document;
 public partial class PdfDocument : IDisposable
 {
     private readonly PdfDocumentObjectStore _objectStore;
+    private readonly PdfDocumentMetadata _metadata;
+    private readonly PdfDocumentAttachments _attachments;
     private PageCollection? _pages;
     private IReadOnlyList<PdfOcg>? _ocgs;
     private PdfOcgConfig? _ocgConfig;
     private PdfStructElement? _structureTree;
     private bool? _isTaggedPdf;
-    private IReadOnlyList<PdfEmbeddedFile>? _embeddedFiles;
 
     /// <summary>
     /// The trailer dictionary.
@@ -375,25 +376,7 @@ public partial class PdfDocument : IDisposable
     /// by object number so a shared packet is scrubbed once.
     /// </summary>
     internal IEnumerable<PdfStream> EnumerateMetadataStreams()
-    {
-        var seen = new HashSet<int>();
-        foreach (var objNum in ComputeReachableObjects())
-        {
-            PdfObject obj;
-            try { obj = GetObject(objNum); }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
-            if (obj is not PdfDictionary dict) continue;
-
-            // A damaged file can reach a packet through another key only.
-            if (dict is PdfStream packet && packet.GetNameOrNull("Type") == "Metadata" && seen.Add(objNum))
-                yield return packet;
-
-            var mdRef = dict.GetOptional("Metadata");
-            if (mdRef == null) continue;
-            if (mdRef is PdfReference r && !seen.Add(r.ObjectNum)) continue;
-            if (Resolve(mdRef) is PdfStream md) yield return md;
-        }
-    }
+        => _metadata.EnumerateMetadataStreams();
 
     /// <summary>
     /// Whether this document is encrypted.
@@ -442,7 +425,7 @@ public partial class PdfDocument : IDisposable
     /// Information dictionary (metadata). Publicly read-only; created on demand
     /// by the metadata setters (<see cref="SetTitle"/> etc.) when absent.
     /// </summary>
-    public PdfDictionary? Info { get; private set; }
+    public PdfDictionary? Info { get; internal set; }
 
     /// <summary>
     /// Collection of pages in the document.
@@ -528,6 +511,8 @@ public partial class PdfDocument : IDisposable
         Version = openResult.Version;
         LoadWarnings = openResult.LoadWarnings ?? [];
         WasRepairedToOpen = LoadWarnings.Count > 0 || openResult.OffsetsRepaired;
+        _metadata = new PdfDocumentMetadata(this);
+        _attachments = new PdfDocumentAttachments(this);
     }
 
     /// <summary>
@@ -716,42 +701,22 @@ public partial class PdfDocument : IDisposable
     }
 
     /// <summary>Set the document title (Info <c>/Title</c>).</summary>
-    public void SetTitle(string title) => SetInfoString("Title", title);
+    public void SetTitle(string title) => _metadata.SetTitle(title);
 
     /// <summary>Set the document author (Info <c>/Author</c>).</summary>
-    public void SetAuthor(string author) => SetInfoString("Author", author);
+    public void SetAuthor(string author) => _metadata.SetAuthor(author);
 
     /// <summary>Set the document subject (Info <c>/Subject</c>).</summary>
-    public void SetSubject(string subject) => SetInfoString("Subject", subject);
+    public void SetSubject(string subject) => _metadata.SetSubject(subject);
 
     /// <summary>Set the document keywords (Info <c>/Keywords</c>).</summary>
-    public void SetKeywords(string keywords) => SetInfoString("Keywords", keywords);
+    public void SetKeywords(string keywords) => _metadata.SetKeywords(keywords);
 
     /// <summary>Set the creating application (Info <c>/Creator</c>).</summary>
-    public void SetCreator(string creator) => SetInfoString("Creator", creator);
+    public void SetCreator(string creator) => _metadata.SetCreator(creator);
 
     /// <summary>Set the producer (Info <c>/Producer</c>).</summary>
-    public void SetProducer(string producer) => SetInfoString("Producer", producer);
-
-    private void SetInfoString(string key, string? value)
-    {
-        EnsureInfo().SetString(key, value ?? string.Empty);
-        InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
-    }
-
-    /// <summary>
-    /// Return the Info dictionary, creating and wiring it into the trailer
-    /// (<c>/Info</c>) on first use. Newly created documents have no Info dict.
-    /// </summary>
-    private PdfDictionary EnsureInfo()
-    {
-        if (Info != null) return Info;
-        var info = new PdfDictionary();
-        var reference = AddIndirectObject(info);
-        Trailer["Info"] = reference;
-        Info = info;   // keep the read-side properties (Title/Author/…) in sync
-        return info;
-    }
+    public void SetProducer(string producer) => _metadata.SetProducer(producer);
 
     /// <summary>
     /// Get the document's interactive form (AcroForm), if present.
@@ -853,16 +818,7 @@ public partial class PdfDocument : IDisposable
     /// preserved.
     /// </summary>
     /// <returns>The number of fields flattened: 0 without a form, and signature fields are not counted.</returns>
-    public int FlattenAcroForm()
-    {
-        var form = GetAcroForm();
-        if (form == null) return 0;
-
-        AcroFormFlattener.Flatten(this, form);
-
-        Catalog.Remove("AcroForm");
-        return form.Fields.Count(f => f.FieldType != PdfFieldType.Signature);
-    }
+    public int FlattenAcroForm() => AcroFormFlattener.FlattenDocument(this);
 
     /// <summary>
     /// Check whether this document has embedded files (PDF 2.0 portfolios /
@@ -874,7 +830,7 @@ public partial class PdfDocument : IDisposable
     /// <see cref="GetEmbeddedFiles"/> (cached after first call) so there is one
     /// source of truth instead of two detection paths that can drift apart.
     /// </summary>
-    public bool HasEmbeddedFiles => GetEmbeddedFiles().Count > 0;
+    public bool HasEmbeddedFiles => _attachments.HasEmbeddedFiles;
 
     /// <summary>
     /// Get the list of embedded files in this document.
@@ -883,11 +839,7 @@ public partial class PdfDocument : IDisposable
     /// legacy /Catalog/Names/AF and /Catalog/AF arrays per PDF 2.0 §7.7.4.
     /// Cached after first call.
     /// </summary>
-    public IReadOnlyList<PdfEmbeddedFile> GetEmbeddedFiles()
-    {
-        _embeddedFiles ??= PdfEmbeddedFileParser.ParseEmbeddedFiles(this);
-        return _embeddedFiles;
-    }
+    public IReadOnlyList<PdfEmbeddedFile> GetEmbeddedFiles() => _attachments.List();
 
     /// <summary>
     /// Remove every embedded file from this document (#467, #1572). Idempotent.
@@ -945,14 +897,7 @@ public partial class PdfDocument : IDisposable
     /// /Metadata entry on the catalog. The bytes are the decoded XMP RDF/XML
     /// body. PDF spec §14.3.2 / XMP spec part 1 §7.6.
     /// </summary>
-    public byte[]? GetXmpMetadata()
-    {
-        var metaObj = Catalog.GetOptional("Metadata");
-        if (metaObj == null) return null;
-        if (Resolve(metaObj) is not PdfStream stream) return null;
-        try { return stream.DecodedData; }
-        catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex)) { return null; }
-    }
+    public byte[]? GetXmpMetadata() => _metadata.GetXmpMetadata();
 
     /// <summary>
     /// Bring the XMP packet's title, creator, description and keywords into line with the Info
@@ -961,24 +906,7 @@ public partial class PdfDocument : IDisposable
     /// none. Returns false, changing no XMP, when there is no packet or it cannot be read.
     /// </summary>
     internal bool SyncXmpDescription(DateTimeOffset modified)
-    {
-        SetInfoString("ModDate", PdfDate.Format(modified));
-        if (Catalog.GetOptional("Metadata") is not { } metadataRef
-            || Resolve(metadataRef) is not PdfStream stream
-            || (stream.IsFiltered && !stream.TryEnsureDecoded()))
-            return false;
-
-        var updated = XmpDescription.Update(
-            stream.DecodedData, Title ?? string.Empty, Author ?? string.Empty,
-            Subject ?? string.Empty, Keywords ?? string.Empty, modified);
-        if (updated == null)
-            return false;
-
-        // Uncompressed, as XMP is meant to be found by tools that do not parse PDF (§14.3.2).
-        stream.ReplaceEncoding(updated, updated, filter: null);
-        InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
-        return true;
-    }
+        => _metadata.SyncXmpDescription(modified);
 
     /// <summary>
     /// Remove all document-level metadata and optionally embedded files.
@@ -998,63 +926,13 @@ public partial class PdfDocument : IDisposable
     /// to remove every embedded file (#1572). For backwards compatibility, defaults to true.</param>
     /// </summary>
     public void ScrubMetadata(bool scrubAttachments = true)
-    {
-        // Wipe the legacy Info dictionary in place — keep the dict so xref
-        // structure is preserved, just empty it.
-        //
-        // ⚠️ EVERY key, not the standard list (#1583/#1586). This used to
-        // iterate InfoKeysToScrub, which is the §14.3.3 Table 349 set, and
-        // §14.3.3 explicitly allows "any other key" — so a producer's
-        // /CaseName (TOKEN) sat untouched in a dictionary the API said it had
-        // scrubbed. Measured: the carrier-trap survey's `info-custom-key`
-        // still leaked to qpdf after this method ran. A wholesale strip that
-        // strips a fixed list is not wholesale; it is a targeted scrub with a
-        // misleading name.
-        if (Info != null)
-        {
-            foreach (var key in Info.Keys.Select(k => k.Value).ToList())
-                Info.Remove(key);
-        }
-
-        // Drop the XMP metadata stream from the catalog. The stream object
-        // remains in the file until the next save rewrites the xref; the
-        // catalog no longer points at it.
-        Catalog.Remove("Metadata");
-        // #2657: a page, picture, form or font can have a packet of its own (§14.3.2).
-        var dictionaries = Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(this);
-        foreach (var (owner, key) in ObjectMetadata(dictionaries))
-            owner.Remove(key);
-        // One that something still reaches under another key loses its content. With the entries
-        // gone only a stream typed as metadata can be one, so without any there is no second walk (#2670).
-        if (dictionaries.Any(d => d is PdfStream && d.GetNameOrNull("Type") == "Metadata"))
-            foreach (var packet in EnumerateMetadataStreams().Where(IsMetadataPacket).ToList())
-                packet.ReplaceEncoding([], [], filter: null);
-        InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
-
-        // Optionally scrub embedded files (portfolios, associated files).
-        if (scrubAttachments)
-            ScrubEmbeddedFiles();
-    }
+        => _metadata.ScrubMetadata(scrubAttachments);
 
     /// <summary>
     /// Each reachable <c>/Metadata</c> entry that holds an XMP packet, with its owner. A resource may be
     /// named "Metadata" too, so the stream has to be one.
     /// </summary>
-    internal List<(PdfDictionary Owner, string Key)> ObjectMetadata() =>
-        ObjectMetadata(Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(this));
-
-    private List<(PdfDictionary Owner, string Key)> ObjectMetadata(List<PdfDictionary> dictionaries) =>
-        dictionaries
-            .Where(d => d.GetOptional("Metadata") is { } value && Resolve(value) is PdfStream packet && IsMetadataPacket(packet))
-            .Select(d => (d, "Metadata")).ToList();
-
-    private static bool IsMetadataPacket(PdfStream stream)
-    {
-        if (stream.GetNameOrNull("Type") == "Metadata" || stream.GetNameOrNull("Subtype") == "XML") return true;
-        if (stream.GetNameOrNull("Subtype") is "Form" or "Image" || (stream.IsFiltered && !stream.TryEnsureDecoded())) return false;
-        var data = stream.DecodedData.AsSpan();
-        return data.IndexOf("xmpmeta"u8) >= 0 || data.IndexOf("<?xpacket"u8) >= 0 || data.IndexOf("rdf:RDF"u8) >= 0;
-    }
+    internal List<(PdfDictionary Owner, string Key)> ObjectMetadata() => _metadata.ObjectMetadata();
 
     /// <summary>
     /// <see cref="ScrubMetadata"/>, but a document that arrived identifying
@@ -1097,59 +975,14 @@ public partial class PdfDocument : IDisposable
     /// </returns>
     internal bool ScrubMetadataPreservingPdfAIdentity(
         bool scrubAttachments, string placeholderTitle = Excise.Core.Document.PdfUaIdentityXmp.PlaceholderTitle)
-    {
-        // Read BEFORE the strip — afterwards there is no packet to read.
-        var identity = Excise.Core.Document.PdfAIdentityXmp.TryRead(this);
-        // #1586: the same move for a PDF/UA claim. This used to be deliberately
-        // NOT preserved because PDF/UA-1 requires a dc:title the strip deletes;
-        // the packet now carries a synthesised placeholder title, so the claim
-        // is one the output still satisfies (measured against veraPDF — see
-        // PdfUaIdentityXmp).
-        var uaIdentity = Excise.Core.Document.PdfUaIdentityXmp.TryRead(this);
-
-        ScrubMetadata(scrubAttachments);
-
-        // No identification, or one we could not validate: leave the document
-        // as the wholesale strip left it. Emitting a claim excise could not read
-        // back would be worse than withdrawing one.
-        if (identity == null && uaIdentity == null) return false;
-
-        Excise.Core.Document.PdfAIdentityXmp.Write(this, identity, uaIdentity, placeholderTitle);
-
-        // PDF/A-4 (ISO 19005-4 6.1.3, veraPDF PDFA-4): the Info key "shall not
-        // be present ... unless there exists a PieceInfo entry", and an Info
-        // dictionary that IS present "shall only contain a ModDate entry". The
-        // strip empties the dictionary but keeps it (to preserve xref
-        // structure), which satisfies neither rule. An empty Info dictionary
-        // carries nothing, so drop it rather than ship a file that fails 6.1.3
-        // for the sake of an object with no entries. PDF/A-1/2/3 do not care
-        // either way (their Info rules are all "absent or consistent"), and this
-        // runs only on the PDF/A path, so non-archival documents keep the
-        // emptied dictionary exactly as before.
-        // #1586: still gated on the PDF/A identification specifically. PDF/UA
-        // has no Info-dictionary rule, so a UA-only document keeps the emptied
-        // dictionary exactly as the strip left it.
-        if (identity != null && Info is { Count: 0 })
-        {
-            Trailer.Remove("Info");
-            Info = null;
-            InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
-        }
-
-        return true;
-    }
+        => _metadata.ScrubMetadataPreservingPdfAIdentity(scrubAttachments, placeholderTitle);
 
     /// <summary>
     /// Selectively scrub Info-dict keys without touching XMP. Useful when
     /// the caller wants finer control (e.g. preserve /CreationDate but
     /// drop /Title).
     /// </summary>
-    public void ScrubInfoKeys(params string[] keys)
-    {
-        if (Info == null || keys == null) return;
-        foreach (var k in keys) Info.Remove(k);
-        InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
-    }
+    public void ScrubInfoKeys(params string[] keys) => _metadata.ScrubInfoKeys(keys);
 
 
     /// <summary>

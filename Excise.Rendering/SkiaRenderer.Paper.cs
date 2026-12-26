@@ -127,7 +127,7 @@ internal partial class RenderContext
     // The text of the string being shown, one entry a glyph, while collecting for paper.
     private IReadOnlyList<string>? _shownText;
 
-    private PlacedGlyph[] Placed(ushort[] ids, SKPoint[]? positions, float[]? scales, SKFont font)
+    internal PlacedGlyph[] Placed(ushort[] ids, SKPoint[]? positions, float[]? scales, SKFont font)
     {
         positions ??= font.GetGlyphPositions(ids);
         var count = Math.Min(ids.Length, positions.Length);
@@ -138,7 +138,7 @@ internal partial class RenderContext
     }
 
     /// <summary>Stroked glyphs on paper are lines around their outlines.</summary>
-    private void StrokeGlyphsOnPaper(PlacedGlyph[] glyphs, SKFont font, SKPaint paint)
+    internal void StrokeGlyphsOnPaper(PlacedGlyph[] glyphs, SKFont font, SKPaint paint)
     {
         using var outline = new SKPath();
         foreach (var glyph in glyphs)

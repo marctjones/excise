@@ -43,8 +43,9 @@ public partial class PdfDocument
     /// <see cref="PdfDocumentDerivedStateScope.StructureAndTagging"/>.</item>
     /// <item><c>_ocgs</c> and <c>_ocgConfig</c>: <c>/OCProperties</c>;
     /// <see cref="PdfDocumentDerivedStateScope.OptionalContent"/>.</item>
-    /// <item><c>_embeddedFiles</c>: <c>/Names/EmbeddedFiles</c> and
-    /// <c>/AF</c>; <see cref="PdfDocumentDerivedStateScope.Attachments"/>.</item>
+    /// <item>attachment listing on <see cref="PdfDocumentAttachments"/>:
+    /// <c>/Names/EmbeddedFiles</c> and <c>/AF</c>;
+    /// <see cref="PdfDocumentDerivedStateScope.Attachments"/>.</item>
     /// <item><c>_pageLabelCache</c>: <c>/PageLabels</c>;
     /// <see cref="PdfDocumentDerivedStateScope.PageLabels"/>.</item>
     /// <item><c>_openActionCache</c>/<c>_openActionParsed</c>,
@@ -87,7 +88,7 @@ public partial class PdfDocument
         }
 
         if ((scopes & PdfDocumentDerivedStateScope.Attachments) != 0)
-            _embeddedFiles = null;
+            _attachments.Invalidate();
 
         if ((scopes & PdfDocumentDerivedStateScope.PageLabels) != 0)
             _pageLabelCache = null;

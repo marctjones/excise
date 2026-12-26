@@ -287,10 +287,8 @@ internal partial class RenderContext
             case ContentOperatorKind.SetSpacingMoveAndShowText:
                 if (operands.Count >= 1)
                 {
-                    // aw ac string; a short window reads 0 for what is missing,
-                    // from the end, as the walker and mutool do (#2254).
-                    _textState.WordSpacing = operands.Count >= 2 ? (float)Number(operands, 0) : 0f;
-                    _textState.CharSpacing = operands.Count >= 3 ? (float)Number(operands, 1) : 0f;
+                    // aw ac string; the walker already applied spacing and the
+                    // line move. Drawing reads that state (#2813).
                     TextNewLine();
                     ShowText(operands[operands.Count - 1] as PdfString);
                 }
