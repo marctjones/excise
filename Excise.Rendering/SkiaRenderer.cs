@@ -382,6 +382,42 @@ internal partial class RenderContext : IDisposable
     private SKPath? _pendingTextClipPath;
     private TextState _textState;
     private bool _inTextBlock;
+
+    // Drawing reads walker text state while content is walked (#2813, #2849).
+    // The pen (Tm e/f) stays on _textState: a show records the walker's start
+    // there, and a synthesized appearance has no walker. /DA fills _textState
+    // while the annotation walker runs, then the walker is cleared before the
+    // value is drawn, so those reads fall back to the drawing view.
+    private bool ReadsWalkedText => _walker != null;
+    internal float DrawingFontSize => ReadsWalkedText ? (float)_walker!.TextParameters.FontSize : _textState.FontSize;
+    internal float DrawingCharSpacing => ReadsWalkedText ? (float)_walker!.TextParameters.CharSpacing : _textState.CharSpacing;
+    internal float DrawingWordSpacing => ReadsWalkedText ? (float)_walker!.TextParameters.WordSpacing : _textState.WordSpacing;
+    internal float DrawingHorizontalScale => ReadsWalkedText ? (float)_walker!.TextParameters.HorizontalScaling : _textState.HorizontalScale;
+    private float DrawingTextLeading => ReadsWalkedText ? (float)_walker!.TextParameters.Leading : _textState.TextLeading;
+    internal float DrawingTextRise => ReadsWalkedText ? (float)_walker!.TextParameters.Rise : _textState.TextRise;
+    internal int DrawingRenderMode => ReadsWalkedText ? _walker!.TextParameters.RenderMode : _textState.RenderMode;
+    internal float DrawingTextMatrixA => ReadsWalkedText ? (float)_walker!.Tm.A : _textState.TextMatrixA;
+    internal float DrawingTextMatrixB => ReadsWalkedText ? (float)_walker!.Tm.B : _textState.TextMatrixB;
+    internal float DrawingTextMatrixC => ReadsWalkedText ? (float)_walker!.Tm.C : _textState.TextMatrixC;
+    internal float DrawingTextMatrixD => ReadsWalkedText ? (float)_walker!.Tm.D : _textState.TextMatrixD;
+    internal float DrawingTextMatrixE => _textState.TextMatrixE;
+    internal float DrawingTextMatrixF => _textState.TextMatrixF;
+
+    internal PageCanvas DrawCanvas => _canvas;
+    internal RenderOptions DrawOptions => _options;
+    internal Fonts.ResolvedRenderFont? DrawFont => _currentFont;
+    internal bool InTextBlock => _inTextBlock;
+    internal bool DrawTextMarksPage => !IsOptionalContentSuppressed && !_type3ClipOnlyPass;
+    internal IReadOnlyList<string>? ShownGlyphText => _shownText;
+    internal double[]? WalkedOffsets => _walkedGlyphOffsets;
+    internal SKColor DrawFillColor => CurrentFillColor;
+    internal SKColor DrawStrokeColor => CurrentStrokeColor;
+    internal float DrawFillAlpha => CurrentFillAlpha;
+    internal float DrawStrokeAlpha => CurrentStrokeAlpha;
+    internal string? DrawFillPatternName => CurrentFillPatternName;
+    internal string? DrawStrokePatternName => CurrentStrokePatternName;
+    internal SKPathEffect? DrawDashEffect() => CreateDashEffect();
+    internal void DrawWithSoftMask(Action draw, SKPaint paint) => RenderWithCurrentSoftMask(draw, paint);
     // The complete resolved state of the font set by the most recent Tf
     // operator — see Fonts/ResolvedRenderFont.cs (#513). Null before the
     // first Tf in a content stream; read sites fall back to the same
@@ -1485,13 +1521,13 @@ internal partial class RenderContext : IDisposable
     /// </summary>
     private TextParameterSnapshot CaptureTextParameters() => new(
         _textState.FontName,
-        _textState.FontSize,
-        _textState.CharSpacing,
-        _textState.WordSpacing,
-        _textState.HorizontalScale,
-        _textState.TextLeading,
-        _textState.TextRise,
-        _textState.RenderMode,
+        DrawingFontSize,
+        DrawingCharSpacing,
+        DrawingWordSpacing,
+        DrawingHorizontalScale,
+        DrawingTextLeading,
+        DrawingTextRise,
+        DrawingRenderMode,
         _currentFont);
 
     private void RestoreTextParameters(in TextParameterSnapshot s)
@@ -1778,7 +1814,7 @@ internal partial class RenderContext : IDisposable
     /// precisely because the group's alpha applies to the composited group as a
     /// whole, not per object inside it.</para>
     /// </summary>
-    private void RenderWithCurrentSoftMask(
+    internal void RenderWithCurrentSoftMask(
         Action drawAction,
         SKPaint sourcePaint,
         SKRect? preferredBounds = null,

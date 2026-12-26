@@ -27,6 +27,22 @@ internal static class AcroFormFlattener
 
     private sealed record FieldDrawTarget(PdfField Field, PdfRectangle Rect, string? ExportValue, PdfDictionary Widget);
 
+    /// <summary>
+    /// Bake the document's AcroForm into page content and drop the catalog
+    /// <c>/AcroForm</c> entry. Returns the number of non-signature fields
+    /// flattened, or 0 when the document has no form.
+    /// </summary>
+    public static int FlattenDocument(PdfDocument document)
+    {
+        var form = document.GetAcroForm();
+        if (form == null) return 0;
+
+        Flatten(document, form);
+
+        document.Catalog.Remove("AcroForm");
+        return form.Fields.Count(f => f.FieldType != PdfFieldType.Signature);
+    }
+
     public static void Flatten(PdfDocument document, PdfAcroForm form)
     {
         var needsAppearances = document.Catalog.GetOptional("AcroForm") is { } raw
