@@ -481,9 +481,10 @@ internal sealed class PageContentWalk
             // Black multiplied with anything is black.
             var blackensAll = _walker.BlendMode is "Multiply" or "Darken" && !_groupBlends && _walker.SoftMask == null
                 && alpha * _groupAlpha >= 0.99 && plain.IsDark(0.05);
-            var hides = blackensAll || IsPlain(alpha);
+            var isPlain = blackensAll || IsPlain(alpha);
+            var hides = isPlain || IsAlmostPlain(alpha);
             Paint(path, hides ? plain : null, hides, alpha, plain.IsNearlyWhite ? "a white shape"
-                : plain.Describe() == "black" ? "a black shape" : "a colored shape", DrawingsOutside);
+                : plain.Describe() == "black" ? "a black shape" : "a colored shape", DrawingsOutside, isColorExact: isPlain);
         }
         else
         {
@@ -502,12 +503,18 @@ internal sealed class PageContentWalk
     }
 
     /// <summary>Drawn at full strength: nothing below it shows.</summary>
-    private bool IsPlain(double alpha) =>
-        alpha * _groupAlpha >= 0.99 && !_groupBlends && _walker.SoftMask == null && _walker.BlendMode is "Normal" or "Compatible";
+    private bool IsPlain(double alpha) => alpha * _groupAlpha >= 0.99 && PaintsOver;
+
+    /// <summary>Slightly see-through: even black on white below it differs too little to be read.</summary>
+    private bool IsAlmostPlain(double alpha) =>
+        (1 - alpha * _groupAlpha) * Distance(new FillColour(0, 0, 0), Paper) < SameColorDistance && PaintsOver;
+
+    /// <summary>No blend or mask changes what is painted.</summary>
+    private bool PaintsOver => !_groupBlends && _walker.SoftMask == null && _walker.BlendMode is "Normal" or "Compatible";
 
     /// <returns>True when it was painted on the visible page.</returns>
     private bool Paint(PagePath path, FillColour? color, bool hides, double alpha, string name, OutsideContent outside,
-        bool isPicture = false, bool isPath = true, string? auditName = null)
+        bool isPicture = false, bool isPath = true, string? auditName = null, bool isColorExact = true)
     {
         if (alpha * _groupAlpha <= 0.01)
             return false;
@@ -553,7 +560,7 @@ internal sealed class PageContentWalk
 
         var shape = new PageShape(_order++, path, clip, _formBox, color, hides, _annotation ?? name, isPicture, auditName);
         Shapes.Add(shape);
-        if (color is { } known)
+        if (color is { } known && isColorExact)
         {
             if (!_shapesByColor.TryGetValue(known, out var same))
                 _shapesByColor[known] = same = [];

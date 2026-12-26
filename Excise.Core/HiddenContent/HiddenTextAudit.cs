@@ -16,20 +16,20 @@ internal static class HiddenTextAudit
         const double darkFillThreshold = 0.35;
         const double redactionBoxAreaRatio = 4.0;
 
-        foreach (var shape in walk.Shapes)
-        {
-            if (shape.Hides && shape.Color is { } color
-                && color.R <= darkBoxMaxComponent && color.G <= darkBoxMaxComponent && color.B <= darkBoxMaxComponent)
-                walk.DarkFilledBoxes.Add(shape.Path.Bounds.Normalize());
-        }
+        var darkBoxes = walk.Shapes.FindAll(shape => shape.Hides && shape.Color is { } color
+            && color.R <= darkBoxMaxComponent && color.G <= darkBoxMaxComponent && color.B <= darkBoxMaxComponent);
+        foreach (var box in darkBoxes)
+            walk.DarkFilledBoxes.Add(box.Path.Bounds.Normalize());
 
         var blocks = new List<AuditBlock>();
         AuditBlock? current = null;
         foreach (var glyph in walk.Glyphs)
         {
-            // Nearly white fills are paper-coloured, not a covering redaction (#2819 keeps this detector rule).
+            // Nearly white fills are paper-coloured, not a covering redaction (#2819 keeps this detector rule),
+            // unless the text is in a dark box or frame.
             if (glyph.State == PageContentWalk.GlyphState.Visible
-                || (glyph.State == PageContentWalk.GlyphState.Covered && glyph.Cover?.Color?.IsNearlyWhite == true))
+                || (glyph.State == PageContentWalk.GlyphState.Covered && glyph.Cover?.Color?.IsNearlyWhite == true
+                    && !darkBoxes.Exists(box => PageContentWalk.IsCovered(glyph.Cell, box))))
             {
                 current = null;
                 continue;
