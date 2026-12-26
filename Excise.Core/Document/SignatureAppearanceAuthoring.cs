@@ -144,6 +144,7 @@ public static class SignatureAppearanceAuthoring
         var resources = new PdfDictionary();
         resources["Font"] = fonts;
         stream["Resources"] = resources;
+        PdfAUpkeep.AppearanceAdded(document, stream);
 
         return stream;
     }

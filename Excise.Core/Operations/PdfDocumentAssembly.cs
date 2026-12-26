@@ -29,12 +29,20 @@ public sealed record MergeDocumentsResult(
     string OutputPath,
     int PageCount,
     IReadOnlyList<string> DroppedCatalogEntries,
-    bool EncryptionPreserved);
+    bool EncryptionPreserved)
+{
+    /// <summary>Attached files that are not in the output, because they are encrypted and no password was given (#2755).</summary>
+    internal IReadOnlyList<string> AttachmentsLeftOut { get; init; } = [];
+}
 
 public sealed record SplitDocumentResult(
     IReadOnlyList<string> WrittenPaths,
     IReadOnlyList<string> DroppedCatalogEntries,
-    bool EncryptionPreserved);
+    bool EncryptionPreserved)
+{
+    /// <summary>The files attached to the document as a whole, which none of the parts has (#2755).</summary>
+    internal IReadOnlyList<string> AttachmentsLeftOut { get; init; } = [];
+}
 
 /// <summary>
 /// Merge and split to files: the one path the CLI and the app share (#1829). An encrypted source
@@ -106,11 +114,16 @@ public static class PdfDocumentAssembly
             }
 
             var encryption = ResolveMergeOutputEncryption(policies);
-            var droppedCatalogEntries = PdfDocumentMerger.CatalogEntriesNotConserved(opened[0]);
+            // The attachments in /AF and /Names are copied; anything else in /Names is not.
+            var droppedCatalogEntries = PdfDocumentMerger.CatalogEntriesNotConserved(opened[0])
+                .Where(entry => entry != "AF" && !(entry == "Names" && HoldsOnlyAttachments(opened[0]))).ToList();
             cancellationToken.ThrowIfCancellationRequested();
-            using var merged = PdfDocumentMerger.Merge(sources);
+            using var merged = PdfDocumentMerger.Merge(sources, out var attachmentsLeftOut);
             merged.Save(outputPath, encryption);
-            return new MergeDocumentsResult(outputPath, merged.PageCount, droppedCatalogEntries, encryption != null);
+            return new MergeDocumentsResult(outputPath, merged.PageCount, droppedCatalogEntries, encryption != null)
+            {
+                AttachmentsLeftOut = attachmentsLeftOut,
+            };
         }
         finally
         {
@@ -180,8 +193,15 @@ public static class PdfDocumentAssembly
                 fragment.Dispose();
         }
 
-        return new SplitDocumentResult(paths, droppedCatalogEntries, encryption != null);
+        return new SplitDocumentResult(paths, droppedCatalogEntries, encryption != null)
+        {
+            AttachmentsLeftOut = AttachmentCarryOver.NamesIn(source),
+        };
     }
+
+    private static bool HoldsOnlyAttachments(PdfDocument document) =>
+        PdfAttachmentGraph.ResolveDict(document, document.Catalog.GetOptional("Names")) is { } names
+        && names.Keys.All(key => key.Value == "EmbeddedFiles");
 
     /// <summary>The files a split writes, in order, so a caller can ask before it replaces any (#2617).</summary>
     internal static IReadOnlyList<string> SplitPaths(

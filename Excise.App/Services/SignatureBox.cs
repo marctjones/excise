@@ -113,6 +113,7 @@ internal sealed class SignatureBox
         appearance.SetName("Subtype", "Form");
         appearance["BBox"] = PdfArray.FromRectangle(0, 0, width, height);
         appearance["Resources"] = resources;
+        PdfAUpkeep.AppearanceAdded(document, appearance);
         return appearance;
     }
 

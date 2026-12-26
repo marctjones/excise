@@ -19,6 +19,11 @@ semantic versioning.
 - **Fields without an appearance draw their text over their background** (#2801). A list box or text field with a background color looked empty. The options of a list box have the color the form asks for.
 - **Page labels in letters go from Z to AA, BB, CC** as the PDF standard says, not AA, AB, AC. A damaged start number no longer makes labels of millions of letters.
 - **`excise-pages` answers `unsupported` to any `turn` it does not know** (#2805), and never cuts a page label in the middle of a character.
+- **A broken object in an object stream no longer stops links and saving** (#2746). It reads as missing, and saving says so.
+- **Combined files keep how each attached file belongs to the document** (#2755), and a new file claims PDF/A or an invoice only when it still is one (#2756).
+- **Editing a PDF/A file keeps it valid** (#2757). Text boxes, typed text, marks, Bates numbers and redaction boxes use a font that is stored in the file and an output intent. Where that cannot be done, the file no longer says it is PDF/A.
+- **Hidden Content names pages with text in patterns and masks** (#2740), and no longer those with drawn letters only.
+- **Tools > Invoice Data reads amounts, dates and bank accounts as values** (#2762), so 1469.13 in the data matches 1.469,13 on the page. It finds the invoice by its content and also reads XRechnung.
 
 ## [3.36.0] - 2026-12-26
 

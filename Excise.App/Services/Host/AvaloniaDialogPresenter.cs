@@ -110,7 +110,7 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
     }
 
     /// <inheritdoc />
-    public void ShowInvoiceData(Excise.Core.Document.FacturXReport report)
+    public void ShowInvoiceData(Models.InvoiceReport report)
     {
         var owner = _windowHost.MainWindow;
         if (owner == null)

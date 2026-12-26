@@ -26,7 +26,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     private readonly HashSet<int> _removedObjects = new();
     /// <summary>Objects whose bytes did not parse and so resolve to null (see <see cref="IsDeclaredNull"/>).</summary>
     private readonly HashSet<int> _unparseableObjects = new();
-    /// <summary>Those of <see cref="_unparseableObjects"/> that are in the file, where the table says.</summary>
+    /// <summary>Those of <see cref="_unparseableObjects"/> that are in the file, where the table says, or in a broken object stream.</summary>
     private readonly HashSet<int> _unreadableObjects = new();
     private readonly PdfParser _parser;
 
@@ -499,13 +499,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 {
                     obj = GetObjectFromStream(entry.ObjectStreamNumber!.Value, objectNumber);
                 }
-                catch (PdfParseException ex) when (!ex.IsResourceGuard
-                    && _xref.TryGetValue(entry.ObjectStreamNumber!.Value, out var container)
-                    && container.IsCompressed)
+                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && !IsNotDamage(ex))
                 {
-                    // #2746: a compressed object that claims to live in another object stream
-                    // cannot be read. Treat it as missing so links and save can go on, and
-                    // count it with the other parts a save leaves out (#2726).
+                    // #2746: undefined, as an object whose own bytes do not parse, and told to the person on saving.
                     _unparseableObjects.Add(objectNumber);
                     _unreadableObjects.Add(objectNumber);
                     _objectCache[objectNumber] = PdfNull.Instance;
@@ -573,6 +569,10 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             return obj;
         }
     }
+
+    /// <summary>The document is closed, its file cannot be read just now, or it asks for too much: that says nothing about the object.</summary>
+    private static bool IsNotDamage(Exception ex) =>
+        ex is ObjectDisposedException or PdfParseException { IsResourceGuard: true } or (IOException and not EndOfStreamException);
 
     /// <summary>Whether no password was given for <paramref name="stream"/>, which is then recorded as locked.</summary>
     private bool LockIfEncrypted(PdfStream stream)
@@ -920,8 +920,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             return obj;
 
         // Parsed on first request (#1670). The lexer keeps no state across a Seek, so a slot parsed alone is
-        // the object the whole-stream loop used to parse for it. A slot that fails to parse throws here, each
-        // time it is asked for, and is not cached.
+        // the object the whole-stream loop used to parse for it. A slot that fails to parse throws here, and
+        // GetObject reads the object as null.
         // #2651: the objects of a stream do not overlap, so together they are about as long as its data.
         // A damaged index can point many entries at the same long stretch.
         if (cached.ParsedBytes > 4L * cached.Data.Length + MinObjectStreamParseBudget)

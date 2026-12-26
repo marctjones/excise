@@ -116,9 +116,6 @@ internal static class SplitCommand
                         source, DocumentAction.AssembleDocument, operation, ignorePermissions));
 
                 Console.WriteLine($"Split into {result.WrittenPaths.Count} file(s)");
-                if (Excise.Core.Operations.AssembledDocuments.LeftOutSentence(
-                        Excise.Core.Operations.AssembledDocuments.DocumentAttachmentNames(document)) is { } leftOut)
-                    Console.WriteLine($"  {leftOut}");
                 foreach (var path in result.WrittenPaths)
                     Console.WriteLine($"  {path}");
                 if (result.DroppedCatalogEntries.Count > 0)
@@ -127,6 +124,8 @@ internal static class SplitCommand
                         "  note: not conserved into the split outputs: " +
                         string.Join(", ", result.DroppedCatalogEntries.Select(entry => "/" + entry)));
                 }
+                if (result.AttachmentsLeftOut.Count > 0)
+                    Console.WriteLine("  note: attached files left out: " + string.Join(", ", result.AttachmentsLeftOut));
                 return 0;
             }
 #pragma warning disable CA1031 // process boundary: every failure, out of memory included, prints an error and exits non-zero (#1679)

@@ -851,6 +851,7 @@ public static class AcroFormAuthoring
         helv.SetName("Subtype", "Type1");
         helv.SetName("BaseFont", "Helvetica");
         helv.SetName("Encoding", "WinAnsiEncoding");
+        PdfAUpkeep.FontAdded(document, helv);
         fonts["Helv"] = helv;
     }
 

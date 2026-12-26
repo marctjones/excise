@@ -34,6 +34,13 @@ internal sealed partial class WrittenValues
         }
     }
 
+    /// <summary>Looks for these values, however <paramref name="amount"/> and <paramref name="date"/> are written (#2762).</summary>
+    public WrittenValues(decimal? amount, DateOnly? date)
+    {
+        if (amount is { } a) _amounts.Add(Math.Abs(a));
+        if (date is { } d) _dates.Add(d);
+    }
+
     public bool IsEmpty => _amounts.Count == 0 && _dates.Count == 0;
 
     /// <summary>Where <paramref name="text"/> writes one of the values, in order and not overlapping. A plain whole number is not one: see <see cref="HoldsWholeNumber"/>.</summary>
@@ -180,7 +187,7 @@ internal sealed partial class WrittenValues
     [GeneratedRegex(@"(?<![0-9])(?<d>[0-9]{1,2})(?:\.|st|nd|rd|th|er)?[\s-]+(?:of\s+|de\s+)?(?<m>\p{L}{3,9})\.?,?[\s-]+(?<y>[0-9]{4})(?![0-9])|(?<!\p{L})(?<m>\p{L}{3,9})\.?\s+(?<d>[0-9]{1,2})(?:st|nd|rd|th)?,?\s+(?<y>[0-9]{4})(?![0-9])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NamedDate();
 
-    private static IEnumerable<(int Start, int End, List<DateOnly> Readings)> Dates(string text)
+    internal static IEnumerable<(int Start, int End, List<DateOnly> Readings)> Dates(string text)
     {
         foreach (Match m in NumericDate().Matches(text))
         {

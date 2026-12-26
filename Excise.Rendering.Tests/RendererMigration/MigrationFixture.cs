@@ -73,7 +73,7 @@ internal sealed class MigrationFixture
     /// <summary>LiberationMono (every advance 600/1000 em) embedded as a simple TrueType font.</summary>
     public int AddEmbeddedMono(bool withWidths = true, bool symbolic = false)
     {
-        var program = Add("<< >>", LoadFont("Excise.Rendering", "Resources", "StandardFonts", "LiberationMono-Regular.ttf"));
+        var program = Add("<< >>", LoadFont("Excise.Core", "Resources", "StandardFonts", "LiberationMono-Regular.ttf"));
         var descriptor = Add($"<< /Type /FontDescriptor /FontName /MonoTest /Flags {(symbolic ? 5 : 33)} /FontBBox [-20 -300 620 900] " +
                              $"/ItalicAngle 0 /Ascent 830 /Descent -300 /CapHeight 660 /StemV 80 /FontFile2 {program} 0 R >>");
         var widths = withWidths ? $"/FirstChar 32 /LastChar 126 /Widths [{string.Join(' ', Enumerable.Repeat(600, 95))}]" : "";

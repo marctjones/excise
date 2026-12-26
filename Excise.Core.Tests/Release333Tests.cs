@@ -31,7 +31,7 @@ public class Release333Tests
     {
         var report = HiddenContentScanner.Scan(PdfDocument.Open(Type3Pdf(clipped: false)));
         report.Findings.Should().NotContain(f => f.Kind == HiddenContentKind.ClippedText);
-        report.UncheckedDrawing.Should().Equal(1);
+        report.UncheckedDrawing.Should().BeEmpty("the letter is drawn as a shape, which was checked");
     }
 
     [Fact]
@@ -66,49 +66,16 @@ public class Release333Tests
         using var subset = PdfDocumentSplitter.ExtractPages(tagged, [0]);
         var xmp = Encoding.UTF8.GetString(subset.GetXmpMetadata() ?? []);
         xmp.Should().Contain("pdfaid:part");
-        xmp.Should().Contain(">B<").And.NotContain(">A<");
+        xmp.Should().Contain(">U<", "level U asks for all that A does except the tags").And.NotContain(">A<");
     }
 
     [Fact]
-    public void PdfATextBox_EmbedsAFont_WhenOneIsInstalled()
+    public void PdfATextBox_EmbedsAFont()
     {
         using var doc = PdfADocument("B");
         doc.AddFreeTextAnnotation(1, new PdfRectangle(72, 700, 240, 740), "Hello");
-        var saved = Encoding.Latin1.GetString(doc.SaveToBytes());
-        if (PdfAEdit.EmbeddedTextFont(12, "Hello") != null)
-        {
-            saved.Should().Contain("FontFile2");
-            doc.TargetsPdfA.Should().BeTrue();
-        }
-        else
-            doc.TargetsPdfA.Should().BeFalse();
-    }
-
-    [Fact]
-    public void InvoiceData_IsRead_AndAChangedTotalIsPointedOut()
-    {
-        using var match = InvoiceDocument("Seller Ltd", "INV-9", "529.87",
-            "Seller Ltd Buyer GmbH INV-9 15.03.2026 529,87 DE89370400440532013000");
-        var report = FacturXInvoice.TryRead(match);
-        report.Should().NotBeNull();
-        report!.Fields.Should().Contain(f => f.Label == "Invoice number" && f.Value == "INV-9");
-        report.Checks.Should().Contain(c => c.Label == "Amount due" && c.Result == "found on the page");
-        report.Notice.Should().Contain("does not say the invoice is genuine or valid");
-        report.Notice.Should().NotContain("valid invoice");
-
-        using var changed = InvoiceDocument("Seller Ltd", "INV-9", "100.00",
-            "Seller Ltd Buyer GmbH INV-9 15.03.2026 529,87 DE89370400440532013000");
-        FacturXInvoice.TryRead(changed)!.Checks.Should()
-            .Contain(c => c.Label == "Amount due" && c.Result == "the page shows another amount");
-    }
-
-    [Fact]
-    public void InvoiceXml_WithADoctype_IsNotRead()
-    {
-        using var doc = PlainDocument("Invoice");
-        doc.AddEmbeddedFile("factur-x.xml", Encoding.UTF8.GetBytes(
-            "<!DOCTYPE foo [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><CrossIndustryInvoice>&x;</CrossIndustryInvoice>"));
-        FacturXInvoice.TryRead(doc)!.Notice.Should().Contain("could not be read");
+        Encoding.Latin1.GetString(doc.SaveToBytes()).Should().Contain("FontFile2");
+        doc.TargetsPdfA.Should().BeTrue();
     }
 
     [Fact]

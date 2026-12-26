@@ -74,7 +74,7 @@ internal sealed class PageOrganizationWorkflowService
             return PageOrganizationResult.NoChange();
 
         var sources = new List<(PdfDocument Document, string Name)>();
-        var leftOut = new List<string>();
+        IReadOnlyList<string> leftOut;
         try
         {
             foreach (var path in sourcePaths)
@@ -82,9 +82,8 @@ internal sealed class PageOrganizationWorkflowService
                 if (await OpenPageSourceAsync(path) is not { } source)
                     return PageOrganizationResult.NoChange();
                 sources.Add((source, Path.GetFileName(path)));
-                leftOut.AddRange(AssembledDocuments.DocumentAttachmentNames(source));
             }
-            _documentService.InsertPages(sources, insertAtIndex, sourcePageIndices, ignorePermissions);
+            leftOut = _documentService.InsertPages(sources, insertAtIndex, sourcePageIndices, ignorePermissions);
         }
         finally
         {
@@ -93,7 +92,7 @@ internal sealed class PageOrganizationWorkflowService
         }
 
         _logger.LogInformation("Inserted pages from {Count} file(s) at {InsertAtIndex}", sourcePaths.Count, insertAtIndex);
-        return PageOrganizationResult.Changed() with { LeftOutAttachments = leftOut };
+        return PageOrganizationResult.Changed() with { AttachmentsLeftOut = leftOut };
     }
 
     /// <summary>The PDF or image to take pages from; null when the user cancels its password prompt.</summary>
@@ -146,16 +145,18 @@ internal sealed class PageOrganizationWorkflowService
         return document.PageCount;
     });
 
-    public async Task ExtractPagesToFileAsync(
+    /// <returns>The attached files the new file does not have (#2755).</returns>
+    public async Task<IReadOnlyList<string>> ExtractPagesToFileAsync(
         string outputPath, IEnumerable<int> pageIndices, bool ignorePermissions, OutgoingCopy? copy = null)
     {
         if (!_documentService.IsDocumentLoaded)
-            return;
+            return [];
 
         var materialized = pageIndices.Distinct().ToArray();
-        _documentService.ExtractPagesToPdf(outputPath, materialized, ignorePermissions, copy);
+        var leftOut = _documentService.ExtractPagesToPdf(outputPath, materialized, ignorePermissions, copy);
 
         _logger.LogInformation("Extracted {PageCount} page(s) to {OutputPath}", materialized.Length, outputPath);
+        return leftOut;
     }
 
     public async Task<PageOrganizationResult> MovePagesAsync(
@@ -191,28 +192,24 @@ internal sealed class PageOrganizationWorkflowService
     /// document, so it does not report a <see cref="PageOrganizationResult"/>
     /// change (there is nothing on screen to refresh).
     /// </summary>
-    public async Task<(bool Merged, bool KeptAttachments)> MergeDocumentsAsync(
-        IReadOnlyList<string> sourcePaths, string outputPath, bool ignorePermissions)
+    public async Task<MergeDocumentsResult?> MergeDocumentsAsync(IReadOnlyList<string> sourcePaths, string outputPath, bool ignorePermissions)
     {
         // #1947: acquire all source passwords before any output is written. Never
         // use LoadDocument here: it replaces the document the user is editing.
         var passwords = new Dictionary<string, string?>();
-        var keptAttachments = false;
         foreach (var sourcePath in sourcePaths.Distinct())
         {
             if (ImagePages.IsImage(sourcePath))
                 continue;
             var (source, password) = await OpenAskingForPasswordAsync(sourcePath);
             if (source is null)
-                return (false, false);
-            keptAttachments |= AssembledDocuments.DocumentAttachmentNames(source).Count > 0;
+                return null;
             source.Dispose();
             passwords.Add(sourcePath, password);
         }
 
-        await Task.Run(() => _documentService.MergeDocumentsToPdf(
+        return await Task.Run(() => _documentService.MergeDocumentsToPdf(
             sourcePaths, outputPath, ignorePermissions, path => passwords[path]));
-        return (true, keptAttachments);
     }
 
     /// <summary>
@@ -278,9 +275,11 @@ internal sealed class PageOrganizationWorkflowService
 internal sealed record PageOrganizationResult(
     bool DidChange,
     int? CurrentPageIndex,
-    IReadOnlyList<int> SelectedPageIndices,
-    IReadOnlyList<string>? LeftOutAttachments = null)
+    IReadOnlyList<int> SelectedPageIndices)
 {
+    /// <summary>The files attached to the documents pages came from, which do not come along (#2755).</summary>
+    public IReadOnlyList<string> AttachmentsLeftOut { get; init; } = [];
+
     public static PageOrganizationResult Changed(
         int? currentPageIndex = null,
         IReadOnlyList<int>? selectedPageIndices = null) =>

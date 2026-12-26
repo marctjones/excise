@@ -456,7 +456,7 @@ internal partial class MainWindowViewModel
         ToggleCoverPageCommand = ReactiveCommand.Create(ToggleCoverPage);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
         ReviewHiddenContentCommand = ReactiveCommand.Create(ReviewHiddenContent);
-        ShowInvoiceDataCommand = ReactiveCommand.Create(ShowInvoiceData);
+        ShowInvoiceDataCommand = ReactiveCommand.CreateFromTask(ShowInvoiceDataAsync);
         CopyTextCommand = ReactiveCommand.CreateFromTask(CopyAsync);
         SelectAllTextCommand = ReactiveCommand.Create(SelectAllText);
         CutFocusedTextCommand = ReactiveCommand.CreateFromTask(CutAsync);

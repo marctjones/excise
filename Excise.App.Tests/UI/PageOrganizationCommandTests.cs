@@ -16,6 +16,7 @@ using Excise.App.ViewModels;
 using Excise.App.Views;
 using Excise.Core.Automation;
 using Excise.Core.Document;
+using Excise.Core.Primitives;
 using Excise.ReferenceTools;
 using Excise.Rendering.Verification;
 using Xunit;
@@ -486,6 +487,39 @@ public class PageOrganizationCommandTests
 
         await vm.UndoCommand.Execute();
         vm.TotalPages.Should().Be(2, "undo removes exactly the inserted pages");
+
+        Close(window, dir);
+    }
+
+    /// <summary>#2755: the attachments stay behind, and the message names them.</summary>
+    [FixedAvaloniaFact]
+    public async Task InsertAndExtract_NameTheAttachmentsLeftOut()
+    {
+        var (dir, src) = NewDir("left-out");
+        TestPdfGenerator.CreateMultiPagePdf(src, pageCount: 2);
+        using (var document = PdfDocument.Open(File.ReadAllBytes(src)))
+        {
+            var specification = new PdfDictionary
+            {
+                ["EF"] = new PdfDictionary { ["F"] = document.AddIndirectObject(new PdfStream(new PdfDictionary(), [1])) },
+            };
+            specification.SetString("F", "factur-x.xml");
+            document.Catalog["AF"] = new PdfArray { (PdfObject)specification };
+            document.Save(src);
+        }
+        var outPath = Path.Combine(dir, "extracted.pdf");
+        var (vm, window) = await OpenAsync(src);
+        var toasts = new List<string>();
+        vm.ToastService.ToastRequested += (_, toast) => toasts.Add(toast.Message + "|" + toast.Details);
+        vm.PickSavePdfPathOverride = () => Task.FromResult<string?>(outPath);
+        vm.PickPdfFilesOverride = _ => Task.FromResult<IReadOnlyList<string>>(new[] { src });
+        vm.AnswerInsertPages(InsertPagesPosition.AtEnd);
+
+        await vm.ExtractPagesCommand.Execute();
+        await vm.InsertPagesCommand.Execute();
+
+        toasts.Should().Contain(t => t.EndsWith("Saved to extracted.pdf. The attached file factur-x.xml was left out"));
+        toasts.Should().Contain(t => t.StartsWith("The attached file factur-x.xml was left out|"));
 
         Close(window, dir);
     }

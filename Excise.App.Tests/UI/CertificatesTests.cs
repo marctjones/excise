@@ -398,6 +398,6 @@ public sealed class CertificatesTests : IDisposable
 
         public void ShowUserGuide(UserGuide guide) { }
         public bool TryCloseInvoiceData() => false;
-        public void ShowInvoiceData(Excise.Core.Document.FacturXReport report) { }
+        public void ShowInvoiceData(Excise.App.Models.InvoiceReport report) { }
     }
 }

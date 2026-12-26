@@ -1,6 +1,6 @@
 # Liberation fonts 2.1.5 — SIL Open Font License 1.1
 
-The twelve `.ttf` files in this directory are embedded into Excise.Rendering
+The twelve `.ttf` files in this directory are embedded into Excise.Core
 as resources and draw the twelve Latin standard PDF fonts (Helvetica, Times,
 Courier, each in four styles) when a PDF does not embed them and the system has
 no matching font (#2191). They are

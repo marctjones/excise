@@ -275,16 +275,11 @@ internal static class PdfAWriter
         document.Catalog["Metadata"] = document.AddIndirectObject(new PdfStream(dict, bytes));
     }
 
-    private static void WriteOutputIntent(PdfDocument document)
+    internal static void WriteOutputIntent(PdfDocument document)
     {
         if (document.Catalog.ContainsKey("OutputIntents")) return;
 
-        var icc = Convert.FromBase64String(SrgbIccProfileBase64);
-        var iccDict = new PdfDictionary();
-        iccDict.SetInt("N", 3);
-        iccDict.SetInt("Length", icc.Length);
-        var iccRef = document.AddIndirectObject(new PdfStream(iccDict, icc));
-
+        var iccRef = AddSrgbProfile(document);
         var outputIntent = new PdfDictionary();
         outputIntent.SetName("Type", "OutputIntent");
         outputIntent.SetName("S", "GTS_PDFA1");
@@ -293,6 +288,15 @@ internal static class PdfAWriter
         outputIntent.Set("DestOutputProfile", iccRef);
 
         document.Catalog["OutputIntents"] = new PdfArray(outputIntent);
+    }
+
+    internal static PdfReference AddSrgbProfile(PdfDocument document)
+    {
+        var icc = Convert.FromBase64String(SrgbIccProfileBase64);
+        var iccDict = new PdfDictionary();
+        iccDict.SetInt("N", 3);
+        iccDict.SetInt("Length", icc.Length);
+        return document.AddIndirectObject(new PdfStream(iccDict, icc));
     }
 
     private static string XmlEscape(string s) =>

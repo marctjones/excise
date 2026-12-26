@@ -27,8 +27,6 @@ internal static class RedactionMarkOverlay
     {
         if (rects.Count == 0) return;
         var (r, g, b) = boxColor ?? (0.0, 0.0, 0.0);
-        (r, g, b) = PdfAEdit.AllowedColor(page.Document, r, g, b);
-        PdfAEdit.AfterRedactionBox(page.Document, r, g, b);
         // Tracked spans: this appends five operators, so re-serializing the
         // whole page to do it is exactly the round-trip risk #1093 removes.
         var content = page.GetContentStream(trackSourceSpans: true);
@@ -53,10 +51,7 @@ internal static class RedactionMarkOverlay
                 new Excise.Core.Primitives.PdfName("Artifact"),
             }));
             ops.Add(ContentOperator.SaveState());
-            if (page.Document.TargetsPdfA && !PdfAEdit.HasOutputIntent(page.Document))
-                ops.Add(new ContentOperator("g", new Excise.Core.Primitives.PdfObject[] { new Excise.Core.Primitives.PdfReal(r) }));
-            else
-                ops.Add(ContentOperator.SetFillRgb(r, g, b));
+            ops.Add(ContentOperator.SetFillRgb(r, g, b));
             ops.Add(ContentOperator.Rectangle(
                 rect.Left, rect.Bottom, rect.Right - rect.Left, rect.Top - rect.Bottom));
             ops.Add(ContentOperator.Fill());
@@ -64,5 +59,6 @@ internal static class RedactionMarkOverlay
             ops.Add(new ContentOperator("EMC"));
         }
         page.SetContentStream(new ContentStream(ops) { SourceBytes = content.SourceBytes, SourceArrayBoundaries = content.SourceArrayBoundaries });
+        PdfAUpkeep.ColorsAdded(page.Document, page);
     }
 }
