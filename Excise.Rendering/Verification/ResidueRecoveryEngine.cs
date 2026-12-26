@@ -64,7 +64,11 @@ internal static partial class ResidueRecoveryEngine
         IReadOnlyList<string> CandidatesFit,
         int CandidatesConsidered,
         double ResidualEntropyBits,
-        string Status);   // "ok" | "no-metric" | "no-gap" | "no-fit" | "no-box": an ordinary space
+        string Status)   // "ok" | "no-metric" | "no-gap" | "no-fit" | "no-box": an ordinary space
+    {
+        /// <summary>How many words fit, also where <see cref="CandidatesFit"/> lists only the best of them (#1726).</summary>
+        public int WordsFit { get; init; }
+    }
 
     public sealed record Options(
         double ExactTolerancePt = 0.5,
@@ -124,8 +128,8 @@ internal static partial class ResidueRecoveryEngine
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* box channel is best-effort; the glyph-gap path stands alone */ }
 
-        var boxes = DetectBoxGaps(page.PageNumber, letters, fills, baseFontOf).ToList();
-        var twoAnchor = DetectGaps(page, letters, boxes, baseFontOf);
+        var boxes = DetectBoxGaps(page.PageNumber, letters, fills, baseFontOf, opt).ToList();
+        var twoAnchor = DetectGaps(page, letters, boxes, baseFontOf, opt);
         foreach (var gap in twoAnchor)
         {
             var ranked = Rank(gap, dictionary, opt);
@@ -157,7 +161,7 @@ internal static partial class ResidueRecoveryEngine
     /// redaction.
     /// </summary>
     private static List<Gap> DetectGaps(
-        PdfPage page, List<Letter> letters, List<Gap> boxes, Dictionary<string, string> baseFontOf)
+        PdfPage page, List<Letter> letters, List<Gap> boxes, Dictionary<string, string> baseFontOf, Options opt)
     {
         var found = new List<(Gap Gap, List<Letter> Line, int Left)>();
         // Group by baseline so we compare glyphs on one line. Upright text only: a turned line shares no Y.
@@ -179,7 +183,7 @@ internal static partial class ResidueRecoveryEngine
                 var baseFont = baseFontOf.TryGetValue(a.FontName, out var bf) ? bf : a.FontName;
                 if (gapWidth <= SpaceAdvancePt(baseFont, size) * 1.8) continue;   // ordinary spacing
 
-                var (source, tol) = SourceFor(baseFont);
+                var (source, tol) = SourceFor(baseFont, opt);
                 found.Add((new Gap(
                     Page: page.PageNumber,
                     X0: right,
@@ -377,7 +381,7 @@ internal static partial class ResidueRecoveryEngine
     /// </summary>
     private static IEnumerable<Gap> DetectBoxGaps(
         int pageNumber, List<Letter> letters, List<ContentOperator> fills,
-        Dictionary<string, string> baseFontOf)
+        Dictionary<string, string> baseFontOf, Options opt)
     {
         if (fills.Count == 0) yield break;
 
@@ -435,7 +439,7 @@ internal static partial class ResidueRecoveryEngine
                 Math.Abs(g.GlyphRectangle.Left - box.Right) < size);
             if (!abuts) continue;
 
-            var (source, tol) = SourceFor(baseFont);
+            var (source, tol) = SourceFor(baseFont, opt);
             yield return new Gap(
                 Page: pageNumber, X0: box.Left, X1: box.Right, Baseline: line.Bottom,
                 GapWidthPt: boxW,
@@ -465,17 +469,17 @@ internal static partial class ResidueRecoveryEngine
         var ranked = fit.OrderBy(f => f.Delta).Take(opt.MaxCandidates)
                         .Select(f => f.Word).ToList();
 
-        var bits = Bits(Math.Max(1, ranked.Count));
+        // #1726: from every word that fits. The list may be cut to the best of them.
         return new Recovery(gap, ranked, dictionary.Count,
-            bits, ranked.Count == 0 ? "no-fit" : "ok");
+            Bits(Math.Max(1, fit.Count)), fit.Count == 0 ? "no-fit" : "ok") { WordsFit = fit.Count };
     }
 
     // ── width helpers, mirroring GetCharWidth's standard-14 rung ────────────
 
-    private static (WidthMetricSource, double) SourceFor(string font)
+    private static (WidthMetricSource, double) SourceFor(string font, Options opt)
         => StandardFontMetrics.TryGetWidth(font, 'M', out _)
-            ? (WidthMetricSource.Standard14Exact, 0.5)
-            : (WidthMetricSource.PositionTolerance, 2.0);
+            ? (WidthMetricSource.Standard14Exact, opt.ExactTolerancePt)
+            : (WidthMetricSource.PositionTolerance, opt.FallbackTolerancePt);
 
     private static double RenderedWidthPt(string s, string font, double size)
     {

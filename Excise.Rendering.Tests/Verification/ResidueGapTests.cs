@@ -101,4 +101,26 @@ public sealed class ResidueGapTests
 
         Recover(doc.SaveToBytes()).Should().HaveCount(3).And.OnlyContain(r => r.Status == "no-box");
     }
+
+    /// <summary>#1726: the list of words can be cut to the best, the count and the bits cannot.</summary>
+    [Theory]
+    [InlineData(0.5, 4, 2)]
+    [InlineData(0.05, 1, 0)]
+    public void EveryWordThatFitsCounts_WithinTheToleranceAskedFor(double tolerance, int words, double bits)
+    {
+        // In Helvetica at 12 points "abcd" is 26.02 wide, and swapping letters keeps the width.
+        var path = Path.Combine(Path.GetTempPath(), $"residue-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            File.WriteAllBytes(path, Page((72, 700, "[(Paid to ) -2168 ( on the first of May)] TJ")));
+            var found = ResidueRecoveryEngine.Recover(path, tolerance > 0.1 ? ["abcd", "dcba", "bacd", "cabd"] : ["abcd", "abcdi"],
+                new ResidueRecoveryEngine.Options(ExactTolerancePt: tolerance, MaxCandidates: 1), TestContext.Current.CancellationToken)
+                .Should().ContainSingle().Subject;
+
+            found.CandidatesFit.Should().ContainSingle();
+            found.WordsFit.Should().Be(words);
+            found.ResidualEntropyBits.Should().Be(bits);
+        }
+        finally { File.Delete(path); }
+    }
 }

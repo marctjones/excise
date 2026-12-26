@@ -319,7 +319,7 @@ internal static class UnredactCommandHandler
                 recovery.Gap.Font,
                 recovery.Gap.SizePt,
                 recovery.Gap.MetricSource.ToString(),
-                recovery.CandidatesFit.Count,
+                recovery.WordsFit,
                 Math.Round(recovery.ResidualEntropyBits, 2),
                 recovery.CandidatesFit.Take(20).ToArray(),
                 recovery.Status,
