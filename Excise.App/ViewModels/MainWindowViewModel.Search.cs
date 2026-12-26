@@ -132,18 +132,13 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
 
     public void FindNow() => Search.FindNow();
 
+    internal SelectionFindActions SelectionFind { get; private set; } = null!;
+
     /// <summary>
     /// #2456: opens the find bar on the selected text and searches for it. With nothing
     /// selected it does nothing; the menu item is disabled then.
     /// </summary>
-    private void UseSelectionForFind()
-    {
-        if (!HasTextSelection)
-            return;
-        Search.SearchText = SelectedText.Trim();
-        IsSearchVisible = true;
-        Search.FindNow();
-    }
+    private void UseSelectionForFind() => SelectionFind.UseSelectionForFind();
     public void JumpToSearchMatch(SearchMatch match) => Search.JumpToSearchMatch(match);
     public void UpdateSearchHighlights() => Search.UpdateSearchHighlights();
 

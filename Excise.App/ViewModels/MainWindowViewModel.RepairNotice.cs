@@ -1,4 +1,3 @@
-using System.Linq;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -37,17 +36,11 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>Show the banner when the document just opened carries load warnings.</summary>
-    internal void ShowRepairNoticeOnOpen()
-    {
-        var warnings = PdfCoreDocument?.LoadWarnings;
-        if (warnings is not { Count: > 0 })
-        {
-            ClearRepairNotice();
-            return;
-        }
+    internal void ShowRepairNoticeOnOpen() => RepairNotice.ShowOnOpen();
 
-        RepairNoticeMessage = string.Join(" ", warnings.Distinct()) +
-            " Other readers may show this file differently, and a redaction covers only what the repair recovered.";
+    internal void SetRepairNotice(string message)
+    {
+        RepairNoticeMessage = message;
         IsRepairNoticeOpen = true;
     }
 

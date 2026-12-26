@@ -1,0 +1,95 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Avalonia;
+using Avalonia.Collections;
+using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Excise.Core.Document;
+using Excise.Core.Primitives;
+using Excise.Core.Text;
+
+namespace Excise.Avalonia.Controls;
+
+/// <summary>Link hit-testing and hover on the viewer (#625, #667).</summary>
+internal sealed class ViewerLinkPointer
+{
+    private readonly PdfViewerControl _viewer;
+    private readonly ViewerPointerInteraction _pointer;
+    internal ViewerLinkPointer(PdfViewerControl viewer, ViewerPointerInteraction pointer)
+    {
+        _viewer = viewer;
+        _pointer = pointer;
+    }
+
+    internal void ActivateLink(PdfLink link)
+    {
+        switch (link.Kind)
+        {
+            case PdfLinkKind.InternalDestination:
+                _viewer.RaiseLinkClicked(new LinkClickedEventArgs(link.DestinationPage));
+                break;
+            case PdfLinkKind.ExternalUri:
+                _viewer.RaiseExternalLinkClicked(new ExternalLinkClickedEventArgs(link.Uri!));
+                break;
+            case PdfLinkKind.Dangerous:
+                _viewer.RaiseDangerousLinkClicked(new DangerousLinkClickedEventArgs(link.DangerousActionType!));
+                break;
+        }
+    }
+
+    /// continuous mode maps the pointer through the per-slot geometry the
+    /// tile renderer already uses. Both end in the same PDF content-space
+    /// rect containment, so a link behaves identically in either mode.
+    /// </summary>
+    internal PdfLink? HitTestLinkForEvent(PointerEventArgs e)
+    {
+        if (!_pointer.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY))
+            return null;
+        var links = _viewer.PageCaches.Links(pageNumber);
+        return links.Count == 0 ? null : FindLinkAt(links, pdfX, pdfY);
+    }
+
+
+
+    /// <summary>Rect containment over a page's link annotations, in PDF content points.</summary>
+    internal static PdfLink? FindLinkAt(IReadOnlyList<PdfLink> links, double pdfX, double pdfY)
+    {
+        foreach (var link in links)
+        {
+            var r = link.Rect;
+            if (pdfX >= r.Left && pdfX <= r.Right &&
+                pdfY >= r.Bottom && pdfY <= r.Top)
+                return link;
+        }
+        return null;
+    }
+
+
+
+    internal void UpdateLinkHoverState(PdfLink? link)
+    {
+        // The LinkHovered STATUS event only fires on a genuine enter/exit.
+        if (ReferenceEquals(link, _viewer._lastHoveredLink))
+            return;
+        _viewer._lastHoveredLink = link;
+
+        if (link == null)
+        {
+            _viewer.RaiseLinkHovered( new LinkHoveredEventArgs(null));
+            return;
+        }
+
+        var displayText = link.Kind switch
+        {
+            PdfLinkKind.ExternalUri => link.Uri,
+            PdfLinkKind.InternalDestination => $"Go to page {link.DestinationPage}",
+            PdfLinkKind.Dangerous => "Blocked link",
+            _ => null
+        };
+        _viewer.RaiseLinkHovered( new LinkHoveredEventArgs(displayText));
+    }
+}

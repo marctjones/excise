@@ -1,16 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-using System.Threading;
-using System.Threading.Tasks;
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Media.Imaging;
-using global::Avalonia.Platform;
-using global::Avalonia.Reactive;
-using global::Avalonia.Threading;
-using Excise.Rendering;
 using SkiaSharp;
 
 namespace Excise.Avalonia.Controls;
@@ -151,18 +143,15 @@ public partial class PdfViewerControl
     /// </para>
     /// </summary>
     internal static int EffectiveContinuousDpi(int baseDpi, double zoom, int maxDpi, double renderScaling) =>
-        (int)Math.Round(ExactContinuousDpi(baseDpi, zoom, maxDpi, renderScaling));
+        ContinuousViewMath.EffectiveContinuousDpi(baseDpi, zoom, maxDpi, renderScaling);
 
     /// <summary>
     /// What a page is drawn at; <see cref="EffectiveContinuousDpi"/> is its short name in cache keys and traces.
     /// Drawing at the rounded number made a tile a part of a pixel larger or smaller than its place on the
     /// screen (#2751).
     /// </summary>
-    internal static double ExactContinuousDpi(int baseDpi, double zoom, int maxDpi, double renderScaling)
-    {
-        double dpr = Math.Clamp(renderScaling <= 0 ? 1.0 : renderScaling, 1.0, 4.0);
-        return Math.Clamp(baseDpi * zoom * dpr, MinContinuousDpi, maxDpi * dpr);
-    }
+    internal static double ExactContinuousDpi(int baseDpi, double zoom, int maxDpi, double renderScaling) =>
+        ContinuousViewMath.ExactContinuousDpi(baseDpi, zoom, maxDpi, renderScaling);
 
     /// <summary>
     /// The display's device-pixel-ratio (2.0 on a Retina/HiDPI screen, 1.0 on a
@@ -181,50 +170,7 @@ public partial class PdfViewerControl
 
     // Guards the scroll -> CurrentPage -> scroll feedback loop.
     internal bool SyncingPageFromScroll;
-    private void OnViewModeChanged()
-    {
-        bool continuous = ViewMode == PdfViewMode.Continuous;
-        Trace($"ViewMode -> {ViewMode} page={CurrentPage} zoom={ZoomLevel:F3} " +
-              $"contOffset={ContinuousPart.ContinuousScrollViewer?.Offset.Y:F0}/{ContinuousPart.ContinuousScrollViewer?.Extent.Height:F0} " +
-              $"singleOffset={SinglePagePart.PdfScrollViewer?.Offset.Y:F0}/{SinglePagePart.PdfScrollViewer?.Extent.Height:F0}");
-
-        // Capture the reader's intra-page position BEFORE flipping
-        // visibility — a hidden ScrollViewer's offset is not trustworthy.
-        // Applied to the destination view once it has laid out (#693).
-        IReadingPositionSource outgoing = continuous ? SinglePagePart : ContinuousPart;
-        double fraction = outgoing.CaptureIntraPageFraction();
-
-        if (ContinuousPart.ContinuousScrollViewer != null) ContinuousPart.ContinuousScrollViewer.IsVisible = continuous;
-        if (SinglePagePart.PdfScrollViewer != null) SinglePagePart.PdfScrollViewer.IsVisible = !continuous;
-
-        // #1564: render-ahead belongs to the view that scheduled it.
-        if (continuous)
-        {
-            SinglePagePart.CancelSinglePageLookAhead();
-            // #2266: so does the single-page render in flight. Left running, it published
-            // a full-page bitmap to the hidden Image after the switch (#1473's contract).
-            // Showing single page again starts a fresh render (ShowAt).
-            SinglePagePart.CancelRender();
-            IsLoading = false;
-        }
-        else ContinuousPart.CancelContinuousLookAhead();
-
-        if (continuous)
-        {
-            // ShowAt rebuilds the layout synchronously and POSTS the scroll-to, so
-            // reporting the viewport after it still happens after the rebuild and
-            // before the scroll, as it always did.
-            ContinuousPart.ShowAt(fraction);
-            ReportActiveViewport();
-        }
-        else
-        {
-            ReportActiveViewport();
-            SinglePagePart.ShowAt(fraction);
-        }
-
-        UpdateViewerAutomationProperties();
-    }
+    private void OnViewModeChanged() => _viewModeSwitch.OnViewModeChanged();
     /// <summary>
     /// The pages whose image samples stay pinned (#1492): <paramref name="pages"/>
     /// plus every page with a band render in flight. An in-flight render's
@@ -232,13 +178,8 @@ public partial class PdfViewerControl
     /// must not lose its samples mid-render.
     /// </summary>
     internal static HashSet<int> ContinuousImageSampleKeepPages(
-        IEnumerable<int> pages, IEnumerable<ContinuousTileKey> inFlight)
-    {
-        var keep = new HashSet<int>(pages);
-        foreach (var key in inFlight)
-            keep.Add(key.Page);
-        return keep;
-    }
+        IEnumerable<int> pages, IEnumerable<ContinuousTileKey> inFlight) =>
+        ContinuousViewMath.ContinuousImageSampleKeepPages(pages, inFlight);
     /// <summary>
     /// #846: snapshot the reader's current intra-page position so the NEXT
     /// <c>RebuildContinuous</c> (triggered by a structural mutation
@@ -316,33 +257,7 @@ public partial class PdfViewerControl
     /// reports the scroll-derived anchor page, its viewport, finished selections and
     /// cache invalidations back here. Called once, from <see cref="WireTemplateParts"/>.
     /// </summary>
-    private void WireContinuousView()
-    {
-        ContinuousPart.AnchorPageChanged += OnContinuousAnchorPageChanged;
-        ContinuousPart.ViewportChanged += OnScrollViewerViewportChanged;
-        ContinuousPart.TextSelected += (_, e) => TextSelected?.Invoke(this, e);
-        ContinuousPart.CachesInvalidated += () =>
-        {
-            // Same lifetime as the tile cache: an annotation cache that outlived
-            // the document would hover notes from the previous file (#1074).
-            _pageCaches.Clear();
-            Photos.PagesChanged();
-            _pointer.ForgetHoveredAnnotation();
-        };
-        ContinuousPart.Attach(this);
-    }
-
-    /// <summary>
-    /// The reader scrolled a different page to the viewport top. Mark the change as
-    /// scroll-driven so <see cref="OnCurrentPageChanged"/> does not scroll back
-    /// (feedback loop).
-    /// </summary>
-    private void OnContinuousAnchorPageChanged(int page)
-    {
-        SyncingPageFromScroll = true;
-        try { CurrentPage = page; }
-        finally { SyncingPageFromScroll = false; }
-    }
+    private void WireContinuousView() => _viewModeSwitch.WireContinuousView();
 
     /// <summary>
     /// The reader's page for a scroll offset, which the status bar's page box shows and a
@@ -359,64 +274,11 @@ public partial class PdfViewerControl
     /// the box named. At the end of a document a short last page wholly in view wins over the
     /// page above it, which only part shows, as in Preview and Acrobat (#2331).
     /// </remarks>
-    internal static int FindReadingContinuousPage(IReadOnlyList<PdfPageSlot> slots, double offsetY, double viewportHeight)
-    {
-        if (slots.Count == 0)
-            return 1;
-        if (viewportHeight <= 0)
-            return FindTopVisibleContinuousPage(slots, offsetY + 1);
+    internal static int FindReadingContinuousPage(IReadOnlyList<PdfPageSlot> slots, double offsetY, double viewportHeight) =>
+        ContinuousViewMath.FindReadingContinuousPage(slots, offsetY, viewportHeight);
 
-        var viewTop = offsetY;
-        var viewBottom = offsetY + viewportHeight;
-        var first = FindTopVisibleContinuousPage(slots, offsetY + 1) - 1;
-        var best = first;
-        var bestShare = double.NegativeInfinity;
-        for (var i = first; i < slots.Count; i++)
-        {
-            var top = slots[i].TopDip;
-            if (top >= viewBottom)
-                break;
-            var height = slots[i].RowHeightDip;
-            if (height <= 0)
-                continue;
-            var visible = Math.Min(top + height, viewBottom) - Math.Max(top, viewTop);
-            var share = Math.Clamp(visible / height, 0, 1);
-            // Within a dip of each other counts as a tie, which keeps the upper page.
-            if (share > bestShare + (1.0 / height))
-            {
-                bestShare = share;
-                best = i;
-            }
-        }
-
-        return best + 1;
-    }
-
-    internal static int FindTopVisibleContinuousPage(IReadOnlyList<PdfPageSlot> slots, double offsetY)
-    {
-        if (slots.Count == 0)
-            return 1;
-
-        int low = 0;
-        int high = slots.Count - 1;
-        int result = slots.Count - 1;
-        while (low <= high)
-        {
-            int mid = low + ((high - low) / 2);
-            var bottom = slots[mid].TopDip + slots[mid].RowHeightDip + PageGapDip;
-            if (offsetY < bottom)
-            {
-                result = mid;
-                high = mid - 1;
-            }
-            else
-            {
-                low = mid + 1;
-            }
-        }
-
-        return result + 1;
-    }
+    internal static int FindTopVisibleContinuousPage(IReadOnlyList<PdfPageSlot> slots, double offsetY) =>
+        ContinuousViewMath.FindTopVisibleContinuousPage(slots, offsetY);
 
     /// <summary>
     /// Map a point in ContinuousItems coordinates (post-zoom dips, scroll
@@ -433,37 +295,8 @@ public partial class PdfViewerControl
         double itemsWidthDip,
         Point itemsPointDip,
         out int pageNumber,
-        out Point pagePointDip)
-    {
-        pageNumber = 0;
-        pagePointDip = default;
-        if (slots.Count == 0) return false;
-
-        // Candidate = the slot whose bottom edge (incl. trailing gap) is the
-        // first to pass the point's Y; containment below rejects gap hits.
-        // In a two-page row (#2313) the candidate is the row's first page; try its
-        // neighbour on the same row too.
-        var candidate = FindTopVisibleContinuousPage(slots, itemsPointDip.Y);
-        for (var index = candidate - 1; index < slots.Count && index <= candidate; index++)
-        {
-            var slot = slots[index];
-            if (index > candidate - 1 && (slot.Row is null || slot.Row != slots[candidate - 1].Row))
-                break;
-
-            double yInPage = itemsPointDip.Y - slot.TopDip;
-            if (yInPage < 0 || yInPage > slot.DisplayHeight) continue;
-
-            double xOffset = Math.Max(0, (itemsWidthDip - slot.RowWidthDip) / 2) + slot.RowOffsetDip;
-            double xInPage = itemsPointDip.X - xOffset;
-            if (xInPage < 0 || xInPage > slot.DisplayWidth) continue;
-
-            pageNumber = slot.PageNumber;
-            pagePointDip = new Point(xInPage, yInPage);
-            return true;
-        }
-
-        return false;
-    }
+        out Point pagePointDip) =>
+        ContinuousViewMath.TryMapContinuousPointToPage(slots, itemsWidthDip, itemsPointDip, out pageNumber, out pagePointDip);
     /// <summary>
     /// Lay out a set of grid cells (given each cell's pixel size) into one mosaic:
     /// columns are placed left-to-right by ascending Col, rows top-to-bottom by
@@ -474,54 +307,15 @@ public partial class PdfViewerControl
     /// same dpi), so the result is a clean rectangular tiling.
     /// </summary>
     internal static (int TotalW, int TotalH, Dictionary<(int Col, int Row), (int X, int Y)> Offsets)
-        ComputeMosaic(IEnumerable<(int Col, int Row, int PxW, int PxH)> cells)
-    {
-        var colW = new SortedDictionary<int, int>();
-        var rowH = new SortedDictionary<int, int>();
-        var list = new List<(int Col, int Row)>();
-        foreach (var c in cells)
-        {
-            colW[c.Col] = c.PxW;
-            rowH[c.Row] = c.PxH;
-            list.Add((c.Col, c.Row));
-        }
-
-        var xOff = new Dictionary<int, int>();
-        int ax = 0;
-        foreach (var kv in colW) { xOff[kv.Key] = ax; ax += kv.Value; }
-        var yOff = new Dictionary<int, int>();
-        int ay = 0;
-        foreach (var kv in rowH) { yOff[kv.Key] = ay; ay += kv.Value; }
-
-        var offsets = new Dictionary<(int, int), (int, int)>();
-        foreach (var (col, row) in list) offsets[(col, row)] = (xOff[col], yOff[row]);
-        return (ax, ay, offsets);
-    }
+        ComputeMosaic(IEnumerable<(int Col, int Row, int PxW, int PxH)> cells) =>
+        ContinuousViewMath.ComputeMosaic(cells);
     // Copy the top-left copyW x copyH pixels of one cell into the composite buffer
     // at an integer pixel offset (copyW/copyH = the cell's CONTENT size, dropping
     // the empty ceil-overhang edge). Bgra8888, 4 bytes/px, row by row.
     // Bounds-clamped defensively though the mosaic offsets are exact by construction.
     internal static unsafe void BlitCell(global::Avalonia.Platform.ILockedFramebuffer dst,
-        WriteableBitmap src, int xPx, int yPx, int copyW, int copyH)
-    {
-        using var s = src.Lock();
-        const int bpp = 4;
-        int dstW = dst.Size.Width, dstH = dst.Size.Height;
-        copyW = Math.Min(copyW, Math.Min(src.PixelSize.Width, Math.Max(0, dstW - xPx)));
-        copyH = Math.Min(copyH, src.PixelSize.Height);
-        int copyBytes = copyW * bpp;
-        if (copyBytes <= 0) return;
-        byte* dstBase = (byte*)dst.Address;
-        byte* srcBase = (byte*)s.Address;
-        for (int row = 0; row < copyH; row++)
-        {
-            int dy = yPx + row;
-            if (dy < 0 || dy >= dstH) continue;
-            byte* d = dstBase + (long)dy * dst.RowBytes + (long)xPx * bpp;
-            byte* sp = srcBase + (long)row * s.RowBytes;
-            System.Buffer.MemoryCopy(sp, d, copyBytes, copyBytes);
-        }
-    }
+        WriteableBitmap src, int xPx, int yPx, int copyW, int copyH) =>
+        ContinuousViewMath.BlitCell(dst, src, xPx, yPx, copyW, copyH);
     /// <summary>
     /// Resident byte cost of one cached tile: Bgra8888 is always 4 bytes/pixel —
     /// see <see cref="Imaging.SkiaInterop.ToAvaloniaBitmap"/>, which forces that
@@ -530,7 +324,7 @@ public partial class PdfViewerControl
     /// <see cref="WriteableBitmap"/>, which requires a platform render backend.
     /// </summary>
     internal static long ContinuousTileByteSize(int pixelWidth, int pixelHeight) =>
-        (long)pixelWidth * pixelHeight * 4;
+        ContinuousViewMath.ContinuousTileByteSize(pixelWidth, pixelHeight);
 
     /// <summary>
     /// A cell's extent in pixels: from its first edge on the page to its last, each rounded down. Every render
@@ -539,15 +333,14 @@ public partial class PdfViewerControl
     /// adds up down the page.
     /// </summary>
     internal static int ContinuousCellPixelExtent(double startDip, double lengthDip, double pxPerDip) =>
-        Math.Max(1, PagePixelAt(startDip + lengthDip, pxPerDip) - PagePixelAt(startDip, pxPerDip));
+        ContinuousViewMath.ContinuousCellPixelExtent(startDip, lengthDip, pxPerDip);
 
     /// <summary>
     /// The page's pixel a place on it falls in, counted from the page's own corner. A render starts at one, so
     /// that its first and last rows are not partly paper.
     /// </summary>
     internal static int PagePixelAt(double dip, double pxPerDip) =>
-        // A place that falls between two pixels must not land in the first by a rounding error.
-        (int)Math.Floor((dip * pxPerDip) + 1e-6);
+        ContinuousViewMath.PagePixelAt(dip, pxPerDip);
 
     /// <summary>
     /// Resident bytes of the composite RecomposeSlotCore builds for
@@ -556,12 +349,8 @@ public partial class PdfViewerControl
     /// extent at its cached bitmap's size, so this is an upper bound on what it
     /// allocates. Pure, for ContinuousCacheMemoryTests.
     /// </summary>
-    internal static long ContinuousCompositeByteSize(IEnumerable<GridCell> cells, double pxPerDip)
-    {
-        var (totalW, totalH, _) = ComputeMosaic(System.Linq.Enumerable.Select(cells, c =>
-            (c.Col, c.Row, ContinuousCellPixelExtent(c.XDip, c.WidthDip, pxPerDip), ContinuousCellPixelExtent(c.YDip, c.HeightDip, pxPerDip))));
-        return ContinuousTileByteSize(totalW, totalH);
-    }
+    internal static long ContinuousCompositeByteSize(IEnumerable<GridCell> cells, double pxPerDip) =>
+        ContinuousViewMath.ContinuousCompositeByteSize(cells, pxPerDip);
     // Stable, content-addressed grid-cell key (#848). Two cells collide iff they
     // show the same content at the same pixel density: same page, same render DPI,
     // same page DIP dimensions (which encode zoom — see CellKey), same grid cell.

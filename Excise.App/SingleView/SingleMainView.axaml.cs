@@ -37,24 +37,19 @@ internal partial class SingleMainView : UserControl
     private readonly ISettingsStore _settings;
     private readonly List<Action> _disconnect = [];
     private MainWindowViewModel? _connected;
+    private readonly SingleMainViewSigning _signing;
+    private readonly SingleMainViewFind _find;
+    private readonly SingleMainViewFormFill _formFill;
+    private readonly SingleMainViewPrint _print;
     private ToastService.ToastEventArgs? _shownToast;
     private DispatcherTimer? _toastTimer;
     private bool _closing;
     private DispatcherTimer? _tapTimer;
-    private PdfField? _fieldBeingFilledIn;
-    private bool _backToPageWidth;
-    private double? _heldZoom; // the zoom while a form is filled in sideways, where page width would change with the bars
-    private bool _formBarUpdatePosted;
     private int _pagesTab;
     private (IShownDialog Sheet, PagesSheet Pages)? _pagesSheet;
     private bool _sideways; // a phone
     private bool _tablet;
     private bool _pagesBeside; // the Pages panel stays open beside the page, on a tablet or a phone held sideways
-    private bool _wentToMatch; // since Find was opened
-
-    /// <summary>The zoom a field is filled in at when the page was smaller: its real size.</summary>
-    private const double FillInZoom = 1.0;
-
     /// <summary>The least width that has room for a panel, the page and the buttons side by side.</summary>
     private const double LeastSideways = 560;
 
@@ -65,7 +60,7 @@ internal partial class SingleMainView : UserControl
     private const double TabletWidth = 600, TabletHeight = 480;
 
     /// <summary>Panels open beside the page and not over it.</summary>
-    private bool OpensBeside => _sideways || _tablet;
+    internal bool OpensBeside => _sideways || _tablet;
 
     public SingleMainView() : this(new FileSettingsStore())
     {
@@ -74,6 +69,10 @@ internal partial class SingleMainView : UserControl
     internal SingleMainView(ISettingsStore settings)
     {
         _settings = settings;
+        _signing = new SingleMainViewSigning(this);
+        _find = new SingleMainViewFind(this);
+        _formFill = new SingleMainViewFormFill(this);
+        _print = new SingleMainViewPrint(this);
         InitializeComponent();
         Viewer.FocusHolder = FocusHolder;
         // The buttons at the side stay where they are and the keyboard covers the lower ones: in the room above it
@@ -88,14 +87,19 @@ internal partial class SingleMainView : UserControl
             if (e.Property == IsVisibleProperty)
                 ShowPageNumber();
         };
-        Viewer.AddHandler(GotFocusEvent, (_, _) => UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
-        Viewer.AddHandler(LostFocusEvent, (_, _) => UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
+        Viewer.AddHandler(GotFocusEvent, (_, _) => _formFill.UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
+        Viewer.AddHandler(LostFocusEvent, (_, _) => _formFill.UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
         Viewer.AddHandler(PointerPressedEvent, OnPagePressed, RoutingStrategies.Tunnel);
-        Viewer.AddHandler(KeyDownEvent, OnViewerKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
+        Viewer.AddHandler(KeyDownEvent, _formFill.OnViewerKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
     /// <summary>The open documents, this view's among them.</summary>
     internal SingleViewSession? Session { get; init; }
+
+    internal MainWindowViewModel? Connected => _connected;
+    internal List<Action> Disconnect => _disconnect;
+    internal PagePlacementViewModel? Placement => _signing.Placement;
+    internal bool PagesBeside { get => _pagesBeside; set => _pagesBeside = value; }
 
     internal void ShowDocumentCount()
     {
@@ -143,15 +147,15 @@ internal partial class SingleMainView : UserControl
                 Arrange(); // the bars that have come on show have their height by now
                 MakeRoomForKeyboard();
             }, DispatcherPriority.Background);
-        if (turned && _placement is { IsPlaced: true })
-            Dispatcher.UIThread.Post(BringPlacedIntoView, DispatcherPriority.Background);
+        if (turned && Placement is { IsPlaced: true })
+            Dispatcher.UIThread.Post(_signing.BringPlacedIntoView, DispatcherPriority.Background);
     }
 
     /// <summary>
     /// Shows what goes with the way the phone is held and with what the reader is doing, and gives the page the
     /// room that is left. Upright, the bars lie over the page; what is there while something is done does not.
     /// </summary>
-    private void Arrange()
+    internal void Arrange()
     {
         var loaded = _connected?.IsDocumentLoaded == true;
         var busy = FormBar.IsVisible || PlacementBar.IsVisible;
@@ -202,7 +206,7 @@ internal partial class SingleMainView : UserControl
         ? SideBar.IsVisible && !PagesPane.IsVisible && !Find.IsVisible
         : !Bars.IsVisible; // a tablet has it in its bar
 
-    private void HideBars()
+    internal void HideBars()
     {
         if (!_tablet)
             Bars.IsVisible = false;
@@ -294,13 +298,13 @@ internal partial class SingleMainView : UserControl
                 _pagesTab = 0;
             }
             else if (e.PropertyName == nameof(MainWindowViewModel.Placement))
-                ShowPlacement(viewModel);
+                _signing.ShowPlacement(viewModel);
             else if (e.PropertyName == nameof(MainWindowViewModel.IsSearchVisible))
-                ShowFind(viewModel.IsSearchVisible);
+                _find.ShowFind(viewModel.IsSearchVisible);
             else if (e.PropertyName == nameof(MainWindowViewModel.DisplayPageNumber))
-                UpdateSinglePageMarks(viewModel);
+                _find.UpdateSinglePageMarks(viewModel);
             else if (e.PropertyName == nameof(MainWindowViewModel.OperationStatus))
-                ShowPrintStatus(viewModel);
+                _print.ShowPrintStatus(viewModel);
         };
         viewModel.PropertyChanged += propertyChanged;
         _disconnect.Add(() => viewModel.PropertyChanged -= propertyChanged);
@@ -327,52 +331,24 @@ internal partial class SingleMainView : UserControl
             toasts.ToastDismissed -= OnToastDismissed;
         });
 
-        ShowPrintStatus(viewModel);
+        _print.ShowPrintStatus(viewModel);
         ConnectViewer(viewModel);
-        ConnectMarks(viewModel);
-        ConnectPlacement(viewModel);
+        _find.ConnectMarks(viewModel);
+        _signing.ConnectPlacement(viewModel);
         ConnectMargins(viewModel);
-        ShowFind(viewModel.IsSearchVisible);
+        _find.ShowFind(viewModel.IsSearchVisible);
         Arrange();
     }
 
-    private void ShowPrintStatus(MainWindowViewModel viewModel) =>
-        PrintStatus.IsVisible = viewModel.Printing.IsPrinting && !string.IsNullOrEmpty(viewModel.OperationStatus);
-
-    /// <summary>The matches, and the comment chosen in the Pages panel: marked on the page and brought into view (#2692).</summary>
-    private void ConnectMarks(MainWindowViewModel viewModel)
-    {
-        var search = viewModel.Search;
-        var comments = viewModel.CommentsPane;
-        EventHandler matchesChanged = (_, _) => UpdateMarks(viewModel);
-        PropertyChangedEventHandler commentsChanged = (_, e) =>
-        {
-            if (e.PropertyName == nameof(CommentsPaneViewModel.SelectedArea))
-                UpdateMarks(viewModel);
-        };
-        // Once the page change that comes with it has been laid out, as in the main window (#2523).
-        EventHandler<PdfPageRect> reveal = (_, area) =>
-            Dispatcher.UIThread.Post(() => Viewer.RevealPageArea(area), DispatcherPriority.Background);
-        EventHandler<PdfPageRect> matchReached = (_, _) => _wentToMatch = true;
-        EventHandler focusField = (_, _) => Find.FocusField();
-
-        search.SearchHighlightsChanged += matchesChanged;
-        search.SearchMatchRevealRequested += reveal;
-        search.SearchMatchRevealRequested += matchReached;
-        search.SearchFocusRequested += focusField;
-        comments.PropertyChanged += commentsChanged;
-        comments.RevealRequested += reveal;
-        _disconnect.Add(() =>
-        {
-            search.SearchHighlightsChanged -= matchesChanged;
-            search.SearchMatchRevealRequested -= reveal;
-            search.SearchMatchRevealRequested -= matchReached;
-            search.SearchFocusRequested -= focusField;
-            comments.PropertyChanged -= commentsChanged;
-            comments.RevealRequested -= reveal;
-        });
-        UpdateMarks(viewModel);
-    }
+    private void OnSignClicked(object? sender, RoutedEventArgs e) => _signing.OnSignClicked(sender, e);
+    private void OnPlacementDoneClicked(object? sender, RoutedEventArgs e) => _signing.OnPlacementDoneClicked(sender, e);
+    private void OnPlacementCancelClicked(object? sender, RoutedEventArgs e) => _signing.OnPlacementCancelClicked(sender, e);
+    private void OnFindCoverageChanged(object? sender, EventArgs e) => _find.OnFindCoverageChanged(sender, e);
+    private void OnFindTypingFinished(object? sender, EventArgs e) => _find.OnFindTypingFinished(sender, e);
+    private void OnFindOptionsRequested(object? sender, EventArgs e) => _find.OnFindOptionsRequested(sender, e);
+    private void OnPreviousFieldClicked(object? sender, RoutedEventArgs e) => _formFill.OnPreviousFieldClicked(sender, e);
+    private void OnNextFieldClicked(object? sender, RoutedEventArgs e) => _formFill.OnNextFieldClicked(sender, e);
+    private void OnDoneFillingClicked(object? sender, RoutedEventArgs e) => _formFill.OnDoneFillingClicked(sender, e);
 
     internal MarginFinder? Margins { get; private set; }
 
@@ -394,32 +370,8 @@ internal partial class SingleMainView : UserControl
     }
 
     /// <summary>While something is placed the margins can be scrolled to, for it may belong there.</summary>
-    private void UpdateHeldLeft(MainWindowViewModel viewModel) =>
-        Viewer.HeldLeft = _placement == null ? viewModel.Navigation.HeldLeft : null;
-
-    private void UpdateMarks(MainWindowViewModel viewModel)
-    {
-        var (marksOn, current) = Marks(viewModel);
-        Viewer.SetSearchHighlights(marksOn, current);
-        UpdateSinglePageMarks(viewModel);
-    }
-
-    /// <summary>For a document that asks to be shown one page at a time.</summary>
-    private void UpdateSinglePageMarks(MainWindowViewModel viewModel)
-    {
-        var (marksOn, current) = Marks(viewModel);
-        Viewer.SetCurrentPageSearchHighlights(marksOn?.Invoke(viewModel.DisplayPageNumber) ?? [], current);
-    }
-
-    private static (Func<int, IReadOnlyList<PdfPageRect>>? On, IReadOnlyList<PdfPageRect> Current) Marks(MainWindowViewModel viewModel)
-    {
-        var search = viewModel.Search;
-        if (search.SearchMatches.Count > 0)
-            return (search.GetPageSearchHighlights, search.CurrentSearchMatchArea);
-        if (viewModel.CommentsPane.SelectedArea is { } comment)
-            return (page => page == comment.PageNumber ? [comment] : [], [comment]);
-        return (null, []);
-    }
+    internal void UpdateHeldLeft(MainWindowViewModel viewModel) =>
+        Viewer.HeldLeft = Placement == null ? viewModel.Navigation.HeldLeft : null;
 
     private void ConnectViewer(MainWindowViewModel viewModel)
     {
@@ -494,7 +446,7 @@ internal partial class SingleMainView : UserControl
         _tapTimer?.Stop();
         _tapped = e.Handled || IsOnControl(e.Source) ? null : (e.Source, e.Timestamp);
         // Quicker than dragging, where the item starts far from its place.
-        if (_placement is { } placement)
+        if (Placement is { } placement)
         {
             if (Viewer.TryGetPagePoint(e.GetPosition(Viewer), out var page, out var x, out var y))
                 placement.PutDownAt(page, x, y);
@@ -528,7 +480,7 @@ internal partial class SingleMainView : UserControl
     private void DoubleTap(object? source, Point at)
     {
         _tapTimer?.Stop();
-        if (_placement != null || IsOnControl(source) || _connected is not { } viewModel)
+        if (Placement != null || IsOnControl(source) || _connected is not { } viewModel)
             return;
         if (viewModel.Navigation.FitMode == ZoomFitMode.FitWidth)
             Viewer.ZoomAt(viewModel.ZoomLevel * 2, at);
@@ -552,7 +504,7 @@ internal partial class SingleMainView : UserControl
     }
 
     private static bool IsOnControl(object? source) =>
-        FieldOf(source) != null || (source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) != null;
+        SingleMainViewFormFill.FieldOf(source) != null || (source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) != null;
 
     // ── selected text ───────────────────────────────────────────────────────
 
@@ -591,151 +543,12 @@ internal partial class SingleMainView : UserControl
         if (_connected is not { } viewModel)
             return;
         await viewModel.CopyTextCommand.Execute();
-        Viewer.ClearTextSelection();
+            Viewer.ClearTextSelection();
     }
 
-    private void OnFindSelectionClicked(object? sender, RoutedEventArgs e)
-    {
-        if (_connected is not { } viewModel)
-            return;
-        viewModel.UseSelectionForFindCommand.Execute().Subscribe();
-        Viewer.ClearTextSelection();
-    }
+    private void OnFindSelectionClicked(object? sender, RoutedEventArgs e) => _find.OnFindSelectionClicked(sender, e);
 
-    // ── find ────────────────────────────────────────────────────────────────
-
-    private void ShowFind(bool show)
-    {
-        if (Find.IsVisible == show)
-            return;
-        if (show && FormBar.IsVisible)
-            FinishFillingIn();
-        Find.IsVisible = show;
-        if (show)
-            _pagesBeside = false; // Find takes its place
-        else
-        {
-            Viewer.Focus(); // the keyboard goes with the field
-            if (_wentToMatch)
-                HideBars(); // the page moves up to the top of the screen, and the title would cover the match
-        }
-        _wentToMatch = false;
-        UpdateLayout();
-        Arrange();
-    }
-
-    private void OnFindCoverageChanged(object? sender, EventArgs e) => Arrange();
-
-    /// <summary>Puts the keyboard away, which leaves room for the page above the matches.</summary>
-    private void OnFindTypingFinished(object? sender, EventArgs e) => Viewer.Focus();
-
-    private void OnFindOptionsRequested(object? sender, EventArgs e)
-    {
-        _ = Panels.CreateSheet("Find options", new FindOptions()).ShowAsync<object?>();
-    }
-
-    // ── filling in a form ───────────────────────────────────────────────────
-
-    /// <summary>The form field that <paramref name="source"/> is the input of, or a part of it.</summary>
-    private static Control? FieldOf(object? source)
-    {
-        for (var current = source as StyledElement; current != null; current = current.Parent)
-        {
-            if (current is Control { Tag: PdfField } input)
-                return input;
-        }
-        return null;
-    }
-
-    /// <summary>Later, because a zoom builds the inputs again and the focus is nowhere for a moment.</summary>
-    private void UpdateFormBarSoon()
-    {
-        if (_formBarUpdatePosted)
-            return;
-        _formBarUpdatePosted = true;
-        Dispatcher.UIThread.Post(() =>
-        {
-            _formBarUpdatePosted = false;
-            UpdateFormBar();
-        }, DispatcherPriority.Background);
-    }
-
-    private void UpdateFormBar()
-    {
-        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
-        // A check box needs no keyboard, so a tap on one opens nothing; Next can still stop at it.
-        if (_connected is not { } viewModel || FieldOf(focused) is not { Tag: PdfField field } input
-            || (!FormBar.IsVisible && focused is not TextBox))
-        {
-            FormBar.IsVisible = false;
-            Arrange();
-            if (FocusHolder.IsFocused)
-                Viewer.Focus(); // the field is gone, and the keyboard goes with it
-            // What comes back beside the page would cut it off. Unless the reader has zoomed since.
-            if (_heldZoom != null && _connected?.ZoomLevel == _heldZoom)
-                _connected.Navigation.ZoomFitWidth();
-            _heldZoom = null;
-            _fieldBeingFilledIn = null;
-            return;
-        }
-
-        if (!FormBar.IsVisible)
-        {
-            // The form's bar and the list of matches need the same place, and the field was tapped last.
-            if (Find.IsVisible)
-            {
-                viewModel.CloseSearchCommand?.Execute().Subscribe();
-                input.Focus();
-            }
-            _backToPageWidth = viewModel.Navigation.FitMode == ZoomFitMode.FitWidth;
-            // Sideways the page gets the width of what is beside it. Fitted to that, it would be laid out again
-            // under the field, which would lose the keyboard.
-            _heldZoom = OpensBeside && _backToPageWidth ? viewModel.ZoomLevel : null;
-            if (_heldZoom is { } pageWidth)
-                viewModel.Navigation.SetManualZoom(pageWidth);
-            Bars.IsVisible = true;
-            FormBar.IsVisible = true;
-            // The first field of a form is at the top of its page, where the bar would hide it.
-            UpdateLayout();
-            Arrange();
-            UpdateLayout();
-        }
-        FormFieldName.Text = AutomationProperties.GetName(input);
-        if (field.FullName == _fieldBeingFilledIn?.FullName)
-            return;
-        _fieldBeingFilledIn = field;
-        var held = _heldZoom == viewModel.ZoomLevel;
-        Viewer.ShowFocusedFormField(focused is TextBox ? FillInZoom : 0);
-        if (held)
-            _heldZoom = viewModel.ZoomLevel;
-    }
-
-    private void OnPreviousFieldClicked(object? sender, RoutedEventArgs e) => Viewer.MoveToFormField(backward: true);
-
-    private void OnNextFieldClicked(object? sender, RoutedEventArgs e) => Viewer.MoveToFormField(backward: false);
-
-    private void OnDoneFillingClicked(object? sender, RoutedEventArgs e) => FinishFillingIn();
-
-    /// <summary>
-    /// The keyboard's arrow key, which arrives as Enter. It is asked for as Go: for Next, Avalonia on Android
-    /// moves the focus itself and sends Enter too, which is two moves.
-    /// </summary>
-    private void OnViewerKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter || !FormBar.IsVisible || e.Source is not TextBox { AcceptsReturn: false })
-            return;
-        e.Handled = true;
-        if (!Viewer.MoveToFormField(backward: false))
-            FinishFillingIn();
-    }
-
-    private void FinishFillingIn()
-    {
-        Viewer.CommitFormFieldTyping();
-        Viewer.Focus();
-        if (_backToPageWidth)
-            _connected?.Navigation.ZoomFitWidth();
-    }
+    internal void FinishFillingIn() => _formFill.FinishFillingIn();
 
     /// <summary>
     /// Back closes the open panel, drops what is being placed, closes the text selection, the form bar, Find or Pages, then
@@ -748,7 +561,7 @@ internal partial class SingleMainView : UserControl
         {
             e.Handled = true;
         }
-        else if (_placement != null)
+        else if (Placement != null)
         {
             e.Handled = true;
             _connected?.Placing.Cancel();
@@ -794,7 +607,7 @@ internal partial class SingleMainView : UserControl
 
     private void OnCloseDocumentClicked(object? sender, RoutedEventArgs e)
     {
-        if (_placement != null)
+        if (Placement != null)
             _connected?.Placing.Cancel(); // as Android's Back does
         else
             _ = CloseDocumentAsync();
@@ -864,11 +677,7 @@ internal partial class SingleMainView : UserControl
         }
     }
 
-    private void OnSideFindClicked(object? sender, RoutedEventArgs e)
-    {
-        var command = Find.IsVisible ? _connected?.CloseSearchCommand : _connected?.ShowSearchCommand;
-        command?.Execute().Subscribe();
-    }
+    private void OnSideFindClicked(object? sender, RoutedEventArgs e) => _find.OnSideFindClicked(sender, e);
 
     private void OnMoreClicked(object? sender, RoutedEventArgs e)
     {
