@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.32.0] - 2026-12-26
+
 ### Fixed
 
 - **A list box with no appearance shows its options** (#2801). The chosen rows are highlighted, starting at the first visible option.
