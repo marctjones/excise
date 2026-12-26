@@ -75,6 +75,7 @@ internal sealed class PageContentWalk
         public bool SpaceBefore { get; init; }
         public GlyphState State { get; set; }
         public PageShape? Cover { get; set; }
+        public bool IsScanText { get; set; }
         public FillColour Fill { get; init; }
         public int DrawnBeforeOrder { get; init; }
         public int TextRenderMode { get; init; }

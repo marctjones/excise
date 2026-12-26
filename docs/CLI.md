@@ -176,6 +176,12 @@ exit 0.
 design.** It is watermarked, and it refuses to overwrite the input. Handle it as
 you would the unredacted original.
 
+The invisible text that makes a **scanned page** searchable has a class of its own,
+`ScanText` (#1669): it is listed apart from failed redactions, shortened in the printed
+report and in full with `--json`. Under a black box it counts as a failed redaction. The
+exit status stays **3** for both, because a word blacked out in the picture alone can still
+be in that text.
+
 **It focuses on TEXT recovery** (#1690). A recovered string either matches or it
 does not, and mutool and pdftotext can confirm it independently; nothing else
 here can be graded that honestly. The image channels are therefore **deferred — still

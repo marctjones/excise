@@ -14,6 +14,12 @@ namespace Excise.Cli.Commands;
 /// <summary>CLI JSON and human presentation for a typed unredact report.</summary>
 internal static class UnredactCommandOutput
 {
+    /// <summary>Characters printed of each block of a scan's text.</summary>
+    private const int MaxPrintedScanText = 80;
+
+    /// <summary>Marks printed that nothing was recovered under. The rest are counted.</summary>
+    private const int MaxPrintedEmptyMarks = 50;
+
     public static void Write(
         UnredactCommandOutcome outcome,
         bool json,
@@ -52,6 +58,9 @@ internal static class UnredactCommandOutput
             $"✗ HIDDEN — text present in the file but not visible on the page ({n}):",
         RecoveryFindingClass.ContentCarrier =>
             $"✗ RESTATED — a carrier still holds page content ({n}):",
+        RecoveryFindingClass.ScanText =>
+            $"! TEXT OF SCANNED PAGES — every searchable scan has it; where the picture has something blacked out, " +
+            $"check that the words are not in this text ({n}, --json lists it in full):",
         _ =>
             $"· metadata and navigation — present in most documents, redacted or not ({n}):",
     };
@@ -93,11 +102,18 @@ internal static class UnredactCommandOutput
             output.WriteLine($"    • {line}");
     }
 
+    /// <summary>Text set letter below letter has a line break after each of them.</summary>
+    private static string OneLine(string text) =>
+        string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static string Shortened(string text) =>
+        text.Length <= MaxPrintedScanText ? text : string.Concat(text.AsSpan(0, MaxPrintedScanText), "…");
+
     private static string CarrierLine(UnredactCertainFinding finding) =>
         $"  {Where(finding.Page, finding.Object, finding.Location)} " +
         $"[{finding.HiddenBy}]" +
         (finding.Proximity is null ? "" : $" [{finding.Proximity}]") +
-        $": \"{finding.Text}\"";
+        $": \"{OneLine(finding.Text)}\"";
 
     private static string Where(int page, int? obj, string? location)
     {
@@ -183,10 +199,12 @@ internal static class UnredactCommandOutput
             // exit status stays paranoid.
             var meaningful = report.Certain.Count(
                 f => RecoveryFindingClassifier.IndicatesAFailedRedaction(f.Class));
-            var furniture = report.Certain.Count - meaningful;
+            var scanText = report.Certain.Count(f => f.Class == RecoveryFindingClass.ScanText);
+            var furniture = report.Certain.Count - meaningful - scanText;
             output.WriteLine(
                 $"  → {meaningful} finding(s) indicate a failed redaction" +
-                (furniture > 0 ? $"; {furniture} are ordinary document metadata" : "") + ".");
+                (furniture > 0 ? $"; {furniture} are ordinary document metadata" : "") +
+                (scanText > 0 ? $"; {scanText} are the searchable text of scanned pages" : "") + ".");
 
             // #1669 — GROUPED BY WHAT IT INDICATES, loudest first.
             //
@@ -203,6 +221,13 @@ internal static class UnredactCommandOutput
             foreach (var group in report.Certain.GroupBy(f => f.Class).OrderBy(g => (int)g.Key))
             {
                 output.WriteLine(Heading(group.Key, group.Count()));
+                if (group.Key == RecoveryFindingClass.ScanText)
+                {
+                    // One searchable scan has pages of it, which would bury everything else.
+                    foreach (var finding in group)
+                        output.WriteLine($"  page {finding.Page}: \"{Shortened(OneLine(finding.Text))}\"");
+                    continue;
+                }
                 foreach (var note in Caveats(group.ToList())) output.WriteLine(note);
                 foreach (var finding in group)
                 {
@@ -213,7 +238,7 @@ internal static class UnredactCommandOutput
                     }
                     output.WriteLine(
                         $"  page {finding.Page} ({finding.X},{finding.Y}) " +
-                        $"[{finding.HiddenBy}]: \"{finding.Text}\"");
+                        $"[{finding.HiddenBy}]: \"{OneLine(finding.Text)}\"");
                 }
             }
         }
@@ -283,7 +308,10 @@ internal static class UnredactCommandOutput
                 $"{recovery.MarksContentSurvives} content survives undecoded, " +
                 $"{recovery.MarksNotRecovered} nothing recovered.");
 
-            foreach (var mark in recovery.MarkSummaries)
+            // Some programs draw each letter as a filled shape, thousands of them.
+            var unprinted = recovery.MarkSummaries.Where(m => m.Outcome == "not-recovered")
+                .Skip(MaxPrintedEmptyMarks).ToHashSet(ReferenceEqualityComparer.Instance);
+            foreach (var mark in recovery.MarkSummaries.Where(m => !unprinted.Contains(m)))
             {
                 var symbol = mark.Outcome switch
                 {
@@ -329,6 +357,8 @@ internal static class UnredactCommandOutput
                     }
                 }
             }
+            if (unprinted.Count > 0)
+                output.WriteLine($"  ✓ … and {unprinted.Count} more with nothing recovered (--json lists them)");
         }
 
         if (recovery.Unlinked.Count > 0)

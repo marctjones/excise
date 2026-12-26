@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using Excise.Core.Content;
@@ -34,7 +35,11 @@ public sealed record HiddenTextRecord(
                                 // that link geometrically downstream would be a guess where an exact
                                 // answer was available. Null for the #796 symbol-cmap class, which has no
                                 // obstruction: nothing is drawn over that text, its ENCODING hides it.
-    PdfRectangle? ObstructionBox = null);
+    PdfRectangle? ObstructionBox = null)
+{
+    /// <summary>The searchable text of a scanned page, with no dark box over it (#1669).</summary>
+    public bool IsScanText { get; init; }
+}
 
 /// <summary>
 /// Scans a PDF for text that is structurally present but visually
@@ -83,6 +88,14 @@ public static class HiddenTextDetector
     }
 
     /// <summary>
+    /// What an audit reports: also readable text on a redaction-shaped box, and nothing without a letter or a
+    /// digit. The ruled line under a signature, "______", is text to a PDF (#1669).
+    /// </summary>
+    internal static IEnumerable<HiddenTextRecord> ScanForAudit(PdfDocument document) =>
+        Scan(document, includeVisibleFailedRedactions: true)
+            .Where(hit => !hit.Text.All(c => char.IsPunctuation(c) || char.IsWhiteSpace(c)));
+
+    /// <summary>
     /// Scan a single page. <paramref name="pageNumber"/> is the 1-based
     /// page number to record in emitted records.
     /// </summary>
@@ -115,7 +128,7 @@ public static class HiddenTextDetector
         {
             if (string.IsNullOrWhiteSpace(hit.Text))
                 continue;
-            records.Add(new HiddenTextRecord(pageNumber, hit.Text, hit.Area, hit.HiddenBy, hit.ObstructionBox));
+            records.Add(new HiddenTextRecord(pageNumber, hit.Text, hit.Area, hit.HiddenBy, hit.ObstructionBox) { IsScanText = hit.IsScanText });
         }
 
         if (includeVisibleFailedRedactions)

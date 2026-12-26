@@ -143,7 +143,7 @@ internal static class UnredactCommandHandler
                 ? RecoveryScanOptions.IncludingDeferred
                 : RecoveryScanOptions.Default);
 
-        foreach (var hit in HiddenTextDetector.Scan(document, includeVisibleFailedRedactions: true))
+        foreach (var hit in HiddenTextDetector.ScanForAudit(document))
         {
             cancellationToken.ThrowIfCancellationRequested();
             findings.Add(new UnredactCertainFinding(
@@ -153,7 +153,7 @@ internal static class UnredactCommandHandler
                 // This path predates the recovery model and has no mark link,
                 // so the classifier is told so explicitly rather than guessing.
                 Class: RecoveryFindingClassifier.Classify(
-                    RecoveryScanner.Channels.HiddenText, hit.HiddenBy, isLinkedToAMark: false)));
+                    RecoveryScanner.Channels.HiddenText, hit.HiddenBy, isLinkedToAMark: false, hit.IsScanText)));
         }
 
         // #1592: the prior-revision channel needs the file's literal bytes (it

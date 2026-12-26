@@ -31,6 +31,7 @@ internal static class HiddenTextCollector
             if (isScan && IsScanText(glyph, scans))
             {
                 glyph.Mark?.Kind = HiddenContentKind.ScanTextLayer;
+                glyph.IsScanText = true;
                 walk.ScanText = walk.ScanText is { } sofar ? PlaceList.Union(sofar, glyph.Cell) : glyph.Cell;
                 continue;
             }

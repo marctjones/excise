@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Cli.Commands;
+using Excise.Core.Redaction.Recovery;
 using Xunit;
 
 namespace Excise.Cli.Tests;
@@ -106,6 +107,27 @@ public class UnredactExitStatusTests
             var writer = new StringWriter();
             UnredactCommandOutput.Write(outcome, json: false, writer, TextWriter.Null);
             writer.ToString().Should().Contain("No recoverable text");
+        }
+        finally { File.Delete(path); }
+    }
+
+    /// <summary>#1669: the text of a searchable scan is listed apart, and shortened. The exit code stays 3.</summary>
+    [Fact]
+    public void TheTextOfAScan_IsListedApart_AndExitsRecovered()
+    {
+        var lines = string.Concat(Enumerable.Range(0, 30).Select(i => $"BT /F1 9 Tf 60 {40 + 20 * i} Td (Line {i} of the scan) Tj ET\n"));
+        var scan = UnredactFixtures.ImageUnderBox() with { Content = "q 612 0 0 792 0 0 cm /Im0 Do Q 3 Tr\n" + lines };
+        var path = WriteFile(UnredactFixtures.Build(scan));
+        try
+        {
+            var outcome = UnredactCommandHandler.Execute(Input(path), TestContext.Current.CancellationToken);
+
+            outcome.ExitCode.Should().Be(3);
+            outcome.Report!.Certain.Should().NotBeEmpty().And.OnlyContain(f => f.Class == RecoveryFindingClass.ScanText);
+            var writer = new StringWriter();
+            UnredactCommandOutput.Write(outcome, json: false, writer, TextWriter.Null);
+            writer.ToString().Should().Contain("0 finding(s) indicate a failed redaction").And.Contain("TEXT OF SCANNED PAGES")
+                .And.NotContain("HIDDEN");
         }
         finally { File.Delete(path); }
     }

@@ -35,9 +35,11 @@ internal static class HiddenTextAudit
                 continue;
             }
 
-            if (current?.Continues(glyph) != true)
+            // A word blacked out in a scan can still be in its searchable text, so that one is not ordinary.
+            var isScanText = glyph.IsScanText && !darkBoxes.Exists(box => PageContentWalk.IsCovered(glyph.Cell, box));
+            if (current?.Continues(glyph, isScanText) != true)
             {
-                current = new AuditBlock(glyph);
+                current = new AuditBlock(glyph, isScanText);
                 blocks.Add(current);
             }
             current.Add(glyph);
@@ -81,7 +83,7 @@ internal static class HiddenTextAudit
                         continue;
                     if (PageContentWalk.Distance(glyph.Fill, color) < PageContentWalk.SameColorDistance)
                         continue;
-                    if (!PageContentWalk.IsCovered(glyph.Cell, shape))
+                    if (!PageContentWalk.IsCovered(glyph.Cell, shape) || StandsOnLight(glyph, shape, walk.Shapes, darkFillThreshold))
                         continue;
                     on = shape;
                     fill = color;
@@ -113,6 +115,21 @@ internal static class HiddenTextAudit
         FlushFailed();
     }
 
+    /// <summary>
+    /// Whether something light lies between the letter and the dark <paramref name="below"/>: a black box with a
+    /// smaller white one on it is a frame (#1669).
+    /// </summary>
+    private static bool StandsOnLight(PageContentWalk.Glyph glyph, PageShape below, IReadOnlyList<PageShape> shapes, double darkness)
+    {
+        return PageContentWalk.Points(glyph.Cell).All(point =>
+        {
+            for (var i = shapes.Count - 1; i >= 0 && shapes[i].Order > below.Order; i--)
+                if (shapes[i].Order < glyph.DrawnBeforeOrder && shapes[i].Contains(point.X, point.Y))
+                    return shapes[i].Hides && shapes[i].Color is { } color && !color.IsDark(darkness);
+            return false;
+        });
+    }
+
     private static string DescribeCover(PageShape? cover)
     {
         if (cover == null)
@@ -130,11 +147,13 @@ internal static class HiddenTextAudit
         private PdfRectangle _area;
         private readonly PageContentWalk.Glyph _first;
         private PageContentWalk.Glyph _last;
+        private readonly bool _isScanText;
 
         public HiddenTextAuditHit Hit { get; private set; }
 
-        public AuditBlock(PageContentWalk.Glyph first)
+        public AuditBlock(PageContentWalk.Glyph first, bool isScanText)
         {
+            _isScanText = isScanText;
             _first = first;
             _last = first;
             _area = first.Cell;
@@ -142,7 +161,7 @@ internal static class HiddenTextAudit
             Hit = MakeHit();
         }
 
-        public bool Continues(PageContentWalk.Glyph glyph) => glyph.State == _last.State && glyph.Cover?.Name == _last.Cover?.Name
+        public bool Continues(PageContentWalk.Glyph glyph, bool isScanText) => isScanText == _isScanText && glyph.State == _last.State && glyph.Cover?.Name == _last.Cover?.Name
             && ((glyph.Cover != null && ReferenceEquals(glyph.Cover, _last.Cover)) || PageContentWalk.IsNear(_area, glyph.Cell));
 
         public void Add(PageContentWalk.Glyph glyph)
@@ -168,7 +187,7 @@ internal static class HiddenTextAudit
                     : "invisible text (render mode 3) — extractable, never painted; the shape of an OCR layer",
             };
             var obstruction = _last.Cover?.Path.Bounds.Normalize();
-            return new HiddenTextAuditHit(_text.ToString(), _area, why, obstruction);
+            return new HiddenTextAuditHit(_text.ToString(), _area, why, obstruction, _isScanText);
         }
     }
 }

@@ -15,8 +15,8 @@ namespace Excise.Core.Redaction.Recovery;
 ///   <item>7 documents' OCR layers, one of them <b>13,686 findings</b>.</item>
 /// </list>
 /// <para>The first two categories are unambiguous and are furniture here. The
-/// OCR layers are NOT — see the <c>HiddenText</c> case below for why they are
-/// deliberately left as residue and what that costs.</para>
+/// OCR layers are NOT — over a scan they are <see cref="ScanText"/>, and see the
+/// <c>HiddenText</c> case below for the rest.</para>
 /// <para>Each is genuinely text a reader cannot see on the page, so the
 /// existing <c>VisibleElsewhere</c> filter correctly lets it through. "Not on
 /// the page" simply is not the same question as "a redaction leaked this".</para>
@@ -55,6 +55,12 @@ public enum RecoveryFindingClass
     ContentCarrier,
 
     /// <summary>
+    /// The invisible text that makes a scanned page searchable, away from any mark (#1669). Every searchable
+    /// scan has it. A word blacked out in the picture itself can still be in it, so it is listed.
+    /// </summary>
+    ScanText,
+
+    /// <summary>
     /// Ordinary document furniture: document METADATA and NAVIGATION —
     /// <c>/Info</c>, XMP, link <c>/URI</c> targets, <c>/PieceInfo</c> private
     /// data, annotation authors, page-label prefixes, name-tree keys, signers, layer names.
@@ -81,7 +87,7 @@ public static class RecoveryFindingClassifier
     /// a redaction over it.
     /// </summary>
     public static RecoveryFindingClass Classify(
-        string channel, string carrier, bool isLinkedToAMark)
+        string channel, string carrier, bool isLinkedToAMark, bool isScanText = false)
     {
         ArgumentNullException.ThrowIfNull(channel);
         ArgumentNullException.ThrowIfNull(carrier);
@@ -102,6 +108,7 @@ public static class RecoveryFindingClassifier
         {
             // Found where a redaction was applied.
             RecoveryScanner.Channels.HiddenText when isLinkedToAMark => RecoveryFindingClass.RedactionResidue,
+            RecoveryScanner.Channels.HiddenText when isScanText => RecoveryFindingClass.ScanText,
             RecoveryScanner.Channels.MarkRegion => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.CoveredImage => RecoveryFindingClass.RedactionResidue,
             RecoveryScanner.Channels.CoveredVector => RecoveryFindingClass.RedactionResidue,
@@ -122,8 +129,8 @@ public static class RecoveryFindingClassifier
             // mark over it — is RESIDUE, deliberately, and this is the line
             // that cost two wrong attempts.
             //
-            // It is genuinely ambiguous: a scanned page's OCR layer and a
-            // "redaction" done by setting 3 Tr on the sensitive words are
+            // Without a picture that fills the page it is genuinely ambiguous: an OCR
+            // layer and a "redaction" done by setting 3 Tr on the sensitive words are
             // STRUCTURALLY IDENTICAL. The registry already concluded as much —
             // ocr-layer-left-in-place is `partial` because judging one from the
             // other is the reader's call.
@@ -135,11 +142,6 @@ public static class RecoveryFindingClassifier
             // here; it is resolved in the SAFE direction. For a security audit
             // a false positive costs attention and a false negative costs a
             // leak, and the cost is not symmetric.
-            //
-            // The price is measured and accepted: 7 of 57 clean filings report
-            // their OCR layer, one with 13,686 findings. That is the honest
-            // number, and #1669 tracks making the REPORT rank it rather than
-            // making the classifier guess.
             RecoveryScanner.Channels.HiddenText => RecoveryFindingClass.RedactionResidue,
 
             _ => RecoveryFindingClass.ContentCarrier,
@@ -152,7 +154,7 @@ public static class RecoveryFindingClassifier
     public static RecoveryFindingClass Classify(RecoveredFinding finding)
     {
         ArgumentNullException.ThrowIfNull(finding);
-        return Classify(finding.Channel, finding.Carrier, finding.MarkId != null);
+        return Classify(finding.Channel, finding.Carrier, finding.MarkId != null, finding.IsScanText);
     }
 
     /// <summary>

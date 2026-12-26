@@ -7,13 +7,22 @@ using Xunit;
 namespace Excise.Core.Tests.Redaction.Recovery;
 
 /// <summary>
-/// Text that a box hides, in whichever order and strength the box is drawn, beside pages that only look like it.
+/// #1669: text that a box hides, in whichever order and strength the box is drawn, beside pages that only look like it.
 /// </summary>
 public sealed class OrdinaryPagesTests
 {
     private const string Text = "BT /F1 12 Tf 100 700 Td (Margaret Holloway) Tj ET ";
     private const string BlackBox = "0 g 96 694 114 18 re f ";
     private const string WhiteBox = "1 g 98 696 110 14 re f ";
+
+    [Theory]
+    [InlineData(BlackBox + WhiteBox + "0 g " + Text)]             // black on white in a black frame
+    [InlineData(BlackBox + WhiteBox + "0.2 0.2 1 rg " + Text)]    // the same in blue
+    public void TextInABlackFrame_IsNotHidden(string content)
+    {
+        var report = Scan(content);
+        report.AllFindings.Should().BeEmpty();
+    }
 
     [Theory]
     [InlineData(BlackBox + "0 g " + Text)]                        // black on black
@@ -29,6 +38,26 @@ public sealed class OrdinaryPagesTests
     [Fact]
     public void TextUnderAHalfSeeThroughBox_IsReadable_AndNoFinding() =>
         Scan("0 g " + Text + "/Half gs " + BlackBox).AllFindings.Should().BeEmpty();
+
+    [Fact]
+    public void TheLineUnderASignature_IsNoText() =>
+        Scan("0 g BT /F1 12 Tf 100 700 Td (__________________) Tj ET " + BlackBox).AllFindings.Should().BeEmpty();
+
+    [Fact]
+    public void TheTextOfAScan_IsReported_AndIsNoFailedRedaction()
+    {
+        var finding = Scan("q 612 0 0 792 0 0 cm /Im0 Do Q 3 Tr " + Text).AllFindings.Should().ContainSingle().Subject;
+        finding.Text.Should().Be("Margaret Holloway");
+        RecoveryFindingClassifier.IndicatesAFailedRedaction(RecoveryFindingClassifier.Classify(finding)).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("q 612 0 0 792 0 0 cm /Im0 Do Q 3 Tr " + Text + "0 Tr " + BlackBox)] // a box over the scan
+    [InlineData("3 Tr " + Text)]                                                       // made invisible, no scan
+    [InlineData("q 100 0 0 50 90 690 cm /Im0 Do Q 3 Tr " + Text)]                     // over a small picture
+    public void InvisibleTextUnderABoxOrWithoutAScan_IsAFailedRedaction(string content) =>
+        Scan(content).AllFindings.Where(f => f.Text == "Margaret Holloway")
+            .Should().NotBeEmpty().And.OnlyContain(f => RecoveryFindingClassifier.IndicatesAFailedRedaction(RecoveryFindingClassifier.Classify(f)));
 
     private static RecoveryReport Scan(string content)
     {
