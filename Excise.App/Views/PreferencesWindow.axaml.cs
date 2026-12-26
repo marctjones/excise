@@ -29,6 +29,20 @@ internal partial class PreferencesWindow : Window
         Closing += (_, _) => FlushAndStopApplying();
     }
 
+    /// <summary>Open at a heading, once there is a layout to scroll.</summary>
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        if (_subscribed?.StartSection is not { } section || this.FindControl<ListBox>("SettingsNav") is not { } nav)
+            return;
+        UpdateLayout();
+        foreach (var item in nav.Items)
+        {
+            if (item is ListBoxItem { Tag: string tag } && tag == section)
+                nav.SelectedItem = item;
+        }
+    }
+
     /// <summary>
     /// #2000: choosing a category scrolls its section header to the top of the
     /// settings pane. Every section stays in the tree (no paging), so keyboard,
@@ -79,6 +93,7 @@ internal partial class PreferencesWindow : Window
         if (_subscribed != null)
         {
             _subscribed.PropertyChanged -= OnPreferenceChanged;
+            _subscribed.Assistant?.Stop();
             _subscribed.ApplyNow();
             _subscribed = null;
         }

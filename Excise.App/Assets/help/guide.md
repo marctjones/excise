@@ -48,6 +48,17 @@ A scan is a picture of a page, so Find cannot read the words on it. The find bar
 
 The document may be a scan: a picture of text, not text. Excise cannot read the words in a picture.
 
+## Ask about a document
+
+**View > Sidebar Panes > Assistant** answers questions about the open document, and **Summarize** sums it up. It is off until you choose who answers under **Assistant** in Preferences (Settings on a Mac):
+
+- **Claude** answers over the internet. You need an API key from Anthropic, which charges for each question. Max, Ultra and Team plans include monthly credit.
+- **A model server** is a program such as Ollama, LM Studio or llama.cpp. On your own computer, the document stays there.
+
+The text of the whole document is sent with every question, hidden text included. Before the first one, Excise shows where it goes and what is kept there, and asks. It asks every time while text is marked for redaction, because that text is still in the document.
+
+Answers can be wrong, so check them against the pages they name. The conversation is not saved. A scan has no text to send.
+
 # Fill in a form
 
 Click a field and type. Tab goes to the next field, also on the next page. Totals, dates and amounts work themselves out in most forms; if a form has a total that will not, a message above the page says so.
@@ -277,4 +288,4 @@ You see each sheet before it prints. On Linux, choose the paper and the scaling 
 
 ## Excise and the internet
 
-Excise never goes online by itself: no accounts, no updates, nothing sent. A link in a document opens in your web browser only when you click it and agree.
+Excise never goes online by itself: no accounts, no updates, nothing sent. The one part that can is the assistant, which is off until you set it up, and then sends something only when you ask it. A link in a document opens in your web browser only when you click it and agree.

@@ -131,7 +131,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         IInstalledCertificates installedCertificates,
         KnownCertificates knownCertificates,
         IDialogPresenter dialogPresenter,
-        Services.Recovery.UnsavedWorkList? unsavedWork = null)
+        Services.Recovery.UnsavedWorkList? unsavedWork = null,
+        Services.Assistant.ILanguageModels? languageModels = null,
+        Services.Assistant.ISecretStore? secretStore = null)
     {
         _logger = logger;
         _unsavedWork = unsavedWork;
@@ -156,6 +158,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             windowHost, clipboard, imageClipboard, settingsStore, recentFilesList, bookmarkStore,
             signatureStore, installedCertificates, knownCertificates, dialogPresenter,
             signatureWorkflowService, pageOrganizationWorkflow, imageExportWorkflow, printWorkflow);
+        ConstructAssistant(languageModels, secretStore);
         WireDocumentReactions();
         InitializeSession(); // #2814: session state before recovery, which asks the host
         InitializeCommands();

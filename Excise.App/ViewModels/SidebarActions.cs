@@ -17,6 +17,7 @@ internal sealed class SidebarActions
     private bool _isSidebarOpen = true;
     private SidebarPane _chosenSidebarPane = SidebarPane.Thumbnails;
     private bool _isCopyHistoryOffered;
+    private bool _isAssistantOffered;
     private SidebarPane? _paneBeforeHiddenContent;
 
     public bool IsSidebarOpen
@@ -43,13 +44,16 @@ internal sealed class SidebarActions
         SidebarPane.Comments => _vm.HasComments,
         SidebarPane.Attachments => _vm.HasAttachments,
         SidebarPane.CopyHistory => IsCopyHistoryOffered,
+        SidebarPane.Assistant => IsAssistantOffered,
         SidebarPane.HiddenContent => IsHiddenContentOffered,
         _ => true,
     };
 
-    public bool HasSidebarPaneChoice => _vm.HasOutline || _vm.HasBookmarks || _vm.HasComments || _vm.HasAttachments || IsCopyHistoryOffered || IsHiddenContentOffered;
+    public bool HasSidebarPaneChoice => _vm.HasOutline || _vm.HasBookmarks || _vm.HasComments || _vm.HasAttachments || IsCopyHistoryOffered || IsAssistantOffered || IsHiddenContentOffered;
 
     public bool IsCopyHistoryOffered => _isCopyHistoryOffered;
+
+    public bool IsAssistantOffered => _isAssistantOffered;
 
     public bool IsHiddenContentOffered => _paneBeforeHiddenContent != null;
 
@@ -60,6 +64,7 @@ internal sealed class SidebarActions
         SidebarPane.Comments => "Comments",
         SidebarPane.Attachments => "Attachments",
         SidebarPane.CopyHistory => "Copy History",
+        SidebarPane.Assistant => "Assistant",
         SidebarPane.HiddenContent => "Hidden Content",
         _ => "Thumbnails",
     };
@@ -100,6 +105,12 @@ internal sealed class SidebarActions
         set => SetSidebarPaneShown(SidebarPane.CopyHistory, value);
     }
 
+    public bool IsAssistantSidebarVisible
+    {
+        get => IsSidebarShowing(SidebarPane.Assistant);
+        set => SetSidebarPaneShown(SidebarPane.Assistant, value);
+    }
+
     public bool IsHiddenContentSidebarVisible => IsSidebarShowing(SidebarPane.HiddenContent);
 
     public void ToggleSidebar() => IsSidebarOpen = !IsSidebarOpen;
@@ -132,6 +143,8 @@ internal sealed class SidebarActions
 
     public void ToggleCopyHistorySidebar() => IsCopyHistorySidebarVisible = !IsCopyHistorySidebarVisible;
 
+    public void ToggleAssistantSidebar() => IsAssistantSidebarVisible = !IsAssistantSidebarVisible;
+
     public void SelectSidebarPane(SidebarPane pane) => SetSidebarPaneShown(pane, true);
 
     internal void ApplySidebarPreference(bool open, string? pane)
@@ -140,6 +153,9 @@ internal sealed class SidebarActions
         if (Enum.TryParse<SidebarPane>(pane, out var parsed))
             _chosenSidebarPane = parsed;
         _isCopyHistoryOffered = _chosenSidebarPane == SidebarPane.CopyHistory;
+        _isAssistantOffered = _chosenSidebarPane == SidebarPane.Assistant;
+        if (_isAssistantOffered)
+            _vm.Assistant.Refresh();
         RaiseSidebarChanged();
     }
 
@@ -180,6 +196,9 @@ internal sealed class SidebarActions
                 _paneBeforeHiddenContent = _chosenSidebarPane;
             _chosenSidebarPane = pane;
             _isCopyHistoryOffered |= pane == SidebarPane.CopyHistory;
+            _isAssistantOffered |= pane == SidebarPane.Assistant;
+            if (pane == SidebarPane.Assistant)
+                _vm.Assistant.Refresh();
             _isSidebarOpen = true;
         }
         else if (IsSidebarShowing(pane))
@@ -215,6 +234,8 @@ internal sealed class SidebarActions
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsAttachmentsSidebarVisible));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsCopyHistoryOffered));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsCopyHistorySidebarVisible));
+        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsAssistantOffered));
+        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsAssistantSidebarVisible));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsHiddenContentOffered));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsHiddenContentSidebarVisible));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.MarkedHiddenContentArea));

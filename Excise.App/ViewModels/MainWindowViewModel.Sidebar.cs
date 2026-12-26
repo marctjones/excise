@@ -12,6 +12,7 @@ internal enum SidebarPane
     Attachments,
     CopyHistory,
     HiddenContent,
+    Assistant,
 }
 
 /// <summary>
@@ -43,6 +44,9 @@ internal partial class MainWindowViewModel
 
     /// <summary>The switcher offers Copy History: the user has opened it, now or when the window was last used (#2540).</summary>
     public bool IsCopyHistoryOffered => Sidebar.IsCopyHistoryOffered;
+
+    /// <summary>The switcher offers the Assistant: the user has opened it, now or when the window was last used.</summary>
+    public bool IsAssistantOffered => Sidebar.IsAssistantOffered;
 
     /// <summary>The switcher offers Hidden Content: the user has opened it for this document (#2687).</summary>
     public bool IsHiddenContentOffered => Sidebar.IsHiddenContentOffered;
@@ -92,6 +96,13 @@ internal partial class MainWindowViewModel
         set => Sidebar.IsCopyHistorySidebarVisible = value;
     }
 
+    /// <summary>The sidebar is open on the Assistant. Setting it true chooses the Assistant.</summary>
+    public bool IsAssistantSidebarVisible
+    {
+        get => Sidebar.IsAssistantSidebarVisible;
+        set => Sidebar.IsAssistantSidebarVisible = value;
+    }
+
     /// <summary>The sidebar is open on Hidden Content.</summary>
     public bool IsHiddenContentSidebarVisible => Sidebar.IsHiddenContentSidebarVisible;
 
@@ -119,6 +130,9 @@ internal partial class MainWindowViewModel
 
     /// <summary>View ▸ Copy History: shows the pane, or hides the sidebar when it already shows it.</summary>
     public void ToggleCopyHistorySidebar() => Sidebar.ToggleCopyHistorySidebar();
+
+    /// <summary>View ▸ Assistant: shows the pane, or hides the sidebar when it already shows it.</summary>
+    public void ToggleAssistantSidebar() => Sidebar.ToggleAssistantSidebar();
 
     /// <summary>The switcher at the top of the sidebar.</summary>
     public void SelectSidebarPane(SidebarPane pane) => Sidebar.SelectSidebarPane(pane);

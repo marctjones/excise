@@ -45,6 +45,8 @@ public class OutsideReachTests
             "Excise.App/Views/AboutWindow.axaml.cs"), // passes its window's launcher to UrlOpener
         new("asks for a link to be opened",
             @"\bUrlOpener\.Open",
+            "Excise.App/ViewModels/AssistantPaneViewModel.cs", // the provider's page about data, from its button
+            "Excise.App/ViewModels/AssistantPreferencesViewModel.cs", // the provider's own pages, from their buttons
             "Excise.App/ViewModels/LinkActions.cs", // after the user agrees
             "Excise.App/Views/AboutWindow.axaml.cs"), // Excise's own links
         new("uses the network",

@@ -49,7 +49,9 @@ internal static class MainWindowViewModelTestFactory
         IImageClipboard? imageClipboard = null,
         IAnnotationClipboard? annotationClipboard = null,
         IInstalledCertificates? installedCertificates = null,
-        Excise.App.Services.Recovery.UnsavedWorkList? unsavedWork = null)
+        Excise.App.Services.Recovery.UnsavedWorkList? unsavedWork = null,
+        Excise.App.Services.Assistant.ILanguageModels? languageModels = null,
+        Excise.App.Services.Assistant.ISecretStore? secretStore = null)
     {
         // #1481: the default collects nothing, so the serial suite's many
         // close/replace calls do not each run a blocking, compacting gen2 GC.
@@ -154,7 +156,9 @@ internal static class MainWindowViewModelTestFactory
             installedCertificates ?? new NoInstalledCertificates(),
             new KnownCertificates(NullLogger<KnownCertificates>.Instance),
             dialogPresenter,
-            unsavedWork);
+            unsavedWork,
+            languageModels,
+            secretStore);
         viewModel.ThumbnailPrewarmEnabled = thumbnailPrewarmEnabled;
         return viewModel;
     }

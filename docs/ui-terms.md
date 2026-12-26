@@ -10,6 +10,8 @@ Use the left column; do not use the right.
 | Outline (the document's own) | Bookmarks, Table of Contents, outline / bookmarks |
 | Bookmarks (the reader's own, #2379) | Favorites, Outline |
 | Copy History | Clipboard History, copy queue |
+| Assistant | AI, chat, Claude (except the provider), copilot |
+| Model server | local LLM, endpoint, backend |
 | Attachments | Embedded files (except where the PDF structure is meant) |
 | Select Text Mode | Text Selection Mode |
 | Add Text (the tool that types onto the page) | Typewriter Mode, Type |

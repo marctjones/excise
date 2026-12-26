@@ -180,5 +180,7 @@ internal static class ApplicationComposition
             services.GetRequiredService<IInstalledCertificates>(),
             services.GetRequiredService<KnownCertificates>(),
             services.GetRequiredService<IDialogPresenter>(),
-            services.GetService<Services.Recovery.UnsavedWorkList>());
+            services.GetService<Services.Recovery.UnsavedWorkList>(),
+            services.GetRequiredService<Services.Assistant.ILanguageModels>(),
+            services.GetRequiredService<Services.Assistant.ISecretStore>());
 }

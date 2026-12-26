@@ -11,11 +11,16 @@ internal sealed class PreferencesActions
 
     internal PreferencesActions(MainWindowViewModel vm) => _vm = vm;
 
-    internal void ShowPreferences()
+    /// <param name="section">The heading to open at, or null for the top.</param>
+    internal void ShowPreferences(string? section = null)
     {
         _vm._logger.LogInformation("Show preferences dialog");
 
-        var preferencesViewModel = new PreferencesViewModel();
+        var preferencesViewModel = new PreferencesViewModel
+        {
+            Assistant = _vm.CreateAssistantPreferences(),
+            StartSection = section,
+        };
         preferencesViewModel.LoadFromMainViewModel(_vm);
         // #2000: changes apply as they are made and once more when the window
         // closes, always on the UI thread (the viewer's cache setters VerifyAccess)

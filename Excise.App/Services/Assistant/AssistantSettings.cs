@@ -33,6 +33,9 @@ internal sealed class AssistantSettings
     /// <summary>The server's name for the model. There is no usual one.</summary>
     public string LocalModel { get; set; } = string.Empty;
 
+    /// <summary>The <see cref="DataNotice.Key"/> the user agreed to send documents to. Another model or address asks again.</summary>
+    public string AgreedTo { get; set; } = string.Empty;
+
     /// <summary>The provider; anything unknown is <see cref="AssistantProvider.Off"/>.</summary>
     public AssistantProvider GetProvider() =>
         Enum.TryParse<AssistantProvider>(Provider, out var provider) && Enum.IsDefined(provider) ? provider : AssistantProvider.Off;
