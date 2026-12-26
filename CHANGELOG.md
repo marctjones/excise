@@ -11,6 +11,7 @@ semantic versioning.
 - **Search and redaction are more reliable on Hebrew and Arabic pages** (#2611). They now agree on the order of the letters on a line, and a word drawn after the rest of its line is read where it stands.
 - **Removing a hidden layer also cleans up its entries in the document's list of layers** (#2747).
 - **The check for hidden text looks at more kinds of boxes and frames.**
+- **The redaction report on the attachments you keep comes from the final check** (#2758), together with what earlier steps removed from them.
 - **Text drawn in pieces no longer comes out with its words torn apart** (#2802). Since 3.32.0, a note or a check mark drawn apart from its line could swap letters with it, so "particular" read as "par" and "ticular". Check marks and bullets now read on the line they stand on.
 - **Thai and Arabic accents stay with their letter** (#2803). Since 3.34.0, one drawn where two letters meet moved to the next letter in the page's text.
 - **A word space made only of letter spacing is read** ("PARTS SOLUTION").
