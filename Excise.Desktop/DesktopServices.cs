@@ -1,4 +1,5 @@
 using System;
+using Excise.App.Services.Assistant;
 using Excise.App.Services.Printing;
 using Excise.App.Workspace;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,8 +8,8 @@ using Microsoft.Extensions.Logging;
 namespace Excise.App;
 
 /// <summary>
-/// The parts of Windows, macOS and Linux that Excise uses for printing and for showing a file in its
-/// folder. They are here so that the Android program does not contain them (#2678).
+/// The parts of Windows, macOS and Linux that Excise uses for printing, for showing a file in its
+/// folder and for the assistant. They are here so that the Android program does not contain them (#2678).
 /// </summary>
 internal static class DesktopServices
 {
@@ -19,7 +20,16 @@ internal static class DesktopServices
         services.AddSingleton(provider => CreatePrinter(provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IFileManager>(provider =>
             new DesktopFileManager(provider.GetRequiredService<ILogger<DesktopFileManager>>()));
+        services.AddSingleton(_ => CreateSecretStore());
+        services.AddSingleton<ILanguageModels>(provider => new LanguageModels(provider.GetRequiredService<ISecretStore>()));
     }
+
+    /// <summary>Nothing is opened until the key is asked for.</summary>
+    internal static ISecretStore CreateSecretStore() =>
+        OperatingSystem.IsMacOS() ? new MacKeychain()
+        : OperatingSystem.IsWindows() ? new WindowsCredentials()
+        : OperatingSystem.IsLinux() ? new LinuxSecretService()
+        : new SessionSecretStore();
 
     internal static IDocumentPrinter CreatePrinter(ILoggerFactory loggerFactory)
     {

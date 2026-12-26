@@ -193,6 +193,9 @@ internal class WindowSettings
     /// <summary>Every document open then, <see cref="OpenDocument"/> among them, in the order they were opened (#2694).</summary>
     public List<string> OpenDocuments { get; set; } = [];
 
+    /// <summary>The language model the user chose, if any. Off by default.</summary>
+    public Services.Assistant.AssistantSettings Assistant { get; set; } = new();
+
     // ── Preferences → Performance ────────────────────────────────────────────
     // Read through PerformanceSettings.FromWindowSettings, written through
     // PerformanceSettings.WriteTo. Every default below is the Balanced value,
