@@ -85,7 +85,7 @@ internal static class PageOpen
                     continue;
                 }
                 any = true;
-                labels[number - 1] = label.Length > 100 ? label[..100] : label;
+                labels[number - 1] = string.Concat(label.EnumerateRunes().Take(PageProgram.MaxLabelLength));
             }
             if (!any)
                 return;

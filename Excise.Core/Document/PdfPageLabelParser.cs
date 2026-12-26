@@ -11,10 +11,10 @@ internal static class PdfPageLabelParser
 {
     /// <summary>
     /// Parse the /PageLabels number tree from the catalog.
-    /// Returns a dictionary mapping page index (0-based) → PdfPageLabel.
-    /// Returns empty dictionary if no /PageLabels defined.
+    /// Returns a list mapping page index (0-based) → PdfPageLabel, in the order of the pages.
+    /// Returns an empty list if no /PageLabels defined.
     /// </summary>
-    public static Dictionary<int, PdfPageLabel> ParsePageLabels(PdfDocument doc)
+    public static SortedList<int, PdfPageLabel> ParsePageLabels(PdfDocument doc)
     {
         var result = new Dictionary<int, PdfPageLabel>();
         foreach (var (key, value) in PdfNumberTree.Enumerate(doc, doc.Catalog.GetOptional("PageLabels")))
@@ -22,7 +22,7 @@ internal static class PdfPageLabelParser
             if (TryGetInteger(key, out var pageIndex) && doc.Resolve(value) is PdfDictionary labelDict)
                 result[pageIndex] = ParseLabelDict(labelDict);
         }
-        return result;
+        return new SortedList<int, PdfPageLabel>(result);
     }
 
     /// <summary>

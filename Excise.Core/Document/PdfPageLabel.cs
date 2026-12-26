@@ -61,7 +61,7 @@ public sealed record PdfPageLabel(
     /// </summary>
     public string Format(int pageOffset)
     {
-        var number = StartNumber + pageOffset;
+        var number = (int)Math.Min((long)StartNumber + pageOffset, int.MaxValue);
         var numericPart = Style switch
         {
             PdfPageLabelStyle.Decimal => number.ToString(CultureInfo.InvariantCulture),
@@ -75,11 +75,18 @@ public sealed record PdfPageLabel(
     }
 
     /// <summary>
+    /// The most thousands in a Roman numeral and the most letters in a row. A damaged or hostile start number
+    /// would otherwise give each page a label of millions of letters; it gets digits instead.
+    /// </summary>
+    private const int MostRepeats = 100;
+
+    /// <summary>
     /// Convert a positive integer to Roman numerals (I, V, X, L, C, D, M).
     /// </summary>
     private static string ToRomanNumeral(int num, bool uppercase)
     {
         if (num <= 0) return string.Empty;
+        if (num / 1000 > MostRepeats) return num.ToString(CultureInfo.InvariantCulture);
 
         var romanMap = new[] {
             (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"),
@@ -102,23 +109,16 @@ public sealed record PdfPageLabel(
     }
 
     /// <summary>
-    /// Convert a positive integer to a letter sequence (A, B, ..., Z, AA, BB, ..., ZZ, AAA, ...).
+    /// Convert a positive integer to letters: A to Z, then AA to ZZ with the same letter twice, and so on
+    /// (ISO 32000-2 table 161). It is not the count of a spreadsheet's columns.
     /// </summary>
     private static string ToLetterSequence(int num, bool uppercase)
     {
         if (num <= 0) return string.Empty;
 
-        var sb = new System.Text.StringBuilder();
-        num--;  // Make 0-based for easier calculation
-
-        while (true)
-        {
-            sb.Insert(0, (char)((num % 26) + (uppercase ? 'A' : 'a')));
-            num /= 26;
-            if (num == 0) break;
-            num--;  // Adjust for AA, BB, etc. (not just A, B after Z)
-        }
-
-        return sb.ToString();
+        var repeats = (num - 1) / 26 + 1;
+        return repeats > MostRepeats
+            ? num.ToString(CultureInfo.InvariantCulture)
+            : new string((char)((num - 1) % 26 + (uppercase ? 'A' : 'a')), repeats);
     }
 }

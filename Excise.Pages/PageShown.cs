@@ -37,8 +37,7 @@ internal static class PageShown
     {
         if (!asked.Has("turn"))
             return 0;
-        var turn = asked.WholeNumber("turn");
-        return turn is 0 or 90 or 180 or 270 ? turn : null;
+        return asked.WholeNumberOrNull("turn") is 0 or 90 or 180 or 270 ? asked.WholeNumber("turn") : null;
     }
 
     internal static string ProperUnicode(string text) => string.Concat(text.EnumerateRunes());

@@ -30,6 +30,7 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
     internal const int MaxAddressLength = 4_000;
     internal const int MaxHeadings = 50_000;
     internal const int MaxTitleLength = 500;
+    internal const int MaxLabelLength = 100;
     internal const double MaxNumber = 1_000_000_000;
 
     /// <summary>Where a list of links or headings stops, to leave room for its last entry.</summary>
