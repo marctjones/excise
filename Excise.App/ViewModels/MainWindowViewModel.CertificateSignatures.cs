@@ -9,8 +9,9 @@ using ReactiveUI;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// Certificate signatures on the main view-model (#2666): signing lives in
+/// Certificate signatures on the main view-model (#2666, #2814): signing lives in
 /// <see cref="CertificateSigningActions"/>, the check and its notice in <see cref="SignatureNoticeViewModel"/>.
+/// These members forward under their original names.
 /// </summary>
 internal partial class MainWindowViewModel : ICertificateSigningHost, ISignatureNoticeHost
 {
@@ -59,14 +60,12 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
     private void OnSignatureNoticePropertyChanged(object? sender, PropertyChangedEventArgs e) =>
         this.RaisePropertyChanged(e.PropertyName);
 
-    /// <summary>
-    /// Why a signature keeps this field as it is, or null when it may be filled in (#2593). A signature
-    /// under a lock is broken by the new answer even when it is added to the file.
-    /// </summary>
-    internal string? RefusalToFill(PdfField field) =>
-        _documentService.HasSignatures && _documentService.GetCurrentDocument() is { } document
-            ? SigningRules.For(document).RefusalToFill(field.FullName)
-            : null;
+    /// <inheritdoc cref="CertificateSigningActions.RefusalToFill"/>
+    internal string? RefusalToFill(PdfField field) => CertificateSigning.RefusalToFill(field);
+
+    /// <inheritdoc cref="CertificateSigningActions.ConfirmProceedIfDocumentSignedAsync"/>
+    private Task<(bool Proceed, FormAnswers? Answers)> ConfirmProceedIfDocumentSignedAsync() =>
+        CertificateSigning.ConfirmProceedIfDocumentSignedAsync();
 
     string ICertificateSigningHost.WorkingFilePath => _currentFilePath;
 

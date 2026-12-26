@@ -40,6 +40,11 @@ internal sealed class CertificateSigningActions
     private readonly CertificateActions _certificates;
     private readonly ICertificateSigningHost _host;
 
+    // Whether the user has already confirmed editing a signed document this
+    // document-session (#1415). Reset for each newly opened document; there's no
+    // "remember across documents" -- each signed document gets its own one-time warning.
+    private bool _hasWarnedAboutSignedDocumentThisSession;
+
     /// <param name="makePicture">Asks for a new signature picture; null when cancelled.</param>
     public CertificateSigningActions(
         ILogger logger, PdfDocumentService documentService, SignatureVerificationWorkflowService signatureWorkflowService,
@@ -437,5 +442,43 @@ internal sealed class CertificateSigningActions
         var name = Path.GetFileNameWithoutExtension(currentFilePath);
         var extension = Path.GetExtension(currentFilePath);
         return $"{name}_signed{(string.IsNullOrEmpty(extension) ? ".pdf" : extension)}";
+    }
+
+    /// <summary>A newly opened document gets its own one-time signed-edit warning.</summary>
+    internal void ResetSignedDocumentWarning() => _hasWarnedAboutSignedDocumentThisSession = false;
+
+    /// <summary>
+    /// Why a signature keeps this field as it is, or null when it may be filled in (#2593). A signature
+    /// under a lock is broken by the new answer even when it is added to the file.
+    /// </summary>
+    internal string? RefusalToFill(PdfField field) =>
+        _documentService.HasSignatures && _documentService.GetCurrentDocument() is { } document
+            ? SigningRules.For(document).RefusalToFill(field.FullName)
+            : null;
+
+    /// <summary>
+    /// Ask the user to confirm before a save that would invalidate an
+    /// existing digital signature (#1415). It is safe to proceed when the
+    /// document isn't signed, when form answers are the only edits, because
+    /// those are added to the file (#2593), when the user already confirmed
+    /// once this document-session, or when they confirm now. Fail-closed like
+    /// <see cref="IUserDialogService.ShowConfirmAsync"/> itself: declining
+    /// blocks the save. Call it after typing on the page has been finished.
+    /// </summary>
+    internal async Task<(bool Proceed, FormAnswers? Answers)> ConfirmProceedIfDocumentSignedAsync()
+    {
+        if (!_documentService.HasSignatures)
+            return (true, null);
+        var (answers, reason) = _host.AnswersForSignedFile();
+        if (answers != null || _hasWarnedAboutSignedDocumentThisSession)
+            return (true, answers);
+
+        var signers = SigningRules.For(_documentService.GetCurrentDocument()!).Signers;
+        var confirmed = await _dialogService.ShowConfirmAsync(
+            "This Document Is Signed",
+            $"{reason} Saving will break {SignatureText.SignatureOf(signers)}. Save anyway?".TrimStart());
+        if (confirmed)
+            _hasWarnedAboutSignedDocumentThisSession = true;
+        return (confirmed, null);
     }
 }
