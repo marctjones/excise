@@ -60,6 +60,18 @@ internal static class MergeCommand
                         document, DocumentAction.AssembleDocument, operation, ignorePermissions));
                 Console.WriteLine(
                     $"Merged {inputs.Length} document(s), {result.PageCount} page(s) total");
+                try
+                {
+                    using var merged = Excise.Core.Document.PdfDocument.Open(result.OutputPath);
+                    if (AssembledDocuments.DocumentAttachmentNames(merged).Count > 0)
+                        Console.WriteLine("  Files attached to the documents were kept.");
+                }
+                catch (Exception ex) when (ex is IOException or InvalidOperationException
+                    or Excise.Core.Parsing.PdfParseException
+                    or Excise.Core.Parsing.PdfEncryptionNotSupportedException)
+                {
+                    // An encrypted combined file stays closed here; the attachments were still copied.
+                }
                 if (result.DroppedCatalogEntries.Count > 0)
                 {
                     Console.WriteLine(

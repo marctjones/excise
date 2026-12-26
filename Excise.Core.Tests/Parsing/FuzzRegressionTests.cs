@@ -222,8 +222,8 @@ public class FuzzRegressionTests
     }
 
     /// <summary>
-    /// render target: a cross-reference stream that puts an object stream inside itself recursed
-    /// until the stack overflowed, which ends the process.
+    /// render target: a cross-reference stream that puts an object stream inside itself must
+    /// not recurse until the stack overflows. The object is treated as missing (#2746).
     /// </summary>
     [Fact]
     public void ObjectStreamListedInsideItself_IsAParseError()
@@ -240,9 +240,8 @@ public class FuzzRegressionTests
         ];
         using var doc = PdfDocument.Open(pdf);
 
-        var read = () => doc.GetObject(3);
-
-        read.Should().Throw<Excise.Core.Parsing.PdfParseException>();
+        doc.GetObject(3).Should().Be(Excise.Core.Primitives.PdfNull.Instance,
+            "an object stream listed inside itself cannot be read, and must not hang");
     }
 
     /// <summary>

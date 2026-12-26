@@ -162,8 +162,8 @@ Select pages in the sidebar first. Hold Shift for a run of pages. With none sele
 - **Remove:** **Document > Remove Page**.
 - **Add:** **Document > Insert Pages** takes PDFs and pictures. You can also drop files between the small pictures.
 - **Take out:** **Document > Extract Page** saves the selected pages as a new file.
-- **Join files:** **Document > Combine Files into PDF**.
-- **Cut into several files:** **Document > Split Document**.
+- **Join files:** **Document > Combine Files into PDF**. Files attached to the documents are kept.
+- **Cut into several files:** **Document > Split Document**. Files attached to the document are left out, and Excise says so. The same happens when you extract pages or insert another file's pages.
 - **Number every page:** **Document > Bates Numbering**.
 
 {key:edit.undo} takes back any of these, also after you save. Nothing changes in the file until you save.
@@ -229,6 +229,7 @@ You can also say whether readers may print, copy or change the copy. Most PDF pr
 - **File > Document Properties** shows the title and author saved in the file.
 - **Tools > Audit > Review Hidden Content** checks the whole document for what it holds and does not show. See below.
 - **View > Sidebar Panes > Attachments** lists files hidden inside the PDF. It is offered only when there are some. A file you save from there is marked as downloaded, so Windows or macOS may warn you before a program runs.
+- **Tools > Invoice Data** shows the invoice attached to a Factur-X or ZUGFeRD file, and where the page differs. Choose it again to go back to the page. The notice names what was compared. It does not say the invoice is genuine or valid.
 
 ## Find and remove hidden content
 
@@ -250,11 +251,13 @@ To share the document without these things:
 
 Covered text is not removed this way, because the page could look different. Choose it, then **Mark for Redaction**, and apply the redactions.
 
-A form can stop calculating without its hidden fields or scripts, and the copy has no certificate signatures. Text inside pictures, such as a scan, is not checked.
+A form can stop calculating without its hidden fields or scripts, and the copy has no certificate signatures. Text inside pictures, such as a scan, is not checked. Neither is text drawn in a tiling pattern, a soft mask or a Type 3 font.
 
 # Save and print
 
 {key:app.save} saves to the file you opened. The first time, Excise asks whether to replace the original or save a copy. If you close a changed file first, one question offers both. **File > Save As** ({key:app.saveAs}) always asks for a name.
+
+Excise writes the opened file only when you save it. Commands that make a new file, such as extract, split, combine and apply redactions, ask for another name and do not replace the file you opened. When areas are marked, Save asks before it writes.
 
 {key:edit.undo} undoes the last change and can go back many steps, also past a save. Save again to put the undone change in the file. Redactions you applied cannot be undone.
 

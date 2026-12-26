@@ -49,8 +49,10 @@ public class HangingFileTests
         using var document = PdfDocument.Open(HangingFileFixtures.ObjectStreamsInsideEachOther());
 
         document.GetPage(1).Text.Should().Contain(HangingFileFixtures.PageText);
-        var read = () => document.GetObject(12);
-        read.Should().Throw<Excise.Core.Parsing.PdfParseException>().WithMessage("*Object stream*");
+        document.GetObject(12).Should().Be(Excise.Core.Primitives.PdfNull.Instance);
+        document.GetPage(1).GetLinks().Should().ContainSingle().Which.Uri.Should().Be("https://example.com/");
+        document.DescribeUnreadableObjects().Should().StartWith("One part of this file is damaged");
+        document.SaveToBytes().Should().NotBeEmpty();
     });
 
     [Fact]

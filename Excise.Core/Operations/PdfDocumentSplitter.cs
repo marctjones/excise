@@ -125,6 +125,9 @@ public static class PdfDocumentSplitter
                 // valid PDF/A input splits into outputs conforming to nothing.
                 PdfDocumentMerger.ConserveCatalogIdentity(
                     target, source, cloner, clonedRefsBySource[source]);
+                // #2755, #2756: document attachments stay with the original. A subset can hold
+                // the data of pages that were not taken, so they are left out and claims adjusted.
+                AssembledDocuments.AdjustClaims(target, [source], attachmentsKept: false);
             }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))

@@ -296,6 +296,8 @@ public sealed class SignaturePictureTests : IDisposable
         public void ShowKeyboardShortcuts(Excise.App.Models.KeyboardShortcutSheet sheet) { }
 
         public void ShowUserGuide(Excise.App.Models.UserGuide guide) { }
+        public bool TryCloseInvoiceData() => false;
+        public void ShowInvoiceData(Excise.Core.Document.FacturXReport report) { }
     }
 
     private sealed class NoFiles : IFilePicker

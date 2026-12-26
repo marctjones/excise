@@ -55,5 +55,11 @@ internal sealed class PanelDialogPresenter(IWindowHost host, ToastService toasts
     /// <inheritdoc />
     public void ShowUserGuide(UserGuide guide) => NotAvailable();
 
+    /// <inheritdoc />
+    public bool TryCloseInvoiceData() => false;
+
+    /// <inheritdoc />
+    public void ShowInvoiceData(Excise.Core.Document.FacturXReport report) => NotAvailable();
+
     private void NotAvailable() => toasts.ShowInfo("Not available on this device yet");
 }

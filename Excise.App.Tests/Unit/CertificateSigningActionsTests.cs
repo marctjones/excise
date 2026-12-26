@@ -315,5 +315,7 @@ public sealed class CertificateSigningActionsTests : IDisposable
         public void ShowKeyboardShortcuts(KeyboardShortcutSheet sheet) { }
 
         public void ShowUserGuide(UserGuide guide) { }
+        public bool TryCloseInvoiceData() => false;
+        public void ShowInvoiceData(Excise.Core.Document.FacturXReport report) { }
     }
 }

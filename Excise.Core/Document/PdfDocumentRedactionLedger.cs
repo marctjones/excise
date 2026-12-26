@@ -22,6 +22,14 @@ internal sealed class PdfDocumentRedactionLedger
 
     internal IReadOnlyList<AttachmentRedactionResult> RemovedAttachments => _removedAttachments;
 
+    /// <summary>
+    /// #2758: what the first pass did with kept attachments. The safety report runs after that
+    /// pass, and a second search would say "term not found" for a file the first already cleaned.
+    /// </summary>
+    internal IReadOnlyList<AttachmentRedactionResult>? KeptAttachments { get; private set; }
+
+    internal void RecordKeptAttachments(IReadOnlyList<AttachmentRedactionResult> kept) => KeptAttachments = kept;
+
     internal IReadOnlyList<string> XfaRemovals => _xfaRemovals;
 
     internal void RecordRemovedAttachments(IEnumerable<AttachmentRedactionResult> removed)

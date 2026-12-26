@@ -181,3 +181,4 @@ tools.reviewHiddenContent	NotMutating	-
 tools.revealHiddenText	NotMutating	-
 tools.manageCertificates	NotMutating	-
 tools.verifySignatures	NotMutating	-
+tools.invoiceData	NotMutating	-

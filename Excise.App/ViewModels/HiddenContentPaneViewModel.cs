@@ -321,6 +321,14 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
         }
         if (!report.IsFileFullyChecked)
             notes.Add("The file is damaged. Its attachments, scripts and details could not all be read.");
+        if (report.UncheckedDrawing is { Count: > 0 } skipped)
+        {
+            const int most = 10;
+            var list = string.Join(", ", skipped.Take(most)) + (skipped.Count > most ? $" and {skipped.Count - most} more" : "");
+            notes.Add(skipped.Count == 1
+                ? $"Page {list} draws text in a tiling pattern, a soft mask or a Type 3 font. That text was not checked."
+                : $"These pages draw text in a tiling pattern, a soft mask or a Type 3 font. That text was not checked: {list}.");
+        }
         return notes.Count == 0 ? null : string.Join(Environment.NewLine, notes);
     }
 

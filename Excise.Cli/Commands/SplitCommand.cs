@@ -116,6 +116,9 @@ internal static class SplitCommand
                         source, DocumentAction.AssembleDocument, operation, ignorePermissions));
 
                 Console.WriteLine($"Split into {result.WrittenPaths.Count} file(s)");
+                if (Excise.Core.Operations.AssembledDocuments.LeftOutSentence(
+                        Excise.Core.Operations.AssembledDocuments.DocumentAttachmentNames(document)) is { } leftOut)
+                    Console.WriteLine($"  {leftOut}");
                 foreach (var path in result.WrittenPaths)
                     Console.WriteLine($"  {path}");
                 if (result.DroppedCatalogEntries.Count > 0)

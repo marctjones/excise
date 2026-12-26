@@ -60,11 +60,15 @@ public static class PdfDocumentMerger
         // Phase 5 (#1056/#1058): conserve the PRIMARY (first) source's
         // page-independent catalog identity — chiefly /Metadata (XMP pdfaid) and
         // /OutputIntents (ICC), whose silent loss stripped a merged document's
-        // PDF/A conformance. First-source-wins by policy; a multi-input merge may
-        // still carry a pdfaid claim the combined output no longer satisfies —
-        // that is documented behaviour, not solved here.
+        // PDF/A conformance. First-source-wins for what is copied; AdjustClaims
+        // then drops a claim the combined file no longer meets (#2756).
         var firstSource = sources[0].Document;
         ConserveCatalogIdentity(target, firstSource, cloner, ClonedRefsFor(clonedRefsBySource, firstSource));
+
+        // #2755, #2756: keep every source's document attachments, then drop claims the combined
+        // file no longer meets. Page attachments already travel with their pages.
+        AssembledDocuments.CopyDocumentAttachments(target, sources.Select(s => s.Document));
+        AssembledDocuments.AdjustClaims(target, sources.Select(s => s.Document).ToList(), attachmentsKept: true);
 
         return target;
     }

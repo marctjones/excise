@@ -772,6 +772,10 @@
                           ToolTip.Tip="Heuristically add form fields where the page has underline placeholders or empty squares."
                           IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="form.autoDetectFields"/>
+                <MenuItem Header="_Invoice Data" Command="{Binding ShowInvoiceDataCommand}"
+                          IsEnabled="{Binding CanShowInvoiceData}"
+                          ToolTip.Tip="Show the invoice data attached to this file, and where the page differs."
+                          access:CommandAccessibility.CommandId="tools.invoiceData"/>
                 <Separator/>
                 <!-- #2410: the forensic views live together, at the bottom. Toggle items bind
                      IsChecked ONE-WAY and change state only through their Command. -->

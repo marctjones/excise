@@ -106,7 +106,7 @@ public static class RedactedCopySafetyPolicy
         {
             Excise.Core.Document.PdfAttachmentGraph.ThrowIfPortfolio(document);
         }
-        else if (options.InspectKeptAttachments)
+        else if (options.InspectKeptAttachments && document.RedactionLedger.KeptAttachments == null)
         {
             // One pass: it reports every kept file, checked or not. With captured
             // text in the request its names are read with separators left out
@@ -237,9 +237,16 @@ public static class RedactedCopySafetyPolicy
         // drops a file whose name or description holds a term. A kept file
         // that is still there and unchecked or unclean must not pass silently.
         IReadOnlyList<AttachmentRedactionResult> attachmentResults = removedAttachments;
-        if (keptAttachments != null)
+        if (document.RedactionLedger.KeptAttachments is { } already)
+        {
+            attachmentResults = removedAttachments.Concat(already).ToList();
+            foreach (var file in already.Where(k => !k.IsClean))
+                warnings.Add($"Kept attachment {file}.");
+        }
+        else if (keptAttachments != null)
         {
             var kept = AttachmentCarrierScrubber.Reconcile(document, keptAttachments);
+            document.RedactionLedger.RecordKeptAttachments(kept);
             attachmentResults = removedAttachments.Concat(kept).ToList();
             foreach (var file in kept.Where(k => !k.IsClean))
                 warnings.Add($"Kept attachment {file}.");

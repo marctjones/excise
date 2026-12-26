@@ -6,6 +6,22 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Visible text is not reported as cut off when a font's letter box is too tall** (#2739). The hidden-content scan uses a point near the baseline, so a page label that is on the page stays off the list. Text that really is cut off is still found.
+- **An object stuck on after the end of a PDF is ignored** (#2745), as MuPDF, Poppler, PDFium and Ghostscript do. Excise says so. A file whose last update lost its table is still rebuilt.
+- **A PDF whose object groups claim to sit inside each other can be saved** (#2746). The unreadable object is treated as missing, the other links still work, and the save names what it left out.
+- **Combine keeps files attached to the documents** (#2755). Extract, Split and Insert leave those files out and say so.
+- **Extracted, split and combined files drop claims they no longer meet** (#2756). An invoice without its XML loses that mark. PDF/A level A without tags becomes level B. Combining with a file that is not PDF/A drops the PDF/A mark.
+- **A text box, note, highlight or redaction box on a PDF/A file keeps the claim when it can** (#2757). The text box embeds a font when one is installed. Without an output intent the added colour is gray, and a highlight gets a colour space for the page. If the edit still cannot keep PDF/A, the claim is dropped.
+- **The redaction report still says a kept attachment had the term removed** (#2758), after the safety check looks at the cleaned file.
+
+### Added
+
+- **The hidden-content scan says when a page draws text it does not check** (#2740): a tiling pattern, a soft mask or a Type 3 font.
+- **Tools > Invoice Data** shows a Factur-X or ZUGFeRD invoice from its XML, and where the page differs (#2762). The notice names what was compared. It does not say the invoice is genuine or valid.
+- **Help says when Excise writes the opened file and when it makes a new one** (#2617).
+
 ## [3.32.0] - 2026-12-26
 
 ### Fixed

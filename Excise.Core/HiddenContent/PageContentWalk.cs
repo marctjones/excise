@@ -180,6 +180,9 @@ internal sealed class PageContentWalk
     /// <summary>Everything the page draws could be read.</summary>
     public bool IsComplete { get; private set; } = true;
 
+    /// <summary>The page draws text in a tiling pattern, a soft mask or a Type 3 font, which this walk does not check (#2740).</summary>
+    public bool HasUncheckedDrawing { get; private set; }
+
     public static PageContentWalk Run(
         PdfPage page, IReadOnlyList<PdfAnnotation> annotations, HiddenLayers layers,
         ContentStreamWalker.FontCache fonts, CancellationToken cancellationToken, ContentMarks? marks = null)
@@ -664,6 +667,11 @@ internal sealed class PageContentWalk
             _spacePending = true;
             return;
         }
+
+        if (_walker.SoftMask != null
+            || _walker.FillPatternName != null || _walker.StrokePatternName != null
+            || _walker.CurrentFont?.GetNameOrNull("Subtype") == "Type3")
+            HasUncheckedDrawing = true;
 
         var cell = glyph.Cell.Normalize();
         if (AddToLayer(cell))

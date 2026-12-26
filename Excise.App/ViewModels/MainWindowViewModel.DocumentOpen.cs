@@ -263,6 +263,7 @@ internal partial class MainWindowViewModel
         // Started now, awaited before the open reports complete: off the UI thread (#2077).
         var redactCountTask = AnnotationInventory.RefreshAsync();
         this.RaisePropertyChanged(nameof(IsDocumentLoaded));
+        this.RaisePropertyChanged(nameof(CanShowInvoiceData));
 
         if (SingleView.OpenedCopies.Owns(filePath)
                 ? SingleView.OpenedCopies.IsKept(filePath)
@@ -357,6 +358,7 @@ internal partial class MainWindowViewModel
         this.RaisePropertyChanged(nameof(StatusBarText));
         this.RaisePropertyChanged(nameof(TotalPages));
         this.RaisePropertyChanged(nameof(IsDocumentLoaded));
+        this.RaisePropertyChanged(nameof(CanShowInvoiceData));
         this.RaisePropertyChanged(nameof(HasOutline));
 
         // #2479: Cancel at the password prompt is the user's choice, not an error.

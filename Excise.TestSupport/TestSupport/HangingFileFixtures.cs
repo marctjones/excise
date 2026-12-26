@@ -69,7 +69,8 @@ internal static class HangingFileFixtures
     public static byte[] ObjectStreamsInsideEachOther()
     {
         var pdf = new RawPdf();
-        pdf.Set(3, Page("/Annots [12 0 R]"));
+        pdf.Set(3, Page("/Annots [12 0 R 13 0 R]"));
+        pdf.Set(13, "<< /Type /Annot /Subtype /Link /Rect [72 700 200 720] /Border [0 0 0] /A << /S /URI /URI (https://example.com/) >> >>");
         pdf.SetObjectStream(10, "", (12, "<< /Type /Annot /Subtype /Text /Rect [0 0 20 20] /Contents (Lost) >>"));
         pdf.SetObjectStream(11, "", (10, "null"));
         pdf.ClaimInsideObjectStream(10, 11);

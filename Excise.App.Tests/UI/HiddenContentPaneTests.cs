@@ -300,7 +300,8 @@ public sealed class HiddenContentPaneTests : IDisposable
         var pane = window.FindControl<HiddenContentPaneView>("HiddenContentPanel")!;
         pane.IsVisible.Should().BeTrue();
         pane.FindControl<TextBlock>("HiddenContentNone")!.IsVisible.Should().BeTrue();
-        pane.FindControl<TextBlock>("HiddenContentLimit")!.Text.Should().Be("Text inside pictures is not checked.");
+        pane.FindControl<TextBlock>("HiddenContentLimit")!.Text.Should().Be(
+            "Text inside pictures is not checked. Neither is text in a tiling pattern, a soft mask or a Type 3 font.");
         pane.FindControl<ListBox>("HiddenContentList")!.IsVisible.Should().BeFalse();
         pane.FindControl<Button>("SaveCleanedCopyButton")!.IsEffectivelyVisible.Should().BeFalse();
     }

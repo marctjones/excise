@@ -69,7 +69,8 @@ internal static class HiddenContentScanner
         AddInFile(Details);
 
         return new HiddenContentReport(
-            [.. findings.OrderBy(f => f.Group).ThenBy(f => f.PageNumber ?? int.MaxValue)], pages.NotFullyChecked, isFileChecked);
+            [.. findings.OrderBy(f => f.Group).ThenBy(f => f.PageNumber ?? int.MaxValue)], pages.NotFullyChecked, isFileChecked,
+            pages.UncheckedDrawing.Count == 0 ? null : pages.UncheckedDrawing);
 
         // A damaged file can have pages or names that lead nowhere.
         void AddInFile(Func<PdfDocument, CancellationToken, IEnumerable<HiddenContentFinding>> check)
@@ -96,12 +97,15 @@ internal static class HiddenContentScanner
         private readonly Dictionary<(HiddenContentKind, string), (HiddenContentFinding Finding, PlaceList Places)> _rows = [];
 
         public List<int> NotFullyChecked { get; } = [];
+        public List<int> UncheckedDrawing { get; } = [];
 
         public void Add(PdfPage page, PageContentWalk walk)
         {
             var number = page.PageNumber;
             if (!walk.IsComplete)
                 NotFullyChecked.Add(number);
+            if (walk.HasUncheckedDrawing)
+                UncheckedDrawing.Add(number);
 
             var block = 0;
             foreach (var hidden in walk.HiddenText)

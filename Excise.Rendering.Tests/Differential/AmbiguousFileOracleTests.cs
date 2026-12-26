@@ -41,8 +41,8 @@ public sealed class AmbiguousFileOracleTests : IDisposable
         { "complete-pdf-in-a-stream", A, "" },
         { "two-pdfs-one-after-the-other", A, "" },
         { "object-before-the-header", A, "" },
-        // Excise takes the object for an update whose table was lost, and says so in a warning.
-        { "object-after-the-end", B, "mutool: Alpha, Poppler: Alpha, PDFium: Alpha" },
+        // An object after a complete file is ignored, as the other readers ignore it (#2745).
+        { "object-after-the-end", A, "" },
     };
 
     [Theory]
@@ -62,6 +62,8 @@ public sealed class AmbiguousFileOracleTests : IDisposable
             Shown(Draw(page)).Should().Be(excise, "of the picture");
             Words(page.Text).Should().Be(excise, "of the text, which search and redaction use");
             document.LoadWarnings.Any().Should().Be(name == "object-after-the-end", "of the warning");
+            if (name == "object-after-the-end")
+                document.LoadWarnings.Should().ContainSingle().Which.Should().Contain("after the end");
         }
 
         var readings = new[]

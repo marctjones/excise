@@ -495,7 +495,22 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             PdfObject obj;
             if (entry.IsCompressed)
             {
-                obj = GetObjectFromStream(entry.ObjectStreamNumber!.Value, objectNumber);
+                try
+                {
+                    obj = GetObjectFromStream(entry.ObjectStreamNumber!.Value, objectNumber);
+                }
+                catch (PdfParseException ex) when (!ex.IsResourceGuard
+                    && _xref.TryGetValue(entry.ObjectStreamNumber!.Value, out var container)
+                    && container.IsCompressed)
+                {
+                    // #2746: a compressed object that claims to live in another object stream
+                    // cannot be read. Treat it as missing so links and save can go on, and
+                    // count it with the other parts a save leaves out (#2726).
+                    _unparseableObjects.Add(objectNumber);
+                    _unreadableObjects.Add(objectNumber);
+                    _objectCache[objectNumber] = PdfNull.Instance;
+                    return PdfNull.Instance;
+                }
             }
             else
             {

@@ -62,6 +62,7 @@ public sealed class MenuDocumentGateTests
         "view.toggleOutline", "view.toggleBookmarks", "view.toggleComments", "view.toggleAttachments",
         // #2493: nothing to list without attachments or signatures.
         "document.attachments", "tools.verifySignatures",
+        "tools.invoiceData", // #2762: only when the file holds invoice XML
     ];
 
     [FixedAvaloniaFact]

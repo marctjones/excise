@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Excise.App.Views.InvoiceDataWindow"
+        Title="Invoice Data"
+        Width="560" Height="640" MinWidth="400" MinHeight="320"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <DockPanel Classes="dialog-body">
+        <TextBlock x:Name="Notice" DockPanel.Dock="Bottom" Classes="caption" TextWrapping="Wrap"/>
+        <ScrollViewer>
+            <StackPanel Spacing="8">
+                <TextBlock x:Name="FileName" Classes="help" TextWrapping="Wrap"/>
+                <TextBlock x:Name="Fields" TextWrapping="Wrap"/>
+                <TextBlock x:Name="Missing" Classes="help" TextWrapping="Wrap"/>
+                <TextBlock x:Name="Checks" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

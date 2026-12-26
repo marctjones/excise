@@ -96,4 +96,35 @@ internal sealed class AvaloniaDialogPresenter : IDialogPresenter
         WindowScalingWorkarounds.KeepRequestedSize(window, owner);
         window.Show(owner);
     }
+
+    private InvoiceDataWindow? _invoiceData;
+
+    /// <inheritdoc />
+    public bool TryCloseInvoiceData()
+    {
+        if (_invoiceData is not { } open)
+            return false;
+        open.Close();
+        _invoiceData = null;
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void ShowInvoiceData(Excise.Core.Document.FacturXReport report)
+    {
+        var owner = _windowHost.MainWindow;
+        if (owner == null)
+            return;
+
+        var window = new InvoiceDataWindow();
+        window.Show(report);
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_invoiceData, window))
+                _invoiceData = null;
+        };
+        _invoiceData = window;
+        WindowScalingWorkarounds.KeepRequestedSize(window, owner);
+        window.Show(owner);
+    }
 }

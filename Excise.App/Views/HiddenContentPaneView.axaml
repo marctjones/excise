@@ -58,7 +58,7 @@
                        Text="{Binding HiddenContent.Notes}"
                        IsVisible="{Binding HiddenContent.Notes, Converter={x:Static ObjectConverters.IsNotNull}}"/>
             <TextBlock x:Name="HiddenContentLimit" Classes="caption" TextWrapping="Wrap"
-                       Text="Text inside pictures is not checked."
+                       Text="Text inside pictures is not checked. Neither is text in a tiling pattern, a soft mask or a Type 3 font."
                        IsVisible="{Binding HiddenContent.HasResult}"/>
         </StackPanel>
 

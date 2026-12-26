@@ -782,9 +782,11 @@ public static partial class PdfDocumentRedactionExtensions
         {
             // #1572: a kept attachment the term-based carrier scrub removed after
             // all (its name or description held the term) is reported as removed.
-            return _keptAttachments != null
-                ? AttachmentCarrierScrubber.Reconcile(document, _keptAttachments)
-                : _removedAttachments.ToList();
+            if (_keptAttachments == null)
+                return _removedAttachments.ToList();
+            var kept = AttachmentCarrierScrubber.Reconcile(document, _keptAttachments);
+            document.RedactionLedger.RecordKeptAttachments(kept);
+            return kept;
         }
 
         private RedactionReport Report(IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> attachments)
@@ -1076,6 +1078,8 @@ public static partial class PdfDocumentRedactionExtensions
     {
         if (rects.Count == 0) return;
         var (r, g, b) = boxColor ?? (0.0, 0.0, 0.0);
+        (r, g, b) = PdfAEdit.AllowedColor(page.Document, r, g, b);
+        PdfAEdit.AfterRedactionBox(page.Document, r, g, b);
         // Tracked spans: this appends five operators, so re-serializing the
         // whole page to do it is exactly the round-trip risk #1093 removes.
         var content = page.GetContentStream(trackSourceSpans: true);
@@ -1100,7 +1104,10 @@ public static partial class PdfDocumentRedactionExtensions
                 new Excise.Core.Primitives.PdfName("Artifact"),
             }));
             ops.Add(ContentOperator.SaveState());
-            ops.Add(ContentOperator.SetFillRgb(r, g, b));
+            if (page.Document.TargetsPdfA && !PdfAEdit.HasOutputIntent(page.Document))
+                ops.Add(new ContentOperator("g", new Excise.Core.Primitives.PdfObject[] { new Excise.Core.Primitives.PdfReal(r) }));
+            else
+                ops.Add(ContentOperator.SetFillRgb(r, g, b));
             ops.Add(ContentOperator.Rectangle(
                 rect.Left, rect.Bottom, rect.Right - rect.Left, rect.Top - rect.Bottom));
             ops.Add(ContentOperator.Fill());

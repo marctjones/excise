@@ -175,5 +175,7 @@ public class ApplyRedactionsDialogFlowTests
         }
 
         public void ShowUserGuide(Excise.App.Models.UserGuide guide) { }
+        public bool TryCloseInvoiceData() => false;
+        public void ShowInvoiceData(Excise.Core.Document.FacturXReport report) { }
     }
 }

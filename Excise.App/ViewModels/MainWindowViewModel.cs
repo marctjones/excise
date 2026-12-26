@@ -1127,6 +1127,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     // Document status property
     public bool IsDocumentLoaded => _documentService.IsDocumentLoaded;
 
+    /// <summary>#2762: the open file holds Factur-X or ZUGFeRD invoice data.</summary>
+    public bool CanShowInvoiceData =>
+        _documentService.GetCurrentDocument() is { } document && FacturXInvoice.TryRead(document) != null;
+
     /// <summary>
     /// Test seam for #917's invariant: the viewer document and the save
     /// document must be the SAME instance. Exposed because reference identity
@@ -1901,6 +1905,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         RefreshAnnotationInventory();
         this.RaisePropertyChanged(nameof(StatusBarText));
         this.RaisePropertyChanged(nameof(IsDocumentLoaded));
+        this.RaisePropertyChanged(nameof(CanShowInvoiceData));
         this.RaisePropertyChanged(nameof(CurrentRedactionArea));
         this.RaisePropertyChanged(nameof(CurrentTextSelectionPageArea));
         this.RaisePropertyChanged(nameof(IsRedactionMode));

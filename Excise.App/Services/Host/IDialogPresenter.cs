@@ -28,4 +28,10 @@ internal interface IDialogPresenter
 
     /// <summary>Shows the user guide in a window that stays open beside the main one; nothing when there is no owner.</summary>
     void ShowUserGuide(Models.UserGuide guide);
+
+    /// <summary>Closes the invoice window if it is open. True when a window was closed (#2762).</summary>
+    bool TryCloseInvoiceData();
+
+    /// <summary>Shows the invoice data beside the main window; nothing when there is no owner (#2762).</summary>
+    void ShowInvoiceData(Excise.Core.Document.FacturXReport report);
 }

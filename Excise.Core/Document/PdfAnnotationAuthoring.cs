@@ -85,13 +85,21 @@ public static class PdfAnnotationAuthoring
         // §12.5.2 Table 166: PDF 2.0 requires /AP on a Text annotation (#2502), and with one every
         // reader draws the same icon at the top-left of /Rect instead of its own.
         var ap = new PdfDictionary();
-        ap["N"] = document.AddIndirectObject(BuildTextIconAppearanceStream(normalized));
+        ap["N"] = document.AddIndirectObject(BuildTextIconAppearanceStream(document, normalized));
         annot["AP"] = ap;
+        if (document.TargetsPdfA && !PdfAEdit.HasOutputIntent(document))
+        {
+            var gray = PdfAEdit.AllowedColor(document, 1, 0.878, 0.4);
+            annot["C"] = new PdfArray(new PdfReal(gray.R), new PdfReal(gray.G), new PdfReal(gray.B));
+        }
 
-        return withPopup
+        var added = withPopup
             ? AttachTextAnnotationWithPopup(
                 document, pageNumber, annot, open, (popupRect ?? rect).Normalize())
             : AttachAnnotation(document, pageNumber, annot);
+        PdfAEdit.AfterAnnotation(document, pageNumber, rgb: PdfAEdit.HasOutputIntent(document) || !document.TargetsPdfA,
+            transparency: false, unembeddedFont: false);
+        return added;
     }
 
     /// <summary>
@@ -326,10 +334,11 @@ public static class PdfAnnotationAuthoring
         if (!string.IsNullOrWhiteSpace(author))
             annot.SetString("T", author);
 
+        var (hr, hg, hb) = PdfAEdit.AllowedColor(document, red, green, blue);
         annot["C"] = new PdfArray(
-            new PdfReal(red),
-            new PdfReal(green),
-            new PdfReal(blue));
+            new PdfReal(hr),
+            new PdfReal(hg),
+            new PdfReal(hb));
 
         var points = new List<PdfObject>(quads.Count * 8);
         foreach (var q in quads)
@@ -344,10 +353,13 @@ public static class PdfAnnotationAuthoring
         annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
 
         var ap = new PdfDictionary();
-        ap["N"] = document.AddIndirectObject(BuildHighlightAppearanceStream(union, quads, (red, green, blue)));
+        ap["N"] = document.AddIndirectObject(BuildHighlightAppearanceStream(document, union, quads, (hr, hg, hb)));
         annot["AP"] = ap;
 
-        return AttachAnnotation(document, pageNumber, annot);
+        var added = AttachAnnotation(document, pageNumber, annot);
+        PdfAEdit.AfterAnnotation(document, pageNumber, rgb: PdfAEdit.HasOutputIntent(document) || !document.TargetsPdfA,
+            transparency: true, unembeddedFont: false);
+        return added;
     }
 
     private static double HighlightOvershoot(PdfRectangle quad) => quad.Height * 0.2;
@@ -359,11 +371,11 @@ public static class PdfAnnotationAuthoring
     /// space, so the §12.5.5 mapping is the identity.
     /// </summary>
     private static PdfStream BuildHighlightAppearanceStream(
-        PdfRectangle rect, IReadOnlyList<PdfRectangle> quads, (double R, double G, double B) color)
+        PdfDocument document, PdfRectangle rect, IReadOnlyList<PdfRectangle> quads, (double R, double G, double B) color)
     {
         var sb = new StringBuilder();
         sb.Append("/GS0 gs\n");
-        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} rg\n");
+        sb.Append(PdfAEdit.FillOp(document, color.R, color.G, color.B)).Append('\n');
         foreach (var q in quads)
         {
             // A cubic whose control points sit 4/3 of the overshoot out peaks at exactly the overshoot.
@@ -552,15 +564,22 @@ public static class PdfAnnotationAuthoring
         // Markup annotations carry /CreationDate (§12.5.6.2 Table 172).
         annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
 
-        // /DA — required by Table 177. Fill color + base-14 Helvetica.
-        annot.SetString("DA",
-            $"{Num(textRed)} {Num(textGreen)} {Num(textBlue)} rg /Helv {Num(fontSize)} Tf");
+        var (textR, textG, textB) = PdfAEdit.AllowedColor(document, textRed, textGreen, textBlue);
+        var embedded = document.TargetsPdfA ? PdfAEdit.EmbeddedTextFont(fontSize, text) : null;
+        var fontName = embedded != null ? "ExciseText" : "Helv";
+        // /DA — required by Table 177.
+        annot.SetString("DA", document.TargetsPdfA && !PdfAEdit.HasOutputIntent(document)
+            ? $"{Num(textR)} g /{fontName} {Num(fontSize)} Tf"
+            : $"{Num(textR)} {Num(textG)} {Num(textB)} rg /{fontName} {Num(fontSize)} Tf");
         annot.SetInt("Q", (int)quadding);
 
         // For FreeText, viewers treat /C as the box background color.
         if (background is { } bg)
-            annot["C"] = new PdfArray(
-                new PdfReal(bg.R), new PdfReal(bg.G), new PdfReal(bg.B));
+        {
+            var (br, bgG, bb) = PdfAEdit.AllowedColor(document, bg.R, bg.G, bg.B);
+            annot["C"] = new PdfArray(new PdfReal(br), new PdfReal(bgG), new PdfReal(bb));
+            background = (br, bgG, bb);
+        }
 
         var bs = new PdfDictionary();
         bs.SetName("Type", "Border");
@@ -571,16 +590,20 @@ public static class PdfAnnotationAuthoring
         // Baked normal appearance so third-party viewers draw the same pixels.
         var apStream = BuildFreeTextAppearanceStream(
             document, normalized, text, fontSize,
-            (textRed, textGreen, textBlue), quadding, borderWidth, background);
+            (textR, textG, textB), quadding, borderWidth, background, embedded, fontName);
         var ap = new PdfDictionary();
         ap["N"] = document.AddIndirectObject(apStream);
         annot["AP"] = ap;
 
         // The /DA names /Helv, which §12.7.4.3 resolves in the form's /DR (#2504): a reader that
         // rebuilds the appearance from /DA, after an edit, needs it there.
-        AcroFormAuthoring.EnsureHelvResource(document);
+        if (embedded == null)
+            AcroFormAuthoring.EnsureHelvResource(document);
 
-        return AttachAnnotation(document, pageNumber, annot);
+        var added = AttachAnnotation(document, pageNumber, annot);
+        PdfAEdit.AfterAnnotation(document, pageNumber, rgb: PdfAEdit.HasOutputIntent(document) || !document.TargetsPdfA,
+            transparency: false, unembeddedFont: embedded == null && document.TargetsPdfA);
+        return added;
     }
 
     /// <summary>
@@ -762,7 +785,9 @@ public static class PdfAnnotationAuthoring
         (double R, double G, double B) textColor,
         PdfFreeTextQuadding quadding,
         double borderWidth,
-        (double R, double G, double B)? background)
+        (double R, double G, double B)? background,
+        PdfFont? embedded = null,
+        string fontName = "Helv")
     {
         double w = rect.Width;
         double h = rect.Height;
@@ -771,7 +796,7 @@ public static class PdfAnnotationAuthoring
 
         if (background is { } bg)
         {
-            sb.Append(CultureInfo.InvariantCulture, $"{Num(bg.R)} {Num(bg.G)} {Num(bg.B)} rg\n");
+            sb.Append(PdfAEdit.FillOp(document, bg.R, bg.G, bg.B)).Append('\n');
             sb.Append(CultureInfo.InvariantCulture, $"0 0 {Num(w)} {Num(h)} re f\n");
         }
 
@@ -780,7 +805,7 @@ public static class PdfAnnotationAuthoring
             // Inset by half the stroke width so the border lies fully inside
             // the BBox; never so far that the rectangle inverts.
             double inset = Math.Min(borderWidth / 2, Math.Min(w, h) / 2 * 0.999);
-            sb.Append(CultureInfo.InvariantCulture, $"{Num(textColor.R)} {Num(textColor.G)} {Num(textColor.B)} RG\n");
+            sb.Append(PdfAEdit.StrokeOp(document, textColor.R, textColor.G, textColor.B)).Append('\n');
             sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n");
             sb.Append(CultureInfo.InvariantCulture, $"{Num(inset)} {Num(inset)} {Num(w - 2 * inset)} {Num(h - 2 * inset)} re S\n");
         }
@@ -790,13 +815,13 @@ public static class PdfAnnotationAuthoring
         double pad = borderWidth + 2;
         double availableWidth = Math.Max(1, w - 2 * pad);
 
-        var font = PdfFont.Helvetica(fontSize);
+        var font = embedded ?? PdfFont.Helvetica(fontSize);
         var lines = WrapFreeTextLines(text, font, availableWidth);
         double leading = fontSize * 1.2;
 
         sb.Append("BT\n");
-        sb.Append(CultureInfo.InvariantCulture, $"/Helv {Num(fontSize)} Tf\n");
-        sb.Append(CultureInfo.InvariantCulture, $"{Num(textColor.R)} {Num(textColor.G)} {Num(textColor.B)} rg\n");
+        sb.Append(CultureInfo.InvariantCulture, $"/{fontName} {Num(fontSize)} Tf\n");
+        sb.Append(PdfAEdit.FillOp(document, textColor.R, textColor.G, textColor.B)).Append('\n');
 
         // First baseline sits one ascender below the top padding edge.
         double prevX = 0, prevY = 0;
@@ -828,15 +853,19 @@ public static class PdfAnnotationAuthoring
         stream.SetInt("FormType", 1);
         stream["BBox"] = PdfArray.FromRectangle(0, 0, w, h);
 
-        // Self-contained resources: the /Helv the /DA and the Tf refer to.
-        var helv = new PdfDictionary();
-        helv.SetName("Type", "Font");
-        helv.SetName("Subtype", "Type1");
-        helv.SetName("BaseFont", "Helvetica");
-        helv.SetName("Encoding", "WinAnsiEncoding");
-
         var fonts = new PdfDictionary();
-        fonts["Helv"] = document.AddIndirectObject(helv);
+        if (embedded != null)
+            fonts[fontName] = document.AddIndirectObject(embedded.BuildFontDictionary(document));
+        else
+        {
+            // Self-contained resources: the /Helv the /DA and the Tf refer to.
+            var helv = new PdfDictionary();
+            helv.SetName("Type", "Font");
+            helv.SetName("Subtype", "Type1");
+            helv.SetName("BaseFont", "Helvetica");
+            helv.SetName("Encoding", "WinAnsiEncoding");
+            fonts["Helv"] = document.AddIndirectObject(helv);
+        }
         var resources = new PdfDictionary();
         resources["Font"] = fonts;
         stream["Resources"] = resources;
@@ -864,13 +893,14 @@ public static class PdfAnnotationAuthoring
     /// /BBox, which is the /Rect's size so the appearance maps onto /Rect unscaled (§12.5.5). The
     /// same artwork the renderer draws for a note with no /AP (SkiaRenderer.RenderStickyNoteDefault).
     /// </summary>
-    private static PdfStream BuildTextIconAppearanceStream(PdfRectangle rect)
+    private static PdfStream BuildTextIconAppearanceStream(PdfDocument document, PdfRectangle rect)
     {
         double w = rect.Width, h = rect.Height;
         double size = Math.Min(PdfAnnotation.TextIconSize, Math.Min(w, h));
         double fold = size * 0.3, bottom = h - size;
         var sb = new StringBuilder();
-        sb.Append("1 0.878 0.4 rg 0.45 0.395 0.18 RG 1 j\n");
+        sb.Append(PdfAEdit.FillOp(document, 1, 0.878, 0.4)).Append(' ')
+            .Append(PdfAEdit.StrokeOp(document, 0.45, 0.395, 0.18)).Append(" 1 j\n");
         sb.Append(CultureInfo.InvariantCulture, $"{Num(size * 0.06)} w\n");
         sb.Append(CultureInfo.InvariantCulture,
             $"0 {Num(h)} m {Num(size - fold)} {Num(h)} l {Num(size)} {Num(h - fold)} l {Num(size)} {Num(bottom)} l 0 {Num(bottom)} l b\n");

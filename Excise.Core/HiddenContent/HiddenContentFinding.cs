@@ -175,8 +175,15 @@ internal sealed record HiddenContentFinding(HiddenContentKind Kind, string Expla
 /// never checked, on any page.
 /// </param>
 /// <param name="IsFileFullyChecked">False when the attachments, scripts or details of a damaged file could not all be read.</param>
+/// <param name="PagesWithUncheckedDrawing">
+/// Pages that draw text in a tiling pattern, a soft mask or a Type 3 font. That text was not checked (#2740).
+/// </param>
 internal sealed record HiddenContentReport(
-    IReadOnlyList<HiddenContentFinding> Findings, IReadOnlyList<int> PagesNotFullyChecked, bool IsFileFullyChecked);
+    IReadOnlyList<HiddenContentFinding> Findings, IReadOnlyList<int> PagesNotFullyChecked, bool IsFileFullyChecked,
+    IReadOnlyList<int>? PagesWithUncheckedDrawing = null)
+{
+    public IReadOnlyList<int> UncheckedDrawing => PagesWithUncheckedDrawing ?? [];
+}
 
 /// <summary>How far a scan has come. A cleaning counts every page three times: it checks, removes and checks again.</summary>
 internal readonly record struct HiddenContentProgress(int PagesDone, int PageCount);

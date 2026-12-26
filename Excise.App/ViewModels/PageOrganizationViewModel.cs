@@ -259,6 +259,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
             await _host.RefreshAfterDocumentMutationAsync();
             ShowPagesAdded(insertedCount, start, pagesBefore, entry);
+            if (AssembledDocuments.LeftOutSentence(result.LeftOutAttachments ?? []) is { } leftOut)
+                _toastService.ShowInfo("Attachments left out", leftOut);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
@@ -314,7 +316,9 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
         try
         {
-            if (!await _pageOrganizationWorkflow.MergeDocumentsAsync(sourcePaths, outputPath, _host.IgnoreDocumentPermissions))
+            var merge = await _pageOrganizationWorkflow.MergeDocumentsAsync(
+                sourcePaths, outputPath, _host.IgnoreDocumentPermissions);
+            if (!merge.Merged)
             {
                 _toastService.ShowInfo("Combine cancelled", "No combined PDF was saved.");
                 return;
@@ -322,6 +326,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             _toastService.ShowSuccess(sourcePaths.Count == 1
                 ? $"Saved {Path.GetFileName(outputPath)}"
                 : $"Combined {sourcePaths.Count} files into {Path.GetFileName(outputPath)}",
+                merge.KeptAttachments ? "Files attached to the documents were kept." : null,
                 action: ToastService.ToastAction.Open(outputPath, _host.OpenSavedFileAsync));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -366,9 +371,11 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             using var copy = await _outgoing.PrepareAsync(marked);
             if (copy == null || !await ConfirmReplacingAsync(folderPath, specification, copy))
                 return;
+            var leftOut = AssembledDocuments.DocumentAttachmentNames(copy.Original);
             var result = await _pageOrganizationWorkflow.SplitDocumentAsync(
                 folderPath, specification, _host.IgnoreDocumentPermissions, copy);
-            _toastService.ShowSuccess($"Split into {result.WrittenPaths.Count} file(s)");
+            _toastService.ShowSuccess($"Split into {result.WrittenPaths.Count} file(s)",
+                AssembledDocuments.LeftOutSentence(leftOut));
             await _outgoing.ReportAsync(copy, folderPath);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
@@ -439,7 +446,11 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             await _outgoing.ReportAsync(copy, outputPath);
             _toastService.ShowSuccess(
                 pageIndices.Count == 1 ? "Page extracted" : "Pages extracted",
-                $"Saved to {Path.GetFileName(outputPath)}",
+                string.Join(" ", new[]
+                {
+                    $"Saved to {Path.GetFileName(outputPath)}",
+                    AssembledDocuments.LeftOutSentence(AssembledDocuments.DocumentAttachmentNames(copy.Original)),
+                }.Where(s => !string.IsNullOrWhiteSpace(s))),
                 ToastService.ToastAction.Open(outputPath, _host.OpenSavedFileAsync));
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)

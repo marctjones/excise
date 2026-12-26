@@ -237,6 +237,16 @@ internal sealed class XRefParser : IDisposable
             if (!HasIndirectObjectHeaderAfter(keywordPosition))
                 return new RootXRefResult(parsed.Trailer, parsed.XRef);
 
+            // #2745: an object stuck on after %%EOF, with no newer table of its own, is not an
+            // update. MuPDF, Poppler, PDFium and Ghostscript ignore it. Rebuild only when a
+            // later cross-reference section was started and then lost (#2265).
+            // Search after this startxref, not at it: the keyword itself is not a later table.
+            if (!HasCrossReferenceKeywordAfter(keywordPosition + "startxref".Length))
+                return new RootXRefResult(
+                    parsed.Trailer,
+                    parsed.XRef,
+                    Warning: "Objects after the end of this file were ignored.");
+
             staleRevision = parsed;
             rebuildReason =
                 $"indirect objects follow the last startxref (byte {keywordPosition}), so the newest " +
@@ -319,6 +329,42 @@ internal sealed class XRefParser : IDisposable
         }
 
         return FindIndirectObjectHeaders(Encoding.Latin1.GetString(buffer, 0, read), firstOnly: true).Count > 0;
+    }
+
+    /// <summary>
+    /// True when a cross-reference section or its <c>startxref</c> starts after
+    /// <paramref name="position"/>. That is the mark of an update whose table was lost (#2265),
+    /// as against an object added after a complete file (#2745).
+    /// </summary>
+    private bool HasCrossReferenceKeywordAfter(long position)
+    {
+        if (position < 0 || position >= _stream.Length)
+            return false;
+
+        var length = checked((int)Math.Min(_stream.Length - position, XRefRepairTailSearchSize));
+        var buffer = new byte[length];
+        _stream.Position = position;
+        var read = 0;
+        while (read < length)
+        {
+            var n = _stream.Read(buffer, read, length - read);
+            if (n == 0)
+                break;
+            read += n;
+        }
+
+        for (var i = 0; i < read; i++)
+        {
+            if (MatchesKeyword(buffer, i, "startxref"u8)
+                && IsPdfTokenBoundary(buffer, i - 1) && IsPdfTokenBoundary(buffer, i + 9))
+                return true;
+            if (MatchesKeyword(buffer, i, "xref"u8)
+                && IsPdfTokenBoundary(buffer, i - 1) && IsPdfTokenBoundary(buffer, i + 4)
+                && (i < 5 || !MatchesKeyword(buffer, i - 5, "start"u8)))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>
