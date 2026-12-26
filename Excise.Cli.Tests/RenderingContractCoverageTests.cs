@@ -25,6 +25,7 @@ namespace Excise.Cli.Tests;
 /// <para>Runs on a checkout without the corpora (they are gitignored): it skips with the reason,
 /// and for any one absent corpus there is nothing on disk to check.</para>
 /// </remarks>
+[Trait("Kind", "Corpus")]
 public class RenderingContractCoverageTests
 {
     /// <summary>Corpus directory under <c>test-pdfs/</c> to why it is not a rendering fixture.</summary>

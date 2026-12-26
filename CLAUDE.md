@@ -38,7 +38,8 @@ dotnet run --project Excise.Cli -- --help
 
 Use Microsoft's .NET SDK. Homebrew's produces different PDF bytes and breaks Native AOT publishing.
 Test commands are in `LOCAL_GATES.md`, benchmarks in `bench/README.md` and release steps in
-`docs/RELEASE_CHECKLIST.md`.
+`docs/RELEASE_CHECKLIST.md`. A release runs `scripts/test-release.sh`, not `scripts/test-all.sh`,
+unless Marc asks for the full run. The tag is the one package build.
 
 ## Where things are
 

@@ -48,9 +48,10 @@
 #
 # TRIGGERS
 #   push of a v* tag      builds everything and creates/updates the DRAFT release.
-#   workflow_dispatch     DRY RUN: builds everything for the version in the tree and
-#                         uploads run artifacts. It never touches a release. It needs
-#                         no tag, so use it before tagging.
+#   workflow_dispatch     optional dry run: builds everything for the version in the
+#                         tree and uploads run artifacts. It never touches a release.
+#                         Do not run it before a tag unless Marc asks; the tag is the
+#                         one package build.
 #
 # Not a gate. macos.yml (develop advisory) and linux.yml/windows.yml are unaffected;
 # macos.yml's old tag-only job moved here so a tag does not build macOS twice.

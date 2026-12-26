@@ -1,8 +1,11 @@
 # Releasing
 
-Ask Marc once whether to do one full test run (`scripts/test-all.sh`). Run nothing otherwise, and
-say plainly what is untested. When to stop a release is in
+Ask Marc once whether to do one full test run (`scripts/test-all.sh`). If the answer is no, run
+`scripts/test-release.sh` and only the extras that match what changed. Say plainly what is
+untested. When to stop a release is in
 [`skills/excise-release/SKILL.md`](../skills/excise-release/SKILL.md).
+
+Do not start `release.yml` by hand before the tag. The tag is the one package build.
 
 ## Before the tag
 
@@ -17,8 +20,7 @@ say plainly what is untested. When to stop a release is in
    ```
 
    Never put `[skip ci]` on this commit: it would also skip `release.yml` for the tag.
-3. Push the commit to `develop`, then start `release.yml` by hand (`workflow_dispatch`) for a dry
-   run. It builds and checks every package and never touches a release.
+3. Push the commit to `develop`.
 
 ## Tag and publish
 
@@ -52,9 +54,5 @@ Do not claim a platform that is not listed as shipped.
 
 A protected file that opens without its password is the worst failure here, and excise cannot be its
 own judge of it. `EncryptionInteropGateTests` checks it with mutool, qpdf, Ghostscript and pdftocairo.
-If a release changes the encryption writer, tell Marc this suite is the one to run:
-
-```bash
-EXCISE_REQUIRE_ENCRYPTION_INTEROP_TOOLS=1 \
-  dotnet test --project Excise.Rendering.Tests --filter-method "*EncryptionInteropGateTests*"
-```
+If a release changes the encryption writer or owner-password open, run it as
+`scripts/test-release.sh --encryption`.
