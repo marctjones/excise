@@ -52,7 +52,14 @@ public class RtlMouseSelectionClipboardTests : IDisposable
     private readonly ShownWindowTracker _windows = new();
     private const double RenderDpi = 120.0;
 
-    public void Dispose() => _windows.Dispose();
+    private readonly System.Collections.Generic.List<string> _files = [];
+
+    public void Dispose()
+    {
+        _windows.Dispose();
+        foreach (var file in _files)
+            try { System.IO.File.Delete(file); } catch (System.IO.IOException) { }
+    }
 
     // Logical order (first char = first letter a reader pronounces).
     private const string ArabicWord = "سلام";        // "salaam" — peace
@@ -224,6 +231,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
         params RawPdfFixtures.Line[] lines)
     {
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"excise-rtl-gui-{Guid.NewGuid():N}.pdf");
+        _files.Add(path);
         RawPdfFixtures.WriteSimpleFontPdf(path, lines);
 
         var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false, clipboard: _clipboard);

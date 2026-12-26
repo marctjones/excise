@@ -123,9 +123,7 @@ fi
 # so prune run DIRECTORIES only and leave loose files (history) alone.
 if [ -d logs ]; then
     echo "logs/  ($(human logs))"
-    prune_run_dirs logs 'full-suite_*' "full-suite runs"
-    prune_run_dirs logs 'test-tier_*' "test-tier runs"
-    prune_run_dirs logs 'release-smoke_2*' "release-smoke runs"
+    prune_run_dirs logs 'test-all_*' "test-all runs"
 fi
 
 echo

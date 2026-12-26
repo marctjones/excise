@@ -35,6 +35,19 @@ exits 8. `--output Detailed` prints a line per test; `--report-xunit-trx` writes
 `test-all.sh` logs to `logs/test-all_*`, prints one line per step, keeps going after a
 failure and lists every failed step at the end.
 
+## Where files go
+
+| Kind of file | Place |
+|---|---|
+| Throwaway output of a test or a CLI run | A folder or file of its own in the system temp folder, deleted when the test ends |
+| Results worth keeping | `logs/`, which git ignores. `scripts/clean-test-artifacts.sh` keeps the newest `test-all` runs |
+| Builds that `bench/run-render-step-compare.sh` keeps | `logs/render-step-cache/`, the four used last |
+| Downloaded test PDFs | A folder in `test-pdfs/` that git ignores, listed in `tests/corpora.tsv` |
+| Packaged builds | `dist/` |
+| Settings of an app that a test starts | A temporary home folder, never the user's own |
+
+Nothing goes in the home, Desktop, Documents or Downloads folder.
+
 ## Native ABI
 
 There is no `Excise.Native.Tests` project. `scripts/test-all.sh` runs `scripts/test-native-lib.sh`

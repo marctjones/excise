@@ -18,7 +18,7 @@
 #
 # Output: logs/render-step/<base>-<head>/render-step.{md,json} and images/ (base, head and
 # diff PNGs of the changed pages, the ones needing review first). Commit builds are cached
-# under ${EXCISE_RENDER_STEP_CACHE:-~/.cache/excise-render-step}.
+# under ${EXCISE_RENDER_STEP_CACHE:-logs/render-step-cache}, the four newest only.
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,7 +38,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-CACHE="${EXCISE_RENDER_STEP_CACHE:-$HOME/.cache/excise-render-step}"
+CACHE="${EXCISE_RENDER_STEP_CACHE:-$ROOT/logs/render-step-cache}"
 mkdir -p "$CACHE" logs/render-step
 
 # The CLI assembly, run with the same `dotnet` as this script: the apphost finds only a
@@ -57,6 +57,7 @@ build_commit() {
         touch "$out/.complete"
         git worktree remove --force "$tree" >&2
     fi
+    touch "$out"
     cli_in "$out"
 }
 
@@ -82,3 +83,6 @@ dotnet tools/Excise.RenderTools/bin/Release/net10.0/Excise.RenderTools.dll rende
     --base-cli "$BASE_CLI" --head-cli "$HEAD_CLI" \
     --base-label "$BASE_SHA" --head-label "$HEAD_LABEL" \
     --output-dir "$OUT" ${PASS[@]+"${PASS[@]}"} 2>&1 | tee "$LOG"
+
+# Keep the four builds used last (#2645).
+ls -dt "$CACHE"/build-[0-9a-f]* 2>/dev/null | tail -n +5 | while IFS= read -r old; do rm -rf "$old"; done

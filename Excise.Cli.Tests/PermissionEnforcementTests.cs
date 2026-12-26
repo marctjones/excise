@@ -31,7 +31,10 @@ public class PermissionEnforcementTests : IDisposable
     public void Dispose()
     {
         foreach (var f in _tempFiles)
-            if (File.Exists(f)) try { File.Delete(f); } catch { }
+        {
+            // Splitting makes a folder at the path it is given.
+            try { if (Directory.Exists(f)) Directory.Delete(f, recursive: true); else File.Delete(f); } catch { }
+        }
     }
 
     private string TempPath(string suffix)
