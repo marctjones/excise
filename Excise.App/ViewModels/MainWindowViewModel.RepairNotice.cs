@@ -37,7 +37,7 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>Show the banner when the document just opened carries load warnings.</summary>
-    private void ShowRepairNoticeOnOpen()
+    internal void ShowRepairNoticeOnOpen()
     {
         var warnings = PdfCoreDocument?.LoadWarnings;
         if (warnings is not { Count: > 0 })
@@ -52,7 +52,7 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>Hide the banner; the document it described is gone or replaced.</summary>
-    private void ClearRepairNotice()
+    internal void ClearRepairNotice()
     {
         IsRepairNoticeOpen = false;
         RepairNoticeMessage = string.Empty;

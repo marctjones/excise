@@ -22,7 +22,7 @@ internal partial class MainWindow
     /// Show the menu when one picture was dropped on a page. False for anything else, which opens as
     /// it always has: a PDF, several files, or a drop beside the page.
     /// </summary>
-    private bool OfferPictureChoices(MainWindowViewModel viewModel, IReadOnlyList<IStorageItem> files, DragEventArgs e)
+    internal bool OfferPictureChoices(MainWindowViewModel viewModel, IReadOnlyList<IStorageItem> files, DragEventArgs e)
     {
         if (files.Count != 1 || _pdfViewerControl is not { IsEffectivelyVisible: true } viewer
             || DroppedPdfResolver.ResolvePageFiles(files) is not [var path] || !ImagePages.IsImage(path))

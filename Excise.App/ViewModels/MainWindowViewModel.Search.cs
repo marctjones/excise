@@ -18,7 +18,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel : IDocumentSearchHost
 {
     /// <summary>The document search. Raises the same property names as the forwarding members below.</summary>
-    internal DocumentSearchViewModel Search { get; }
+    internal DocumentSearchViewModel Search { get; private set; }
 
     public string SearchText
     {

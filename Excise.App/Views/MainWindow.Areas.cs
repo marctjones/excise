@@ -13,7 +13,7 @@ namespace Excise.App.Views;
 /// <summary>F6 and Shift+F6 move the focus between the window's areas (#2465).</summary>
 internal partial class MainWindow
 {
-    private bool TryMoveBetweenAreas(WindowShortcut action)
+    internal bool TryMoveBetweenAreas(WindowShortcut action)
     {
         if (action is not (WindowShortcut.NextArea or WindowShortcut.PreviousArea))
             return false;

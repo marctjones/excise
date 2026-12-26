@@ -45,7 +45,7 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>Show the banner when the document just opened has scripts excise does not run.</summary>
-    private void ShowFormScriptsNoticeOnOpen()
+    internal void ShowFormScriptsNoticeOnOpen()
     {
         ClearFormScriptsNotice();
         // HasFormFields has already looked for a form; most documents have none and stop here.
@@ -68,7 +68,7 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>Hide the banner; the document it described is gone or replaced.</summary>
-    private void ClearFormScriptsNotice()
+    internal void ClearFormScriptsNotice()
     {
         IsFormScriptsNoticeOpen = false;
         FormScriptsNoticeMessage = string.Empty;

@@ -13,7 +13,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel : IHiddenContentHost
 {
     /// <summary>The Hidden Content pane; XAML binds to it directly.</summary>
-    public HiddenContentPaneViewModel HiddenContent { get; }
+    public HiddenContentPaneViewModel HiddenContent { get; private set; }
 
     /// <summary>The chosen place in the pane for the viewer to mark, while the pane is open.</summary>
     internal PdfPageRect? MarkedHiddenContentArea => IsHiddenContentSidebarVisible ? HiddenContent.SelectedArea : null;

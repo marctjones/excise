@@ -13,7 +13,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel : IDocumentSecurityHost
 {
     /// <summary>Set, change or remove password protection, writing a new file.</summary>
-    internal DocumentSecurityActions Security { get; }
+    internal DocumentSecurityActions Security { get; private set; }
 
     private Task ShowSecurityDialogAsync() => Security.ShowSecurityDialogAsync();
 

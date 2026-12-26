@@ -20,7 +20,7 @@ internal partial class MainWindowViewModel
     public int ViewRotation
     {
         get => _viewRotation;
-        private set
+        internal set
         {
             value = ((value % 360) + 360) % 360;
             if (_viewRotation == value)

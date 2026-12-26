@@ -27,7 +27,7 @@ internal partial class MainWindowViewModel : IXfaNoticeHost
     internal const string StaticXfaNoticeMessage = XfaNoticeViewModel.StaticXfaNoticeMessage;
 
     /// <summary>The XFA banner. Raises the same property names as the forwarding members below.</summary>
-    internal XfaNoticeViewModel XfaNotice { get; }
+    internal XfaNoticeViewModel XfaNotice { get; private set; }
 
     /// <inheritdoc cref="XfaNoticeViewModel.XfaFormKind"/>
     public PdfXfaFormKind XfaFormKind => XfaNotice.XfaFormKind;
@@ -51,7 +51,7 @@ internal partial class MainWindowViewModel : IXfaNoticeHost
 
     public NoticeSeverity XfaNoticeSeverity => XfaNotice.XfaNoticeSeverity;
 
-    private void RefreshXfaNotice()
+    internal void RefreshXfaNotice()
     {
         XfaNotice.RefreshXfaNotice();
         FormFields.RefreshXfaRowSections(); // #2032
@@ -63,10 +63,10 @@ internal partial class MainWindowViewModel : IXfaNoticeHost
     /// <inheritdoc cref="FormFieldActions.HasXfaRowSections"/>
     public bool HasXfaRowSections => FormFields.HasXfaRowSections;
 
-    private void ReportCertificationRemovals(IReadOnlyList<string>? removals) =>
+    internal void ReportCertificationRemovals(IReadOnlyList<string>? removals) =>
         XfaNotice.ReportCertificationRemovals(removals);
 
-    private void ClearXfaNotice()
+    internal void ClearXfaNotice()
     {
         XfaNotice.ClearXfaNotice();
         // #2032: not a refresh; on open the previous document is still current here.

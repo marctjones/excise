@@ -15,7 +15,7 @@ internal partial class MainWindowViewModel : IFormFieldHost
     //    original names, so XAML bindings and tests are unchanged. ─────────────────────────
 
     /// <summary>Form fields: overlay, fill gate, authoring, auto-detect, flattened copy.</summary>
-    public FormFieldActions FormFields { get; }
+    public FormFieldActions FormFields { get; private set; }
 
     /// <inheritdoc cref="FormFieldActions.FormAuthoringFieldType"/>
     public PdfFieldType FormAuthoringFieldType

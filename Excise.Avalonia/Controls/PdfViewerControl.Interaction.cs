@@ -127,7 +127,7 @@ public partial class PdfViewerControl
 
 
     /// <summary>Abandon the path in progress (Escape), planting nothing.</summary>
-    private void CancelPathInProgress() => _pointer.CancelPathInProgress();
+    internal void CancelPathInProgress() => _pointer.CancelPathInProgress();
 
 
     /// <summary>
@@ -143,6 +143,6 @@ public partial class PdfViewerControl
     /// Keyboard terminators for the vertex gesture, and for a line waiting for its
     /// second click. Returns true when the key was consumed.
     /// </summary>
-    private bool HandlePathInProgressKey(Key key) => _pointer.HandlePathInProgressKey(key);
+    internal bool HandlePathInProgressKey(Key key) => _pointer.HandlePathInProgressKey(key);
 
 }

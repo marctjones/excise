@@ -180,7 +180,7 @@ public partial class PdfViewerControl
     internal double? RenderScalingOverride { get; set; }
 
     // Guards the scroll -> CurrentPage -> scroll feedback loop.
-    private bool _syncingPageFromScroll;
+    internal bool SyncingPageFromScroll;
     private void OnViewModeChanged()
     {
         bool continuous = ViewMode == PdfViewMode.Continuous;
@@ -339,9 +339,9 @@ public partial class PdfViewerControl
     /// </summary>
     private void OnContinuousAnchorPageChanged(int page)
     {
-        _syncingPageFromScroll = true;
+        SyncingPageFromScroll = true;
         try { CurrentPage = page; }
-        finally { _syncingPageFromScroll = false; }
+        finally { SyncingPageFromScroll = false; }
     }
 
     /// <summary>

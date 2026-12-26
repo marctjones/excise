@@ -15,10 +15,10 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel : ISignatureHost
 {
     /// <summary>Pictures of the user's signature (#2587).</summary>
-    internal SignatureActions Signatures { get; }
+    internal SignatureActions Signatures { get; private set; }
 
     /// <summary>What to do with a picture dropped on a page (#2462).</summary>
-    internal PictureDropActions PictureDrop { get; }
+    internal PictureDropActions PictureDrop { get; private set; }
 
     /// <inheritdoc cref="SignatureActions.PlaceSignatureCommand"/>
     public ReactiveCommand<Unit, Unit> PlaceSignatureCommand => Signatures.PlaceSignatureCommand;
@@ -33,7 +33,7 @@ internal partial class MainWindowViewModel : ISignatureHost
     public ReactiveCommand<Unit, Unit> MoveContextSignatureCommand => Signatures.MoveContextSignatureCommand;
 
     /// <summary>Annotate ▸ Stamp ▸ Check, Cross, Dot, Today's Date (#2588).</summary>
-    internal QuickMarkActions QuickMarks { get; }
+    internal QuickMarkActions QuickMarks { get; private set; }
 
     /// <inheritdoc cref="QuickMarkActions.PlaceQuickMarkCommand"/>
     public ReactiveCommand<string, Unit> PlaceQuickMarkCommand => QuickMarks.PlaceQuickMarkCommand;

@@ -27,7 +27,7 @@ internal sealed partial class ContinuousPageView
     /// <summary>The cached tiles no visible pass has used yet (tests).</summary>
     internal IReadOnlyCollection<ContinuousTileKey> ContinuousLookAheadTilesForTests => _lookAhead.TilesForTests;
 
-    private void MaybeScheduleContinuousLookAhead() => _lookAhead.MaybeSchedule();
+    internal void MaybeScheduleContinuousLookAhead() => _lookAhead.MaybeSchedule();
 
     /// <summary>
     /// The offset <see cref="ScrollToPageContinuous(int)"/> lands on for

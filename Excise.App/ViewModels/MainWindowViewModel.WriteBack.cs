@@ -19,7 +19,7 @@ internal partial class MainWindowViewModel
     /// is done the document counts as unsaved, so nothing closes it without asking.
     /// </summary>
     /// <returns>True when it is there, or belongs nowhere else.</returns>
-    private async Task<bool> WriteBackAsync(string path)
+    internal async Task<bool> WriteBackAsync(string path)
     {
         if (Copies is not { } copies || !OpenedCopies.Owns(path))
             return true;
@@ -49,12 +49,12 @@ internal partial class MainWindowViewModel
         return true;
     }
 
-    private Task<bool> ConfirmSaveCopyOfReadOnlyAsync() => _dialogService.ShowConfirmAsync(
+    internal Task<bool> ConfirmSaveCopyOfReadOnlyAsync() => _dialogService.ShowConfirmAsync(
         "Save a Copy?",
         "Excise can't change this document where it is kept. "
         + "You can save it with your changes as a new file.");
 
-    private async Task AbandonSaveAsAsync(string path)
+    internal async Task AbandonSaveAsAsync(string path)
     {
         if (Copies is { } copies)
             await copies.AbandonAsync(path);

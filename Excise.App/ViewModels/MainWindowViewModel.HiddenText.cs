@@ -13,7 +13,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel : IHiddenTextHost
 {
     /// <summary>The hidden-text reveal. Raises the same property names as the forwarding members below.</summary>
-    internal HiddenTextRevealViewModel HiddenText { get; }
+    internal HiddenTextRevealViewModel HiddenText { get; private set; }
 
     /// <inheritdoc cref="HiddenTextRevealViewModel.RevealHiddenText"/>
     public bool RevealHiddenText

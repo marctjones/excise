@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Text;
 using static Excise.Avalonia.Controls.PdfViewerControl;
 
@@ -50,6 +51,12 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     private readonly ContinuousTileStore _tiles;
     private readonly ContinuousLookAheadScheduler _lookAhead;
     private readonly ContinuousCellBatchRenderer _cells;
+    private readonly ContinuousSearchHighlights _searchHighlights;
+    private readonly ContinuousFormFieldOverlay _formFields;
+    private readonly ContinuousTextSelection _selection;
+    private readonly ContinuousVisibleTilePass _visibleTiles;
+
+    internal const string ContinuousFormFieldClass = "continuous-form-field";
 
     public ContinuousPageView()
     {
@@ -58,16 +65,34 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
         _lookAhead = new ContinuousLookAheadScheduler(this, _tiles, _schedule);
         _cells = new ContinuousCellBatchRenderer(this, _tiles, _schedule, _lookAhead);
         _lookAhead.Bind(_cells);
+        _searchHighlights = new ContinuousSearchHighlights(this);
+        _formFields = new ContinuousFormFieldOverlay(this);
+        _selection = new ContinuousTextSelection(this);
+        _visibleTiles = new ContinuousVisibleTilePass(this);
     }
 
     /// <summary>The owning viewer, for the pipeline owners that read its public cache budget and photos.</summary>
     internal PdfViewerControl Viewer => _viewer;
+
+    internal IViewerState State => _state;
 
     internal bool RenderAheadEnabled => _renderAheadEnabled;
     internal bool Detached => _continuousDetached;
     internal List<PdfPageSlot>? Slots => _continuousSlots;
     internal int? PendingContinuousPage => _pendingContinuousPage;
     internal int PendingZoomAnchorPage => _pendingZoomAnchorPage;
+    internal bool SlotLayoutAwaitingMeasure => _slotLayoutAwaitingMeasure;
+    internal ContinuousTileStore Tiles => _tiles;
+    internal ContinuousRenderSchedule Schedule => _schedule;
+    internal ContinuousLookAheadScheduler LookAhead => _lookAhead;
+    internal ContinuousCellBatchRenderer Cells => _cells;
+    internal bool ContinuousImageSamplesEmpty => _continuousImageSamples.IsEmpty;
+    internal Func<int, IReadOnlyList<PdfField>>? PageFormFieldsProvider => _state.PageFormFieldsProvider;
+    internal ReadingOrderStrategy ReadingOrderStrategy => _state.ReadingOrderStrategy;
+    internal WhitespaceMode WhitespaceMode => _state.WhitespaceMode;
+
+    internal void RaiseTextSelected(object sender, TextSelectedEventArgs e) =>
+        TextSelected?.Invoke(sender, e);
 
     internal Excise.Core.Document.PdfPage ShownPage(Excise.Core.Document.PdfDocument document, int pageNumber) =>
         _state.ShownPage(document, pageNumber);
@@ -126,9 +151,6 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     private PdfPageSpread PageSpread => _state.PageSpread;
     private InteractionMode InteractionMode => _state.InteractionMode;
     private double EffectiveRenderScaling => _state.RenderScaling;
-    private ReadingOrderStrategy ReadingOrderStrategy => _state.ReadingOrderStrategy;
-    private WhitespaceMode WhitespaceMode => _state.WhitespaceMode;
-    private Func<int, IReadOnlyList<PdfField>>? PageFormFieldsProvider => _state.PageFormFieldsProvider;
     internal bool ShowAnnotations => _state.ShowAnnotations;
     internal bool ShowCommentAnnotations => _state.ShowCommentAnnotations;
     internal bool ShowFieldAndLinkAnnotations => _state.ShowFieldAndLinkAnnotations;
@@ -286,20 +308,107 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     /// finished selection. 0 means the page filling the viewport. False when the page is
     /// out of range or has no text.
     /// </summary>
-    internal bool SelectAll(int page)
+    internal bool SelectAll(int page) => _selection.SelectAll(page);
+
+    // ── form fill (#1807): the job lives on ContinuousFormFieldOverlay ─────────
+
+    internal void SyncContinuousSlotFormFields(PdfPageSlot slot) =>
+        _formFields.SyncContinuousSlotFormFields(slot);
+
+    internal void RedrawFieldPages(IReadOnlySet<int>? pages) =>
+        _formFields.RedrawFieldPages(pages);
+
+    internal void LetFieldsTakePresses(bool take) =>
+        _formFields.LetFieldsTakePresses(take);
+
+    private void KeepPageOfFocusedField(object? sender, FocusChangedEventArgs e) =>
+        _formFields.KeepPageOfFocusedField(sender, e);
+
+    internal static void ClearContinuousFormFields(PdfPageSlot slot) =>
+        ContinuousFormFieldOverlay.ClearContinuousFormFields(slot);
+
+    internal void RefreshContinuousFormFieldsIfChanged() =>
+        _formFields.RefreshContinuousFormFieldsIfChanged();
+
+    internal int PageOfInput(Control input) => _formFields.PageOfInput(input);
+
+    internal IEnumerable<Control> InputsOnPage(int pageNumber) =>
+        _formFields.InputsOnPage(pageNumber);
+
+    internal bool FocusFieldOnPage(int pageNumber, FormFieldInputFactory.FocusedInput field) =>
+        _formFields.FocusFieldOnPage(pageNumber, field);
+
+    internal void KeepFieldInView(FormFieldInputFactory.FocusedInput field) =>
+        _formFields.KeepFieldInView(field);
+
+    private void ShowKeptField() => _formFields.ShowKeptField();
+
+    internal bool RevealField(string name, int pageNumber) =>
+        _formFields.RevealField(name, pageNumber);
+
+    // ── search highlights (#2523): the job lives on ContinuousSearchHighlights ─
+
+    internal void SetSearchHighlights(Func<int, IReadOnlyList<PdfPageRect>>? pageHighlights, IReadOnlyList<PdfPageRect> current) =>
+        _searchHighlights.SetSearchHighlights(pageHighlights, current);
+
+    internal void SyncContinuousSlotSearchHighlights(PdfPageSlot slot) =>
+        _searchHighlights.SyncContinuousSlotSearchHighlights(slot);
+
+    internal void RevealAreaContinuous(PdfPageRect area, double coveredTop = 0) =>
+        _searchHighlights.RevealAreaContinuous(area, coveredTop);
+
+    // ── text selection (#815): the job lives on ContinuousTextSelection ───────
+
+    internal void BeginContinuousTextSelection(PointerEventArgs e) =>
+        _selection.BeginContinuousTextSelection(e);
+
+    internal void UpdateContinuousTextSelection(PointerEventArgs e) =>
+        _selection.UpdateContinuousTextSelection(e);
+
+    internal bool SelectWordAt(int pageNumber, double pdfX, double pdfY) =>
+        _selection.SelectWordAt(pageNumber, pdfX, pdfY);
+
+    internal ((int Page, Letter Letter) First, (int Page, Letter Letter) Last)? SelectionEnds() =>
+        _selection.SelectionEnds();
+
+    internal void HoldSelectionEnd(bool first) =>
+        _selection.HoldSelectionEnd(first);
+
+    internal void ExtendSelectionTo(int pageNumber, double pdfX, double pdfY) =>
+        _selection.ExtendSelectionTo(pageNumber, pdfX, pdfY);
+
+    internal void EndContinuousTextSelection() =>
+        _selection.EndContinuousTextSelection();
+
+    /// <summary>
+    /// A rectangle of the document's page, in any space, as page-local continuous-view DIPs (the slot's
+    /// panel). <paramref name="page"/> is the page as shown.
+    /// </summary>
+    internal Rect PageRectToSlot(PdfPage page, PdfPageRect rect)
     {
-        if (page <= 0) page = MostVisiblePage;
-        if (Document is not { } doc || page < 1 || page > doc.PageCount) return false;
-
-        var letters = GetContinuousPageLetters(page);
-        if (letters.Reading.Count == 0) return false;
-
-        ClearContinuousSelectionHighlight();
-        _continuousSelectionPage = _continuousSelectionFocusPage = page;
-        _continuousSelectionAnchor = letters.Reading[0];
-        _continuousSelectionFocus = letters.Reading[^1];
-        DrawContinuousSelectionSpan();
-        EndContinuousTextSelection();
-        return true;
+        var dips = PdfCoordinateMapper.ToContinuousDips(page, _state.FromDocumentPage(rect), PointsToDip * ZoomLevel);
+        return new Rect(dips.X, dips.Y, dips.Width, dips.Height);
     }
+
+    internal Visual? PageSurface(int pageNumber) =>
+        _selection.PageSurface(pageNumber);
+
+    internal bool IsOverSelection(int pageNumber, double pdfX, double pdfY) =>
+        _selection.IsOverSelection(pageNumber, pdfX, pdfY);
+
+    internal void ClearContinuousSelectionHighlight() =>
+        _selection.ClearContinuousSelectionHighlight();
+
+    internal void DrawContinuousSelectionSpan() =>
+        _selection.DrawContinuousSelectionSpan();
+
+    /// <summary>Form fields, search highlights and redaction marks for one realized slot.</summary>
+    internal void SyncRealizedSlotOverlays(PdfPageSlot slot)
+    {
+        SyncContinuousSlotFormFields(slot);
+        SyncContinuousSlotSearchHighlights(slot);
+        SyncContinuousSlotRedactionMarks(slot);
+    }
+
+    internal void RunVisibleTilePass() => _visibleTiles.Run();
 }

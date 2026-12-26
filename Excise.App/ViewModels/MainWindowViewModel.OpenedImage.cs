@@ -9,18 +9,18 @@ namespace Excise.App.ViewModels;
 /// <summary>An image opened as a document (#2380): the app works on a converted copy and shows the image's name.</summary>
 internal partial class MainWindowViewModel
 {
-    private OpenedImage? _openedImage;
+    internal OpenedImage? _openedImage;
 
     /// <summary>The file the user opened or saved: the image, not its converted copy.</summary>
     internal string DocumentPath => _openedImage?.ImagePath ?? _currentFilePath;
 
     /// <summary>Where the names and folders of new files come from: the image's own, as a PDF.</summary>
-    private string SuggestionPath => _openedImage is { } opened
+    internal string SuggestionPath => _openedImage is { } opened
         ? Path.ChangeExtension(opened.ImagePath, ".pdf")
         : _currentFilePath;
 
     /// <summary>The PDF to load for <paramref name="filePath"/>: itself, or an image's converted copy.</summary>
-    private async Task<string> ResolveWorkingPdfAsync(string filePath)
+    internal async Task<string> ResolveWorkingPdfAsync(string filePath)
     {
         if (!ImagePages.IsImage(filePath))
             return filePath;
@@ -33,7 +33,7 @@ internal partial class MainWindowViewModel
         return opened.PdfPath;
     }
 
-    private void ReleaseOpenedImage(OpenedImage? opened)
+    internal void ReleaseOpenedImage(OpenedImage? opened)
     {
         if (ReferenceEquals(opened, _openedImage))
             _openedImage = null;

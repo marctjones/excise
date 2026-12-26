@@ -16,7 +16,7 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal partial class MainWindowViewModel : ITypewriterHost
 {
-    public TypewriterActions Typewriter { get; }
+    public TypewriterActions Typewriter { get; private set; }
 
     public ObservableCollection<PdfTypewriterTextOperation> TypewriterTextOperations => Typewriter.TypewriterTextOperations;
 

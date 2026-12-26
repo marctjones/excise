@@ -2,8 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
-using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Excise.Avalonia.Controls;
@@ -22,6 +20,8 @@ namespace Excise.App.Views;
 /// native-menu attach, preference apply and viewer connection live on
 /// <see cref="MainWindowSessionBinding"/>, <see cref="MainWindowNativeMenu"/>,
 /// <see cref="MainWindowPreferences"/> and <see cref="MainWindowViewerConnection"/>.
+/// Search, attachments focus, signature-details, toast, full screen, keyboard,
+/// the free-text editor and close live on their own owners. XAML keeps the handler names.
 /// The remaining file is still one job: the window's own view mechanics.
 /// </summary>
 internal partial class MainWindow : Window
@@ -32,17 +32,15 @@ internal partial class MainWindow : Window
     private readonly MainWindowNativeMenu _nativeMenu;
     private readonly MainWindowSessionBinding _sessionBinding;
     private readonly MainWindowViewerConnection _viewerConnection;
-
-    // Single reusable UI-thread timer for toast auto-dismiss. A DispatcherTimer
-    // (vs System.Timers.Timer) ticks on the dispatcher itself, so it stops when
-    // the dispatcher stops and never marshals a callback (Dispatcher.InvokeAsync)
-    // into a torn-down/foreign dispatcher. The old per-toast wall-clock timer
-    // posted its dismiss continuation 5s later from a ThreadPool thread — often
-    // after the owning test had finished — which deadlocked the headless
-    // dispatcher under --blame-hang-timeout and made GUI tests (e.g.
-    // CtrlS_SavesFile) flaky. See the KeyboardShortcutTests quarantine.
-    private DispatcherTimer? _toastTimer;
-    private Excise.App.Services.ToastService.ToastEventArgs? _shownToast;
+    private readonly MainWindowSearchSurface _searchSurface;
+    private readonly MainWindowAttachmentsFocus _attachmentsFocus;
+    private readonly MainWindowSignatureDetails _signatureDetails;
+    private readonly MainWindowToastSurface _toastSurface;
+    private readonly MainWindowFullScreen _fullScreen;
+    private readonly MainWindowKeyboard _keyboard;
+    private readonly MainWindowFreeTextEditor _freeTextEditor;
+    private readonly MainWindowCloseGuard _closeGuard;
+    private readonly MainWindowDropSurface _dropSurface;
 
     internal PdfViewerControl? Viewer =>
         _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
@@ -51,6 +49,8 @@ internal partial class MainWindow : Window
     internal MainWindowNativeMenu NativeMenu => _nativeMenu;
     internal MainWindowSessionBinding SessionBinding => _sessionBinding;
     internal MainWindowViewerConnection ViewerConnection => _viewerConnection;
+    internal MainWindowToastSurface ToastSurface => _toastSurface;
+    internal ISettingsStore SettingsStore => _settingsStore;
 
     /// <summary>
     /// The viewer and the #1478 cache-trim policy from this window's settings.
@@ -96,6 +96,15 @@ internal partial class MainWindow : Window
         _nativeMenu = new MainWindowNativeMenu(this);
         _sessionBinding = new MainWindowSessionBinding(this);
         _viewerConnection = new MainWindowViewerConnection(this);
+        _searchSurface = new MainWindowSearchSurface(this);
+        _attachmentsFocus = new MainWindowAttachmentsFocus(this);
+        _signatureDetails = new MainWindowSignatureDetails(this);
+        _toastSurface = new MainWindowToastSurface(this);
+        _fullScreen = new MainWindowFullScreen(this);
+        _keyboard = new MainWindowKeyboard(this);
+        _freeTextEditor = new MainWindowFreeTextEditor(this);
+        _closeGuard = new MainWindowCloseGuard(this);
+        _dropSurface = new MainWindowDropSurface(this);
 
         InitializeComponent();
         SelectedTextDrag = new TextDrag();
@@ -128,7 +137,7 @@ internal partial class MainWindow : Window
         WindowScalingWorkarounds.KeepRestoreSize(this);
 
         // Save settings on close, and guard unsaved document changes (#1233)
-        this.Closing += OnWindowClosing;
+        this.Closing += (sender, e) => _closeGuard.OnWindowClosing(sender, e);
         AddHandler(TextBox.TextChangedEvent, (_, _) => (DataContext as MainWindowViewModel)?.NoteTyping()); // #2664
 
         // Drag-and-drop a PDF onto the window to open it (#1002). Registered
@@ -146,7 +155,7 @@ internal partial class MainWindow : Window
 
         // #1888: reads DataContext fresh on every focus change rather than being wired
         // per-ViewModel, so Cut keeps tracking the focused control across tab switches.
-        AddHandler(GotFocusEvent, OnAnyControlGotFocus);
+        AddHandler(GotFocusEvent, (sender, e) => _keyboard.OnAnyControlGotFocus(sender, e));
 
         // #1554: the tab strip binds to the window's tabs, never to the
         // session the window shows; a local null stops it inheriting one.
@@ -155,7 +164,7 @@ internal partial class MainWindow : Window
         // treats Tab as a focus move.
         AddHandler(KeyDownEvent, OnTabSwitchKeyDown, RoutingStrategies.Tunnel);
 
-        PropertyChanged += (_, e) => LeaveFullScreenWithTheWindow(e); // #2316
+        PropertyChanged += (_, e) => _fullScreen.LeaveFullScreenWithTheWindow(e); // #2316
         Services.MacFullScreenTitleBar.Attach(this, ToolbarRows); // #2554
 
         // Subscribe to search highlights changes
@@ -182,27 +191,6 @@ internal partial class MainWindow : Window
         };
     }
 
-    /// <summary>
-    /// Set once the user has answered the unsaved-changes prompt and chosen to
-    /// proceed, so the programmatic re-close does not ask again. Without it the
-    /// re-issued <see cref="Window.Close"/> would re-enter this handler and
-    /// prompt forever.
-    /// </summary>
-    private bool _closeApproved;
-
-    /// <summary>
-    /// #1233. <see cref="Window.Closing"/> is synchronous and the prompt is
-    /// not, so the only workable shape is: cancel this close, ask, and re-issue
-    /// the close if the answer allows it.
-    /// </summary>
-    /// <remarks>
-    /// This stays in code-behind because cancelling a routed window event and
-    /// re-invoking <c>Close()</c> is view mechanics that a ViewModel has no
-    /// handle on. Every DECISION — whether anything is dirty, how a save is
-    /// routed so an original is preserved, what a failed save means — belongs
-    /// to <see cref="MainWindowViewModel.ConfirmDiscardUnsavedChangesAsync"/>
-    /// and is tested there.
-    /// </remarks>
     // #1173/#1888: Edit > Cut acts on the focused text box; page body text has nothing to cut.
     internal static void CutFocusedText(IInputElement? focused)
     {
@@ -218,110 +206,7 @@ internal partial class MainWindow : Window
             box.Paste();
     }
 
-    // #1888: whatever gains focus tells the current tab's ViewModel whether Cut has
-    // something to act on; nothing here decides what Cut does, only whether it can run.
-    private void OnAnyControlGotFocus(object? sender, FocusChangedEventArgs e) => NoteWhetherTyping(e.NewFocusedElement);
-
-    private void NoteWhetherTyping(IInputElement? focused)
-    {
-        if (DataContext is MainWindowViewModel vm)
-        {
-            var editable = focused is TextBox { IsReadOnly: false, IsEffectivelyVisible: true };
-            vm.CanCutFocusedText = editable;
-            vm.CanPasteFocusedText = editable;
-        }
-    }
-
-    private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
-    {
-        if (!_closeApproved)
-            (DataContext as MainWindowViewModel)?.FinishTypingOnPage();
-
-        if (!_closeApproved && HasUnsavedChanges)
-        {
-            e.Cancel = true;
-
-            // Fire-and-forget deliberately: the handler must return
-            // synchronously with Cancel set, and the continuation re-enters
-            // Close() on the UI thread once the user has answered.
-            _ = PromptThenCloseAsync();
-            return;
-        }
-
-        // #1546: a Windows print job still being sent is aborted, best
-        // effort, rather than left for the process exit to cut short.
-        (DataContext as MainWindowViewModel)?.CancelPrintInProgress();
-        PersistWindowStateOnClose();
-    }
-
-    /// <summary>
-    /// Whether closing would lose changes: in any of this window's tabs (#1554), or in the one
-    /// session it shows. A window whose tabs were all merged elsewhere holds nothing, even though
-    /// it still shows the last of them until it closes.
-    /// </summary>
-    private bool HasUnsavedChanges => _sessionBinding.HasUnsavedChanges;
-
-    private async System.Threading.Tasks.Task PromptThenCloseAsync()
-    {
-        try
-        {
-            var proceed = _sessionBinding.DocumentTabs is { } tabs
-                ? await tabs.ConfirmDiscardAllAsync("close this window")
-                : DataContext is not MainWindowViewModel { HasUnsavedDocumentChanges: true } viewModel
-                    || await viewModel.ConfirmDiscardUnsavedChangesAsync("close this window");
-            if (!proceed)
-                return;
-
-            _closeApproved = true;
-            Close();
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            // Nothing awaits this continuation, so an escaping exception would
-            // be an unobserved task: the window would silently stay open with
-            // no diagnostic. Fail toward keeping the document (do NOT set
-            // _closeApproved) but say why.
-            System.Diagnostics.Debug.WriteLine($"Unsaved-changes close prompt failed: {ex}");
-        }
-#pragma warning restore CA1031
-    }
-
-    private void PersistWindowStateOnClose()
-    {
-        // Through the store, never by saving the startup snapshot: saving that
-        // would revert a Preferences save and every document state written since.
-        var viewModel = DataContext as MainWindowViewModel;
-
-        _settingsStore.Update(settings =>
-        {
-            viewModel?.WriteWindowStateTo(settings);
-            settings.CaptureFrom(this);
-        });
-        // Cancel any pending toast auto-dismiss so nothing is left queued on
-        // the dispatcher when the window/test tears down.
-        _toastTimer?.Stop();
-    }
-
-    /// <summary>
-    /// Advertise that a file drag is acceptable (#1002).
-    /// </summary>
-    /// <remarks>
-    /// Required, not optional: with no DragOver handler setting an effect, the
-    /// platform treats the drag as rejected, shows a "not allowed" cursor and
-    /// never raises Drop — the feature would look unimplemented while the Drop
-    /// handler sat there correctly written.
-    /// </remarks>
-    private void OnDragOver(object? sender, DragEventArgs e)
-    {
-        e.DragEffects = e.DataTransfer.Contains(DataFormat.File)
-            ? DragDropEffects.Copy
-            : DragDropEffects.None;
-        // Pages dragged out of Excise go between thumbnails; there is no file to open (#2462).
-        if (e.DragEffects == DragDropEffects.Copy && ThumbnailsPanel.DragOver(e) == null && ThumbnailDrag.IsActive)
-            e.DragEffects = DragDropEffects.None;
-        e.Handled = true;
-    }
+    private void OnDragOver(object? sender, DragEventArgs e) => _dropSurface.OnDragOver(sender, e);
 
     /// <summary>Selected text dragged out of this window (#2462).</summary>
     internal TextDrag SelectedTextDrag { get; }
@@ -332,59 +217,13 @@ internal partial class MainWindow : Window
             _ = SelectedTextDrag.StartAsync(viewModel, press);
     }
 
-    /// <summary>
-    /// Adapter only: turn the drag payload into storage items and hand them to
-    /// the ViewModel, which owns every decision (#1002).
-    /// </summary>
-    private void OnDrop(object? sender, DragEventArgs e)
-    {
-        e.Handled = true;
-        var insertAt = ThumbnailsPanel.Drop(e);
+    private void OnDrop(object? sender, DragEventArgs e) => _dropSurface.OnDrop(sender, e);
 
-        if (DataContext is not MainWindowViewModel viewModel)
-            return;
-
-        // Back in the strip they came from: the pages move, they are not copied (#2462).
-        if (insertAt is { } moveTo && ThumbnailsPanel.PagesDrag.PagesFrom(viewModel) is { } own)
-        {
-            _ = ThumbnailsPanel.MovePagesAsync(viewModel, own, moveTo);
-            return;
-        }
-
-        var files = e.DataTransfer.TryGetFiles();
-        if (files == null)
-            return;
-
-        if (insertAt == null && OfferPictureChoices(viewModel, [.. files], e))
-            return;
-
-        _ = AcceptDroppedFilesAsync(viewModel, [.. files], insertAt);
-    }
-
-    private static async System.Threading.Tasks.Task AcceptDroppedFilesAsync(
+    private static System.Threading.Tasks.Task AcceptDroppedFilesAsync(
         MainWindowViewModel viewModel,
         System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageItem> files,
-        int? insertAt)
-    {
-        try
-        {
-            if (insertAt is { } index)
-            {
-                await viewModel.InsertDroppedFilesAsync(Services.DroppedPdfResolver.ResolvePageFiles(files), index);
-                return;
-            }
-
-            await viewModel.OpenDroppedFilesAsync(Services.DroppedPdfResolver.ResolvePageFiles(files), files.Count);
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            // Drop delivers no place to await, so an escaping exception would
-            // be an unobserved task and the drop would look ignored.
-            System.Diagnostics.Debug.WriteLine($"Drop failed: {ex}");
-        }
-#pragma warning restore CA1031
-    }
+        int? insertAt) =>
+        MainWindowDropSurface.AcceptDroppedFilesAsync(viewModel, files, insertAt);
 
     private void OnDataContextChanged(object? sender, EventArgs e) =>
         _sessionBinding.OnDataContextChanged();
@@ -458,7 +297,7 @@ internal partial class MainWindow : Window
 
             // A closed card or text box takes the focus with it, and no other control gains it.
             if (args.PropertyName is nameof(viewModel.StickyNotePopup) or nameof(viewModel.FreeTextEditor))
-                Dispatcher.UIThread.Post(() => NoteWhetherTyping(FocusManager?.GetFocusedElement()), DispatcherPriority.Background);
+                Dispatcher.UIThread.Post(() => _keyboard.NoteWhetherTyping(FocusManager?.GetFocusedElement()), DispatcherPriority.Background);
 
             // #2455: the text box being typed tracks its page rect the same way.
             if (args.PropertyName is null
@@ -554,141 +393,52 @@ internal partial class MainWindow : Window
     /// Document ▸ Attachments (#1563): the ViewModel has already shown the
     /// pane; move keyboard focus into it once layout has made it visible.
     /// </summary>
+    internal void FocusAttachmentsList() => AttachmentsPanel.FocusList();
+
     private void OnAttachmentsPaneFocusRequested(object? sender, EventArgs e) =>
-        Dispatcher.UIThread.Post(AttachmentsPanel.FocusList, DispatcherPriority.Background);
+        _attachmentsFocus.OnAttachmentsPaneFocusRequested(sender, e);
 
     /// <summary>
     /// A click on a search result jumps to it even when the row is already the selected one
     /// (the user scrolled away and wants to go back): the selection binding only sees changes.
     /// </summary>
-    private void OnSearchResultTapped(object? sender, TappedEventArgs e)
-    {
-        if (DataContext is MainWindowViewModel vm
-            && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is SearchMatch match)
-            vm.JumpToSearchMatch(match);
-    }
+    private void OnSearchResultTapped(object? sender, TappedEventArgs e) =>
+        _searchSurface.OnSearchResultTapped(sender, e);
 
     /// <summary>
     /// Enter inside the search box searches at once (skips the debounce), then goes to
     /// the next match, or with Shift the previous one (#2600). Escape closes the search bar.
     /// </summary>
-    private void OnSearchTextBoxKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel vm) return;
+    private void OnSearchTextBoxKeyDown(object? sender, KeyEventArgs e) =>
+        _searchSurface.OnSearchTextBoxKeyDown(sender, e);
 
-        if (e.Key == Key.Enter)
-        {
-            vm.Search.FindFromSearchBox(backwards: e.KeyModifiers.HasFlag(KeyModifiers.Shift));
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            vm.CloseSearchCommand?.Execute().Subscribe();
-            e.Handled = true;
-        }
-    }
-
-    internal bool IsFullScreen => _isFullScreen;
+    internal bool IsFullScreen => _fullScreen.IsFullScreen;
     internal bool? DarkPages
     {
-        get => _isDarkPages;
-        set => _isDarkPages = value;
+        get => _fullScreen.DarkPages;
+        set => _fullScreen.DarkPages = value;
     }
-
-    private bool _isFullScreen;
-    private bool? _isDarkPages; // null until the first session has restored it
-    private WindowState _stateBeforeFullScreen;
 
     /// <summary>
     /// The window follows View ▸ Full Screen (#2316). Leaving puts back the state it had, which on
     /// macOS can be full screen too: the green button keeps the toolbar, this command hides it.
     /// </summary>
-    internal void OnViewingModeChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(MainWindowViewModel.IsDarkPages))
-            _isDarkPages = (sender as MainWindowViewModel)?.IsDarkPages;
-        if (e.PropertyName == nameof(MainWindowViewModel.ShownViewRotation))
-        {
-            // #2324: these are laid out once, where the page was; the viewer turns it in this same turn.
-            Dispatcher.UIThread.Post(() =>
-            {
-                _viewerConnection.UpdateSearchHighlightsCanvas();
-                _viewerConnection.UpdateRedactionOverlays();
-            });
-        }
-        if (e.PropertyName != nameof(MainWindowViewModel.IsFullScreen)
-            || sender is not MainWindowViewModel viewModel || viewModel.IsFullScreen == _isFullScreen)
-            return;
-        _isFullScreen = viewModel.IsFullScreen;
-        if (_isFullScreen)
-        {
-            _stateBeforeFullScreen = WindowState;
-            WindowState = WindowState.FullScreen;
-            // The control that had the focus may be hidden now, and the keys go to the focused one.
-            Viewer?.Focus();
-        }
-        else if (WindowState == WindowState.FullScreen)
-        {
-            WindowState = _stateBeforeFullScreen;
-        }
-    }
+    internal void OnViewingModeChanged(object? sender, PropertyChangedEventArgs e) =>
+        _fullScreen.OnViewingModeChanged(sender, e);
 
-    /// <summary>The system took the window out of full screen (a gesture, the green button): bring the toolbar back.</summary>
-    private void LeaveFullScreenWithTheWindow(AvaloniaPropertyChangedEventArgs e)
-    {
-        if (_isFullScreen && e.Property == WindowStateProperty
-            && e.GetOldValue<WindowState>() == WindowState.FullScreen
-            && DataContext is MainWindowViewModel viewModel)
-            viewModel.IsFullScreen = false;
-    }
-
-    private void MainWindow_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Handled || DataContext is not MainWindowViewModel viewModel)
-            return;
-
-        var focused = FocusManager.GetFocusedElement();
-        var action = Excise.App.Services.Input.WindowShortcutResolver.Resolve(e.Key, e.KeyModifiers,
-            new(viewModel.IsSearchVisible, viewModel.IsRedactionMode, viewModel.CanCopyText,
-                focused is TextBox, focused is ComboBox, viewModel.ArmedAnnotationTool is not null || viewModel.IsCropMode || viewModel.IsCopyAreaMode || viewModel.Placement is not null, viewModel.IsFullScreen,
-                viewModel.AnnotationSelection.Selected is not null),
-            OperatingSystem.IsMacOS());
-        if (action == Excise.App.Services.Input.WindowShortcut.None)
-            return;
-
-        if (!TryMoveBetweenAreas(action))
-            viewModel.ExecuteWindowShortcut(action);
-
-        e.Handled = true;
-    }
+    private void MainWindow_KeyDown(object? sender, KeyEventArgs e) =>
+        _keyboard.OnKeyDown(sender, e);
 
     /// <summary>#2315: Go to Page puts the caret in the status bar's page box, its text selected.</summary>
-    private void FocusPageBox()
-    {
-        var box = this.FindControl<TextBox>("PageNumberBox");
-        if (box is not { IsEffectivelyVisible: true })
-            return;
-        box.Focus();
-        box.SelectAll();
-    }
+    private void FocusPageBox() => _keyboard.FocusPageBox();
 
     /// <summary>#2315: leaving the page box without Enter shows the current page again.</summary>
     private void OnPageNumberBoxLostFocus(object? sender, RoutedEventArgs e) =>
-        (DataContext as MainWindowViewModel)?.Navigation.RefreshPageBox();
+        _keyboard.OnPageNumberBoxLostFocus(sender, e);
 
     /// <summary>#2447: Find puts the caret in the search field, its text selected, however it was asked for.</summary>
-    private void FocusSearchField(MainWindowViewModel viewModel)
-    {
-        if (!viewModel.IsSearchVisible)
-            return;
-        var searchBox = this.FindControl<TextBox>("SearchTextBox");
-        // Visibility just changed: retain the original deferred focus/select-all after layout.
-        Dispatcher.UIThread.Post(() =>
-        {
-            searchBox?.Focus();
-            searchBox?.SelectAll();
-        }, DispatcherPriority.Background);
-    }
+    private void FocusSearchField(MainWindowViewModel viewModel) =>
+        _searchSurface.FocusSearchField(viewModel);
 
     // ==================================================================================
     // PDF VIEWER CONTROL EVENT HANDLERS
@@ -733,61 +483,9 @@ internal partial class MainWindow : Window
     /// Lays the text-box editor (#2455) over the box's on-screen rect, with the font size and
     /// 2 pt inset the saved FreeText appearance uses (<c>PdfAnnotationAuthoring</c>), scaled to
     /// the zoom, so the text does not move when it becomes an annotation.
-    /// <see cref="PdfViewerControl.GetViewerPositionForPageRect"/> is the one coordinate
-    /// conversion; the scale is the ratio of the rect it returns to the rect in points.
     /// </summary>
-    internal void RepositionFreeTextEditor(MainWindowViewModel viewModel)
-    {
-        var editor = viewModel.FreeTextEditor;
-        if (editor == null)
-            return;
-
-        var host = this.FindControl<Border>("FreeTextEditorHost");
-        var documentArea = this.FindControl<Control>("DocumentArea");
-        if (host == null || documentArea == null || Viewer == null)
-            return;
-
-        var dips = Viewer.GetViewerPositionForPageRect(editor.PageNumber, editor.Rect);
-        if (dips == null)
-            return;
-
-        var anchor = new Point(dips.Value.Left, dips.Value.Top);
-        var inDocumentArea = Viewer.TranslatePoint(anchor, documentArea) ?? anchor;
-        // Not clamped to the area: a box scrolled half out of view stays on its page.
-        host.Margin = new Thickness(inDocumentArea.X, inDocumentArea.Y, 0, 0);
-
-        // The viewer only ever enlarges a rect it maps (to a minimum editing size), so the smaller
-        // of the two ratios is the zoom.
-        var points = editor.Rect.Normalize();
-        var scale = points.Width > 0 && points.Height > 0
-            ? Math.Min(dips.Value.Width / points.Width, dips.Value.Height / points.Height)
-            : 1;
-        editor.BoxWidthDips = Math.Max(1, dips.Value.Width);
-        editor.BoxHeightDips = Math.Max(1, dips.Value.Height);
-        editor.FontSizeDips = Math.Max(1, editor.FontSizePoints * scale);
-        if (host.Child is ContentControl { Presenter.Child: Control view } &&
-            view.FindControl<TextBox>("FreeTextBox") is { } textBox)
-        {
-            // The appearance puts the first baseline 0.8 font sizes below the inset; the text
-            // box puts it one ascent below its top padding. Match them, so the text does not
-            // ride up to the box's edge while typing and then jump when it is saved.
-            var inset = FreeTextInsetPoints * scale;
-            var top = inset + 0.8 * editor.FontSizeDips - AscentDips(textBox, editor.FontSizeDips);
-            textBox.Padding = new Thickness(inset, Math.Max(0, top), inset, inset);
-        }
-    }
-
-    /// <summary>The ascent, in DIPs, of the first font of <paramref name="textBox"/>'s family that resolves.</summary>
-    private static double AscentDips(TextBox textBox, double fontSize)
-    {
-        var typeface = new Typeface(textBox.FontFamily, textBox.FontStyle, textBox.FontWeight);
-        return FontManager.Current.TryGetGlyphTypeface(typeface, out var glyphs) && glyphs.Metrics.DesignEmHeight > 0
-            ? -glyphs.Metrics.Ascent * fontSize / glyphs.Metrics.DesignEmHeight
-            : 0.8 * fontSize;
-    }
-
-    /// <summary>The FreeText appearance's text inset in points: no border plus 2 pt (<c>BuildFreeTextAppearanceStream</c>).</summary>
-    private const double FreeTextInsetPoints = 2;
+    internal void RepositionFreeTextEditor(MainWindowViewModel viewModel) =>
+        _freeTextEditor.RepositionFreeTextEditor(viewModel);
 
     private void OnPageChanged(object? sender, PageChangedEventArgs e)
     {
@@ -803,93 +501,21 @@ internal partial class MainWindow : Window
         viewModel.CurrentPageIndex = e.PageNumber - 1;
     }
 
-    /// <summary>
-    /// Handle toast notifications from the ViewModel.
-    /// Shows a notice for 5 seconds, or 8 when it has a button to press, then auto-dismisses.
-    /// </summary>
-    private void OnToastRequested(object? sender, Excise.App.Services.ToastService.ToastEventArgs e)
-    {
-        try
-        {
-            var notice = this.FindControl<Excise.App.Controls.NoticeBar>("ToastInfoBar");
-            if (notice == null)
-                return;
+    private void OnToastRequested(object? sender, Excise.App.Services.ToastService.ToastEventArgs e) =>
+        _toastSurface.OnToastRequested(sender, e);
 
-            notice.Severity = e.Severity switch
-            {
-                Excise.App.Services.ToastService.ToastSeverity.Error => Excise.App.Models.NoticeSeverity.Error,
-                Excise.App.Services.ToastService.ToastSeverity.Warning => Excise.App.Models.NoticeSeverity.Warning,
-                Excise.App.Services.ToastService.ToastSeverity.Success => Excise.App.Models.NoticeSeverity.Success,
-                _ => Excise.App.Models.NoticeSeverity.Informational
-            };
-            notice.Title = e.Message;
-            notice.Message = e.Details;
-            notice.ActionLabel = e.Action?.Label;
-            notice.IsOpen = true;
-            _shownToast = e;
-
-            // Auto-dismiss using a single reusable UI-thread
-            // timer. Restarting an existing timer (rather than spawning a new
-            // System.Timers.Timer per toast) means at most one pending dismiss
-            // exists, it runs on the dispatcher, and it cannot leak a callback
-            // past the dispatcher's lifetime — which is what made headless GUI
-            // tests flaky.
-            _toastTimer ??= CreateToastTimer(notice);
-            _toastTimer.Stop();
-            _toastTimer.Interval = TimeSpan.FromSeconds(e.Action == null ? 5 : 8);
-            _toastTimer.Start();
-        }
-#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
-        catch (Exception ex)
-        {
-            System.Console.WriteLine($"Error displaying toast: {ex.Message}");
-        }
-#pragma warning restore CA1031
-    }
-
-    /// <summary>What a toast says or offers is out of date: close it, unless another has replaced it.</summary>
-    private void OnToastDismissed(object? sender, Excise.App.Services.ToastService.ToastEventArgs e)
-    {
-        if (ReferenceEquals(e, _shownToast))
-            CloseToast();
-    }
+    private void OnToastDismissed(object? sender, Excise.App.Services.ToastService.ToastEventArgs e) =>
+        _toastSurface.OnToastDismissed(sender, e);
 
     private void OnUnsavedWorkNoticeAction(object? sender, EventArgs e) =>
-        _ = (DataContext as MainWindowViewModel)?.ActOnUnsavedWorkNoticeAsync();
+        _toastSurface.OnUnsavedWorkNoticeAction(sender, e);
 
-    /// <summary>The toast's button (#2598): the toast goes first, so its button works once.</summary>
     private void OnSignatureDetailsRequested(object? sender, EventArgs e) =>
-        _ = (DataContext as MainWindowViewModel)?.ShowSignatureDetailsAsync();
+        _signatureDetails.OnSignatureDetailsRequested(sender, e);
 
-    private void OnToastActionRequested(object? sender, EventArgs e)
-    {
-        var action = _shownToast?.Action;
-        CloseToast();
-        _ = action?.RunAsync();
-    }
+    private void OnToastActionRequested(object? sender, EventArgs e) =>
+        _toastSurface.OnToastActionRequested(sender, e);
 
     /// <summary>Close the toast now.</summary>
-    internal void CloseToast()
-    {
-        _toastTimer?.Stop();
-        _shownToast = null;
-        if (this.FindControl<Excise.App.Controls.NoticeBar>("ToastInfoBar") is { } notice)
-            notice.IsOpen = false;
-    }
-
-    /// <summary>
-    /// Build the reusable toast auto-dismiss timer. It runs on the UI thread, so it is inherently
-    /// bound to the dispatcher's lifetime — no cross-thread marshaling, nothing left to drain at
-    /// teardown. A toast with a button waits while the pointer or the keyboard focus is on it.
-    /// </summary>
-    private DispatcherTimer CreateToastTimer(Excise.App.Controls.NoticeBar notice)
-    {
-        var timer = new DispatcherTimer();
-        timer.Tick += (_, _) =>
-        {
-            if (_shownToast?.Action == null || !(notice.IsPointerOver || notice.IsKeyboardFocusWithin))
-                CloseToast();
-        };
-        return timer;
-    }
+    internal void CloseToast() => _toastSurface.CloseToast();
 }

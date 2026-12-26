@@ -21,7 +21,7 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     //    original names, so XAML bindings, the macOS menu and tests are unchanged. ─────────────
 
     /// <summary>The armed annotation tools and the toolbar row and palette that offer them.</summary>
-    internal AnnotationToolModes AnnotationTools { get; }
+    internal AnnotationToolModes AnnotationTools { get; private set; }
 
     /// <inheritdoc cref="AnnotationToolModes.IsStickyNoteToolActive"/>
     public bool IsStickyNoteToolActive
@@ -177,7 +177,7 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     //    under their original names, so XAML bindings, the macOS menu and tests are unchanged. ──
 
     /// <summary>Markup, shapes, stamps, paths, the modal sticky note, and deleting an annotation.</summary>
-    internal AnnotationActions Annotations { get; }
+    internal AnnotationActions Annotations { get; private set; }
 
     /// <inheritdoc cref="AnnotationActions.AddHighlightAnnotationFromSelectionAsync"/>
     public Task AddHighlightAnnotationFromSelectionAsync() => Annotations.AddHighlightAnnotationFromSelectionAsync();
@@ -341,12 +341,14 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
         FileState.AnnotationEditsCount++;
         this.RaisePropertyChanged(nameof(SaveButtonText));
         this.RaisePropertyChanged(nameof(StatusBarText));
-        AnnotationsChanged?.Invoke(this, EventArgs.Empty);
+        RaiseAnnotationsChanged();
         RequestViewerRenderRefresh();
         RefreshAnnotationInventory(); // #2372: the Comments pane lists it
     }
 
-    private void ClearCurrentTextSelection()
+    internal void RaiseAnnotationsChanged() => AnnotationsChanged?.Invoke(this, EventArgs.Empty);
+
+    internal void ClearCurrentTextSelection()
     {
         CurrentTextSelectionPageArea = null;
         SelectedText = string.Empty;
@@ -356,7 +358,7 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     //    under their original names, so XAML bindings and tests are unchanged. ──────────────
 
     /// <summary>Click-to-place, click-to-reopen, the open card, moving it, and their undo.</summary>
-    public StickyNoteActions StickyNotes { get; }
+    public StickyNoteActions StickyNotes { get; private set; }
 
     /// <inheritdoc cref="StickyNoteActions.StickyNotePopup"/>
     public StickyNotePopupViewModel? StickyNotePopup => StickyNotes.StickyNotePopup;
@@ -476,13 +478,13 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     // ── The annotation selected on the page (#2643, #2752) ─────────────────
 
     /// <summary>The selected annotation, moving it, and cut, copy and paste.</summary>
-    public AnnotationSelectionActions AnnotationSelection { get; }
+    public AnnotationSelectionActions AnnotationSelection { get; private set; }
 
     /// <summary>
     /// Whether Cut and Copy mean the selected annotation: from its right-click menu always, else unless
     /// the keyboard is in a text box.
     /// </summary>
-    private bool ActsOnSelectedAnnotation =>
+    internal bool ActsOnSelectedAnnotation =>
         AnnotationSelection.Selected != null && (ContextMenuPageNumber > 0 || !CanCutFocusedText);
 
     /// <summary>Whether Edit > Cut has something to act on: a focused text box or a selected annotation.</summary>
