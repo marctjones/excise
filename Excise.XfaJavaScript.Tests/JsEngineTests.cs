@@ -25,7 +25,7 @@ public class JsEngineTests
     public void Expressions_GiveJavaScriptValues(string source, object expected)
     {
         var outcome = Run(source);
-        outcome.Ran.Should().BeTrue(outcome.Refusal);
+        outcome.Ran.Should().BeTrue(outcome.Reason);
         outcome.Value.Should().Be(expected);
     }
 
@@ -38,7 +38,7 @@ public class JsEngineTests
             else n = 0;
             n
             """);
-        outcome.Ran.Should().BeTrue(outcome.Refusal);
+        outcome.Ran.Should().BeTrue(outcome.Reason);
         outcome.Value.Should().Be(3d);
     }
 
@@ -50,7 +50,7 @@ public class JsEngineTests
         Run("'abcd'.substring(1, 3)").Value.Should().Be("bc");
         Run("'a,b,c'.split(',').length").Value.Should().Be(3d);
         var replaced = Run("new String('8.1.3').replace('.', '')");
-        replaced.Ran.Should().BeTrue(replaced.Refusal);
+        replaced.Ran.Should().BeTrue(replaced.Reason);
         replaced.Value.Should().Be("81.3");
         Run("String.fromCharCode(65, 66)").Value.Should().Be("AB");
         Run("Math.max(1, 4, 2)").Value.Should().Be(4d);
@@ -61,7 +61,7 @@ public class JsEngineTests
     {
         var host = new ConstructHost();
         var outcome = Run("var help = new Components.HelpIcon('x'); help.kind", host);
-        outcome.Ran.Should().BeTrue(outcome.Refusal);
+        outcome.Ran.Should().BeTrue(outcome.Reason);
         outcome.Value.Should().Be("HelpIcon");
     }
 
@@ -71,7 +71,7 @@ public class JsEngineTests
         var box = new Box { ["rawValue"] = "NLLP" };
         var host = new Host(box);
         var outcome = Run("if (this.rawValue == 'NLLP') this.rawValue = 'ELLP'; this.rawValue", host);
-        outcome.Ran.Should().BeTrue(outcome.Refusal);
+        outcome.Ran.Should().BeTrue(outcome.Reason);
         box["rawValue"].Should().Be("ELLP");
     }
 
@@ -88,8 +88,8 @@ public class JsEngineTests
     {
         var outcome = Run(source);
         outcome.Ran.Should().BeFalse();
-        outcome.Refusal.Should().Contain(name);
-        JsEngine.Check(source).Refusal.Should().Contain(name);
+        outcome.Reason.Should().Contain(name);
+        JsEngine.Check(source).Reason.Should().Contain(name);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class JsEngineTests
         var box = new Box { ["rawValue"] = "keep" };
         var outcome = Run("this.rawValue = 'changed'; for (var i = 0; i < 1; i++) {}", new Host(box));
         outcome.Ran.Should().BeFalse();
-        outcome.Refusal.Should().Contain("loop");
+        outcome.Reason.Should().Contain("loop");
         box["rawValue"].Should().Be("keep");
     }
 
@@ -108,7 +108,7 @@ public class JsEngineTests
         var order = new List<string>();
         var host = new OrderHost(order);
         var outcome = Run("getNode().apply(nextValue())", host);
-        outcome.Ran.Should().BeTrue(outcome.Refusal);
+        outcome.Ran.Should().BeTrue(outcome.Reason);
         order.Should().Equal("getNode", "nextValue", "apply");
     }
 
@@ -117,7 +117,7 @@ public class JsEngineTests
     {
         var outcome = Run("var a = []; a[1000] = 1;", limits: new JsLimits { MaxObjects = 8 });
         outcome.Ran.Should().BeFalse();
-        outcome.Refusal.Should().Contain("object");
+        outcome.Reason.Should().Contain("object");
     }
 
     [Fact]
@@ -125,7 +125,85 @@ public class JsEngineTests
     {
         var outcome = Run("var n = 0; n = n + 1; n = n + 1; n = n + 1;", limits: new JsLimits { MaxSteps = 4 });
         outcome.Ran.Should().BeFalse();
-        outcome.Refusal.Should().Contain("step");
+        outcome.Reason.Should().Contain("step");
+    }
+
+    [Theory]
+    [InlineData("this.rawValue = 'half'; null.x;", "TypeError")]
+    [InlineData("this.rawValue = 'half'; throw 'no';", "throw: no")]
+    [InlineData("this.rawValue = 'half'; Math.random();", "Math.random")]
+    public void AScriptThatStopsPartWay_SaysSoAndLeavesWhatItDid(string source, string reason)
+    {
+        var box = new Box();
+        var outcome = Run(source, new Host(box));
+        outcome.Status.Should().Be(JsStatus.Stopped);
+        outcome.Reason.Should().Contain(reason);
+        box["rawValue"].Should().Be("half");
+    }
+
+    [Theory]
+    [InlineData("try { 'a'.localeCompare('b'); } catch (e) { 1; }", "localeCompare")]
+    [InlineData("try { var a = []; a.length = 1e9; } finally { this.rawValue = 'reached'; }", "object count")]
+    public void AMissingPartOrALimit_IsNotCaughtByTheScript(string source, string reason)
+    {
+        var box = new Box();
+        var outcome = Run(source, new Host(box));
+        outcome.Status.Should().Be(JsStatus.Stopped);
+        outcome.Reason.Should().Contain(reason);
+        box.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TheHost_SeesUndefinedArraysAndPlainValues()
+    {
+        var box = new Box();
+        Run("this.a = undefined; this.b = null; this.c = [1, 'x']; this.d = new String('t'); this.e = {k: 2};", new Host(box))
+            .Ran.Should().BeTrue();
+        box["a"].Should().BeSameAs(JsUndefined.Value);
+        box["b"].Should().BeNull();
+        box["c"].Should().BeAssignableTo<IReadOnlyList<object?>>().Which.Should().Equal(1d, "x");
+        box["d"].Should().Be("t");
+        box["e"].Should().BeAssignableTo<IReadOnlyDictionary<string, object?>>().Which["k"].Should().Be(2d);
+    }
+
+    [Fact]
+    public void AHostNumberOfAnyType_IsAJavaScriptNumber()
+    {
+        var box = new Box { ["count"] = 3 };
+        Run("this.count === 3 && typeof this.count == 'number'", new Host(box)).Value.Should().Be(true);
+    }
+
+    /// <summary>A country list in a real form is one if with hundreds of else-ifs, which is not deep nesting.</summary>
+    [Fact]
+    public void ALongElseIfChain_Runs()
+    {
+        var chain = string.Concat(Enumerable.Range(0, 1000).Select(i => $"if (n == {i}) r = {i}; else "));
+        Run($"var n = 999, r; {chain} r = -1; r").Value.Should().Be(999d);
+    }
+
+    /// <summary>Each of these once took more memory or stack than the limits promise.</summary>
+    [Theory]
+    [InlineData("a = [a, a];", 60, "a + ''")]
+    [InlineData("a = [a];", 12000, "a + ''")]
+    [InlineData("s += s;", 60, "s")]
+    [InlineData("s += 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';", 600, "s.split('')")]
+    public void GrowthWithoutALoop_StopsAtALimit(string statement, int times, string end)
+    {
+        var source = "var a = [1], s = 'x';" + string.Concat(Enumerable.Repeat(statement, times)) + end;
+        JsOutcome? outcome = null;
+        // The size of a thread's stack on macOS when nobody asks for more.
+        var thread = new Thread(() => outcome = Run(source), 512 * 1024);
+        thread.Start();
+        thread.Join();
+        outcome!.Status.Should().Be(JsStatus.Stopped);
+    }
+
+    [Fact]
+    public void Cancellation_StopsTheScript()
+    {
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+        JsEngine.Run("1", cancellation: source.Token).Status.Should().Be(JsStatus.Stopped);
     }
 
     private sealed class Box : Dictionary<string, object?>, IJsObject

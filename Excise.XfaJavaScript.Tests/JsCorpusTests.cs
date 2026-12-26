@@ -34,15 +34,15 @@ public class JsCorpusTests
             if (check.Ran)
             {
                 if (!outcome.Ran)
-                    failures.Add($"{file}: stage 1 script refused: {outcome.Refusal}");
+                    failures.Add($"{file}: stage 1 script refused: {outcome.Reason}");
                 else ran++;
             }
             else
             {
                 refused++;
-                if (outcome.Ran)
+                if (outcome.Status != JsStatus.Refused)
                     failures.Add($"{file}: refused script was run");
-                if (string.IsNullOrWhiteSpace(outcome.Refusal ?? check.Refusal))
+                if (string.IsNullOrWhiteSpace(outcome.Reason ?? check.Reason))
                     failures.Add($"{file}: refused with no name");
             }
         }
@@ -79,12 +79,13 @@ public class JsCorpusTests
             files.AddRange(Directory.EnumerateFiles(dir, "*.pdf", SearchOption.AllDirectories));
         }
 
-        var packetsType = typeof(PdfDocument).Assembly.GetType("Excise.Core.Xfa.XfaPackets");
-        if (packetsType == null) return [];
+        var packetsType = typeof(PdfDocument).Assembly.GetType("Excise.Core.Xfa.XfaPackets")!;
+        packetsType.Should().NotBeNull("the reader of XFA packets moved; point this test at it");
         var tryRead = packetsType.GetMethod("TryRead", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static,
             [typeof(PdfDocument), packetsType.MakeByRefType(), typeof(string).MakeByRefType()]);
         var templateProp = packetsType.GetProperty("Template", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-        if (tryRead == null || templateProp == null) return [];
+        tryRead.Should().NotBeNull();
+        templateProp.Should().NotBeNull();
 
         var scripts = new List<(string, string)>();
         foreach (var file in files.OrderBy(f => f, StringComparer.Ordinal))
@@ -93,8 +94,8 @@ public class JsCorpusTests
             {
                 using var document = PdfDocument.Open(file, new PdfOpenOptions { AllowEncrypted = true, UserPassword = "" });
                 object?[] call = [document, null, null];
-                if (!(bool)tryRead.Invoke(null, call)!) continue;
-                var template = (XElement)templateProp.GetValue(call[1])!;
+                if (!(bool)tryRead!.Invoke(null, call)!) continue;
+                var template = (XElement)templateProp!.GetValue(call[1])!;
                 foreach (var script in template.Descendants().Where(e => e.Name.LocalName == "script"))
                 {
                     var type = (string?)script.Attribute("contentType") ?? "";

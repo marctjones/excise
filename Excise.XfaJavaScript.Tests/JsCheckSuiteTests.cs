@@ -34,12 +34,12 @@ public class JsCheckSuiteTests
     {
         var check = JsEngine.Check(source);
         check.Ran.Should().BeFalse($"Check must refuse unimplemented `{source}`");
-        check.Refusal.Should().Contain(name);
+        check.Reason.Should().Contain(name);
 
         var box = new Box { ["rawValue"] = "keep" };
         var outcome = JsEngine.Run(source, new Host(box));
-        outcome.Ran.Should().BeFalse($"Run must not implement `{source}`");
-        outcome.Refusal.Should().Contain(name);
+        outcome.Status.Should().Be(JsStatus.Refused, $"Run must not implement `{source}`");
+        outcome.Reason.Should().Contain(name);
         outcome.Value.Should().BeNull();
         box["rawValue"].Should().Be("keep");
     }
@@ -52,11 +52,11 @@ public class JsCheckSuiteTests
         var script = "this.rawValue = 'changed'; " + source;
         var check = JsEngine.Check(script);
         check.Ran.Should().BeFalse();
-        check.Refusal.Should().Contain(name);
+        check.Reason.Should().Contain(name);
 
         var outcome = JsEngine.Run(script, new Host(box));
-        outcome.Ran.Should().BeFalse();
-        outcome.Refusal.Should().Contain(name);
+        outcome.Status.Should().Be(JsStatus.Refused);
+        outcome.Reason.Should().Contain(name);
         box["rawValue"].Should().Be("keep", "a refused script is not half run");
     }
 
@@ -69,7 +69,7 @@ public class JsCheckSuiteTests
         outcome.Ran.Should().BeFalse($"the library must not provide `{source}`");
         outcome.Value.Should().BeNull();
         if (check.Ran)
-            outcome.Refusal.Should().NotBeNullOrWhiteSpace();
+            outcome.Reason.Should().NotBeNullOrWhiteSpace();
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class JsCheckSuiteTests
         JsNodeOracle.EvalJson(loop).Should().Be("3", "the control is a real loop in another engine");
         var outcome = JsEngine.Run(loop);
         outcome.Ran.Should().BeFalse();
-        outcome.Refusal.Should().Contain("loop");
+        outcome.Reason.Should().Contain("loop");
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public class JsCheckSuiteTests
     public void ThePublicSurface_IsOnlyTheStage1Entry()
     {
         typeof(JsEngine).Assembly.GetExportedTypes().Select(t => t.Name).Should().BeEquivalentTo(
-            "JsEngine", "JsOutcome", "JsLimits", "IJsHost", "IJsObject");
+            "JsEngine", "JsOutcome", "JsStatus", "JsLimits", "JsUndefined", "IJsHost", "IJsObject");
     }
 
     private sealed class Box : Dictionary<string, object?>, IJsObject

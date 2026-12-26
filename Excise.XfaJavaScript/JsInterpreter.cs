@@ -1,774 +1,375 @@
-using System.Diagnostics;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 
 namespace Excise.XfaJavaScript;
 
+/// <summary>Runs one parsed script.</summary>
 internal sealed class JsInterpreter
 {
     private readonly IJsHost? _host;
-    private readonly JsLimits _limits;
-    private readonly CancellationToken _cancellation;
-    private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private readonly Dictionary<string, object?> _globals = new(StringComparer.Ordinal);
-    private long _steps;
-    private long _stringChars;
-    private int _objects;
-    private int _callDepth;
-    private object? _last;
+    private readonly JsBudget _budget;
+    private readonly JsConvert _convert;
+    private readonly JsGlobals _globals;
+    private readonly JsMembers _members;
+    private readonly Dictionary<string, object?> _variables = new(StringComparer.Ordinal);
+    private object? _last = JsUndefined.Value;
 
-    public JsInterpreter(IJsHost? host, JsLimits limits, CancellationToken cancellation)
+    public JsInterpreter(IJsHost? host, JsBudget budget)
     {
         _host = host;
-        _limits = limits;
-        _cancellation = cancellation;
+        _budget = budget;
+        _convert = new JsConvert(budget);
+        _globals = new JsGlobals(_convert, budget);
+        _members = new JsMembers(_convert, budget, _globals);
     }
 
+    /// <summary>How a statement ended.</summary>
+    private enum Flow { Next, Break }
+
+    /// <summary>Runs the script and gives the value of its last expression statement.</summary>
+    /// <remarks>
+    /// As in ECMAScript 5.1, an <c>if</c> or <c>switch</c> that runs nothing leaves the earlier value. Later
+    /// editions make it <c>undefined</c>.
+    /// </remarks>
     public object? Run(JsScript script)
     {
-        CheckTime();
-        foreach (var stmt in script.Body)
-            Exec(stmt);
-        CheckTime();
-        return JsConvert.BoxPublic(_last);
+        // JavaScript declares every var before the first statement.
+        foreach (var name in script.Variables) _variables[name] = JsUndefined.Value;
+        ExecAll(script.Body);
+        _budget.CheckTime();
+        return JsConvert.ToHost(_last);
     }
 
-    private void Exec(JsStmt stmt)
+    private Flow ExecAll(IReadOnlyList<JsStmt> body)
     {
-        Tick();
+        foreach (var stmt in body)
+            if (Exec(stmt) == Flow.Break) return Flow.Break;
+        return Flow.Next;
+    }
+
+    private Flow Exec(JsStmt stmt)
+    {
+        _budget.Step();
         RuntimeHelpers.EnsureSufficientExecutionStack();
         switch (stmt)
         {
             case JsEmpty:
-                return;
+                return Flow.Next;
             case JsExprStmt e:
                 _last = Eval(e.Expr);
-                return;
+                return Flow.Next;
             case JsVar v:
                 foreach (var (name, init) in v.Bindings)
-                    _globals[name] = init == null ? JsUndefined.Value : Eval(init);
-                return;
+                    if (init != null) _variables[name] = Eval(init);
+                return Flow.Next;
             case JsBlock b:
-                foreach (var s in b.Body) Exec(s);
-                return;
+                return ExecAll(b.Body);
             case JsIf i:
-                if (JsConvert.ToBoolean(Eval(i.Test))) Exec(i.Then);
-                else if (i.Else != null) Exec(i.Else);
-                return;
-            case JsSwitch sw:
-                ExecSwitch(sw);
-                return;
+                foreach (var (test, then) in i.Branches)
+                    if (JsConvert.ToBoolean(Eval(test))) return Exec(then);
+                return i.Else == null ? Flow.Next : Exec(i.Else);
+            case JsSwitch s:
+                ExecSwitch(s);
+                return Flow.Next;
             case JsTry t:
-                ExecTry(t);
-                return;
-            case JsThrow th:
-                throw new JsThrowValue(Eval(th.Value));
+                return ExecTry(t);
+            case JsThrow t:
+                throw new JsThrownException(Eval(t.Value));
             case JsBreak:
-                throw new JsBreakSignal();
+                return Flow.Break;
             default:
-                throw new JsRuntimeException("Unknown statement");
+                throw new InvalidOperationException($"No statement {stmt.GetType().Name}");
         }
     }
 
-    private void ExecSwitch(JsSwitch sw)
+    private void ExecSwitch(JsSwitch s)
     {
-        var test = Eval(sw.Test);
-        var matched = false;
-        try
-        {
-            foreach (var c in sw.Cases)
-            {
-                if (!matched)
-                {
-                    if (c.Test == null) matched = true;
-                    else if (JsConvert.StrictEquals(test, Eval(c.Test))) matched = true;
-                }
-                if (!matched) continue;
-                foreach (var s in c.Body) Exec(s);
-            }
-        }
-        catch (JsBreakSignal)
-        {
-        }
+        var value = Eval(s.Test);
+        // Every case is tried before default, wherever default stands.
+        var start = -1;
+        for (var i = 0; i < s.Cases.Count && start < 0; i++)
+            if (s.Cases[i].Test is { } test && JsConvert.StrictEquals(value, Eval(test))) start = i;
+        for (var i = 0; i < s.Cases.Count && start < 0; i++)
+            if (s.Cases[i].Test == null) start = i;
+        if (start < 0) return;
+
+        for (var i = start; i < s.Cases.Count; i++)
+            if (ExecAll(s.Cases[i].Body) == Flow.Break) return;
     }
 
-    private void ExecTry(JsTry t)
+    /// <summary>Only the script's own errors are caught. A limit or a missing part stops the script past any catch or finally.</summary>
+    private Flow ExecTry(JsTry t)
     {
+        var flow = Flow.Next;
+        JsThrownException? pending = null;
         try
         {
-            Exec(t.Body);
+            flow = Exec(t.Body);
         }
-        catch (Exception ex) when (ex is JsThrowValue or JsRuntimeException)
+        catch (JsThrownException ex)
         {
-            if (t.Catch == null) throw;
-            var saved = t.CatchName != null && _globals.TryGetValue(t.CatchName, out var old) ? old : null;
-            var had = t.CatchName != null && _globals.ContainsKey(t.CatchName);
-            if (t.CatchName != null)
-                _globals[t.CatchName] = ex is JsThrowValue tv ? tv.Value : ex.Message;
-            try { Exec(t.Catch); }
-            finally
+            pending = ex;
+        }
+
+        if (pending != null && t.Catch != null)
+        {
+            var thrown = pending.Value;
+            pending = null;
+            try
             {
-                if (t.CatchName != null)
-                {
-                    if (had) _globals[t.CatchName] = saved;
-                    else _globals.Remove(t.CatchName);
-                }
+                flow = ExecCatch(t.CatchName, thrown, t.Catch);
             }
+            catch (JsThrownException ex)
+            {
+                pending = ex;
+            }
+        }
+
+        // A break in finally replaces an error on its way out.
+        if (t.Finally != null && Exec(t.Finally) == Flow.Break) return Flow.Break;
+        return pending == null ? flow : throw pending;
+    }
+
+    private Flow ExecCatch(string? name, object? thrown, JsStmt body)
+    {
+        if (name == null) return Exec(body);
+        var existed = _variables.TryGetValue(name, out var outer);
+        _variables[name] = thrown;
+        try
+        {
+            return Exec(body);
         }
         finally
         {
-            if (t.Finally != null) Exec(t.Finally);
+            if (existed) _variables[name] = outer;
+            else _variables.Remove(name);
         }
     }
 
     private object? Eval(JsExpr expr)
     {
-        Tick();
+        _budget.Step();
         RuntimeHelpers.EnsureSufficientExecutionStack();
         switch (expr)
         {
             case JsNumber n: return n.Value;
             case JsString s: return s.Value;
             case JsLiteral l: return l.Value;
-            case JsThis: return _host?.This ?? JsUndefined.Value;
-            case JsName name: return GetName(name.Name);
+            case JsThis: return _host == null ? JsUndefined.Value : _convert.FromHost(_host.This);
+            case JsName or JsMember or JsIndex: return Read(Resolve(expr));
             case JsUnary u: return EvalUnary(u);
-            case JsUpdate up: return EvalUpdate(up);
-            case JsBinary b: return EvalBinary(b);
-            case JsLogical lg: return EvalLogical(lg);
+            case JsUpdate u: return EvalUpdate(u);
+            case JsBinary b:
+                {
+                    var left = Eval(b.Left);
+                    return Operate(b.Op, left, Eval(b.Right));
+                }
+            case JsLogical l:
+                {
+                    var left = Eval(l.Left);
+                    return JsConvert.ToBoolean(left) == (l.Op == "&&") ? Eval(l.Right) : left;
+                }
             case JsAssign a: return EvalAssign(a);
-            case JsConditional c:
-                return JsConvert.ToBoolean(Eval(c.Test)) ? Eval(c.Then) : Eval(c.Else);
-            case JsMember m:
-                return GetProperty(Eval(m.Target), m.Name);
-            case JsIndex ix:
-                return GetProperty(Eval(ix.Target), JsConvert.ToJsString(Eval(ix.Index)));
-            case JsCall call:
-                return EvalCall(call);
-            case JsNew n:
-                return EvalNew(n);
-            case JsArray arr:
-                return EvalArray(arr);
-            case JsObject obj:
-                return EvalObject(obj);
-            case JsSequence seq:
-                Eval(seq.Left);
-                return Eval(seq.Right);
+            case JsConditional c: return JsConvert.ToBoolean(Eval(c.Test)) ? Eval(c.Then) : Eval(c.Else);
+            case JsCall call: return EvalCall(call);
+            case JsNew n: return EvalNew(n);
+            case JsArray a:
+                _budget.ReserveObjects(a.Elements.Count + 1L);
+                return new JsArrayValue(a.Elements.Select(e => e == null ? JsUndefined.Value : Eval(e)));
+            case JsObject o:
+                _budget.ReserveObjects(o.Properties.Count + 1L);
+                var made = new JsPlainObject();
+                foreach (var (key, value) in o.Properties) made[key] = Eval(value);
+                return made;
+            case JsSequence s:
+                Eval(s.Left);
+                return Eval(s.Right);
             default:
-                throw new JsRuntimeException("Unknown expression");
+                throw new InvalidOperationException($"No expression {expr.GetType().Name}");
         }
     }
 
     private object? EvalUnary(JsUnary u)
     {
-        if (u.Op == "typeof" && u.Operand is JsName n && !HasBinding(n.Name))
-            return "undefined";
-        var v = Eval(u.Operand);
+        if (u.Op == "typeof" && u.Operand is JsName n)
+            return JsConvert.TypeOf(TryReadName(n.Name, out var named) ? named : JsUndefined.Value);
+        var value = Eval(u.Operand);
         return u.Op switch
         {
-            "+" => JsConvert.ToNumber(v),
-            "-" => -JsConvert.ToNumber(v),
-            "!" => !JsConvert.ToBoolean(v),
-            "~" => (double)~ToInt32(v),
-            "typeof" => JsConvert.TypeOf(v),
-            _ => throw new JsRuntimeException("Unknown unary operator"),
+            "+" => _convert.ToNumber(value),
+            "-" => -_convert.ToNumber(value),
+            "!" => !JsConvert.ToBoolean(value),
+            "~" => (double)~_convert.ToInt32(value),
+            "typeof" => JsConvert.TypeOf(value),
+            "void" => JsUndefined.Value,
+            _ => throw new InvalidOperationException($"No operator {u.Op}"),
         };
     }
 
-    private object? EvalUpdate(JsUpdate up)
+    private object? EvalUpdate(JsUpdate u)
     {
-        var current = JsConvert.ToNumber(ReadTarget(up.Target));
-        var next = up.Op == "++" ? current + 1 : current - 1;
-        WriteTarget(up.Target, next);
-        return up.Prefix ? next : current;
-    }
-
-    private object? EvalLogical(JsLogical lg)
-    {
-        var left = Eval(lg.Left);
-        if (lg.Op == "&&") return JsConvert.ToBoolean(left) ? Eval(lg.Right) : left;
-        return JsConvert.ToBoolean(left) ? left : Eval(lg.Right);
-    }
-
-    private object? EvalBinary(JsBinary b)
-    {
-        var left = Eval(b.Left);
-        var right = Eval(b.Right);
-        switch (b.Op)
-        {
-            case "+":
-                if (left is string || right is string)
-                {
-                    var s = JsConvert.ToJsString(left) + JsConvert.ToJsString(right);
-                    ChargeString(s);
-                    return s;
-                }
-                return JsConvert.ToNumber(left) + JsConvert.ToNumber(right);
-            case "-": return JsConvert.ToNumber(left) - JsConvert.ToNumber(right);
-            case "*": return JsConvert.ToNumber(left) * JsConvert.ToNumber(right);
-            case "/": return JsConvert.ToNumber(left) / JsConvert.ToNumber(right);
-            case "%": return JsConvert.ToNumber(left) % JsConvert.ToNumber(right);
-            case "==": return JsConvert.LooseEquals(left, right);
-            case "!=": return !JsConvert.LooseEquals(left, right);
-            case "===": return JsConvert.StrictEquals(left, right);
-            case "!==": return !JsConvert.StrictEquals(left, right);
-            case "<": return Rel(left, right) is < 0;
-            case ">": return Rel(left, right) is > 0;
-            case "<=": return Rel(left, right) is 0 or < 0;
-            case ">=": return Rel(left, right) is 0 or > 0;
-            case "&": return (double)(ToInt32(left) & ToInt32(right));
-            case "|": return (double)(ToInt32(left) | ToInt32(right));
-            case "^": return (double)(ToInt32(left) ^ ToInt32(right));
-            case "<<": return (double)(ToInt32(left) << (int)(ToUint32(right) & 31));
-            case ">>": return (double)(ToInt32(left) >> (int)(ToUint32(right) & 31));
-            case ">>>": return (double)(ToUint32(left) >> (int)(ToUint32(right) & 31));
-            case "instanceof":
-                throw new JsRefuseException("instanceof");
-            case "in":
-                return HasProperty(right, JsConvert.ToJsString(left));
-            default:
-                throw new JsRuntimeException("Unknown operator");
-        }
+        var target = Resolve(u.Target);
+        var current = _convert.ToNumber(Read(target));
+        var next = u.Op == "++" ? current + 1 : current - 1;
+        Write(target, next);
+        return u.Prefix ? next : current;
     }
 
     private object? EvalAssign(JsAssign a)
     {
+        // The target is worked out before the value, and only once: a[i++] += 1 moves i by one.
+        var target = Resolve(a.Target);
         object? value;
         if (a.Op == "=") value = Eval(a.Value);
         else
         {
-            var current = ReadTarget(a.Target);
-            var right = Eval(a.Value);
-            value = a.Op switch
-            {
-                "+=" when current is string || right is string => Concat(current, right),
-                "+=" => JsConvert.ToNumber(current) + JsConvert.ToNumber(right),
-                "-=" => JsConvert.ToNumber(current) - JsConvert.ToNumber(right),
-                "*=" => JsConvert.ToNumber(current) * JsConvert.ToNumber(right),
-                "/=" => JsConvert.ToNumber(current) / JsConvert.ToNumber(right),
-                "%=" => JsConvert.ToNumber(current) % JsConvert.ToNumber(right),
-                _ => throw new JsRuntimeException("Unknown assignment"),
-            };
+            var current = Read(target);
+            value = Operate(a.Op[..^1], current, Eval(a.Value));
         }
-        WriteTarget(a.Target, value);
+        Write(target, value);
         return value;
     }
 
-    private object? Concat(object? a, object? b)
+    private object? Operate(string op, object? left, object? right)
     {
-        var s = JsConvert.ToJsString(a) + JsConvert.ToJsString(b);
-        ChargeString(s);
-        return s;
+        switch (op)
+        {
+            case "+":
+                {
+                    left = _convert.ToPrimitive(left);
+                    right = _convert.ToPrimitive(right);
+                    if (left is not string && right is not string) return _convert.ToNumber(left) + _convert.ToNumber(right);
+                    var a = _convert.ToText(left);
+                    var b = _convert.ToText(right);
+                    _budget.ReserveString((long)a.Length + b.Length);
+                    return a + b;
+                }
+            case "==": return _convert.LooseEquals(left, right);
+            case "!=": return !_convert.LooseEquals(left, right);
+            case "===": return JsConvert.StrictEquals(left, right);
+            case "!==": return !JsConvert.StrictEquals(left, right);
+            case "<" or ">" or "<=" or ">=": return Compare(op, left, right);
+            case "in": return _members.Has(right, _convert.ToText(left));
+            case "-" or "*" or "/" or "%":
+                {
+                    var a = _convert.ToNumber(left);
+                    var b = _convert.ToNumber(right);
+                    return op switch { "-" => a - b, "*" => a * b, "/" => a / b, _ => a % b };
+                }
+            default:
+                {
+                    var a = _convert.ToInt32(left);
+                    var b = _convert.ToInt32(right);
+                    return op switch
+                    {
+                        "&" => (double)(a & b),
+                        "|" => (double)(a | b),
+                        "^" => (double)(a ^ b),
+                        "<<" => (double)(a << (b & 31)),
+                        ">>" => (double)(a >> (b & 31)),
+                        ">>>" => (double)((uint)a >> (b & 31)),
+                        _ => throw new InvalidOperationException($"No operator {op}"),
+                    };
+                }
+        }
+    }
+
+    private bool Compare(string op, object? left, object? right)
+    {
+        left = _convert.ToPrimitive(left);
+        right = _convert.ToPrimitive(right);
+        if (left is string a && right is string b)
+        {
+            var order = string.CompareOrdinal(a, b);
+            return op switch { "<" => order < 0, ">" => order > 0, "<=" => order <= 0, _ => order >= 0 };
+        }
+        var x = _convert.ToNumber(left);
+        var y = _convert.ToNumber(right);
+        return op switch { "<" => x < y, ">" => x > y, "<=" => x <= y, _ => x >= y };
     }
 
     private object? EvalCall(JsCall call)
     {
-        if (++_callDepth > _limits.MaxCallDepth)
-            throw new JsRefuseException($"call depth over {_limits.MaxCallDepth}");
-        try
+        if (call.Callee is JsMember or JsIndex)
         {
-            if (call.Callee is JsMember m)
-            {
-                var target = Eval(m.Target);
-                var args = call.Arguments.Select(Eval).ToList();
-                return CallMethod(target, m.Name, args);
-            }
-            if (call.Callee is JsIndex ix)
-            {
-                var target = Eval(ix.Target);
-                var name = JsConvert.ToJsString(Eval(ix.Index));
-                var args = call.Arguments.Select(Eval).ToList();
-                return CallMethod(target, name, args);
-            }
-            if (call.Callee is JsName n)
-            {
-                var args = call.Arguments.Select(Eval).ToList();
-                if (TryCallGlobal(n.Name, args, out var result)) return result;
-                throw new JsRuntimeException($"'{n.Name}' is not a function");
-            }
-            Eval(call.Callee);
-            foreach (var arg in call.Arguments) Eval(arg);
-            throw new JsRuntimeException("This value cannot be called");
+            var target = Resolve(call.Callee);
+            if (JsConvert.IsNullish(target.Object)) return Read(target);
+            return _members.Call(target.Object, target.Name, EvalAll(call.Arguments));
         }
-        finally { _callDepth--; }
+        var callee = Eval(call.Callee);
+        return _members.CallValue(callee, call.Callee is JsName n ? n.Name : "", EvalAll(call.Arguments));
     }
 
     private object? EvalNew(JsNew n)
     {
         var callee = Eval(n.Callee);
-        var args = n.Arguments.Select(Eval).ToList();
-        var name = callee is JsBuiltin builtin ? builtin.Name
-            : n.Callee is JsName id ? id.Name
-            : n.Callee is JsMember m ? m.Name : "";
-        if (name is "Date") throw new JsRefuseException("date");
-        if (name is "RegExp") throw new JsRefuseException("pattern");
-        if (name is "Function" or "eval") throw new JsRefuseException("function");
-        if (name is "Array")
+        var args = EvalAll(n.Arguments);
+        if (callee is JsFunctionValue function) return _globals.Construct(function, args);
+        if (callee is IJsObject host && host.TryConstruct(args.Select(JsConvert.ToHost).ToList(), out var made))
         {
-            ChargeObject();
-            if (args.Count == 1 && args[0] is double len)
-            {
-                if (len < 0 || len > _limits.MaxObjects || len != Math.Floor(len))
-                    throw new JsRuntimeException("Bad array length");
-                var sized = new JsArrayValue();
-                GrowArray(sized, (int)len);
-                return sized;
-            }
-            return new JsArrayValue(args);
+            _budget.ReserveObjects(1);
+            return _convert.FromHost(made);
         }
-        if (name is "Object")
-        {
-            ChargeObject();
-            return args.Count == 1 && args[0] is JsPlainObject or IJsObject ? args[0] : new JsPlainObject();
-        }
-        if (name is "String") return args.Count == 0 ? "" : JsConvert.ToJsString(args[0]);
-        if (name is "Number") return args.Count == 0 ? 0d : JsConvert.ToNumber(args[0]);
-        if (name is "Boolean") return args.Count != 0 && JsConvert.ToBoolean(args[0]);
-        if (callee is IJsObject obj && obj.TryConstruct(args, out var made))
-        {
-            ChargeObject();
-            return made;
-        }
-        throw new JsRefuseException("constructor");
+        throw JsThrownException.TypeError("This value is not a constructor");
     }
 
-    private JsArrayValue EvalArray(JsArray arr)
+    private List<object?> EvalAll(IReadOnlyList<JsExpr> expressions)
     {
-        ChargeObject();
-        var value = new JsArrayValue();
-        foreach (var e in arr.Elements)
-            value.Add(e == null ? JsUndefined.Value : Eval(e));
-        return value;
+        var values = new List<object?>(expressions.Count);
+        foreach (var expr in expressions) values.Add(Eval(expr));
+        return values;
     }
 
-    private JsPlainObject EvalObject(JsObject obj)
+    /// <summary>Something that can be read or written: a member of <see cref="Object"/>, or a name when <see cref="IsMember"/> is false.</summary>
+    private readonly record struct Target(bool IsMember, object? Object, string Name);
+
+    private Target Resolve(JsExpr expr)
     {
-        ChargeObject();
-        var value = new JsPlainObject();
-        foreach (var (key, expr) in obj.Properties)
-            value.TrySet(key, Eval(expr));
-        return value;
-    }
-
-    private object? GetName(string name)
-    {
-        if (_globals.TryGetValue(name, out var local)) return local;
-        if (name == "NaN") return double.NaN;
-        if (name == "Infinity") return double.PositiveInfinity;
-        if (name == "undefined") return JsUndefined.Value;
-        if (name == "Math") return JsMath.Value;
-        if (name is "String" or "Number" or "Boolean" or "Array" or "Object") return JsBuiltin.Named(name);
-        if (_host != null && _host.TryGetGlobal(name, out var host)) return host;
-        throw new JsRuntimeException($"'{name}' is not defined");
-    }
-
-    private bool HasBinding(string name) =>
-        _globals.ContainsKey(name) || name is "NaN" or "Infinity" or "undefined" or "Math"
-            or "String" or "Number" or "Boolean" or "Array" or "Object"
-        || (_host != null && _host.TryGetGlobal(name, out _));
-
-    private static object? GetProperty(object? target, string name)
-    {
-        if (JsConvert.IsNullish(target))
-            throw new JsRuntimeException($"Cannot read '{name}' of {JsConvert.ToJsString(target)}");
-        if (target is string s)
-        {
-            if (name == "length") return (double)s.Length;
-            if (int.TryParse(name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i)
-                && i >= 0 && i < s.Length)
-                return s[i].ToString();
-            return JsUndefined.Value;
-        }
-        if (target is JsArrayValue arr)
-        {
-            if (name == "length") return (double)arr.Count;
-            if (int.TryParse(name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i)
-                && i >= 0 && i < arr.Count)
-                return arr[i];
-            return JsUndefined.Value;
-        }
-        if (target is IJsObject obj && obj.TryGet(name, out var value)) return value;
-        return JsUndefined.Value;
-    }
-
-    private static bool HasProperty(object? target, string name)
-    {
-        if (JsConvert.IsNullish(target)) return false;
-        if (target is string s) return name == "length" || (int.TryParse(name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i >= 0 && i < s.Length);
-        if (target is JsArrayValue arr) return name == "length" || (int.TryParse(name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i >= 0 && i < arr.Count);
-        if (target is IJsObject obj && obj.TryGet(name, out _)) return true;
-        return false;
-    }
-
-    private object? CallMethod(object? target, string name, IReadOnlyList<object?> args)
-    {
-        if (target is string s) return CallString(s, name, args);
-        if (target is JsArrayValue arr) return CallArray(arr, name, args);
-        if (target is double or bool)
-        {
-            if (name is "toString" or "valueOf") return name == "valueOf" ? target : JsConvert.ToJsString(target);
-            throw new JsRuntimeException($"'{name}' is not a function");
-        }
-        if (target is JsBuiltin builtin)
-        {
-            if (builtin.TryCall(name, args, out var builtinResult)) return builtinResult;
-            throw new JsRuntimeException($"'{name}' is not a function");
-        }
-        if (target is IJsObject obj && obj.TryCall(name, args, out var result)) return result;
-        if (name is "toString" or "valueOf") return name == "valueOf" ? target : JsConvert.ToJsString(target);
-        throw new JsRuntimeException($"'{name}' is not a function");
-    }
-
-    private object? CallString(string s, string name, IReadOnlyList<object?> args)
-    {
-        string Need(int i) => i < args.Count ? JsConvert.ToJsString(args[i]) : "";
-        int Index(int i, int fallback)
-        {
-            if (i >= args.Count) return fallback;
-            var n = JsConvert.ToNumber(args[i]);
-            if (double.IsNaN(n) || double.IsInfinity(n)) return fallback;
-            return (int)n;
-        }
-
-        switch (name)
-        {
-            case "toString":
-            case "valueOf":
-                return s;
-            case "toUpperCase":
-                ChargeString(s);
-                return s.ToUpperInvariant();
-            case "toLowerCase":
-                ChargeString(s);
-                return s.ToLowerInvariant();
-            case "charAt":
-                {
-                    var i = Index(0, 0);
-                    return i >= 0 && i < s.Length ? s[i].ToString() : "";
-                }
-            case "charCodeAt":
-                {
-                    var i = Index(0, 0);
-                    return i >= 0 && i < s.Length ? (double)s[i] : double.NaN;
-                }
-            case "indexOf":
-                {
-                    var needle = Need(0);
-                    var from = Math.Clamp(Index(1, 0), 0, s.Length);
-                    return (double)s.IndexOf(needle, from, StringComparison.Ordinal);
-                }
-            case "lastIndexOf":
-                return (double)s.LastIndexOf(Need(0), StringComparison.Ordinal);
-            case "substring":
-                {
-                    var a = Math.Clamp(Index(0, 0), 0, s.Length);
-                    var b = args.Count > 1 ? Math.Clamp(Index(1, s.Length), 0, s.Length) : s.Length;
-                    if (a > b) (a, b) = (b, a);
-                    var part = s[a..b];
-                    ChargeString(part);
-                    return part;
-                }
-            case "substr":
-                {
-                    var start = Index(0, 0);
-                    if (start < 0) start = Math.Max(s.Length + start, 0);
-                    start = Math.Clamp(start, 0, s.Length);
-                    var len = args.Count > 1 ? Math.Max(Index(1, s.Length), 0) : s.Length - start;
-                    len = Math.Min(len, s.Length - start);
-                    var part = s.Substring(start, len);
-                    ChargeString(part);
-                    return part;
-                }
-            case "slice":
-                {
-                    var a = Index(0, 0);
-                    var b = args.Count > 1 ? Index(1, s.Length) : s.Length;
-                    if (a < 0) a = Math.Max(s.Length + a, 0);
-                    if (b < 0) b = Math.Max(s.Length + b, 0);
-                    a = Math.Clamp(a, 0, s.Length);
-                    b = Math.Clamp(b, 0, s.Length);
-                    if (b < a) b = a;
-                    var part = s[a..b];
-                    ChargeString(part);
-                    return part;
-                }
-            case "trim":
-                {
-                    var part = s.Trim();
-                    ChargeString(part);
-                    return part;
-                }
-            case "split":
-                {
-                    ChargeObject();
-                    if (args.Count == 0) return new JsArrayValue([s]);
-                    var sep = Need(0);
-                    if (sep.Length == 0)
-                    {
-                        var chars = new JsArrayValue();
-                        foreach (var ch in s) chars.Add(ch.ToString());
-                        return chars;
-                    }
-                    return new JsArrayValue(s.Split(sep).Cast<object?>());
-                }
-            case "concat":
-                {
-                    var part = s + string.Concat(args.Select(JsConvert.ToJsString));
-                    ChargeString(part);
-                    return part;
-                }
-            case "replace":
-                {
-                    var needle = Need(0);
-                    var repl = args.Count > 1 ? JsConvert.ToJsString(args[1]) : "undefined";
-                    string part;
-                    if (needle.Length == 0) part = repl + s;
-                    else
-                    {
-                        var at = s.IndexOf(needle, StringComparison.Ordinal);
-                        part = at < 0 ? s : string.Concat(s.AsSpan(0, at), repl, s.AsSpan(at + needle.Length));
-                    }
-                    ChargeString(part);
-                    return part;
-                }
-            case "match":
-            case "search":
-                throw new JsRefuseException("pattern");
-            default:
-                throw new JsRuntimeException($"'{name}' is not a function");
-        }
-    }
-
-    private object? CallArray(JsArrayValue arr, string name, IReadOnlyList<object?> args)
-    {
-        switch (name)
-        {
-            case "toString":
-            case "join":
-                {
-                    var sep = name == "join" && args.Count > 0 ? JsConvert.ToJsString(args[0]) : ",";
-                    var part = string.Join(sep, arr.Select(JsConvert.ToJsString));
-                    ChargeString(part);
-                    return part;
-                }
-            case "push":
-                foreach (var a in args)
-                {
-                    GrowArray(arr, arr.Count + 1);
-                    arr[^1] = a;
-                }
-                return (double)arr.Count;
-            case "pop":
-                if (arr.Count == 0) return JsUndefined.Value;
-                var last = arr[^1];
-                arr.RemoveAt(arr.Count - 1);
-                return last;
-            case "item":
-                {
-                    var i = args.Count == 0 ? 0 : (int)JsConvert.ToNumber(args[0]);
-                    return i >= 0 && i < arr.Count ? arr[i] : JsUndefined.Value;
-                }
-            default:
-                throw new JsRuntimeException($"'{name}' is not a function");
-        }
-    }
-
-    private bool TryCallGlobal(string name, IReadOnlyList<object?> args, out object? result)
-    {
-        result = null;
-        switch (name)
-        {
-            case "String":
-                result = args.Count == 0 ? "" : JsConvert.ToJsString(args[0]);
-                return true;
-            case "Number":
-                result = args.Count == 0 ? 0d : JsConvert.ToNumber(args[0]);
-                return true;
-            case "Boolean":
-                result = args.Count != 0 && JsConvert.ToBoolean(args[0]);
-                return true;
-            case "parseInt":
-                result = ParseInt(args);
-                return true;
-            case "parseFloat":
-                result = args.Count == 0 ? double.NaN : JsConvert.ToNumber(args[0]);
-                return true;
-            case "isNaN":
-                result = double.IsNaN(args.Count == 0 ? double.NaN : JsConvert.ToNumber(args[0]));
-                return true;
-            case "isFinite":
-                {
-                    var n = args.Count == 0 ? double.NaN : JsConvert.ToNumber(args[0]);
-                    result = !double.IsNaN(n) && !double.IsInfinity(n);
-                    return true;
-                }
-        }
-        if (_globals.TryGetValue(name, out var local) && local is IJsObject localObj && localObj.TryCall("", args, out result))
-            return true;
-        if (_host != null && _host.TryGetGlobal(name, out var host) && host is IJsObject hostObj && hostObj.TryCall("", args, out result))
-            return true;
-        return false;
-    }
-
-    private static double ParseInt(IReadOnlyList<object?> args)
-    {
-        if (args.Count == 0) return double.NaN;
-        var s = JsConvert.ToJsString(args[0]).Trim();
-        var radix = args.Count > 1 ? (int)JsConvert.ToNumber(args[1]) : 10;
-        if (radix == 0) radix = 10;
-        if (radix < 2 || radix > 36) return double.NaN;
-        var sign = 1;
-        var i = 0;
-        if (i < s.Length && s[i] is '+' or '-') { if (s[i] == '-') sign = -1; i++; }
-        if (radix == 16 && i + 1 < s.Length && s[i] == '0' && s[i + 1] is 'x' or 'X') i += 2;
-        var start = i;
-        long value = 0;
-        while (i < s.Length)
-        {
-            var d = Digit(s[i]);
-            if (d < 0 || d >= radix) break;
-            value = value * radix + d;
-            i++;
-        }
-        return i == start ? double.NaN : sign * value;
-    }
-
-    private static int Digit(char c) =>
-        c is >= '0' and <= '9' ? c - '0' :
-        c is >= 'a' and <= 'z' ? c - 'a' + 10 :
-        c is >= 'A' and <= 'Z' ? c - 'A' + 10 : -1;
-
-    private object? ReadTarget(JsExpr target) => target switch
-    {
-        JsName n => GetNameAllowMissing(n.Name),
-        JsMember m => GetProperty(Eval(m.Target), m.Name),
-        JsIndex ix => GetProperty(Eval(ix.Target), JsConvert.ToJsString(Eval(ix.Index))),
-        _ => throw new JsRuntimeException("Invalid assignment target"),
-    };
-
-    private object? GetNameAllowMissing(string name)
-    {
-        try { return GetName(name); }
-        catch (JsRuntimeException) { return JsUndefined.Value; }
-    }
-
-    private void WriteTarget(JsExpr target, object? value)
-    {
-        switch (target)
+        switch (expr)
         {
             case JsName n:
-                if (_globals.ContainsKey(n.Name)) { _globals[n.Name] = value; return; }
-                if (_host != null && _host.TryGetGlobal(n.Name, out var host) && host is IJsObject obj
-                    && obj.TrySet("", value))
-                    return;
-                _globals[n.Name] = value;
-                return;
+                return new Target(false, null, n.Name);
             case JsMember m:
-                SetProperty(Eval(m.Target), m.Name, value);
-                return;
-            case JsIndex ix:
-                SetProperty(Eval(ix.Target), JsConvert.ToJsString(Eval(ix.Index)), value);
-                return;
+                return new Target(true, Eval(m.Target), m.Name);
+            case JsIndex i:
+                {
+                    var target = Eval(i.Target);
+                    return new Target(true, target, _convert.ToText(Eval(i.Index)));
+                }
             default:
-                throw new JsRuntimeException("Invalid assignment target");
+                throw new InvalidOperationException($"No target {expr.GetType().Name}");
         }
     }
 
-    private void SetProperty(object? target, string name, object? value)
+    private object? Read(Target target)
     {
-        if (JsConvert.IsNullish(target))
-            throw new JsRuntimeException($"Cannot write '{name}' of {JsConvert.ToJsString(target)}");
-        if (target is JsArrayValue arr)
+        if (target.IsMember) return _members.Get(target.Object, target.Name);
+        return TryReadName(target.Name, out var value)
+            ? value
+            : throw JsThrownException.ReferenceError($"'{target.Name}' is not defined");
+    }
+
+    private void Write(Target target, object? value)
+    {
+        if (target.IsMember)
         {
-            if (name == "length")
-            {
-                var n = (int)JsConvert.ToNumber(value);
-                if (n < 0) throw new JsRuntimeException("Bad array length");
-                GrowArray(arr, n);
-                return;
-            }
-            if (int.TryParse(name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i >= 0)
-            {
-                GrowArray(arr, i + 1);
-                arr[i] = value;
-                return;
-            }
-        }
-        if (target is IJsObject obj)
-        {
-            if (!obj.TrySet(name, value))
-                throw new JsRuntimeException($"Cannot write '{name}'");
+            _members.Set(target.Object, target.Name, value);
             return;
         }
-        throw new JsRuntimeException($"Cannot write '{name}'");
-    }
-
-    private static int? Rel(object? left, object? right)
-    {
-        var c = Compare(left, right);
-        return c == int.MinValue ? null : c;
-    }
-
-    private static int Compare(object? left, object? right)
-    {
-        if (left is string a && right is string b) return string.CompareOrdinal(a, b);
-        var x = JsConvert.ToNumber(left);
-        var y = JsConvert.ToNumber(right);
-        if (double.IsNaN(x) || double.IsNaN(y)) return int.MinValue;
-        return x < y ? -1 : x > y ? 1 : 0;
-    }
-
-    private static int ToInt32(object? value)
-    {
-        var n = JsConvert.ToNumber(value);
-        if (double.IsNaN(n) || double.IsInfinity(n)) return 0;
-        return (int)(uint)(long)n;
-    }
-
-    private static uint ToUint32(object? value) => (uint)ToInt32(value);
-
-    private void Tick()
-    {
-        if (++_steps > _limits.MaxSteps)
-            throw new JsRefuseException($"step count over {_limits.MaxSteps}");
-        if ((_steps & 0xFF) == 0) CheckTime();
-    }
-
-    private void CheckTime()
-    {
-        _cancellation.ThrowIfCancellationRequested();
-        if (_clock.Elapsed > _limits.TimeLimit)
-            throw new JsRefuseException($"time over {_limits.TimeLimit.TotalSeconds:0.#} s");
-    }
-
-    private void ChargeString(string s)
-    {
-        if (s.Length > _limits.MaxStringLength)
-            throw new JsRefuseException($"string length over {_limits.MaxStringLength}");
-        _stringChars += s.Length;
-        if (_stringChars > _limits.MaxTotalStringChars)
-            throw new JsRefuseException($"string total over {_limits.MaxTotalStringChars} characters");
-    }
-
-    private void ChargeObject()
-    {
-        if (++_objects > _limits.MaxObjects)
-            throw new JsRefuseException($"object count over {_limits.MaxObjects}");
-    }
-
-    private void GrowArray(JsArrayValue arr, int length)
-    {
-        if (length < 0) throw new JsRuntimeException("Bad array length");
-        if (length > _limits.MaxObjects)
-            throw new JsRefuseException($"object count over {_limits.MaxObjects}");
-        var added = length - arr.Count;
-        if (added > 0)
+        if (!_variables.ContainsKey(target.Name))
         {
-            if (_objects + added > _limits.MaxObjects)
-                throw new JsRefuseException($"object count over {_limits.MaxObjects}");
-            _objects += added;
+            if (target.Name is "NaN" or "Infinity") return; // JavaScript ignores this.
+            if (JsGlobals.TryGet(target.Name, out _))
+                throw new JsRefuseException($"assigning to '{target.Name}'");
+            if (_host != null && _host.TrySetGlobal(target.Name, JsConvert.ToHost(value))) return;
         }
-        while (arr.Count > length) arr.RemoveAt(arr.Count - 1);
-        while (arr.Count < length) arr.Add(JsUndefined.Value);
+        _variables[target.Name] = value;
+    }
+
+    private bool TryReadName(string name, out object? value)
+    {
+        if (_variables.TryGetValue(name, out value) || JsGlobals.TryGet(name, out value)) return true;
+        if (_host == null || !_host.TryGetGlobal(name, out value)) return false;
+        value = _convert.FromHost(value);
+        return true;
     }
 }

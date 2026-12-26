@@ -24,7 +24,7 @@ internal static class JsNodeOracle
         };
         psi.ArgumentList.Add("-e");
         psi.ArgumentList.Add(
-            "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const r=eval(s);if(r===undefined)process.stdout.write('null');else if(typeof r==='number'&&!Number.isFinite(r))process.stdout.write(String(r));else process.stdout.write(JSON.stringify(r));});");
+            "(()=>{let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const r=(0,eval)(s);if(r===undefined)process.stdout.write('null');else if(typeof r==='number'&&!Number.isFinite(r))process.stdout.write(String(r));else process.stdout.write(JSON.stringify(r));});})()");
         using var proc = Process.Start(psi)!;
         proc.StandardInput.Write(source);
         proc.StandardInput.Close();

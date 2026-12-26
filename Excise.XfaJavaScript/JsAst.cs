@@ -25,10 +25,11 @@ internal sealed record JsEmpty : JsStmt;
 internal sealed record JsExprStmt(JsExpr Expr) : JsStmt;
 internal sealed record JsVar(IReadOnlyList<(string Name, JsExpr? Init)> Bindings) : JsStmt;
 internal sealed record JsBlock(IReadOnlyList<JsStmt> Body) : JsStmt;
-internal sealed record JsIf(JsExpr Test, JsStmt Then, JsStmt? Else) : JsStmt;
+/// <summary>An if with its else-ifs side by side, so that a long chain does not count as deep nesting.</summary>
+internal sealed record JsIf(IReadOnlyList<(JsExpr Test, JsStmt Then)> Branches, JsStmt? Else) : JsStmt;
 internal sealed record JsSwitch(JsExpr Test, IReadOnlyList<JsSwitchCase> Cases) : JsStmt;
 internal sealed record JsSwitchCase(JsExpr? Test, IReadOnlyList<JsStmt> Body);
 internal sealed record JsTry(JsStmt Body, string? CatchName, JsStmt? Catch, JsStmt? Finally) : JsStmt;
 internal sealed record JsThrow(JsExpr Value) : JsStmt;
 internal sealed record JsBreak : JsStmt;
-internal sealed record JsScript(IReadOnlyList<JsStmt> Body);
+internal sealed record JsScript(IReadOnlyCollection<string> Variables, IReadOnlyList<JsStmt> Body);

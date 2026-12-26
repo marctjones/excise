@@ -7,69 +7,65 @@ namespace Excise.XfaJavaScript;
 /// </summary>
 public static class JsEngine
 {
-    /// <summary>Parse <paramref name="source"/> and say whether stage 1 can run it.</summary>
-    public static JsOutcome Check(string source, JsLimits? limits = null)
-    {
-        try
-        {
-            JsParser.Parse(source ?? "", limits ?? new JsLimits());
-            return JsOutcome.Ok(null);
-        }
-        catch (Exception ex) when (ex is JsRefuseException or JsSyntaxException)
-        {
-            return JsOutcome.Refused(Name(ex));
-        }
-    }
-
     /// <summary>
-    /// Run <paramref name="source"/> if it is in stage 1. A refused script leaves
-    /// <paramref name="host"/> unchanged by this library.
+    /// Read <paramref name="source"/> without running it. Completed means stage 1 can start it; the script
+    /// may still stop part-way.
     /// </summary>
+    public static JsOutcome Check(string source, JsLimits? limits = null) =>
+        TryParse(source, limits ?? new JsLimits(), out _) is { } reason
+            ? JsOutcome.Refused(reason)
+            : JsOutcome.Completed(null);
+
+    /// <summary>Run <paramref name="source"/> if it is in stage 1. A refused script never touches the host.</summary>
     public static JsOutcome Run(string source, IJsHost? host = null, JsLimits? limits = null,
         CancellationToken cancellation = default)
     {
         limits ??= new JsLimits();
-        JsScript script;
-        try
-        {
-            script = JsParser.Parse(source ?? "", limits);
-        }
-        catch (Exception ex) when (ex is JsRefuseException or JsSyntaxException)
-        {
-            return JsOutcome.Refused(Name(ex));
-        }
+        if (TryParse(source, limits, out var script) is { } reason)
+            return JsOutcome.Refused(reason);
 
+        var interpreter = new JsInterpreter(host, new JsBudget(limits, cancellation));
         try
         {
-            var interpreter = new JsInterpreter(host, limits, cancellation);
-            return JsOutcome.Ok(interpreter.Run(script));
+            return JsOutcome.Completed(interpreter.Run(script!));
         }
         catch (JsRefuseException ex)
         {
-            return JsOutcome.Refused(ex.Construct);
+            return JsOutcome.Stopped(ex.Construct);
         }
-        catch (JsRuntimeException ex)
+        catch (JsThrownException ex)
         {
-            return JsOutcome.Refused(ex.Message);
-        }
-        catch (JsThrowValue ex)
-        {
-            return JsOutcome.Refused("throw: " + JsConvert.ToJsString(ex.Value));
+            return JsOutcome.Stopped(ex.Describe());
         }
         catch (InsufficientExecutionStackException)
         {
-            return JsOutcome.Refused("nesting too deep");
+            return JsOutcome.Stopped("nesting too deep");
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            return JsOutcome.Refused("cancelled");
+            return JsOutcome.Stopped("cancelled");
         }
     }
 
-    private static string Name(Exception ex) => ex switch
+    private static string? TryParse(string source, JsLimits limits, out JsScript? script)
     {
-        JsRefuseException r => r.Construct,
-        JsSyntaxException s => "syntax: " + s.Message,
-        _ => ex.Message,
-    };
+        script = null;
+        try
+        {
+            script = JsParser.Parse(source ?? "", limits);
+            return null;
+        }
+        catch (JsRefuseException ex)
+        {
+            return ex.Construct;
+        }
+        catch (JsSyntaxException ex)
+        {
+            return "syntax: " + ex.Message;
+        }
+        catch (InsufficientExecutionStackException)
+        {
+            return "nesting too deep";
+        }
+    }
 }

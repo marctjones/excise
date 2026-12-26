@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using static Excise.XfaJavaScript.JsTokenKind;
 
 namespace Excise.XfaJavaScript;
@@ -9,6 +10,8 @@ internal sealed class JsParser
     private JsToken _current;
     private int _depth;
     private int _switchDepth;
+    private readonly HashSet<string> _variables = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _leftOut = new(StringComparer.Ordinal);
 
     private JsParser(string text, JsLimits limits)
     {
@@ -23,7 +26,9 @@ internal sealed class JsParser
     {
         var body = ParseStatementList(RightBrace, Eof);
         if (_current.Kind != Eof) throw Error($"Unexpected '{TokenText()}'");
-        return new JsScript(body);
+        // A script may have a variable of its own by one of these names, declared further down.
+        if (_leftOut.FirstOrDefault(n => !_variables.Contains(n)) is { } leftOut) throw Refuse(leftOut);
+        return new JsScript(_variables, body);
     }
 
     private List<JsStmt> ParseStatementList(params JsTokenKind[] ends)
@@ -105,6 +110,7 @@ internal sealed class JsParser
             if (_current.Kind != Identifier) throw Error("Expected a name");
             var name = _current.Text;
             RefuseName(name);
+            _variables.Add(name);
             Advance();
             JsExpr? init = null;
             if (_current.Kind == Assign)
@@ -122,18 +128,18 @@ internal sealed class JsParser
 
     private JsStmt ParseIf()
     {
-        Advance();
-        Expect(LeftParen);
-        var test = ParseExpression();
-        Expect(RightParen);
-        var then = ParseStatement();
-        JsStmt? otherwise = null;
-        if (_current.Kind == Else)
+        var branches = new List<(JsExpr, JsStmt)>();
+        while (true)
         {
+            Expect(If);
+            Expect(LeftParen);
+            var test = ParseExpression();
+            Expect(RightParen);
+            branches.Add((test, ParseStatement()));
+            if (_current.Kind != Else) return new JsIf(branches, null);
             Advance();
-            otherwise = ParseStatement();
+            if (_current.Kind != If) return new JsIf(branches, ParseStatement());
         }
-        return new JsIf(test, then, otherwise);
     }
 
     private JsStmt ParseSwitch()
@@ -155,7 +161,11 @@ internal sealed class JsParser
                     Advance();
                     match = ParseExpression();
                 }
-                else Advance();
+                else
+                {
+                    if (cases.Exists(c => c.Test == null)) throw Error("A second default");
+                    Advance();
+                }
                 Expect(Colon);
                 var body = new List<JsStmt>();
                 while (_current.Kind is not (Case or Default or RightBrace or Eof))
@@ -205,13 +215,11 @@ internal sealed class JsParser
 
     private JsStmt ParseThrow()
     {
-        var line = _current.Position;
         Advance();
         if (_current.NewlineBefore || _current.Kind is Semicolon or RightBrace or Eof)
             throw Error("throw needs a value");
         var value = ParseExpression();
         EndStatement();
-        _ = line;
         return new JsThrow(value);
     }
 
@@ -228,6 +236,7 @@ internal sealed class JsParser
     private JsStmt ParseExpressionStatement()
     {
         var expr = ParseExpression();
+        if (expr is JsName && _current.Kind == Colon) throw Refuse("label");
         EndStatement();
         return new JsExprStmt(expr);
     }
@@ -249,19 +258,9 @@ internal sealed class JsParser
         try
         {
             var left = ParseConditional();
-            var op = _current.Kind switch
-            {
-                Assign => "=",
-                PlusAssign => "+=",
-                MinusAssign => "-=",
-                StarAssign => "*=",
-                SlashAssign => "/=",
-                PercentAssign => "%=",
-                _ => null,
-            };
-            if (op == null) return left;
-            if (left is not (JsName or JsMember or JsIndex))
-                throw Error("Invalid assignment target");
+            if (_current.Kind is not (Assign or OperatorAssign)) return left;
+            var op = _current.Text;
+            RequireTarget(left);
             Advance();
             return new JsAssign(op, left, ParseAssignment());
         }
@@ -358,8 +357,10 @@ internal sealed class JsParser
                 case Bang: Advance(); return new JsUnary("!", ParseUnary());
                 case Tilde: Advance(); return new JsUnary("~", ParseUnary());
                 case Typeof: Advance(); return new JsUnary("typeof", ParseUnary());
-                case PlusPlus: Advance(); return new JsUpdate("++", ParseUnary(), Prefix: true);
-                case MinusMinus: Advance(); return new JsUpdate("--", ParseUnary(), Prefix: true);
+                case JsTokenKind.Void: Advance(); return new JsUnary("void", ParseUnary());
+                case Delete: throw Refuse("delete");
+                case PlusPlus: Advance(); return new JsUpdate("++", RequireTarget(ParseUnary()), Prefix: true);
+                case MinusMinus: Advance(); return new JsUpdate("--", RequireTarget(ParseUnary()), Prefix: true);
                 default: return ParsePostfix();
             }
         }
@@ -372,6 +373,7 @@ internal sealed class JsParser
         if (_current.Kind is PlusPlus or MinusMinus && !_current.NewlineBefore)
         {
             var op = _current.Text;
+            RequireTarget(expr);
             Advance();
             return new JsUpdate(op, expr, Prefix: false);
         }
@@ -437,16 +439,13 @@ internal sealed class JsParser
                 {
                     var name = _current.Text;
                     RefuseName(name);
+                    if (JsGlobals.IsLeftOut(name)) _leftOut.Add(name);
                     Advance();
                     return new JsName(name);
                 }
             case LeftParen:
                 Advance();
-                if (_current.Kind == RightParen)
-                {
-                    Advance();
-                    throw Error("Unexpected ')'");
-                }
+                if (_current.Kind == RightParen) throw Refuse("function"); // () => ...
                 var inner = ParseExpression();
                 Expect(RightParen);
                 return inner;
@@ -458,6 +457,9 @@ internal sealed class JsParser
                 return ParseNew();
             case Function:
                 throw Refuse("function");
+            case Slash:
+            case OperatorAssign when _current.Text == "/=":
+                throw Refuse("pattern");
             default:
                 throw Error($"Unexpected '{TokenText()}'");
         }
@@ -535,9 +537,10 @@ internal sealed class JsParser
         while (_current.Kind != RightBrace)
         {
             string key;
-            if (_current.Kind is JsTokenKind.String or Number) key = _current.Kind == Number ? _current.Number.ToString(System.Globalization.CultureInfo.InvariantCulture) : _current.Text;
+            if (_current.Kind is JsTokenKind.String or Number) key = _current.Kind == Number ? JsNumberText.Format(_current.Number) : _current.Text;
             else if (_current.Kind == Identifier || IsKeywordName(_current.Kind)) key = _current.Text;
             else throw Error("Expected a property name");
+            if (key == "__proto__") throw Refuse("__proto__");
             Advance();
             Expect(Colon);
             props.Add((key, ParseAssignment()));
@@ -560,6 +563,9 @@ internal sealed class JsParser
         return left;
     }
 
+    private JsExpr RequireTarget(JsExpr expr) =>
+        expr is JsName or JsMember or JsIndex ? expr : throw Error("Invalid assignment target");
+
     private void EndStatement()
     {
         if (_current.Kind == Semicolon) { Advance(); return; }
@@ -577,6 +583,7 @@ internal sealed class JsParser
 
     private void Enter()
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
         if (++_depth > _limits.MaxDepth)
             throw Refuse($"nesting over {_limits.MaxDepth}");
     }
@@ -592,16 +599,12 @@ internal sealed class JsParser
         True or False or Null or Undefined or Var or Let or Const or If or Else
         or Switch or Case or Default or Try or Catch or Finally or Throw or Break
         or New or Typeof or Instanceof or In or This or For or While or Do
-        or Function or Return or Continue or Class or With or Debugger;
+        or Function or Return or Continue or Class or With or Debugger
+        or JsTokenKind.Void or Delete or Reserved;
 
     private JsSyntaxException Error(string message) => new($"{message} (at {_current.Position})", _current.Position);
 
     private static JsRefuseException Refuse(string construct) => new(construct);
 
     private string TokenText() => _current.Kind == Eof ? "end of script" : _current.Text;
-}
-
-internal static class JsUndefined
-{
-    public static readonly object Value = new();
 }

@@ -41,6 +41,51 @@ internal static class JsSuite
         new("var n = 1; n++; n", "number", "2"),
         new("'function for Date /abc/'", "string", "function for Date /abc/"),
         new("// function for while Date\n1+1", "number", "2"),
+
+        // Numbers as text.
+        new("'' + 0.1", "string", "0.1"),
+        new("'' + (0.1 + 0.2)", "string", "0.30000000000000004"),
+        new("'' + 1234.56", "string", "1234.56"),
+        new("[1e21, 1e20, 1e-6, 1e-7, 5e-324, -0].join()", "string", "1e+21,100000000000000000000,0.000001,1e-7,5e-324,0"),
+        new("(1.005).toFixed(2) + (2.5).toFixed(0) + (-1.5).toFixed(0)", "string", "1.003-2"),
+        new("(1234.5).toFixed(2)", "string", "1234.50"),
+        new("(-255).toString(16)", "string", "-ff"),
+
+        // Text as numbers.
+        new("Number('1,234.50')", "number", "NaN"),
+        new("Number('infinity')", "number", "NaN"),
+        new("Number(' 0x1F ') + Number('')", "number", "31"),
+        new("parseFloat('3.5px') + parseInt('12abc')", "number", "15.5"),
+        new("parseInt('99999999999999999999')", "number", "100000000000000000000"),
+        new("Math.round(-2.5)", "number", "-2"),
+        new("Math.max(1, NaN)", "number", "NaN"),
+        new("4294967297 | 0", "number", "1"),
+
+        // Order, scope and control flow.
+        new("var n = 0; switch (2) { default: n = 9; break; case 2: n = 4; } n", "number", "4"),
+        new("var n = 0; switch (1) { case 1: n++; case 2: n++; break; case 3: n = 9; } n", "number", "2"),
+        new("if (false) { var late = 1; } typeof late", "string", "undefined"),
+        new("var i = 0, a = [5, 6]; a[i++] += 1; a.join() + i", "string", "6,61"),
+        new("var n = 6; n /= 2; var m = 9; m / 3 / n", "number", "1"),
+        new("var r = ''; try { missing.x; } catch (e) { r = e.name; } finally { r += '!'; } r", "string", "ReferenceError!"),
+        new("var r; try { null.x; } catch (e) { r = e.name; } r", "string", "TypeError"),
+        new("var r; try { throw new Error('no'); } catch (e) { r = '' + e; } r", "string", "Error: no"),
+
+        // Objects, arrays and text.
+        new("typeof new String('x') + (new String('x') == 'x')", "string", "objecttrue"),
+        new("'' + [1, [2, null, undefined], 3]", "string", "1,2,,,3"),
+        new("var a = [1]; a.push(a); '' + a", "string", "1,"),
+        new("[10, 9, 1].sort().join()", "string", "1,10,9"),
+        new("var a = [1, 2, 3, 4]; a.splice(1, 2, 'x').join() + a.join()", "string", "2,31,x,4"),
+        new("'abc'.substring(2, 0) + 'abc'.substr(-2, 1) + 'abc'.slice(-1)", "string", "abbc"),
+        new("'cost'.replace('cost', '$$5 ($&)')", "string", "$5 (cost)"),
+        new("'a,b,c'.split(',', 2).join('|')", "string", "a|b"),
+        new("'stra\u00dfe'.toUpperCase()", "string", "STRASSE"),
+        new("'\u039f\u03a3 \u03a3'.toLowerCase()", "string", "\u03bf\u03c2 \u03c3"),
+        new("null == 0", "bool", "false"),
+        new("'b' > 'a' && !('10' > '9')", "bool", "true"),
+        new("var \u00e9t\u00e9 = 2; \u00e9t\u00e9", "number", "2"),
+        new("<!-- hidden from old browsers\n1 + 1\n--> end", "number", "2"),
     ];
 
     /// <summary>
@@ -80,6 +125,10 @@ internal static class JsSuite
         new("debugger;", "debugger"),
         new("let n = 1;", "let"),
         new("const n = 1;", "const"),
+        new("var o = {a: 1}; delete o.a;", "delete"),
+        new("here: 1", "label"),
+        new("var n = 010;", "leading zero"),
+        new("try { JSON.parse('{}'); } catch (e) {}", "JSON"),
     ];
 
     /// <summary>Names that would reach a file, the network or the computer. The library provides none of them.</summary>
