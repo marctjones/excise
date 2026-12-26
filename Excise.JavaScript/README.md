@@ -11,4 +11,8 @@ functions, patterns and dates, and names what it refused. A refused script is no
 Running time, steps, string size and object count are bounded. The host may expose
 objects; the library itself has none.
 
+`Excise.JavaScript.Tests` has the stage 1 conformance suite (values checked against
+Node) and the check suite, which fails if a loop, a function, a pattern, a date, or
+a reach outside the process starts running.
+
 Connecting this library to forms is a later issue.

@@ -300,7 +300,8 @@ internal sealed class JsParser
         var left = ParseShift();
         while (_current.Kind is Lt or Le or Gt or Ge or Instanceof or In)
         {
-            var op = _current.Kind == Instanceof ? "instanceof" : _current.Kind == In ? "in" : _current.Text;
+            if (_current.Kind == Instanceof) throw Refuse("instanceof");
+            var op = _current.Kind == In ? "in" : _current.Text;
             Advance();
             left = new JsBinary(op, left, ParseShift());
         }
@@ -439,6 +440,11 @@ internal sealed class JsParser
                 }
             case LeftParen:
                 Advance();
+                if (_current.Kind == RightParen)
+                {
+                    Advance();
+                    throw Error("Unexpected ')'");
+                }
                 var inner = ParseExpression();
                 Expect(RightParen);
                 return inner;

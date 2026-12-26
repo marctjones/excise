@@ -166,6 +166,7 @@ internal sealed class JsLexer
             '%' => new JsToken(JsTokenKind.Percent, "%", 0, start, newline),
             '=' when Peek() == '=' && Peek(1) == '=' => Take2(JsTokenKind.EqEq, "===", start, newline),
             '=' when Peek() == '=' => Take(JsTokenKind.Eq, "==", start, newline),
+            '=' when Peek() == '>' => throw new JsRefuseException("function"),
             '=' => new JsToken(JsTokenKind.Assign, "=", 0, start, newline),
             '!' when Peek() == '=' && Peek(1) == '=' => Take2(JsTokenKind.NeEq, "!==", start, newline),
             '!' when Peek() == '=' => Take(JsTokenKind.Ne, "!=", start, newline),

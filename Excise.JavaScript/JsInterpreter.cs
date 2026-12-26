@@ -514,8 +514,6 @@ internal sealed class JsInterpreter
                 }
             case "replace":
                 {
-                    if (args.Count > 0 && args[0] is not string)
-                        throw new JsRefuseException("pattern");
                     var needle = Need(0);
                     var repl = args.Count > 1 ? JsConvert.ToJsString(args[1]) : "undefined";
                     string part;
