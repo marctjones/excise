@@ -6,7 +6,8 @@
       "Excise.Cli.Tests\\Excise.Cli.Tests.csproj",
       "Excise.Avalonia.Tests\\Excise.Avalonia.Tests.csproj",
       "Excise.Redaction.Tests\\Excise.Redaction.Tests.csproj",
-      "Excise.Pages.Tests\\Excise.Pages.Tests.csproj"
+      "Excise.Pages.Tests\\Excise.Pages.Tests.csproj",
+      "Excise.XfaJavaScript.Tests\\Excise.XfaJavaScript.Tests.csproj"
     ]
   }
 }

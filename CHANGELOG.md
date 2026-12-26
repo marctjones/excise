@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **A small XFA JavaScript library, on its own** (#2754). `Excise.XfaJavaScript` runs the simple scripts XFA forms use: `var`, `if`, `switch`, `try`, expressions, host calls, and the string, array and number methods that need no function. Loops, functions, patterns and dates are refused and named before anything runs. A script that stops part-way says so. Time, memory and nesting are limited. Nothing else in Excise uses it yet, and forms still do not run JavaScript. The results are checked against Node.
+
 ### Fixed
 
 - **Search and redaction are more reliable on Hebrew and Arabic pages** (#2611). They now agree on the order of the letters on a line, and a word drawn after the rest of its line is read where it stands.

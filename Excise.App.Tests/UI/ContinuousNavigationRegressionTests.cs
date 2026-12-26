@@ -35,11 +35,20 @@ namespace Excise.App.Tests.UI;
 /// regress the next time the continuous scroll pipeline is touched.
 /// </summary>
 [Collection("AvaloniaTests")]
-public class ContinuousNavigationRegressionTests
+public class ContinuousNavigationRegressionTests : IDisposable
 {
-    private static string TempPdf(string name)
+    private readonly List<string> _folders = [];
+
+    public void Dispose()
+    {
+        foreach (var folder in _folders)
+            try { Directory.Delete(folder, recursive: true); } catch (IOException) { }
+    }
+
+    private string TempPdf(string name)
     {
         var dir = Path.Combine(Path.GetTempPath(), "excise-nav-" + Guid.NewGuid().ToString("N"));
+        _folders.Add(dir);
         Directory.CreateDirectory(dir);
         return Path.Combine(dir, name);
     }

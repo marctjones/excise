@@ -49,6 +49,7 @@ t Excise.Cli.Tests Excise.Cli.Tests
 t Excise.Avalonia.Tests Excise.Avalonia.Tests
 t Excise.Redaction.Tests Excise.Redaction.Tests
 t Excise.Pages.Tests Excise.Pages.Tests
+t Excise.XfaJavaScript.Tests Excise.XfaJavaScript.Tests
 # Rendering in three parts, split by the Kind trait every test class carries (#2162): the unit half
 # needs no external tool; the oracle half needs mutool, Ghostscript and the corpora. Soak joins the
 # unit half. The strict render-quality scan (smoke + federal pages against their rendering contracts,
