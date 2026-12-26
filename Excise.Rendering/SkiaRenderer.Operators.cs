@@ -254,6 +254,10 @@ internal partial class RenderContext
         if (!_inTextBlock && RequiresTextObject(kind))
             OpenImplicitTextObject();
 
+        // Position, spacing, leading, rise and render mode are the walker's
+        // (#2813). ExecuteWalked copies that state onto _textState before the
+        // renderer draws. This handler keeps only the drawing side: the text
+        // object that clips, the font the canvas uses, and the shown string.
         switch (kind)
         {
             case ContentOperatorKind.BeginText:
@@ -264,52 +268,7 @@ internal partial class RenderContext
                 break;
             case ContentOperatorKind.SetTextFont:
                 if (operands.Count >= 2)
-                    SetFont(Name(operands, 0), Number(operands, 1));
-                break;
-            case ContentOperatorKind.MoveText:
-                if (operands.Count >= 2)
-                    TextMove(Number(operands, 0), Number(operands, 1));
-                break;
-            case ContentOperatorKind.MoveTextAndSetLeading:
-                if (operands.Count >= 2)
-                {
-                    _textState.TextLeading = -(float)Number(operands, 1);
-                    TextMove(Number(operands, 0), Number(operands, 1));
-                }
-                break;
-            case ContentOperatorKind.SetTextMatrix:
-                if (operands.Count >= 6)
-                    SetTextMatrix(
-                        Number(operands, 0), Number(operands, 1),
-                        Number(operands, 2), Number(operands, 3),
-                        Number(operands, 4), Number(operands, 5));
-                break;
-            case ContentOperatorKind.MoveToNextTextLine:
-                TextNewLine();
-                break;
-            case ContentOperatorKind.SetCharacterSpacing:
-                if (operands.Count >= 1)
-                    _textState.CharSpacing = (float)Number(operands, 0);
-                break;
-            case ContentOperatorKind.SetWordSpacing:
-                if (operands.Count >= 1)
-                    _textState.WordSpacing = (float)Number(operands, 0);
-                break;
-            case ContentOperatorKind.SetHorizontalTextScale:
-                if (operands.Count >= 1)
-                    _textState.HorizontalScale = (float)Number(operands, 0);
-                break;
-            case ContentOperatorKind.SetTextLeading:
-                if (operands.Count >= 1)
-                    _textState.TextLeading = (float)Number(operands, 0);
-                break;
-            case ContentOperatorKind.SetTextRenderMode:
-                if (operands.Count >= 1)
-                    _textState.RenderMode = (int)Number(operands, 0);
-                break;
-            case ContentOperatorKind.SetTextRise:
-                if (operands.Count >= 1)
-                    _textState.TextRise = (float)Number(operands, 0);
+                    SetFont(Name(operands, 0));
                 break;
             case ContentOperatorKind.ShowText:
                 if (operands.Count >= 1)
@@ -319,6 +278,8 @@ internal partial class RenderContext
                 ShowTextArray(operands.Count > 0 ? operands[0] as PdfArray : null);
                 break;
             case ContentOperatorKind.MoveToNextLineAndShowText:
+                // The walker has already moved the line. TakeWalkedRun places a
+                // matched string; this move is the pen when no run was laid out.
                 TextNewLine();
                 if (operands.Count >= 1)
                     ShowText(operands[0] as PdfString);

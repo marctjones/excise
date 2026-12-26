@@ -87,18 +87,6 @@ internal class TextState
     public float LineMatrixE { get; set; }
     public float LineMatrixF { get; set; }
 
-    public void Reset()
-    {
-        TextMatrixA = 1;
-        TextMatrixB = 0;
-        TextMatrixC = 0;
-        TextMatrixD = 1;
-        TextMatrixE = 0;
-        TextMatrixF = 0;
-        LineMatrixE = 0;
-        LineMatrixF = 0;
-    }
-
     public TextState Clone()
     {
         return new TextState

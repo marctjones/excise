@@ -6,6 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- **Pages are drawn from the one content-stream walk** (#2813). A stream that never clips is walked too, and text position and spacing come from the walker. The renderer still draws, including text-clip modes that need glyph outlines.
+- **The content-stream walker is split by operator family and state** (#2818). Tokenizing, graphics state, glyphs, paths, colour, nested frames and parsing each have their own file. There is still one walk and one state machine.
+
 ## [3.30.0] - 2026-12-25
 
 ### Added

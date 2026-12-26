@@ -5,7 +5,6 @@ namespace Excise.Rendering;
 
 // #2386 step 6f: compositing (constant alpha, blend mode, overprint, rendering intent) is the
 // walker's. The walker also decides what a transparency group and a tiling cell start with.
-// _state's copy serves only content the renderer still runs without a walker (step 6h).
 internal partial class RenderContext
 {
     /// <summary>How the next form's walker frame starts (consumed by RenderFormXObjectInner).</summary>

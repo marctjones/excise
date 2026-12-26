@@ -745,28 +745,20 @@ internal partial class RenderContext : IDisposable
         _walker ?? throw new InvalidOperationException("Content runs only as walked content (#2386).");
 
     /// <summary>
-    /// Execute operators with the walker running alongside (#2386 steps 3-4): the walker
-    /// owns the text position, and lays out every shown string before the renderer draws it.
+    /// Execute operators with the walker running alongside (#2386, #2813): the walker
+    /// owns text position, clip and colour, and lays out every shown string before the
+    /// renderer draws it. Every operator is walked, including paths that never clip.
     /// </summary>
     private void ExecuteWalked(ContentStream content)
     {
         var walker = _walker!;
-        // The walker builds and paints paths only to clip with them (step 6g): in a stream
-        // that never clips, path objects go to the renderer alone. Thousands of cells a
-        // pattern stamps are mostly such paths.
-        var walkPaths = content.SetsClip;
         var sink = new PositionOnlySink();
         // Allocated at the first show: most nested streams (tiling cells above all) show none.
         List<WalkedRun>? runs = null;
         foreach (var op in content.Operators)
         {
-            if (!walkPaths && (IsPathConstruction(op.Name) || IsPathPainting(op.Name)))
-            {
-                ExecuteContentOperator(op);
-                continue;
-            }
-
-            var isText = ContentOperatorRoute.Resolve(op.Name).Family == ContentOperatorFamily.Text;
+            var family = ContentOperatorRoute.Resolve(op.Name).Family;
+            var isText = family == ContentOperatorFamily.Text;
             if (isText)
                 TakeTextStateFrom(walker);
             if (IsTextShow(op.Name))
@@ -801,13 +793,20 @@ internal partial class RenderContext : IDisposable
                 if (!ReferenceEquals(walker.Clip, clipBefore) && walker.Clip is { } clip)
                     ApplyWalkedClip(clip);
             }
-            else if (ContentOperatorRoute.Resolve(op.Name).Family == ContentOperatorFamily.Color)
+            else if (family == ContentOperatorFamily.Color)
             {
                 // Colour is the walker's (step 6e): convert what it set while the resources it
-                // was set under are in scope. _state keeps its copy for the content still run
-                // without a walker, which starts from it (path-only cells; step 6h).
+                // was set under are in scope.
                 walker.Execute(op, ref sink);
                 DeriveWalkedColors();
+                ExecuteContentOperator(op);
+            }
+            else if (isText)
+            {
+                // Text position and the Table 103 parameters are the walker's. The renderer
+                // draws from that state; it does not step the text machine itself.
+                walker.Execute(op, ref sink);
+                TakeTextStateFrom(walker);
                 ExecuteContentOperator(op);
             }
             else
@@ -874,9 +873,6 @@ internal partial class RenderContext : IDisposable
 
     private void ResumeWalkedShow(WalkedShow show) =>
         (_walkedRuns, _walkedRunIndex, _walkedGlyphOffsets) = (show.Runs, show.RunIndex, show.GlyphOffsets);
-
-    // §8.5.2 path construction operators.
-    private static bool IsPathConstruction(string name) => name is "m" or "l" or "c" or "v" or "y" or "h" or "re";
 
     private static bool IsTextShow(string name) => name is "Tj" or "TJ" or "'" or "\"";
 

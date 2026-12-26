@@ -19,7 +19,6 @@ internal partial class RenderContext
     {
         ClearPendingTextClipPath();
         _inTextBlock = true;
-        _textState.Reset();
     }
 
     /// <summary>
@@ -38,14 +37,13 @@ internal partial class RenderContext
         _inTextBlock = false;
     }
 
-    private void SetFont(string fontName, double fontSize)
+    private void SetFont(string fontName)
     {
         // Remove leading / if present
         if (fontName.StartsWith('/'))
             fontName = fontName.Substring(1);
 
         _textState.FontName = fontName;
-        _textState.FontSize = (float)fontSize;
 
         // Try to get the font from the active resources (innermost Form
         // XObject's /Resources, falling back to the page) to determine the
@@ -1892,17 +1890,12 @@ internal partial class RenderContext
     private static bool Starts(string s, string prefix) =>
         s.StartsWith(prefix, StringComparison.Ordinal);
 
+    /// <summary>
+    /// Fallback pen for <c>'</c> and <c>"</c> when the walker laid out no run.
+    /// A matched run replaces this origin in <see cref="TakeWalkedRun"/>.
+    /// </summary>
     private void TextMove(double tx, double ty)
     {
-        // PDF spec 9.4.2: Td's (tx, ty) are in UNSCALED text space units; the
-        // new text matrix is [1 0 0 1 tx ty] × TextLineMatrix. The translation
-        // lives in the right-hand side, so after composition:
-        //   new_e = a*tx + c*ty + e
-        //   new_f = b*tx + d*ty + f
-        // Previously we added tx/ty directly to device-space e/f, which under
-        // any Tm scale (e.g. `1 Tf` + `10.02 0 0 10.02 Tm`) produced line
-        // breaks ~10x too small and pulled subsequent text up under the
-        // previous line.
         var a = _textState.TextMatrixA;
         var b = _textState.TextMatrixB;
         var c = _textState.TextMatrixC;
@@ -1915,23 +1908,7 @@ internal partial class RenderContext
         _textState.LineMatrixF = _textState.TextMatrixF;
     }
 
-    private void SetTextMatrix(double a, double b, double c, double d, double e, double f)
-    {
-        _textState.TextMatrixA = (float)a;
-        _textState.TextMatrixB = (float)b;
-        _textState.TextMatrixC = (float)c;
-        _textState.TextMatrixD = (float)d;
-        _textState.TextMatrixE = (float)e;
-        _textState.TextMatrixF = (float)f;
-        _textState.LineMatrixE = (float)e;
-        _textState.LineMatrixF = (float)f;
-    }
-
-    private void TextNewLine()
-    {
-        // T* operator: Move to start of next line using leading
-        TextMove(0, -_textState.TextLeading);
-    }
+    private void TextNewLine() => TextMove(0, -_textState.TextLeading);
 
     private void ShowText(PdfString? text)
     {

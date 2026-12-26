@@ -86,11 +86,11 @@ The main chains are:
 - The content-stream walker is the shared text and graphics semantic path.
   Redaction, text extraction, hidden-content review, and rendering are sinks on
   that walk. A new consumer adds a sink; it does not add a parser.
-- Rendering draws. The walker owns text position, clip, and colour for walked
-  content. `SkiaRenderer` still keeps `_textState` as a drawing view refreshed
-  from the walker, and text-render-mode clips stay on the renderer because they
-  need glyph outlines. Those leftovers are not a second interpreter and not
-  permission to create more walkers.
+- Rendering draws. The walker owns text position, clip, and colour for every
+  content stream, including paths that never clip. `SkiaRenderer` still keeps
+  `_textState` as a drawing view refreshed from the walker, and text-render-mode
+  clips stay on the renderer because they need glyph outlines. Those leftovers
+  are not a second interpreter and not permission to create more walkers.
 - A render operation owns one context. Operator-family modules receive the
   walker's state rather than recreating graphics or text state.
 - Raster consumers share `SkiaRenderer` semantics but do not share an ambient
