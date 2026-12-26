@@ -22,13 +22,27 @@ internal sealed class PdfDocumentRedactionLedger
 
     internal IReadOnlyList<AttachmentRedactionResult> RemovedAttachments => _removedAttachments;
 
-    /// <summary>
-    /// #2758: what the first pass did with kept attachments. The safety report runs after that
-    /// pass, and a second search would say "term not found" for a file the first already cleaned.
-    /// </summary>
-    internal IReadOnlyList<AttachmentRedactionResult>? KeptAttachments { get; private set; }
+    private readonly Dictionary<(object? File, string Location), AttachmentRedactionResult> _cutAttachments = [];
 
-    internal void RecordKeptAttachments(IReadOnlyList<AttachmentRedactionResult> kept) => KeptAttachments = kept;
+    /// <summary>
+    /// #2758: the kept attachments a term was cut out of. The redacted copy's report reads them again, after
+    /// the engine cleaned them, and would otherwise say that the term was not found.
+    /// </summary>
+    internal void RecordCutAttachments(IEnumerable<(PdfAttachmentGraph.Found File, AttachmentRedactionResult Result)> results)
+    {
+        foreach (var (file, result) in results)
+            if (result.Disposition == AttachmentDisposition.KeptTermRemoved)
+                _cutAttachments[KeyOf(file)] = result;
+    }
+
+    /// <summary><paramref name="result"/>, or what an earlier pass cut when this one found nothing left.</summary>
+    internal AttachmentRedactionResult WithEarlierCut(PdfAttachmentGraph.Found file, AttachmentRedactionResult result) =>
+        result.Disposition == AttachmentDisposition.KeptTermNotFound && _cutAttachments.TryGetValue(KeyOf(file), out var cut)
+            ? cut with { SizeBytes = result.SizeBytes } : result;
+
+    // The specification stays the same object when its stream is replaced.
+    private static (object? File, string Location) KeyOf(PdfAttachmentGraph.Found file) =>
+        ((object?)file.FileSpec ?? file.Payload, file.Location);
 
     internal IReadOnlyList<string> XfaRemovals => _xfaRemovals;
 

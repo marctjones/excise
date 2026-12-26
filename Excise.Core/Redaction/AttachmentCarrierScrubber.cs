@@ -202,6 +202,7 @@ internal static class AttachmentCarrierScrubber
         if (writes.Count > 0)
             document.InvalidateDerivedState(PdfDocumentDerivedStateScope.Attachments);
 
+        document.RedactionLedger.RecordCutAttachments(results);
         return results;
     }
 
