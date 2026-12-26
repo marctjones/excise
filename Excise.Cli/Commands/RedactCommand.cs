@@ -28,175 +28,41 @@ internal static class RedactCommand
     /// </summary>
     private static int Run(ParseResult parseResult, RedactCommandOptions options)
     {
-        var input = parseResult.GetValue(options.Input)!;
-        var output = parseResult.GetValue(options.Output)!;
-        var text = parseResult.GetValue(options.Text)!;
-        var noBox = parseResult.GetValue(options.NoBox);
-        var boxColorSpec = parseResult.GetValue(options.BoxColor);
-        var closeWidth = parseResult.GetValue(options.CloseWidth);
-        var overshootBox = parseResult.GetValue(options.OvershootBox);
-        var fixedMarker = parseResult.GetValue(options.FixedMarker);
-        var quantizeGap = parseResult.GetValue(options.QuantizeGap);
-        var preserveLayout = parseResult.GetValue(options.PreserveLayout);
-
-        if (!input.Exists)
-        {
-            Console.Error.WriteLine($"File not found: {input.FullName}");
+        if (!RedactCommandValidation.TryValidate(parseResult, options, out var parsed))
             return 1;
-        }
-
-        if (string.IsNullOrEmpty(text))
-        {
-            Console.Error.WriteLine("Redaction text must not be empty.");
-            return 1;
-        }
-
-        if (overshootBox && closeWidth)
-        {
-            // Two different answers to the same question, and --close-width
-            // draws no box at all (#1140), so there would be nothing to
-            // overshoot. Refuse rather than silently pick one.
-            Console.Error.WriteLine(
-                "--overshoot-box and --close-width are mutually exclusive: --close-width " +
-                "removes the advance and draws no box, so there is no box width to obscure.");
-            return 1;
-        }
-
-        // #1755/#1754/#1715: --close-width, --overshoot-box, --fixed-marker,
-        // --quantize-gap and --preserve-layout are different, mutually
-        // exclusive answers to the same width-policy question.
-        if ((fixedMarker ? 1 : 0) + (quantizeGap ? 1 : 0) + (preserveLayout ? 1 : 0) +
-            (closeWidth || overshootBox ? 1 : 0) > 1)
-        {
-            Console.Error.WriteLine(
-                "--fixed-marker, --quantize-gap, --preserve-layout, --close-width and --overshoot-box " +
-                "are mutually exclusive width policies.");
-            return 1;
-        }
-
-        if (overshootBox && noBox)
-        {
-            Console.Error.WriteLine(
-                "--overshoot-box and --no-box are mutually exclusive: there is no box to widen.");
-            return 1;
-        }
-
-        if (noBox && boxColorSpec != null)
-        {
-            Console.Error.WriteLine(
-                "--no-box and --box-color are mutually exclusive: --no-box draws no box to colour.");
-            return 1;
-        }
-
-        var keepAttachments = parseResult.GetValue(options.KeepAttachments);
-
-        var profileName = parseResult.GetValue(options.Profile) ?? "standard";
-        var profile = profileName == "maximum"
-            ? Excise.Core.Redaction.RedactionProfile.Maximum
-            : Excise.Core.Redaction.RedactionProfile.Standard;
-
-        // An explicit --carrier-policy overrides only the carriers it names; every other
-        // carrier keeps the PROFILE's mode. With no spec at all the request carries no
-        // policy, and the handler uses the profile's whole policy. Passing the parse of an
-        // empty spec list (all Strip) made `--profile maximum` run the Standard-strength
-        // carrier policy (#2046).
-        var carrierPolicySpecs = parseResult.GetValue(options.CarrierPolicy) ?? Array.Empty<string>();
-        if (!TryParseCarrierPolicy(
-                carrierPolicySpecs, out var parsedCarrierPolicy, out var policyError,
-                Excise.Core.Redaction.RedactionOptions.ForProfile(profile).CarrierPolicy))
-        {
-            Console.Error.WriteLine($"Invalid --carrier-policy: {policyError}");
-            return 1;
-        }
-        Excise.Core.Redaction.CarrierScrubPolicy? carrierPolicy =
-            carrierPolicySpecs.Any(spec => !string.IsNullOrWhiteSpace(spec)) ? parsedCarrierPolicy : null;
-
-        (double R, double G, double B)? boxColor = null;
-        if (boxColorSpec != null && !TryParseBoxColor(boxColorSpec, out boxColor, out var colorError))
-        {
-            Console.Error.WriteLine($"Invalid --box-color '{boxColorSpec}': {colorError}");
-            return 1;
-        }
 
         try
         {
             var progressReporter = parseResult.GetValue(options.Progress)
-                ? new PageProgressReporter(Console.Error)
+                ? new RedactCommandPresentation.PageProgressReporter(Console.Error)
                 : null;
             Action<int, int>? progress = progressReporter == null
                 ? null
                 : progressReporter.Report;
             var result = RedactCommandHandler.Execute(new RedactCommandRequest(
-                input.FullName,
-                output.FullName,
-                text,
+                parsed.Input.FullName,
+                parsed.Output.FullName,
+                parsed.Text,
                 parseResult.GetValue(options.CaseSensitive),
                 parseResult.GetValue(options.AllowDecrypt),
                 parseResult.GetValue(options.Password),
-                closeWidth,
-                DrawBox: !noBox,
-                boxColor,
-                carrierPolicy,
+                parsed.CloseWidth,
+                parsed.DrawBox,
+                parsed.BoxColor,
+                parsed.CarrierPolicy,
                 parseResult.GetValue(options.WholeWord),
-                overshootBox,
-                fixedMarker,
-                keepAttachments,
-                profile,
-                quantizeGap,
-                preserveLayout,
+                parsed.OvershootBox,
+                parsed.FixedMarker,
+                parsed.KeepAttachments,
+                parsed.Profile,
+                parsed.QuantizeGap,
+                parsed.PreserveLayout,
                 ExactSeparators: parseResult.GetValue(options.ExactSeparators),
                 MatchClosedCompounds: parseResult.GetValue(options.MatchClosedCompounds),
                 ExactAccents: parseResult.GetValue(options.ExactAccents),
                 MatchWordForms: parseResult.GetValue(options.MatchWordForms)),
                 progress);
-
-            foreach (var diagnostic in result.Diagnostics)
-                Console.Error.WriteLine(diagnostic);
-
-            // #1052: the rule that ran is part of the result. A user who
-            // does not know whether 'Lee' could have matched inside
-            // 'Sleeman' cannot reason about what was left behind.
-            Console.WriteLine(
-                $"Redacted {result.Count} occurrence(s) of '{result.Text}'" +
-                (result.WholeWord ? " (whole-word matching)" : "") +
-                (parseResult.GetValue(options.ExactSeparators) ? " (exact separators)" : "") +
-                (parseResult.GetValue(options.MatchClosedCompounds) ? " (closed compounds matched)" : "") +
-                (parseResult.GetValue(options.ExactAccents) ? " (exact accents)" : "") +
-                (parseResult.GetValue(options.MatchWordForms) ? " (word forms matched)" : ""));
-
-            // #1586: a removal made WITHOUT a term match is destruction the
-            // user is entitled to know about. Printing it is the only thing
-            // between the profile and "the tool mangled my document".
-            foreach (var removal in result.Removals)
-                Console.WriteLine($"  removed: {removal}");
-
-            // Refs #1715: the keep-layout default leaves the removed text's
-            // width in the file. Say so on every run that removed something,
-            // with the way to close it.
-            if (result.Count > 0 && result.WidthMeasurable)
-                Console.WriteLine(
-                    "  width: layout kept, nothing else on the page moved; the removed text's width is " +
-                    "still measurable from the file by someone with the font metrics. " +
-                    "--profile maximum or --fixed-marker closes it (the line reflows).");
-
-            // The Maximum accessibility warning arrives here, from the
-            // safety pass the GUI dialog reads too (#1857).
-            // #2057: survivors first, the per-line width notes rolled up unless --verbose.
-            PrintNotes(result.CarrierNotes, parseResult.GetValue(options.Verbose), Console.Out);
-            Console.WriteLine($"Output: {result.OutputPath}");
-            // #1750: a term excise located but could not structurally
-            // remove (a hyphen- or line-wrapped occurrence) is still fully
-            // readable in the saved output. The notes above say so, but a
-            // caller that only checks the exit code must not see success.
-            // The same holds for every other reason the report is not clean (a font or other carrier
-            // excise could not scrub, an unclean attachment, a survivor): the closing "NOT clean" note
-            // above is added exactly when the report's IsCleanSuccess is false, and the C API returns
-            // EXCISE_ERR_REDACTION_INCOMPLETE for it, so the exit code says the same (#2078 follow-up
-            // found by the full tier: `redact irs-w9.pdf Taxpayer` printed NOT clean and exited 0).
-            var notClean = result.HasUnremovedWrappedOccurrence
-                || result.CarrierNotes.Any(n => n.StartsWith(
-                    Excise.Core.Redaction.RedactionNoteSummary.NotCleanClosingPrefix, StringComparison.Ordinal));
-            return notClean ? 3 : 0;
+            return RedactCommandPresentation.Write(parseResult, options, result);
         }
 #pragma warning disable CA1031 // process boundary: every failure, out of memory included, prints an error and exits non-zero (#1679)
         catch (Exception ex)
@@ -375,24 +241,4 @@ internal static class RedactCommand
         return true;
     }
 
-    /// <summary>
-    /// Stable, line-oriented progress for non-interactive callers. Stderr keeps
-    /// successful-result stdout usable in pipelines.
-    /// </summary>
-    private sealed class PageProgressReporter(TextWriter writer)
-    {
-        private int _lastPercent = -1;
-
-        internal void Report(int completed, int total)
-        {
-            var percent = total <= 0
-                ? 100
-                : Math.Clamp((int)Math.Floor(100.0 * completed / total), 0, 100);
-            if (percent == _lastPercent)
-                return;
-
-            _lastPercent = percent;
-            writer.WriteLine($"Progress: {percent}% ({completed}/{total} pages)");
-        }
-    }
 }

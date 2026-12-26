@@ -1,24 +1,29 @@
 using Excise.Core.IO;
 using Excise.Core.Parsing;
 using Excise.Core.Primitives;
-using System.Linq;
 
 namespace Excise.Core.Document;
 
 /// <summary>
 /// Represents a PDF document.
 /// Main entry point for reading and manipulating PDFs.
+/// Open, page access and the object graph stay here. Authoring caches,
+/// navigation, catalog actions, forms, optional content, the structure tree,
+/// PDF/A and attachments have their own owners; this type keeps the public
+/// names callers already use.
 /// </summary>
 public partial class PdfDocument : IDisposable
 {
     private readonly PdfDocumentObjectStore _objectStore;
     private readonly PdfDocumentMetadata _metadata;
     private readonly PdfDocumentAttachments _attachments;
+    private readonly PdfDocumentAuthoringCache _authoring;
+    private readonly PdfDocumentNavigation _navigation;
+    private readonly PdfDocumentCatalogActions _catalogActions;
+    private readonly PdfDocumentOptionalContent _optionalContent;
+    private readonly PdfDocumentStructure _structure;
+    private readonly PdfDocumentPdfA _pdfA;
     private PageCollection? _pages;
-    private IReadOnlyList<PdfOcg>? _ocgs;
-    private PdfOcgConfig? _ocgConfig;
-    private PdfStructElement? _structureTree;
-    private bool? _isTaggedPdf;
 
     /// <summary>
     /// The trailer dictionary.
@@ -70,39 +75,16 @@ public partial class PdfDocument : IDisposable
     /// <inheritdoc cref="PdfDocumentObjectStore.GenerationOf"/>
     internal int GenerationOf(int objectNumber) => _objectStore.GenerationOf(objectNumber);
 
-    // #1445: embedded font objects already built into this document, keyed by
-    // PdfFont.FontProgramIdentity (reference equality). A font is a document-wide
-    // resource; building it per page wrote one FontFile2 per page.
-    private readonly Dictionary<object, AuthoringResourceCacheEntry> _embeddedFontObjects =
-        new(ReferenceEqualityComparer.Instance);
-
     internal bool TryGetEmbeddedFontObject(
         object fontProgramIdentity,
         [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out PdfReference reference)
-    {
-        if (_embeddedFontObjects.TryGetValue(fontProgramIdentity, out var entry) && entry.IsValid(this))
-        {
-            reference = entry.Reference;
-            return true;
-        }
-        _embeddedFontObjects.Remove(fontProgramIdentity);
-        reference = null;
-        return false;
-    }
+        => _authoring.TryGetEmbeddedFontObject(fontProgramIdentity, out reference);
 
     internal void RememberEmbeddedFontObject(object fontProgramIdentity, PdfReference reference)
-        => _embeddedFontObjects[fontProgramIdentity] = new(this, reference);
+        => _authoring.RememberEmbeddedFontObject(fontProgramIdentity, reference);
 
-    // The authoring font legitimately grows its ToUnicode map and finalizes its
-    // subset. Refresh only an unedited cache entry around that trusted update;
-    // an external edit must not acquire a new accepted snapshot (#1919).
     internal void UpdateEmbeddedFontObject(object fontProgramIdentity, Action update)
-    {
-        var valid = TryGetEmbeddedFontObject(fontProgramIdentity, out var reference);
-        update();
-        if (valid)
-            RememberEmbeddedFontObject(fontProgramIdentity, reference!);
-    }
+        => _authoring.UpdateEmbeddedFontObject(fontProgramIdentity, update);
 
     // #1626: the static-XFA multi-line field names, memoized against the packet
     // arrays they were read from (XfaMultilineFieldNames.Read owns the key).
@@ -111,38 +93,20 @@ public partial class PdfDocument : IDisposable
     // #2629: the packets last read, so that filling a form does not read its unchanged template again.
     internal volatile Xfa.XfaPacketsMemo? XfaPacketsMemo;
 
-    // #1918: image XObjects PdfGraphics.DrawImage built in this document, keyed by
-    // PdfImage.Identity: a logo drawn on N pages is stored once, not N times.
-    private readonly Dictionary<string, AuthoringResourceCacheEntry> _drawnImages = new();
-
     internal PdfReference GetOrAddDrawnImage(Graphics.PdfImage image)
-    {
-        if (FindDrawnImage(image.Identity) is { } drawn)
-            return drawn;
-        var reference = image.AddTo(this);
-        _drawnImages[image.Identity] = new(this, reference);
-        return reference;
-    }
+        => _authoring.GetOrAddDrawnImage(image);
 
     /// <summary>The image drawn before with this <see cref="Graphics.PdfImage.Identity"/>; null when there is none, or it was edited since.</summary>
     internal PdfReference? FindDrawnImage(string identity)
-        => _drawnImages.TryGetValue(identity, out var entry) && entry.IsValid(this) ? entry.Reference : null;
-
-    // #1444: widgets AcroFormAuthoring wrote an /AP for in this session, with the
-    // font that encodes their value, so PdfField.SetValue can redraw the
-    // appearance instead of setting NeedAppearances. Keyed by the widget
-    // dictionary instance (reference equality); empty for a document opened from
-    // bytes, which therefore keeps the NeedAppearances fallback.
-    private readonly Dictionary<PdfDictionary, AuthoredWidgetAppearance> _authoredWidgetAppearances =
-        new(ReferenceEqualityComparer.Instance);
+        => _authoring.FindDrawnImage(identity);
 
     internal void RememberAuthoredWidgetAppearance(PdfDictionary widget, AuthoredWidgetAppearance appearance)
-        => _authoredWidgetAppearances[widget] = appearance;
+        => _authoring.RememberAuthoredWidgetAppearance(widget, appearance);
 
     internal bool TryGetAuthoredWidgetAppearance(
         PdfDictionary widget,
         [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out AuthoredWidgetAppearance appearance)
-        => _authoredWidgetAppearances.TryGetValue(widget, out appearance);
+        => _authoring.TryGetAuthoredWidgetAppearance(widget, out appearance);
 
     // #2013: the parsed XFA datasets and merged form of a static XFA form,
     // kept between PdfField.SetValue calls so filling N fields parses the
@@ -183,7 +147,7 @@ public partial class PdfDocument : IDisposable
     /// </remarks>
     internal void ReplaceIndirectObject(int objectNumber, PdfObject obj)
     {
-        ForgetAuthoringResourceCacheEntry(objectNumber);
+        _authoring.Forget(objectNumber);
         _objectStore.ReplaceIndirectObject(objectNumber, obj);
     }
 
@@ -199,124 +163,8 @@ public partial class PdfDocument : IDisposable
     /// </summary>
     internal void RemoveObject(int objectNumber)
     {
-        ForgetAuthoringResourceCacheEntry(objectNumber);
+        _authoring.Forget(objectNumber);
         _objectStore.RemoveObject(objectNumber);
-    }
-
-    // Document-wide authoring caches hold indirect references. A mutation can
-    // replace or free their target; retaining that reference would make the
-    // next equal DrawImage/AddFont point at unrelated or missing content (#1919).
-    private void ForgetAuthoringResourceCacheEntry(int objectNumber)
-    {
-        foreach (var key in _embeddedFontObjects
-                     .Where(pair => pair.Value.Reference.ObjectNum == objectNumber)
-                     .Select(pair => pair.Key)
-                     .ToArray())
-            _embeddedFontObjects.Remove(key);
-
-        foreach (var key in _drawnImages
-                     .Where(pair => pair.Value.Reference.ObjectNum == objectNumber)
-                     .Select(pair => pair.Key)
-                     .ToArray())
-            _drawnImages.Remove(key);
-    }
-
-    // #1919: removal/replacement hooks cannot see edits through the mutable PDF
-    // graph or exposed byte arrays. Keep a snapshot of the authored resource and
-    // its dependencies (SMask, FontFile2, ToUnicode, etc.), not just its root.
-    // Hash encoded bytes without decoding or copying large image/font buffers.
-    private sealed class AuthoringResourceCacheEntry
-    {
-        internal PdfReference Reference { get; }
-        private readonly List<(PdfReference Reference, PdfObject Target)> _references = new();
-        private readonly List<(PdfDictionary Dictionary, KeyValuePair<PdfName, PdfObject>[] Entries)> _dictionaries = new();
-        private readonly List<(PdfArray Array, PdfObject[] Items)> _arrays = new();
-        private readonly List<(PdfStream Stream, byte[] Encoded, byte[]? Decoded)> _streams = new();
-        private readonly List<(PdfString String, byte[] Bytes)> _strings = new();
-        private readonly Dictionary<byte[], byte[]> _bytes = new(ReferenceEqualityComparer.Instance);
-
-        internal AuthoringResourceCacheEntry(PdfDocument document, PdfReference reference)
-        {
-            Reference = reference;
-            var seen = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
-            var pending = new Stack<PdfObject>();
-            pending.Push(reference);
-            while (pending.TryPop(out var obj))
-            {
-                if (!seen.Add(obj))
-                    continue;
-                switch (obj)
-                {
-                    case PdfReference indirect:
-                        var target = document.Resolve(indirect);
-                        _references.Add((indirect, target));
-                        pending.Push(target);
-                        break;
-                    case PdfDictionary dictionary:
-                        _dictionaries.Add((dictionary, dictionary.ToArray()));
-                        foreach (var value in dictionary.Values)
-                            pending.Push(value);
-                        if (dictionary is PdfStream stream)
-                        {
-                            var decoded = stream.IsDecoded ? stream.DecodedData : null;
-                            _streams.Add((stream, stream.EncodedData, decoded));
-                            RememberBytes(stream.EncodedData);
-                            if (decoded != null)
-                                RememberBytes(decoded);
-                        }
-                        break;
-                    case PdfArray array:
-                        _arrays.Add((array, array.ToArray()));
-                        foreach (var value in array)
-                            pending.Push(value);
-                        break;
-                    case PdfString str:
-                        _strings.Add((str, str.Bytes));
-                        RememberBytes(str.Bytes);
-                        break;
-                }
-            }
-        }
-
-        private void RememberBytes(byte[] bytes)
-        {
-            if (!_bytes.ContainsKey(bytes))
-                _bytes.Add(bytes, System.Security.Cryptography.SHA256.HashData(bytes));
-        }
-
-        internal bool IsValid(PdfDocument document)
-        {
-            foreach (var (reference, target) in _references)
-                if (!ReferenceEquals(document.Resolve(reference), target))
-                    return false;
-            foreach (var (dictionary, entries) in _dictionaries)
-            {
-                if (dictionary.Count != entries.Length)
-                    return false;
-                foreach (var entry in entries)
-                    if (!Equals(dictionary.GetOptional(entry.Key.Value), entry.Value))
-                        return false;
-            }
-            foreach (var (array, items) in _arrays)
-            {
-                if (array.Count != items.Length)
-                    return false;
-                for (var i = 0; i < items.Length; i++)
-                    if (!ReferenceEquals(array[i], items[i]))
-                        return false;
-            }
-            foreach (var (stream, encoded, decoded) in _streams)
-                if (!ReferenceEquals(stream.EncodedData, encoded)
-                    || (decoded == null ? stream.IsDecoded : !ReferenceEquals(stream.DecodedData, decoded)))
-                    return false;
-            foreach (var (str, bytes) in _strings)
-                if (!ReferenceEquals(str.Bytes, bytes))
-                    return false;
-            foreach (var (bytes, fingerprint) in _bytes)
-                if (!System.Security.Cryptography.SHA256.HashData(bytes).AsSpan().SequenceEqual(fingerprint))
-                    return false;
-            return true;
-        }
     }
 
     /// <summary>See <see cref="PdfDocumentObjectStore.TryEvictFromCache"/> (F3).</summary>
@@ -448,56 +296,27 @@ public partial class PdfDocument : IDisposable
     /// Returns an empty list if the document has no optional content.
     /// Cached after first call.
     /// </summary>
-    public IReadOnlyList<PdfOcg> GetOptionalContentGroups()
-    {
-        _ocgs ??= PdfOcgParser.ParseOptionalContentGroups(this).ocgs;
-        return _ocgs;
-    }
+    public IReadOnlyList<PdfOcg> GetOptionalContentGroups() => _optionalContent.Groups();
 
     /// <summary>
     /// Get the Optional Content Groups configuration (visibility defaults, intent, etc).
     /// Returns a config with empty OCG list if the document has no optional content.
     /// Cached after first call.
     /// </summary>
-    public PdfOcgConfig GetOptionalContentGroupConfig()
-    {
-        if (_ocgConfig == null)
-        {
-            (_ocgs, _ocgConfig) = PdfOcgParser.ParseOptionalContentGroups(this);
-        }
-        return _ocgConfig!;
-    }
+    public PdfOcgConfig GetOptionalContentGroupConfig() => _optionalContent.Config();
 
     /// <summary>
     /// Get the root element of the document's structure tree (tagged PDF).
     /// Returns null if the document has no /StructTreeRoot.
     /// Cached after first call.
     /// </summary>
-    public PdfStructElement? GetStructureTree()
-    {
-        _structureTree ??= PdfStructTreeParser.ParseStructureTree(this) ?? null;
-        return _structureTree;
-    }
+    public PdfStructElement? GetStructureTree() => _structure.Tree();
 
     /// <summary>
     /// Check if this is a tagged PDF (has /MarkInfo/Marked = true).
     /// Tagged PDFs have a structure tree that associates content with semantic roles.
     /// </summary>
-    public bool IsTaggedPdf
-    {
-        get
-        {
-            if (!_isTaggedPdf.HasValue)
-            {
-                var markInfo = Catalog.GetOptional("MarkInfo");
-                var markInfoDict = markInfo != null ? (Resolve(markInfo) as PdfDictionary) : null;
-                var markedObj = markInfoDict?.GetOptional("Marked");
-                _isTaggedPdf = (markedObj is PdfName name && name.Value == "true") ||
-                               (markedObj is PdfBoolean bool_ && bool_.Value);
-            }
-            return _isTaggedPdf.Value;
-        }
-    }
+    public bool IsTaggedPdf => _structure.IsTaggedPdf;
 
     internal PdfDocument(PdfDocumentOpenResult openResult)
     {
@@ -513,6 +332,12 @@ public partial class PdfDocument : IDisposable
         WasRepairedToOpen = LoadWarnings.Count > 0 || openResult.OffsetsRepaired;
         _metadata = new PdfDocumentMetadata(this);
         _attachments = new PdfDocumentAttachments(this);
+        _authoring = new PdfDocumentAuthoringCache(this);
+        _navigation = new PdfDocumentNavigation(this);
+        _catalogActions = new PdfDocumentCatalogActions(this);
+        _optionalContent = new PdfDocumentOptionalContent(this);
+        _structure = new PdfDocumentStructure(this);
+        _pdfA = new PdfDocumentPdfA(this);
     }
 
     /// <summary>
@@ -530,28 +355,15 @@ public partial class PdfDocument : IDisposable
 
     /// <summary>Open a PDF document from a file.</summary>
     public static PdfDocument Open(string path, PdfOpenOptions? options = null)
-        // #1955: atomic replacement needs delete sharing on Windows. Keep write
-        // sharing disabled so in-place writers cannot mutate this reader's bytes.
-        => OpenCore(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete), ownsStream: true, options);
+        => PdfDocumentOpening.Open(path, options);
 
     /// <summary>Open a PDF document from a stream; <see cref="PdfOpenOptions.OwnsStream"/> defaults to false.</summary>
     public static PdfDocument Open(Stream stream, PdfOpenOptions? options = null)
-        => OpenCore(stream, options?.OwnsStream ?? false, options);
+        => PdfDocumentOpening.Open(stream, options);
 
     /// <summary>Open a PDF document from a byte array.</summary>
     public static PdfDocument Open(byte[] data, PdfOpenOptions? options = null)
-        => OpenCore(new MemoryStream(data, writable: false), ownsStream: true, options);
-
-    private static PdfDocument OpenCore(Stream stream, bool ownsStream, PdfOpenOptions? options)
-    {
-        // Taken before parsing so it describes the bytes the document reads
-        // (#1683); see OnDiskFileState.FromSource.
-        var source = IO.OnDiskFileState.FromSource(stream);
-        var document = PdfDocumentOpenPipeline.Open(
-            stream, ownsStream, options?.AllowEncrypted ?? false, options?.UserPassword, options?.Changes);
-        document.SourceFileState = source;
-        return document;
-    }
+        => PdfDocumentOpening.Open(data, options);
 
     /// <summary>
     /// Create a new empty in-memory PDF document. The returned document
@@ -559,29 +371,8 @@ public partial class PdfDocument : IDisposable
     /// Use <see cref="Pages"/>.<see cref="PageCollection.AddBlank"/> to
     /// append pages.
     /// </summary>
-    /// <remarks>
-    /// The catalog and page-tree root are registered in the one object store
-    /// over an empty stream, exactly as every authoring mutation registers its
-    /// objects; the writer is the only thing that ever serializes them.
-    /// </remarks>
     public static PdfDocument CreateNew(string version = "1.7")
-    {
-#pragma warning disable CA2000 // #2363: owned by the returned document
-        var store = new PdfDocumentObjectStore(
-            new MemoryStream(), ownsStream: true, new Dictionary<int, XRefEntry>());
-#pragma warning restore CA2000
-        var catalog = new PdfDictionary { ["Type"] = new PdfName("Catalog") };
-        var catalogReference = store.AddIndirectObject(catalog);
-        catalog["Pages"] = store.AddIndirectObject(new PdfDictionary
-        {
-            ["Type"] = new PdfName("Pages"),
-            ["Kids"] = new PdfArray(),
-            ["Count"] = new PdfInteger(0),
-        });
-        var trailer = new PdfDictionary { ["Root"] = catalogReference };
-        return new PdfDocument(new PdfDocumentOpenResult(
-            store, trailer, catalog, Info: null, version, Excise.Core.Encryption.PdfPermissions.AllAllowed));
-    }
+        => PdfDocumentOpening.CreateNew(version);
 
     /// <summary>
     /// Get a page by number (1-based).
@@ -723,17 +514,7 @@ public partial class PdfDocument : IDisposable
     /// Returns null if the document has no AcroForm.
     /// PDF spec §12.7.
     /// </summary>
-    public PdfAcroForm? GetAcroForm()
-    {
-        var acroFormObj = Catalog.GetOptional("AcroForm");
-        if (acroFormObj == null)
-            return null;
-
-        if (Resolve(acroFormObj) is not PdfDictionary acroFormDict)
-            return null;
-
-        return PdfAcroFormParser.Parse(this, acroFormDict);
-    }
+    public PdfAcroForm? GetAcroForm() => PdfDocumentForms.GetAcroForm(this);
 
     /// <summary>
     /// Mark the AcroForm dictionary as requiring appearance stream regeneration
@@ -742,13 +523,7 @@ public partial class PdfDocument : IDisposable
     /// field dictionaries directly.
     /// No-op if the document has no AcroForm.
     /// </summary>
-    public void SetAcroFormNeedAppearances()
-    {
-        var acroFormObj = Catalog.GetOptional("AcroForm");
-        if (acroFormObj == null) return;
-        if (Resolve(acroFormObj) is not PdfDictionary acroFormDict) return;
-        acroFormDict.SetBool("NeedAppearances", true);
-    }
+    public void SetAcroFormNeedAppearances() => PdfDocumentForms.SetAcroFormNeedAppearances(this);
 
     /// <summary>
     /// Whether this document is meant to be PDF/A (#1498, #1499). Consulted
@@ -770,34 +545,13 @@ public partial class PdfDocument : IDisposable
     /// remarks on <see cref="InvalidateDerivedState"/>), and a stale "not
     /// PDF/A" answer here would quietly re-introduce #1499.</para>
     /// </summary>
-    internal bool TargetsPdfA
-    {
-        get
-        {
-            if (_declaredPdfATarget) return true;
-            var xmp = GetXmpMetadata();
-            if (xmp == null || xmp.Length == 0) return false;
-            // pdfaid:part is the identifier ISO 19005 §6.7.11 requires of every
-            // conforming file, and this is the PRESENCE question: a claim whose
-            // VALUE excise cannot validate must still count as a claim, because
-            // this decides not to EMIT something PDF/A forbids and reading
-            // "pdfaid:part 9" as "not PDF/A" would put it back (#1526).
-            // DeclaresAnyIdentification is that semantic, named, on the one
-            // pdfaid parser (#1524) — it matches the property name, so it
-            // covers both the element (<pdfaid:part>2</pdfaid:part>) and
-            // attribute (pdfaid:part="2") serialisations XMP permits.
-            return Document.PdfAIdentityXmp.DeclaresAnyIdentification(
-                System.Text.Encoding.UTF8.GetString(xmp));
-        }
-    }
-
-    private bool _declaredPdfATarget;
+    internal bool TargetsPdfA => _pdfA.TargetsPdfA;
 
     /// <summary>
     /// Record that this document is being authored as PDF/A, before the XMP
     /// that says so exists (#1498, #1499). Idempotent.
     /// </summary>
-    internal void DeclarePdfATarget() => _declaredPdfATarget = true;
+    internal void DeclarePdfATarget() => _pdfA.Declare();
 
     /// <summary>
     /// Bake all current AcroForm field values into static page content and
@@ -880,17 +634,7 @@ public partial class PdfDocument : IDisposable
     /// history on every save, open and close, which keeps it inside that window.
     /// </remarks>
     internal (IReadOnlyList<AttachmentRedactionResult> Removed, Action Restore) ScrubEmbeddedFilesReversibly()
-    {
-        var undo = new List<Action>();
-        var removed = PdfAttachmentGraph.RemoveAll(this, undo);
-        return (removed, () =>
-        {
-            for (var i = undo.Count - 1; i >= 0; i--)
-                undo[i]();
-            InvalidateDerivedState(PdfDocumentDerivedStateScope.Attachments);
-        }
-        );
-    }
+        => _attachments.ScrubReversibly();
 
     /// <summary>
     /// Get the raw XMP metadata stream bytes, or null if the document has no
@@ -1005,143 +749,14 @@ public partial class PdfDocument : IDisposable
     /// Get the page label for a given page number (1-based).
     /// Returns the formatted label string (e.g., "i", "1", "A-1"), or null if no labels defined.
     /// </summary>
-    public string? GetPageLabel(int pageNumber)
-    {
-        if (pageNumber < 1 || pageNumber > PageCount)
-            return null;
-
-        _pageLabelCache ??= PdfPageLabelParser.ParsePageLabels(this);
-
-        if (_pageLabelCache.Count == 0)
-            return null;
-
-        // Find the label definition that applies to this page (0-based index)
-        int pageIndex = pageNumber - 1;
-        int applicableIndex = -1;
-
-        // Find the highest index <= pageIndex that has a label definition
-        foreach (var key in _pageLabelCache.Keys.OrderBy(k => k))
-        {
-            if (key <= pageIndex)
-                applicableIndex = key;
-            else
-                break;
-        }
-
-        if (applicableIndex < 0)
-            return null;
-
-        var label = _pageLabelCache[applicableIndex];
-        int offset = pageIndex - applicableIndex;
-        return label.Format(offset);
-    }
+    public string? GetPageLabel(int pageNumber) => _navigation.GetPageLabel(pageNumber);
 
     /// <summary>
     /// Get all named destinations in the document.
     /// Returns an empty dictionary if no named destinations defined.
     /// </summary>
     public IReadOnlyDictionary<string, NamedDestination> GetNamedDestinations()
-    {
-        _namedDestinationsCache ??= BuildNamedDestinations();
-        return _namedDestinationsCache;
-    }
-
-    /// <summary>
-    /// Build the named destinations from the catalog.
-    /// </summary>
-    private Dictionary<string, NamedDestination> BuildNamedDestinations()
-    {
-        var result = new Dictionary<string, NamedDestination>();
-
-        // Get the raw named destination objects (name → destination array or dict)
-        var rawDests = PdfOutlineParser.BuildNamedDestinations(this);
-        if (rawDests == null)
-            return result;
-
-        foreach (var kvp in rawDests)
-        {
-            var name = kvp.Key;
-            var destObj = Resolve(kvp.Value) as PdfArray;
-            if (destObj == null || destObj.Count == 0)
-                continue;
-
-            // First element is the page reference
-            int? pageNumber = TryGetPageNumber(destObj[0], out var pageNum) ? pageNum : null;
-
-            // Parse the destination array: [page /Fit|/FitH|etc params...]
-            var (fitMode, x, y, zoom) = ParseDestinationArray(destObj);
-
-            var dest = new NamedDestination(
-                Name: name,
-                PageNumber: pageNumber,
-                X: x,
-                Y: y,
-                Zoom: zoom,
-                FitMode: fitMode);
-
-            result[name] = dest;
-        }
-
-        return result;
-    }
-
-    /// <summary>
-    /// Parse a destination array to extract fit mode and coordinates.
-    /// Format: [page /FitMode param1 param2 ...]
-    /// </summary>
-    private static (string FitMode, double? X, double? Y, double? Zoom) ParseDestinationArray(PdfArray arr)
-    {
-        if (arr.Count < 2)
-            return ("XYZ", null, null, null);
-
-        var fitModeObj = arr[1];
-        string fitMode = fitModeObj is PdfName name ? name.Value : "XYZ";
-
-        // Parse parameters based on fit mode (ISO 32000-2 §12.3.2.2)
-        // Note: PdfName.Value does not include the "/" prefix
-        return fitMode switch
-        {
-            "Fit" => ("Fit", null, null, null),
-            "FitH" => ("FitH", null, arr.Count > 2 ? GetNumber(arr[2]) : null, null),
-            "FitV" => ("FitV", arr.Count > 2 ? GetNumber(arr[2]) : null, null, null),
-            "FitB" => ("FitB", null, null, null),
-            "FitBH" => ("FitBH", null, arr.Count > 2 ? GetNumber(arr[2]) : null, null),
-            "FitBV" => ("FitBV", arr.Count > 2 ? GetNumber(arr[2]) : null, null, null),
-            "FitR" => ("FitR",
-                arr.Count > 2 ? GetNumber(arr[2]) : null,
-                arr.Count > 3 ? GetNumber(arr[3]) : null,
-                null),  // FitR has left, bottom, right, top but we simplify
-            "XYZ" => ("XYZ",
-                arr.Count > 2 ? GetNumber(arr[2]) : null,
-                arr.Count > 3 ? GetNumber(arr[3]) : null,
-                arr.Count > 4 ? GetNumber(arr[4]) : null),
-            _ => ("XYZ", null, null, null)
-        };
-    }
-
-    /// <summary>
-    /// Extract a numeric value from a PDF object.
-    /// </summary>
-    private static double? GetNumber(PdfObject obj)
-    {
-        return obj switch
-        {
-            PdfInteger i => i.Value,
-            PdfReal r => r.Value,
-            PdfNull => null,
-            _ => null
-        };
-    }
-
-    /// <summary>
-    /// Cache for page labels (parsed on first access).
-    /// </summary>
-    private Dictionary<int, PdfPageLabel>? _pageLabelCache;
-
-    /// <summary>
-    /// Cache for named destinations (parsed on first access).
-    /// </summary>
-    private Dictionary<string, NamedDestination>? _namedDestinationsCache;
+        => _navigation.GetNamedDestinations();
 
     /// <summary>
     /// The document-open action (/Catalog/OpenAction, ISO 32000-2:2020 §12.3.2 / §12.6).
@@ -1149,20 +764,7 @@ public partial class PdfDocument : IDisposable
     /// never executed by excise) or, in legacy documents, a bare destination array.
     /// Null if the catalog has no /OpenAction.
     /// </summary>
-    public PdfAction? OpenAction
-    {
-        get
-        {
-            if (!_openActionParsed)
-            {
-                _openActionCache = PdfActionParser.Parse(this, Catalog.GetOptional("OpenAction"));
-                _openActionParsed = true;
-            }
-            return _openActionCache;
-        }
-    }
-    private PdfAction? _openActionCache;
-    private bool _openActionParsed;
+    public PdfAction? OpenAction => _catalogActions.OpenAction;
 
     /// <summary>
     /// Document-level additional actions (/Catalog/AA, ISO 32000-2:2020 §12.6.3, Table 204).
@@ -1170,15 +772,7 @@ public partial class PdfDocument : IDisposable
     /// "WP" (before print), "DP" (after print). Empty if the catalog has no /AA.
     /// Never executed by excise — parsed for round-trip and inspection only.
     /// </summary>
-    public IReadOnlyDictionary<string, PdfAction> AdditionalActions
-    {
-        get
-        {
-            _additionalActionsCache ??= PdfActionParser.ParseAdditionalActions(this, Catalog.GetOptional("AA"));
-            return _additionalActionsCache;
-        }
-    }
-    private Dictionary<string, PdfAction>? _additionalActionsCache;
+    public IReadOnlyDictionary<string, PdfAction> AdditionalActions => _catalogActions.AdditionalActions;
 
     /// <summary>
     /// Document-level JavaScript actions from the /Catalog/Names/JavaScript name tree
@@ -1188,26 +782,7 @@ public partial class PdfDocument : IDisposable
     /// inspection/auditing only. Empty if the catalog has no such name tree.
     /// </summary>
     public IReadOnlyDictionary<string, PdfAction> DocumentJavaScriptActions
-    {
-        get
-        {
-            _documentJavaScriptCache ??= BuildDocumentJavaScriptActions();
-            return _documentJavaScriptCache;
-        }
-    }
-    private Dictionary<string, PdfAction>? _documentJavaScriptCache;
-
-    private Dictionary<string, PdfAction> BuildDocumentJavaScriptActions()
-    {
-        var result = new Dictionary<string, PdfAction>();
-        var names = Resolve(Catalog.GetOptional("Names") ?? PdfNull.Instance) as PdfDictionary;
-        foreach (var (key, value) in PdfNameTree.Enumerate(this, names?.GetOptional("JavaScript")))
-        {
-            if (key is PdfString name && PdfActionParser.Parse(this, value) is { } action)
-                result[name.Value] = action;
-        }
-        return result;
-    }
+        => _catalogActions.DocumentJavaScriptActions;
 
     /// <inheritdoc />
     public void Dispose()

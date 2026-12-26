@@ -17,7 +17,10 @@ namespace Excise.Core.HiddenContent;
 /// under it, or the paper, has nearly its colour.</para>
 /// <para>Coverage, background colour, outside content and form descent stay on this sink: each is decided
 /// from the same drawing-order lists of glyphs and shapes, and a form is how nested drawing enters that
-/// order. Colour conversion is <see cref="WalkColour"/>; the audit records are <see cref="HiddenTextAudit"/>.</para>
+/// order. The remaining file is still that one walk. Colour conversion is <see cref="WalkColour"/>; the
+/// audit records are <see cref="HiddenTextAudit"/>; annotation appearances are
+/// <see cref="HiddenAnnotationWalk"/>; grouping judged glyphs into blocks is
+/// <see cref="HiddenTextCollector"/>.</para>
 /// <para>Where the colour behind text is not known, on a picture, a pattern or a blend, the text counts as
 /// visible. Text in tiling patterns, soft masks and Type 3 glyph procedures is not looked at.</para>
 /// </remarks>
@@ -40,11 +43,19 @@ internal sealed class PageContentWalk
     /// <summary>Forms that draw forms multiply. No real page comes near this.</summary>
     private const int MaxFormRuns = 50_000;
 
-    /// <summary>What a page hides beyond this goes in one block for each way of hiding.</summary>
-    private const int MaxBlocksPerPage = 50;
     private const double GridCell = 24;
 
     private static readonly FillColour Paper = new(1, 1, 1);
+
+    internal PdfDocument Document => _document;
+    internal PdfPage Page => _page;
+    internal HiddenLayers Layers => _layers;
+    internal CancellationToken CancellationToken => _cancellationToken;
+    internal PdfRectangle Visible => _visible;
+    internal ContentStreamWalker.FontCache Fonts => _fonts;
+    internal ContentStreamWalker Walker { get => _walker; set => _walker = value; }
+    internal IReadOnlyList<PdfRectangle> Pictures => _pictures;
+    internal string? Annotation { get => _annotation; set => _annotation = value; }
 
     private readonly PdfDocument _document;
     private readonly PdfPage _page;
@@ -151,7 +162,7 @@ internal sealed class PageContentWalk
     internal List<HiddenTextAuditHit> FailedRedactions { get; } = [];
 
     /// <summary>The searchable text of a scan; null when the page is not one.</summary>
-    public PdfRectangle? ScanText { get; private set; }
+    public PdfRectangle? ScanText { get; internal set; }
 
     /// <summary>What Show Extended Layer Content reveals; null for nothing.</summary>
     public PdfRectangle? ExtendedContent { get; private set; }
@@ -175,8 +186,8 @@ internal sealed class PageContentWalk
         var walk = new PageContentWalk(page, layers, fonts, cancellationToken, marks);
         var sink = new Sink(walk);
         walk._walker.Walk(ref sink, cancellationToken);
-        walk.WalkAnnotations(annotations);
-        walk.Collect();
+        HiddenAnnotationWalk.Walk(walk, annotations);
+        HiddenTextCollector.Collect(walk);
         walk.CollectAudit();
         marks?.EndPage();
         return walk;
@@ -324,7 +335,7 @@ internal sealed class PageContentWalk
             TrimMarked(_marked.Count - 1);
     }
 
-    private void TrimMarked(int count)
+    internal void TrimMarked(int count)
     {
         var hadLayer = false;
         while (_marked.Count > count)
@@ -385,7 +396,7 @@ internal sealed class PageContentWalk
     private double[]? Matrix(PdfStream form) =>
         AppearanceMapping.TryGetNumbers(_document, form.ResolveArray(_document, "Matrix"), 6, out var m) ? m : null;
 
-    private void RunForm(PdfStream form, double[]? matrix, bool fromIdentity)
+    internal void RunForm(PdfStream form, double[]? matrix, bool fromIdentity)
     {
         if (_formPath.Contains(form))
             return; // a form that draws itself draws nothing more
@@ -438,54 +449,6 @@ internal sealed class PageContentWalk
         if (Paint(path, null, hides: isOpaque && IsPlain(_walker.FillAlpha), _walker.FillAlpha, "a picture", PicturesOutside,
                 isPicture: true, isPath: false, auditName: auditName))
             _pictures.Add(Intersect(path.Bounds, _visible));
-    }
-
-    /// <summary>
-    /// Appearances are drawn over the page, so a black box a commenting tool drew covers text as a filled
-    /// rectangle does. Form fields are left out: their boxes are meant to lie on the form's own dotted lines.
-    /// </summary>
-    private void WalkAnnotations(IReadOnlyList<PdfAnnotation> annotations)
-    {
-        if (Glyphs.Count == 0)
-            return;
-        TrimMarked(0);
-        // A fresh one: what the page's last operators set does not carry over to an annotation (§12.5.5).
-        _walker = new ContentStreamWalker([], _page, _fonts);
-        if (_page.Resources is { } resources)
-            _walker.PushResources(resources);
-
-        foreach (var annotation in annotations)
-        {
-            _cancellationToken.ThrowIfCancellationRequested();
-            if (annotation.Subtype is PdfAnnotationSubtype.Widget or PdfAnnotationSubtype.Link or PdfAnnotationSubtype.Popup
-                || (annotation.Flags & (PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView)) != 0
-                || annotation.IsThreadedReply
-                || _layers.Find(annotation.RawDictionary.GetOptional("OC")) != null
-                || NormalAppearance(annotation.RawDictionary) is not { } appearance
-                || !AppearanceMapping.TryFormToPage(_document, appearance, annotation.Rect, out var toPage))
-                continue;
-
-            _annotation = AnnotationNames.WithArticle(annotation.Subtype);
-            try
-            {
-                RunForm(appearance, toPage, fromIdentity: true);
-            }
-            finally
-            {
-                _annotation = null;
-            }
-        }
-    }
-
-    private PdfStream? NormalAppearance(PdfDictionary annotation)
-    {
-        if (_document.Resolve(annotation.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary appearances)
-            return null;
-        var normal = _document.Resolve(appearances.GetOptional("N") ?? PdfNull.Instance);
-        if (normal is PdfDictionary states and not PdfStream)
-            normal = annotation.GetNameOrNull("AS") is { } state && states.GetOptional(state) is { } chosen
-                ? _document.Resolve(chosen) : null;
-        return normal as PdfStream;
     }
 
     // ── Painting ──────────────────────────────────────────────────────────
@@ -855,95 +818,8 @@ internal sealed class PageContentWalk
                 yield return (x, y);
     }
 
-    // ── Findings ──────────────────────────────────────────────────────────
-
-    private void Collect()
-    {
-        // A scan: pictures at least half as wide as the page that together fill half of it. The invisible text on
-        // them, or the text they are laid over, is what makes the scan searchable, not something hidden.
-        var pageArea = _visible.Width * _visible.Height;
-        var scans = _pictures.Where(p => p.Width >= _visible.Width / 2).ToList();
-        var isScan = scans.Sum(p => p.Width * p.Height) >= pageArea / 2;
-
-        var blocks = new List<Block>();
-        var rest = new Dictionary<(GlyphState, string?), Block>();
-        Block? current = null;
-        foreach (var glyph in Glyphs)
-        {
-            if (glyph.State == GlyphState.Visible)
-                continue;
-            if (isScan && IsScanText(glyph, scans))
-            {
-                glyph.Mark?.Kind = HiddenContentKind.ScanTextLayer;
-                ScanText = ScanText is { } sofar ? PlaceList.Union(sofar, glyph.Cell) : glyph.Cell;
-                continue;
-            }
-
-            if (current?.Continues(glyph) != true)
-            {
-                // Past the limit, what is hidden in the same way is one row wherever it is.
-                var way = (glyph.State, glyph.Cover?.Name);
-                if (blocks.Count < MaxBlocksPerPage || !rest.TryGetValue(way, out current))
-                {
-                    current = new Block(glyph);
-                    if (blocks.Count >= MaxBlocksPerPage)
-                        rest[way] = current;
-                    blocks.Add(current);
-                }
-            }
-            current.Add(glyph);
-            glyph.Mark?.Kind = KindOf(glyph.State);
-        }
-        HiddenText.AddRange(blocks.Select(b => b.ToHiddenText()));
-    }
-
     /// <summary>Turns this walk's glyphs and shapes into the audit's records, without a second walk.</summary>
     private void CollectAudit() => HiddenTextAudit.Collect(this);
-
-    private static HiddenContentKind KindOf(GlyphState state) => state switch
-    {
-        GlyphState.Covered => HiddenContentKind.CoveredText,
-        GlyphState.BackgroundColored => HiddenContentKind.BackgroundColoredText,
-        GlyphState.Clipped => HiddenContentKind.ClippedText,
-        _ => HiddenContentKind.InvisibleText,
-    };
-
-    private sealed class Block(Glyph first)
-    {
-        private readonly TextJoiner _text = new();
-        private PdfRectangle _area = first.Cell;
-        private Glyph _last = first;
-
-        public bool Continues(Glyph glyph) => glyph.State == _last.State && glyph.Cover?.Name == _last.Cover?.Name
-            && ((glyph.Cover != null && ReferenceEquals(glyph.Cover, _last.Cover)) || IsNear(_area, glyph.Cell));
-
-        public void Add(Glyph glyph)
-        {
-            _last = glyph;
-            _area = PlaceList.Union(_area, glyph.Cell);
-            _text.Add(glyph.Text, glyph.Cell, glyph.SpaceBefore);
-        }
-
-        public HiddenTextBlock ToHiddenText()
-        {
-            var why = _last.State switch
-            {
-                GlyphState.Covered => $"Covered by {_last.Cover?.Name}.",
-                GlyphState.BackgroundColored => "Nearly the same color as what is behind it.",
-                GlyphState.Clipped => "Outside the area its part of the page draws in.",
-                _ => "Set to be invisible.",
-            };
-            return new HiddenTextBlock(KindOf(_last.State), why, _text.ToString(), _area);
-        }
-    }
-
-    private static bool IsScanText(Glyph glyph, List<PdfRectangle> scans)
-    {
-        if (glyph.State == GlyphState.Covered)
-            return glyph.Cover is { IsPicture: true } cover && scans.Any(cover.Path.Bounds.Contains);
-        double x = (glyph.Cell.Left + glyph.Cell.Right) / 2, y = (glyph.Cell.Bottom + glyph.Cell.Top) / 2;
-        return glyph.State == GlyphState.Invisible && scans.Any(s => s.Contains(x, y));
-    }
 
     /// <summary>Within about two lines of the block so far.</summary>
     internal static bool IsNear(PdfRectangle block, PdfRectangle cell)
