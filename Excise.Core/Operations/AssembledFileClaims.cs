@@ -58,6 +58,36 @@ internal static class AssembledFileClaims
         target.InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
     }
 
+    /// <summary>Pages of another file were put into this one, without their tags (#2757).</summary>
+    public static void PagesInserted(PdfDocument target, PdfDocument source)
+    {
+        if (target.Resolve(target.Catalog.GetOptional("Metadata") ?? PdfNull.Instance) is not PdfStream stream
+            || (stream.IsFiltered && !stream.TryEnsureDecoded()) || XmpDescription.Load(stream.DecodedData) is not { } packet)
+            return;
+        var changed = Remove(packet, PdfUaId);
+        if (!(changed | SettlePdfA(packet, target, [target, source])))
+            return;
+        var saved = XmpDescription.Save(packet);
+        stream.ReplaceEncoding(saved, saved, filter: null);
+        target.InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
+    }
+
+    /// <summary>Takes the PDF/A claim out of the document's metadata.</summary>
+    internal static void DropPdfA(PdfDocument document)
+    {
+        if (document.Resolve(document.Catalog.GetOptional("Metadata") ?? PdfNull.Instance) is not PdfStream stream
+            || (stream.IsFiltered && !stream.TryEnsureDecoded()) || XmpDescription.Load(stream.DecodedData) is not { } packet)
+        {
+            document.Catalog.Remove("Metadata");
+        }
+        else if (Remove(packet, PdfAId))
+        {
+            var saved = XmpDescription.Save(packet);
+            stream.ReplaceEncoding(saved, saved, filter: null);
+        }
+        document.InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
+    }
+
     private static bool MayClaim(string packet) =>
         new[] { "pdfaid", "pdfuaid", InvoiceNamespace }.Any(claim => packet.Contains(claim, StringComparison.Ordinal));
 
@@ -97,7 +127,7 @@ internal static class AssembledFileClaims
     private static bool ColorsStayDefined(PdfDocument target, PdfDocument source) =>
         OutputColorCount(source) is not { } needed || OutputColorCount(target) == needed;
 
-    private static int? OutputColorCount(PdfDocument document)
+    internal static int? OutputColorCount(PdfDocument document)
     {
         if (document.Resolve(document.Catalog.GetOptional("OutputIntents") ?? PdfNull.Instance) is not PdfArray intents)
             return null;

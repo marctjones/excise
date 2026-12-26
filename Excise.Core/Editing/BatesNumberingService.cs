@@ -187,6 +187,7 @@ public class BatesNumberingService
             uprightToContent.D, uprightToContent.E, uprightToContent.F);
         gfx.DrawString(batesNumber, font, brush, x, y);
         gfx.RestoreState();
+        PdfAUpkeep.ColorsAdded(page.Document, page);
     }
 
     /// <summary>

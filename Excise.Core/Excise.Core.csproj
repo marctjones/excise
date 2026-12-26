@@ -36,6 +36,13 @@
     <EmbeddedResource Include="Resources\AGL\glyphlist.txt" LogicalName="AGL/glyphlist.txt" />
   </ItemGroup>
 
+  <!-- #2191: Liberation 2.1.5 (SIL OFL 1.1), unmodified, for the 12 Latin standard fonts: the renderer
+       draws with them when a PDF does not embed them, and an edit of a PDF/A file embeds them (#2757).
+       See Resources/StandardFonts/LICENSE.md. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\StandardFonts\*.ttf" LogicalName="StandardFonts/%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- English irregular word forms, written for excise (see Resources/WordForms/LICENSE.md). Loaded by EnglishWordForms. #2067 -->
   <ItemGroup>
     <EmbeddedResource Include="Resources\WordForms\english-irregular-forms.txt" LogicalName="WordForms/english-irregular-forms.txt" />

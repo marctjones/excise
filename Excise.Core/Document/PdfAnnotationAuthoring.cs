@@ -29,7 +29,7 @@ public enum PdfFreeTextQuadding
 /// <c>/Annots</c> list, the same flags, and the same dictionaries. Appearance
 /// baking lives in <see cref="PdfAnnotationAppearances"/>. Signature
 /// appearances already live in <see cref="SignatureAppearanceAuthoring"/>.
-/// PDF/A edits go through <see cref="PdfAEdit"/>.
+/// PDF/A edits go through <see cref="PdfAUpkeep"/>.
 /// </remarks>
 public static class PdfAnnotationAuthoring
 {
@@ -92,21 +92,13 @@ public static class PdfAnnotationAuthoring
         // §12.5.2 Table 166: PDF 2.0 requires /AP on a Text annotation (#2502), and with one every
         // reader draws the same icon at the top-left of /Rect instead of its own.
         var ap = new PdfDictionary();
-        ap["N"] = document.AddIndirectObject(PdfAnnotationAppearances.BuildTextIconAppearanceStream(document, normalized));
+        ap["N"] = document.AddIndirectObject(PdfAnnotationAppearances.BuildTextIconAppearanceStream(normalized));
         annot["AP"] = ap;
-        if (document.TargetsPdfA && !PdfAEdit.HasOutputIntent(document))
-        {
-            var gray = PdfAEdit.AllowedColor(document, 1, 0.878, 0.4);
-            annot["C"] = new PdfArray(new PdfReal(gray.R), new PdfReal(gray.G), new PdfReal(gray.B));
-        }
 
-        var added = withPopup
+        return withPopup
             ? AttachTextAnnotationWithPopup(
                 document, pageNumber, annot, open, (popupRect ?? rect).Normalize())
             : AttachAnnotation(document, pageNumber, annot);
-        PdfAEdit.AfterAnnotation(document, pageNumber, rgb: PdfAEdit.HasOutputIntent(document) || !document.TargetsPdfA,
-            transparency: false, unembeddedFont: false);
-        return added;
     }
 
     /// <summary>
@@ -341,11 +333,10 @@ public static class PdfAnnotationAuthoring
         if (!string.IsNullOrWhiteSpace(author))
             annot.SetString("T", author);
 
-        var (hr, hg, hb) = PdfAEdit.AllowedColor(document, red, green, blue);
         annot["C"] = new PdfArray(
-            new PdfReal(hr),
-            new PdfReal(hg),
-            new PdfReal(hb));
+            new PdfReal(red),
+            new PdfReal(green),
+            new PdfReal(blue));
 
         var points = new List<PdfObject>(quads.Count * 8);
         foreach (var q in quads)
@@ -360,13 +351,10 @@ public static class PdfAnnotationAuthoring
         annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
 
         var ap = new PdfDictionary();
-        ap["N"] = document.AddIndirectObject(PdfAnnotationAppearances.BuildHighlightAppearanceStream(document, union, quads, (hr, hg, hb)));
+        ap["N"] = document.AddIndirectObject(PdfAnnotationAppearances.BuildHighlightAppearanceStream(union, quads, (red, green, blue)));
         annot["AP"] = ap;
 
-        var added = AttachAnnotation(document, pageNumber, annot);
-        PdfAEdit.AfterAnnotation(document, pageNumber, rgb: PdfAEdit.HasOutputIntent(document) || !document.TargetsPdfA,
-            transparency: true, unembeddedFont: false);
-        return added;
+        return AttachAnnotation(document, pageNumber, annot);
     }
 
     /// <summary>
@@ -526,22 +514,15 @@ public static class PdfAnnotationAuthoring
         // Markup annotations carry /CreationDate (§12.5.6.2 Table 172).
         annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
 
-        var (textR, textG, textB) = PdfAEdit.AllowedColor(document, textRed, textGreen, textBlue);
-        var embedded = document.TargetsPdfA ? PdfAEdit.EmbeddedTextFont(fontSize, text) : null;
-        var fontName = embedded != null ? "ExciseText" : "Helv";
-        // /DA — required by Table 177.
-        annot.SetString("DA", document.TargetsPdfA && !PdfAEdit.HasOutputIntent(document)
-            ? $"{Num(textR)} g /{fontName} {Num(fontSize)} Tf"
-            : $"{Num(textR)} {Num(textG)} {Num(textB)} rg /{fontName} {Num(fontSize)} Tf");
+        // /DA — required by Table 177. Fill color + base-14 Helvetica.
+        annot.SetString("DA",
+            $"{Num(textRed)} {Num(textGreen)} {Num(textBlue)} rg /Helv {Num(fontSize)} Tf");
         annot.SetInt("Q", (int)quadding);
 
         // For FreeText, viewers treat /C as the box background color.
         if (background is { } bg)
-        {
-            var (br, bgG, bb) = PdfAEdit.AllowedColor(document, bg.R, bg.G, bg.B);
-            annot["C"] = new PdfArray(new PdfReal(br), new PdfReal(bgG), new PdfReal(bb));
-            background = (br, bgG, bb);
-        }
+            annot["C"] = new PdfArray(
+                new PdfReal(bg.R), new PdfReal(bg.G), new PdfReal(bg.B));
 
         var bs = new PdfDictionary();
         bs.SetName("Type", "Border");
@@ -552,20 +533,16 @@ public static class PdfAnnotationAuthoring
         // Baked normal appearance so third-party viewers draw the same pixels.
         var apStream = PdfAnnotationAppearances.BuildFreeTextAppearanceStream(
             document, normalized, text, fontSize,
-            (textR, textG, textB), quadding, borderWidth, background, embedded, fontName);
+            (textRed, textGreen, textBlue), quadding, borderWidth, background);
         var ap = new PdfDictionary();
         ap["N"] = document.AddIndirectObject(apStream);
         annot["AP"] = ap;
 
         // The /DA names /Helv, which §12.7.4.3 resolves in the form's /DR (#2504): a reader that
         // rebuilds the appearance from /DA, after an edit, needs it there.
-        if (embedded == null)
-            AcroFormAuthoring.EnsureHelvResource(document);
+        AcroFormAuthoring.EnsureHelvResource(document);
 
-        var added = AttachAnnotation(document, pageNumber, annot);
-        PdfAEdit.AfterAnnotation(document, pageNumber, rgb: PdfAEdit.HasOutputIntent(document) || !document.TargetsPdfA,
-            transparency: false, unembeddedFont: embedded == null && document.TargetsPdfA);
-        return added;
+        return AttachAnnotation(document, pageNumber, annot);
     }
 
     /// <summary>
@@ -1838,6 +1815,7 @@ public static class PdfAnnotationAuthoring
         if (pageRef != null)
             annot["P"] = pageRef;
 
+        PdfAUpkeep.AnnotationAdded(document, annot);
         var annotRef = document.AddIndirectObject(annot);
         var annots = GetOrCreateAnnotsArray(document, page.Dictionary);
         annots.Add(annotRef);
@@ -1862,6 +1840,7 @@ public static class PdfAnnotationAuthoring
         if (pageRef != null)
             textAnnot["P"] = pageRef;
 
+        PdfAUpkeep.AnnotationAdded(document, textAnnot);
         var textRef = document.AddIndirectObject(textAnnot);
 
         // #1797: the popup's position is independent of the note's own /Rect

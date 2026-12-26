@@ -61,6 +61,7 @@ public static class PdfTypewriterTextApplier
                 style.LineSpacing);
             if (uprightToContent != null)
                 graphics.RestoreState();
+            PdfAUpkeep.ColorsAdded(document, page);
 
             applied.Add(operation.WithStatus(PdfEditOperationStatus.Applied));
         }

@@ -562,7 +562,11 @@ public partial class PdfPage
             if (existingFont != null)
             {
                 var existingBaseFont = existingFont.GetNameOrNull("BaseFont");
-                if (fontProgramIdentity == null && existingBaseFont == font.BaseFont
+                if (fontProgramIdentity == null
+                    // An embedded font of that name may hold only the letters the page itself uses (#2757).
+                    && ((existingBaseFont == font.BaseFont && !(font.IsStandard14 && existingFont.ContainsKey("FontDescriptor")))
+                        || (font.IsStandard14 && existingBaseFont?.StartsWith("EXCISE+", StringComparison.Ordinal) == true
+                            && existingBaseFont == PdfAUpkeep.EmbeddedNameOf(font.BaseFont)))
                     && (!font.IsStandard14 || existingFont.GetNameOrNull("Encoding") == wantedEncoding))
                 {
                     return kvp.Key.Value; // Return existing name
@@ -587,6 +591,8 @@ public partial class PdfPage
         // Add the font dictionary (embedded fonts register their own indirect
         // stream objects in the document and return a Type0 dictionary).
         var builtFont = font.BuildFontDictionary(_document);
+        if (font.IsStandard14)
+            PdfAUpkeep.FontAdded(_document, builtFont);
         if (font.PreferIndirectFontDictionary)
         {
             var reference = _document.AddIndirectObject(builtFont);
@@ -699,7 +705,7 @@ public partial class PdfPage
     /// <summary>
     /// Ensures the page has a Resources dictionary, creating one if needed.
     /// </summary>
-    private PdfDictionary EnsureResources()
+    internal PdfDictionary EnsureResources()
     {
         var resources = Resources;
         if (resources != null)

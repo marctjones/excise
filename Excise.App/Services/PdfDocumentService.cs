@@ -486,6 +486,7 @@ internal class PdfDocumentService
                 .ToList();
             document.Pages.InsertCopies(cursor, pages);
             cursor += pages.Count;
+            AssembledFileClaims.PagesInserted(document, source);
         }
 
         _logger.LogInformation(

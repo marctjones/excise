@@ -23,11 +23,11 @@ internal static class PdfAnnotationAppearances
     /// space, so the §12.5.5 mapping is the identity.
     /// </summary>
     internal static PdfStream BuildHighlightAppearanceStream(
-        PdfDocument document, PdfRectangle rect, IReadOnlyList<PdfRectangle> quads, (double R, double G, double B) color)
+        PdfRectangle rect, IReadOnlyList<PdfRectangle> quads, (double R, double G, double B) color)
     {
         var sb = new StringBuilder();
         sb.Append("/GS0 gs\n");
-        sb.Append(PdfAEdit.FillOp(document, color.R, color.G, color.B)).Append('\n');
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} rg\n");
         foreach (var q in quads)
         {
             // A cubic whose control points sit 4/3 of the overshoot out peaks at exactly the overshoot.
@@ -116,9 +116,7 @@ internal static class PdfAnnotationAppearances
         (double R, double G, double B) textColor,
         PdfFreeTextQuadding quadding,
         double borderWidth,
-        (double R, double G, double B)? background,
-        PdfFont? embedded = null,
-        string fontName = "Helv")
+        (double R, double G, double B)? background)
     {
         double w = rect.Width;
         double h = rect.Height;
@@ -127,7 +125,7 @@ internal static class PdfAnnotationAppearances
 
         if (background is { } bg)
         {
-            sb.Append(PdfAEdit.FillOp(document, bg.R, bg.G, bg.B)).Append('\n');
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(bg.R)} {Num(bg.G)} {Num(bg.B)} rg\n");
             sb.Append(CultureInfo.InvariantCulture, $"0 0 {Num(w)} {Num(h)} re f\n");
         }
 
@@ -136,7 +134,7 @@ internal static class PdfAnnotationAppearances
             // Inset by half the stroke width so the border lies fully inside
             // the BBox; never so far that the rectangle inverts.
             double inset = Math.Min(borderWidth / 2, Math.Min(w, h) / 2 * 0.999);
-            sb.Append(PdfAEdit.StrokeOp(document, textColor.R, textColor.G, textColor.B)).Append('\n');
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(textColor.R)} {Num(textColor.G)} {Num(textColor.B)} RG\n");
             sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n");
             sb.Append(CultureInfo.InvariantCulture, $"{Num(inset)} {Num(inset)} {Num(w - 2 * inset)} {Num(h - 2 * inset)} re S\n");
         }
@@ -146,13 +144,13 @@ internal static class PdfAnnotationAppearances
         double pad = borderWidth + 2;
         double availableWidth = Math.Max(1, w - 2 * pad);
 
-        var font = embedded ?? PdfFont.Helvetica(fontSize);
+        var font = PdfFont.Helvetica(fontSize);
         var lines = WrapFreeTextLines(text, font, availableWidth);
         double leading = fontSize * 1.2;
 
         sb.Append("BT\n");
-        sb.Append(CultureInfo.InvariantCulture, $"/{fontName} {Num(fontSize)} Tf\n");
-        sb.Append(PdfAEdit.FillOp(document, textColor.R, textColor.G, textColor.B)).Append('\n');
+        sb.Append(CultureInfo.InvariantCulture, $"/Helv {Num(fontSize)} Tf\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(textColor.R)} {Num(textColor.G)} {Num(textColor.B)} rg\n");
 
         // First baseline sits one ascender below the top padding edge.
         double prevX = 0, prevY = 0;
@@ -184,19 +182,15 @@ internal static class PdfAnnotationAppearances
         stream.SetInt("FormType", 1);
         stream["BBox"] = PdfArray.FromRectangle(0, 0, w, h);
 
+        // Self-contained resources: the /Helv the /DA and the Tf refer to.
+        var helv = new PdfDictionary();
+        helv.SetName("Type", "Font");
+        helv.SetName("Subtype", "Type1");
+        helv.SetName("BaseFont", "Helvetica");
+        helv.SetName("Encoding", "WinAnsiEncoding");
+
         var fonts = new PdfDictionary();
-        if (embedded != null)
-            fonts[fontName] = document.AddIndirectObject(embedded.BuildFontDictionary(document));
-        else
-        {
-            // Self-contained resources: the /Helv the /DA and the Tf refer to.
-            var helv = new PdfDictionary();
-            helv.SetName("Type", "Font");
-            helv.SetName("Subtype", "Type1");
-            helv.SetName("BaseFont", "Helvetica");
-            helv.SetName("Encoding", "WinAnsiEncoding");
-            fonts["Helv"] = document.AddIndirectObject(helv);
-        }
+        fonts["Helv"] = document.AddIndirectObject(helv);
         var resources = new PdfDictionary();
         resources["Font"] = fonts;
         stream["Resources"] = resources;
@@ -210,14 +204,13 @@ internal static class PdfAnnotationAppearances
     /// /BBox, which is the /Rect's size so the appearance maps onto /Rect unscaled (§12.5.5). The
     /// same artwork the renderer draws for a note with no /AP (SkiaRenderer.RenderStickyNoteDefault).
     /// </summary>
-    internal static PdfStream BuildTextIconAppearanceStream(PdfDocument document, PdfRectangle rect)
+    internal static PdfStream BuildTextIconAppearanceStream(PdfRectangle rect)
     {
         double w = rect.Width, h = rect.Height;
         double size = Math.Min(PdfAnnotation.TextIconSize, Math.Min(w, h));
         double fold = size * 0.3, bottom = h - size;
         var sb = new StringBuilder();
-        sb.Append(PdfAEdit.FillOp(document, 1, 0.878, 0.4)).Append(' ')
-            .Append(PdfAEdit.StrokeOp(document, 0.45, 0.395, 0.18)).Append(" 1 j\n");
+        sb.Append("1 0.878 0.4 rg 0.45 0.395 0.18 RG 1 j\n");
         sb.Append(CultureInfo.InvariantCulture, $"{Num(size * 0.06)} w\n");
         sb.Append(CultureInfo.InvariantCulture,
             $"0 {Num(h)} m {Num(size - fold)} {Num(h)} l {Num(size)} {Num(h - fold)} l {Num(size)} {Num(bottom)} l 0 {Num(bottom)} l b\n");

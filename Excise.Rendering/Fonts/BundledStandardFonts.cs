@@ -7,8 +7,8 @@ namespace Excise.Rendering.Fonts;
 /// The twelve Latin standard PDF fonts as a fallback (#2191): when a PDF does not
 /// embed one and the operating system has no accepted match for its family (a
 /// minimal Linux install often has none, and fontconfig then answers with a
-/// generic sans), the renderer draws it from the Liberation fonts embedded in this
-/// assembly instead. Liberation shares the advance widths of the standard fonts.
+/// generic sans), the renderer draws it from the Liberation fonts embedded in
+/// Excise.Core instead. Liberation shares the advance widths of the standard fonts.
 /// A system Helvetica, Arial, Times, Courier or their metric-compatible clones
 /// stays first: those are closer in shape to what other viewers draw, and
 /// Liberation Mono has no serifs where Courier has slabs. Symbol and ZapfDingbats
@@ -71,7 +71,7 @@ internal static class BundledStandardFonts
 
             Attempted[index] = true;
             var resourceName = $"StandardFonts/{FamilyFilePrefix[(int)family]}-{StyleFileSuffix[style]}.ttf";
-            using var stream = typeof(BundledStandardFonts).Assembly.GetManifestResourceStream(resourceName);
+            using var stream = typeof(Excise.Core.Document.PdfDocument).Assembly.GetManifestResourceStream(resourceName);
             if (stream == null)
                 return null;
 

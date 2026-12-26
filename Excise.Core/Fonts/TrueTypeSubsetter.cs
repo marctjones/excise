@@ -17,11 +17,12 @@ internal static class TrueTypeSubsetter
     /// and any composite components). Falls back to the original bytes if the font
     /// has no <c>glyf</c>/<c>loca</c> (e.g. CFF) or anything looks off.
     /// </summary>
-    public static byte[] Subset(byte[] data, IReadOnlySet<int> usedGids)
+    /// <param name="keepCharacterMap">For a simple font, whose codes find their glyphs through the cmap.</param>
+    public static byte[] Subset(byte[] data, IReadOnlySet<int> usedGids, bool keepCharacterMap = false)
     {
         try
         {
-            return SubsetCore(data, usedGids);
+            return SubsetCore(data, usedGids, keepCharacterMap);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -29,7 +30,7 @@ internal static class TrueTypeSubsetter
         }
     }
 
-    private static byte[] SubsetCore(byte[] data, IReadOnlySet<int> usedGids)
+    private static byte[] SubsetCore(byte[] data, IReadOnlySet<int> usedGids, bool keepCharacterMap)
     {
         var tables = ReadTableDirectory(data, out _);
         if (!tables.TryGetValue("glyf", out var glyfTable) || !tables.TryGetValue("loca", out var loca) ||
@@ -85,11 +86,12 @@ internal static class TrueTypeSubsetter
         // cmap/GSUB/GPOS/GDEF/kern/name/post/OS2 are unnecessary under Identity-H
         // + Identity CIDToGIDMap (the PDF addresses glyphs by GID directly), so
         // dropping them shrinks the subset dramatically.
-        var keepTables = new[] { "head", "hhea", "hmtx", "maxp", "cvt ", "fpgm", "prep", "glyf", "loca" };
+        var keepTables = new[] { "head", "hhea", "hmtx", "maxp", "cvt ", "fpgm", "prep", "glyf", "loca", "cmap" };
         var outTables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         foreach (var tag in keepTables)
         {
             if (tag is "glyf" or "loca") continue;            // substituted below
+            if (tag == "cmap" && !keepCharacterMap) continue;
             if (!tables.TryGetValue(tag, out var t)) continue; // optional (cvt/fpgm/prep)
             byte[] body = new byte[t.len];
             Array.Copy(data, t.off, body, 0, t.len);

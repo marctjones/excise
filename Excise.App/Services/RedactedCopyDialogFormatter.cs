@@ -162,8 +162,8 @@ internal sealed class RedactedCopyDialogFormatter
         var xmp = report switch
         {
             { PdfAIdentificationPreserved: true } =>
-                "XMP metadata removed except the PDF/A identification (pdfaid), which is kept so " +
-                "the file remains PDF/A",
+                "XMP metadata removed except the PDF/A identification (pdfaid), which says that " +
+                "the file is PDF/A",
             { HadXmpMetadata: true } => "XMP metadata removed",
             _ => "no XMP metadata found",
         };

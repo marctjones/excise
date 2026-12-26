@@ -70,18 +70,12 @@ public class Release333Tests
     }
 
     [Fact]
-    public void PdfATextBox_EmbedsAFont_WhenOneIsInstalled()
+    public void PdfATextBox_EmbedsAFont()
     {
         using var doc = PdfADocument("B");
         doc.AddFreeTextAnnotation(1, new PdfRectangle(72, 700, 240, 740), "Hello");
-        var saved = Encoding.Latin1.GetString(doc.SaveToBytes());
-        if (PdfAEdit.EmbeddedTextFont(12, "Hello") != null)
-        {
-            saved.Should().Contain("FontFile2");
-            doc.TargetsPdfA.Should().BeTrue();
-        }
-        else
-            doc.TargetsPdfA.Should().BeFalse();
+        Encoding.Latin1.GetString(doc.SaveToBytes()).Should().Contain("FontFile2");
+        doc.TargetsPdfA.Should().BeTrue();
     }
 
     [Fact]
