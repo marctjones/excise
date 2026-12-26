@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.33.0] - 2026-12-26
+
 ### Fixed
 
 - **Visible text is not reported as cut off when a font's letter box is too tall** (#2739). The hidden-content scan uses a point near the baseline, so a page label that is on the page stays off the list. Text that really is cut off is still found.
