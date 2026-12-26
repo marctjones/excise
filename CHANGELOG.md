@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.31.0] - 2026-12-26
+
 ### Changed
 
 - **Pages are drawn from the one content-stream walk** (#2813). A stream that never clips is walked too, and text position and spacing come from the walker. The renderer still draws, including text-clip modes that need glyph outlines.
