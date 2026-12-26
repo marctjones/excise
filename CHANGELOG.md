@@ -15,7 +15,7 @@ semantic versioning.
 
 - **The covering boxes of a redaction are drawn by their own type** (#2824). Search, match and rewrite still share one page-line model, so a match is the same letter run that is removed.
 - **Unsaved-work recovery owns its state** (#2814). Print and signatures already did. A document session is still the window's view-model; Android's several open documents stay on the single-view session.
-- **Annotation authoring stays one type** (#2823). Every kind writes the same annotation list, flags and appearance rules. Signature appearances already live on their own baker.
+- **Annotation appearance baking lives in its own type** (#2823). Authoring still writes every kind onto the same annotation list, flags and dictionaries. Signature appearances already live on their own baker. PDF/A edits still go through `PdfAEdit`.
 - **Drawing no longer steps a second text machine when the walker laid the string out** (#2813). Text-clip modes that need glyph outlines stay with the renderer.
 - **PDF numbers in print sheets, pictures, drawn output and signature boxes go through the shared formatter** (#2817).
 - **Rendering and Avalonia keep their Core friend grants** (#2815). The walker and hidden-text walk still need those internals.
