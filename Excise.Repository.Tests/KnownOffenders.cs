@@ -19,12 +19,9 @@ internal static class KnownOffenders
         ("#2843", "PageContentWalk"),
         ("#2845", "RedactionFeatureStripper"),
         ("#2847", "PdfDocument"),
-        ("#2848", "XfaStaticDataSync"),
         ("#2849", "PaintSimple"),
         ("#2849", "PaintCid"),
-        ("#2850", "AnnotationActions"),
         ("#2851", "RedactCommand"),
-        ("#2853", "PageProgram"),
         ("#2854", "FontGlyphScrubber"),
         ("#2854", "HiddenContentPageContentRemover"),
         ("#2855", "ContinuousCellBatchRenderer"),
@@ -46,11 +43,10 @@ internal static class KnownOffenders
         "RenderContext",
     ];
 
-    /// <summary>Finding keys measured on develop at fcfd6574, after the ownership splits.</summary>
+    /// <summary>Finding keys measured on develop after the XFA, annotation and page-program split.</summary>
     public static readonly HashSet<string> Keys = new(StringComparer.Ordinal)
     {
         "file:Excise.App/SingleView/SingleMainView.axaml.cs",
-        "file:Excise.App/ViewModels/AnnotationActions.cs",
         "file:Excise.App/ViewModels/FormFieldActions.cs",
         "file:Excise.App/ViewModels/MainWindowViewModel.cs",
         "file:Excise.App/ViewModels/PageOrganizationViewModel.cs",
@@ -87,7 +83,6 @@ internal static class KnownOffenders
         "file:Excise.Core/Xfa/PdfXfaLayout.cs",
         "file:Excise.Core/Xfa/XfaDynamicFill.cs",
         "file:Excise.Core/Xfa/XfaPdfWriter.cs",
-        "file:Excise.Core/Xfa/XfaStaticDataSync.cs",
         "file:Excise.Core/Xfa/XfaWidgetWriter.cs",
         "file:Excise.Rendering/DctImageDecoder.cs",
         "file:Excise.Rendering/RawSampleImageDecoder.Levels.cs",
@@ -100,7 +95,6 @@ internal static class KnownOffenders
         "file:Excise.Rendering/SkiaRenderer.XObjects.cs",
         "file:Excise.Rendering/SkiaRenderer.cs",
         "type:Excise.App.SingleView.SingleMainView",
-        "type:Excise.App.ViewModels.AnnotationActions",
         "type:Excise.App.ViewModels.FormFieldActions",
         "type:Excise.App.ViewModels.MainWindowViewModel",
         "type:Excise.App.ViewModels.PageOrganizationViewModel",
@@ -139,7 +133,6 @@ internal static class KnownOffenders
         "type:Excise.Core.Xfa.PdfXfaLayout",
         "type:Excise.Core.Xfa.XfaDynamicFill",
         "type:Excise.Core.Xfa.XfaPdfWriter",
-        "type:Excise.Core.Xfa.XfaStaticDataSync",
         "type:Excise.Rendering.DctImageDecoder",
         "type:Excise.Rendering.RawSampleImageDecoder",
         "type:Excise.Rendering.RenderContext",
@@ -203,7 +196,6 @@ internal static class KnownOffenders
         "function:Excise.Desktop/Services/Printing/LinuxPrintPortal.cs:Excise.App.Services.Printing.LinuxPrintPortal.LinuxPrintPortal.ctor:39",
         "function:Excise.Desktop/Services/Printing/WindowsPrintSheetUi.cs:Excise.App.Services.Printing.WindowsPrintSheetUi.Job.Job.ctor:96",
         "function:Excise.Desktop/Services/Printing/WindowsPrintSheetUi.cs:Excise.App.Services.Printing.WindowsPrintSheetUi.WindowsPrintSheetUi.ctor:31",
-        "function:Excise.Pages/PageProgram.cs:Excise.Pages.PageProgram.PageProgram.ctor:20",
         "function:Excise.Redaction/TermRedactionRunner.cs:Excise.Redaction.TermRedactionRunner.Execute:80",
         "function:Excise.Rendering/ContentOperatorRoute.cs:Excise.Rendering.ContentOperatorRoute.ContentOperatorRoute.ctor:8",
         "function:Excise.Rendering/DctImageDecoder.cs:Excise.Rendering.DctImageDecoder.Decode:65",
