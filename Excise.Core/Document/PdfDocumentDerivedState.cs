@@ -36,12 +36,15 @@ public partial class PdfDocument
     /// <c>/Names/Dests</c> plus current page order;
     /// <see cref="PdfDocumentDerivedStateScope.CatalogActionsAndNames"/> or
     /// <see cref="PdfDocumentDerivedStateScope.PageTree"/>.</item>
-    /// <item><c>_structureTree</c>: <c>/StructTreeRoot</c> plus page-position
+    /// <item>structure tree on <see cref="PdfDocumentStructure"/>:
+    /// <c>/StructTreeRoot</c> plus page-position
     /// projections; <see cref="PdfDocumentDerivedStateScope.StructureAndTagging"/>
     /// or <see cref="PdfDocumentDerivedStateScope.PageTree"/>.</item>
-    /// <item><c>_isTaggedPdf</c>: <c>/MarkInfo/Marked</c>;
+    /// <item>tagged-PDF flag on <see cref="PdfDocumentStructure"/>:
+    /// <c>/MarkInfo/Marked</c>;
     /// <see cref="PdfDocumentDerivedStateScope.StructureAndTagging"/>.</item>
-    /// <item><c>_ocgs</c> and <c>_ocgConfig</c>: <c>/OCProperties</c>;
+    /// <item>optional-content cache on <see cref="PdfDocumentOptionalContent"/>:
+    /// <c>/OCProperties</c>;
     /// <see cref="PdfDocumentDerivedStateScope.OptionalContent"/>.</item>
     /// <item>attachment listing on <see cref="PdfDocumentAttachments"/>:
     /// <c>/Names/EmbeddedFiles</c> and <c>/AF</c>;
@@ -62,35 +65,26 @@ public partial class PdfDocument
     {
         if ((scopes & PdfDocumentDerivedStateScope.PageTree) != 0)
         {
-            _namedDestinationsCache = null;
-            _structureTree = null;
+            _navigation.InvalidateNamedDestinations();
+            _structure.InvalidateTree();
         }
 
         if ((scopes & PdfDocumentDerivedStateScope.CatalogActionsAndNames) != 0)
         {
-            _namedDestinationsCache = null;
-            _openActionCache = null;
-            _openActionParsed = false;
-            _additionalActionsCache = null;
-            _documentJavaScriptCache = null;
+            _navigation.InvalidateNamedDestinations();
+            _catalogActions.Invalidate();
         }
 
         if ((scopes & PdfDocumentDerivedStateScope.StructureAndTagging) != 0)
-        {
-            _structureTree = null;
-            _isTaggedPdf = null;
-        }
+            _structure.InvalidateTagging();
 
         if ((scopes & PdfDocumentDerivedStateScope.OptionalContent) != 0)
-        {
-            _ocgs = null;
-            _ocgConfig = null;
-        }
+            _optionalContent.Invalidate();
 
         if ((scopes & PdfDocumentDerivedStateScope.Attachments) != 0)
             _attachments.Invalidate();
 
         if ((scopes & PdfDocumentDerivedStateScope.PageLabels) != 0)
-            _pageLabelCache = null;
+            _navigation.InvalidatePageLabels();
     }
 }

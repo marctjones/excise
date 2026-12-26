@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Text;
 using System.Threading;
 using Excise.Core.Content;
@@ -22,7 +21,9 @@ namespace Excise.Core.Text;
 /// glyph plus the tagging stacks this walk keeps, and a form is that same walk
 /// nested, so a second owner would be a second walk. Field and annotation
 /// letters are <see cref="FormAnnotationLetters"/>; nested-carrier reach is
-/// <see cref="NestedCarrierReach"/>; RTL repair is
+/// <see cref="NestedCarrierReach"/>; nested-carrier text is
+/// <see cref="NestedTextCarrierProbe"/>; words from those letters are
+/// <see cref="ExtractedWords"/>; RTL repair is
 /// <see cref="BidiReorderer"/>. #992/#996.</para>
 /// </summary>
 public class TextExtractor
@@ -35,8 +36,9 @@ public class TextExtractor
     // reach appearance streams that no `Do` points at — descend through the
     // same state machine rather than a second one.
     internal ContentStreamWalker? _walker;
-    private readonly NestedCarrierReach _reach;
+    internal readonly NestedCarrierReach _reach;
     private readonly FormAnnotationLetters _formLetters;
+    private readonly NestedTextCarrierProbe _nested;
 
     internal readonly List<Letter> _letters = new();
 
@@ -48,18 +50,6 @@ public class TextExtractor
     private int _formXObjectDepth;
     private const int MaxFormXObjectDepth = 64;
     private readonly List<PdfStream> _undecodableForms = new();
-
-    // Content streams the page draws that are NOT form XObjects: a tiling
-    // pattern cell (scn/SCN), a soft-mask group (gs /SMask /G), a Type3 glyph
-    // procedure. Their glyphs never reach a page letter, so redaction can
-    // neither match nor remove text they draw. Collected during the walk,
-    // probed for text after it, and reported by redaction rather than left
-    // in silence (CLAUDE.md rules 5 and 6).
-    private readonly List<(PdfStream Stream, string Kind, PdfDictionary? Scope, PdfDictionary? ExtraResources)> _nestedCandidates = new();
-    private readonly HashSet<PdfStream> _nestedSeen = new();
-    private readonly HashSet<PdfDictionary> _type3FontsSeen = new();
-    private PdfDictionary? _lastShowFont;
-    private readonly List<NestedTextCarrier> _nestedTextCarriers = new();
 
     // Marked-content nesting depth of /OC spans that are hidden. Maintained in
     // lock-step with _optionalContentHiddenStack (BDC/BMC push, EMC pop) so the
@@ -104,6 +94,7 @@ public class TextExtractor
         _contentStream = page.GetContentStreamBytes();
         _reach = new NestedCarrierReach(page);
         _formLetters = new FormAnnotationLetters(this);
+        _nested = new NestedTextCarrierProbe(this);
     }
 
     /// <summary>For <see cref="OnlyAsDrawn"/>: like the renderer, it passes over content that can't be decoded.</summary>
@@ -119,6 +110,7 @@ public class TextExtractor
         _contentStream = content;
         _reach = new NestedCarrierReach(page);
         _formLetters = new FormAnnotationLetters(this);
+        _nested = new NestedTextCarrierProbe(this);
     }
 
     /// <summary>
@@ -158,7 +150,7 @@ public class TextExtractor
     /// last extraction found the page drawing that themselves draw text (or
     /// could not be decoded). None of that text is in its letters.
     /// </summary>
-    internal IReadOnlyList<NestedTextCarrier> NestedTextCarriers => _nestedTextCarriers;
+    internal IReadOnlyList<NestedTextCarrier> NestedTextCarriers => _nested.Found;
 
     /// <summary>
     /// Extract all letters from the page.
@@ -171,11 +163,7 @@ public class TextExtractor
     {
         _letters.Clear();
         _undecodableForms.Clear();
-        _nestedCandidates.Clear();
-        _nestedSeen.Clear();
-        _type3FontsSeen.Clear();
-        _lastShowFont = null;
-        _nestedTextCarriers.Clear();
+        _nested.Reset();
         _reach.Reset();
         _reach.InPageSpace = true;
         ParseContentStream(cancellationToken);
@@ -195,7 +183,7 @@ public class TextExtractor
             _formLetters.EmitMarkupAnnotationLetters();
         }
         _reach.InPageSpace = false;
-        ProbeNestedTextCarriers(cancellationToken);
+        _nested.Probe(cancellationToken);
         return _letters.AsReadOnly();
     }
 
@@ -227,88 +215,7 @@ public class TextExtractor
     }
 
     internal static IReadOnlyList<Word> BuildWords(IReadOnlyList<Letter> letters)
-    {
-        if (letters.Count == 0)
-            return Array.Empty<Word>();
-
-        // #1047: a stack of overprinted copies of one glyph (faux bold) is one
-        // letter of the word, so "Test" stamped three times per glyph reads
-        // "Test", as MuPDF reads it, and search finds it. The page's letters
-        // keep every stamp; only the words read the stack once.
-        letters = OverprintedGlyphs.Representatives(letters);
-
-        var words = new List<Word>();
-        var currentWordLetters = new List<Letter>();
-
-        // Threshold for word separation (in points)
-        // Typical space width is ~3-4 points at 12pt font
-        const double wordGapThreshold = 3.0;
-        const double lineGapThreshold = 5.0;
-
-        Letter? prevLetter = null;
-
-        for (var index = 0; index < letters.Count; index++)
-        {
-            var letter = letters[index];
-            bool startNewWord = false;
-
-            if (prevLetter != null)
-            {
-                // #2008: measured in the frame of the line each glyph is written
-                // along. An upright glyph's frame is its user-space box and
-                // baseline, unchanged; a line a matrix turns would otherwise
-                // break between every glyph, its baseline running along y.
-                var (prevBox, prevBaseline) = TextSelectionEngine.LineFrame(prevLetter);
-                var (box, baseline) = TextSelectionEngine.LineFrame(letter);
-
-                // Check for line break
-                var yDiff = Math.Abs(baseline - prevBaseline);
-                if (TextSelectionEngine.DirectionChanges(prevLetter, letter) || yDiff > lineGapThreshold)
-                {
-                    startNewWord = true;
-                }
-                else
-                {
-                    // Check for horizontal gap
-                    var gap = box.Left - prevBox.Right;
-                    if (gap > wordGapThreshold || TextSelectionEngine.IsRightToLeftWordGap(letters, index))
-                    {
-                        startNewWord = true;
-                    }
-                }
-            }
-
-            // Check if letter is whitespace
-            if (letter.Value.Length == 1 && char.IsWhiteSpace(letter.Value[0]))
-            {
-                // Don't add whitespace to words, but end current word
-                if (currentWordLetters.Count > 0)
-                {
-                    words.Add(new Word(currentWordLetters.ToArray()));
-                    currentWordLetters.Clear();
-                }
-                prevLetter = letter;
-                continue;
-            }
-
-            if (startNewWord && currentWordLetters.Count > 0)
-            {
-                words.Add(new Word(currentWordLetters.ToArray()));
-                currentWordLetters.Clear();
-            }
-
-            currentWordLetters.Add(letter);
-            prevLetter = letter;
-        }
-
-        // Don't forget the last word
-        if (currentWordLetters.Count > 0)
-        {
-            words.Add(new Word(currentWordLetters.ToArray()));
-        }
-
-        return words;
-    }
+        => ExtractedWords.Build(letters);
 
     // ------------------------------------------------------------------
     // The walk. There is one, and it is ContentStreamWalker's (#992). What
@@ -340,7 +247,7 @@ public class TextExtractor
         // A Letter is per GLYPH, so the per-operator and per-string boundaries
         // carry no information here. ContentStreamParser is the sink that needs
         // them, to close an operator's bounding box.
-        public void OnTextShowBegin() => owner.NoteType3Font(walker);
+        public void OnTextShowBegin() => owner._nested.NoteType3Font(walker);
         public void OnStringBegin() { }
         public void OnStringEnd(int byteCount) { }
         public void OnTextShowEnd() { }
@@ -492,7 +399,7 @@ public class TextExtractor
                     walker.ResolveResource("Pattern", patternName.Value) is PdfStream pattern &&
                     pattern.GetInt("PatternType", 0) == 1)
                 {
-                    NoteNestedCarrier(pattern, "tiling pattern", null, walker);
+                    _nested.Note(pattern, "tiling pattern", null, walker);
                     _reach.NotePatternColour(pattern, walker);
                 }
                 break;
@@ -503,7 +410,7 @@ public class TextExtractor
                     _page.Document.Resolve(gs.GetOptional("SMask") ?? PdfNull.Instance) is PdfDictionary smask &&
                     _page.Document.Resolve(smask.GetOptional("G") ?? PdfNull.Instance) is PdfStream group)
                 {
-                    NoteNestedCarrier(group, "soft-mask group", null, walker);
+                    _nested.Note(group, "soft-mask group", null, walker);
                     _reach.NoteSoftMaskGroup(group, walker);
                 }
                 break;
@@ -538,105 +445,6 @@ public class TextExtractor
         PopMcid();
         _actualTextStack.Pop();
         _currentActualText = _actualTextStack.Count > 0 ? _actualTextStack.Peek() : null;
-    }
-
-    /// <summary>A Type3 font about to show glyphs: each glyph procedure is a nested carrier.</summary>
-    private void NoteType3Font(ContentStreamWalker walker)
-    {
-        var font = walker.CurrentFont;
-        if (font == null || ReferenceEquals(font, _lastShowFont)) return;
-        _lastShowFont = font;
-        _reach.ShowFontIsType3 = font.GetNameOrNull("Subtype") == "Type3";
-        if (!_reach.ShowFontIsType3 || !_type3FontsSeen.Add(font)) return;
-        if (_page.Document.Resolve(font.GetOptional("CharProcs") ?? PdfNull.Instance) is not PdfDictionary procs)
-            return;
-        // §9.6.5: a glyph procedure's resources are the font's /Resources.
-        var fontResources = _page.Document.Resolve(font.GetOptional("Resources") ?? PdfNull.Instance) as PdfDictionary;
-        foreach (var value in procs.Values)
-            if (_page.Document.Resolve(value) is PdfStream proc)
-            {
-                NoteNestedCarrier(proc, "Type3 glyph procedure", fontResources, walker);
-                _reach.NoteType3Procedure(proc, font);
-            }
-    }
-
-    private void NoteNestedCarrier(PdfStream stream, string kind, PdfDictionary? extraResources, ContentStreamWalker walker)
-    {
-        if (_nestedSeen.Add(stream))
-            _nestedCandidates.Add((stream, kind, walker.ActiveResources.FirstOrDefault(), extraResources));
-    }
-
-    /// <summary>
-    /// Walk each nested carrier the page drew through the same walker and
-    /// sink, keep only what it says (its letters never join the page's), and
-    /// record those that draw text. A carrier found inside another is probed
-    /// in turn; the form depth bound and cycle set apply as for <c>Do</c>.
-    /// Geometry is not used: where a tiling cell repeats, or where a glyph
-    /// procedure lands in glyph space, is not computed here.
-    /// </summary>
-    private void ProbeNestedTextCarriers(CancellationToken cancellationToken)
-    {
-        for (var i = 0; i < _nestedCandidates.Count; i++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var (stream, kind, scope, extraResources) = _nestedCandidates[i];
-            if (stream.IsFiltered && !stream.TryEnsureDecoded())
-            {
-                _nestedTextCarriers.Add(new NestedTextCarrier(stream, kind, extraResources ?? scope, null,
-                    Reach: _reach.ReachOf(stream, drawn: null), Unread:
-                    $"its /Filter {string.Join(" ", stream.Filters.Select(f => "/" + f))} could not be decoded" +
-                    (stream.DecodeFailureReason is { } why ? $" ({why})" : "")));
-                continue;
-            }
-
-            var walker = CreateWalker(Array.Empty<byte>());
-            if (scope != null) walker.PushResources(scope);
-            if (extraResources != null) walker.PushResources(extraResources);
-
-            var start = _letters.Count;
-            // Like an annotation appearance, a probed carrier starts outside
-            // every marked-content span the page left open, and leaves none.
-            var savedHidden = _hiddenOptionalContentDepth;
-            var savedUnscoped = _unscopedHiddenDepth;
-            var savedUnscopedCount = _unscopedHiddenStack.Count;
-            var savedMcid = _currentMcid;
-            var savedActualText = _currentActualText;
-            _actualTextStack.Push(_currentActualText = null);
-            _hiddenOptionalContentDepth = 0;
-            _unscopedHiddenDepth = 0;
-            string? unread = null;
-            try
-            {
-                RunFormXObject(walker, stream, fromIdentityCtm: true);
-            }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-            {
-                // A malformed carrier the page walk never entered must not
-                // fail the page's extraction; it is reported unexamined.
-                unread = $"it could not be read ({ex.Message})";
-            }
-            finally
-            {
-                while (_unscopedHiddenStack.Count > savedUnscopedCount)
-                    _unscopedHiddenStack.Pop();
-                _hiddenOptionalContentDepth = savedHidden;
-                _unscopedHiddenDepth = savedUnscoped;
-                _currentMcid = savedMcid;
-                _actualTextStack.Pop();
-                _currentActualText = savedActualText;
-            }
-
-            var drawn = _letters.GetRange(start, _letters.Count - start);
-            _letters.RemoveRange(start, _letters.Count - start);
-            BidiReorderer.ReorderByPlace(drawn);
-            var text = string.Concat(drawn.Select(l => l.Value));
-            if (unread != null)
-                _nestedTextCarriers.Add(new NestedTextCarrier(stream, kind, extraResources ?? scope, null, unread,
-                    _reach.ReachOf(stream, drawn: null)));
-            else if (!string.IsNullOrWhiteSpace(text))
-                _nestedTextCarriers.Add(new NestedTextCarrier(stream, kind, extraResources ?? scope, text,
-                    Reach: _reach.ReachOf(stream, drawn)));
-        }
     }
 
     private void ExecuteDo(string name, ContentStreamWalker walker)
@@ -858,23 +666,3 @@ public class TextExtractor
     }
 
 }
-
-/// <summary>
-/// A content stream a page draws that is not a form XObject (a tiling pattern
-/// cell, a soft-mask group, a Type3 glyph procedure) and that itself draws
-/// text. Extraction does not make its glyphs page letters, so the page's glyph
-/// pass can neither match nor remove them: a term redaction rewrites the
-/// carrier's own stream, and what it cannot rewrite is reported.
-/// </summary>
-/// <param name="Stream">The carrier's own content stream.</param>
-/// <param name="Kind">"tiling pattern", "soft-mask group" or "Type3 glyph procedure".</param>
-/// <param name="Resources">What its names resolve through when it has no
-/// <c>/Resources</c> of its own: a Type3 font's, else those in scope where it was drawn.</param>
-/// <param name="Text">What it draws, in logical order; null when it could not be read.</param>
-/// <param name="Unread">Why it could not be read, when <paramref name="Text"/> is null.</param>
-/// <param name="Reach">#2065: a page-space rectangle the carrier's text cannot
-/// fall outside, from where the page used it; null when no such bound could be
-/// computed, which an area redaction must read as "anywhere on the page".</param>
-internal sealed record NestedTextCarrier(
-    PdfStream Stream, string Kind, PdfDictionary? Resources, string? Text, string? Unread = null,
-    PdfRectangle? Reach = null);

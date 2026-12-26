@@ -127,57 +127,24 @@ internal static class RedactionFeatureStripper
         // Every annotation a pass below takes off its page, for CutRemovedAnnotations (#2045).
         var removedAnnots = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         if (options.RemoveHiddenAnnotationAppearances)
-        {
-            Row("hidden annotation appearance stream(s)", HiddenAnnotationRemover.RemoveHiddenAppearances(document));
-            // #1799: the appearance is only one carrier. A Hidden/NoView annotation's
-            // /Contents, /RC, /Subj and /T are invisible to the reviewer and readable
-            // by every other tool, so the annotation goes with them.
-            var (droppedAnnots, scrubbedAnnots) = HiddenAnnotationRemover.RemoveHiddenAnnotationText(
-                document, options.KeepAttachments, removedAnnots);
-            Row("hidden annotation(s) removed", droppedAnnots,
-                "Hidden or NoView flag set; markup annotations only");
-            Row("hidden widget/link annotation text carrier(s) scrubbed", scrubbedAnnots,
-                "the annotation stays: a hidden form field is still a field");
-        }
+            RedactionHiddenAnnotationStrip.Apply(document, options, removedAnnots, Row);
 
         // Gated on IncludeHiddenLayers as well: that flag is the caller saying
         // whether a hidden layer is in scope at all. A caller who asked NOT to
         // reach into hidden layers (because the layer is legitimate content
-        // they want kept) must not have those layers DELETED instead — that
-        // would be the opposite of what they asked for, which is worse than
-        // either answer on its own.
+        // they want kept) must not have those layers DELETED instead.
         var dropped = new HashSet<int>();
         var unreadableForms = new Dictionary<int, CarrierResult>();
-        if (options.RemoveHiddenLayerContent && options.IncludeHiddenLayers)
-        {
-            var (spans, groups) = HiddenOptionalContentRemover.RemoveHiddenOptionalContent(document, dropped, unreadableForms, refusals,
-                isLayerToRemove ?? (oc => !OptionalContentVisibility.IsVisibleByDefault(document, oc)), layersToKeep);
-            Row("hidden optional-content span(s)", spans,
-                "content in layers that are OFF in the default configuration");
-            Row("hidden optional-content group(s)", groups);
-            if (spans + groups > 0)
-                invalidate |= PdfDocumentDerivedStateScope.OptionalContent;
-        }
+        if (options.RemoveHiddenLayerContent && options.IncludeHiddenLayers
+            && RedactionHiddenLayerStrip.Apply(document, dropped, unreadableForms, refusals, isLayerToRemove, layersToKeep, Row))
+            invalidate |= PdfDocumentDerivedStateScope.OptionalContent;
 
-        // ── Maximum ─────────────────────────────────────────────────────────
-        if (options.RemoveBookmarks && document.Catalog.GetOptional("Outlines") != null)
-        {
-            document.Catalog.Remove("Outlines");
-            Row("document outline (bookmarks)", 1);
-        }
+        if (options.RemoveBookmarks)
+            Row("document outline (bookmarks)", RedactionOutlineRemover.RemoveBookmarks(document));
 
-        if (options.RemoveLinkAnnotations || options.RemoveMarkupAnnotations)
-        {
-            var (links, markup, reanchoredFromAnnots) = MaximumInteractiveRemover.RemoveAnnotations(
-                document, options.RemoveLinkAnnotations, options.RemoveMarkupAnnotations,
-                options.KeepAttachments, removedAnnots);
-            Row("link annotation(s)", links);
-            Row("comment/markup annotation(s)", markup);
-            Row("embedded file(s) re-anchored at document level", reanchoredFromAnnots,
-                "their FileAttachment/Sound/Movie annotation was removed and KeepAttachments "
-                + "was requested");
-            if (reanchoredFromAnnots > 0) invalidate |= PdfDocumentDerivedStateScope.Attachments;
-        }
+        if ((options.RemoveLinkAnnotations || options.RemoveMarkupAnnotations)
+            && RedactionMaximumAnnotationStrip.Apply(document, options, removedAnnots, Row))
+            invalidate |= PdfDocumentDerivedStateScope.Attachments;
 
         // #2045: off the page is not out of the file while the structure tree names it.
         var cutItems = removedAnnots.Count > 0 ? StructureTreeObjectCut.CutRemovedAnnotations(document, Reachable(), removedAnnots, refusals) : 0;
@@ -192,53 +159,18 @@ internal static class RedactionFeatureStripper
 
         // Before the name strip (#1857): the flatten removes /AcroForm, names and all.
         if (options.FlattenInteractiveContent)
-        {
-            var (flattened, signatures, unpainted, formRemains) = MaximumInteractiveRemover.FlattenInteractive(document);
-            Row("interactive object(s) flattened into the page", flattened);
-            Row("signature field(s) removed", signatures,
-                "a redacted copy cannot keep a valid signature; its appearance was not painted");
-            Row("form widget(s) removed without being painted", unpainted,
-                "widgets the flattener could not paint, such as a widget outside /AcroForm");
-            if (formRemains)
-                refusals.Add(new CarrierResult("/AcroForm", false,
-                    "the form could not be flattened, so its field dictionaries and their values are still in the file"));
-            var (signatureDictionaries, dss) = SignatureDictionaryRemover.RemoveSignatures(document, Reachable().Any(SignatureDictionaryRemover.IsSignatureDictionary), refusals);
-            Row("signature dictionary(ies) removed", signatureDictionaries,
-                "each named its signer; its /Perms entry (DocMDP, UR3) and every other reference to it went too");
-            Row("/DSS document security store", dss, "the certificates, OCSP responses and CRLs that name the signers");
-            // #1881: after RemoveSignatures, whose walk reaches a signature through its widget.
-            if (!formRemains) cutItems += StructureTreeObjectCut.CutFormObjects(document, Reachable(), refusals);
-        }
+            cutItems += RedactionFlattenStrip.Apply(document, refusals, Row, Reachable);
 
         if (options.RemoveFieldNames)
             Row("form field name(s) and tooltip(s)", MaximumInteractiveRemover.RemoveFieldNames(document));
 
-        // #1868: last, because the passes above remove drawers too (an
-        // annotation and its appearance, a widget the flatten did not paint).
-        // With no row they removed nothing, so the walk they shared still holds.
-        var (freed, cutXObjects) = UndrawnXObjectPruner.PruneUndrawnXObjects(document,
-            rows.Count == 0 && cutItems == 0 && reachableCache != null ? reachableCache : ReachableDictionaries(document), dropped, refusals);
-        Row("XObject(s) drawn only in hidden optional content", freed.Count(dropped.Contains));
-        Row("XObject(s) no content stream draws", freed.Count(n => !dropped.Contains(n)),
-            "filed in a /Resources /XObject that no content stream left in the file invokes, or invoked with no "
-            + "/Subtype a reader draws (neither /Form nor /Image), so no reader shows it");
+        var cutXObjects = RedactionUndrawnXObjectStrip.Apply(
+            document, rows, cutItems, reachableCache, dropped, unreadableForms, refusals, Row);
         Row(CutItemsRow, cutItems + cutXObjects,
             "an /OBJR or /MCR that named a removed annotation, a flattened form field or an XObject no content stream draws, "
             + "and would have kept it and its text in the file");
-        foreach (var (form, row) in unreadableForms)
-            if (!freed.Contains(form)) refusals.Add(row);
 
-        // Every pass above walks the pages through SafePages, which skips one the
-        // page tree cannot give: none of them reached it.
-        for (var i = 1; i <= document.PageCount; i++)
-        {
-            try { document.GetPage(i); }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-            {
-                refusals.Add(new CarrierResult($"page {i}", false,
-                    "it could not be read from the page tree, so the output-profile removals did not reach it"));
-            }
-        }
+        RedactionUnreachablePages.Refuse(document, refusals);
 
         if (invalidate != PdfDocumentDerivedStateScope.None)
             document.InvalidateDerivedState(invalidate);
