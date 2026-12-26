@@ -130,17 +130,7 @@ internal sealed partial class ContinuousPageView
     {
         if (_continuousSlots == null) return;
         CancelContinuousCellRenders();
-        for (var node = _continuousCache.First; node != null;)
-        {
-            var next = node.Next;
-            if (pages?.Contains(node.Value.Key.Page) != false)
-            {
-                _continuousCache.Remove(node);
-                _continuousLookAheadTiles.Remove(node.Value.Key);
-                node.Value.Bitmap.Dispose();
-            }
-            node = next;
-        }
+        _tiles.Drop(pages);
         RefreshContinuousByteMirrors();
         foreach (var slot in _continuousSlots)
         {

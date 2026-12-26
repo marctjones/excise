@@ -452,6 +452,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     public event EventHandler<PointerPressedEventArgs>? SelectionDragRequested;
 
+    internal bool HasSelectionDragRequested => SelectionDragRequested != null;
+
     /// <summary>Identifies <see cref="IsSelectionDragEnabled"/>.</summary>
     public static readonly StyledProperty<bool> IsSelectionDragEnabledProperty =
         AvaloniaProperty.Register<PdfViewerControl, bool>(nameof(IsSelectionDragEnabled), defaultValue: true);
@@ -594,8 +596,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
     #region Fields
 
-    private Point _dragStart;
-    private bool _isDragging;
+    internal Point _dragStart;
+    internal bool _isDragging;
 
     /// <summary>
     /// Click-vs-drag disambiguation for an ambient press on an existing,
@@ -604,10 +606,10 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     /// <param name="IconRect">The note's own /Rect — its identity, unaffected by a move (#1797).</param>
     /// <param name="CardRect">The card's current /Rect (linked /Popup's own /Rect) — what a drag actually repositions.</param>
-    private readonly record struct StickyNoteDragCandidate(
+    internal readonly record struct StickyNoteDragCandidate(
         int PageNumber, PdfRectangle IconRect, PdfRectangle CardRect, Point PressDips, double PressPdfX, double PressPdfY);
 
-    private StickyNoteDragCandidate? _stickyNoteDragCandidate;
+    internal StickyNoteDragCandidate? _stickyNoteDragCandidate;
 
     // The single-page view's LOGICAL layout DPI: the Image is laid out at
     // pt × 120/72 DIPs, and the overlay, hit-testing and every redaction,
@@ -627,17 +629,25 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     // The single-page view drops the links when its page changes, as it
     // always has.
     private readonly ViewerPageCaches _pageCaches;
+    internal ViewerPageCaches PageCaches => _pageCaches;
+    private readonly ViewerAccessibility _accessibility;
+    private readonly ViewerAnnotationSelection _annotationSelection;
+    private readonly ViewerLockBadge _lockBadgeOwner;
+    private readonly ViewerGestureZoom _gestureZoom;
+    private readonly ViewerWheelPan _wheelPan;
+    private readonly ViewerTouch _touch;
+    private readonly ViewerPointerInteraction _pointer;
 
     /// <summary>Where the rendered pages have photos, for dark pages (#2615).</summary>
     internal PagePhotos Photos { get; } = new();
     /// <summary>Last link the pointer hovered, for hover enter/exit edge detection (#625).</summary>
-    private PdfLink? _lastHoveredLink;
+    internal PdfLink? _lastHoveredLink;
 
     #endregion
 
     // #2069, #2517: keeps the render loop ticking briefly after input so the next
     // turn is not delayed by a display-link restart.
-    private readonly RenderLoopWarmth _renderLoopWarmth;
+    internal readonly RenderLoopWarmth _renderLoopWarmth;
 
     /// <summary>The post-input render-loop hold (tests).</summary>
     internal RenderLoopWarmth RenderLoopWarmthForTests => _renderLoopWarmth;
@@ -646,7 +656,13 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     {
         _renderLoopWarmth = new RenderLoopWarmth(this);
         _pageCaches = new ViewerPageCaches(() => Document);
-        _fingers = new FingerTracker(this);
+        _accessibility = new ViewerAccessibility(this);
+        _annotationSelection = new ViewerAnnotationSelection(this);
+        _lockBadgeOwner = new ViewerLockBadge(this);
+        _gestureZoom = new ViewerGestureZoom(this);
+        _wheelPan = new ViewerWheelPan(this);
+        _touch = new ViewerTouch(this);
+        _pointer = new ViewerPointerInteraction(this);
         InitializeComponent();
         ApplyViewTemplates();
         WireTemplateParts();
@@ -727,7 +743,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         {
             // The highlight is drawn where the page was. An editing mode keeps it, for Redact Selection.
             if (!IsEditingMode(control.InteractionMode))
-                control.ClearTextSelectionAfterClick();
+                control._pointer.ClearTextSelectionAfterClick();
             control.UpdateShownRotation();
         });
         RenderVersionProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
@@ -922,7 +938,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         if (change.Property == CurrentPageProperty)
         {
             FinishPathInProgress();
-            if (_segmentAwaitsEnd) CancelPathInProgress();
+            if (_pointer.SegmentAwaitsEnd) CancelPathInProgress();
         }
 
         // Toggling annotations changes the PIXELS, so cached page bands are
@@ -1435,7 +1451,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     private static bool IsKeyboardEditingSource(object? source) =>
         source is TextBox or ComboBox;
 
-    private void UpdateViewerAutomationProperties()
+    internal void UpdateViewerAutomationProperties()
     {
         string name = Document == null
             ? "PDF viewer, no document loaded"
@@ -1577,7 +1593,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             // cancels any in-flight render, so a fast zoom coalesces to the last
             // level; a cache hit at an already-seen zoom is instant. A pinch renders
             // once, when it ends (#2390).
-            if (!_pinchActive)
+            if (!_gestureZoom.PinchActive)
                 _ = RenderCurrentPageAsync();
         }
         UpdateViewerAutomationProperties();
@@ -2018,4 +2034,36 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
 
     #endregion
+
+    // Event raises and forwards used by the feature owners (#2814).
+    internal void RaiseStickyNoteClicked(StickyNoteClickedEventArgs e) => StickyNoteClicked?.Invoke(this, e);
+    internal void RaiseStickyNoteMoved(StickyNoteMovedEventArgs e) => StickyNoteMoved?.Invoke(this, e);
+    internal void RaiseStickyNoteHovered(StickyNoteHoveredEventArgs e) => StickyNoteHovered?.Invoke(this, e);
+    internal void RaiseStickyNotePlacementRequested(StickyNotePlacementRequestedEventArgs e) => StickyNotePlacementRequested?.Invoke(this, e);
+    internal void RaiseSelectionDragRequested(PointerPressedEventArgs e) => SelectionDragRequested?.Invoke(this, e);
+    internal void RaiseRedactionDrawn(RedactionDrawnEventArgs e) => RedactionDrawn?.Invoke(this, e);
+    internal void RaiseFormFieldRectDrawn(FormFieldRectDrawnEventArgs e) => FormFieldRectDrawn?.Invoke(this, e);
+    internal void RaiseShapeAnnotationRectDrawn(ShapeAnnotationRectDrawnEventArgs e) => ShapeAnnotationRectDrawn?.Invoke(this, e);
+    internal void RaiseCropRectDrawn(CropRectDrawnEventArgs e) => CropRectDrawn?.Invoke(this, e);
+    internal void RaiseAnnotationHovered(AnnotationHoveredEventArgs e) => AnnotationHovered?.Invoke(this, e);
+    internal void RaiseTextSelected(TextSelectedEventArgs e) => TextSelected?.Invoke(this, e);
+    internal void RaiseLinkHovered(LinkHoveredEventArgs e) => LinkHovered?.Invoke(this, e);
+    internal void RaiseAnnotationPathDrawn(AnnotationPathDrawnEventArgs e) => AnnotationPathDrawn?.Invoke(this, e);
+    internal void RaiseAnnotationLockToggleRequested(AnnotationLockToggleRequestedEventArgs e) => AnnotationLockToggleRequested?.Invoke(this, e);
+    internal void RaiseFingerSelectionChanged(FingerSelectionChangedEventArgs e) => FingerSelectionChanged?.Invoke(this, e);
+    internal void RaiseAnnotationMoved(AnnotationMovedEventArgs e) => AnnotationMoved?.Invoke(this, e);
+
+    internal bool ContainsPoint(PdfAnnotation a, int pageNumber, double x, double y) => _pointer.ContainsPoint(a, pageNumber, x, y);
+    internal PdfAnnotation? ContextMenuAnnotationAt(int pageNumber, double pdfX, double pdfY) => _pointer.ContextMenuAnnotationAt(pageNumber, pdfX, pdfY);
+    internal PdfAnnotation? HitTestAnnotationForContextMenu(PointerEventArgs e) => _pointer.HitTestAnnotationForContextMenu(e);
+    internal bool IsCategoryShown(PdfAnnotation a) => _pointer.IsCategoryShown(a);
+    internal bool IsOverText(int pageNumber, double pdfX, double pdfY, bool cachedLettersOnly) => _pointer.IsOverText(pageNumber, pdfX, pdfY, cachedLettersOnly);
+    internal bool IsPointerOverSelection(PointerEventArgs e) => _pointer.IsPointerOverSelection(e);
+    internal bool MayDragSelection(PointerPressedEventArgs e) => _pointer.MayDragSelection(e);
+    internal PdfAnnotation? StickyNoteAt(int pageNumber, double pdfX, double pdfY) => _pointer.StickyNoteAt(pageNumber, pdfX, pdfY);
+    internal Rect? ViewerPositionOf(int pageNumber, PdfRectangle rect, bool exact) => _pointer.ViewerPositionOf(pageNumber, rect, exact);
+    internal bool PressIsNoteOverFormField => _pointer.PressIsNoteOverFormField;
+    internal static bool IsFormFieldInputEvent(global::Avalonia.Interactivity.RoutedEventArgs e) => ViewerPointerInteraction.IsFormFieldInputEvent(e);
+    internal void StopPinchIdleTimer() => _gestureZoom.StopPinchIdleTimer();
+    internal void StartPinchIdleTimer() => _gestureZoom.StartPinchIdleTimer();
 }

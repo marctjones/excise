@@ -46,6 +46,31 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     private IDisposable? _continuousViewportSubscription;
     private IDisposable? _continuousExtentSubscription;
     private bool _renderAheadEnabled = true;
+    private readonly ContinuousRenderSchedule _schedule;
+    private readonly ContinuousTileStore _tiles;
+    private readonly ContinuousLookAheadScheduler _lookAhead;
+    private readonly ContinuousCellBatchRenderer _cells;
+
+    public ContinuousPageView()
+    {
+        _schedule = new ContinuousRenderSchedule();
+        _tiles = new ContinuousTileStore(this, _schedule);
+        _lookAhead = new ContinuousLookAheadScheduler(this, _tiles, _schedule);
+        _cells = new ContinuousCellBatchRenderer(this, _tiles, _schedule, _lookAhead);
+        _lookAhead.Bind(_cells);
+    }
+
+    /// <summary>The owning viewer, for the pipeline owners that read its public cache budget and photos.</summary>
+    internal PdfViewerControl Viewer => _viewer;
+
+    internal bool RenderAheadEnabled => _renderAheadEnabled;
+    internal bool Detached => _continuousDetached;
+    internal List<PdfPageSlot>? Slots => _continuousSlots;
+    internal int? PendingContinuousPage => _pendingContinuousPage;
+    internal int PendingZoomAnchorPage => _pendingZoomAnchorPage;
+
+    internal Excise.Core.Document.PdfPage ShownPage(Excise.Core.Document.PdfDocument document, int pageNumber) =>
+        _state.ShownPage(document, pageNumber);
 
     // ── template parts (ContinuousPageView.axaml) ─────────────────────────────
     internal ScrollViewer ContinuousScrollViewer { get; private set; } = null!;
@@ -94,22 +119,22 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     internal event Action? CachesInvalidated;
 
     // ── the viewer's state, read at the point of use ──────────────────────────
-    private PdfDocument? Document => _state.Document;
-    private int CurrentPage => _state.CurrentPage;
-    private double ZoomLevel => _state.ZoomLevel;
-    private PdfViewMode ViewMode => _state.ViewMode;
+    internal PdfDocument? Document => _state.Document;
+    internal int CurrentPage => _state.CurrentPage;
+    internal double ZoomLevel => _state.ZoomLevel;
+    internal PdfViewMode ViewMode => _state.ViewMode;
     private PdfPageSpread PageSpread => _state.PageSpread;
     private InteractionMode InteractionMode => _state.InteractionMode;
     private double EffectiveRenderScaling => _state.RenderScaling;
     private ReadingOrderStrategy ReadingOrderStrategy => _state.ReadingOrderStrategy;
     private WhitespaceMode WhitespaceMode => _state.WhitespaceMode;
     private Func<int, IReadOnlyList<PdfField>>? PageFormFieldsProvider => _state.PageFormFieldsProvider;
-    private bool ShowAnnotations => _state.ShowAnnotations;
-    private bool ShowCommentAnnotations => _state.ShowCommentAnnotations;
-    private bool ShowFieldAndLinkAnnotations => _state.ShowFieldAndLinkAnnotations;
-    private bool RevealHiddenAnnotations => _state.RevealHiddenAnnotations;
-    private bool HighlightFormFields => _state.HighlightFormFields;
-    private bool ShowExtendedOptionalContent => _state.ShowExtendedOptionalContent;
+    internal bool ShowAnnotations => _state.ShowAnnotations;
+    internal bool ShowCommentAnnotations => _state.ShowCommentAnnotations;
+    internal bool ShowFieldAndLinkAnnotations => _state.ShowFieldAndLinkAnnotations;
+    internal bool RevealHiddenAnnotations => _state.RevealHiddenAnnotations;
+    internal bool HighlightFormFields => _state.HighlightFormFields;
+    internal bool ShowExtendedOptionalContent => _state.ShowExtendedOptionalContent;
 
     private void OnScrollViewerViewportChanged(Size viewport) => ViewportChanged?.Invoke(viewport);
 
@@ -131,7 +156,7 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     public void Dispose()
     {
         Detach();
-        _continuousDocCts.Dispose();
+        _schedule.Dispose();
         // The gate is not disposed: renders still waiting on it release it themselves, and
         // SemaphoreSlim owns no handle until AvailableWaitHandle is read, which nothing does.
     }

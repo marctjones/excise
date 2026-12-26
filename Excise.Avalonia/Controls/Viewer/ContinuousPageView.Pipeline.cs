@@ -26,8 +26,8 @@ namespace Excise.Avalonia.Controls;
 /// editing interaction starts), so none of the security-critical redaction
 /// overlays run here. Link click/hover hit-testing maps pointer positions
 /// through the slot geometry (#667) via <see cref="TryMapPointToPage"/>.
-/// This pipeline is one render state machine for the continuous view (#2814);
-/// it is not split only because the file is long.
+/// Layout, scroll and recompose stay here. Tile store, schedule/cancel,
+/// look-ahead and the render batch each have an owner (#2814, #2855).
 /// </summary>
 internal sealed partial class ContinuousPageView
 {
@@ -35,79 +35,41 @@ internal sealed partial class ContinuousPageView
     // #2313: the two-page rows the page list shows, or null in the one-page layout.
     private List<PdfSpreadRow>? _continuousRows;
 
-    // Grid-cell TILES, bounded by an LRU list and owned by it. A tile is disposed
-    // the moment it leaves the list (eviction, or replacement under the same key)
-    // and on document change (#1467).
-    //
-    // That is safe because, since #848, a tile is never an Image.Source: tiles are
-    // only read by BlitCell while RecomposeSlotCore builds a composite, and the
-    // only bitmap bound to an Image is the per-page COMPOSITE
-    // (PdfPageSlot.Bitmap, PdfViewerControl.axaml). Eviction and compositing both
-    // run on the UI thread, so a tile cannot be disposed mid-blit: the band render
-    // awaits Task.Run without ConfigureAwait(false), and every dispatcher job runs
-    // under AvaloniaSynchronizationContext, so SliceBandIntoCells ->
-    // AddToContinuousCache and RecomposeSlot -> PeekContinuousCached -> BlitCell
-    // all resume on the dispatcher. Keep it that way: an off-thread eviction would
-    // race a blit.
-    //
-    // COMPOSITES are the opposite case and must NOT be disposed while bound:
-    // Avalonia 12's Bitmap.Dispose releases its IRef<IBitmapImpl>, and an Image
-    // that still points at it throws ObjectDisposedException on its next measure
-    // or render. PdfPageSlot therefore releases a replaced or cleared composite
-    // only after the binding has moved off it (ReleaseAfterBindingMoves, #1466);
-    // composites are bounded separately, by ContinuousCompositeByteBound.
-    private readonly LinkedList<(ContinuousTileKey Key, WriteableBitmap Bitmap)> _continuousCache = new();
-
-    // #848 grid render state. One document-wide CTS cancels every in-flight cell
-    // render on a document/cache invalidation. In-flight keys coalesce duplicate
-    // requests for the same cell; the required-key set (rebuilt each pass) lets a
-    // queued render notice it has been scrolled past and bail before rendering.
-    private CancellationTokenSource _continuousDocCts = new();
-    private readonly HashSet<ContinuousTileKey> _continuousInFlight = new();
-    private IReadOnlySet<ContinuousTileKey> _continuousRequiredKeys = new HashSet<ContinuousTileKey>();
+    // Tile LRU, render schedule and look-ahead each have an owner (#2814, #2855).
+    // COMPOSITES must NOT be disposed while bound: Avalonia 12's Bitmap.Dispose
+    // releases its IRef<IBitmapImpl>, and an Image that still points at it throws
+    // ObjectDisposedException on its next measure or render. PdfPageSlot therefore
+    // releases a replaced or cleared composite only after the binding has moved
+    // off it (ReleaseAfterBindingMoves, #1466); composites are bounded separately,
+    // by ContinuousCompositeByteBound.
     // #1492: the image and mask streams each page's band renders read, and the
     // document they belong to. A page's decoded samples stay pinned while it is
     // realized or has a render in flight, and are released once it is neither.
     private readonly DecodedImageSampleRetention _continuousImageSamples = new();
     private Excise.Core.Document.PdfDocument? _continuousImageSamplesDocument;
-    // Cap concurrent cell renders: a grid multiplies the old per-page fan-out by
-    // the visible cell count, and SkiaRenderer serializes typeface acquisition
-    // process-wide (_typefaceLoadLock) — unbounded Task.Run just thrashes.
-    //
-    // Not readonly: ContinuousRenderConcurrency replaces the gate for renders
-    // that start after the change. A render captures the gate it waited on and
-    // releases that same instance, so in-flight renders finish on the old gate.
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
-        Justification = "Renders still waiting on the gate release it themselves; SemaphoreSlim owns no handle until AvailableWaitHandle is read, which nothing does.")]
-    private SemaphoreSlim _continuousRenderGate = new(DefaultContinuousRenderConcurrency);
-    private int _continuousRenderConcurrency = DefaultContinuousRenderConcurrency;
-
 
     /// <summary>
     /// Test hook: replace <see cref="ContinuousCacheByteBudget"/> so a test can
     /// force tile eviction with real (Skia-backed) bitmaps without allocating
     /// hundreds of MB. Null in production.
     /// </summary>
-    internal long? ContinuousCacheByteBudgetOverride { get; set; }
-
-    /// <summary>
-    /// The host-configured tile budget (<see cref="ContinuousTileCacheByteBudget"/>);
-    /// starts at <see cref="ContinuousCacheByteBudget"/>.
-    /// </summary>
-    private long _continuousCacheByteBudget = ContinuousCacheByteBudget;
-
-    private long EffectiveContinuousCacheByteBudget =>
-        ContinuousCacheByteBudgetOverride ?? _continuousCacheByteBudget;
-
+    internal long? ContinuousCacheByteBudgetOverride
+    {
+        get => _tiles.ByteBudgetOverride;
+        set => _tiles.ByteBudgetOverride = value;
+    }
 
     /// <summary>
     /// Test hook: replace <see cref="ContinuousCompositeByteBound"/> so a test can
     /// drive the over-bound warning with ordinary composites. Null in production.
     /// </summary>
-    internal long? ContinuousCompositeByteBoundOverride { get; set; }
+    internal long? ContinuousCompositeByteBoundOverride
+    {
+        get => _tiles.CompositeByteBoundOverride;
+        set => _tiles.CompositeByteBoundOverride = value;
+    }
 
-    private long EffectiveContinuousCompositeByteBound =>
-        ContinuousCompositeByteBoundOverride ?? ContinuousCompositeByteBound;
+    private long EffectiveContinuousCompositeByteBound => _tiles.EffectiveCompositeByteBound;
 
     /// <summary>
     /// How many published composites have left the slots' composites above
@@ -116,16 +78,10 @@ internal sealed partial class ContinuousPageView
     /// </summary>
     internal int ContinuousCompositeOverBoundCount { get; private set; }
 
-    // Always keep at least this many entries, even if a single tile alone
-    // exceeds the byte budget -- a single huge page must not defeat the LRU
-    // entirely and force a full re-render on every scroll frame.
-    private const int ContinuousCacheMinEntries = 2;
-
-
     internal int ContinuousRenderDpi =>
         EffectiveContinuousDpi(ContinuousBaseDpi, ZoomLevel, MaxContinuousDpi, EffectiveRenderScaling);
 
-    private double ContinuousExactDpi =>
+    internal double ContinuousExactDpi =>
         ExactContinuousDpi(ContinuousBaseDpi, ZoomLevel, MaxContinuousDpi, EffectiveRenderScaling);
 
     /// <summary>Pixels drawn for each DIP of a page: the display's own number, up to the resolution cap.</summary>
@@ -185,20 +141,20 @@ internal sealed partial class ContinuousPageView
     // before layout.
     private double _pendingContinuousFraction;
 
-    internal int ContinuousRenderStartCount { get; private set; }
-    internal int ContinuousRenderCancellationCount { get; private set; }
-    internal int ContinuousRenderCacheHitCount { get; private set; }
-    internal int ContinuousRenderCoalescedRequestCount { get; private set; }
+    internal int ContinuousRenderStartCount => _schedule.StartCount;
+    internal int ContinuousRenderCancellationCount => _schedule.CancellationCount;
+    internal int ContinuousRenderCacheHitCount => _schedule.CacheHitCount;
+    internal int ContinuousRenderCoalescedRequestCount => _schedule.CoalescedRequestCount;
 
     // #855 diagnostics. A continuous-render wait that fails on CI reports only
     // "did not render within Ns", which cannot distinguish "genuinely slow" from
     // "waiting on something that will never arrive" — the two have completely
     // different fixes, and the first read of #855 guessed wrong. These make the
     // NEXT failure legible from the CI log alone (no Windows machine required).
-    internal int ContinuousRenderCompletedCount { get; private set; }
-    internal long ContinuousRenderWallMs { get; private set; }
-    internal int ContinuousRequiredCellCount => _continuousRequiredKeys.Count;
-    internal int ContinuousInFlightCount => _continuousInFlight.Count;
+    internal int ContinuousRenderCompletedCount => _schedule.CompletedCount;
+    internal long ContinuousRenderWallMs => _schedule.WallMs;
+    internal int ContinuousRequiredCellCount => _schedule.RequiredCount;
+    internal int ContinuousInFlightCount => _schedule.InFlightCount;
     internal int ContinuousEffectiveRenderDpi => ContinuousRenderDpi;
 
     /// <summary>
@@ -219,7 +175,7 @@ internal sealed partial class ContinuousPageView
                $"starts={ContinuousRenderStartCount} completed={ContinuousRenderCompletedCount} " +
                $"cacheHits={ContinuousRenderCacheHitCount} coalesced={ContinuousRenderCoalescedRequestCount} " +
                $"cancelled={ContinuousRenderCancellationCount} renderWallMs={ContinuousRenderWallMs} " +
-               $"perCellMs={perCell} gate={_continuousRenderGate.CurrentCount} " +
+               $"perCellMs={perCell} gate={_schedule.GateAvailable} " +
                $"passScheduled={_continuousRenderPassScheduled} detached={_continuousDetached} " +
                $"viewMode={ViewMode} zoom={ZoomLevel:F2} dpi={ContinuousEffectiveRenderDpi} " +
                $"viewport={vp.Width:F0}x{vp.Height:F0} offsetY={off.Y:F0} slots={slots}";
@@ -415,11 +371,7 @@ internal sealed partial class ContinuousPageView
     // render observes the cancelled token and bails.
     private void CancelContinuousCellRenders()
     {
-        try { _continuousDocCts.Cancel(); } catch (ObjectDisposedException) { /* already torn down */ }
-        try { _continuousDocCts.Dispose(); } catch (ObjectDisposedException) { /* already torn down */ }
-        _continuousDocCts = new CancellationTokenSource();
-        _continuousInFlight.Clear();
-        _continuousRequiredKeys = new HashSet<ContinuousTileKey>();
+        _schedule.BeginNewGeneration();
         // The look-ahead batch is linked to the old document token, so it is
         // already cancelled; drop its plan with it (#1564).
         CancelContinuousLookAhead();
@@ -449,9 +401,7 @@ internal sealed partial class ContinuousPageView
         {
             ReleaseSlotComposites(_continuousSlots);
         }
-        foreach (var entry in _continuousCache) entry.Bitmap.Dispose();
-        _continuousCache.Clear();
-        _continuousLookAheadTiles.Clear();
+        _tiles.Drop();
         DropPreComposedBand();
         RefreshContinuousByteMirrors();
         // Links (#667) and annotations (#1074) share the tile cache's lifetime:
@@ -485,7 +435,7 @@ internal sealed partial class ContinuousPageView
     /// read into its record (#1492). Dropped when the render belonged to a
     /// document the viewer no longer shows.
     /// </summary>
-    private void RecordContinuousImageSamples(
+    internal void RecordContinuousImageSamples(
         Excise.Core.Document.PdfDocument renderedDocument,
         int pageNumber,
         IReadOnlyCollection<Excise.Core.Primitives.PdfStream> streams)
@@ -506,7 +456,7 @@ internal sealed partial class ContinuousPageView
     /// flight has read. Recomputed from the current state on every call, so
     /// calling it again is harmless.
     /// </summary>
-    private void ReleaseImageSamplesOfUnrealizedPages(IReadOnlySet<int>? realizedPages = null)
+    internal void ReleaseImageSamplesOfUnrealizedPages(IReadOnlySet<int>? realizedPages = null)
     {
         if (_continuousImageSamples.IsEmpty || _continuousDetached)
             return;
@@ -522,11 +472,11 @@ internal sealed partial class ContinuousPageView
             realizedPages = pages;
         }
 
-        if (_continuousLookAheadSamplePages.Count > 0)
+        if (_lookAhead.SamplePages.Count > 0)
         {
             // #1564: the neighbours rendered ahead from here keep theirs too.
             var keep = new HashSet<int>(realizedPages);
-            keep.UnionWith(_continuousLookAheadSamplePages);
+            keep.UnionWith(_lookAhead.SamplePages);
             realizedPages = keep;
         }
         ReleaseContinuousImageSamples(realizedPages, ViewerMetrics.DecodedSampleReleaseUnrealized);
@@ -542,7 +492,7 @@ internal sealed partial class ContinuousPageView
         if (_continuousImageSamples.IsEmpty)
             return default;
 
-        var keep = ContinuousImageSampleKeepPages(keepPages, _continuousInFlight);
+        var keep = ContinuousImageSampleKeepPages(keepPages, _schedule.InFlight);
         var document = Document;
         var (streams, bytes) = _continuousImageSamples.ReleaseAllExcept(
             keep,
@@ -988,14 +938,14 @@ internal sealed partial class ContinuousPageView
     }
 
     /// <summary>Whether the slot's container (or its row's, #2313) is realized.</summary>
-    private bool IsSlotRealized(PdfPageSlot slot) =>
+    internal bool IsSlotRealized(PdfPageSlot slot) =>
         ContinuousItems?.ContainerFromItem(slot.Row is { } row ? row : (object)slot) != null;
 
     /// <summary>
     /// The page's left edge in the page list's coordinates, for the tile coverage: its row's
     /// centred position plus the page's place in the row (#2313).
     /// </summary>
-    private double SlotLeftInItems(PdfPageSlot slot)
+    internal double SlotLeftInItems(PdfPageSlot slot)
     {
         if (ContinuousItems == null)
             return 0;
@@ -1372,8 +1322,8 @@ internal sealed partial class ContinuousPageView
             perSlot.Add((slot, keyed));
         }
 
-        _continuousRequiredKeys = required;
-        OnContinuousRequiredKeysChanged(required, offset, viewport, dpi);
+        _schedule.SetRequired(required);
+        _lookAhead.OnRequiredKeysChanged(required, offset, viewport, dpi);
 
         // #1466: only a realized page may hold a composite. Container recycling
         // cannot release it (see OnContinuousContainerClearing), so the pass
@@ -1420,10 +1370,10 @@ internal sealed partial class ContinuousPageView
             var pending = new List<(GridCell Cell, ContinuousTileKey Key)>();
             foreach (var (cell, key) in cells)
             {
-                if (TryGetContinuousCached(key, out var c) && c != null) continue;
-                if (_continuousInFlight.Contains(key))
+                if (_tiles.TryGet(key, out var c) && c != null) continue;
+                if (_schedule.InFlight.Contains(key))
                 {
-                    ContinuousRenderCoalescedRequestCount++;
+                    _schedule.CoalescedRequestCount++;
                     continue;
                 }
                 pending.Add((cell, key));
@@ -1445,7 +1395,7 @@ internal sealed partial class ContinuousPageView
             if (pending.Count > 0)
             {
                 anyPending = true;
-                _ = RenderContinuousCellsAsync(slot, pending, renderRestAfter: restAfter);
+                _ = _cells.RenderAsync(slot, pending, renderRestAfter: restAfter);
             }
             RecomposeSlot(slot);
         }
@@ -1456,398 +1406,6 @@ internal sealed partial class ContinuousPageView
             MaybeScheduleContinuousLookAhead();
     }
 
-    // UI-thread ownership policy stays inside the caller's existing try/catch boundary (#1965).
-    private void ClaimContinuousRenderCells(
-        List<(GridCell Cell, ContinuousTileKey Key)> batch, ContinuousLookAheadBatch? lookAhead,
-        List<(GridCell Cell, ContinuousTileKey Key)> claimed)
-    {
-        foreach (var entry in batch)
-        {
-            if (lookAhead != null)
-            {
-                // The planner already skipped cached and in-flight cells on
-                // this dispatcher turn; peek so nothing is promoted.
-                if (PeekContinuousCached(entry.Key) != null || !_continuousInFlight.Add(entry.Key))
-                    continue;
-                claimed.Add(entry);
-                continue;
-            }
-            if (TryGetContinuousCached(entry.Key, out var cached) && cached != null)
-            {
-                ContinuousRenderCacheHitCount++;
-                continue;
-            }
-            if (!_continuousInFlight.Add(entry.Key))
-            {
-                ContinuousRenderCoalescedRequestCount++;
-                continue;
-            }
-            claimed.Add(entry);
-        }
-    }
-
-    /// <summary>
-    /// Renders every missing grid cell of one page in a SINGLE render pass and
-    /// slices the result into the per-cell cache (#855).
-    ///
-    /// WHY THIS IS NOT A LOOP OVER CELLS
-    /// ---------------------------------
-    /// <see cref="RenderOptions.ClipRect"/> makes a render's OUTPUT smaller; it
-    /// does not make the render cheaper. <c>RenderPage</c> maps the clip to device
-    /// bounds, allocates that bitmap and then executes the entire content stream
-    /// against it. So a cell costs what the whole page costs. Under the #848 grid
-    /// the first paint of a page needs its whole visible band — 20 cells for a
-    /// 1280x900 window at 100% — which meant twenty full renders of the same page
-    /// to produce one page. Measured on the ACC compensation report (page 1,
-    /// 120 DPI, ~1.9s per full render): first paint took 35-50s, which is what
-    /// made the #855 CI gate a coin flip against its 60s budget.
-    ///
-    /// Batching does not weaken the #848 guarantee: cells are still keyed, cached
-    /// and composited exactly as before, so a cached cell is still always correct
-    /// for its grid position. The slice offsets are the SAME cumulative-extent
-    /// arithmetic <see cref="ComputeMosaic"/> uses to lay the cells back out, so
-    /// the composite is a contiguous crop of one render rather than a mosaic of
-    /// independently-clipped ones — if anything less seam-prone.
-    /// </summary>
-    /// <param name="lookAhead">
-    /// Non-null for a render-ahead batch (#1564): its cells are not in the
-    /// current bands by design, so they are not dropped as stale; it is
-    /// cancelled through its own token instead, which the render observes
-    /// between operators. It keeps its own counters and histogram, and its
-    /// tiles are marked so trims and budget cuts drop them first.
-    /// </param>
-    /// <param name="renderRestAfter">
-    /// True for a viewport-first batch (#2359): when it lands, a new pass
-    /// schedules the page's overscan cells it left out.
-    /// </param>
-    private async Task RenderContinuousCellsAsync(
-        PdfPageSlot slot, List<(GridCell Cell, ContinuousTileKey Key)> batch,
-        ContinuousLookAheadBatch? lookAhead = null, bool renderRestAfter = false)
-    {
-        if (_continuousDetached || batch.Count == 0)
-        {
-            OnContinuousBandRenderFinished(lookAhead, current: false, batch);
-            return;
-        }
-        // Fire-and-forget (`_ = RenderContinuousCellsAsync(...)`). An unobserved
-        // exception here — e.g. the document being disposed mid-render during
-        // teardown — must never surface: it would destabilise the whole
-        // dispatcher (observed as cross-test dispatcher-pump timeouts / null
-        // ItemsSource). Everything below the in-flight bookkeeping is guarded.
-        var doc = Document;
-        double zoom = ZoomLevel;
-        if (doc == null || slot.PageNumber < 1 || slot.PageNumber > doc.PageCount || zoom <= 0)
-        {
-            OnContinuousBandRenderFinished(lookAhead, current: false, batch);
-            return;
-        }
-
-        int pageNumber = slot.PageNumber;
-        int dpi = batch[0].Key.Dpi;
-        double exactDpi = ContinuousExactDpi;
-        double pxPerDip = exactDpi / (96.0 * zoom);
-
-        var claimed = new List<(GridCell Cell, ContinuousTileKey Key)>(batch.Count);
-        Excise.Core.Document.PdfPage page;
-        SKRect clip;
-        double bandXDip, bandYDip;
-        try
-        {
-            ClaimContinuousRenderCells(batch, lookAhead, claimed);
-            if (claimed.Count == 0)
-            {
-                if (lookAhead == null)
-                    RecomposeSlot(slot);
-                // Nothing left to claim: a render-ahead step moves on to its
-                // next target.
-                OnContinuousBandRenderFinished(lookAhead, current: lookAhead != null && !_continuousDetached, claimed);
-                return;
-            }
-
-            // Bounding box of the claimed cells, in page-local DIPs. The cells of
-            // one pass form a rectangular block, so this is normally exactly their
-            // union; when earlier cells are already cached it can cover a little
-            // more, which costs nothing — it is one render either way.
-            bandXDip = double.MaxValue; bandYDip = double.MaxValue;
-            double bandRight = 0, bandBottom = 0;
-            foreach (var (cell, _) in claimed)
-            {
-                bandXDip = Math.Min(bandXDip, cell.XDip);
-                bandYDip = Math.Min(bandYDip, cell.YDip);
-                bandRight = Math.Max(bandRight, cell.XDip + cell.WidthDip);
-                bandBottom = Math.Max(bandBottom, cell.YDip + cell.HeightDip);
-            }
-
-            bandXDip = PagePixelAt(bandXDip, pxPerDip) / pxPerDip;
-            bandYDip = PagePixelAt(bandYDip, pxPerDip) / pxPerDip;
-
-            page = _state.ShownPage(doc, pageNumber);
-            // The band is mapped to a content-space clip by the same
-            // (rotation-aware) helper a single cell uses — a batch of one is
-            // byte-for-byte the render the per-cell path used to issue.
-            var bandCell = new GridCell(
-                claimed[0].Cell.Col, claimed[0].Cell.Row,
-                bandXDip, bandYDip, bandRight - bandXDip, bandBottom - bandYDip);
-            clip = CellToRequest(bandCell, zoom, page).ClipRect;
-        }
-#pragma warning disable CA1031 // UI boundary: the claimed cells must be released whatever the failure
-        catch
-        {
-            foreach (var (_, key) in claimed) _continuousInFlight.Remove(key);
-            OnContinuousBandRenderFinished(lookAhead, current: false, claimed);
-            return;
-        }
-#pragma warning restore CA1031
-
-        var documentToken = _continuousDocCts.Token;
-        var token = lookAhead?.Token ?? documentToken;
-        // #1492: every image and mask stream this band's render reads. Filled
-        // by the renderer when RenderPage returns (or throws), on the render
-        // thread, before the awaited task completes; read only after that.
-        var imageSamples = new List<Excise.Core.Primitives.PdfStream>();
-        var photos = new List<DrawnPicture>(); // #2615, filled the same way
-
-        // Capture the gate: ContinuousRenderConcurrency may replace the field
-        // while this render waits or runs, and the slot must be released on the
-        // semaphore it was taken from.
-        var renderGate = _continuousRenderGate;
-        // #2384: until this method returns, its pending continuation keeps the document
-        // reachable; a host reclaiming a replaced document's memory waits for it.
-        var documentWork = _viewer.BeginDocumentWork(doc);
-        try
-        {
-            await renderGate.WaitAsync(token);
-            try
-            {
-                // Scrolled past while this batch waited for the gate — drop the
-                // cells that are no longer required. A batch whose cells are ALL
-                // stale is dropped without rendering (the cheap skip that keeps
-                // rapid scrolling from rendering every intermediate viewport).
-                if (token.IsCancellationRequested)
-                {
-                    if (lookAhead != null) ContinuousLookAheadCancellationCount++;
-                    else ContinuousRenderCancellationCount += claimed.Count;
-                    return;
-                }
-                if (lookAhead == null)
-                {
-                    // A visible batch's cells are stale once no band needs them.
-                    // (A render-ahead batch is exempt: its cells are never in
-                    // the bands; OnContinuousRequiredKeysChanged cancels it.)
-                    // A dropped cell's claim ends here: the finally below ends only
-                    // the claims still in the list, and a claim left behind makes
-                    // every later pass coalesce onto a render that never comes.
-                    int stale = claimed.RemoveAll(e =>
-                    {
-                        if (_continuousRequiredKeys.Contains(e.Key)) return false;
-                        _continuousInFlight.Remove(e.Key);
-                        return true;
-                    });
-                    ContinuousRenderCancellationCount += stale;
-                    if (claimed.Count == 0) return;
-                    ContinuousRenderStartCount++;
-                }
-                else
-                {
-                    ContinuousLookAheadStartCount++;
-                }
-                var renderWatch = System.Diagnostics.Stopwatch.StartNew();
-                // Read the styled property HERE, on the UI thread. Avalonia
-                // properties are not thread-affine-safe to read from the render
-                // task, and capturing it also pins the value for this pass.
-                var showAnnotations = ShowAnnotations;
-                var magnification = ZoomLevel;
-                var showComments = ShowCommentAnnotations;
-                var showFields = ShowFieldAndLinkAnnotations;
-                var revealHidden = RevealHiddenAnnotations;
-                var highlightFields = HighlightFormFields;
-                var extendedOptionalContent = ShowExtendedOptionalContent;
-                var renderStarting = ContinuousBandRenderStartingForTests;
-                var skBitmap = await Task.Run(() =>
-                {
-                    token.ThrowIfCancellationRequested();
-                    renderStarting?.Invoke(pageNumber);
-                    // A fresh renderer per pass: SkiaRenderer carries per-render
-                    // instance state and is not reentrant, and several pages'
-                    // bands may render concurrently.
-                    var renderer = new SkiaRenderer();
-                    // Render-ahead passes its own token: a page turn elsewhere
-                    // abandons it mid-page. A visible band passes the document
-                    // token (#2384): a document change or cache invalidation
-                    // abandons it mid-page instead of finishing a page whose
-                    // cells are thrown away, while it keeps the old document.
-                    return renderer.RenderPage(page, new RenderOptions
-                    {
-                        Dpi = dpi,
-                        Scale = exactDpi / 72.0,
-                        ClipRect = clip,
-                        RenderAnnotations = showAnnotations,
-                        // #2505: note icons and NoZoom appearances keep their 100 % size on screen.
-                        AnnotationMagnification = magnification,
-                        ShowCommentAnnotations = showComments,
-                        ShowFieldAndLinkAnnotations = showFields,
-                        RevealHiddenAnnotations = revealHidden,
-                        HighlightFormFields = highlightFields,
-                        ShowExtendedOptionalContent = extendedOptionalContent,
-                        // #1468: the ONE caller that opts OUT, and deliberately.
-                        // The viewer draws a page as several band renders, so
-                        // releasing after each would re-inflate a large image once
-                        // per band. It pins the samples here and releases them
-                        // later off the UI thread through the sink below (#1492),
-                        // which is why it must not also release eagerly.
-                        ReleaseDecodedImageSamples = false,
-                        ImageSampleStreamSink = imageSamples,
-                        PhotoSink = photos,
-                    }, token);
-                }, token);
-                renderWatch.Stop();
-                if (lookAhead != null)
-                {
-                    ViewerMetrics.RecordLookAheadRender(renderWatch.Elapsed, dpi, ViewerMetrics.LookAheadContinuous);
-                    ContinuousLookAheadCompletedCount++;
-                }
-                else
-                {
-                    ViewerMetrics.RecordBandRender(renderWatch.Elapsed, dpi);
-                    ContinuousRenderCompletedCount++;
-                    ContinuousRenderWallMs += renderWatch.ElapsedMilliseconds;
-                }
-
-                try
-                {
-                    if (token.IsCancellationRequested) return;
-                    _viewer.Photos.Record(page, dpi, photos, wholePage: false);
-                    int cached = SliceBandIntoCells(skBitmap, claimed, bandXDip, bandYDip, pxPerDip,
-                        lookAhead != null);
-                    if (cached > 0)
-                    {
-                        Trace($"BandRendered page={pageNumber} cells={cached} " +
-                              $"band={bandXDip:F0},{bandYDip:F0} bmpPx={skBitmap?.Width}x{skBitmap?.Height} " +
-                              $"dpi={dpi} zoom={zoom:F3} ms={renderWatch.ElapsedMilliseconds}" +
-                              (lookAhead != null ? " lookAhead=1" : ""));
-                        // A render-ahead page is normally not realized; only a
-                        // realized one (zoomed out, or paged onto mid-render)
-                        // has a composite to rebuild.
-                        if (lookAhead == null || IsSlotRealized(slot))
-                            RecomposeSlot(slot);
-                    }
-                }
-                finally
-                {
-                    skBitmap?.Dispose();
-                }
-            }
-            finally
-            {
-                renderGate.Release();
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Scrolled away / document changed before the render finished. Since #2384 a
-            // visible band gets the document token, so it is abandoned mid-page here too.
-            if (lookAhead != null) ContinuousLookAheadCancellationCount++;
-            else ContinuousRenderCancellationCount += claimed.Count;
-        }
-#pragma warning disable CA1031 // UI boundary: a fire-and-forget band render must not end the process
-        catch
-        {
-            // A single bad band must not break the reading scroll.
-        }
-#pragma warning restore CA1031
-        finally
-        {
-            // #1492, in this order. Record what the render read (a cancelled
-            // render may belong to a document the viewer no longer shows), THEN
-            // end the in-flight claim, THEN re-check: a page unrealized while
-            // this render was running was kept by the claim, and nothing else
-            // would release the samples the render just pinned.
-            bool current = !token.IsCancellationRequested && !_continuousDetached;
-            if (current)
-                RecordContinuousImageSamples(doc, pageNumber, imageSamples);
-            // A cancelled document token means CancelContinuousCellRenders already
-            // cleared the set for a new generation, which may have claimed these
-            // same keys since: ending them here would end ITS claims (#2305).
-            if (!documentToken.IsCancellationRequested)
-                foreach (var (_, key) in claimed) _continuousInFlight.Remove(key);
-            if (current)
-            {
-#pragma warning disable CA1031 // UI boundary: memory trim only, inside the render's finally
-                try { ReleaseImageSamplesOfUnrealizedPages(); } catch { /* memory trim only; the next pass retries */ }
-#pragma warning restore CA1031
-            }
-            // #1564: continue render-ahead (or start it, once the last visible
-            // band has landed). A cancelled look-ahead still reports in, so a
-            // visible pass that coalesced onto it gets its cells back.
-            bool live = !documentToken.IsCancellationRequested && !_continuousDetached;
-#pragma warning disable CA1031 // UI boundary: inside the render's finally; teardown may have disposed the document
-            try { OnContinuousBandRenderFinished(lookAhead, live, claimed); } catch { /* render-ahead is an optimisation; teardown may have disposed the document */ }
-#pragma warning restore CA1031
-            if (renderRestAfter && live)
-                RenderVisibleContinuousTiles();
-            documentWork?.Dispose();
-        }
-    }
-
-    /// <summary>
-    /// Cuts the band bitmap into its constituent grid cells and caches each under
-    /// its own key. Offsets are cumulative sums of the per-cell pixel
-    /// extents — identical to <see cref="ComputeMosaic"/>'s layout — so slicing and
-    /// re-compositing round-trips the band exactly. Returns how many cells were
-    /// cached; 0 means the band did not match the expected geometry and the caller
-    /// should leave the cells to be rendered individually next pass.
-    /// </summary>
-    private int SliceBandIntoCells(
-        SKBitmap? band,
-        List<(GridCell Cell, ContinuousTileKey Key)> cells,
-        double bandXDip, double bandYDip, double pxPerDip, bool lookAhead = false)
-    {
-        if (band == null || band.Width <= 0 || band.Height <= 0) return 0;
-
-        // Column/row pixel offsets within the band, from the same widths
-        // the compositor lays cells out with.
-        var colX = new SortedDictionary<int, int>();
-        var rowY = new SortedDictionary<int, int>();
-        var colW = new SortedDictionary<int, int>();
-        var rowH = new SortedDictionary<int, int>();
-        foreach (var (cell, _) in cells)
-        {
-            colW[cell.Col] = ContinuousCellPixelExtent(cell.XDip, cell.WidthDip, pxPerDip);
-            rowH[cell.Row] = ContinuousCellPixelExtent(cell.YDip, cell.HeightDip, pxPerDip);
-        }
-        int ax = 0;
-        foreach (var kv in colW) { colX[kv.Key] = ax; ax += kv.Value; }
-        int ay = 0;
-        foreach (var kv in rowH) { rowY[kv.Key] = ay; ay += kv.Value; }
-
-        // The band render is ceil(bandDip * pxPerDip) px, and the extents add up to
-        // that or a pixel less, or a pixel more by a rounding error. Anything further apart
-        // means the geometry assumption does not hold (an unexpected clamp inside
-        // the renderer) — refuse to slice rather than cache misaligned tiles.
-        if (Math.Abs(band.Width - ax) > 2 || Math.Abs(band.Height - ay) > 2)
-            return 0;
-
-        int cachedCount = 0;
-        foreach (var (cell, key) in cells)
-        {
-            int x = colX[cell.Col], y = rowY[cell.Row];
-            int w = colW[cell.Col], h = rowH[cell.Row];
-            if (x + w > band.Width) w = band.Width - x;
-            if (y + h > band.Height) h = band.Height - y;
-            if (w <= 0 || h <= 0) continue;
-
-#pragma warning disable CA2000 // #2363: declared with using; the analyzer misreads the loop
-            using var sub = new SKBitmap();
-#pragma warning restore CA2000
-            if (!band.ExtractSubset(sub, new SKRectI(x, y, x + w, y + h))) continue;
-            var bitmap = Imaging.SkiaInterop.ToAvaloniaBitmap(sub);
-            if (bitmap == null) continue;
-            if (AddToContinuousCache(key, bitmap, lookAhead))
-                cachedCount++;
-        }
-
-        return cachedCount;
-    }
 
     /// <summary>
     /// The page a command that says "current page" must act on (#1650): in
@@ -1900,7 +1458,7 @@ internal sealed partial class ContinuousPageView
     /// the cells are blitted edge-to-edge at integer pixel offsets into one buffer
     /// that is then displayed (and downscaled) as a single Image.
     /// </summary>
-    private void RecomposeSlot(PdfPageSlot slot)
+    internal void RecomposeSlot(PdfPageSlot slot)
     {
         // Called from fire-and-forget cell renders too; must never throw (a
         // disposed document during teardown would otherwise surface unobserved).
@@ -1911,7 +1469,7 @@ internal sealed partial class ContinuousPageView
 
     private void RecomposeSlotCore(PdfPageSlot slot)
     {
-        if (_continuousDetached || ContinuousScrollViewer == null || _continuousDocCts.IsCancellationRequested) return;
+        if (_continuousDetached || ContinuousScrollViewer == null || _schedule.DocumentCancelled) return;
         var doc = Document;
         if (doc == null || slot.PageNumber < 1 || slot.PageNumber > doc.PageCount) return;
 
@@ -2045,129 +1603,10 @@ internal sealed partial class ContinuousPageView
         return keys;
     }
 
-    private WriteableBitmap? PeekContinuousCached(ContinuousTileKey key)
-    {
-        for (var node = _continuousCache.First; node != null; node = node.Next)
-            if (node.Value.Key.Equals(key)) return node.Value.Bitmap;
-        return null;
-    }
+    internal bool AddToContinuousCache(ContinuousTileKey key, WriteableBitmap bmp, bool lookAhead = false) =>
+        _tiles.Add(key, bmp, lookAhead);
 
-
-    private bool TryGetContinuousCached(ContinuousTileKey key, out WriteableBitmap? bmp)
-    {
-        for (var node = _continuousCache.First; node != null; node = node.Next)
-        {
-            if (node.Value.Key.Equals(key))
-            {
-                _continuousCache.Remove(node);
-                _continuousCache.AddFirst(node);
-                _continuousLookAheadTiles.Remove(key);
-                bmp = node.Value.Bitmap;
-                return true;
-            }
-        }
-        bmp = null;
-        return false;
-    }
-
-    /// <summary>
-    /// Transfers ownership of <paramref name="bmp"/> to the tile cache. A tile
-    /// replaced under the same key, and every tile evicted to get back under the
-    /// byte budget, is disposed (#1467). Internal for tests.
-    /// </summary>
-    /// <param name="lookAhead">
-    /// A render-ahead tile (#1564). It goes in at the MRU end like any other —
-    /// the next page is worth more than a page scrolled past long ago — but its
-    /// eviction never takes a tile of the current bands: when the budget
-    /// cannot hold it without doing so, the look-ahead tile itself is dropped.
-    /// </param>
-    /// <returns>False when the tile was not kept (a refused look-ahead tile).</returns>
-    internal bool AddToContinuousCache(ContinuousTileKey key, WriteableBitmap bmp, bool lookAhead = false)
-    {
-        if (lookAhead)
-            return AddLookAheadTileToContinuousCache(key, bmp);
-        _continuousLookAheadTiles.Remove(key);
-        for (var node = _continuousCache.First; node != null; node = node.Next)
-        {
-            if (!node.Value.Key.Equals(key)) continue;
-            var replaced = node.Value.Bitmap;
-            _continuousCache.Remove(node);
-            // Re-adding the very same instance must not dispose the bitmap
-            // being inserted.
-            if (!ReferenceEquals(replaced, bmp)) replaced.Dispose();
-            break;
-        }
-        _continuousCache.AddFirst((key, bmp));
-        // Evict the LRU tail until back under the byte budget — see the
-        // ContinuousCacheByteBudget field comment for how that number was
-        // measured (#615). Unlink BEFORE disposing: ContinuousCacheResidentBytes
-        // reads every remaining entry's PixelSize, which throws on a disposed
-        // bitmap. See the _continuousCache field comment for why disposing a
-        // tile here is safe.
-        long budget = ContinuousCacheBudgetNow();
-        while (_continuousCache.Count > ContinuousCacheMinEntries &&
-               ContinuousCacheResidentBytes() > budget)
-        {
-            var (evictedKey, evicted) = _continuousCache.Last!.Value;
-            _continuousCache.RemoveLast();
-            _continuousLookAheadTiles.Remove(evictedKey);
-            evicted.Dispose();
-        }
-        RefreshContinuousByteMirrors();
-        return true;
-    }
-
-    private bool AddLookAheadTileToContinuousCache(ContinuousTileKey key, WriteableBitmap bmp)
-    {
-        // A look-ahead render never replaces a cached tile: the planner and the
-        // claim both skipped cached keys, and a key cached since then by a
-        // visible render is the one to keep.
-        if (PeekContinuousCached(key) != null)
-        {
-            bmp.Dispose();
-            return false;
-        }
-
-        _continuousCache.AddFirst((key, bmp));
-        _continuousLookAheadTiles.Add(key);
-        long budget = ContinuousCacheBudgetNow();
-        long resident = ContinuousCacheResidentBytes();
-        var node = _continuousCache.Last;
-        while (node != null && resident > budget && _continuousCache.Count > ContinuousCacheMinEntries)
-        {
-            var previous = node.Previous;
-            if (node != _continuousCache.First && !_continuousRequiredKeys.Contains(node.Value.Key))
-            {
-                var bitmap = node.Value.Bitmap;
-                resident -= ContinuousTileByteSize(bitmap.PixelSize.Width, bitmap.PixelSize.Height);
-                _continuousCache.Remove(node);
-                _continuousLookAheadTiles.Remove(node.Value.Key);
-                bitmap.Dispose();
-            }
-            node = previous;
-        }
-
-        bool kept = true;
-        if (resident > budget && _continuousCache.Count > ContinuousCacheMinEntries)
-        {
-            // Only the current bands (and this tile) are left, and they do not
-            // fit: the bands win.
-            _continuousCache.RemoveFirst();
-            _continuousLookAheadTiles.Remove(key);
-            bmp.Dispose();
-            kept = false;
-        }
-        RefreshContinuousByteMirrors();
-        return kept;
-    }
-
-    internal long ContinuousCacheResidentBytes()
-    {
-        long total = 0;
-        foreach (var entry in _continuousCache)
-            total += ContinuousTileByteSize(entry.Bitmap.PixelSize.Width, entry.Bitmap.PixelSize.Height);
-        return total;
-    }
+    internal long ContinuousCacheResidentBytes() => _tiles.ResidentBytes();
 
 
     /// <summary>
