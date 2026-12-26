@@ -134,7 +134,7 @@ internal partial class MainWindow
     }
 
     /// <summary>The page moved under the pointer: an item still following it stays with the pointer, one put down stays with its page.</summary>
-    private void FollowPlacementAfterScroll(MainWindowViewModel viewModel)
+    internal void FollowPlacementAfterScroll(MainWindowViewModel viewModel)
     {
         if (viewModel.Placement is not { } placement)
             return;
