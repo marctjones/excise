@@ -267,22 +267,27 @@ internal sealed class JsInterpreter
             throw new JsRefuseException($"call depth over {_limits.MaxCallDepth}");
         try
         {
-            var args = call.Arguments.Select(Eval).ToList();
             if (call.Callee is JsMember m)
             {
                 var target = Eval(m.Target);
+                var args = call.Arguments.Select(Eval).ToList();
                 return CallMethod(target, m.Name, args);
             }
             if (call.Callee is JsIndex ix)
             {
                 var target = Eval(ix.Target);
-                return CallMethod(target, JsConvert.ToJsString(Eval(ix.Index)), args);
+                var name = JsConvert.ToJsString(Eval(ix.Index));
+                var args = call.Arguments.Select(Eval).ToList();
+                return CallMethod(target, name, args);
             }
             if (call.Callee is JsName n)
             {
+                var args = call.Arguments.Select(Eval).ToList();
                 if (TryCallGlobal(n.Name, args, out var result)) return result;
                 throw new JsRuntimeException($"'{n.Name}' is not a function");
             }
+            Eval(call.Callee);
+            foreach (var arg in call.Arguments) Eval(arg);
             throw new JsRuntimeException("This value cannot be called");
         }
         finally { _callDepth--; }
@@ -306,7 +311,7 @@ internal sealed class JsInterpreter
                 if (len < 0 || len > _limits.MaxObjects || len != Math.Floor(len))
                     throw new JsRuntimeException("Bad array length");
                 var sized = new JsArrayValue();
-                for (var i = 0; i < (int)len; i++) sized.Add(JsUndefined.Value);
+                GrowArray(sized, (int)len);
                 return sized;
             }
             return new JsArrayValue(args);
@@ -547,7 +552,11 @@ internal sealed class JsInterpreter
                     return part;
                 }
             case "push":
-                foreach (var a in args) arr.Add(a);
+                foreach (var a in args)
+                {
+                    GrowArray(arr, arr.Count + 1);
+                    arr[^1] = a;
+                }
                 return (double)arr.Count;
             case "pop":
                 if (arr.Count == 0) return JsUndefined.Value;
@@ -665,7 +674,7 @@ internal sealed class JsInterpreter
         }
     }
 
-    private static void SetProperty(object? target, string name, object? value)
+    private void SetProperty(object? target, string name, object? value)
     {
         if (JsConvert.IsNullish(target))
             throw new JsRuntimeException($"Cannot write '{name}' of {JsConvert.ToJsString(target)}");
@@ -675,13 +684,12 @@ internal sealed class JsInterpreter
             {
                 var n = (int)JsConvert.ToNumber(value);
                 if (n < 0) throw new JsRuntimeException("Bad array length");
-                while (arr.Count > n) arr.RemoveAt(arr.Count - 1);
-                while (arr.Count < n) arr.Add(JsUndefined.Value);
+                GrowArray(arr, n);
                 return;
             }
             if (int.TryParse(name, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i >= 0)
             {
-                while (arr.Count <= i) arr.Add(JsUndefined.Value);
+                GrowArray(arr, i + 1);
                 arr[i] = value;
                 return;
             }
@@ -746,5 +754,21 @@ internal sealed class JsInterpreter
     {
         if (++_objects > _limits.MaxObjects)
             throw new JsRefuseException($"object count over {_limits.MaxObjects}");
+    }
+
+    private void GrowArray(JsArrayValue arr, int length)
+    {
+        if (length < 0) throw new JsRuntimeException("Bad array length");
+        if (length > _limits.MaxObjects)
+            throw new JsRefuseException($"object count over {_limits.MaxObjects}");
+        var added = length - arr.Count;
+        if (added > 0)
+        {
+            if (_objects + added > _limits.MaxObjects)
+                throw new JsRefuseException($"object count over {_limits.MaxObjects}");
+            _objects += added;
+        }
+        while (arr.Count > length) arr.RemoveAt(arr.Count - 1);
+        while (arr.Count < length) arr.Add(JsUndefined.Value);
     }
 }

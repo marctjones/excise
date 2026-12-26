@@ -103,6 +103,24 @@ public class JsEngineTests
     }
 
     [Fact]
+    public void HostCall_EvaluatesTheReceiverBeforeTheArguments()
+    {
+        var order = new List<string>();
+        var host = new OrderHost(order);
+        var outcome = Run("getNode().apply(nextValue())", host);
+        outcome.Ran.Should().BeTrue(outcome.Refusal);
+        order.Should().Equal("getNode", "nextValue", "apply");
+    }
+
+    [Fact]
+    public void ArrayIndex_CannotGrowPastTheObjectLimit()
+    {
+        var outcome = Run("var a = []; a[1000] = 1;", limits: new JsLimits { MaxObjects = 8 });
+        outcome.Ran.Should().BeFalse();
+        outcome.Refusal.Should().Contain("object");
+    }
+
+    [Fact]
     public void StepLimit_StopsALongScript()
     {
         var outcome = Run("var n = 0; n = n + 1; n = n + 1; n = n + 1;", limits: new JsLimits { MaxSteps = 4 });
@@ -129,6 +147,32 @@ public class JsEngineTests
         {
             value = name is "this" or "$" ? box : null;
             return value != null;
+        }
+    }
+
+    private sealed class OrderHost(List<string> order) : IJsHost
+    {
+        public object? This => null;
+        public bool TryGetGlobal(string name, out object? value)
+        {
+            value = name is "getNode" or "nextValue" ? new Fn(name, order) : null;
+            return value != null;
+        }
+
+        private sealed class Fn(string name, List<string> order) : IJsObject
+        {
+            public bool TryGet(string name, out object? value)
+            {
+                value = name == "apply" ? new Fn("apply", order) : null;
+                return value != null;
+            }
+            public bool TrySet(string name, object? value) => false;
+            public bool TryCall(string method, IReadOnlyList<object?> arguments, out object? result)
+            {
+                order.Add(method.Length == 0 ? name : method);
+                result = method.Length == 0 && name == "getNode" ? this : 1d;
+                return true;
+            }
         }
     }
 

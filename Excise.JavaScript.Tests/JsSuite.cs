@@ -78,6 +78,8 @@ internal static class JsSuite
         new("`hi`", "template literal"),
         new("1 instanceof Object", "instanceof"),
         new("debugger;", "debugger"),
+        new("let n = 1;", "let"),
+        new("const n = 1;", "const"),
     ];
 
     /// <summary>Names that would reach a file, the network or the computer. The library provides none of them.</summary>

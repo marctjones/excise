@@ -50,9 +50,11 @@ internal sealed class JsParser
                 case LeftBrace:
                     return ParseBlock();
                 case Var:
-                case Let:
-                case Const:
                     return ParseVar();
+                case Let:
+                    throw Refuse("let");
+                case Const:
+                    throw Refuse("const");
                 case If:
                     return ParseIf();
                 case Switch:
