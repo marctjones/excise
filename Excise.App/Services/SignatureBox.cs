@@ -98,7 +98,7 @@ internal sealed class SignatureBox
             {
                 var scale = size / TextOutline.UnitsPerEm;
                 content.Append(CultureInfo.InvariantCulture,
-                    $"q {scale.ToString("0.########", CultureInfo.InvariantCulture)} 0 0 {scale.ToString("0.########", CultureInfo.InvariantCulture)} {Num(left)} {Num(y)} cm\n{outline.Operators}f Q\n");
+                    $"q {Num(scale)} 0 0 {Num(scale)} {Num(left)} {Num(y)} cm\n{outline.Operators}f Q\n");
             }
             else
             {

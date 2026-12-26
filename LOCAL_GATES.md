@@ -23,6 +23,22 @@ exits 8. `--output Detailed` prints a line per test; `--report-xunit-trx` writes
 `test-all.sh` logs to `logs/test-all_*`, prints one line per step, keeps going after a
 failure and lists every failed step at the end.
 
+## Native ABI
+
+There is no `Excise.Native.Tests` project. `scripts/test-all.sh` runs `scripts/test-native-lib.sh`
+when `clang` is on the path. That script builds the shared library and drives it from outside .NET:
+`Excise.Native/tests/api_test.c`, `smoke.c`, and `test_ctypes.py`. If `clang` is missing, `test-all.sh`
+prints `skip  native-lib (no clang)` and continues. A skip there is not a native ABI pass.
+The fast set and `scripts/test-release.sh` do not run this suite. See `docs/native-api.md`.
+
+## Skips
+
+The test sources have 756 skip sites (`Assert.Skip`, `Assert.SkipWhen`, `Assert.SkipUnless`).
+525 name a missing corpus or fixture. 88 name a missing oracle or tool. Every skip has a reason;
+`SkipReasonTests` checks that. A missing corpus still skips, so a green fast run or release run
+can hide a suite that never ran. A run that skipped the corpus is not a full pass.
+`test-all.sh` keeps floors that fail when oracle or redaction results drop.
+
 ## Oracle tools and the redaction floors
 
 An oracle test checks excise against an independent tool (mutool, Ghostscript,
