@@ -25,8 +25,10 @@ internal static class RedactedCopyAttachmentSafety
         {
             Excise.Core.Document.PdfAttachmentGraph.ThrowIfPortfolio(document);
         }
-        else if (work.Options.InspectKeptAttachments && document.RedactionLedger.KeptAttachments == null)
+        else if (work.Options.InspectKeptAttachments)
         {
+            // Also when the engine cleaned the files before: it had one term at a time, and this
+            // request has every term and the text of the areas.
             // One pass: it reports every kept file, checked or not. With captured
             // text in the request its names are read with separators left out
             // (#2246); no caller sends captured text and typed terms together.
@@ -75,16 +77,10 @@ internal static class RedactedCopyAttachmentSafety
             work.Warnings.Add($"Attachment {file}.");
 
         IReadOnlyList<AttachmentRedactionResult> attachmentResults = work.RemovedAttachments;
-        if (document.RedactionLedger.KeptAttachments is { } already)
+        if (work.KeptAttachments != null)
         {
-            attachmentResults = work.RemovedAttachments.Concat(already).ToList();
-            foreach (var file in already.Where(k => !k.IsClean))
-                work.Warnings.Add($"Kept attachment {file}.");
-        }
-        else if (work.KeptAttachments != null)
-        {
-            var kept = AttachmentCarrierScrubber.Reconcile(document, work.KeptAttachments);
-            document.RedactionLedger.RecordKeptAttachments(kept);
+            var kept = AttachmentCarrierScrubber.Reconcile(document,
+                [.. work.KeptAttachments.Select(k => (k.File, document.RedactionLedger.WithEarlierCut(k.File, k.Result)))]);
             attachmentResults = work.RemovedAttachments.Concat(kept).ToList();
             foreach (var file in kept.Where(k => !k.IsClean))
                 work.Warnings.Add($"Kept attachment {file}.");

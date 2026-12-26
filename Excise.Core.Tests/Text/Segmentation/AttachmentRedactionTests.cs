@@ -297,6 +297,20 @@ public class AttachmentRedactionTests
     }
 
     [Fact]
+    public void TheCopysReport_SaysWhatTheEngineCutBefore_NotThatTheTermWasNotFound()
+    {
+        // #2758: the engine cleans the kept files, then the report on the copy reads them again.
+        var options = new RedactionOptions { KeepAttachments = true };
+        using var doc = PdfDocument.Open(KeptFixture());
+        doc.RedactText(Term, options).Attachments.Should().Contain(a => a.Disposition == AttachmentDisposition.KeptTermRemoved);
+
+        var files = RedactedCopySafetyPolicy.Evaluate(doc, RedactedCopySafetyRequest.ForTerms([Term], options)).AttachmentResults;
+
+        files.Single(f => f.Name == "notes.txt").Disposition.Should().Be(AttachmentDisposition.KeptTermRemoved);
+        files.Should().Contain(f => f.Disposition == AttachmentDisposition.KeptTermNotFound, "another file never held it");
+    }
+
+    [Fact]
     public void KeepAttachments_TextFilesAreRedacted_OthersAreReported_AndTheResultIsNotClean()
     {
         using var inner = PdfDocument.Open(InnerPdfBytes());

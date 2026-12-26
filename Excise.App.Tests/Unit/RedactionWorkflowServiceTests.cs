@@ -295,6 +295,36 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
         CreateWorkflow().ApplyToDocument(
             RedactionApplicationRequest.Capture(document, marks.PendingRedactions, typed, options));
 
+    [Theory]
+    [InlineData("529,87", "<i><t>529.87</t><n>Smith</n></i>", "<i><t></t><n></n></i>")]
+    [InlineData("M&S", "<i><t>M&amp;S</t><n>Smith</n></i>", "<i><t></t><n></n></i>")]
+    [InlineData("Jones", "Paid by Smith and Jones.", "Paid by  and .")]
+    [InlineData("Jones", null, "")] // a PDF
+    public void ApplyToDocument_AKeptAttachment_FollowsSearchedMarksAndAreas(string area, string? content, string expected)
+    {
+        static byte[] Pdf(string text) => TestPdfGenerator.CreatePdfWithTextAtPosition(text, 72, 700);
+        using var document = PdfDocument.Open(Pdf("Smith owes 529,87 to Jones and M&S today"));
+        document.AddEmbeddedFile(content == null ? "file.pdf" : content[0] == '<' ? "file.xml" : "file.txt",
+            content == null ? Pdf("Smith Jones") : System.Text.Encoding.UTF8.GetBytes(content));
+        var options = RedactionOptions.Default with { KeepAttachments = true };
+
+        var result = Apply(document, MarksOf(document, options, [area], 0), options);
+
+        using var saved = PdfDocument.Open(document.SaveToBytes());
+        var kept = saved.GetEmbeddedFiles().Should().ContainSingle("the user asked to keep it").Subject.Bytes!;
+        if (content == null)
+        {
+            using var inner = PdfDocument.Open(kept);
+            inner.GetPage(1).Text.Trim().Should().Be(expected);
+        }
+        else
+        {
+            System.Text.Encoding.UTF8.GetString(kept).Should().Be(expected);
+        }
+        result.SafetyReport.AttachmentResults.Should().ContainSingle()
+            .Which.Disposition.Should().Be(AttachmentDisposition.KeptTermRemoved);
+    }
+
     [Fact]
     public void ApplyToDocument_AMatchNotMarked_StaysAndIsReportedAsLeft()
     {

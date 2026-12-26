@@ -784,11 +784,9 @@ public static partial class PdfDocumentRedactionExtensions
         {
             // #1572: a kept attachment the term-based carrier scrub removed after
             // all (its name or description held the term) is reported as removed.
-            if (_keptAttachments == null)
-                return _removedAttachments.ToList();
-            var kept = AttachmentCarrierScrubber.Reconcile(document, _keptAttachments);
-            document.RedactionLedger.RecordKeptAttachments(kept);
-            return kept;
+            return _keptAttachments != null
+                ? AttachmentCarrierScrubber.Reconcile(document, _keptAttachments)
+                : _removedAttachments.ToList();
         }
 
         private RedactionReport Report(IReadOnlyList<Excise.Core.Document.AttachmentRedactionResult> attachments)
