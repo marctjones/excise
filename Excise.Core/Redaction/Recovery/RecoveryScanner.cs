@@ -439,7 +439,7 @@ public static class RecoveryScanner
                 if (anchor == null) continue;
 
                 var baseFont = ResolveBaseFont(document, byPage.Key, anchor.FontName);
-                var size = anchor.FontSize > 0 ? anchor.FontSize : 12;
+                var size = RecoveryGeometry.DrawnSizePt(anchor);
 
                 // A redaction box is drawn AROUND the run it covers, so its
                 // width is an upper bound on the removed text. Half an em of

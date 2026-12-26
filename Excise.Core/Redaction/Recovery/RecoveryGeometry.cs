@@ -1,3 +1,5 @@
+using Excise.Core.Graphics;
+
 namespace Excise.Core.Redaction.Recovery;
 
 /// <summary>
@@ -36,4 +38,22 @@ internal static class RecoveryGeometry
     /// </summary>
     internal static bool IsMarkSized(double width, double height)
         => width >= MinSidePt && height >= MinSidePt;
+
+    /// <summary>
+    /// The size a letter is drawn at, along its line, in points. <see cref="Letter.FontSize"/> is the operand of
+    /// <c>Tf</c>, and most producers write <c>1 Tf</c> and put the size in the text matrix, so a width
+    /// measured with it is wrong by that factor (#2753).
+    /// </summary>
+    internal static double DrawnSizePt(Letter letter)
+    {
+        // The letter's advance on the page over its advance in the font. The latter includes word and character
+        // spacing, so it is only used where there is none.
+        if (letter.DisplacementThousandths > 0 && letter.Width > 0
+            && letter.CharSpacingAfter == 0 && !string.IsNullOrWhiteSpace(letter.Value) && !letter.IsVerticalWriting)
+            return letter.Width * 1000 / letter.DisplacementThousandths;
+        var height = letter.GlyphRectangle.Normalize().Height;
+        if (letter.DisplacementThousandths != 0 && letter.BaselineAngle == 0 && !letter.IsVerticalWriting && height > 0)
+            return height;
+        return letter.FontSize > 0 ? letter.FontSize : 12;
+    }
 }

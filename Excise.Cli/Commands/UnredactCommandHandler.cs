@@ -307,7 +307,8 @@ internal static class UnredactCommandHandler
             dictionary,
             new ResidueRecoveryEngine.Options(
                 ExactTolerancePt: input.Tolerance,
-                MaxCandidates: input.MaxCandidates));
+                MaxCandidates: input.MaxCandidates),
+            cancellationToken);
 
         foreach (var recovery in recoveries)
         {
@@ -321,9 +322,10 @@ internal static class UnredactCommandHandler
                 recovery.CandidatesFit.Count,
                 Math.Round(recovery.ResidualEntropyBits, 2),
                 recovery.CandidatesFit.Take(20).ToArray(),
-                recovery.Status));
+                recovery.Status,
+                recovery.Gap.OrdinarySpace));
 
-            // #2753: a gap with no covering box is listed, and is not a mark.
+            // #2753: a space that has no box over it and that the layout explains is listed, and is not a mark.
             if (recovery.Status == "no-box") continue;
 
             // #1587: the gap into the shared model. The engine reports a span
@@ -332,7 +334,7 @@ internal static class UnredactCommandHandler
             // place a note in a restored copy, and no more than the channel
             // actually knows.
             var gapRect = new Core.Primitives.PdfRectangle(
-                recovery.Gap.X0, 0, recovery.Gap.X1, recovery.Gap.SizePt);
+                recovery.Gap.X0, recovery.Gap.Baseline, recovery.Gap.X1, recovery.Gap.Baseline + recovery.Gap.SizePt);
             builder.AddFinding(
                 RecoveredFinding.Candidate(
                     RecoveryScanner.Channels.Residue,

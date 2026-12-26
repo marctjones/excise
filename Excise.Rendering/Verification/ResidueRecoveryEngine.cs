@@ -2,11 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
 using Excise.Core.Content;
 using Excise.Core.Document;
 using Excise.Core.Fonts;
 using Excise.Core.Graphics;
 using Excise.Core.Primitives;
+using Excise.Core.Redaction.Recovery;
 using Excise.Core.Text;
 
 namespace Excise.Rendering.Verification;
@@ -31,7 +34,7 @@ namespace Excise.Rendering.Verification;
 /// <para>Excise is the only witness that a gap exists, so callers must label the
 /// result as uncorroborated.</para>
 /// </summary>
-internal static class ResidueRecoveryEngine
+internal static partial class ResidueRecoveryEngine
 {
     public enum WidthMetricSource { Standard14Exact, PositionTolerance, Unknown }
 
@@ -45,11 +48,15 @@ internal static class ResidueRecoveryEngine
     /// </summary>
     public enum GapKind { TwoAnchor, RedactionBox }
 
-    /// <summary>A detected redaction gap on one text baseline.</summary>
+    /// <summary>
+    /// A detected gap on one text baseline. <paramref name="OrdinarySpace"/> says why the page's own layout
+    /// explains it, or is null when only a removed word does (#2753). <paramref name="HasBox"/>: a filled box is
+    /// drawn over it.
+    /// </summary>
     public readonly record struct Gap(
-        int Page, double X0, double X1, double GapWidthPt,
+        int Page, double X0, double X1, double Baseline, double GapWidthPt,
         string Font, double SizePt, WidthMetricSource MetricSource, double TolerancePt,
-        GapKind Kind = GapKind.TwoAnchor);
+        GapKind Kind = GapKind.TwoAnchor, string? OrdinarySpace = null, bool HasBox = false);
 
     /// <summary>Candidates for one gap, with the honest metric.</summary>
     public sealed record Recovery(
@@ -57,7 +64,7 @@ internal static class ResidueRecoveryEngine
         IReadOnlyList<string> CandidatesFit,
         int CandidatesConsidered,
         double ResidualEntropyBits,
-        string Status);   // "ok" | "no-metric" | "no-gap" | "no-fit"
+        string Status);   // "ok" | "no-metric" | "no-gap" | "no-fit" | "no-box": an ordinary space
 
     public sealed record Options(
         double ExactTolerancePt = 0.5,
@@ -65,76 +72,80 @@ internal static class ResidueRecoveryEngine
         int MaxCandidates = 500);
 
     /// <summary>
-    /// Recover candidates for every redaction gap on page 1 of
-    /// <paramref name="pdfPath"/>, ranking against <paramref name="dictionary"/>.
+    /// Recover candidates for every gap in <paramref name="pdfPath"/>, ranking against
+    /// <paramref name="dictionary"/>. A gap that ordinary layout explains is in the list with
+    /// <see cref="Gap.OrdinarySpace"/> set.
     /// </summary>
     public static IReadOnlyList<Recovery> Recover(
-        string pdfPath, IReadOnlyList<string> dictionary, Options? options = null)
+        string pdfPath, IReadOnlyList<string> dictionary, Options? options = null, CancellationToken cancellationToken = default)
     {
         var opt = options ?? new Options();
         var results = new List<Recovery>();
-
-        List<Letter> letters;
-        List<ContentOperator> fills = new();
-        var baseFontOf = new Dictionary<string, string>(StringComparer.Ordinal);
         try
         {
             using var doc = PdfDocument.Open(pdfPath);
-            if (doc.PageCount < 1) return results;
-            var page = doc.GetPage(1);
-            letters = page.Letters.ToList();
-            // Letter.FontName is the RESOURCE name (/F1); metrics are keyed by
-            // /BaseFont (Helvetica). Resolve the map once, or every case falls
-            // to the pixel-tolerance rung and recovery collapses.
-            foreach (var (name, font) in page.GetFonts())
+            for (var number = 1; number <= doc.PageCount; number++)
             {
-                var bf = font.GetNameOrNull("BaseFont");
-                if (bf != null) baseFontOf[name] = bf;
+                cancellationToken.ThrowIfCancellationRequested();
+                try { RecoverPage(doc.GetPage(number), dictionary, opt, results); }
+                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* the other pages stand alone */ }
             }
-            // #1140: the width-preserving redaction box. Its rectangle width
-            // leaks the removed run's width even where there is no glyph on one
-            // side. Collected from the same content stream the letters came from.
-            try
-            {
-                var ops = new ContentStreamParser(page.GetContentStreamBytes(), page).Parse();
-                fills = ops.Operators
-                    .Where(o => o.BoundingBox.HasValue && IsFillOperator(o.Name))
-                    .ToList();
-            }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* box channel is best-effort; the glyph-gap path stands alone */ }
         }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return results; }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* what was found so far stands */ }
+        MarkRepeated(results);
+        return results;
+    }
 
-        if (letters.Count < 1) return results;
+    private static void RecoverPage(PdfPage page, IReadOnlyList<string> dictionary, Options opt, List<Recovery> results)
+    {
+        var letters = page.Letters.ToList();
+        if (letters.Count < 1) return;
 
-        var twoAnchor = letters.Count >= 2
-            ? DetectGaps(letters, baseFontOf).ToList()
-            : new List<Gap>();
+        // Letter.FontName is the RESOURCE name (/F1); metrics are keyed by
+        // /BaseFont (Helvetica). Resolve the map once, or every case falls
+        // to the pixel-tolerance rung and recovery collapses.
+        var baseFontOf = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (name, font) in page.GetFonts())
+        {
+            var bf = font.GetNameOrNull("BaseFont");
+            if (bf != null) baseFontOf[name] = bf;
+        }
+
+        // #1140: the width-preserving redaction box. Its rectangle width
+        // leaks the removed run's width even where there is no glyph on one
+        // side. Collected from the same content stream the letters came from.
+        List<ContentOperator> fills = [];
+        try
+        {
+            var ops = new ContentStreamParser(page.GetContentStreamBytes(), page).Parse();
+            fills = ops.Operators
+                .Where(o => o.BoundingBox.HasValue && IsFillOperator(o.Name))
+                .ToList();
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { /* box channel is best-effort; the glyph-gap path stands alone */ }
+
+        var boxes = DetectBoxGaps(page.PageNumber, letters, fills, baseFontOf).ToList();
+        var twoAnchor = DetectGaps(page, letters, boxes, baseFontOf);
         foreach (var gap in twoAnchor)
         {
             var ranked = Rank(gap, dictionary, opt);
-            // #2753: a wide gap with no covering box is set apart. It may be ordinary
-            // spacing, or a removal that drew no box. A boxed redaction stays a leak.
-            if (!fills.Any(fill => fill.BoundingBox is { } box
-                    && box.Normalize().Left < gap.X1 && gap.X0 < box.Normalize().Right))
-                ranked = ranked with { Status = "no-box" };
-            results.Add(ranked);
+            // #2753: a wide space with no box over it that the layout explains is set apart.
+            results.Add(gap.OrdinarySpace == null ? ranked : ranked with { Status = "no-box" });
         }
 
         // #1140: box gaps SUPPLEMENT the two-anchor gaps — only where a
         // two-anchor gulf did not already cover the same span (a width-preserving
         // redaction with both anchors present draws a box AND leaves a gulf; the
         // gulf already handled it).
-        foreach (var gap in DetectBoxGaps(letters, fills, baseFontOf))
+        foreach (var gap in boxes)
         {
             if (twoAnchor.Any(t => Overlaps(t, gap))) continue;
             results.Add(Rank(gap, dictionary, opt));
         }
-        return results;
     }
 
     private static bool Overlaps(Gap a, Gap b)
-        => a.X0 < b.X1 && b.X0 < a.X1;
+        => Math.Abs(a.Baseline - b.Baseline) < a.SizePt / 2 && a.X0 < b.X1 && b.X0 < a.X1;
 
     private static bool IsFillOperator(string name)
         => name is "f" or "F" or "f*" or "B" or "B*" or "b" or "b*";
@@ -145,33 +156,35 @@ internal static class ResidueRecoveryEngine
     /// plus a margin, so ordinary inter-word spacing is not mistaken for a
     /// redaction.
     /// </summary>
-    private static IEnumerable<Gap> DetectGaps(
-        List<Letter> letters, Dictionary<string, string> baseFontOf)
+    private static List<Gap> DetectGaps(
+        PdfPage page, List<Letter> letters, List<Gap> boxes, Dictionary<string, string> baseFontOf)
     {
-        // Group by baseline (Bottom, rounded) so we compare glyphs on one line.
+        var found = new List<(Gap Gap, List<Letter> Line, int Left)>();
+        // Group by baseline so we compare glyphs on one line. Upright text only: a turned line shares no Y.
         foreach (var line in letters
-                     .GroupBy(l => Math.Round(l.GlyphRectangle.Bottom, 0))
+                     .Where(l => l.BaselineAngle == 0 && !l.IsVerticalWriting)
+                     .GroupBy(l => Math.Round(l.StartY, 1))
                      .OrderByDescending(g => g.Key))
         {
             var ordered = line.OrderBy(l => l.GlyphRectangle.Left).ToList();
-            if (ordered.Count < 2) continue;
-
+            var right = ordered[0].GlyphRectangle.Right;
             for (var i = 0; i < ordered.Count - 1; i++)
             {
-                var a = ordered[i];
-                var b = ordered[i + 1];
-                var gapWidth = b.GlyphRectangle.Left - a.GlyphRectangle.Right;
+                right = Math.Max(right, ordered[i].GlyphRectangle.Right);
+                var next = ordered[i + 1].GlyphRectangle.Left;
+                var gapWidth = next - right;
 
-                var size = a.FontSize > 0 ? a.FontSize : 12;
+                var a = ordered[i];
+                var size = RecoveryGeometry.DrawnSizePt(a);
                 var baseFont = baseFontOf.TryGetValue(a.FontName, out var bf) ? bf : a.FontName;
-                var spaceAdvance = SpaceAdvancePt(baseFont, size);
-                if (gapWidth <= spaceAdvance * 1.8) continue;   // ordinary spacing
+                if (gapWidth <= SpaceAdvancePt(baseFont, size) * 1.8) continue;   // ordinary spacing
 
                 var (source, tol) = SourceFor(baseFont);
-                yield return new Gap(
-                    Page: 1,
-                    X0: a.GlyphRectangle.Right,
-                    X1: b.GlyphRectangle.Left,
+                found.Add((new Gap(
+                    Page: page.PageNumber,
+                    X0: right,
+                    X1: next,
+                    Baseline: line.Key,
                     // EDGE TO EDGE: the surviving glyphs on either side abut the
                     // removed run with no extra space, so the raw gap already
                     // equals the removed string's rendered width. (Verified on
@@ -179,9 +192,167 @@ internal static class ResidueRecoveryEngine
                     GapWidthPt: gapWidth,
                     Font: baseFont, SizePt: size,
                     MetricSource: source,
-                    TolerancePt: tol);
+                    TolerancePt: tol), ordered, i));
             }
         }
+
+        if (found.Count == 0) return [];
+        var occupied = Occupied(page, letters);
+        var starts = found.Select(f => (f.Gap, Text: TextAfter(f.Line, f.Left))).ToList();
+        return found.Select((f, i) => boxes.Any(b => Overlaps(f.Gap, b))
+            ? f.Gap with { HasBox = true }
+            : f.Gap with { OrdinarySpace = OrdinaryReason(f.Gap, f.Line, f.Left, starts, i, occupied) }).ToList();
+    }
+
+    // ── gaps that the page's own layout explains (#2753) ─────────────────────
+
+    /// <summary>The text from the right edge of a gap up to the next wide gap: where it starts and ends, and whether it is a figure.</summary>
+    private readonly record struct TextRun(double Left, double Right, bool IsFigure);
+
+    /// <summary>
+    /// Why ordinary layout explains the gap, or null. Asked only where no box is drawn over it: a box one line
+    /// tall with nothing in it is what a redaction leaves, whatever the layout around it.
+    /// </summary>
+    private static string? OrdinaryReason(
+        Gap gap, List<Letter> line, int left, List<(Gap Gap, TextRun Text)> all, int index, List<PdfRectangle> occupied)
+    {
+        // A removed word stood between words. Blank glyphs with no word before or after them are an empty line,
+        // an indent or a blank at the end of a line.
+        if (line.Take(left + 1).All(IsBlank) || line.Skip(left + 1).All(IsBlank))
+            return "blank at the edge of a line";
+
+        var middle = new PdfRectangle(gap.X0 + 0.5, gap.Baseline, gap.X1 - 0.5, gap.Baseline + gap.SizePt / 2);
+        if (occupied.Any(o => o.Left < middle.Right && o.Right > middle.Left && o.Bottom < middle.Top && o.Top > middle.Bottom))
+            return "something else on the page stands in it";
+
+        // A column: the text after the gap starts where the text after a gap in two other lines starts. Figures
+        // line up on the right instead. Words that end together say nothing: justified lines all do.
+        var before = string.Concat(line.Take(left + 1).Select(l => l.Value)).Trim();
+        if (ListMarker().IsMatch(before))
+            return "indent after a number or letter in a list";
+        var after = string.Concat(line.Skip(left + 1).Take(4).Select(l => l.Value)).Trim();
+        if (after.StartsWith("..", StringComparison.Ordinal) || after.StartsWith("__", StringComparison.Ordinal))
+            return "dots or a line to write on";
+
+        if (IsRunOfTabs(line, left))
+            return "tabs";
+
+        var text = all[index].Text;
+        var column = all.Where((other, i) => i != index && Math.Abs(other.Gap.Baseline - gap.Baseline) > gap.SizePt / 2
+                && (Math.Abs(other.Text.Left - text.Left) <= ColumnTolerancePt
+                    || (text.IsFigure && other.Text.IsFigure && Math.Abs(other.Text.Right - text.Right) <= ColumnTolerancePt)))
+            .Select(other => other.Gap.Baseline).Distinct().Count();
+        if (column >= 2)
+            return "space between columns";
+
+        var words = WordSpaces(line).ToList();
+        var own = words.FindIndex(w => w.X0 <= gap.X0 + 0.01 && w.X1 >= gap.X1 - 0.01);
+        if (own >= 0 && words.Count >= 3)
+        {
+            var others = words.Where((_, i) => i != own).Select(w => w.X1 - w.X0).Order().ToList();
+            if (words[own].X1 - words[own].X0 <= others[(others.Count - 1) / 2] * JustifiedSpread)
+                return "all words on the line stand this far apart";
+        }
+        return null;
+    }
+
+    // "1.", "(b)", "iv)" and the like. Not "v.", after which a case names a party.
+    [GeneratedRegex(@"^(?!v\.$)\(?(?:[A-Za-z]|[ivxIVX]{1,6}|\d{1,3})[.)]$")]
+    private static partial Regex ListMarker();
+
+    /// <summary>
+    /// Whether the gap belongs to three or more that only blank glyphs separate, two of them equally wide. That is
+    /// how a word processor writes tabs: a blank, then a move to the next stop.
+    /// </summary>
+    private static bool IsRunOfTabs(List<Letter> line, int left)
+    {
+        var first = left;
+        while (first > 0 && IsBlank(line[first])) first--;
+        var end = left + 1;
+        while (end < line.Count - 1 && IsBlank(line[end])) end++;
+        var widths = new List<double>();
+        for (var i = first; i < end; i++)
+        {
+            var width = line[i + 1].GlyphRectangle.Left - line[i].GlyphRectangle.Right;
+            if (width > RecoveryGeometry.DrawnSizePt(line[i]) * 0.45) widths.Add(width);
+        }
+        widths.Sort();
+        return widths.Count >= 3 && widths.Zip(widths.Skip(1)).Any(pair => pair.Second - pair.First <= ColumnTolerancePt);
+    }
+
+    /// <summary>
+    /// Mark the gaps that stand at the same place on two other pages: a running header or footer. Its page number
+    /// can move one end, so one end is enough.
+    /// </summary>
+    private static void MarkRepeated(List<Recovery> results)
+    {
+        for (var i = 0; i < results.Count; i++)
+        {
+            var gap = results[i].Gap;
+            if (gap.OrdinarySpace != null || gap.HasBox) continue;
+            var pages = results.Select(r => r.Gap).Where(other => other.Page != gap.Page
+                    && Math.Abs(other.Baseline - gap.Baseline) <= ColumnTolerancePt
+                    && (Math.Abs(other.X0 - gap.X0) <= ColumnTolerancePt || Math.Abs(other.X1 - gap.X1) <= ColumnTolerancePt))
+                .Select(other => other.Page).Distinct().Take(2).Count();
+            if (pages == 2) results[i] = results[i] with
+            {
+                Status = "no-box",
+                Gap = gap with { OrdinarySpace = "header or footer that repeats" },
+            };
+        }
+    }
+
+    /// <summary>How far two lines of one column may start apart. Tabs and table cells repeat to a fraction of a point.</summary>
+    private const double ColumnTolerancePt = 0.6;
+
+    /// <summary>How much wider than the line's middle word space a space may be and still be one of them.</summary>
+    private const double JustifiedSpread = 1.4;
+
+    private static bool IsBlank(Letter letter) => string.IsNullOrWhiteSpace(letter.Value);
+
+    private static TextRun TextAfter(List<Letter> line, int left)
+    {
+        var text = line.Skip(left + 1).SkipWhile(IsBlank).ToList();
+        if (text.Count == 0) return new TextRun(double.NaN, double.NaN, false);
+        var right = text[0].GlyphRectangle.Right;
+        var isFigure = false;
+        var isWords = false;
+        foreach (var letter in text)
+        {
+            if (letter.GlyphRectangle.Left - right > RecoveryGeometry.DrawnSizePt(letter)) break;
+            if (IsBlank(letter)) continue;
+            right = Math.Max(right, letter.GlyphRectangle.Right);
+            isFigure |= letter.Value.Any(char.IsDigit);
+            isWords |= letter.Value.Any(char.IsLetter);
+        }
+        return new TextRun(text[0].GlyphRectangle.Left, right, isFigure && !isWords);
+    }
+
+    /// <summary>The spaces between the words of a line, whether a blank glyph, a move of the pen or both make them.</summary>
+    private static IEnumerable<(double X0, double X1)> WordSpaces(List<Letter> line)
+    {
+        Letter? last = null;
+        var blank = false;
+        foreach (var letter in line)
+        {
+            if (IsBlank(letter)) { blank = true; continue; }
+            if (last != null)
+            {
+                var width = letter.GlyphRectangle.Left - last.GlyphRectangle.Right;
+                if (width > 0 && (blank || width > RecoveryGeometry.DrawnSizePt(last) * 0.15))
+                    yield return (last.GlyphRectangle.Right, letter.GlyphRectangle.Left);
+            }
+            last = letter;
+            blank = false;
+        }
+    }
+
+    /// <summary>What can stand in a gap on another baseline or as an object of its own: other text and form fields.</summary>
+    private static List<PdfRectangle> Occupied(PdfPage page, List<Letter> letters)
+    {
+        var areas = letters.Where(l => !IsBlank(l)).Select(l => l.GlyphRectangle.Normalize()).ToList();
+        areas.AddRange(page.GetAnnotations().Where(a => a.Subtype == PdfAnnotationSubtype.Widget).Select(a => a.Rect.Normalize()));
+        return areas;
     }
 
     /// <summary>
@@ -205,14 +376,14 @@ internal static class ResidueRecoveryEngine
     /// </list>
     /// </summary>
     private static IEnumerable<Gap> DetectBoxGaps(
-        List<Letter> letters, List<ContentOperator> fills,
+        int pageNumber, List<Letter> letters, List<ContentOperator> fills,
         Dictionary<string, string> baseFontOf)
     {
         if (fills.Count == 0) yield break;
 
         // Lines of surviving text, by baseline, for anchoring boxes to a font.
         var lines = letters
-            .GroupBy(l => Math.Round(l.GlyphRectangle.Bottom, 0))
+            .GroupBy(l => Math.Round(l.StartY, 1))
             .Select(g => new
             {
                 Bottom = g.Key,
@@ -238,7 +409,7 @@ internal static class ResidueRecoveryEngine
             if (line == null) continue;
 
             var anchor = line.Glyphs[0];
-            var size = anchor.FontSize > 0 ? anchor.FontSize : 12;
+            var size = RecoveryGeometry.DrawnSizePt(anchor);
 
             // Thin band: one text line tall, not a block fill.
             if (boxH < size * 0.4 || boxH > size * 2.5) continue;
@@ -266,11 +437,11 @@ internal static class ResidueRecoveryEngine
 
             var (source, tol) = SourceFor(baseFont);
             yield return new Gap(
-                Page: 1, X0: box.Left, X1: box.Right,
+                Page: pageNumber, X0: box.Left, X1: box.Right, Baseline: line.Bottom,
                 GapWidthPt: boxW,
                 Font: baseFont, SizePt: size,
                 MetricSource: source, TolerancePt: tol,
-                Kind: GapKind.RedactionBox);
+                Kind: GapKind.RedactionBox, HasBox: true);
         }
     }
 

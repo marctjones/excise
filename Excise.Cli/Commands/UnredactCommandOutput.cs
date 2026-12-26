@@ -185,63 +185,7 @@ internal static class UnredactCommandOutput
         // stop at the tick.
         WriteLimitations(report.Limitations, output);
 
-        if (report.Certain.Count > 0)
-        {
-            // ⚠️ THE ONE LINE A READER ACTS ON. Counting only the classes that
-            // indicate a failed redaction: "191 findings" on a scanned filing
-            // and "31 findings" on the Manafort leak looked identical before
-            // this, and only one of them is news.
-            //
-            // The EXIT CODE deliberately does not use this split — it still
-            // goes non-zero on anything, because #608 is a redacted term
-            // leaking into XMP and a script that exited 0 on that would be the
-            // silent leak this whole design refuses. The summary ranks; the
-            // exit status stays paranoid.
-            var meaningful = report.Certain.Count(
-                f => RecoveryFindingClassifier.IndicatesAFailedRedaction(f.Class));
-            var scanText = report.Certain.Count(f => f.Class == RecoveryFindingClass.ScanText);
-            var furniture = report.Certain.Count - meaningful - scanText;
-            output.WriteLine(
-                $"  → {meaningful} finding(s) indicate a failed redaction" +
-                (furniture > 0 ? $"; {furniture} are ordinary document metadata" : "") +
-                (scanText > 0 ? $"; {scanText} are the searchable text of scanned pages" : "") + ".");
-
-            // #1669 — GROUPED BY WHAT IT INDICATES, loudest first.
-            //
-            // Ungrouped, this list buried its own answer. Measured on 57 clean
-            // court filings: 28 reported something, and three quarters of that
-            // was link /URI targets and XMP metadata — one document produced
-            // 13,686 findings from its OCR layer. A reader cannot act on a list
-            // where "the name under the black box" and "dc:creator" are the
-            // same shape of line.
-            //
-            // ⚠️ Furniture is still PRINTED, below the line and labelled. #608
-            // is a redacted term leaking into XMP; suppressing it would trade a
-            // flood for a silent leak, which is the worse of the two.
-            foreach (var group in report.Certain.GroupBy(f => f.Class).OrderBy(g => (int)g.Key))
-            {
-                output.WriteLine(Heading(group.Key, group.Count()));
-                if (group.Key == RecoveryFindingClass.ScanText)
-                {
-                    // One searchable scan has pages of it, which would bury everything else.
-                    foreach (var finding in group)
-                        output.WriteLine($"  page {finding.Page}: \"{Shortened(OneLine(finding.Text))}\"");
-                    continue;
-                }
-                foreach (var note in Caveats(group.ToList())) output.WriteLine(note);
-                foreach (var finding in group)
-                {
-                    if (finding.FromCarrier)
-                    {
-                        output.WriteLine(CarrierLine(finding));
-                        continue;
-                    }
-                    output.WriteLine(
-                        $"  page {finding.Page} ({finding.X},{finding.Y}) " +
-                        $"[{finding.HiddenBy}]: \"{OneLine(finding.Text)}\"");
-                }
-            }
-        }
+        WriteCertain(report.Certain, output);
 
         if (report.VisibleDuplicates is { Count: > 0 } duplicates)
         {
@@ -261,11 +205,86 @@ internal static class UnredactCommandOutput
             }
         }
 
-        if (report.Residue.Count == 0)
+        WriteResidue(report.Residue, output);
+    }
+
+    private static void WriteCertain(IReadOnlyList<UnredactCertainFinding> findings, TextWriter output)
+    {
+        if (findings.Count == 0) return;
+
+        // ⚠️ THE ONE LINE A READER ACTS ON. Counting only the classes that
+        // indicate a failed redaction: "191 findings" on a scanned filing
+        // and "31 findings" on the Manafort leak looked identical before
+        // this, and only one of them is news.
+        //
+        // The EXIT CODE deliberately does not use this split — it still
+        // goes non-zero on anything, because #608 is a redacted term
+        // leaking into XMP and a script that exited 0 on that would be the
+        // silent leak this whole design refuses. The summary ranks; the
+        // exit status stays paranoid.
+        var meaningful = findings.Count(
+            f => RecoveryFindingClassifier.IndicatesAFailedRedaction(f.Class));
+        var scanText = findings.Count(f => f.Class == RecoveryFindingClass.ScanText);
+        var furniture = findings.Count - meaningful - scanText;
+        output.WriteLine(
+            $"  → {meaningful} finding(s) indicate a failed redaction" +
+            (furniture > 0 ? $"; {furniture} are ordinary document metadata" : "") +
+            (scanText > 0 ? $"; {scanText} are the searchable text of scanned pages" : "") + ".");
+
+        // #1669 — GROUPED BY WHAT IT INDICATES, loudest first.
+        //
+        // Ungrouped, this list buried its own answer. Measured on 57 clean
+        // court filings: 28 reported something, and three quarters of that
+        // was link /URI targets and XMP metadata — one document produced
+        // 13,686 findings from its OCR layer. A reader cannot act on a list
+        // where "the name under the black box" and "dc:creator" are the
+        // same shape of line.
+        //
+        // ⚠️ Furniture is still PRINTED, below the line and labelled. #608
+        // is a redacted term leaking into XMP; suppressing it would trade a
+        // flood for a silent leak, which is the worse of the two.
+        foreach (var group in findings.GroupBy(f => f.Class).OrderBy(g => (int)g.Key))
+        {
+            output.WriteLine(Heading(group.Key, group.Count()));
+            if (group.Key == RecoveryFindingClass.ScanText)
+            {
+                // One searchable scan has pages of it, which would bury everything else.
+                foreach (var finding in group)
+                    output.WriteLine($"  page {finding.Page}: \"{Shortened(OneLine(finding.Text))}\"");
+                continue;
+            }
+            foreach (var note in Caveats(group.ToList())) output.WriteLine(note);
+            foreach (var finding in group)
+            {
+                if (finding.FromCarrier)
+                {
+                    output.WriteLine(CarrierLine(finding));
+                    continue;
+                }
+                output.WriteLine(
+                    $"  page {finding.Page} ({finding.X},{finding.Y}) " +
+                    $"[{finding.HiddenBy}]: \"{OneLine(finding.Text)}\"");
+            }
+        }
+    }
+
+    private static void WriteResidue(IReadOnlyList<UnredactResidueFinding> findings, TextWriter output)
+    {
+        // #2753: named, so nobody wonders whether they were seen, and counted together so they bury nothing.
+        var spaces = findings.Where(finding => finding.Status == "no-box").ToList();
+        var gaps = findings.Where(finding => finding.Status != "no-box").ToList();
+        if (spaces.Count > 0)
+        {
+            output.WriteLine($"· {spaces.Count} wide space(s) that the page's layout explains, not counted (--json lists them):");
+            foreach (var reason in spaces.GroupBy(space => space.OrdinarySpace).OrderByDescending(group => group.Count()))
+                output.WriteLine($"  {reason.Count()} × {reason.Key}");
+        }
+
+        if (gaps.Count == 0)
             return;
 
-        output.WriteLine($"~ RECOVERED from width leak ({report.Residue.Count} gap(s)):");
-        foreach (var finding in report.Residue)
+        output.WriteLine($"~ RECOVERED from width leak ({gaps.Count} gap(s)):");
+        foreach (var finding in gaps)
         {
             if (finding.CandidatesFit == 1 && finding.Candidates.Count == 1)
             {
