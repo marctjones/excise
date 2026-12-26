@@ -569,27 +569,19 @@ internal partial class RenderContext
         // without /AP — common in unflattened filled forms (Acrobat,
         // Foxit and mutool all do this). Pull /V and route through the
         // variable-text path before falling back to the empty-field
-        // policy.
+        // policy. It is drawn last, over the background.
+        string? textValue = null;
         if (fieldType == "Tx")
         {
             var rawV = annot.RawDictionary.GetOptional("V");
-            string? value = rawV != null
+            textValue = rawV != null
                 ? ExtractStringFromObject(_page.Document.Resolve(rawV))
                 : null;
-            if (!string.IsNullOrEmpty(value))
-            {
-                RenderTextFieldValue(annot, rect, value!);
-                if (!hasExplicitStyle) return;
-            }
         }
 
         // A list box with no appearance shows its options (#2801). A combo box
         // shows only its value, which the text-field path already draws when it can.
-        if (InheritedName(annot, "FT") == "Ch" && (GetInheritedFieldFlags(annot) & 0x20000) == 0)
-        {
-            RenderListBoxDefault(annot, rect);
-            if (!hasExplicitStyle) return;
-        }
+        bool isListBox = InheritedName(annot, "FT") == "Ch" && (GetInheritedFieldFlags(annot) & 0x20000) == 0;
 
         // WHAT A /FT /Btn WITH NO /AP GETS (#972), and what the previous
         // answer got wrong.
@@ -675,6 +667,10 @@ internal partial class RenderContext
 
         if (isCheckbox && IsWidgetAppearanceStateOn(annot))
             DrawSynthesizedCheckMark(rect);
+        if (!string.IsNullOrEmpty(textValue))
+            RenderTextFieldValue(annot, rect, textValue);
+        if (isListBox)
+            RenderListBoxDefault(annot, rect);
     }
 
     /// <summary>
