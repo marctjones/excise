@@ -32,6 +32,13 @@ internal static class InvoiceReader
     private static bool IsUsualName(string name) =>
         name.ToLowerInvariant() is "factur-x.xml" or "zugferd-invoice.xml" or "xrechnung.xml";
 
+    private static XmlReader SafeReader(byte[] xml) => XmlReader.Create(new MemoryStream(xml), new XmlReaderSettings
+    {
+        DtdProcessing = DtdProcessing.Prohibit,
+        XmlResolver = null,
+        MaxCharactersInDocument = MaxBytes,
+    });
+
     /// <summary>Reads nothing outside the file, and gives up on one that is too large or nested too deep.</summary>
     public static InvoiceData? Read(byte[] xml, string fileName)
     {
@@ -40,14 +47,8 @@ internal static class InvoiceReader
         XElement root;
         try
         {
-            var settings = new XmlReaderSettings
-            {
-                DtdProcessing = DtdProcessing.Prohibit,
-                XmlResolver = null,
-                MaxCharactersInDocument = MaxBytes,
-            };
             // Most attachments are no invoice, so the first element decides before the rest is read.
-            using (var probe = XmlReader.Create(new MemoryStream(xml), settings))
+            using (var probe = SafeReader(xml))
             {
                 if (probe.MoveToContent() != XmlNodeType.Element || probe.LocalName is not ("CrossIndustryInvoice" or "CrossIndustryDocument"))
                     return null;
@@ -57,7 +58,7 @@ internal static class InvoiceReader
                         return null;
                 }
             }
-            using var reader = XmlReader.Create(new MemoryStream(xml), settings);
+            using var reader = SafeReader(xml);
             root = XDocument.Load(reader).Root!;
         }
         catch (Exception ex) when (ex is XmlException or ArgumentException or NotSupportedException)

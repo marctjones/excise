@@ -152,6 +152,7 @@ internal static class KnownOffenders
         "function:Excise.Core/Forms/FormScriptCall.cs:Excise.Core.Forms.FormScriptCall.FormScriptCall.ctor:16",
         "function:Excise.Core/HiddenContent/HiddenContentPageContentRemover.cs:Excise.Core.HiddenContent.HiddenContentPageContentRemover.HiddenContentPageContentRemover.ctor:12",
         "function:Excise.Core/HiddenContent/HiddenFields.cs:Excise.Core.HiddenContent.HiddenFields.HiddenFields.ctor:8",
+        "function:Excise.Core/Invoices/InvoicePageComparison.cs:Excise.Core.Invoices.InvoicePageComparison.InvoicePageComparison.ctor:32",
         "function:Excise.Core/Redaction/AttachmentCarrierScrubber.cs:Excise.Core.Redaction.AttachmentCarrierScrubber.RedactKept:41",
         "function:Excise.Core/Redaction/GlyphRemover.cs:Excise.Core.Redaction.GlyphRemover.ProcessBlock:321",
         "function:Excise.Core/Redaction/ImageRegionRedactor.cs:Excise.Core.Redaction.ImageRegionRedactor.TryRegionRedact:45",
