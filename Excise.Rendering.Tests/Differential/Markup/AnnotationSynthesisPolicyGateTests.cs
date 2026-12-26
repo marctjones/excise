@@ -430,6 +430,15 @@ public class AnnotationSynthesisPolicyGateTests
             case "text-value-inside-rect":
                 return TextValueProblem(b, rect, "the value");
 
+            case "option-rows-inside-rect":
+                if (Contains(rect, b) is { } outside) return outside;
+                var inkRows = 0;
+                for (int y = b.Top; y < b.Bottom; y++)
+                    if (InkedPixels(bitmap, new SKRectI(b.Left, y, b.Right, y + 1)) > 0
+                        && (y == b.Top || InkedPixels(bitmap, new SKRectI(b.Left, y - 1, b.Right, y)) == 0))
+                        inkRows++;
+                return inkRows < 3 ? $"{inkRows} rows of ink — a list box shows each of its options" : null;
+
             case "clipped-remnant-inside-rect":
                 if (Contains(rect, b) is { } r4) return r4;
                 {

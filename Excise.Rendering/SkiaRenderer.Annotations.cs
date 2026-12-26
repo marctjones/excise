@@ -695,7 +695,8 @@ internal partial class RenderContext
             try
             {
                 _textState = new TextState();
-                ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources);
+                // The options are drawn in the /DA colour, as mutool, Poppler and Ghostscript do.
+                var textColor = ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources).Fill.Color;
                 if (_currentFont?.Typeface == null)
                     _currentFont = ResolveRenderFont("Helvetica", null);
                 var typeface = _currentFont?.Typeface;
@@ -722,7 +723,7 @@ internal partial class RenderContext
                     }
 
                     paint.Style = SKPaintStyle.Fill;
-                    paint.Color = on ? SKColors.White : SKColors.Black;
+                    paint.Color = on ? SKColors.White : textColor;
                     float baseline = rowTop - fontSize;
                     _canvas.Save();
                     _canvas.Translate(rect.Left + 2f, baseline);

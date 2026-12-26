@@ -41,6 +41,36 @@ public class ListBoxAppearanceTests
         highlight.Should().BeGreaterThan(40, "the chosen row is highlighted");
     }
 
+    [Fact]
+    public void ListBoxOptions_HaveTheColourTheFormAsksFor_AndTheChosenOneIsWhiteOnBlack()
+    {
+        var pdf = new RawPdf(" ");
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] >> >>");
+        pdf.Set(3, RawPdf.Page("/Annots [7 0 R]"));
+        pdf.Set(7, """
+            << /Type /Annot /Subtype /Widget /FT /Ch /T (Fruit) /Opt [(Apple) (Banana)] /V (Banana)
+               /Rect [72 600 200 680] /DA (/F1 12 Tf 0 0 1 rg) >>
+            """);
+
+        using var document = PdfDocument.Open(pdf.Build());
+        using var bitmap = new SkiaRenderer().RenderPage(
+            document.GetPage(1),
+            new RenderOptions { Dpi = 288, BackgroundColor = SKColors.White });
+
+        // Rows are 14.4 points high from the top of the field, y 112 on a 792-point page.
+        Colors(bitmap, 113, 125).Should().Contain(SKColors.Blue).And.NotContain(SKColors.Black);
+        Colors(bitmap, 128, 140).Should().Contain(SKColors.Black).And.Contain(SKColors.White).And.NotContain(SKColors.Blue);
+    }
+
+    private static HashSet<SKColor> Colors(SKBitmap bitmap, int top, int bottom)
+    {
+        var colors = new HashSet<SKColor>();
+        for (var y = top * 4; y < bottom * 4; y++)
+        for (var x = 73 * 4; x < 199 * 4; x++)
+            colors.Add(bitmap.GetPixel(x, y));
+        return colors;
+    }
+
     [Theory]
     [InlineData("/FT /Ch /Ff 0 /Opt [(Apple) (Banana)]")]
     [InlineData("/FT /Tx /V (Apple)")]

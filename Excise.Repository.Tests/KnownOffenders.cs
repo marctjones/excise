@@ -187,7 +187,7 @@ internal static class KnownOffenders
         "function:Excise.Rendering/RawSampleImageDecoder.cs:Excise.Rendering.RawSampleImageDecoder.SourcePixelReader.SourcePixelReader.ctor:1034",
         "function:Excise.Rendering/RawSampleImageDecoder.cs:Excise.Rendering.RawSampleImageDecoder.SourceSpaceAccumulator.SourceSpaceAccumulator.ctor:401",
         "function:Excise.Rendering/RawSampleImageDecoder.cs:Excise.Rendering.RawSampleImageDecoder.TryInterpretOpaqueInPlace:1700",
-        "function:Excise.Rendering/SkiaRenderer.Annotations.cs:Excise.Rendering.RenderContext.RenderTextFieldValue:2061",
+        "function:Excise.Rendering/SkiaRenderer.Annotations.cs:Excise.Rendering.RenderContext.RenderTextFieldValue:2062",
         "function:Excise.Rendering/SkiaRenderer.Annotations.cs:Excise.Rendering.RenderContext.RenderWidgetDefault:557",
         "function:Excise.Rendering/SkiaRenderer.ImageOverprint.cs:Excise.Rendering.RenderContext.TryDrawProcessColorantImageWithOverprint:191",
         "function:Excise.Rendering/SkiaRenderer.Images.cs:Excise.Rendering.RenderContext.DecodeImageBitmap:820",

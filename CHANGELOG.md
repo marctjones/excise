@@ -12,7 +12,7 @@ semantic versioning.
 - **Thai and Arabic accents stay with their letter** (#2803). Since 3.34.0, one drawn where two letters meet moved to the next letter in the page's text.
 - **A word space made only of letter spacing is read** ("PARTS SOLUTION").
 - **Letters of a Type 3 font whose box is empty or one unit high have boxes of a plausible height** (#2804). They were either many lines high or almost flat.
-- **Fields without an appearance draw their text over their background** (#2801). A list box or text field with a background color looked empty.
+- **Fields without an appearance draw their text over their background** (#2801). A list box or text field with a background color looked empty. The options of a list box have the color the form asks for.
 - **Page labels in letters go from Z to AA, BB, CC** as the PDF standard says, not AA, AB, AC. A damaged start number no longer makes labels of millions of letters.
 - **`excise-pages` answers `unsupported` to any `turn` it does not know** (#2805), and never cuts a page label in the middle of a character.
 
