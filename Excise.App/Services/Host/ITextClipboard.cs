@@ -23,4 +23,11 @@ internal interface ITextClipboard
     /// how the view model keeps its "recorded in history only" branch.
     /// </summary>
     Task<bool> SetTextAsync(CopiedText text);
+
+    /// <summary>
+    /// Publishes the current selection to the Linux PRIMARY selection (#2391), so a middle-click
+    /// in another app pastes it. The text is produced only when another app asks. A no-op on
+    /// Windows and macOS.
+    /// </summary>
+    Task PublishPrimaryTextAsync(Func<string> text);
 }

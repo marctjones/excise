@@ -58,6 +58,9 @@ internal sealed class FakeTextClipboard : ITextClipboard
     /// <summary>How many times <see cref="SetTextAsync"/> was called.</summary>
     internal int SetCount { get; private set; }
 
+    /// <summary>The last PRIMARY publisher (#2391), or null.</summary>
+    internal Func<string>? PrimaryText { get; private set; }
+
     /// <inheritdoc />
     public Task<bool> SetTextAsync(CopiedText text)
     {
@@ -67,5 +70,12 @@ internal sealed class FakeTextClipboard : ITextClipboard
 
         (Text, Formatted) = text;
         return Task.FromResult(true);
+    }
+
+    /// <inheritdoc />
+    public Task PublishPrimaryTextAsync(Func<string> text)
+    {
+        PrimaryText = text;
+        return Task.CompletedTask;
     }
 }

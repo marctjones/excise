@@ -2,7 +2,7 @@
 
 What the published libraries promise between releases.
 
-The publishable libraries — **`Excise.Core`**, **`Excise.Rendering`**, **`Excise.Avalonia`** — follow [Semantic Versioning](https://semver.org/) on their **public** API:
+The publishable libraries — **`Excise.Core`**, **`Excise.Rendering`**, **`Excise.Avalonia`** — ship at the same version as the app (`VersionPrefix` in `Directory.Build.props`, #2816) and follow [Semantic Versioning](https://semver.org/) on their **public** API. A library can still take its own version later if a public API change needs a different number.
 
 - **MAJOR** — a breaking change to a public type/member.
 - **MINOR** — backward-compatible additions (new types/members/overloads).

@@ -194,9 +194,10 @@ internal sealed class ContentStreamWalker
     /// When false the walker only TOKENIZES: operators and their operands are
     /// delivered verbatim, but no graphics/text state is tracked, no font is
     /// resolved and no glyph is emitted. This is the mode a caller uses when it
-    /// re-executes the operators under its own state machine and never reads
-    /// the derived metadata (Excise.Rendering — see #598 and
-    /// <see cref="ContentStreamParser.ComputeOperatorMetadata"/>).
+    /// only needs the operators tokenized and never reads the derived metadata
+    /// (see #598 and <see cref="ContentStreamParser.ComputeOperatorMetadata"/>).
+    /// Excise.Rendering is a sink on this walker and does not keep a second
+    /// interpreter.
     /// </summary>
     public bool TrackState { get; set; } = true;
 

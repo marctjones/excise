@@ -15,8 +15,9 @@
     build stamps the tag's version even if this file lags; a plain
     `dotnet build`/`dotnet run` reports the value here.
 
-    Excise.Core sets its own <Version> (its package version moves
-    independently) and keeps it: a project-level property wins over this one.
+    The published libraries (`Excise.Core`, `Excise.Rendering`, `Excise.Avalonia`)
+    take this same version (#2816). They can still be given their own later if a
+    public API change needs a different number; they are not left at 3.1.0.
   -->
   <!-- Settings every project shares. A project states only what is its own. -->
   <PropertyGroup>

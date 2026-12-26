@@ -68,6 +68,17 @@ internal sealed class TextCopyActions
     }
 
     /// <summary>
+    /// Puts the current selection on the Linux PRIMARY selection (#2391). Silent when copying
+    /// is not allowed: a finished selection is not a Copy, so it must not raise a toast.
+    /// </summary>
+    internal Task PublishPrimarySelectionAsync()
+    {
+        if (string.IsNullOrEmpty(_host.SelectedText) || !_permissions.CanCopyContent)
+            return Task.CompletedTask;
+        return _clipboard.PublishPrimaryTextAsync(() => _host.SelectedText);
+    }
+
+    /// <summary>
     /// The selected text for a drag to another app (#2462), under the same permission as Copy;
     /// null when there is none or it may not leave the document.
     /// </summary>

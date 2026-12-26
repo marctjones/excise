@@ -93,7 +93,7 @@ public class ExternalLinkClickTests
     [InlineData("https://xn--pple-43d.com/id", "Site: xn--pple-43d.com\n", true, false)]
     [InlineData("https://www.mybank.com@evil.example/x", "Site: evil.example\n", false, true)]
     [InlineData("mailto:help@\u0430pple.com", "Email goes to: xn--pple-43d.com\n", true, false)]
-    [InlineData("mailto:someone@example.com", null, false, false)]
+    [InlineData("mailto:someone@example.com", "To: someone@example.com\n", false, false)]
     public async Task OpenExternalLinkCommand_NamesTheSite_AndSaysWhenTheAddressCanMislead(
         string uri, string? site, bool otherLetters, bool userName)
     {
@@ -153,8 +153,23 @@ public class ExternalLinkClickTests
         // the real assertion is "no exception, and UrlOpener.Open is
         // unreachable from this branch by construction" (see the code:
         // it returns immediately after an unconfirmed ShowConfirmAsync).
-        var act = async () => await vm.OpenExternalLinkCommand.Execute("https://example.com").FirstAsync();
+        var act = async () =>         await vm.OpenExternalLinkCommand.Execute("https://example.com").FirstAsync();
         await act.Should().NotThrowAsync();
+    }
+
+    [Fact]
+    public async Task OpenExternalLinkCommand_Mailto_DropsAttach_AndListsWhoItGoesTo()
+    {
+        var (vm, dialog) = CreateViewModel();
+        dialog.ConfirmResult = false;
+
+        await vm.OpenExternalLinkCommand.Execute(
+            "mailto:someone@example.com?cc=copy@example.com&attach=/tmp/secret").FirstAsync();
+
+        dialog.LastConfirmMessage.Should().Contain("mailto:someone@example.com?cc=copy@example.com");
+        dialog.LastConfirmMessage.Should().NotContain("attach");
+        dialog.LastConfirmMessage.Should().Contain("To: someone@example.com");
+        dialog.LastConfirmMessage.Should().Contain("Cc: copy@example.com");
     }
 
     [Theory]

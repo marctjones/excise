@@ -94,7 +94,9 @@ internal readonly record struct ReferenceProcessResources(long? PeakWorkingSetBy
     {
         try
         {
-            using var ps = Process.Start(new ProcessStartInfo("ps")
+            if (Excise.Core.ProgramPath.Find("ps") is not { } psPath)
+                return null;
+            using var ps = Process.Start(new ProcessStartInfo(psPath)
             {
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,

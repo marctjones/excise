@@ -717,12 +717,11 @@ internal partial class RenderContext : IDisposable
     }
 
     /// <summary>
-    /// Execute the page's own content stream with the shared content-stream walker running
-    /// alongside (#2386 step 3, #992). The walker owns the text position: before and after
-    /// every text operator the renderer takes the text and line matrices from it, so page
-    /// text lands where text extraction and redaction put it. Nested content (forms,
-    /// Type 3 glyphs, pattern cells, annotation appearances) still runs on the renderer's
-    /// own text state until the walker brackets it (step 5).
+    /// Execute the page's content with the shared content-stream walker (#2386, #992).
+    /// The walker owns graphics and text state: before and after every text operator the
+    /// renderer takes the text and line matrices from it, so page text lands where text
+    /// extraction and redaction put it. Forms, Type 3 glyphs, pattern cells and annotation
+    /// appearances are walked the same way.
     /// </summary>
     private void ExecutePageContent(byte[] contentBytes)
     {
@@ -1048,11 +1047,11 @@ internal partial class RenderContext : IDisposable
         // so a stream mutated between renders can never serve stale operators.
         if (!_resourceScope.TryGetParsedContent(contentBytes, out var content))
         {
-            // Metadata-free parse (#598): the renderer re-executes every
-            // operator under its own graphics/text state machine and never
-            // reads the parser-computed BoundingBox/TextContent, so skip the
-            // parser's own state-tracking pass (font resolution, ToUnicode
-            // CMaps, glyph-width advances, bounds accumulation).
+            // Metadata-free parse (#598): the walker owns graphics and text
+            // state, and the renderer never reads the parser-computed
+            // BoundingBox/TextContent, so skip the parser's own state-tracking
+            // pass (font resolution, ToUnicode CMaps, glyph-width advances,
+            // bounds accumulation).
             content = new ContentStreamParser(contentBytes, _page)
             { ComputeOperatorMetadata = false }
                 .Parse(_cancellationToken);

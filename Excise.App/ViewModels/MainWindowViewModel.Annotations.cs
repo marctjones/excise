@@ -432,6 +432,10 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
         SelectedText = string.IsNullOrEmpty(text) ? string.Empty : text;
         _formatSelection = format; // #2621: after the text, which resets it
 
+        // #2391: Linux PRIMARY, so a middle-click in another app pastes this selection.
+        // The OS clipboard still waits for Copy (#1645).
+        await TextCopy.PublishPrimarySelectionAsync();
+
         // #1792 follow-up: if a markup tool is armed, the selection finishing
         // (this handler firing at all IS that moment) applies it immediately —
         // no separate "select, then click Add" step.

@@ -1,4 +1,6 @@
+using System;
 using System.Threading.Tasks;
+using Avalonia.Input.Platform;
 
 namespace Excise.App.Services.Host;
 
@@ -27,5 +29,19 @@ internal sealed class AvaloniaTextClipboard : ITextClipboard
         await clipboard.SetDataAsync(text.ToDataTransfer());
 #pragma warning restore CA2000
         return true;
+    }
+
+    /// <inheritdoc />
+    public Task PublishPrimaryTextAsync(Func<string> text)
+    {
+        // PrimarySelectionHelper is internal to Avalonia; the public clipboard type is enough.
+        if (MainTopLevel.Current?.TryGetClipboard(ClipboardType.PrimarySelection) is not { } primary)
+            return Task.CompletedTask;
+        var value = text();
+        if (string.IsNullOrEmpty(value))
+            return Task.CompletedTask;
+#pragma warning disable CA2000 // the clipboard owns it from here
+        return primary.SetDataAsync(new CopiedText(value, null).ToDataTransfer());
+#pragma warning restore CA2000
     }
 }

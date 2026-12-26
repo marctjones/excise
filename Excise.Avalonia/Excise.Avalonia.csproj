@@ -20,7 +20,6 @@
   <!-- NuGet package metadata (packed explicitly via `dotnet pack`, not on build). -->
   <PropertyGroup>
     <PackageId>Excise.Avalonia</PackageId>
-    <Version>3.1.0</Version>
     <Authors>Marc Jones</Authors>
     <Description>A reusable PDF viewer control for Avalonia. Renders with SkiaSharp (no PDFium), supports zoom/pan, page navigation, text selection, search highlights, annotations, links, and form-field overlays. Built on Excise.Core + Excise.Rendering: managed code over the SkiaSharp and HarfBuzz native libraries (both MIT) that Avalonia already ships.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

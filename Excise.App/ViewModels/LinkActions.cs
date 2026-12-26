@@ -66,11 +66,14 @@ internal sealed class LinkActions : ViewModelBase
         // user makes a TRUST DECISION about it. A bidi override inside the host
         // makes the displayed URL read as a different destination than the one
         // actually opened -- precisely the phishing the confirmation exists to
-        // prevent. Escape for display; open the raw value.
-        var shownUri = UnicodeTextSafety.EscapeForDisplay(uri);
+        // prevent. Escape for display; open the sanitized target, never the raw string.
+        // #2097/#2684: confirm and open that target.
+        var target = Services.UrlOpener.ToOpenableTarget(uri);
+        var shownUri = UnicodeTextSafety.EscapeForDisplay(target ?? uri);
         _logger.LogInformation("External link clicked: {Uri}", shownUri);
 
-        if (!Uri.TryCreate(uri, UriKind.Absolute, out var parsed) ||
+        if (target == null ||
+            !Uri.TryCreate(target, UriKind.Absolute, out var parsed) ||
             !AllowedExternalLinkSchemes.Contains(parsed.Scheme))
         {
             _logger.LogWarning("Refusing external link with disallowed/malformed scheme: {Uri}", shownUri);
@@ -83,6 +86,7 @@ internal sealed class LinkActions : ViewModelBase
         var confirmed = await _dialogService.ShowConfirmAsync(
             "Open Link?",
             $"This will open the following link in your default browser:\n\n{shownUri}\n\n" +
+            MailtoLink.RecipientsForDisplay(target) +
             LinkSite.Explain(parsed) +
             (UnicodeTextSafety.ContainsBidiControl(uri)
                 ? "\u26a0 This link contains text-direction control characters, which can make " +
@@ -95,8 +99,7 @@ internal sealed class LinkActions : ViewModelBase
             return;
         }
 
-        // #2097: open what was validated (the parsed absolute URI), not the raw string.
-        if (!await Services.UrlOpener.OpenAsync(parsed.AbsoluteUri))
+        if (!await Services.UrlOpener.OpenAsync(target))
             _logger.LogWarning("The system did not open the link: {Uri}", shownUri);
     }
 

@@ -117,6 +117,22 @@ public class HiddenPageContentTests
     }
 
     [Fact]
+    public void FormCoveredText_IsFoundByTheAuditScan_AndMutoolStillReadsIt()
+    {
+        var form = Stream(Box + "/Resources << /Font << /F1 5 0 R >> >>", Secret);
+        var pdf = Pdf("/Fm Do 0 g " + Bar, form);
+        Encoding.Latin1.GetString(pdf).Should().Contain("SECRET WORD");
+
+        using var document = PdfDocument.Open(pdf);
+        HiddenTextDetector.Scan(document).Should().ContainSingle()
+            .Which.Text.Should().Be("SECRET WORD");
+
+        Excise.TestSupport.OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool is not on PATH");
+        MutoolTextOracle.ExtractAllPages(pdf).Should().Contain("SECRET WORD",
+            "the word is hidden, not removed: an independent extractor still reads it");
+    }
+
+    [Fact]
     public void WhatTheAuditCommandFinds_IsFoundHereToo()
     {
         foreach (var content in (string[])[Secret + "0 g " + Bar, "0 g " + Bar + Secret, "3 Tr " + Secret, Secret + "q 200 0 0 20 90 695 cm /Im0 Do Q"])

@@ -12,6 +12,12 @@ public class UrlOpenerTests
     [InlineData("http://example.com", "http://example.com/")]
     [InlineData("mailto:someone@example.com", "mailto:someone@example.com")]
     [InlineData("  https://example.com/x  ", "https://example.com/x")]
+    [InlineData("mailto:someone@example.com?subject=Hi&attach=/tmp/secret&cc=a@b.c",
+        "mailto:someone@example.com?subject=Hi&cc=a@b.c")]
+    [InlineData("mailto:someone@example.com?SUBJECT=Hi&Attach=/tmp/x&ATTACHMENT=y",
+        "mailto:someone@example.com?SUBJECT=Hi")]
+    [InlineData("mailto:someone@example.com?%61ttach=/tmp/x&body=Hello",
+        "mailto:someone@example.com?body=Hello")]
     public void AllowedLinks_AreOpenedAsTheParsedAbsoluteUri(string input, string expected) =>
         UrlOpener.ToOpenableTarget(input).Should().Be(expected);
 
@@ -48,6 +54,17 @@ public class UrlOpenerLaunchTests
         var launcher = new RecordingLauncher();
         (await UrlOpener.OpenAsync("  https://a.example/x?y=1&z=2 ", launcher)).Should().BeTrue();
         launcher.Uris.Should().ContainSingle().Which.AbsoluteUri.Should().Be("https://a.example/x?y=1&z=2");
+    }
+
+    [Fact]
+    public async Task AMailtoLink_HandsTheLauncherOnlyTheAllowedParameters()
+    {
+        var launcher = new RecordingLauncher();
+        (await UrlOpener.OpenAsync(
+            "mailto:someone@example.com?subject=Hi&Attach=/tmp/secret&cc=copy@example.com",
+            launcher)).Should().BeTrue();
+        launcher.Uris.Should().ContainSingle().Which.OriginalString.Should()
+            .Be("mailto:someone@example.com?subject=Hi&cc=copy@example.com");
     }
 
     [Theory]

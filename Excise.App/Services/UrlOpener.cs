@@ -14,10 +14,11 @@ namespace Excise.App.Services;
 /// <para>
 /// #2097 (SEC-002): a link can come from the PDF, so <see cref="Open"/> is a
 /// trust boundary of its own and does not rely on its callers. It accepts only
-/// an absolute http, https or mailto URI, and hands the PARSED
-/// <see cref="Uri"/> to the launcher, never the raw string. No shell is involved: the
-/// old Windows fallback was <c>cmd /c start {url}</c>, where an ampersand in the URL
-/// ended the command and began another.
+/// an absolute http, https or mailto URI, and hands the parsed, sanitized
+/// target to the launcher, never the raw string. A mailto keeps only
+/// <c>to</c>, <c>cc</c>, <c>bcc</c>, <c>subject</c> and <c>body</c> (#2684).
+/// No shell is involved: the old Windows fallback was <c>cmd /c start {url}</c>,
+/// where an ampersand in the URL ended the command and began another.
 /// </para>
 /// </remarks>
 internal static class UrlOpener
@@ -35,7 +36,10 @@ internal static class UrlOpener
             return null;
         if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var parsed) || !AllowedSchemes.Contains(parsed.Scheme))
             return null;
-        return parsed.AbsoluteUri;
+        // #2684: a mailto keeps only to, cc, bcc, subject and body.
+        return parsed.Scheme.Equals("mailto", StringComparison.OrdinalIgnoreCase)
+            ? MailtoLink.Sanitize(parsed.AbsoluteUri)
+            : parsed.AbsoluteUri;
     }
 
     /// <summary>

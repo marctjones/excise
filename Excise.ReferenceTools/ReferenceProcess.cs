@@ -28,7 +28,10 @@ internal static class ReferenceProcess
     internal static Process? Start(string command, IEnumerable<string> args,
         IEnumerable<KeyValuePair<string, string>>? environment = null)
     {
-        var psi = new ProcessStartInfo(command)
+        // Never from the current folder (#2708).
+        if (Excise.Core.ProgramPath.Find(command) is not { } program)
+            return null;
+        var psi = new ProcessStartInfo(program)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,

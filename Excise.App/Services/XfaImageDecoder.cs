@@ -9,6 +9,7 @@ namespace Excise.App.Services;
 /// Decodes XFA form images that are not JPEG (#1575) with SkiaSharp, which the app already
 /// ships: Core takes raw pixels and never grows an image-format dependency. PNG, BMP (1-bit
 /// included) and GIF decode. SkiaSharp has no TIFF codec, so a TIFF goes through <see cref="TiffFile"/>.
+/// Any other format is refused before a decoder is created (#2711).
 /// </summary>
 internal sealed class XfaImageDecoder : IXfaImageDecoder
 {
@@ -20,6 +21,8 @@ internal sealed class XfaImageDecoder : IXfaImageDecoder
         {
             if (TiffFile.IsTiff(bytes))
                 return new TiffFile(bytes).Size(0);
+            if (!IsPngBmpOrGif(bytes))
+                return null;
             // SKBitmap.Decode(byte[]) throws on bytes no codec opens; SKCodec.Create returns null.
             using var codec = SKCodec.Create(new MemoryStream(WithPixelOffset(bytes), writable: false));
             return codec == null ? null : (codec.Info.Width, codec.Info.Height);
@@ -36,6 +39,8 @@ internal sealed class XfaImageDecoder : IXfaImageDecoder
         {
             if (TiffFile.IsTiff(bytes))
                 return DecodeTiff(new TiffFile(bytes));
+            if (!IsPngBmpOrGif(bytes))
+                return null;
             using var codec = SKCodec.Create(new MemoryStream(WithPixelOffset(bytes), writable: false));
             if (codec == null)
                 return null;
@@ -53,6 +58,12 @@ internal sealed class XfaImageDecoder : IXfaImageDecoder
             return null;
         }
     }
+
+    /// <summary>PNG, BMP or GIF, the formats this decoder says it supports besides TIFF.</summary>
+    internal static bool IsPngBmpOrGif(ReadOnlySpan<byte> bytes) =>
+        bytes.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47])
+        || bytes.StartsWith("BM"u8)
+        || bytes.StartsWith("GIF8"u8);
 
     /// <summary>
     /// A BMP that says its pixels start at byte 0, as Adobe's form designer writes them (the logos of the

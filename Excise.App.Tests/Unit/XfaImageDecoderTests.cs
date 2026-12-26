@@ -178,6 +178,15 @@ public class XfaImageDecoderTests : IDisposable
     }
 
     [Fact]
+    public void WebP_IsNotDecoded()
+    {
+        // A 1x1 lossy WebP. SkiaSharp can open it; this decoder must not (#2711).
+        var webp = Convert.FromBase64String("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==");
+        XfaImageDecoder.Instance.ReadSize(webp).Should().BeNull();
+        XfaImageDecoder.Instance.Decode(webp).Should().BeNull();
+    }
+
+    [Fact]
     public void DamagedTiff_IsReported_NotDrawn()
     {
         var tiff = new byte[] { (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0, 0, 0 };

@@ -63,6 +63,7 @@ All commands, options and exit codes: [docs/CLI.md](docs/CLI.md). Automation con
 | `Excise.Rendering` | Page rasterization to `SKBitmap` or PNG with SkiaSharp and HarfBuzz. |
 | `Excise.Avalonia` | `PdfViewerControl`, a PDF viewer for Avalonia apps. |
 | `Excise.Native` | A C ABI over `Excise.Core` for other languages. See [docs/native-api.md](docs/native-api.md). |
+| `Excise.Android` | The Android app. Built on its own, because it needs the Android workload. |
 | `Excise.LibJpeg` | A copy of Bit Miracle's LibJpeg.NET that excise maintains for bug and security fixes. `Excise.Rendering` uses it for the JPEG images Skia cannot decode as a PDF needs. See [its README](Excise.LibJpeg/README.md). |
 
 ```csharp

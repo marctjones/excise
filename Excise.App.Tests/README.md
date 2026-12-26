@@ -63,7 +63,7 @@ scripts/test-all.sh
 
 From the `.csproj`: xUnit v3 3.2.2 on Microsoft.Testing.Platform (`xunit.v3.mtp-v2`),
 AwesomeAssertions 9.6.0 (the OSS fork of FluentAssertions 7.x), Moq,
-Avalonia.Headless(.XUnit) 12.1.2, SkiaSharp, SixLabors.ImageSharp, Serilog,
+Avalonia.Headless(.XUnit) 12.2.2, SkiaSharp, SixLabors.ImageSharp, Serilog,
 PublicApiGenerator. The PDF stack under test is excise's own
 (`Excise.App` → `Excise.Core` / `Excise.Rendering` / `Excise.Redaction`).
 

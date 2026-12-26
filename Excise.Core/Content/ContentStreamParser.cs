@@ -41,9 +41,10 @@ public class ContentStreamParser
     /// resolution, ToUnicode CMap parsing, glyph-width advances, graphics
     /// state cloning and path-bounds accumulation that exist only to compute
     /// that metadata. Operator names, operands, and inline-image data are
-    /// byte-for-byte identical either way. Intended for callers that
-    /// re-execute the operators under their own full state machine and never
-    /// read the metadata (Excise.Rendering does this — see #598).
+    /// byte-for-byte identical either way. Intended for callers that only
+    /// need the operators tokenized and never read the metadata. Excise.Rendering
+    /// is a sink on <see cref="ContentStreamWalker"/> and still tokenizes with
+    /// this pass off (#598).
     /// ⚠️ Redaction and text extraction rely on the metadata pass and MUST
     /// keep the default (true): LetterFinder/GlyphRemover match on the
     /// decoded operator text and bounds this pass produces.

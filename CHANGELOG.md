@@ -8,6 +8,7 @@ semantic versioning.
 
 ### Added
 
+- **On Linux, selected text goes to the PRIMARY selection** (#2391). A middle-click in another app pastes it, as in Evince and Okular. Copy still waits for Copy.
 - **Move stamps, text boxes, lines, arrows and shapes after placing them** (#2752). With no tool in use, click one to select it and drag it. One Undo puts it back. A locked one stays, and Excise says so.
 - **Cut, copy and paste notes, stamps, signature pictures and shapes** (#2643), on the same page, another page or in another file. A copied stamp, signature or shape can also be pasted into other apps as a picture. Certificate signatures cannot be copied.
 - **Lock a document when you sign it** (#2663). Sign with Certificate has a "Lock the document after signing" box, off by default, for the last person to sign. After that nobody can sign, fill in or change the signed copy without breaking the signature. Excise warns when other signature boxes are still empty.
@@ -17,10 +18,13 @@ semantic versioning.
 
 ### Changed
 
+- **The published libraries ship at the same version as the app** (#2816). `Excise.Core`, `Excise.Rendering` and `Excise.Avalonia` no longer stay at 3.1.0 while the app is 3.29.0.
 - **Older contracts from Acrobat Sign no longer get a warning only because Acrobat Sign's certificate has expired since.** Its own date for the seal counts if the certificate was valid then and the issuer's list of cancelled certificates in the seal is from the same days. The details say whose date it is. This holds only for recognised DocuSign and Acrobat Sign seals. A person's own date is still not enough.
 
 ### Fixed
 
+- **An email link no longer hands extra parameters to the mail program** (#2684). Only `to`, `cc`, `bcc`, `subject` and `body` are kept. The confirmation lists who the email goes to, with copies, on their own lines.
+- **XFA form images that are not PNG, BMP, GIF or TIFF are refused** (#2711), so a hostile form cannot reach SkiaSharp's other decoders.
 - **Hidden-text detection follows form XObjects, clipping and transparency groups** (#2819). Reveal hidden text, `excise audit`, unredact and redaction matching used a walk of the page's own operators, so covered text drawn in a form, under a clip, or in a transparency group could be missed. They now use the same content walk as Hidden Content review.
 - **No thin strip of the page is missing after scrolling** (#2751). At many zoom levels a line up to a pixel high could be left out where two parts of a page met, sometimes through a line of text. Every part is now drawn at the exact size it has on the screen.
 - **Printing on a Mac puts a page of the paper's own size in the middle of the sheet** (#2374). With "Shrink oversized", which is the default, and "Fit to page", a Letter page on Letter paper came out a quarter of an inch too far left and a third too low, so a printer could cut its edges.

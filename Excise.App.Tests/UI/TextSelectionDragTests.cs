@@ -108,6 +108,9 @@ public class TextSelectionDragTests : IDisposable
             "a mouse selection must retain column order and line breaks, not PDF paint order");
         _clipboard.SetCount.Should().Be(historyBefore,
             "#1645: selecting must not copy");
+        _clipboard.PrimaryText.Should().NotBeNull("#2391: a finished selection is published to PRIMARY");
+        _clipboard.PrimaryText!().Should().Be(expected,
+            "PRIMARY gets the same text Copy would put on the clipboard");
 
         await vm.CopyTextCommand.Execute().ToTask();
         for (var i = 0; i < 30 && _clipboard.SetCount == historyBefore; i++)
