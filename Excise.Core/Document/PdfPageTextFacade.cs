@@ -357,7 +357,8 @@ public partial class PdfPage
             visible.Add(letter);
         }
 
-        return Excise.Core.Text.TextSelectionEngine.SortPageTextOrder(visible);
+        return Excise.Core.Text.TextSelectionEngine.ReadLateGlyphsOnTheirLine(
+            Excise.Core.Text.TextSelectionEngine.SortPageTextOrder(visible));
     }
 
     /// <summary>

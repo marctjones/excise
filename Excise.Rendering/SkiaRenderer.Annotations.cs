@@ -583,6 +583,14 @@ internal partial class RenderContext
             }
         }
 
+        // A list box with no appearance shows its options (#2801). A combo box
+        // shows only its value, which the text-field path already draws when it can.
+        if (InheritedName(annot, "FT") == "Ch" && (GetInheritedFieldFlags(annot) & 0x20000) == 0)
+        {
+            RenderListBoxDefault(annot, rect);
+            if (!hasExplicitStyle) return;
+        }
+
         // WHAT A /FT /Btn WITH NO /AP GETS (#972), and what the previous
         // answer got wrong.
         //
@@ -667,6 +675,186 @@ internal partial class RenderContext
 
         if (isCheckbox && IsWidgetAppearanceStateOn(annot))
             DrawSynthesizedCheckMark(rect);
+    }
+
+    /// <summary>
+    /// Draws a list box that has no appearance stream: the options from
+    /// <c>/Opt</c>, starting at <c>/TI</c>, with the chosen rows highlighted (#2801).
+    /// </summary>
+    private void RenderListBoxDefault(Excise.Core.Document.PdfAnnotation annot, SKRect rect)
+    {
+        var options = ListBoxOptions(annot);
+        if (options.Count == 0)
+            return;
+
+        var selected = ListBoxSelection(annot, options);
+        var da = InheritedString(annot, "DA") ?? AcroFormDefaults.DefaultAppearance ?? "/Helv 12 Tf 0 g";
+        _resourcesStack.Push(AcroFormDefaults.Resources);
+        _canvas.Save();
+        try
+        {
+            _canvas.ClipRect(rect, SKClipOperation.Intersect, _options.AntiAlias);
+            var savedTextState = CloneTextState();
+            var savedFont = _currentFont;
+            try
+            {
+                _textState = new TextState();
+                ExecuteDefaultAppearanceString(da, AcroFormDefaults.Resources);
+                if (_currentFont?.Typeface == null)
+                    _currentFont = ResolveRenderFont("Helvetica", null);
+                var typeface = _currentFont?.Typeface;
+                if (typeface == null)
+                    return;
+
+                float fontSize = Math.Abs(_textState.FontSize) > 0.001f ? Math.Abs(_textState.FontSize) : 12f;
+                float lineHeight = fontSize * 1.2f;
+                int first = Math.Max(0, InheritedInt(annot, "TI"));
+                using var font = new SKFont(typeface, fontSize) { Subpixel = true };
+                using var paint = new SKPaint { IsAntialias = _options.AntiAlias };
+
+                // rect.Bottom is the visual top in this Y-up space.
+                float rowTop = rect.Bottom;
+                for (int i = first; i < options.Count && rowTop > rect.Top; i++)
+                {
+                    float rowBottom = Math.Max(rect.Top, rowTop - lineHeight);
+                    bool on = selected.Contains(i);
+                    if (on)
+                    {
+                        paint.Style = SKPaintStyle.Fill;
+                        paint.Color = SKColors.Black;
+                        _canvas.DrawRect(new SKRect(rect.Left, rowBottom, rect.Right, rowTop), paint);
+                    }
+
+                    paint.Style = SKPaintStyle.Fill;
+                    paint.Color = on ? SKColors.White : SKColors.Black;
+                    float baseline = rowTop - fontSize;
+                    _canvas.Save();
+                    _canvas.Translate(rect.Left + 2f, baseline);
+                    _canvas.Scale(1f, -1f);
+                    if (!_options.OmitText)
+                        _canvas.DrawText(options[i], 0, 0, font, paint);
+                    _canvas.Restore();
+                    rowTop = rowBottom;
+                }
+            }
+            finally
+            {
+                _textState = savedTextState;
+                _currentFont = savedFont;
+            }
+        }
+        finally
+        {
+            _canvas.Restore();
+            _resourcesStack.Pop();
+        }
+    }
+
+    private List<string> ListBoxOptions(Excise.Core.Document.PdfAnnotation annot)
+    {
+        var result = new List<string>();
+        if (InheritedObject(annot, "Opt") is not Excise.Core.Primitives.PdfArray options)
+            return result;
+        foreach (var item in options)
+        {
+            var resolved = _page.Document.Resolve(item);
+            if (resolved is Excise.Core.Primitives.PdfArray pair && pair.Count >= 2)
+                result.Add(ExtractStringFromObject(_page.Document.Resolve(pair[1]))
+                    ?? ExtractStringFromObject(_page.Document.Resolve(pair[0]))
+                    ?? "");
+            else
+                result.Add(ExtractStringFromObject(resolved) ?? "");
+        }
+        return result;
+    }
+
+    private HashSet<int> ListBoxSelection(Excise.Core.Document.PdfAnnotation annot, List<string> options)
+    {
+        var selected = new HashSet<int>();
+        if (InheritedObject(annot, "I") is Excise.Core.Primitives.PdfArray indices)
+        {
+            foreach (var item in indices)
+                if (_page.Document.Resolve(item) is Excise.Core.Primitives.PdfInteger index)
+                    selected.Add((int)index.Value);
+            if (selected.Count > 0)
+                return selected;
+        }
+
+        var exports = ListBoxExports(annot);
+        void Match(string? value)
+        {
+            if (string.IsNullOrEmpty(value)) return;
+            for (int i = 0; i < options.Count; i++)
+                if (options[i] == value || (i < exports.Count && exports[i] == value))
+                    selected.Add(i);
+        }
+
+        var raw = InheritedObject(annot, "V");
+        if (raw is Excise.Core.Primitives.PdfArray values)
+        {
+            foreach (var item in values)
+                Match(ExtractStringFromObject(_page.Document.Resolve(item)));
+        }
+        else
+            Match(ExtractStringFromObject(raw));
+        return selected;
+    }
+
+    private List<string> ListBoxExports(Excise.Core.Document.PdfAnnotation annot)
+    {
+        var result = new List<string>();
+        if (InheritedObject(annot, "Opt") is not Excise.Core.Primitives.PdfArray options)
+            return result;
+        foreach (var item in options)
+        {
+            var resolved = _page.Document.Resolve(item);
+            if (resolved is Excise.Core.Primitives.PdfArray pair && pair.Count >= 1)
+                result.Add(ExtractStringFromObject(_page.Document.Resolve(pair[0])) ?? "");
+            else
+                result.Add(ExtractStringFromObject(resolved) ?? "");
+        }
+        return result;
+    }
+
+    private string? InheritedName(Excise.Core.Document.PdfAnnotation annot, string key)
+    {
+        var dict = annot.RawDictionary;
+        for (int depth = 0; depth < 32 && dict != null; depth++)
+        {
+            if (dict.GetNameOrNull(key) is { } name)
+                return name;
+            dict = ParentDictionary(dict);
+        }
+        return null;
+    }
+
+    private string? InheritedString(Excise.Core.Document.PdfAnnotation annot, string key)
+    {
+        var value = InheritedObject(annot, key);
+        return ExtractStringFromObject(value);
+    }
+
+    private int InheritedInt(Excise.Core.Document.PdfAnnotation annot, string key)
+    {
+        return InheritedObject(annot, key) is Excise.Core.Primitives.PdfInteger number ? (int)number.Value : 0;
+    }
+
+    private Excise.Core.Primitives.PdfObject? InheritedObject(Excise.Core.Document.PdfAnnotation annot, string key)
+    {
+        var dict = annot.RawDictionary;
+        for (int depth = 0; depth < 32 && dict != null; depth++)
+        {
+            if (dict.GetOptional(key) is { } value)
+                return _page.Document.Resolve(value);
+            dict = ParentDictionary(dict);
+        }
+        return null;
+    }
+
+    private Excise.Core.Primitives.PdfDictionary? ParentDictionary(Excise.Core.Primitives.PdfDictionary dict)
+    {
+        var parent = dict.GetOptional("Parent");
+        return parent == null ? null : _page.Document.Resolve(parent) as Excise.Core.Primitives.PdfDictionary;
     }
 
     /// <summary>

@@ -140,12 +140,47 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
             if (!allowed.Allows(DocumentAction.Print))
                 json.WriteStringValue("print");
             json.WriteEndArray();
+            WriteLabels(json);
+            json.WriteBoolean("turns", true);
         });
+    }
+
+    private void WriteLabels(Utf8JsonWriter json)
+    {
+        try
+        {
+            var labels = new string[Document.PageCount];
+            var any = false;
+            for (var number = 1; number <= Document.PageCount; number++)
+            {
+                var label = Document.GetPageLabel(number);
+                if (string.IsNullOrEmpty(label))
+                {
+                    labels[number - 1] = "";
+                    continue;
+                }
+                any = true;
+                labels[number - 1] = label.Length > 100 ? label[..100] : label;
+            }
+            if (!any)
+                return;
+
+            json.WriteStartArray("labels");
+            foreach (var label in labels)
+                json.WriteStringValue(label);
+            json.WriteEndArray();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Log("labels", ex);
+        }
     }
 
     private Message Draw(Question asked, CancellationToken cancellationToken)
     {
         var page = Page(asked);
+        if (Turn(asked) is not { } turn)
+            return Error("unsupported");
         var scale = asked.Number("scale");
         int x = asked.WholeNumber("x"), y = asked.WholeNumber("y");
         int width = asked.WholeNumber("width"), height = asked.WholeNumber("height");
@@ -154,13 +189,15 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
         if ((long)width * height > MaxDrawnPixels || (long)x + width > int.MaxValue || (long)y + height > int.MaxValue)
             return Error("too-large");
 
-        var pixels = _drawn.Draw(page, scale * page.UserUnit, SKRectI.Create(x, y, width, height), cancellationToken);
+        var pixels = _drawn.Draw(page, scale * page.UserUnit, SKRectI.Create(x, y, width, height), cancellationToken, turn);
         return new Message("{}"u8.ToArray(), pixels);
     }
 
     private Message Words(Question asked, CancellationToken cancellationToken)
     {
         var page = Page(asked);
+        if (Turn(asked) is not { } turn)
+            return Error("unsupported");
         var (text, positions) = page.GetTextWithPositions(onlyAsShown: true, cancellationToken);
         if (positions.Count > MaxCharacters)
             return Error("too-large");
@@ -172,7 +209,7 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
         foreach (var rune in text.EnumerateRunes())
         {
             characters.Append(rune.ToString());
-            if (positions[count] is { } position && Shown(page, position) is { } box)
+            if (positions[count] is { } position && Shown(page, position, turn) is { } box)
             {
                 var place = places.AsSpan(count * 4 * sizeof(float));
                 BinaryPrimitives.WriteSingleLittleEndian(place, (float)box.Left);
@@ -191,13 +228,15 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
     private Message Links(Question asked)
     {
         var page = Page(asked);
+        if (Turn(asked) is not { } turn)
+            return Error("unsupported");
         return Answer(json =>
         {
             json.WriteStartArray("links");
             var count = 0;
             foreach (var link in page.GetLinks())
             {
-                var boxes = link.Boxes.Select(box => Shown(page, box)).OfType<Box>().Take(MaxLinkBoxes).ToList();
+                var boxes = link.Boxes.Select(box => Shown(page, box, turn)).OfType<Box>().Take(MaxLinkBoxes).ToList();
                 if (boxes.Count == 0)
                     continue;
                 if (++count > MaxLinks || json.BytesCommitted + json.BytesPending > MaxListBytes)
@@ -300,14 +339,33 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
     private readonly record struct Box(double Left, double Top, double Right, double Bottom);
 
     /// <summary>A place in the page's own space as the caller counts it. Null when its numbers are no place.</summary>
-    private static Box? Shown(PdfPage page, PdfRectangle place)
+    private static Box? Shown(PdfPage page, PdfRectangle place, int turn = 0)
     {
         if (!double.IsFinite(place.Left + place.Bottom + place.Right + place.Top))
             return null;
 
         var shown = PdfCoordinateMapper.ToVisualPoints(page, PdfPageRect.FromContentPoints(page.PageNumber, place));
         var box = new Box(shown.X * page.UserUnit, shown.Y * page.UserUnit, shown.Right * page.UserUnit, shown.Y2 * page.UserUnit);
+        box = TurnBox(box, turn, page.VisualWidth * page.UserUnit, page.VisualHeight * page.UserUnit);
         return Math.Min(box.Left, box.Top) > -MaxNumber && Math.Max(box.Right, box.Bottom) < MaxNumber ? box : null;
+    }
+
+    /// <summary>A box on the page as the file shows it, moved onto the page after an extra clockwise turn.</summary>
+    private static Box TurnBox(Box box, int turn, double width, double height) => turn switch
+    {
+        90 => new Box(height - box.Bottom, box.Left, height - box.Top, box.Right),
+        180 => new Box(width - box.Right, height - box.Bottom, width - box.Left, height - box.Top),
+        270 => new Box(box.Top, width - box.Right, box.Bottom, width - box.Left),
+        _ => box,
+    };
+
+    /// <summary>The extra turn, or null when the question asks for one the messages do not have.</summary>
+    private static int? Turn(Question asked)
+    {
+        if (!asked.Has("turn"))
+            return 0;
+        var turn = asked.WholeNumber("turn");
+        return turn is 0 or 90 or 180 or 270 ? turn : null;
     }
 
     private static string ProperUnicode(string text) => string.Concat(text.EnumerateRunes());
@@ -363,6 +421,9 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
             Value(name) is { ValueKind: JsonValueKind.Number } value && value.TryGetInt32(out var number)
                 ? number
                 : throw Wrong(name);
+
+        public bool Has(string name) =>
+            json.ValueKind == JsonValueKind.Object && json.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null;
 
         private JsonElement? Value(string name) =>
             json.ValueKind == JsonValueKind.Object && json.TryGetProperty(name, out var value) ? value : null;

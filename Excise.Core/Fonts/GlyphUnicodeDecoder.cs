@@ -62,10 +62,12 @@ internal sealed class GlyphUnicodeDecoder
     private readonly SimpleFontEncoding? _encoding;
     private readonly bool _useStandardMacGlyphOrder;
     private readonly Dictionary<int, string>? _simpleSymbolCodeToUnicode;
+    private readonly PdfDictionary? _font;
 
     private GlyphUnicodeDecoder(Func<PdfObject, PdfObject>? resolve, PdfDictionary? font)
     {
         _resolve = resolve;
+        _font = font;
         if (resolve == null || font == null)
             return;
 
@@ -109,7 +111,7 @@ internal sealed class GlyphUnicodeDecoder
         // First, check ToUnicode map (highest priority)
         if (_toUnicodeMap != null && _toUnicodeMap.TryGetValue(charCode, out var unicode))
         {
-            return unicode;
+            return RecoverSymbolPrivateUse(unicode);
         }
 
         // Predefined /ToUnicode /Identity-H|/Identity-V (a CMap NAME, so no map
@@ -668,6 +670,44 @@ internal sealed class GlyphUnicodeDecoder
 
     /// <summary>A PostScript glyph name's Unicode value (<see cref="GlyphNames.ToUnicode"/>).</summary>
     private static string? GlyphNameToUnicode(string glyphName) => GlyphNames.ToUnicode(glyphName);
+
+    /// <summary>
+    /// Symbol fonts often write <c>/ToUnicode</c> as U+F000 plus the Symbol code
+    /// (#2802). Those private-use characters are not what a reader copies: the
+    /// Symbol encoding names the real character, so U+F02B is + and U+F03D is =.
+    /// </summary>
+    private string RecoverSymbolPrivateUse(string unicode)
+    {
+        if (unicode.Length != 1 || _font == null || _resolve == null || !IsSymbolFont(_font))
+            return unicode;
+
+        int cp = unicode[0];
+        if (cp is < 0xF020 or > 0xF0FF)
+            return unicode;
+
+        var name = SymbolEncoding.Names[cp - 0xF000];
+        var recovered = name == null ? null : GlyphNameToUnicode(name);
+        return recovered is { Length: > 0 } && !IsPrivateUse(char.ConvertToUtf32(recovered, 0))
+            ? recovered
+            : unicode;
+    }
+
+    private bool IsSymbolFont(PdfDictionary font)
+    {
+        if (NamesSymbol(font.GetNameOrNull("BaseFont")))
+            return true;
+        if (_resolve!(font.GetOptional("DescendantFonts") ?? PdfNull.Instance) is not PdfArray descendants || descendants.Count == 0)
+            return false;
+        return _resolve(descendants[0]) is PdfDictionary descendant && NamesSymbol(descendant.GetNameOrNull("BaseFont"));
+    }
+
+    private static bool NamesSymbol(string? baseFont)
+    {
+        if (string.IsNullOrEmpty(baseFont))
+            return false;
+        var bare = baseFont.Length > 7 && baseFont[6] == '+' ? baseFont[7..] : baseFont;
+        return bare.Contains("Symbol", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string DecodeWinAnsi(int charCode) => CharToString(WinAnsiEncoding.Decode(charCode));
 

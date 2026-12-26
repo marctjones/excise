@@ -28,6 +28,12 @@ public record RenderOptions
     internal double PixelsPerUnit => Scale ?? Dpi / 72.0;
 
     /// <summary>
+    /// Extra clockwise turn on top of the page's own <c>/Rotate</c>, in degrees: 0, 90, 180 or 270.
+    /// The bitmap and <see cref="PixelRect"/> are then measured on the page as turned.
+    /// </summary>
+    public int Turn { get; init; }
+
+    /// <summary>
     /// The pixels wanted, counted from the top left of the whole page as it would be drawn (#2780). The
     /// bitmap has exactly this size, and tiles side by side line up. They are the whole page's pixels but
     /// for some at the edges of glyphs and small dots, under one percent on the pages measured. What

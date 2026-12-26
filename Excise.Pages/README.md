@@ -1,6 +1,7 @@
 # excise-pages
 
 Draws the pages of one PDF for another program, and gives it the text with positions, the links and the outline.
+It also gives page labels when the file has them, and it can draw, read and link a page turned by 90, 180 or 270 degrees.
 It has no window and takes no options. It reads the file and the questions from standard input and answers on
 standard output, and does nothing else: no network, no other files, and nothing in the PDF is run.
 

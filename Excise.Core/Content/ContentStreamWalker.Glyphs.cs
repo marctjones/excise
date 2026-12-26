@@ -712,9 +712,12 @@ partial class ContentStreamWalker
 
     /// <summary>
     /// #1190 — the vertical mirror of <see cref="Type3WidthScale"/>: the glyph
-    /// cell's ascent is scaled by FontMatrix[3] (the y-scale, d term) * 1000, so a
-    /// Type3 glyph's height is in the same 1000ths-of-an-em convention as a normal
-    /// font. 1.0 (no-op) for non-Type3 and for [0.001 0 0 0.001 0 0].
+    /// cell's ascent is scaled by FontMatrix[3] (the y-scale, d term) times the
+    /// font's glyph-space em, so a Type3 glyph's height matches a normal font.
+    /// 1.0 (no-op) for non-Type3 and for [0.001 0 0 0.001 0 0].
+    /// The usual matrix maps 1000 glyph units to one text unit. A matrix such as
+    /// [1 0 0 1 0 0] does not: those fonts draw in units near the glyph box, and
+    /// multiplying by 1000 made each letter box about 240 points tall (#2804).
     /// </summary>
     private double Type3HeightScale(PdfDictionary? font)
     {
@@ -734,10 +737,31 @@ partial class ContentStreamWalker
                     if (fm.NumberAt(i, _page?.Document) != 0) allZero = false;
                 if (!allZero) d = fm.NumberAt(3, _page?.Document);
             }
-            scale = d * 1000.0;
+            scale = d * Type3GlyphEm(font, d);
         }
         _type3HeightScaleCache[font] = scale;
         return scale;
+    }
+
+    /// <summary>
+    /// Glyph-space height of one em. 1000 when the font matrix is the usual
+    /// thousandth; otherwise the <c>/FontBBox</c> height when the file states one.
+    /// </summary>
+    private double Type3GlyphEm(PdfDictionary font, double matrixY)
+    {
+        if (Math.Abs(matrixY * 1000.0 - 1.0) <= 0.5)
+            return 1000.0;
+
+        var boxObj = _page != null
+            ? _page.Document.Resolve(font.GetOptional("FontBBox") ?? PdfNull.Instance)
+            : font.GetOptional("FontBBox");
+        if (boxObj is PdfArray box && box.Count >= 4)
+        {
+            double height = Math.Abs(box.NumberAt(3, _page?.Document) - box.NumberAt(1, _page?.Document));
+            if (height > 0)
+                return height;
+        }
+        return 1000.0;
     }
 
     /// <summary>

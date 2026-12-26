@@ -243,6 +243,109 @@ public static class TextSelectionEngine
             : PageTextOrderStrategy.RawStream;
     }
 
+    /// <summary>
+    /// A producer may draw a line's letters and then its signs (#2802). When those
+    /// later glyphs sit in the gaps of the same line, read the line left to right.
+    /// A line with a wide gap, such as two columns, keeps the order it already has.
+    /// </summary>
+    internal static List<Letter> ReadLateGlyphsOnTheirLine(List<Letter> ordered)
+    {
+        if (ordered.Count < 2)
+            return ordered;
+        if (ordered.Any(letter => letter.IsVerticalWriting) ||
+            ordered.Any(letter => ContainsStrongRtl(letter.Value)))
+            return ordered;
+
+        // Group by the letter boxes, the same rule JoinText uses for a line break.
+        // Font size is the wrong measure here: some files set a size hundreds of
+        // times the drawn letters, and that would join every row of the page.
+        var lines = LinesByLetterBox(ordered);
+        var lineOf = new Dictionary<Letter, int>(ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < lines.Count; i++)
+            foreach (var letter in lines[i])
+                lineOf[letter] = i;
+
+        // Reorder only the places a line already occupies. Pulling the whole line
+        // forward would undo a column order that had already been restored.
+        var result = ordered.ToList();
+        for (var index = 0; index < lines.Count; index++)
+        {
+            var slots = new List<int>();
+            for (var i = 0; i < result.Count; i++)
+                if (lineOf.TryGetValue(result[i], out var line) && line == index)
+                    slots.Add(i);
+            if (slots.Count < 2)
+                continue;
+
+            var members = slots.Select(slot => result[slot]).ToList();
+            if (!ShouldReadLeftToRight(members))
+                continue;
+            members.Sort((a, b) => a.GlyphRectangle.Left.CompareTo(b.GlyphRectangle.Left));
+            for (var i = 0; i < slots.Count; i++)
+                result[slots[i]] = members[i];
+        }
+        return result;
+    }
+
+    private static List<List<Letter>> LinesByLetterBox(List<Letter> letters)
+    {
+        var lines = new List<List<Letter>>();
+        foreach (var letter in letters.OrderByDescending(letter =>
+                     (letter.GlyphRectangle.Bottom + letter.GlyphRectangle.Top) * 0.5))
+        {
+            var centre = (letter.GlyphRectangle.Bottom + letter.GlyphRectangle.Top) * 0.5;
+            var height = Math.Max(1, letter.GlyphRectangle.Height);
+            List<Letter>? host = null;
+            foreach (var line in lines)
+            {
+                var sample = line[0];
+                var sampleCentre = (sample.GlyphRectangle.Bottom + sample.GlyphRectangle.Top) * 0.5;
+                var limit = 0.5 * Math.Min(height, Math.Max(1, sample.GlyphRectangle.Height));
+                if (Math.Abs(sampleCentre - centre) <= limit)
+                {
+                    host = line;
+                    break;
+                }
+            }
+            if (host == null)
+                lines.Add([letter]);
+            else
+                host.Add(letter);
+        }
+        return lines;
+    }
+
+    private static bool ShouldReadLeftToRight(List<Letter> line)
+    {
+        var backwards = 0;
+        var forwards = 0;
+        for (var i = 1; i < line.Count; i++)
+        {
+            if (line[i].StartX + 0.5 < line[i - 1].StartX) backwards++;
+            else if (line[i].StartX > line[i - 1].StartX + 0.5) forwards++;
+        }
+        // A mirrored or turned line already reads in its own order. Sorting it by
+        // the left edge would spell the word backwards.
+        if (backwards == 0 || backwards > forwards)
+            return false;
+
+        var sorted = line.OrderBy(letter => letter.GlyphRectangle.Left).ToList();
+        var height = sorted.Max(letter => letter.GlyphRectangle.Height);
+        var limit = Math.Max(18, height * 2);
+        for (var i = 1; i < sorted.Count; i++)
+        {
+            var previous = sorted[i - 1].GlyphRectangle;
+            var current = sorted[i].GlyphRectangle;
+            if (current.Left - previous.Right > limit)
+                return false;
+            var overlap = Math.Min(previous.Right, current.Right) - Math.Max(previous.Left, current.Left);
+            var narrower = Math.Min(previous.Width, current.Width);
+            if (narrower > 0 && overlap > 0.3 * narrower)
+                return false;
+        }
+        return true;
+    }
+
     private static bool IsProseRun(PageTextRun run) =>
         run.AlphanumericCount >= 12 &&
         run.LetterCount >= 10 &&

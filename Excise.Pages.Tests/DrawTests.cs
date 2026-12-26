@@ -37,6 +37,27 @@ public class DrawTests
     }
 
     [Fact]
+    public void ATurnOf90_DrawsThePageOnItsSide_AndMovesTheWordsWithIt()
+    {
+        using var program = Conversation.About(Pdf());
+
+        var upright = program.Draw(0, 1, 60, 20, 80, 40);
+        var turned = program.Ask("""{"ask":"draw","page":0,"turn":90,"scale":1,"x":700,"y":60,"width":80,"height":40}""");
+        turned.Error.Should().BeNull();
+        turned.Rest.Should().HaveCount(80 * 40 * 4);
+        turned.Rest.Should().Contain(value => value != 255, "the turned tile covers the line that was at the top");
+        upright.Rest.Should().Contain(value => value != 255);
+
+        var words = program.Ask("""{"ask":"words","page":0,"turn":90}""");
+        words["text"].GetString().Should().StartWith("Line 0");
+        var place = words.Places()[0];
+        place[0].Should().BeGreaterThan(700, "a turn of 90 moves the top of the page to the right");
+
+        program.Ask("""{"ask":"draw","page":0,"turn":45,"scale":1,"x":0,"y":0,"width":10,"height":10}""")
+            .Error.Should().Be("unsupported");
+    }
+
+    [Fact]
     public void WhatIsPastThePage_IsWhite()
     {
         using var program = Conversation.About(Pdf(contents: "0 0 0 rg 0 0 612 792 re f"));

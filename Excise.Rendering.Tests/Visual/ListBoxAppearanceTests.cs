@@ -1,0 +1,56 @@
+using AwesomeAssertions;
+using Excise.Core.Document;
+using Excise.TestSupport;
+using SkiaSharp;
+using Xunit;
+
+namespace Excise.Rendering.Tests.Visual;
+
+[Trait("Kind", "Unit")]
+public class ListBoxAppearanceTests
+{
+    [Fact]
+    public void ListBoxWithoutAnAppearance_DrawsItsOptions_AndHighlightsTheChosenOne()
+    {
+        var pdf = new RawPdf(" ");
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] /DA (/F1 12 Tf 0 g) >> >>");
+        pdf.Set(3, RawPdf.Page("/Annots [7 0 R]"));
+        pdf.Set(7, """
+            << /Type /Annot /Subtype /Widget /FT /Ch /Ff 0 /T (Fruit)
+               /Opt [(Apple) (Banana) (Cherry)] /V (Banana)
+               /Rect [72 600 200 680] /DA (/F1 12 Tf 0 g) >>
+            """);
+
+        using var document = PdfDocument.Open(pdf.Build());
+        using var bitmap = new SkiaRenderer().RenderPage(
+            document.GetPage(1),
+            new RenderOptions { Dpi = 72, BackgroundColor = SKColors.White });
+
+        // The widget sits at PDF y 600..680, so from the top of a 792-point page it is y 112..192.
+        var ink = 0;
+        var highlight = 0;
+        for (var y = 112; y < 192; y++)
+        for (var x = 72; x < 200; x++)
+        {
+            var pixel = bitmap.GetPixel(x, y);
+            if (pixel != SKColors.White) ink++;
+            if (pixel.Red < 40 && pixel.Green < 40 && pixel.Blue < 40) highlight++;
+        }
+
+        ink.Should().BeGreaterThan(80, "the options are drawn");
+        highlight.Should().BeGreaterThan(40, "the chosen row is highlighted");
+    }
+
+    [Fact]
+    public void ATurnOf90_SwapsThePageSize()
+    {
+        var pdf = new RawPdf("Hello");
+        using var document = PdfDocument.Open(pdf.Build());
+        using var bitmap = new SkiaRenderer().RenderPage(
+            document.GetPage(1),
+            new RenderOptions { Dpi = 72, Turn = 90, BackgroundColor = SKColors.White });
+
+        bitmap.Width.Should().Be(792);
+        bitmap.Height.Should().Be(612);
+    }
+}

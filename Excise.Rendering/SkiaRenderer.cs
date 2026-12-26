@@ -55,6 +55,8 @@ public partial class SkiaRenderer
         cancellationToken.ThrowIfCancellationRequested();
         if (options.ClipRect.HasValue && options.PixelRect.HasValue)
             throw new ArgumentException("ClipRect and PixelRect cannot be used together.", nameof(options));
+        if (options.Turn is not (0 or 90 or 180 or 270))
+            throw new ArgumentException("Turn must be 0, 90, 180 or 270.", nameof(options));
         var scale = options.PixelsPerUnit;
         if (!double.IsFinite(scale))
             throw new ArgumentException("The scale must be a finite number.", nameof(options));
@@ -67,7 +69,7 @@ public partial class SkiaRenderer
 
         // The page /Rotate entry rotates the page clockwise when displayed.
         // The output bitmap is in *visual* dimensions (W/H swap for 90/270).
-        int rot = page.Rotation;   // already canonical {0,90,180,270}
+        int rot = (page.Rotation + options.Turn) % 360;   // file rotation, then any extra turn
         bool quarter = rot is 90 or 270;
         var fullWidth = CeilingPixelCount((quarter ? displayBox.Height : displayBox.Width) * scale);
         var fullHeight = CeilingPixelCount((quarter ? displayBox.Width : displayBox.Height) * scale);

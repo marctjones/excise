@@ -18,7 +18,7 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
     private long _keptPixels;
 
     /// <param name="scale">Pixels to a unit of the page's own space.</param>
-    private readonly record struct Key(int Page, double Scale, SKRectI Area);
+    private readonly record struct Key(int Page, double Scale, int Turn, SKRectI Area);
 
     /// <summary>How many times a page or block was drawn. For tests.</summary>
     internal int Draws { get; private set; }
@@ -27,10 +27,11 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
     /// The pixels of <paramref name="wanted"/>, in pixels of the whole page: red, green, blue, alpha, row by row
     /// from the top. White outside the page.
     /// </summary>
-    public byte[] Draw(PdfPage page, double scale, SKRectI wanted, CancellationToken cancellationToken)
+    public byte[] Draw(PdfPage page, double scale, SKRectI wanted, CancellationToken cancellationToken, int turn = 0)
     {
-        var width = PixelCount(page.VisualWidth * scale);
-        var height = PixelCount(page.VisualHeight * scale);
+        bool quarter = turn is 90 or 270;
+        var width = PixelCount((quarter ? page.VisualHeight : page.VisualWidth) * scale);
+        var height = PixelCount((quarter ? page.VisualWidth : page.VisualHeight) * scale);
         var (blockWidth, blockHeight) = (long)width * height <= maxWholePagePixels
             ? (width, height)
             : (blockSide, blockSide);
@@ -46,7 +47,7 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
             for (var left = onPage.Left / blockWidth * blockWidth; left < onPage.Right; left += blockWidth)
             {
                 var block = new SKRectI(left, top, Math.Min(left + blockWidth, width), Math.Min(top + blockHeight, height));
-                Copy(Get(page, scale, block, cancellationToken), block, pixels, wanted);
+                Copy(Get(page, scale, turn, block, cancellationToken), block, pixels, wanted);
             }
         }
         return pixels;
@@ -64,9 +65,9 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
 
     public void Dispose() => Clear();
 
-    private SKBitmap Get(PdfPage page, double scale, SKRectI area, CancellationToken cancellationToken)
+    private SKBitmap Get(PdfPage page, double scale, int turn, SKRectI area, CancellationToken cancellationToken)
     {
-        var key = new Key(page.PageNumber, scale, area);
+        var key = new Key(page.PageNumber, scale, turn, area);
         if (_kept.TryGetValue(key, out var bitmap))
         {
             _oldestFirst.Remove(key);
@@ -84,7 +85,7 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
             _keptPixels -= (long)oldest.Value.Area.Width * oldest.Value.Area.Height;
         }
 
-        bitmap = _renderer.RenderPage(page, new RenderOptions { Scale = scale, PixelRect = area }, cancellationToken);
+        bitmap = _renderer.RenderPage(page, new RenderOptions { Scale = scale, PixelRect = area, Turn = turn }, cancellationToken);
         Draws++;
         _kept.Add(key, bitmap);
         _oldestFirst.AddLast(key);

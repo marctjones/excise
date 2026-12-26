@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A list box with no appearance shows its options** (#2801). The chosen rows are highlighted, starting at the first visible option.
+- **Formula signs drawn after the letters are read in place** (#2802). On a line, a later + or = is read where it stands, and a Symbol font's private-use signs read as + and =.
+- **Letter boxes in some Type 3 fonts are the height of the letters** (#2804). A font matrix of `[1 0 0 1 0 0]` no longer makes each box about 240 points tall.
+
+### Added
+
+- **`excise-pages` gives page labels and can turn a page** (#2805). `open` lists the file's labels and says that turning is available. `draw`, `words` and `links` take a `turn` of 90, 180 or 270 degrees.
+
 ## [3.31.0] - 2026-12-26
 
 ### Changed
