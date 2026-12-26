@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **A small XFA JavaScript library, on its own** (#2754). `Excise.XfaJavaScript` runs the simple scripts XFA forms use: statements, `var`, `if`, host calls and a few string methods. Loops, functions, patterns and dates are refused and named. Nothing else in Excise uses it yet, and forms still do not run JavaScript. A conformance suite checks stage 1 values against Node, and a check suite fails if an unimplemented part starts running.
+
 ## [3.30.0] - 2026-12-25
 
 ### Added
