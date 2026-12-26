@@ -12,6 +12,19 @@ public class TermRedactionRunnerTests
 {
     private const string Term = "Quillfeather";
 
+    // Keep the helper above the tests. RedactionOracleTests treats everything from
+    // one [Fact] to the next as that method, so a helper after the last test is
+    // read as part of it.
+    private static byte[] PageWith(string text)
+    {
+        using var document = PdfDocument.CreateNew();
+        var page = document.Pages.AddBlank();
+        using (var graphics = page.GetGraphics())
+            graphics.DrawString(text, PdfFont.Helvetica(12), PdfBrush.Black, 72, 700);
+        page.Text.Should().Contain(text);
+        return document.SaveToBytes();
+    }
+
     [Fact]
     public void Execute_RemovesTheTerm_AndWritesTheOutput()
     {
@@ -58,15 +71,5 @@ public class TermRedactionRunnerTests
         {
             directory.Delete(recursive: true);
         }
-    }
-
-    private static byte[] PageWith(string text)
-    {
-        using var document = PdfDocument.CreateNew();
-        var page = document.Pages.AddBlank();
-        using (var graphics = page.GetGraphics())
-            graphics.DrawString(text, PdfFont.Helvetica(12), PdfBrush.Black, 72, 700);
-        page.Text.Should().Contain(text);
-        return document.SaveToBytes();
     }
 }
