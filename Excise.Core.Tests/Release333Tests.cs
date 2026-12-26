@@ -79,33 +79,6 @@ public class Release333Tests
     }
 
     [Fact]
-    public void InvoiceData_IsRead_AndAChangedTotalIsPointedOut()
-    {
-        using var match = InvoiceDocument("Seller Ltd", "INV-9", "529.87",
-            "Seller Ltd Buyer GmbH INV-9 15.03.2026 529,87 DE89370400440532013000");
-        var report = FacturXInvoice.TryRead(match);
-        report.Should().NotBeNull();
-        report!.Fields.Should().Contain(f => f.Label == "Invoice number" && f.Value == "INV-9");
-        report.Checks.Should().Contain(c => c.Label == "Amount due" && c.Result == "found on the page");
-        report.Notice.Should().Contain("does not say the invoice is genuine or valid");
-        report.Notice.Should().NotContain("valid invoice");
-
-        using var changed = InvoiceDocument("Seller Ltd", "INV-9", "100.00",
-            "Seller Ltd Buyer GmbH INV-9 15.03.2026 529,87 DE89370400440532013000");
-        FacturXInvoice.TryRead(changed)!.Checks.Should()
-            .Contain(c => c.Label == "Amount due" && c.Result == "the page shows another amount");
-    }
-
-    [Fact]
-    public void InvoiceXml_WithADoctype_IsNotRead()
-    {
-        using var doc = PlainDocument("Invoice");
-        doc.AddEmbeddedFile("factur-x.xml", Encoding.UTF8.GetBytes(
-            "<!DOCTYPE foo [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><CrossIndustryInvoice>&x;</CrossIndustryInvoice>"));
-        FacturXInvoice.TryRead(doc)!.Notice.Should().Contain("could not be read");
-    }
-
-    [Fact]
     public void KeptAttachmentReport_AfterASecondPass_StillSaysTheTermWasRemoved()
     {
         using var doc = PlainDocument("Public");

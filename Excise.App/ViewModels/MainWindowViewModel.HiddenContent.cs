@@ -1,8 +1,15 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Threading.Tasks;
+using Excise.App.Models;
+using Excise.App.Services;
+using Excise.Core;
 using Excise.Core.Document;
 using Excise.Core.Encryption;
+using Excise.Core.Invoices;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -19,16 +26,35 @@ internal partial class MainWindowViewModel : IHiddenContentHost
     internal PdfPageRect? MarkedHiddenContentArea => IsHiddenContentSidebarVisible ? HiddenContent.SelectedArea : null;
 
     /// <summary>Tools ▸ Invoice Data: show the attached invoice, or close it so the page is in front again (#2762).</summary>
-    private void ShowInvoiceData()
+    private async Task ShowInvoiceDataAsync()
     {
         if (_dialogs.TryCloseInvoiceData())
             return;
 
-        if (_documentService.GetCurrentDocument() is not { } document
-            || FacturXInvoice.TryRead(document) is not { } report)
+        if (_documentService.GetCurrentDocument() is not { } document || FindInvoice() is not { } invoice)
             return;
 
-        _dialogs.ShowInvoiceData(report);
+        InvoiceReport report;
+        // Reading the text of a long document takes a while.
+        using (DocumentWork.BeginWork(document))
+            report = await Task.Run(() => new InvoiceReport(invoice, InvoicePageComparison.Compare(invoice,
+                [.. Enumerable.Range(1, document.PageCount).Select(number => PageWordStore.Get(document.GetPage(number)).Text)])));
+        if (ReferenceEquals(_documentService.GetCurrentDocument(), document))
+            _dialogs.ShowInvoiceData(report);
+    }
+
+    /// <summary>The invoice data attached to the open file. Looking for it must never stop a document opening.</summary>
+    private InvoiceData? FindInvoice()
+    {
+        try
+        {
+            return _documentService.GetCurrentDocument() is { } document ? InvoiceReader.Find(document) : null;
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogWarning(ex, "Reading the invoice data failed");
+            return null;
+        }
     }
 
     /// <summary>Tools ▸ Audit ▸ Review Hidden Content: open the pane, and check the document unless its list still holds.</summary>

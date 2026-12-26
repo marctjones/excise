@@ -33,5 +33,5 @@ internal interface IDialogPresenter
     bool TryCloseInvoiceData();
 
     /// <summary>Shows the invoice data beside the main window; nothing when there is no owner (#2762).</summary>
-    void ShowInvoiceData(Excise.Core.Document.FacturXReport report);
+    void ShowInvoiceData(Models.InvoiceReport report);
 }

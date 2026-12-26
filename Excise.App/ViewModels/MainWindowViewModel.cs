@@ -1195,9 +1195,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     // Document status property
     public bool IsDocumentLoaded => _documentService.IsDocumentLoaded;
 
-    /// <summary>#2762: the open file holds Factur-X or ZUGFeRD invoice data.</summary>
-    public bool CanShowInvoiceData =>
-        _documentService.GetCurrentDocument() is { } document && FacturXInvoice.TryRead(document) != null;
+    /// <summary>#2762: the open file holds Factur-X, ZUGFeRD or XRechnung invoice data.</summary>
+    public bool CanShowInvoiceData => FindInvoice() != null;
 
     /// <summary>
     /// Test seam for #917's invariant: the viewer document and the save
