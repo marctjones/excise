@@ -13,7 +13,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel : IDocumentPermissionHost
 {
     /// <summary>The /P gate. Raises the same property names as the forwarding members below.</summary>
-    internal DocumentPermissionGate Permissions { get; }
+    internal DocumentPermissionGate Permissions { get; private set; }
 
     /// <inheritdoc cref="DocumentPermissionGate.IgnoreDocumentPermissions"/>
     public bool IgnoreDocumentPermissions

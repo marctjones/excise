@@ -17,7 +17,7 @@ internal partial class MainWindowViewModel : IPrintHost
     internal const string PrintNeedsDocumentMessage = PrintActions.PrintNeedsDocumentMessage;
 
     /// <summary>Print…, its scaling preference, commands and whether it is enabled.</summary>
-    public PrintActions Printing { get; }
+    public PrintActions Printing { get; private set; }
 
     /// <inheritdoc cref="PrintActions.PrintCommand"/>
     public ReactiveCommand<Unit, Unit> PrintCommand => Printing.PrintCommand;

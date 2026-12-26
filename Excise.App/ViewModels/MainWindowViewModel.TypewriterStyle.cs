@@ -15,7 +15,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel : ITypewriterStyleHost
 {
     /// <summary>The style inspector. Raises the same property names as the forwarding members below.</summary>
-    internal TypewriterStyleInspector TypewriterStyle { get; }
+    internal TypewriterStyleInspector TypewriterStyle { get; private set; }
 
     /// <inheritdoc cref="TypewriterStyleInspector.IsTypewriterStyleInspectorVisible"/>
     public bool IsTypewriterStyleInspectorVisible => TypewriterStyle.IsTypewriterStyleInspectorVisible;

@@ -58,7 +58,7 @@ internal partial class MainWindowViewModel
         CancellationToken cancellationToken = default) =>
         _thumbnailSession.EnsureLoadedAsync(pageIndex, cancellationToken);
 
-    private void StartThumbnailSession(
+    internal void StartThumbnailSession(
         string filePath,
         PdfDocument document,
         string? cacheSalt = null)
@@ -73,7 +73,7 @@ internal partial class MainWindowViewModel
         RaiseSelectedPagePropertiesChanged();
     }
 
-    private void ResetThumbnailSession() => _thumbnailSession.Reset();
+    internal void ResetThumbnailSession() => _thumbnailSession.Reset();
 
     /// <summary>
     /// #1478: the thumbnail in-memory tier under OS memory pressure. Warn keeps

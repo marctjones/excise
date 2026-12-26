@@ -114,7 +114,7 @@ public partial class PdfViewerControl
 
 
     /// <summary>Escape puts a dragged annotation back, or else selects nothing.</summary>
-    private bool HandleAnnotationEscape(Key key) => _annotationSelection.HandleAnnotationEscape(key);
+    internal bool HandleAnnotationEscape(Key key) => _annotationSelection.HandleAnnotationEscape(key);
 
 
     internal bool IsOverMovableAnnotation(PointerEventArgs e) => _annotationSelection.IsOverMovableAnnotation(e);
@@ -122,13 +122,13 @@ public partial class PdfViewerControl
 
     // ── the outline ─────────────────────────────────────────────────────────
 
-    private void OnSelectedAnnotationChanged(PageAnnotation? before, PageAnnotation? now) => _annotationSelection.OnSelectedAnnotationChanged(before, now);
+    internal void OnSelectedAnnotationChanged(PageAnnotation? before, PageAnnotation? now) => _annotationSelection.OnSelectedAnnotationChanged(before, now);
 
 
     /// <summary>
     /// After an edit the page's annotations are read anew: take the selected one's new reading, or
     /// select nothing when it has gone. Its dictionary is what stays the same.
     /// </summary>
-    private void RefreshSelectedAnnotation() => _annotationSelection.RefreshSelectedAnnotation();
+    internal void RefreshSelectedAnnotation() => _annotationSelection.RefreshSelectedAnnotation();
 
 }

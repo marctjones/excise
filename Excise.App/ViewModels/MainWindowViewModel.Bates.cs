@@ -1,41 +1,16 @@
-using System.Globalization;
-using Excise.Core.Editing;
 using System;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using ReactiveUI;
 using Excise.App.Services;
+using Excise.Core.Editing;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// #1306 — Bates numbering, production-wired.
+/// #1306 — Bates numbering. The job lives on <see cref="BatesActions"/>; these members forward.
 /// </summary>
-/// <remarks>
-/// <para>
-/// DECISION: wire, not retire. README's Desktop app feature list advertises
-/// "Bates numbering" to users, while <c>BatesNumberingService</c> had zero
-/// production callers — no command, no menu item, no CLI verb — and
-/// <c>ApplyBatesNumbers</c> was classified <c>nowhere</c> in the unwired-API
-/// baseline: not reached even by the 45 tests, which mostly assert
-/// <c>BatesOptions</c> defaults. Retiring it would have meant retracting a
-/// shipped, documented feature; wiring it makes the README true.
-/// </para>
-/// <para>
-/// Scope: the OPEN DOCUMENT only. The service's multi-file entry point stamps
-/// a continuing sequence across a set of files on disk and writes new ones —
-/// that is a batch shape, and it stays unwired on purpose rather than being
-/// forced into a viewer that has one document open. (Its name is deliberately
-/// not written here: <c>check-unwired-api.sh</c> matches identifiers
-/// textually, so naming it in a comment would make a dead API read as wired
-/// and quietly retire a baseline row that is still true.)
-/// </para>
-/// </remarks>
 internal partial class MainWindowViewModel
 {
-    private readonly BatesNumberingService _batesService =
-        new();
+    internal BatesActions Bates { get; private set; } = null!;
 
     /// <summary>
     /// Test seam: supply the options directly instead of showing the dialog.
@@ -46,128 +21,7 @@ internal partial class MainWindowViewModel
     /// <summary>
     /// Document ▸ Bates Numbering… — collect settings, then stamp every page.
     /// </summary>
-    private async Task ApplyBatesNumberingAsync()
-    {
-        if (!_documentService.IsDocumentLoaded)
-            return;
+    private Task ApplyBatesNumberingAsync() => Bates.ApplyBatesNumberingAsync();
 
-        var options = BatesOptionsOverride != null
-            ? BatesOptionsOverride()
-            : await PromptForBatesOptionsAsync();
-
-        if (options == null)
-        {
-            _logger.LogInformation("Bates numbering cancelled");
-            return;
-        }
-
-        ApplyBatesNumbering(options);
-    }
-
-    private async Task<BatesOptions?> PromptForBatesOptionsAsync()
-    {
-        if (!_dialogs.HasOwner)
-        {
-            _logger.LogWarning("Could not get main window for the Bates Numbering dialog");
-            return null;
-        }
-
-        var dialogViewModel = new BatesNumberingDialogViewModel();
-        await _dialogs.ShowDialogAsync(dialogViewModel);
-
-        return dialogViewModel.Confirmed ? dialogViewModel.ToOptions() : null;
-    }
-
-    /// <summary>
-    /// Stamp the open document, in memory.
-    /// </summary>
-    /// <remarks>
-    /// Deliberately does NOT save. The stamp becomes a pending edit like any
-    /// other, so the ordinary save routing applies and an ORIGINAL source is
-    /// preserved as a copy (#1233). Bates numbering is applied to evidence
-    /// sets; writing over the source in place is the last thing it should do.
-    /// </remarks>
-    private static byte[][] SnapshotPageContent(Excise.Core.Document.PdfDocument document)
-    {
-        var snapshot = new byte[document.Pages.Count][];
-        for (var i = 0; i < snapshot.Length; i++)
-            snapshot[i] = document.Pages[i].GetContentStreamBytes();
-        return snapshot;
-    }
-
-    /// <summary>
-    /// Undo puts every page's content back to <paramref name="original"/> and keeps
-    /// the stamped bytes for redo. Later edits are undone first (a stack), so the
-    /// page count is the one the stamp was applied to; a mismatch means the
-    /// history was bypassed and restoring by index would corrupt pages, so refuse.
-    /// </summary>
-    private void RecordBatesUndo(byte[][] original)
-    {
-        byte[][]? stamped = null;
-
-        async Task Swap(byte[][] target, int dirtyDelta)
-        {
-            var document = _documentService.GetCurrentDocument();
-            if (document == null || document.Pages.Count != target.Length)
-                throw new InvalidOperationException(
-                    "The page count changed since Bates numbering was applied; it cannot be undone safely.");
-
-            for (var i = 0; i < target.Length; i++)
-                document.Pages[i].SetContentStreamBytes(target[i]);
-
-            FileState.PageEditsCount = Math.Max(0, FileState.PageEditsCount + dirtyDelta);
-            this.RaisePropertyChanged(nameof(SaveButtonText));
-            this.RaisePropertyChanged(nameof(StatusBarText));
-            await RefreshAfterDocumentMutationAsync();
-        }
-
-        _history.Push("Bates numbering",
-            undo: async () =>
-            {
-                stamped = SnapshotPageContent(_documentService.GetCurrentDocument()!);
-                await Swap(original, -1);
-            },
-            redo: () => Swap(stamped!, +1));
-    }
-
-    internal void ApplyBatesNumbering(BatesOptions options)
-    {
-        var document = _documentService.GetCurrentDocument();
-        if (document == null)
-            return;
-
-        try
-        {
-            // #1805: the stamp is page content, so the inverse is the pages' own
-            // content bytes as they were. Taken before the stamp; the stamped
-            // bytes are captured at undo time, so redo needs nothing held now.
-            var original = SnapshotPageContent(document);
-
-            _batesService.ApplyBatesNumbers(document, options);
-
-            // Count it as a page edit so the document reads dirty and the
-            // close/quit guard and Save-a-Copy routing both engage.
-            FileState.PageEditsCount++;
-            RecordBatesUndo(original);
-
-            this.RaisePropertyChanged(nameof(SaveButtonText));
-            this.RaisePropertyChanged(nameof(StatusBarText));
-            RequestViewerRenderRefresh();
-
-            var last = options.StartNumber + document.Pages.Count - 1;
-            _toastService.ShowSuccess(
-                $"Bates numbers applied ({document.Pages.Count} page(s)) — save to persist",
-                $"{options.Prefix}{options.StartNumber.ToString(new string('0', options.NumberOfDigits), CultureInfo.InvariantCulture)}{options.Suffix}" +
-                $" … {options.Prefix}{last.ToString(new string('0', options.NumberOfDigits), CultureInfo.InvariantCulture)}{options.Suffix}");
-
-            _logger.LogInformation(
-                "Applied Bates numbers to {Count} page(s) starting at {Start}",
-                document.Pages.Count, options.StartNumber);
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            _logger.LogError(ex, "Failed to apply Bates numbers");
-            _toastService.ShowError("Could not apply Bates numbers", ex.Message);
-        }
-    }
+    internal void ApplyBatesNumbering(BatesOptions options) => Bates.ApplyBatesNumbering(options);
 }

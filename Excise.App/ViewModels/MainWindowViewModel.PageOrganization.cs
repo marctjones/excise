@@ -13,10 +13,10 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal partial class MainWindowViewModel : IPageOrganizationHost
 {
-    internal PageOrganizationViewModel PageOrganization { get; }
+    internal PageOrganizationViewModel PageOrganization { get; private set; }
 
     /// <summary>What the Crop tool's drag does (#2375).</summary>
-    internal PageCropActions PageCrop { get; }
+    internal PageCropActions PageCrop { get; private set; }
 
     public Task AddPagesFromFileAsync(string sourcePdfPath) =>
         PageOrganization.AddPagesFromFileAsync(sourcePdfPath);

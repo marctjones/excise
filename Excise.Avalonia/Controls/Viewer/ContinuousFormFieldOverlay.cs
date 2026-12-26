@@ -12,38 +12,26 @@ using static Excise.Avalonia.Controls.PdfViewerControl;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// AcroForm fill in the continuous view (#1807).
+/// AcroForm fill in the continuous view (#1807, #2814). Each realized page slot
+/// carries its own field inputs; the continuous view forwards here.
 /// </summary>
-/// <remarks>
-/// <para>
-/// Continuous view used to be read-only by design ("editing always happens in
-/// single-page mode", #371), and it is the DEFAULT view: a form opened there
-/// looked like a plain page and silently took no input. Each realized page slot
-/// now carries its own field inputs, built by the same
-/// <see cref="FormFieldInputFactory.Build"/> the single-page overlay uses, so the two
-/// views cannot fill a field differently, and positioned through the same
-/// <see cref="PdfCoordinateMapper"/> the continuous selection highlight uses,
-/// so there is one continuous transform, not a second one.
-/// </para>
-/// <para>
-/// Only realized slots hold inputs; they are dropped when the page scrolls out
-/// of the realized window (like the page composite, #1466), so a 400-page form
-/// never keeps 400 pages of text boxes.
-/// </para>
-/// </remarks>
-internal sealed partial class ContinuousPageView
+internal sealed class ContinuousFormFieldOverlay
 {
-    private const string ContinuousFormFieldClass = "continuous-form-field";
+    private readonly ContinuousPageView _view;
+
+    internal ContinuousFormFieldOverlay(ContinuousPageView view) => _view = view;
+
+    internal void ClearKeptField() => _fieldToKeepInView = null;
 
     /// <summary>Room for one page's inputs in the document's tab order; no page has this many fields.</summary>
     private const int TabIndexesPerPage = 10_000;
 
     /// <summary>Build (or keep) the inputs of one realized page slot at the current zoom.</summary>
-    private void SyncContinuousSlotFormFields(PdfPageSlot slot)
+    internal void SyncContinuousSlotFormFields(PdfPageSlot slot)
     {
-        var provider = PageFormFieldsProvider;
-        var doc = Document;
-        if (provider == null || doc == null || ZoomLevel <= 0)
+        var provider = _view.PageFormFieldsProvider;
+        var doc = _view.Document;
+        if (provider == null || doc == null || _view.ZoomLevel <= 0)
         {
             ClearContinuousFormFields(slot);
             return;
@@ -51,14 +39,14 @@ internal sealed partial class ContinuousPageView
 
         // Built means "asked the provider at this zoom", even when the page has no
         // fields, so a fieldless page does not re-ask on every scroll.
-        if (slot.FormFieldsBuiltForZoom == ZoomLevel) return;
+        if (slot.FormFieldsBuiltForZoom == _view.ZoomLevel) return;
 
         IReadOnlyList<PdfField> fields;
         PdfPage page;
         try
         {
             fields = provider(slot.PageNumber);
-            page = _state.ShownPage(doc, slot.PageNumber);
+            page = _view.State.ShownPage(doc, slot.PageNumber);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -67,7 +55,7 @@ internal sealed partial class ContinuousPageView
         }
 
         var signature = FormFieldInputFactory.FormFieldSetSignature(FormFieldInputFactory.OrderFormFieldsForTabbing(fields));
-        var unitsPerPoint = PointsToDip * ZoomLevel;
+        var unitsPerPoint = PointsToDip * _view.ZoomLevel;
         var placements = FormFieldInputFactory.Placements(fields, slot.PageNumber);
         Rect Place(FormFieldInputFactory.Placement placement)
         {
@@ -86,13 +74,13 @@ internal sealed partial class ContinuousPageView
                 Canvas.SetLeft(input, place.X);
                 Canvas.SetTop(input, place.Y);
             }
-            slot.FormFieldsBuiltForZoom = ZoomLevel;
+            slot.FormFieldsBuiltForZoom = _view.ZoomLevel;
             return;
         }
 
-        var focused = FormFieldInputFactory.CaptureFocus(slot.FormFieldControls) ?? _viewer.PendingFormFieldFocus;
+        var focused = FormFieldInputFactory.CaptureFocus(slot.FormFieldControls) ?? _view.Viewer.PendingFormFieldFocus;
         if (focused is { PendingText: null } && slot.FormFieldControls.Any(c => c.IsKeyboardFocusWithin))
-            _viewer.HoldFocus();
+            _view.Viewer.HoldFocus();
         slot.FormFieldControls.Clear();
         for (var tabIndex = 0; tabIndex < placements.Count; tabIndex++)
         {
@@ -103,21 +91,21 @@ internal sealed partial class ContinuousPageView
             // second, which focusing scrolled into view.
             var input = FormFieldInputFactory.Build(
                 placements[tabIndex], place.Width, place.Height,
-                (slot.PageNumber - 1) * TabIndexesPerPage + tabIndex, _viewer);
+                (slot.PageNumber - 1) * TabIndexesPerPage + tabIndex, _view.Viewer);
             if (input == null) continue;
 
-            input.Classes.Add(ContinuousFormFieldClass);
-            if (_viewer.OnlyScrolls)
+            input.Classes.Add(ContinuousPageView.ContinuousFormFieldClass);
+            if (_view.Viewer.OnlyScrolls)
                 input.IsHitTestVisible = false;
             Canvas.SetLeft(input, place.X);
             Canvas.SetTop(input, place.Y);
             slot.FormFieldControls.Add(input);
         }
 
-        slot.FormFieldsBuiltForZoom = ZoomLevel;
+        slot.FormFieldsBuiltForZoom = _view.ZoomLevel;
         slot.FormFieldsSignature = signature;
         if (FormFieldInputFactory.RestoreFocus(slot.FormFieldControls, focused))
-            _viewer.PendingFormFieldFocus = null;
+            _view.Viewer.PendingFormFieldFocus = null;
     }
 
     /// <summary>
@@ -128,22 +116,22 @@ internal sealed partial class ContinuousPageView
     /// </summary>
     internal void RedrawFieldPages(IReadOnlySet<int>? pages)
     {
-        if (_continuousSlots == null) return;
-        CancelContinuousCellRenders();
-        _tiles.Drop(pages);
-        RefreshContinuousByteMirrors();
-        foreach (var slot in _continuousSlots)
+        if (_view.Slots == null) return;
+        _view.CancelContinuousCellRenders();
+        _view.Tiles.Drop(pages);
+        _view.RefreshContinuousByteMirrors();
+        foreach (var slot in _view.Slots)
         {
             if (pages?.Contains(slot.PageNumber) == false) continue;
             slot.MarkCompositeStale();
             slot.FieldsAwaitDrawing = true;
         }
-        RenderVisibleContinuousTiles();
+        _view.RenderVisibleContinuousTiles();
     }
 
     internal void LetFieldsTakePresses(bool take)
     {
-        foreach (var input in (_continuousSlots ?? []).SelectMany(slot => slot.FormFieldControls))
+        foreach (var input in (_view.Slots ?? []).SelectMany(slot => slot.FormFieldControls))
             input.IsHitTestVisible = take;
     }
 
@@ -152,16 +140,16 @@ internal sealed partial class ContinuousPageView
     /// zoom puts it out of view for a moment, before the scroll position follows, and a page that leaves the list
     /// takes the focus of its field along.
     /// </summary>
-    private void KeepPageOfFocusedField(object? sender, FocusChangedEventArgs e)
+    internal void KeepPageOfFocusedField(object? sender, FocusChangedEventArgs e)
     {
-        if (ContinuousItems == null)
+        if (_view.ContinuousItems == null)
             return;
         var page = FormFieldInputFactory.InputOf(e.NewFocusedElement)?.GetVisualAncestors().OfType<Control>()
-            .FirstOrDefault(c => ContinuousItems.IndexFromContainer(c) >= 0);
-        KeyboardNavigation.SetTabOnceActiveElement(ContinuousItems, page);
+            .FirstOrDefault(c => _view.ContinuousItems.IndexFromContainer(c) >= 0);
+        KeyboardNavigation.SetTabOnceActiveElement(_view.ContinuousItems, page);
     }
 
-    private static void ClearContinuousFormFields(PdfPageSlot slot)
+    internal static void ClearContinuousFormFields(PdfPageSlot slot)
     {
         if (slot.FormFieldControls.Count > 0) slot.FormFieldControls.Clear();
         slot.FormFieldsBuiltForZoom = double.NaN;
@@ -176,11 +164,11 @@ internal sealed partial class ContinuousPageView
     /// </summary>
     internal void RefreshContinuousFormFieldsIfChanged()
     {
-        if (ViewMode != PdfViewMode.Continuous || ContinuousItems == null || _continuousSlots == null)
+        if (_view.ViewMode != PdfViewMode.Continuous || _view.ContinuousItems == null || _view.Slots == null)
             return;
 
-        var provider = PageFormFieldsProvider;
-        foreach (var slot in RealizedSlots())
+        var provider = _view.PageFormFieldsProvider;
+        foreach (var slot in _view.RealizedSlots())
         {
             if (provider == null) { ClearContinuousFormFields(slot); continue; }
             try
@@ -202,7 +190,7 @@ internal sealed partial class ContinuousPageView
 
     /// <summary>The form inputs built for a page; none while it is out of view.</summary>
     internal IEnumerable<Control> InputsOnPage(int pageNumber) =>
-        _continuousSlots is { } slots && pageNumber >= 1 && pageNumber <= slots.Count
+        _view.Slots is { } slots && pageNumber >= 1 && pageNumber <= slots.Count
             ? slots[pageNumber - 1].FormFieldControls
             : [];
 
@@ -212,17 +200,17 @@ internal sealed partial class ContinuousPageView
     /// </summary>
     internal bool FocusFieldOnPage(int pageNumber, FormFieldInputFactory.FocusedInput field)
     {
-        if (ContinuousScrollViewer == null || _continuousSlots == null || pageNumber > _continuousSlots.Count
-            || _slotLayoutAwaitingMeasure)
+        if (_view.ContinuousScrollViewer == null || _view.Slots == null || pageNumber > _view.Slots.Count
+            || _view.SlotLayoutAwaitingMeasure)
             return false;
-        var slot = _continuousSlots[pageNumber - 1];
+        var slot = _view.Slots[pageNumber - 1];
         if (!RevealField(field.FieldName, pageNumber))
-            ScrollToPageContinuous(pageNumber);
-        UpdateLayout();
-        if (!IsSlotRealized(slot))
+            _view.ScrollToPageContinuous(pageNumber);
+        _view.UpdateLayout();
+        if (!_view.IsSlotRealized(slot))
             return false;
         SyncContinuousSlotFormFields(slot);
-        UpdateLayout();
+        _view.UpdateLayout();
         return FormFieldInputFactory.RestoreFocus(slot.FormFieldControls, field);
     }
 
@@ -235,9 +223,9 @@ internal sealed partial class ContinuousPageView
     /// </summary>
     internal void KeepFieldInView(FormFieldInputFactory.FocusedInput field)
     {
-        if (ContinuousScrollViewer is not { } scroller)
+        if (_view.ContinuousScrollViewer is not { } scroller)
             return;
-        foreach (var slot in RealizedSlots())
+        foreach (var slot in _view.RealizedSlots())
         {
             if (slot.FormFieldControls.FirstOrDefault(c => c.IsKeyboardFocusWithin) is not { } input)
                 continue;
@@ -250,32 +238,32 @@ internal sealed partial class ContinuousPageView
     }
 
     /// <summary>The rebuilt page list has its position: show the kept field again, and give it back the focus.</summary>
-    private void ShowKeptField()
+    internal void ShowKeptField()
     {
-        if (_fieldToKeepInView is not { } kept || _slotLayoutAwaitingMeasure || _pendingZoomAnchorPage > 0)
+        if (_fieldToKeepInView is not { } kept || _view.SlotLayoutAwaitingMeasure || _view.PendingZoomAnchorPage > 0)
             return;
         _fieldToKeepInView = null;
         var (field, page) = kept;
         // The entry can have moved the field to another page.
-        if (PageFormFieldsProvider?.Invoke(page).Any(f => f.FullName == field.FieldName) != true)
+        if (_view.PageFormFieldsProvider?.Invoke(page).Any(f => f.FullName == field.FieldName) != true)
         {
-            if (Document?.GetAcroForm()?.FindField(field.FieldName)?.PageNumber is not { } moved)
+            if (_view.Document?.GetAcroForm()?.FindField(field.FieldName)?.PageNumber is not { } moved)
                 return;
             page = moved;
         }
         if (InputsOnPage(page).Any(c => c.IsKeyboardFocusWithin))
             RevealField(field.FieldName, page);
-        else if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not Visual elsewhere
-                 || elsewhere is TopLevel || _viewer.IsVisualAncestorOf(elsewhere))
+        else if (TopLevel.GetTopLevel(_view)?.FocusManager?.GetFocusedElement() is not Visual elsewhere
+                 || elsewhere is TopLevel || _view.Viewer.IsVisualAncestorOf(elsewhere))
             FocusFieldOnPage(page, field);
     }
 
     internal bool RevealField(string name, int pageNumber)
     {
-        if (PageFormFieldsProvider?.Invoke(pageNumber).FirstOrDefault(f => f.FullName == name) is not { } field
+        if (_view.PageFormFieldsProvider?.Invoke(pageNumber).FirstOrDefault(f => f.FullName == name) is not { } field
             || FormFieldInputFactory.InputRect(field) is not { } rect)
             return false;
-        RevealAreaContinuous(PdfPageRect.FromContentPoints(pageNumber, rect));
+        _view.RevealAreaContinuous(PdfPageRect.FromContentPoints(pageNumber, rect));
         return true;
     }
 }

@@ -11,7 +11,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel : ICommentsPaneHost
 {
     /// <summary>The Comments pane; XAML binds to it directly.</summary>
-    public CommentsPaneViewModel CommentsPane { get; }
+    public CommentsPaneViewModel CommentsPane { get; private set; }
 
     /// <inheritdoc cref="CommentsPaneViewModel.HasComments"/>
     public bool HasComments => CommentsPane.HasComments;

@@ -16,7 +16,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel : IDocumentAttachmentsHost
 {
     /// <summary>The Attachments pane. Raises the same property names as the forwarding members below.</summary>
-    internal DocumentAttachmentsViewModel AttachmentsPane { get; }
+    internal DocumentAttachmentsViewModel AttachmentsPane { get; private set; }
 
     /// <inheritdoc cref="DocumentAttachmentsViewModel.Attachments"/>
     public ObservableCollection<AttachmentEntry> Attachments => AttachmentsPane.Attachments;
@@ -97,9 +97,9 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
     /// <inheritdoc cref="DocumentAttachmentsViewModel.AttachmentsNoticeMessage"/>
     public string AttachmentsNoticeMessage => AttachmentsPane.AttachmentsNoticeMessage;
 
-    private void ShowAttachmentsNoticeOnOpen() => AttachmentsPane.ShowAttachmentsNoticeOnOpen();
+    internal void ShowAttachmentsNoticeOnOpen() => AttachmentsPane.ShowAttachmentsNoticeOnOpen();
 
-    private void ClearAttachmentsNotice() => AttachmentsPane.ClearAttachmentsNotice();
+    internal void ClearAttachmentsNotice() => AttachmentsPane.ClearAttachmentsNotice();
 
     bool IDocumentAttachmentsHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         EnsureDocumentPermission(action, actionDescription);

@@ -11,18 +11,18 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal partial class MainWindowViewModel : IPageNavigationHost
 {
-    public PageNavigationViewModel Navigation { get; }
+    public PageNavigationViewModel Navigation { get; private set; }
 
     public ReactiveCommand<Unit, Unit> GoBackCommand => Navigation.GoBackCommand;
     public ReactiveCommand<Unit, Unit> GoForwardCommand => Navigation.GoForwardCommand;
 
     /// <summary>Go to Page (Ctrl+G; Cmd+Option+G on macOS): puts the caret in the status bar's page box (#2315).</summary>
-    public ReactiveCommand<Unit, Unit> FocusPageBoxCommand { get; }
+    public ReactiveCommand<Unit, Unit> FocusPageBoxCommand { get; private set; }
 
     /// <summary>Raised by Go to Page; the view focuses the page box, which the view-model has no reference to.</summary>
     public event System.EventHandler? FocusPageBoxRequested;
 
-    private void FocusPageBox()
+    internal void FocusPageBox()
     {
         if (IsDocumentLoaded)
             FocusPageBoxRequested?.Invoke(this, System.EventArgs.Empty);

@@ -341,7 +341,7 @@ internal sealed partial class ContinuousPageView
         }
         else
         {
-            _fieldToKeepInView = null;
+            _formFields.ClearKeptField();
             Dispatcher.UIThread.Post(() => ScrollToPageContinuous(CurrentPage), DispatcherPriority.Loaded);
         }
     }
@@ -369,7 +369,7 @@ internal sealed partial class ContinuousPageView
     // Cancel every in-flight grid-cell render and start a fresh generation. Safe
     // to call repeatedly (detach, document change, cache invalidation) — a queued
     // render observes the cancelled token and bails.
-    private void CancelContinuousCellRenders()
+    internal void CancelContinuousCellRenders()
     {
         _schedule.BeginNewGeneration();
         // The look-ahead batch is linked to the old document token, so it is
@@ -412,10 +412,7 @@ internal sealed partial class ContinuousPageView
         // in-flight selection so a document or render change can't reuse stale
         // glyphs (#815). Highlight rects live on the slots and are discarded when
         // the slots are rebuilt.
-        _continuousPageLetterCache.Clear();
-        _continuousSelectionAnchor = null;
-        _continuousSelectionFocus = null;
-        _continuousSelectionPage = 0;
+        _selection.ClearCacheAndSelection();
 
         // #1492: records of another document are dropped, never released —
         // those streams are not this viewer's to touch any more. On the same
@@ -918,7 +915,7 @@ internal sealed partial class ContinuousPageView
     /// The slots whose containers are realized: the slot items themselves, or both pages of
     /// each realized two-page row (#2313).
     /// </summary>
-    private IEnumerable<PdfPageSlot> RealizedSlots()
+    internal IEnumerable<PdfPageSlot> RealizedSlots()
     {
         if (ContinuousItems == null)
             yield break;
@@ -1282,129 +1279,7 @@ internal sealed partial class ContinuousPageView
 #pragma warning restore CA1031
     }
 
-    private void RenderVisibleContinuousTilesNowCore()
-    {
-        if (_continuousDetached || ContinuousItems == null || ContinuousScrollViewer == null) return;
-
-        var viewport = ContinuousScrollViewer.Viewport;
-        var offset = ContinuousScrollViewer.Offset;
-        if (viewport.Width <= 0 || viewport.Height <= 0 || ZoomLevel <= 0) return;
-        var doc = Document;
-        if (doc == null) return;
-        int dpi = ContinuousRenderDpi;
-
-        // Pass 1: compute the required grid cells for every realized page and the
-        // union of their keys, so a queued cell render can tell whether it is
-        // still needed after it clears the concurrency gate.
-        var perSlot = new List<(PdfPageSlot Slot, List<(GridCell Cell, ContinuousTileKey Key)> Cells)>();
-        var required = new HashSet<ContinuousTileKey>();
-        var realized = new HashSet<PdfPageSlot>(ReferenceEqualityComparer.Instance);
-
-        foreach (var slot in RealizedSlots())
-        {
-            realized.Add(slot);
-            if (slot.PageNumber < 1 || slot.PageNumber > doc.PageCount) continue;
-            SyncContinuousSlotFormFields(slot);
-            SyncContinuousSlotSearchHighlights(slot);
-            SyncContinuousSlotRedactionMarks(slot);
-
-            var cells = RequiredTileCells(
-                slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,
-                offset, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip, SlotLeftInItems(slot));
-
-            var keyed = new List<(GridCell, ContinuousTileKey)>(cells.Count);
-            foreach (var cell in cells)
-            {
-                var key = CellKey(slot.PageNumber, dpi, slot.DisplayWidth, slot.DisplayHeight, cell);
-                keyed.Add((cell, key));
-                required.Add(key);
-            }
-            perSlot.Add((slot, keyed));
-        }
-
-        _schedule.SetRequired(required);
-        _lookAhead.OnRequiredKeysChanged(required, offset, viewport, dpi);
-
-        // #1466: only a realized page may hold a composite. Container recycling
-        // cannot release it (see OnContinuousContainerClearing), so the pass
-        // enforces it: jumping pages, which realizes one page at a time, kept
-        // every composite it ever published. Runs before pass 2 publishes, so the
-        // bound check after each publish counts realized pages only.
-        if (_continuousSlots != null)
-        {
-            foreach (var slot in _continuousSlots)
-            {
-                if (slot.Bitmap != null && !realized.Contains(slot))
-                    slot.ClearComposite();
-                if (slot.FormFieldControls.Count > 0 && !realized.Contains(slot)
-                    && !slot.FormFieldControls.Any(c => c.IsKeyboardFocusWithin))
-                    ClearContinuousFormFields(slot);
-            }
-            RefreshContinuousByteMirrors();
-        }
-
-        // #1492: the same bound for decoded image samples. A page that is no
-        // longer realized gives back the samples only it read.
-        if (!_continuousImageSamples.IsEmpty)
-        {
-            var realizedPages = new HashSet<int>();
-            foreach (var slot in realized)
-                realizedPages.Add(slot.PageNumber);
-            ReleaseImageSamplesOfUnrealizedPages(realizedPages);
-        }
-
-        // Pass 2: schedule renders for cells not yet cached, then (re)composite the
-        // page from its cached cells. RecomposeSlot only swaps in a new band bitmap
-        // once every covering cell is available, so the previous composite (which
-        // covers the old band + overscan) stays on screen during a scroll until the
-        // new one is ready — no blank strip (#848), and one bitmap means no seams.
-        bool anyPending = false;
-        foreach (var (slot, cells) in perSlot)
-        {
-            // #855: schedule the page's missing cells as ONE batch. A cell render
-            // costs a WHOLE-page content-stream execution (RenderOptions.ClipRect
-            // only shrinks the output bitmap and sets a canvas clip — every
-            // operator still runs), so scheduling them individually made first
-            // paint cost cells x full-page-render: 20 renders of the same page for
-            // a 1280x900 window. See RenderContinuousCellsAsync.
-            var pending = new List<(GridCell Cell, ContinuousTileKey Key)>();
-            foreach (var (cell, key) in cells)
-            {
-                if (_tiles.TryGet(key, out var c) && c != null) continue;
-                if (_schedule.InFlight.Contains(key))
-                {
-                    _schedule.CoalescedRequestCount++;
-                    continue;
-                }
-                pending.Add((cell, key));
-            }
-            // #2359: after a zoom step the page renders the cells in the
-            // viewport first and the overscan after: the reader waits only for
-            // the viewport, and the pixels of the old zoom stay up meanwhile.
-            bool restAfter = false;
-            if (pending.Count > 0 && SlotShowsAnotherZoom(slot, dpi))
-            {
-                var visible = VisibleCellKeys(slot, offset, viewport, dpi);
-                var first = pending.FindAll(e => visible.Contains(e.Key));
-                if (first.Count > 0 && first.Count < pending.Count)
-                {
-                    pending = first;
-                    restAfter = true;
-                }
-            }
-            if (pending.Count > 0)
-            {
-                anyPending = true;
-                _ = _cells.RenderAsync(slot, pending, renderRestAfter: restAfter);
-            }
-            RecomposeSlot(slot);
-        }
-
-        // #1564: the bands are complete (or waiting only on renders already in
-        // flight, whose completion re-asks). Render the next turn's page ahead.
-        if (!anyPending)
-            MaybeScheduleContinuousLookAhead();
-    }
+    private void RenderVisibleContinuousTilesNowCore() => RunVisibleTilePass();
 
 
     /// <summary>
@@ -1590,11 +1465,11 @@ internal sealed partial class ContinuousPageView
     /// (<see cref="PdfPageSlot.MarkCompositeStale"/>): those render the band in
     /// one pass, as two passes would cost a second render of the page.
     /// </summary>
-    private static bool SlotShowsAnotherZoom(PdfPageSlot slot, int dpi) =>
+    internal static bool SlotShowsAnotherZoom(PdfPageSlot slot, int dpi) =>
         slot.Bitmap != null && slot.CompositeKey.Dpi != 0 && !SlotCompositeIsCurrent(slot, dpi);
 
     /// <summary>The keys of the page's cells that intersect the viewport, without overscan (#2359).</summary>
-    private HashSet<ContinuousTileKey> VisibleCellKeys(PdfPageSlot slot, Vector offset, Size viewport, int dpi)
+    internal HashSet<ContinuousTileKey> VisibleCellKeys(PdfPageSlot slot, Vector offset, Size viewport, int dpi)
     {
         var keys = new HashSet<ContinuousTileKey>();
         foreach (var cell in RequiredTileCells(slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,

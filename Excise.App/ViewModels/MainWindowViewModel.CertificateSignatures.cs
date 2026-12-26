@@ -16,13 +16,13 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel : ICertificateSigningHost, ISignatureNoticeHost
 {
     /// <summary>File > Sign with Certificate (#2557).</summary>
-    internal CertificateSigningActions CertificateSigning { get; }
+    internal CertificateSigningActions CertificateSigning { get; private set; }
 
     /// <summary>Tools > Certificates: the user's own, and whom they trust.</summary>
-    internal CertificateActions Certificates { get; }
+    internal CertificateActions Certificates { get; private set; }
 
     /// <summary>The notice over a signed file (#2558). Raises the same property names as the forwarding members below.</summary>
-    internal SignatureNoticeViewModel SignatureNotice { get; }
+    internal SignatureNoticeViewModel SignatureNotice { get; private set; }
 
     /// <inheritdoc cref="CertificateSigningActions.SignAsync"/>
     public Task SignDocumentAsync(string? fieldName = null) => CertificateSigning.SignAsync(fieldName);
@@ -64,7 +64,7 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
     internal string? RefusalToFill(PdfField field) => CertificateSigning.RefusalToFill(field);
 
     /// <inheritdoc cref="CertificateSigningActions.ConfirmProceedIfDocumentSignedAsync"/>
-    private Task<(bool Proceed, FormAnswers? Answers)> ConfirmProceedIfDocumentSignedAsync() =>
+    internal Task<(bool Proceed, FormAnswers? Answers)> ConfirmProceedIfDocumentSignedAsync() =>
         CertificateSigning.ConfirmProceedIfDocumentSignedAsync();
 
     string ICertificateSigningHost.WorkingFilePath => _currentFilePath;

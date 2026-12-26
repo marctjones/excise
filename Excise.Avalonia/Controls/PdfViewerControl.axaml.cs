@@ -637,6 +637,13 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     private readonly ViewerWheelPan _wheelPan;
     private readonly ViewerTouch _touch;
     private readonly ViewerPointerInteraction _pointer;
+    private readonly ViewerFormFieldNavigation _formFieldNavigation;
+    private readonly ViewerKeyboard _keyboard;
+    private readonly ViewerAutomationProperties _automationProperties;
+    private readonly ViewerTypewriterWatch _typewriterWatch;
+    private readonly ViewerHiddenTextWatch _hiddenTextWatch;
+    private readonly ViewerDocumentReactions _documentReactions;
+    private readonly ViewerPropertyReactions _propertyReactions;
 
     /// <summary>Where the rendered pages have photos, for dark pages (#2615).</summary>
     internal PagePhotos Photos { get; } = new();
@@ -663,6 +670,13 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         _wheelPan = new ViewerWheelPan(this);
         _touch = new ViewerTouch(this);
         _pointer = new ViewerPointerInteraction(this);
+        _formFieldNavigation = new ViewerFormFieldNavigation(this);
+        _keyboard = new ViewerKeyboard(this);
+        _automationProperties = new ViewerAutomationProperties(this);
+        _typewriterWatch = new ViewerTypewriterWatch(this);
+        _hiddenTextWatch = new ViewerHiddenTextWatch(this);
+        _documentReactions = new ViewerDocumentReactions(this);
+        _propertyReactions = new ViewerPropertyReactions(this);
         InitializeComponent();
         ApplyViewTemplates();
         WireTemplateParts();
@@ -728,11 +742,11 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             if (e.NewValue is ContextMenu added) added.Closed += control.OnContextMenuClosed;
         });
         HiddenTextHighlightsProperty.Changed.AddClassHandler<PdfViewerControl>((control, e) =>
-            control.OnHiddenTextHighlightsChanged(
+            control._hiddenTextWatch.OnHighlightsChanged(
                 e.OldValue as System.Collections.Generic.IEnumerable<HiddenTextHighlight>,
                 e.NewValue as System.Collections.Generic.IEnumerable<HiddenTextHighlight>));
         TypewriterTextOperationsProperty.Changed.AddClassHandler<PdfViewerControl>((control, e) =>
-            control.OnTypewriterTextOperationsChanged(
+            control._typewriterWatch.OnOperationsChanged(
                 e.OldValue as System.Collections.Generic.IEnumerable<PdfTypewriterTextOperation>,
                 e.NewValue as System.Collections.Generic.IEnumerable<PdfTypewriterTextOperation>));
         ViewModeProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
@@ -825,72 +839,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     private static bool IsEditingMode(InteractionMode m) =>
         m is InteractionMode.Redaction or InteractionMode.FormAuthoring or InteractionMode.Typewriter;
 
-    private System.Collections.Specialized.INotifyCollectionChanged? _watchedHighlights;
-    private System.Collections.Specialized.INotifyCollectionChanged? _watchedTypewriterTextOperations;
-
-    private void OnHiddenTextHighlightsChanged(
-        System.Collections.Generic.IEnumerable<HiddenTextHighlight>? oldValue,
-        System.Collections.Generic.IEnumerable<HiddenTextHighlight>? newValue)
-    {
-        // If the bound value is an ObservableCollection, subscribe to its
-        // changes so the overlay repaints when the VM adds/removes hits.
-        if (_watchedHighlights != null)
-        {
-            _watchedHighlights.CollectionChanged -= OnHighlightsCollectionChanged;
-            _watchedHighlights = null;
-        }
-        if (newValue is System.Collections.Specialized.INotifyCollectionChanged notify)
-        {
-            _watchedHighlights = notify;
-            notify.CollectionChanged += OnHighlightsCollectionChanged;
-        }
-        RedrawHiddenTextOverlays();
-    }
-
-    private void OnHighlightsCollectionChanged(object? s, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-        => RedrawHiddenTextOverlays();
-
-    private void OnTypewriterTextOperationsChanged(
-        System.Collections.Generic.IEnumerable<PdfTypewriterTextOperation>? oldValue,
-        System.Collections.Generic.IEnumerable<PdfTypewriterTextOperation>? newValue)
-    {
-        if (_watchedTypewriterTextOperations != null)
-        {
-            _watchedTypewriterTextOperations.CollectionChanged -= OnTypewriterTextOperationsCollectionChanged;
-            _watchedTypewriterTextOperations = null;
-        }
-
-        if (newValue is System.Collections.Specialized.INotifyCollectionChanged notify)
-        {
-            _watchedTypewriterTextOperations = notify;
-            notify.CollectionChanged += OnTypewriterTextOperationsCollectionChanged;
-        }
-
-        RedrawTypewriterLayer();
-    }
-
-    private void OnTypewriterTextOperationsCollectionChanged(
-        object? sender,
-        System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-    {
-        if (e.Action is System.Collections.Specialized.NotifyCollectionChangedAction.Add
-            or System.Collections.Specialized.NotifyCollectionChangedAction.Remove
-            or System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
-        {
-            // #1648: placing a box abandons any earlier one nobody typed in.
-            // The new box is exempt — it is empty by definition.
-            if (e.Action is System.Collections.Specialized.NotifyCollectionChangedAction.Add
-                && e.NewItems?.Count == 1
-                && e.NewItems[0] is Excise.Core.Editing.PdfTypewriterTextOperation added)
-            {
-                DiscardEmptyPendingTypewriterText(except: added.Id);
-            }
-
-            RedrawTypewriterLayer();
-        }
-    }
-
-
     internal static Rect ToAvaloniaRect(PdfPageRect rect) =>
         new(rect.X, rect.Y, rect.Width, rect.Height);
 
@@ -904,81 +852,10 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-
-        // #2346: the viewer is hidden until a document loads, and Avalonia 12.2 can
-        // arrange it while hidden. That records the slot and marks the arrange valid
-        // without setting Bounds. When IsVisible turns true while the measure is
-        // already invalid, Avalonia's own InvalidateMeasure is a no-op, the arrange
-        // stays "valid", the parent re-arranges with the same rect and the arrange is
-        // skipped: the viewer keeps 0x0 bounds and no page is ever drawn.
-        if (change.Property == IsVisibleProperty && change.GetNewValue<bool>())
-            InvalidateArrange();
-
-        if (change.Property == DocumentProperty || change.Property == ZoomLevelProperty ||
-            change.Property == InteractionModeProperty || change.Property == ViewModeProperty ||
-            change.Property == ShowAnnotationsProperty || change.Property == ShowCommentAnnotationsProperty)
-            HideLockBadge();
-
-        if (change.Property == DocumentProperty || change.Property == InteractionModeProperty)
-            SelectedAnnotation = null;
-        if (change.Property == SelectedAnnotationProperty)
-        {
-            var (before, now) = change.GetOldAndNewValue<PageAnnotation?>();
-            OnSelectedAnnotationChanged(before, now);
-        }
-
-        if (change.Property == DocumentProperty ||
-            change.Property == InteractionModeProperty ||
-            change.Property == PathCaptureKindProperty)
-        {
-            CancelPathInProgress();
-        }
-
-        // Turning the page ends a path being clicked out, on the page it was drawn on.
-        if (change.Property == CurrentPageProperty)
-        {
-            FinishPathInProgress();
-            if (_pointer.SegmentAwaitsEnd) CancelPathInProgress();
-        }
-
-        // Toggling annotations changes the PIXELS, so cached page bands are
-        // stale. Without this the setting appears to do nothing until something
-        // else happens to invalidate the cache — which is how a toggle ends up
-        // reported as "doesn't work" when the renderer is fine.
-        if (change.Property == ShowAnnotationsProperty
-            || change.Property == ShowCommentAnnotationsProperty
-            || change.Property == ShowFieldAndLinkAnnotationsProperty
-            || change.Property == RevealHiddenAnnotationsProperty
-            || change.Property == ShowExtendedOptionalContentProperty
-            || change.Property == HighlightFormFieldsProperty)
-        {
-            ContinuousPart.InvalidateContinuousCache();
-            SinglePagePart.InvalidateSinglePageLookAhead();
-            InvalidateVisual();
-            // #1473: no hidden single-page render in continuous view; the switch
-            // to single-page renders with the new annotation settings. The
-            // single-page cache is keyed by page and DPI only, so drop it here
-            // or that switch would show bitmaps rendered with the old settings.
-            // Dropping it disposes the bitmap the hidden Image may still show.
-            if (ViewMode == PdfViewMode.Continuous)
-            {
-                InvalidatePageCache();
-                ClearDisplay();
-                // The pages on screen lost their pixels above, and nothing else asks for new
-                // ones until the reader scrolls: marking text left them blank (#2738).
-                ContinuousPart.RenderVisibleContinuousTiles();
-            }
-            else
-            {
-                // The same key problem in single-page view: without the drop,
-                // the re-render is a cache hit on the bitmap rendered with the
-                // old settings (#2088: entering redaction mode kept showing the
-                // §14.6 render). As OnRenderVersionChanged does.
-                InvalidatePageCache();
-                _ = RenderCurrentPageAsync();
-            }
-        }
+        _propertyReactions.OnPropertyChanged(change);
     }
+
+    internal ViewerPointerInteraction Pointer => _pointer;
 
 
     // #1842: the facade is the one state both views read (IViewerState); the
@@ -993,53 +870,13 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
     string? IFormFieldEditSink.RefusalFor(Excise.Core.Document.PdfField field) => FormFieldRefusal?.Invoke(field);
 
-    void IFormFieldEditSink.EditStored(Excise.Core.Document.PdfField field, string? newValue, string? oldValue)
-    {
-        // #2369: the totals the form calculated from this value show in their inputs at once.
-        if (field.LinkedChanges is { Count: > 0 } changed)
-            FormFieldInputFactory.ShowChangedValues(this.GetVisualDescendants().OfType<Control>(), changed);
-        // The host draws the pages again after a check box (#2286) or a fill of a dynamic XFA form (#2030).
-        if (field.FieldType != Excise.Core.Document.PdfFieldType.Button && field.XfaEditInfo == null)
-            RedrawPagesShowing(field);
-        // The field's own page: in continuous view (#1807) several pages are
-        // editable at once, so CurrentPage is only the scroll anchor. Read at
-        // commit time, not when the input was built.
-        FormFieldEdited?.Invoke(this,
-            new FormFieldEditedEventArgs(field, newValue, field.PageNumber ?? CurrentPage, oldValue));
-    }
+    void IFormFieldEditSink.EditStored(Excise.Core.Document.PdfField field, string? newValue, string? oldValue) =>
+        _formFieldNavigation.EditStored(field, newValue, oldValue);
+
+    internal void RaiseFormFieldEdited(FormFieldEditedEventArgs e) => FormFieldEdited?.Invoke(this, e);
 
     /// <summary>The page shows the form's own drawing of its fields.</summary>
     internal bool DrawsFieldWidgets => ShowAnnotations && ShowFieldAndLinkAnnotations;
-
-    /// <summary>
-    /// Draw again the pages that show <paramref name="field"/> or a field that changed with it (#2537):
-    /// the page draws a field's text once the field is left.
-    /// </summary>
-    private void RedrawPagesShowing(Excise.Core.Document.PdfField field)
-    {
-        if (Document == null) return;
-        var pages = new HashSet<int>();
-        foreach (var changed in field.LinkedChanges.Select(c => c.Field).Append(field))
-        {
-            foreach (var page in changed.WidgetPageNumbers.Append(changed.PageNumber))
-            {
-                if (page is { } number) pages.Add(number);
-            }
-        }
-        if (ViewMode == PdfViewMode.Continuous)
-        {
-            // The hidden single-page view must not come back with the old value.
-            SinglePagePart.CancelRender();
-            SinglePagePart.InvalidateCache(pages);
-            ClearDisplay();
-            ContinuousPart.RedrawFieldPages(pages);
-        }
-        else
-        {
-            ContinuousPart.InvalidateContinuousCache();
-            SinglePagePart.RedrawFieldPages(pages);
-        }
-    }
 
     void IFormFieldEditSink.EditRejected(string fieldName, string message) =>
         FormFieldEditRejected?.Invoke(this, new FormFieldEditRejectedEventArgs(fieldName, message));
@@ -1244,114 +1081,16 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         }
     }
 
-    private void OnViewerKeyDown(object? sender, KeyEventArgs e)
-    {
-        _renderLoopWarmth.Touch();
-        if (e.Key == Key.Tab && (e.KeyModifiers & ~KeyModifiers.Shift) == 0
-            && TabToAnotherPage(e.Source, backward: e.KeyModifiers.HasFlag(KeyModifiers.Shift)))
-        {
-            e.Handled = true;
-            return;
-        }
-        if (IsKeyboardEditingSource(e.Source))
-            return;
-        // #2637: nor does an arrow key in a check box or radio button of a form turn the page.
-        if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right && e.Source is Control { Tag: Excise.Core.Document.PdfField })
-            return;
-
-        // Enter / Escape / Backspace terminate a path drawn by clicks (#934 F). Checked
-        // first and only while one is in progress, so these keys stay available
-        // to everything else the rest of the time.
-        if (HandlePathInProgressKey(e.Key) || HandleAnnotationEscape(e.Key))
-        {
-            e.Handled = true;
-            return;
-        }
-
-        bool handled = false;
-        bool control = e.KeyModifiers.HasFlag(KeyModifiers.Control) ||
-                       e.KeyModifiers.HasFlag(KeyModifiers.Meta);
-
-        if (control)
-        {
-            switch (e.Key)
-            {
-                case Key.Add:
-                case Key.OemPlus:
-                    ZoomIn();
-                    handled = true;
-                    break;
-                case Key.Subtract:
-                case Key.OemMinus:
-                    ZoomOut();
-                    handled = true;
-                    break;
-                case Key.D0:
-                case Key.NumPad0:
-                    ZoomToActualSize();
-                    handled = true;
-                    break;
-            }
-        }
-        else
-        {
-            switch (e.Key)
-            {
-                case Key.PageDown:
-                case Key.Right:
-                case Key.Down:
-                    // Down joins PageDown/Right as next-page nav. The window-level
-                    // MainWindow_KeyDown maps Down→next page too, but arrow keys
-                    // never reach that BUBBLING handler as unhandled (Avalonia's
-                    // input pipeline consumes them first), so the viewer's TUNNEL
-                    // handler is the only place Down actually routes. This mirrors
-                    // Left/Right, which already page-navigate here. (#827)
-                    NextPage();
-                    handled = true;
-                    break;
-                case Key.PageUp:
-                case Key.Left:
-                case Key.Up:
-                    PreviousPage();
-                    handled = true;
-                    break;
-                case Key.Home:
-                    if (Document != null)
-                    {
-                        CurrentPage = 1;
-                        handled = true;
-                    }
-                    break;
-                case Key.End:
-                    if (Document != null)
-                    {
-                        CurrentPage = Document.PageCount;
-                        handled = true;
-                    }
-                    break;
-                case Key.H:
-                    // Structure navigation (#631): H jumps to the next heading,
-                    // Shift+H to the previous — the screen-reader convention —
-                    // crossing pages as needed. No-op (unhandled) on untagged
-                    // documents so the key stays available to other handlers.
-                    handled = MoveToNextStructure(
-                        backward: e.KeyModifiers.HasFlag(KeyModifiers.Shift),
-                        headingsOnly: true);
-                    break;
-            }
-        }
-
-        if (handled)
-            e.Handled = true;
-    }
+    private void OnViewerKeyDown(object? sender, KeyEventArgs e) =>
+        _keyboard.OnKeyDown(sender, e);
 
     /// <summary>
     /// Tab from a page's last field to the next page that has one, or Shift+Tab from its first to the page
     /// before (#2634). Only pages in view have inputs, so there Tab found nothing but the toolbar.
     /// </summary>
     /// <returns>False when the ordinary Tab does it: a field on the same page, an input already built, or no field left.</returns>
-    private bool TabToAnotherPage(object? source, bool backward) =>
-        MoveFromField(source, backward, onlyToAnotherPage: true);
+    internal bool TabToAnotherPage(object? source, bool backward) =>
+        _formFieldNavigation.TabToAnotherPage(source, backward);
 
     /// <summary>
     /// Go from the form field being filled in to the next one, or the one before, in the order Tab takes them
@@ -1359,33 +1098,15 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     /// <returns>False when no field has the focus, or there is none left that way.</returns>
     public bool MoveToFormField(bool backward) =>
-        MoveFromField(TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement(), backward, onlyToAnotherPage: false);
+        _formFieldNavigation.MoveToFormField(backward);
 
     /// <summary>
     /// Bring the form field being filled in into view, zoomed in to <paramref name="minimumZoom"/> when the
     /// page is smaller than that; it never zooms out (#2680). For a host whose keyboard covers the page.
     /// Continuous view only.
     /// </summary>
-    public void ShowFocusedFormField(double minimumZoom = 0)
-    {
-        if (ViewMode != PdfViewMode.Continuous
-            || FormFieldInputFactory.InputOf(TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement()) is not { Tag: PdfField field } input
-            || !this.IsVisualAncestorOf(input))
-            return;
-        var page = ContinuousPart.PageOfInput(input);
-        var focused = FormFieldInputFactory.CaptureFocus([input]);
-        if (minimumZoom > ZoomLevel && input.TranslatePoint(new Point(0, input.Bounds.Height / 2), this) is { } at)
-        {
-            if (focused is { PendingText: null })
-                HoldFocus();
-            ZoomAt(minimumZoom, at);
-            UpdateLayout();
-        }
-        ContinuousPart.RevealField(field.FullName, page);
-        // The zoom can take the page out of the page list for a moment, which drops the focus (#2695).
-        if (focused is { } lost && !ContinuousPart.InputsOnPage(page).Any(c => c.IsKeyboardFocusWithin))
-            ContinuousPart.FocusFieldOnPage(page, lost);
-    }
+    public void ShowFocusedFormField(double minimumZoom = 0) =>
+        _formFieldNavigation.ShowFocusedFormField(minimumZoom);
 
     /// <summary>
     /// Has the focus while the field that had it is not in the visual tree, which is for a moment when its page is
@@ -1396,51 +1117,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     public TextBox? FocusHolder { get; set; }
 
     /// <summary>Text not yet committed is committed, as whenever a field is left.</summary>
-    internal bool HoldFocus() =>
-        FocusHolder is { } holder
-        && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox { Tag: PdfField }
-        && holder.Focus();
-
-    private bool MoveFromField(object? source, bool backward, bool onlyToAnotherPage)
-    {
-        if (Document is not { } doc || PageFormFieldsProvider is not { } provider
-            || FormFieldInputFactory.InputOf(source) is not { } input || input is ComboBox { IsDropDownOpen: true })
-            return false;
-        var continuous = ViewMode == PdfViewMode.Continuous;
-        if (!continuous && TabbedToField?.Page == CurrentPage)
-            return true;   // still on its way there
-        var page = continuous ? ContinuousPart.PageOfInput(input) : CurrentPage;
-        IEnumerable<Control> beside = continuous
-            ? ContinuousPart.InputsOnPage(page)
-            : SinglePagePart.FormFieldsLayer?.Children.OfType<Control>() ?? [];
-        var stops = beside.Where(c => c.IsEffectivelyEnabled && c.Focusable).OrderBy(c => c.TabIndex).ToList();
-        var at = stops.IndexOf(input);
-        if (at < 0)
-            return false;
-        if (at != (backward ? 0 : stops.Count - 1))
-            return !onlyToAnotherPage && stops[at + (backward ? -1 : 1)].Focus(NavigationMethod.Tab);
-
-        var step = backward ? -1 : 1;
-        for (var next = page + step; next >= 1 && next <= doc.PageCount; next += step)
-        {
-            FormFieldInputFactory.FocusedInput? target;
-            try { target = FormFieldInputFactory.FirstStop(provider(next), next, last: backward); }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { continue; }
-            if (target is not { } field)
-                continue;
-            if (continuous)
-            {
-                if (HoldFocus())
-                    UpdateLayout(); // leaving the field may have changed the form
-                return ContinuousPart.FocusFieldOnPage(next, field);
-            }
-            FormFieldInputFactory.CommitTyping(input);
-            TabbedToField = (next, field);
-            CurrentPage = next;
-            return true;
-        }
-        return false;
-    }
+    internal bool HoldFocus() => _formFieldNavigation.HoldFocus();
 
     /// <summary>
     /// Single-page view: the field on another page that Tab goes to, until that page's inputs are drawn (#2634).
@@ -1448,134 +1125,19 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     internal (int Page, FormFieldInputFactory.FocusedInput Field)? TabbedToField { get; set; }
 
-    private static bool IsKeyboardEditingSource(object? source) =>
-        source is TextBox or ComboBox;
-
-    internal void UpdateViewerAutomationProperties()
-    {
-        string name = Document == null
-            ? "PDF viewer, no document loaded"
-            : $"PDF viewer, page {CurrentPage} of {Document.PageCount}";
-        AutomationProperties.SetName(this, name);
-
-        string status = Document == null
-            ? $"No document loaded; zoom {ZoomLevel:P0}; {ViewModeDescription(ViewMode)}"
-            : $"Page {CurrentPage} of {Document.PageCount}; zoom {ZoomLevel:P0}; {ViewModeDescription(ViewMode)}";
-        AutomationProperties.SetItemStatus(this, status);
-
-        AutomationProperties.SetHelpText(this, BuildViewerAutomationHelpText());
-
-        NotifyAutomationPageTextChangedIfNeeded();
-    }
+    internal void UpdateViewerAutomationProperties() =>
+        _automationProperties.Update();
 
     /// <summary>
     /// Expose the document content to the platform accessibility tree via a
     /// custom peer that carries the current page's text (issue #631). The
     /// rendered page is otherwise an opaque bitmap to screen readers.
     /// </summary>
-    protected override AutomationPeer OnCreateAutomationPeer()
-    {
-        var peer = new Excise.Avalonia.Automation.PdfViewerAutomationPeer(this);
-        // A client attached after the page was shown: the help text was built
-        // without its page-text preview (#2303), so build it now. Avalonia
-        // stores the peer only after this factory returns, so FromElement is
-        // still null here; the flag carries the answer instead.
-        _automationPeerCreated = true;
-        AutomationProperties.SetHelpText(this, BuildViewerAutomationHelpText());
-        return peer;
-    }
+    protected override AutomationPeer OnCreateAutomationPeer() =>
+        _automationProperties.CreatePeer();
 
-    // Set once an automation client has materialized this control's peer.
-    // Equivalent to ControlAutomationPeer.FromElement(this) != null, but true
-    // already inside OnCreateAutomationPeer.
-    private bool _automationPeerCreated;
-
-    // Content identity last announced to the automation tree; used to raise a
-    // Name change on the synthetic page-text peer only when the page's text
-    // could actually have changed (page/document/content-rewrite), not on
-    // zoom or view-mode churn that also refreshes automation properties.
-    private object? _announcedTextDocument;
-    private int _announcedTextPage = -1;
-    private long _announcedTextRenderVersion = -1;
-
-    private void NotifyAutomationPageTextChangedIfNeeded()
-    {
-        if (ReferenceEquals(_announcedTextDocument, Document)
-            && _announcedTextPage == CurrentPage
-            && _announcedTextRenderVersion == RenderVersion)
-            return;
-
-        _announcedTextDocument = Document;
-        _announcedTextPage = CurrentPage;
-        _announcedTextRenderVersion = RenderVersion;
-
-        // FromElement returns null until some automation client materialized
-        // the peer — no screen reader, no cost.
-        (ControlAutomationPeer.FromElement(this) as Excise.Avalonia.Automation.PdfViewerAutomationPeer)
-            ?.NotifyPageTextChanged();
-    }
-
-    private string BuildViewerAutomationHelpText()
-    {
-        const string keys = "Use Page Up and Page Down to change pages. Use Control plus Plus, Minus, or 0 to change zoom.";
-        if (Document == null || CurrentPage < 1 || CurrentPage > Document.PageCount)
-            return keys;
-
-        // The preview extracts the whole page's text on the UI thread (100-900 ms
-        // for a new page, #2303). Build it only when an automation client is
-        // attached; OnCreateAutomationPeer fills it in when one attaches later.
-        if (!_automationPeerCreated)
-            return $"{ViewModeDescription(ViewMode)}. {keys}";
-
-        string preview = CurrentPageTextPreview();
-        return string.IsNullOrWhiteSpace(preview)
-            ? $"{ViewModeDescription(ViewMode)}. {keys}"
-            : $"{ViewModeDescription(ViewMode)}. Current page text preview: {preview}. {keys}";
-    }
-
-    // The preview for one (document, page, content version): zoom and view-mode
-    // changes refresh the help text too and must not rebuild it (#2303).
-    private object? _helpPreviewDocument;
-    private int _helpPreviewPage = -1;
-    private long _helpPreviewRenderVersion = -1;
-    private string _helpPreview = string.Empty;
-
-    private string CurrentPageTextPreview()
-    {
-        if (!ReferenceEquals(_helpPreviewDocument, Document)
-            || _helpPreviewPage != CurrentPage
-            || _helpPreviewRenderVersion != RenderVersion)
-        {
-            _helpPreview = ExtractCurrentPageTextPreview(maxLength: 500);
-            _helpPreviewDocument = Document;
-            _helpPreviewPage = CurrentPage;
-            _helpPreviewRenderVersion = RenderVersion;
-        }
-        return _helpPreview;
-    }
-
-    private string ExtractCurrentPageTextPreview(int maxLength)
-    {
-        try
-        {
-            if (Document == null || CurrentPage < 1 || CurrentPage > Document.PageCount)
-                return string.Empty;
-
-            string text = Document.GetPage(CurrentPage).Text ?? string.Empty;
-            text = string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            if (text.Length <= maxLength)
-                return text;
-
-            return text[..maxLength] + "...";
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            return string.Empty;
-        }
-    }
-
-    private static string ViewModeDescription(PdfViewMode mode) =>
-        mode == PdfViewMode.Continuous ? "continuous reading view" : "single-page editing view";
+    internal void NotifyAutomationPageTextChangedIfNeeded() =>
+        _automationProperties.NotifyPageTextChangedIfNeeded();
 
 
     private void OnZoomLevelChanged()
@@ -1602,282 +1164,30 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
     #region Property reactions and the single-page render plan
 
-    // An exception escaping an async void handler is unhandled and ends the process,
-    // so each one reports through the viewer's own error state instead (#2151).
-    private async void OnDocumentChanged() => await RunGuardedAsync(OnDocumentChangedCoreAsync);
+    private void OnDocumentChanged() => _documentReactions.OnDocumentChanged();
 
-    private async Task RunGuardedAsync(Func<Task> action)
-    {
-        try
-        {
-            await action();
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            HasError = true;
-            ErrorMessage = $"Failed to update the view: {ex.Message}";
-        }
-    }
+    private void OnCurrentPageChanged() => _documentReactions.OnCurrentPageChanged();
 
-    private async Task OnDocumentChangedCoreAsync()
-    {
-        // Drop cached bitmaps from the prior document (would render at wrong
-        // pages otherwise) and cancel any render that was still finishing
-        // for that document. Same for the page-letters cache used by
-        // text-selection — if it referenced a page from the old document
-        // we'd hit-test against stale glyphs.
-        InvalidatePageCache();
-        SinglePagePart.CancelRender();
-        IsLoading = false;
-        SinglePagePart.ForgetPageLetters();
-        _pageCaches.ClearLinks();
-        ClearSelectionHighlight();
+    private void OnReadingOrderStrategyChanged() => _documentReactions.OnReadingOrderStrategyChanged();
 
-        var keepPagesOnScreen = ContinuousPart.TakeKeepPagesOnScreenRequest();
-        ContinuousPart.InvalidateContinuousCache(keepPagesOnScreen);
-        if (Document != null)
-        {
-            RefreshPageAnnotations();
-            RedrawTypewriterLayer();
-            if (ViewMode == PdfViewMode.Continuous)
-            {
-                // #1876: a save's reload renders into the slots it kept.
-                if (keepPagesOnScreen)
-                    ContinuousPart.RenderVisibleContinuousTiles();
-                else
-                    ContinuousPart.RebuildContinuous();
-                // #1473: the single-page Image is hidden in continuous view, so
-                // rendering it here was a full page render nobody saw, plus a
-                // bitmap held in the single-page cache. OnViewModeChanged renders
-                // the current page when single-page becomes visible. Drop the
-                // hidden Image's Source: InvalidatePageCache above has disposed
-                // it, and an Image measured with a disposed bitmap throws.
-                ClearDisplay();
-            }
-            else
-            {
-                await RenderCurrentPageAsync();
-            }
-        }
-        else
-        {
-            Annotations = null;
-            RedrawTypewriterLayer();
-            ClearDisplay();
-            ContinuousPart.ClearContinuous();
-        }
+    private void OnRenderVersionChanged() => _documentReactions.OnRenderVersionChanged();
 
-        UpdateViewerAutomationProperties();
-    }
+    private void ShowPagesAgain() => _documentReactions.ShowPagesAgain();
 
-    private async void OnCurrentPageChanged() => await RunGuardedAsync(OnCurrentPageChangedCoreAsync);
+    internal void RaisePageChanged(int pageNumber) =>
+        PageChanged?.Invoke(this, new PageChangedEventArgs(pageNumber));
 
-    private async Task OnCurrentPageChangedCoreAsync()
-    {
-        _renderLoopWarmth.Touch();
-        if (Document != null && CurrentPage >= 1 && CurrentPage <= Document.PageCount)
-        {
-            if (ViewMode == PdfViewMode.Continuous)
-            {
-                if (!_syncingPageFromScroll)
-                {
-                    ContinuousPart.ScrollToPageContinuous(CurrentPage);
-                }
+    internal static int EffectiveSinglePageRenderDpi(PdfPage page) =>
+        ViewerSinglePageRenderPlan.EffectiveSinglePageRenderDpi(page);
 
-                PageChanged?.Invoke(this, new PageChangedEventArgs(CurrentPage));
-                UpdateViewerAutomationProperties();
-                return;
-            }
+    internal static (int DeviceDpi, double BitmapDpi) SinglePageRenderPlan(int logicalDpi, double scale, double maxScale) =>
+        ViewerSinglePageRenderPlan.SinglePageRenderPlan(logicalDpi, scale, maxScale);
 
-            // Drop selection state from the previous page — the cached
-            // letters won't match the new page's geometry and we'd
-            // otherwise hit-test against stale glyphs.
-            SinglePagePart.ForgetPageLetters();
-            SinglePagePart.ForgetLetterSelection();
-            _pageCaches.ClearLinks();
-            ClearSelectionHighlight();
-
-            // Load annotations for the new page and refresh the overlay.
-            RefreshPageAnnotations();
-            RedrawTypewriterLayer();
-
-            await RenderCurrentPageAsync();
-            PageChanged?.Invoke(this, new PageChangedEventArgs(CurrentPage));
-            UpdateViewerAutomationProperties();
-
-            // A switch to continuous view that happened while this render awaited
-            // already carried the reading fraction through OnViewModeChanged.
-            // Do not replace it with a late page-top scroll (#1931).
-        }
-    }
-
-    /// <summary>
-    /// The reading-order strategy changed (#774): drop the cached per-page
-    /// letter ordering (single-page and continuous) so the next selection
-    /// re-sorts with the new strategy. Any in-flight selection endpoints are
-    /// cleared because they reference letters from the stale ordering.
-    /// </summary>
-    private void OnReadingOrderStrategyChanged()
-    {
-        SinglePagePart.ForgetReadingOrder();
-        SinglePagePart.ForgetLetterSelection();
-        ContinuousPart.InvalidateContinuousCache();
-    }
-
-    private void OnRenderVersionChanged()
-    {
-        if (Document == null)
-            return;
-        RememberFocusedFormField();
-        ShowPagesAgain();
-
-        // A RenderVersion bump means the page content was rewritten (e.g. a
-        // redaction was applied) — the accessible page text must follow
-        // (issue #631).
-        NotifyAutomationPageTextChangedIfNeeded();
-    }
-
-    /// <summary>Drop every drawn page and what was measured on it, and draw the pages on screen again.</summary>
-    private void ShowPagesAgain()
-    {
-        InvalidatePageCache();
-        ContinuousPart.InvalidateContinuousCache();
-        SinglePagePart.ForgetPageLetters();
-        SinglePagePart.ForgetLetterSelection();
-        _pageCaches.ClearLinks();
-        ClearSelectionHighlight();
-        RefreshPageAnnotations();
-        RefreshSelectedAnnotation();
-        RedrawTypewriterLayer();
-
-        if (ViewMode == PdfViewMode.Continuous)
-        {
-            // #2266: a single-page render of the old content must not land after this.
-            SinglePagePart.CancelRender();
-            ContinuousPart.RebuildContinuous();
-            ContinuousPart.RenderVisibleContinuousTiles();
-            // The hidden single-page Image must not keep the page as it was
-            // before the change (#1473); InvalidatePageCache spared that bitmap
-            // only while shown, and ClearDisplay releases it (#2289).
-            ClearDisplay();
-        }
-        else
-        {
-            _ = RenderCurrentPageAsync();
-        }
-    }
-
-    private void RefreshPageAnnotations()
-    {
-        if (Document == null || CurrentPage < 1 || CurrentPage > Document.PageCount)
-        {
-            Annotations = null;
-            return;
-        }
-        try
-        {
-            var page = Document.GetPage(CurrentPage);
-            Annotations = page.GetAnnotations();
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            Annotations = null;
-        }
-    }
-
-
-    internal static int EffectiveSinglePageRenderDpi(PdfPage page)
-    {
-        var widthPt = page.VisualWidth;
-        var heightPt = page.VisualHeight;
-        if (widthPt <= 0 || heightPt <= 0)
-            return DefaultRenderDpi;
-
-        var defaultPixels = (widthPt * DefaultRenderDpi / PdfPageRect.PdfPointsPerInch) *
-                            (heightPt * DefaultRenderDpi / PdfPageRect.PdfPointsPerInch);
-        if (defaultPixels <= MaxSinglePagePreviewPixels)
-            return DefaultRenderDpi;
-
-        var dpi = (int)Math.Floor(Math.Sqrt(MaxSinglePagePreviewPixels / (widthPt * heightPt)) *
-                                  PdfPageRect.PdfPointsPerInch);
-        return Math.Clamp(dpi, MinSinglePageRenderDpi, DefaultRenderDpi);
-    }
-
-    /// <summary>
-    /// Device-resolution render plan for a single page (pure; unit-tested).
-    /// <paramref name="scale"/> is the on-screen magnification the raster must
-    /// resolve — the display device-pixel-ratio times the zoom level — so text
-    /// stays crisp both on HiDPI displays (#682) and when zoomed in (#683). It
-    /// returns the DPI to rasterize at and the equivalent
-    /// BitmapDpi, <c>deviceDpi × 96 / logicalDpi</c>, so that
-    /// <c>deviceDpi / (bitmapDpi / 96) == logicalDpi</c> holds exactly. The
-    /// Image is NOT sized from the raster through it:
-    /// <see cref="SinglePageLayoutSize"/> sizes it from the page geometry
-    /// (#1489), which is what keeps the layout size, the ScaleTransform and
-    /// every coordinate mapping unchanged; only pixel density changes. Until
-    /// #1489 BitmapDpi was <c>96 × scale</c>, a rounding away from the integer
-    /// device DPI, and it sized the Image. BitmapDpi is NOT stamped on the
-    /// bitmap: Avalonia's Image mispaints non-96-stamped bitmaps as a magnified
-    /// top-left pixel crop (#697; DpiStampedBitmapPaintProbeTests) — the bitmap
-    /// stays 96-stamped and the Image's Width/Height carry the layout size
-    /// instead.
-    /// <para>
-    /// The DPI is <c>96 × scale</c> — one raster pixel per device pixel —
-    /// whatever the logical DPI (#1487). The ZoomHost displays every page at
-    /// <c>pt × 96/72 × zoom</c> DIPs and an Avalonia DIP is 1/96 inch, so the
-    /// display's device resolution is <c>96 × zoom × dpr</c>. Until #1487 this
-    /// was <c>logicalDpi × scale</c>: the 120-dpi LAYOUT scale used as a render
-    /// DPI, 1.25× the display's linear resolution and 1.56× its pixels. The
-    /// continuous view made the same change in #1480, where a 1:1 render matched
-    /// mutool's edge sharpness and the 1.25× render downscaled was softer. Only
-    /// pixel density changed; the layout is still sized at the logical DPI.
-    /// <c>scale</c> is still floored at 1, so zoomed out below 100% on a 1×
-    /// display the page renders at 96 DPI; removing that floor as #1472 did for
-    /// the continuous view is a separate change.
-    /// </para>
-    /// <para>
-    /// <paramref name="maxScale"/> is a multiple of the logical DPI and caps the
-    /// raster at the single-page memory budget: beyond it the ScaleTransform
-    /// upscales (soft at extreme zoom) rather than allocating an unbounded
-    /// bitmap. The cap applies to the DPI itself, not to the scale, because a
-    /// huge page's logical DPI is already clamped to fit the budget at scale 1
-    /// and must not be pushed back over it by the 96-DPI base. It is floored:
-    /// rounding up past it can put the ceiled raster over MaxPixelCount, where
-    /// the renderer throws instead of rendering.
-    /// </para>
-    /// </summary>
-    internal static (int DeviceDpi, double BitmapDpi) SinglePageRenderPlan(int logicalDpi, double scale, double maxScale)
-    {
-        double s = Math.Max(1.0, scale <= 0 ? 1.0 : scale);
-        int budgetDpi = (int)Math.Floor(logicalDpi * Math.Max(1.0, maxScale) + 1e-9);
-        int deviceDpi = Math.Min((int)Math.Round(SinglePageDeviceBaseDpi * s), budgetDpi);
-        deviceDpi = Math.Max(MinSinglePageRenderDpi, deviceDpi);
-        double bitmapDpi = deviceDpi * 96.0 / logicalDpi;
-        return (deviceDpi, bitmapDpi);
-    }
-
-    /// <summary>
-    /// The single page's layout size in logical DIPs (pure; #1489): the page
-    /// geometry at the logical DPI, which is the space the overlay, hit-testing
-    /// and every redaction, typewriter and form rect map through. The
-    /// placeholder and the published render both size the Image with this,
-    /// never with the raster's pixel count.
-    /// </summary>
     internal static Size SinglePageLayoutSize(double widthPt, double heightPt, int logicalDpi) =>
-        new(widthPt * logicalDpi / PdfPageRect.PdfPointsPerInch,
-            heightPt * logicalDpi / PdfPageRect.PdfPointsPerInch);
+        ViewerSinglePageRenderPlan.SinglePageLayoutSize(widthPt, heightPt, logicalDpi);
 
-    /// <summary>
-    /// The largest render scale that keeps a single page's raster within the
-    /// device-pixel (memory) budget (pure; unit-tested). Always ≥ 1.
-    /// </summary>
-    internal static double MaxSinglePageRenderScale(double widthPt, double heightPt, int logicalDpi)
-    {
-        double logicalPixels = (widthPt * logicalDpi / PdfPageRect.PdfPointsPerInch) *
-                               (heightPt * logicalDpi / PdfPageRect.PdfPointsPerInch);
-        if (logicalPixels <= 0) return 1.0;
-        return Math.Max(1.0, Math.Sqrt(MaxSinglePagePreviewPixels / logicalPixels));
-    }
+    internal static double MaxSinglePageRenderScale(double widthPt, double heightPt, int logicalDpi) =>
+        ViewerSinglePageRenderPlan.MaxSinglePageRenderScale(widthPt, heightPt, logicalDpi);
 
     /// <summary>Drop the cached bitmaps — call when document changes or content edits invalidate prior renders.</summary>
     public void InvalidatePageCache()
@@ -1897,8 +1207,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
         // An added, edited or deleted comment changes what the automation tree
         // announces (#2406). Null, and free, without an automation client.
-        (ControlAutomationPeer.FromElement(this) as Excise.Avalonia.Automation.PdfViewerAutomationPeer)
-            ?.NotifyPageTextChanged();
+        _automationProperties.NotifyPageTextChanged();
     }
 
 
@@ -1949,39 +1258,13 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// leaving the field (#2284), raising <see cref="FormFieldEdited"/> as those do. For a host
     /// about to save the document, or to ask whether its changes may be lost.
     /// </summary>
-    public void CommitFormFieldTyping()
-    {
-        // A commit can rebuild the inputs (an XFA fill), so the list is taken first.
-        var inputs = this.GetVisualDescendants().OfType<Control>()
-            .Where(c => c.Tag is Excise.Core.Document.PdfField).ToList();
-        foreach (var input in inputs)
-            FormFieldInputFactory.CommitTyping(input);
-    }
+    public void CommitFormFieldTyping() => _formFieldNavigation.CommitFormFieldTyping();
 
     /// <summary>Text typed in form fields and not yet committed, for a host that keeps unsaved work (#2664). Changes nothing.</summary>
-    public IReadOnlyList<(Excise.Core.Document.PdfField Field, string Text)> UncommittedFormFieldText()
-    {
-        var typed = new List<(Excise.Core.Document.PdfField, string)>();
-        foreach (var input in this.GetVisualDescendants().OfType<Control>())
-        {
-            if (input.Tag is Excise.Core.Document.PdfField field && FormFieldInputFactory.UncommittedTextOf(input) is { } text)
-                typed.Add((field, text));
-        }
-        return typed;
-    }
+    public IReadOnlyList<(Excise.Core.Document.PdfField Field, string Text)> UncommittedFormFieldText() =>
+        _formFieldNavigation.UncommittedFormFieldText();
 
-    private void RememberFocusedFormField()
-    {
-        if (PendingFormFieldFocus != null)
-            return;
-        var focused = FormFieldInputFactory.CaptureFocus(this.GetVisualDescendants().OfType<Control>().Where(c => c.Tag is Excise.Core.Document.PdfField));
-        if (focused == null)
-            return;
-        PendingFormFieldFocus = focused;
-        if (ViewMode == PdfViewMode.Continuous)
-            ContinuousPart.KeepFieldInView(focused.Value);
-        global::Avalonia.Threading.Dispatcher.UIThread.Post(() => PendingFormFieldFocus = null, global::Avalonia.Threading.DispatcherPriority.ApplicationIdle);
-    }
+    internal void RememberFocusedFormField() => _formFieldNavigation.RememberFocusedFormField();
 
     /// <summary>
     /// Navigate to the next page.

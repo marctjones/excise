@@ -122,10 +122,10 @@ public partial class PdfViewerControl
     // ── the viewer's own calls into the single-page view, under the names its
     //    reactions and input handlers have always used ─────────────────────────
     internal Task RenderCurrentPageAsync() => SinglePagePart.RenderCurrentPageAsync();
-    private void ClearDisplay() => SinglePagePart.ClearDisplay();
-    private void RedrawTypewriterLayer() => SinglePagePart.RedrawTypewriterLayer();
-    private void RedrawHiddenTextOverlays() => SinglePagePart.RedrawHiddenTextOverlays();
-    private void DiscardEmptyPendingTypewriterText(System.Guid? except = null) =>
+    internal void ClearDisplay() => SinglePagePart.ClearDisplay();
+    internal void RedrawTypewriterLayer() => SinglePagePart.RedrawTypewriterLayer();
+    internal void RedrawHiddenTextOverlays() => SinglePagePart.RedrawHiddenTextOverlays();
+    internal void DiscardEmptyPendingTypewriterText(System.Guid? except = null) =>
         SinglePagePart.DiscardEmptyPendingTypewriterText(except);
     internal Point GetPressPoint(PointerEventArgs e) => SinglePagePart.GetPressPoint(e);
     internal PdfPageRect ViewerDipsRect(Rect rect, int pageNumber) => SinglePagePart.ViewerDipsRect(rect, pageNumber);

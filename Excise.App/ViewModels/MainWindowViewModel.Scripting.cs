@@ -15,7 +15,7 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal partial class MainWindowViewModel : IDocumentScriptingHost
 {
-    internal DocumentScriptingApi Scripting { get; }
+    internal DocumentScriptingApi Scripting { get; private set; }
 
     /// <summary>
     /// Timeout for loading documents in scripting mode.

@@ -83,7 +83,7 @@ internal partial class MainWindowViewModel : IRecoveryHost
     internal Task RecoverHereAsync(UnsavedWork work) => RecoveryActions.RecoverHereAsync(work);
 
     /// <inheritdoc cref="RecoveryActions.RestoreUnsavedWorkAsync"/>
-    private Task RestoreUnsavedWorkAsync(RecoveredWork work) => RecoveryActions.RestoreUnsavedWorkAsync(work);
+    internal Task RestoreUnsavedWorkAsync(RecoveredWork work) => RecoveryActions.RestoreUnsavedWorkAsync(work);
 
     private void OnRecoveryPropertyChanged(object? sender, PropertyChangedEventArgs e)
         => this.RaisePropertyChanged(e.PropertyName);

@@ -6,7 +6,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel
 {
     /// <summary>The click-to-place frame (#2586).</summary>
-    internal PlacementActions Placing { get; }
+    internal PlacementActions Placing { get; private set; }
 
     /// <inheritdoc cref="PlacementActions.Placement"/>
     public PagePlacementViewModel? Placement => Placing.Placement;

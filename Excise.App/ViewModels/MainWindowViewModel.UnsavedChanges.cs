@@ -13,7 +13,7 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal partial class MainWindowViewModel : IUnsavedChangesHost
 {
-    internal UnsavedChangesGuard UnsavedChanges { get; }
+    internal UnsavedChangesGuard UnsavedChanges { get; private set; }
 
     /// <summary>
     /// Whether a destructive transition would lose work right now.

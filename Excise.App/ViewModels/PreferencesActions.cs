@@ -1,0 +1,39 @@
+using Microsoft.Extensions.Logging;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>
+/// File ▸ Preferences (#2000, #2814). The view-model keeps the command name.
+/// </summary>
+internal sealed class PreferencesActions
+{
+    private readonly MainWindowViewModel _vm;
+
+    internal PreferencesActions(MainWindowViewModel vm) => _vm = vm;
+
+    internal void ShowPreferences()
+    {
+        _vm._logger.LogInformation("Show preferences dialog");
+
+        var preferencesViewModel = new PreferencesViewModel();
+        preferencesViewModel.LoadFromMainViewModel(_vm);
+        // #2000: changes apply as they are made and once more when the window
+        // closes, always on the UI thread (the viewer's cache setters VerifyAccess)
+        // and always through the one path the old Save button used.
+        preferencesViewModel.ApplyRequested = () => _vm.ApplySavedPreferences(preferencesViewModel);
+        preferencesViewModel.ConfirmReset = () => _vm._dialogService.ShowConfirmAsync(
+            "Reset to Defaults",
+            "Restore every preference to its default, including the redaction profile and carrier policies? This takes effect at once.");
+
+        if (_vm._dialogs.HasOwner)
+        {
+            // Not awaited: the command returns once the dialog is shown (tests
+            // await Execute() and then look for the owned window).
+            _ = _vm._dialogs.ShowDialogAsync(preferencesViewModel);
+        }
+        else
+        {
+            _vm._logger.LogWarning("Could not find main window to show preferences dialog");
+        }
+    }
+}

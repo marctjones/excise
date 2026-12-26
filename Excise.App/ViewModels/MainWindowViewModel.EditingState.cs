@@ -13,7 +13,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel
 {
     /// <summary>The indicators and the last-output / save-failure record they read.</summary>
-    internal EditingStateIndicators EditingState { get; }
+    internal EditingStateIndicators EditingState { get; private set; }
 
     /// <inheritdoc cref="EditingStateIndicators.LastOutput"/>
     internal SavedOutputRecord? LastOutput => EditingState.LastOutput;
@@ -32,19 +32,19 @@ internal partial class MainWindowViewModel
     public bool IsSaveFailed => EditingState.IsSaveFailed;
     public string SaveFailureDetails => EditingState.SaveFailureDetails;
 
-    private void RecordSavedOutput(string outputPath, string sourcePath, bool isRedactedCopy) =>
+    internal void RecordSavedOutput(string outputPath, string sourcePath, bool isRedactedCopy) =>
         EditingState.RecordSavedOutput(outputPath, sourcePath, isRedactedCopy);
 
-    private void ClearSaveFailure() => EditingState.ClearSaveFailure();
+    internal void ClearSaveFailure() => EditingState.ClearSaveFailure();
 
     /// <inheritdoc cref="EditingStateIndicators.RecordSaveFailure"/>
-    private void RecordSaveFailure(string targetPath, Exception exception)
+    internal void RecordSaveFailure(string targetPath, Exception exception)
     {
         EditingState.RecordSaveFailure(targetPath, exception);
         _toastService.ShowError(EditingState.SaveFailure!, EditingState.SaveFailureDetails);
     }
 
-    private void ResetEditingStateForNewDocument() => EditingState.Reset();
+    internal void ResetEditingStateForNewDocument() => EditingState.Reset();
 
     /// <summary>
     /// After <see cref="DocumentStateManager.MarkSaved"/>: a plain save or Save As writes
@@ -52,7 +52,7 @@ internal partial class MainWindowViewModel
     /// Without this the counter read zero, the title lost its edited mark and closing
     /// did not ask, while the marks were still waiting to be applied.
     /// </summary>
-    private void MarkFileSavedKeepingMarks()
+    internal void MarkFileSavedKeepingMarks()
     {
         FileState.MarkSaved();
         FileState.PendingRedactionsCount = RedactionWorkflow.PendingCount;

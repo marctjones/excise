@@ -7,7 +7,7 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel : IBookmarksPaneHost
 {
     /// <summary>The Bookmarks pane; XAML binds to it directly.</summary>
-    public BookmarksPaneViewModel BookmarksPane { get; }
+    public BookmarksPaneViewModel BookmarksPane { get; private set; }
 
     /// <inheritdoc cref="BookmarksPaneViewModel.HasBookmarks"/>
     public bool HasBookmarks => BookmarksPane.HasBookmarks;
