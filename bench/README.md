@@ -50,6 +50,10 @@ EXCISE_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*Per
 | `copy-from-preview.swift` | the partial selections as Preview copies them, from PDFKit, without a screen |
 | `paste_into_apps.py` *screen* | pastes saved copies into LibreOffice and Pages with a real Paste, to check what opening the files shows |
 
+`bench/copy_by_hand.py` copies the way a person does: it drags the mouse over the page or presses Cmd+A, then pastes the
+live clipboard into LibreOffice and Pages. It takes over the screen, the mouse and the clipboard, about 25 seconds a copy.
+A selection that runs over a page break doesn't work in Acrobat yet.
+
 The sources and the partial selections are in `tests/copy-benchmark/`. `first-results.tsv` there is the run of
 2026-12-25 on Linux (LibreOffice 24.2, pandoc 3.1.3, Chrome 159). Other versions lay pages out differently, so compare
 two builds of Excise on one machine: run the older one first, then the newer one with `--earlier`. A score is F1: it falls

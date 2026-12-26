@@ -845,7 +845,9 @@ def launch(app_id, app, doc_copy, run_dir, cfg, excise_app, extra_env=None, sett
         # tab, zoom or PDF state carries between runs (or from the user's Chrome).
         profile = app_area(run_dir) / "chrome-profile"
         args += ["-a", app["bundlePath"], "--args", f"--user-data-dir={profile}",
-                 "--no-first-run", "--no-default-browser-check"]
+                 "--no-first-run", "--no-default-browser-check",
+                 f"--window-position={cfg['window']['x']},{cfg['window']['y']}",
+                 f"--window-size={cfg['window']['width']},{cfg['window']['height']}"]
         match = None
     elif app_id == "firefox":
         # Same rule as Chrome: a fresh profile inside the deleted-after-run app
