@@ -414,13 +414,11 @@ public class ObjectStreamResolutionTests
     }
 
     [Fact]
-    public void ObjStmCache_BrokenObjectOffset_ThrowsOnThatObjectOnly_SiblingsResolve()
+    public void ObjStmCache_BrokenObjectOffset_LosesThatObjectOnly_SiblingsResolve()
     {
         // Object stream whose index maps object 3 to an offset far past the
-        // end of the decoded data. The old per-fetch path threw when (and
-        // only when) the broken object was requested; the batch-materialized
-        // path must behave identically: siblings in the same stream resolve,
-        // the broken object throws, nothing crashes or hangs.
+        // end of the decoded data. Siblings in the same stream resolve, and the
+        // broken object reads as null, as one whose own bytes do not parse (#2746).
         var pdf = BuildObjStmPdf(objThreeOffset: 9999);
         using var doc = PdfDocument.Open(new MemoryStream(pdf));
 
@@ -430,12 +428,19 @@ public class ObjectStreamResolutionTests
         good.Should().BeOfType<PdfDictionary>("the intact sibling object must resolve");
         ((PdfDictionary)good).GetStringOrNull("Foo").Should().Be("bar");
 
-        var act = () => doc.GetObject(3);
-        act.Should().Throw<Exception>(
-            "the object whose offset points past the end of the stream must fail as before");
+        doc.GetObject(3).Should().BeSameAs(PdfNull.Instance);
 
         // And the failure must not have poisoned the stream's cache entry.
         doc.GetObject(2).Should().BeSameAs(good);
+    }
+
+    [Fact]
+    public void AClosedDocument_IsNotADamagedOne()
+    {
+        var doc = PdfDocument.Open(new MemoryStream(BuildObjStmPdf(objThreeOffset: 0)));
+        doc.Dispose();
+
+        doc.Invoking(d => d.GetObject(2)).Should().Throw<ObjectDisposedException>("its objects are not missing (#2746)");
     }
 
     [Fact]

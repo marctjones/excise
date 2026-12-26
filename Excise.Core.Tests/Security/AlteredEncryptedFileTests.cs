@@ -148,8 +148,7 @@ public class AlteredEncryptedFileTests
         var bytes = AlteredEncryptedFixtures.All("").Single(f => f.Name == "gadget-in-a-half-open-object-stream").Bytes;
         using var document = PdfDocument.Open(bytes, new PdfOpenOptions { UserPassword = AlteredEncryptedFixtures.Password });
 
-        var read = () => document.GetPage(1).GetLinks();
-
-        read.Should().Throw<PdfParseException>().WithMessage("*Unterminated*");
+        document.GetPage(1).GetLinks().Should().BeEmpty();
+        document.DescribeUnreadableObjects().Should().NotBeNull("a save has to say that it leaves the link out");
     }
 }
