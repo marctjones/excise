@@ -205,25 +205,25 @@ public class UnredactCommandTests
         jsonError.ToString().Should().BeEmpty();
         json.ToString().Should().Contain("\"fullyRecoverable\": 1");
         json.ToString().Should().Contain("\"hiddenBy\": \"black filled rectangle\"");
-        json.ToString().Should().NotContain("\"confidence\"",
-            "non-OCR findings did not expose a null confidence field before the extraction");
+        json.ToString().Should().Contain("\"schemaVersion\": 1");
+        json.ToString().Should().Contain("\"class\": \"RedactionResidue\"");
         using (var parsed = JsonDocument.Parse(json.ToString()))
         {
             parsed.RootElement.EnumerateObject().Select(property => property.Name)
-                .Should().Equal("quantification", "certain", "residue");
-            parsed.RootElement.GetProperty("quantification").EnumerateObject()
+                .Should().Equal("schemaVersion", "tool", "input", "ranAt", "options", "report", "error");
+            var body = parsed.RootElement.GetProperty("report");
+            body.GetProperty("quantification").EnumerateObject()
                 .Select(property => property.Name)
                 .Should().Equal(
                     "findings", "fullyRecoverable", "widthResidueGaps",
                     "widthResidueBitsTotal", "recovered", "corroboration");
-            parsed.RootElement.GetProperty("certain")[0].EnumerateObject()
+            body.GetProperty("certain")[0].EnumerateObject()
                 .Select(property => property.Name)
-                // #1669 added `class`: RedactionResidue | ContentCarrier |
-                // DocumentFurniture. Additive, so an existing JSON consumer
-                // keeps working, and a machine reader needs the ranking as
-                // much as a human does — 28 of 57 clean court filings report
-                // SOMETHING, and three quarters of it was metadata.
-                .Should().Equal("page", "text", "hiddenBy", "x", "y", "class");
+                .Should().Equal(
+                    "page", "text", "hiddenBy", "x", "y", "confidence",
+                    "object", "location", "proximity", "class");
+            body.GetProperty("certain")[0].GetProperty("class").GetString()
+                .Should().Be("RedactionResidue");
         }
 
         var residueReport = new UnredactReport(
@@ -243,7 +243,7 @@ public class UnredactCommandTests
             jsonError);
         using (var parsed = JsonDocument.Parse(residueJson.ToString()))
         {
-            parsed.RootElement.GetProperty("residue")[0].EnumerateObject()
+            parsed.RootElement.GetProperty("report").GetProperty("residue")[0].EnumerateObject()
                 .Select(property => property.Name)
                 .Should().Equal(
                     "page", "gapWidthPt", "font", "sizePt", "metricSource",

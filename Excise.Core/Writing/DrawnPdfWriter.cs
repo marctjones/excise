@@ -45,7 +45,7 @@ internal sealed class DrawnPdfWriter : IDisposable
         var page = _document.Pages.AddBlank(widthPoints, heightPoints);
         page.Dictionary["Resources"] = content.Resources();
         var scale = 1 / unitsPerPoint;
-        var start = string.Create(CultureInfo.InvariantCulture, $"{scale:0.########} 0 0 {-scale:0.########} 0 {heightPoints:0.####} cm\n");
+        var start = $"{PdfNumberFormatter.Format(scale)} 0 0 {PdfNumberFormatter.Format(-scale)} 0 {PdfNumberFormatter.Format(heightPoints)} cm\n";
         page.SetContentStreamBytes(Encoding.ASCII.GetBytes(start + content.Text));
     }
 
@@ -69,8 +69,8 @@ internal sealed class DrawnPdfWriter : IDisposable
         }
 
         var font = _fonts[^1];
-        var procedure = string.Create(CultureInfo.InvariantCulture,
-            $"{advance:0.#} 0 {bounds.Left:0.#} {bounds.Bottom:0.#} {bounds.Right:0.#} {bounds.Top:0.#} d1\n{outline}");
+        var procedure =
+            $"{PdfNumberFormatter.Format(advance)} 0 {PdfNumberFormatter.Format(bounds.Left)} {PdfNumberFormatter.Format(bounds.Bottom)} {PdfNumberFormatter.Format(bounds.Right)} {PdfNumberFormatter.Format(bounds.Top)} d1\n{outline}";
         var glyph = new DrawnGlyph(_fonts.Count - 1, (byte)font.Glyphs.Count, advance);
         font.Glyphs.Add(new GlyphShape(AddStream(procedure), text, advance, bounds));
         _glyphs.Add((outline, text, advance), glyph);
@@ -292,7 +292,11 @@ internal sealed class DrawnContent(DrawnPdfWriter writer)
     public DrawnContent Group(DrawnContent content, double width, double height) =>
         Do(writer.Group(content, width, height));
 
-    /// <summary>A number with at most <paramref name="decimals"/> decimals and no needless zeros.</summary>
+    /// <summary>
+    /// A number with at most <paramref name="decimals"/> decimals, spelled by <see cref="PdfNumberFormatter"/>.
+    /// Drawn paths round first: a colour channel to four decimals, a coordinate to two, a matrix scale to six.
+    /// A value that is not finite is written as 0, so the page still has a number.
+    /// </summary>
     public static void AppendNumber(StringBuilder text, double value, int decimals)
     {
         value = Math.Round(value, decimals);
@@ -301,7 +305,7 @@ internal sealed class DrawnContent(DrawnPdfWriter writer)
             text.Append('0');
             return;
         }
-        text.Append(CultureInfo.InvariantCulture, $"{value:0.######}");
+        text.Append(PdfNumberFormatter.Format(value));
     }
 
     internal PdfDictionary Resources()

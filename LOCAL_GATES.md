@@ -5,9 +5,9 @@ Everything else in `scripts/` is a tool you run by name.
 
 | Command | Runs |
 |---|---|
-| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"` | the build (warnings are errors, from `Directory.Build.props`); Core, Cli, Avalonia, Redaction and Pages tests; the Rendering tests tagged `Kind=Unit` (no external tool or corpus, ~20 s) |
-| `scripts/test-release.sh` | one Debug build, the fast set without `RenderingContractCoverageTests`, then Rendering `Kind=Unit`. `--app`, `--print`, or `--encryption` add that suite. `--app` and `--print` cannot run together. Does not run `test-all.sh`, a corpus scan, or `release.yml` |
-| `scripts/test-all.sh` | every test project (Rendering in two halves, App serially); the redaction floors and their selftests; extraction, copy-whitespace and advance parity; PDF 2.0 conformance |
+| `dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit" && dotnet test --project Excise.Copy.Tests --no-build --filter-trait "Kind=Unit"` | the build (warnings are errors, from `Directory.Build.props`); Core, Cli, Avalonia, Redaction and Pages tests; the Rendering tests tagged `Kind=Unit` (no external tool or corpus, ~20 s); the Copy tests tagged `Kind=Unit` (scorer and constructed copy path, no corpus or LibreOffice) |
+| `scripts/test-release.sh` | one Debug build, the fast set without `RenderingContractCoverageTests`, then Rendering `Kind=Unit`, then Copy `Kind=Unit`. `--app`, `--print`, or `--encryption` add that suite. `--app` and `--print` cannot run together. Does not run `test-all.sh`, a corpus scan, Copy `Kind=Corpus`, or `release.yml`. A Copy corpus skip is not a full copy pass |
+| `scripts/test-all.sh` | every test project (Rendering in two halves, Copy as Unit then Corpus/Oracle, App serially); the redaction floors and their selftests; extraction, copy-whitespace and advance parity; PDF 2.0 conformance. A Copy corpus skip is not a full copy pass |
 
 Checks on the repository's own files (the redaction pipeline's architecture, an independent oracle
 for every redaction leak assertion, XAML resource keys, chrome colour literals, standard-14 width
@@ -22,6 +22,22 @@ exits 8. `--output Detailed` prints a line per test; `--report-xunit-trx` writes
 
 `test-all.sh` logs to `logs/test-all_*`, prints one line per step, keeps going after a
 failure and lists every failed step at the end.
+
+## Native ABI
+
+There is no `Excise.Native.Tests` project. `scripts/test-all.sh` runs `scripts/test-native-lib.sh`
+when `clang` is on the path. That script builds the shared library and drives it from outside .NET:
+`Excise.Native/tests/api_test.c`, `smoke.c`, and `test_ctypes.py`. If `clang` is missing, `test-all.sh`
+prints `skip  native-lib (no clang)` and continues. A skip there is not a native ABI pass.
+The fast set and `scripts/test-release.sh` do not run this suite. See `docs/native-api.md`.
+
+## Skips
+
+The test sources have 764 skip sites (`Assert.Skip`, `Assert.SkipWhen`, `Assert.SkipUnless`).
+559 name a missing corpus or fixture. 81 name a missing oracle or tool. Every skip has a reason;
+`SkipReasonTests` checks that. A missing corpus still skips, so a green fast run or release run
+can hide a suite that never ran. A run that skipped the corpus is not a full pass.
+`test-all.sh` keeps floors that fail when oracle or redaction results drop.
 
 ## Oracle tools and the redaction floors
 

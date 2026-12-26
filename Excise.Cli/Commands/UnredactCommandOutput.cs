@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -15,19 +18,24 @@ internal static class UnredactCommandOutput
         UnredactCommandOutcome outcome,
         bool json,
         TextWriter output,
-        TextWriter error)
+        TextWriter error,
+        UnredactCommandInput? input = null)
     {
+        if (json)
+        {
+            output.WriteLine(CliJson.Serialize(
+                Envelope(outcome, input),
+                UnredactJsonContext.Default.UnredactJsonEnvelope));
+            return;
+        }
+
         if (outcome.Error != null)
         {
             error.WriteLine(outcome.Error);
             return;
         }
 
-        var report = outcome.Report!;
-        if (json)
-            output.WriteLine(JsonSerializer.Serialize(report, CliJsonContext.Default.UnredactReport));
-        else
-            WriteHuman(report, output);
+        WriteHuman(outcome.Report!, output);
     }
 
     /// <summary>
@@ -228,37 +236,26 @@ internal static class UnredactCommandOutput
             }
         }
 
-        var leaks = report.Residue.Where(finding => finding.Status != "no-box").ToList();
-        var spaces = report.Residue.Where(finding => finding.Status == "no-box").ToList();
-        if (spaces.Count > 0)
-        {
-            output.WriteLine($"gaps with no covering box ({spaces.Count}): a wide space, or a removal that drew no box");
-            foreach (var finding in spaces)
-                WriteResidueLine(output, finding);
-        }
-        if (leaks.Count == 0)
+        if (report.Residue.Count == 0)
             return;
 
-        output.WriteLine($"~ RECOVERED from width leak ({leaks.Count} gap(s)):");
-        foreach (var finding in leaks)
-            WriteResidueLine(output, finding);
-    }
-
-    private static void WriteResidueLine(TextWriter output, UnredactResidueFinding finding)
-    {
-        if (finding.CandidatesFit == 1 && finding.Candidates.Count == 1)
+        output.WriteLine($"~ RECOVERED from width leak ({report.Residue.Count} gap(s)):");
+        foreach (var finding in report.Residue)
         {
-            output.WriteLine(
-                $"  page {finding.Page} gap {finding.GapWidthPt}pt {finding.Font}: " +
-                $"RECOVERED \"{finding.Candidates[0]}\" " +
-                $"(unique width fit, {finding.ResidualEntropyBits} bits)");
-        }
-        else
-        {
-            output.WriteLine(
-                $"  page {finding.Page} gap {finding.GapWidthPt}pt {finding.Font}: " +
-                $"{finding.CandidatesFit} candidates, {finding.ResidualEntropyBits} bits -> " +
-                $"[{string.Join(", ", finding.Candidates)}]");
+            if (finding.CandidatesFit == 1 && finding.Candidates.Count == 1)
+            {
+                output.WriteLine(
+                    $"  page {finding.Page} gap {finding.GapWidthPt}pt {finding.Font}: " +
+                    $"RECOVERED \"{finding.Candidates[0]}\" " +
+                    $"(unique width fit, {finding.ResidualEntropyBits} bits)");
+            }
+            else
+            {
+                output.WriteLine(
+                    $"  page {finding.Page} gap {finding.GapWidthPt}pt {finding.Font}: " +
+                    $"{finding.CandidatesFit} candidates, {finding.ResidualEntropyBits} bits -> " +
+                    $"[{string.Join(", ", finding.Candidates)}]");
+            }
         }
     }
 
@@ -361,10 +358,70 @@ internal static class UnredactCommandOutput
                 "  ⚠ channels NOT run (this report does not cover them): " +
                 string.Join(", ", recovery.ChannelsSkipped.Select(c =>
                     RecoveryChannelTiers.IsDeferred(c.Key)
-                        ? $"{c.Key} (not checked — see NOT COVERED below)"
+                        ? $"{c.Key} (not checked by default — see NOT COVERED below)"
                         : $"{c.Key} ({c.Value})")));
         }
 
         output.WriteLine();
+    }
+
+    private static UnredactJsonEnvelope Envelope(
+        UnredactCommandOutcome outcome, UnredactCommandInput? input)
+    {
+        var assembly = typeof(UnredactCommandOutput).Assembly;
+        var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion;
+        var version = informational ?? assembly.GetName().Version?.ToString() ?? "unknown";
+        string? commit = null;
+        var plus = version.IndexOf('+');
+        if (plus >= 0 && plus < version.Length - 1)
+        {
+            commit = version[(plus + 1)..];
+            version = version[..plus];
+        }
+
+        UnredactInputIdentity? identity = null;
+        if (input != null && File.Exists(input.FilePath))
+        {
+            var bytes = File.ReadAllBytes(input.FilePath);
+            identity = new UnredactInputIdentity(
+                Path.GetFullPath(input.FilePath),
+                bytes.LongLength,
+                Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
+        }
+        else if (input != null)
+        {
+            identity = new UnredactInputIdentity(Path.GetFullPath(input.FilePath), 0, "");
+        }
+
+        UnredactOptionsIdentity? options = input == null ? null : new(
+            input.Mode,
+            input.DictionaryPath,
+            input.Tolerance,
+            input.MaxCandidates,
+            input.RestorePath,
+            input.IncludeVisibleCarriers,
+            input.IncludeDeferred,
+            input.FailOn ?? "any");
+
+        var report = outcome.Report;
+        if (report != null)
+        {
+            report = report with
+            {
+                Present = report.Present ?? Array.Empty<UnredactPresenceFinding>(),
+                VisibleDuplicates = report.VisibleDuplicates ?? Array.Empty<UnredactCertainFinding>(),
+                Limitations = report.Limitations ?? Array.Empty<string>(),
+            };
+        }
+
+        return new UnredactJsonEnvelope(
+            SchemaVersion: 1,
+            Tool: new UnredactToolIdentity("excise", version, commit),
+            Input: identity,
+            RanAt: DateTimeOffset.Now.ToString("o"),
+            Options: options,
+            Report: report,
+            Error: outcome.Error);
     }
 }

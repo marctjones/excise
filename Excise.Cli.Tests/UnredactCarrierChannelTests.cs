@@ -190,7 +190,7 @@ public class UnredactCarrierChannelTests
             using var json = new StringWriter();
             UnredactCommandOutput.Write(all, json: true, json, new StringWriter());
             using var parsed = System.Text.Json.JsonDocument.Parse(json.ToString());
-            parsed.RootElement.GetProperty("visibleDuplicates")[0].GetProperty("text").GetString()
+            parsed.RootElement.GetProperty("report").GetProperty("visibleDuplicates")[0].GetProperty("text").GetString()
                 .Should().Be("Quarterly Report");
 
             using var human = new StringWriter();
@@ -252,7 +252,7 @@ public class UnredactCarrierChannelTests
             UnredactCommandOutput.Write(outcome, json: true, json, new StringWriter());
             using (var parsed = System.Text.Json.JsonDocument.Parse(json.ToString()))
             {
-                var certain = parsed.RootElement.GetProperty("certain")[0];
+                var certain = parsed.RootElement.GetProperty("report").GetProperty("certain")[0];
                 certain.GetProperty("object").GetInt32().Should().Be(6);
                 certain.GetProperty("location").GetString().Should().Be("field 'name'");
             }
@@ -285,7 +285,7 @@ public class UnredactCarrierChannelTests
             using var json = new StringWriter();
             UnredactCommandOutput.Write(outcome, json: true, json, new StringWriter());
             using var parsed = System.Text.Json.JsonDocument.Parse(json.ToString());
-            parsed.RootElement.GetProperty("present")[0].GetProperty("carrier").GetString()
+            parsed.RootElement.GetProperty("report").GetProperty("present")[0].GetProperty("carrier").GetString()
                 .Should().Be("attachment payload (opaque)");
         }
         finally { File.Delete(pdf); }

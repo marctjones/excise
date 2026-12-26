@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for one release. Run only when Marc asks. One Debug build, then the
-# fast set and Rendering Kind=Unit. Extra suites run only when named.
+# fast set, Rendering Kind=Unit, and Copy Kind=Unit. Extra suites run only when named.
 #
 #   scripts/test-release.sh
 #   scripts/test-release.sh --app
@@ -24,7 +24,7 @@ for arg in "$@"; do
         -h|--help)
             cat <<'EOF'
 Tests for one release. Run only when Marc asks. One Debug build, then the
-fast set and Rendering Kind=Unit. Extra suites run only when named.
+fast set, Rendering Kind=Unit, and Copy Kind=Unit. Extra suites run only when named.
 
   scripts/test-release.sh
   scripts/test-release.sh --app
@@ -54,6 +54,7 @@ dotnet build excise.sln
 dotnet test --solution excise.fast.slnf --no-build \
     --filter-not-class "*RenderingContractCoverageTests*"
 dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"
+dotnet test --project Excise.Copy.Tests --no-build --filter-trait "Kind=Unit"
 
 if [ "$app" = 1 ]; then
     dotnet test --project Excise.App.Tests --no-build

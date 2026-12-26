@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -57,8 +56,8 @@ internal static class PrintSheetPdf
         var place = PrintPageLayout.Place(width, height, sheet, scaling, zoom: zoom);
         var bottom = sheet.PaperHeight - place.Y - place.Height;
 
-        var start = string.Create(CultureInfo.InvariantCulture,
-            $"q\n{place.Scale:0.######} 0 0 {place.Scale:0.######} {place.X * PointsPerInch:0.####} {bottom * PointsPerInch:0.####} cm\n0 0 {width:0.####} {height:0.####} re W n\n");
+        var start =
+            $"q\n{PdfNumberFormatter.Format(place.Scale)} 0 0 {PdfNumberFormatter.Format(place.Scale)} {PdfNumberFormatter.Format(place.X * PointsPerInch)} {PdfNumberFormatter.Format(bottom * PointsPerInch)} cm\n0 0 {PdfNumberFormatter.Format(width)} {PdfNumberFormatter.Format(height)} re W n\n";
         page.SetContentStreamBytes([.. Encoding.ASCII.GetBytes(start), .. page.GetContentStreamBytes(), .. "\nQ\n"u8]);
         page.Dictionary["MediaBox"] = PdfArray.FromRectangle(0, 0, sheet.PaperWidth * PointsPerInch, sheet.PaperHeight * PointsPerInch);
     }

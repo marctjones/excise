@@ -107,11 +107,15 @@ internal static class BidiReorderer
     }
 
     /// <summary>
-    /// A line without left-to-right letters is read from right to left by where
-    /// its letters stand, in whatever pieces and order it was drawn (#2803).
-    /// Page text, find and redaction all use this order.
+    /// <see cref="ReorderVisualRtlRuns"/> for a reader of the page: a line without left-to-right letters is
+    /// read from right to left by where its letters stand, in whatever pieces and order it was drawn.
+    /// Find and redaction both use this order, so a word Find can see is a word redaction can remove.
     /// </summary>
-    internal static void ReorderByPlace(List<Letter> letters) => ReorderRuns(letters, ascending: true, byPlace: true);
+    internal static void ReorderByPlace(List<Letter> letters)
+    {
+        ReorderRuns(letters, ascending: true, byPlace: true);
+        AttachCombiningMarks(letters);
+    }
 
     /// <summary>Turn round the runs whose X positions ascend, or those whose X positions descend.</summary>
     private static void ReorderRuns(List<Letter> letters, bool ascending, bool byPlace = false)
@@ -147,7 +151,7 @@ internal static class BidiReorderer
         Letter? previous = null;
         foreach (var letter in fromLeft)
         {
-            if (string.IsNullOrWhiteSpace(letter.Value)) continue;
+            if (string.IsNullOrWhiteSpace(letter.Value) || IsCombiningMark(letter)) continue;
             if (previous is not null && previous.StartX + previous.Width - letter.StartX
                 > Math.Min(previous.Width, letter.Width) / 2)
                 return false;
@@ -390,8 +394,85 @@ internal static class BidiReorderer
         return BidiClass.Other;
     }
 
+    /// <summary>
+    /// A glyph with no width, drawn on the letter it belongs to. LibreOffice maps such a
+    /// mark to a Latin letter, which would otherwise make the line mixed and leave the
+    /// pieces in the order they were drawn (#2611). A right-to-left letter of no width is
+    /// still a letter: XeLaTeX draws some Arabic forms that way.
+    /// </summary>
+    internal static bool IsCombiningMark(Letter letter)
+    {
+        if (!string.IsNullOrEmpty(letter.Value))
+        {
+            foreach (var c in letter.Value)
+                if (MatchingNormalization.IsCombiningMark(c)) return true;
+        }
+        if (letter.Width > 0.05) return false;
+        return string.IsNullOrEmpty(letter.Value)
+            || !TextSelectionEngine.ContainsStrongRtl(letter.Value);
+    }
+
+    /// <summary>
+    /// Put each combining mark immediately after the letter it stands on, in reading order.
+    /// Place order sorts by where a glyph starts, so a mark at the same place as its letter
+    /// can come out in front of it.
+    /// </summary>
+    private static void AttachCombiningMarks(List<Letter> letters)
+    {
+        for (int start = 0, end; start < letters.Count; start = end)
+        {
+            for (end = start + 1; end < letters.Count && IsSameLine(letters[end - 1], letters[end]);) end++;
+            var marks = new List<(Letter Mark, Letter? Host)>();
+            for (var at = end - 1; at >= start; at--)
+            {
+                if (!IsCombiningMark(letters[at])) continue;
+                var hostIndex = HostOf(letters, start, end, at);
+                marks.Add((letters[at], hostIndex >= 0 ? letters[hostIndex] : null));
+                letters.RemoveAt(at);
+                end--;
+            }
+            marks.Reverse();
+            foreach (var (mark, host) in marks)
+            {
+                var hostAt = host is null ? -1 : letters.IndexOf(host, start);
+                if (hostAt < 0 || hostAt >= end)
+                {
+                    letters.Insert(end, mark);
+                    end++;
+                    continue;
+                }
+                var insert = hostAt + 1;
+                while (insert < end && IsCombiningMark(letters[insert])) insert++;
+                letters.Insert(insert, mark);
+                end++;
+            }
+        }
+    }
+
+    private static int HostOf(List<Letter> letters, int start, int end, int mark)
+    {
+        var x = letters[mark].StartX;
+        var best = -1;
+        var bestDistance = double.MaxValue;
+        for (var i = start; i < end; i++)
+        {
+            if (i == mark || IsCombiningMark(letters[i]) || string.IsNullOrWhiteSpace(letters[i].Value))
+                continue;
+            var left = letters[i].StartX;
+            var right = left + Math.Max(letters[i].Width, 0);
+            var distance = x < left ? left - x : x > right ? x - right : 0;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = i;
+            }
+        }
+        return bestDistance <= 2 ? best : -1;
+    }
+
     private static BidiClass Classify(Letter letter)
     {
+        if (IsCombiningMark(letter)) return BidiClass.Neutral;
         var value = letter.Value;
         if (string.IsNullOrEmpty(value)) return BidiClass.Other;
 

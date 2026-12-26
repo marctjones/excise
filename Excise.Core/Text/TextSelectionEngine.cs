@@ -839,6 +839,8 @@ public static class TextSelectionEngine
     /// Bucket letters into approximate lines by baseline/centre Y. Two letters
     /// share a line when their vertical centres differ by less than half the
     /// smaller font size (kerned text and superscripts stay on one line).
+    /// A smaller subscript whose centre sits lower than that still joins the
+    /// line when its box overlaps that line and sits among its letters (#2774).
     /// Within a returned line the letters keep their input relative order;
     /// callers sort as they need (visual L-R for selection ranges, logical
     /// page order for copied text). Lines themselves are unsorted.
@@ -937,7 +939,58 @@ public static class TextSelectionEngine
             }
         }
 
+        AttachSmallerScripts(lines, SizeOf);
         return lines;
+    }
+
+    /// <summary>
+    /// A subscript is often too far below the line's centre for the half-size
+    /// rule, so it became a line of its own and was copied after the paragraph
+    /// (#2774). Join a smaller line back when its letters overlap the host line
+    /// and sit across that line's width. A footnote on the next line does not
+    /// overlap, so it stays its own line.
+    /// </summary>
+    private static void AttachSmallerScripts(List<List<Letter>> lines, Func<Letter, double> sizeOf)
+    {
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var script = lines[i];
+            if (script.Count == 0) continue;
+            var scriptSize = script.Min(sizeOf);
+            if (scriptSize <= 0) continue;
+
+            var scriptTop = script.Max(l => l.GlyphRectangle.Top);
+            var scriptBottom = script.Min(l => l.GlyphRectangle.Bottom);
+            var scriptLeft = script.Min(l => l.GlyphRectangle.Left);
+            var scriptRight = script.Max(l => l.GlyphRectangle.Right);
+
+            var hostIndex = -1;
+            var hostGap = double.PositiveInfinity;
+            for (var h = 0; h < lines.Count; h++)
+            {
+                if (h == i || lines[h].Count == 0) continue;
+                var host = lines[h];
+                var hostSize = host.Max(sizeOf);
+                if (hostSize <= 0 || scriptSize >= 0.9 * hostSize) continue;
+
+                var hostTop = host.Max(l => l.GlyphRectangle.Top);
+                var hostBottom = host.Min(l => l.GlyphRectangle.Bottom);
+                if (scriptBottom >= hostTop || scriptTop <= hostBottom) continue;
+
+                var hostLeft = host.Min(l => l.GlyphRectangle.Left);
+                var hostRight = host.Max(l => l.GlyphRectangle.Right);
+                if (scriptRight < hostLeft || scriptLeft > hostRight) continue;
+
+                var gap = Math.Abs(LineCentreY(host) - LineCentreY(script));
+                if (gap < hostGap) { hostGap = gap; hostIndex = h; }
+            }
+
+            if (hostIndex < 0) continue;
+            lines[hostIndex].AddRange(script);
+            script.Clear();
+        }
+
+        lines.RemoveAll(line => line.Count == 0);
     }
 
     private static double LineCentreY(List<Letter> line)
@@ -1088,8 +1141,7 @@ public static class TextSelectionEngine
         var b = Frame(cur);
         var prevCy = (a.Bottom + a.Top) * 0.5;
         var curCy = (b.Bottom + b.Top) * 0.5;
-        var lineHeight = Math.Min(a.Top - a.Bottom, b.Top - b.Bottom);
-        return WritingModeChanges(prev, cur) || Math.Abs(prevCy - curCy) > 0.5 * lineHeight;
+        return WritingModeChanges(prev, cur) || !SameLine(a, b);
     }
 
     /// <summary>
@@ -1570,8 +1622,14 @@ public static class TextSelectionEngine
     {
         var aCy = (ar.Bottom + ar.Top) * 0.5;
         var bCy = (br.Bottom + br.Top) * 0.5;
-        var lineHeight = Math.Min(ar.Top - ar.Bottom, br.Top - br.Bottom);
-        return Math.Abs(aCy - bCy) <= 0.5 * lineHeight;
+        var ah = ar.Top - ar.Bottom;
+        var bh = br.Top - br.Bottom;
+        var lineHeight = Math.Min(ah, bh);
+        if (Math.Abs(aCy - bCy) <= 0.5 * lineHeight) return true;
+        // A subscript's centre sits lower than half the smaller height, but its
+        // box still overlaps the letters beside it (#2774).
+        return Math.Min(ah, bh) < 0.9 * Math.Max(ah, bh)
+            && ar.Bottom < br.Top && br.Bottom < ar.Top;
     }
 
     private static bool IsSpaceGlyph(string v) =>
@@ -1777,9 +1835,8 @@ public static class TextSelectionEngine
             if (i > 0)
             {
                 var prev = Frame(letters[i - 1]);
-                var prevCy = (prev.Bottom + prev.Top) * 0.5;
                 var lineHeight = Math.Min(prev.Top - prev.Bottom, cur.Top - cur.Bottom);
-                if (WritingModeChanges(letters[i - 1], letters[i]) || Math.Abs(prevCy - curCy) > 0.5 * lineHeight
+                if (WritingModeChanges(letters[i - 1], letters[i]) || !SameLine(prev, cur)
                     // From a note in the margin back to the text beside it (#2794).
                     || (isLeftToRight && prev.Left - cur.Right > 5 * lineHeight && !string.IsNullOrWhiteSpace(letters[i].Value)))
                     Flush();

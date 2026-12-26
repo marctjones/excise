@@ -24,12 +24,14 @@ namespace Excise.Core.Redaction;
 /// <see cref="RedactText(PdfDocument, string, RedactionOptions, Action{int, int})"/>.
 /// </para>
 /// <para>
-/// A black rectangle overlay is appended to each page's content stream
+/// A black rectangle overlay is appended by <see cref="RedactionMarkOverlay"/>
 /// for visual confirmation. The overlay is purely cosmetic — the
 /// <em>security</em> guarantee comes from the content-stream rewrite in
 /// <see cref="PdfPageRedactionExtensions.RedactArea"/>, which deletes
 /// the glyphs themselves. Callers that want pure structural removal with
 /// no visual marker can set <see cref="RedactionOptions.DrawBox"/> to false.
+/// Search, match and rewrite stay on this type because they share
+/// <c>PageLines</c>: the letters a term is found on are the letters removed (#2824).
 /// </para>
 /// </remarks>
 public static partial class PdfDocumentRedactionExtensions
@@ -359,7 +361,7 @@ public static partial class PdfDocumentRedactionExtensions
             // draws unconditionally, answering both #1715 and #1725
             // instead of trading one for the other (#1755).
             if (options.DrawBox && (options.FixedMarker || !options.CloseWidth))
-                AppendBlackRectangles(page, areas.Markers, options.BoxColor);
+                RedactionMarkOverlay.AppendBlackRectangles(page, areas.Markers, options.BoxColor);
 
             // #1101: count what this page's window shows, not the full
             // shared canvas. Removal above already took every match.
@@ -1075,47 +1077,7 @@ public static partial class PdfDocumentRedactionExtensions
     /// leaves a scale, a clip or anything else on is closed off first (<see cref="PageContentIsolation"/>).
     /// </summary>
     internal static void AppendBlackRectangles(PdfPage page, IReadOnlyCollection<PdfRectangle> rects, (double R, double G, double B)? boxColor = null)
-    {
-        if (rects.Count == 0) return;
-        var (r, g, b) = boxColor ?? (0.0, 0.0, 0.0);
-        (r, g, b) = PdfAEdit.AllowedColor(page.Document, r, g, b);
-        PdfAEdit.AfterRedactionBox(page.Document, r, g, b);
-        // Tracked spans: this appends five operators, so re-serializing the
-        // whole page to do it is exactly the round-trip risk #1093 removes.
-        var content = page.GetContentStream(trackSourceSpans: true);
-        // The rectangles are in the page's own coordinates, not in ones its content leaves behind.
-        var ops = PageContentIsolation.Isolate(content.Operators).ToList();
-        // #1586: marked as an ARTIFACT (§14.8.2.2). In a TAGGED document every
-        // piece of content must be either tagged as real content or marked as
-        // an artifact, and an untagged filled rectangle fails PDF/UA-1 clause
-        // 7.1 — measured with veraPDF, which rejected an otherwise conformant
-        // document purely because of this box ("Content shall be marked as
-        // Artifact or tagged as real content"). A covering box is the textbook
-        // artifact: it carries no meaning, and a screen reader that announced
-        // it would be reading the redaction rather than the document.
-        //
-        // Emitted unconditionally, not only for tagged documents: marked
-        // content in an untagged page is inert, and a conditional would mean
-        // the box is accessible only where somebody remembered to check.
-        foreach (var rect in rects)
-        {
-            ops.Add(new ContentOperator("BMC", new Excise.Core.Primitives.PdfObject[]
-            {
-                new Excise.Core.Primitives.PdfName("Artifact"),
-            }));
-            ops.Add(ContentOperator.SaveState());
-            if (page.Document.TargetsPdfA && !PdfAEdit.HasOutputIntent(page.Document))
-                ops.Add(new ContentOperator("g", new Excise.Core.Primitives.PdfObject[] { new Excise.Core.Primitives.PdfReal(r) }));
-            else
-                ops.Add(ContentOperator.SetFillRgb(r, g, b));
-            ops.Add(ContentOperator.Rectangle(
-                rect.Left, rect.Bottom, rect.Right - rect.Left, rect.Top - rect.Bottom));
-            ops.Add(ContentOperator.Fill());
-            ops.Add(ContentOperator.RestoreState());
-            ops.Add(new ContentOperator("EMC"));
-        }
-        page.SetContentStream(new ContentStream(ops) { SourceBytes = content.SourceBytes, SourceArrayBoundaries = content.SourceArrayBoundaries });
-    }
+        => RedactionMarkOverlay.AppendBlackRectangles(page, rects, boxColor);
 
     /// <summary>
     /// Report every occurrence of <paramref name="searchText"/> still on the

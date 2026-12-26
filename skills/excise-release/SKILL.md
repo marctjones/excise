@@ -22,7 +22,7 @@ Ship once the candidate has no **major regression a typical user would notice** 
 scripts/test-release.sh
 ```
 
-That builds `excise.sln` once, then runs the fast set without `RenderingContractCoverageTests`, then Rendering `Kind=Unit`. Add extras only when the release changed that area:
+That builds `excise.sln` once, then runs the fast set without `RenderingContractCoverageTests`, then Rendering `Kind=Unit`, then Copy `Kind=Unit`. Add extras only when the release changed that area:
 
 | Change | Extra |
 |---|---|

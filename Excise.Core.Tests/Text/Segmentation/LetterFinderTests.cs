@@ -300,4 +300,22 @@ public class LetterFinderTests
 
         matches.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Find_PairsAnOperatorWhenThePageHasALateFullStop()
+    {
+        // The operator drew "AB" ; the page also holds a full stop that another operator drew
+        // after the line, which reading put back between the letters (#2611).
+        var letters = new List<Letter>
+        {
+            new("A", new PdfRectangle(100, 700, 107, 712), 12, "F", 100, 700, 7, 'A'),
+            new(".", new PdfRectangle(107, 700, 110, 712), 12, "F", 107, 700, 3, '.'),
+            new("B", new PdfRectangle(110, 700, 117, 712), 12, "F", 110, 700, 7, 'B'),
+        };
+        var page = new LetterFinder.PageText(letters);
+        var matches = _finder.FindOperationLetters("AB", page, new PdfRectangle(100, 700, 117, 712));
+
+        matches.Should().HaveCount(2);
+        string.Concat(matches.Select(m => m.Letter.Value)).Should().Be("AB");
+    }
 }

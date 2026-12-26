@@ -17,6 +17,7 @@ public static class OracleTools
     public static void Require([DoesNotReturnIf(false)] bool available, string reason)
     {
         if (available) return;
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         if (Environment.GetEnvironmentVariable(AllowMissingVariable) == "1") Assert.Skip(reason);
         Assert.Fail($"{reason}. An oracle test with no oracle verifies nothing: install the tool, " +
                     $"or set {AllowMissingVariable}=1 to skip.");

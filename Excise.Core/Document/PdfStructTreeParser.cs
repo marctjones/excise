@@ -98,6 +98,66 @@ internal sealed class PdfStructTreeParser
         return tables;
     }
 
+    /// <summary>
+    /// The list item each marked-content sequence on <paramref name="page"/> belongs to, with the
+    /// item's nesting from 0. Chrome draws bullets as shapes, so the tags are the only list marks (#2773).
+    /// </summary>
+    public static Dictionary<int, (PdfDictionary Item, int Level, bool Ordered)> ListItemsOn(PdfPage page)
+    {
+        var doc = page.Document;
+        var items = new Dictionary<int, (PdfDictionary Item, int Level, bool Ordered)>();
+        if (doc.Resolve(doc.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is not PdfDictionary root
+            || doc.Resolve(page.Dictionary.GetOptional("StructParents") ?? PdfNull.Instance) is not PdfInteger { Value: var key }
+            || doc.Resolve(PdfNumberTree.Enumerate(doc, root.GetOptional("ParentTree"))
+                .FirstOrDefault(entry => doc.Resolve(entry.Key) is PdfInteger number && number.Value == key).Value ?? PdfNull.Instance) is not PdfArray owners)
+            return items;
+
+        var parser = new PdfStructTreeParser(doc, root);
+        for (var mcid = 0; mcid < owners.Count; mcid++)
+        {
+            PdfDictionary? item = null;
+            var level = 0;
+            var ordered = false;
+            var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+            var element = doc.Resolve(owners[mcid]) as PdfDictionary;
+            for (var depth = 0; element != null && depth <= MaxDepth && seen.Add(element); depth++)
+            {
+                if (doc.Resolve(element.GetOptional("S") ?? PdfNull.Instance) is PdfName type)
+                {
+                    var role = parser.RoleMapped(type.Value);
+                    if (role == "LI") item = element;
+                    if (role == "L")
+                    {
+                        if (item != null) level++;
+                        ordered |= IsOrderedList(doc, element);
+                    }
+                }
+                element = doc.Resolve(element.GetOptional("P") ?? PdfNull.Instance) as PdfDictionary;
+            }
+            if (item != null) items[mcid] = (item, Math.Max(level - 1, 0), ordered);
+        }
+        return items;
+    }
+
+    private static bool IsOrderedList(PdfDocument doc, PdfDictionary list)
+    {
+        var attributes = doc.Resolve(list.GetOptional("A") ?? PdfNull.Instance);
+        IEnumerable<PdfObject> all = attributes switch
+        {
+            PdfArray array => array,
+            PdfDictionary one => [one],
+            _ => [],
+        };
+        foreach (var attribute in all)
+        {
+            if (doc.Resolve(attribute) is not PdfDictionary dict) continue;
+            if (doc.Resolve(dict.GetOptional("ListNumbering") ?? PdfNull.Instance) is PdfName { Value: var numbering }
+                && numbering is not ("None" or "Disc" or "Circle" or "Square"))
+                return true;
+        }
+        return false;
+    }
+
     private List<PdfStructElement> ParseElements(IEnumerable<PdfObject> kids, int? parentPage, int depth)
     {
         var elements = new List<PdfStructElement>();

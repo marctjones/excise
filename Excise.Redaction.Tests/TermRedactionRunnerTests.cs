@@ -1,0 +1,75 @@
+using AwesomeAssertions;
+using Excise.Core.Document;
+using Excise.Core.Graphics;
+using Excise.Core.Redaction;
+using Excise.TestSupport;
+using Xunit;
+
+namespace Excise.Redaction.Tests;
+
+/// <summary>The redact-a-file workflow the app and the CLI share (#2821).</summary>
+public class TermRedactionRunnerTests
+{
+    private const string Term = "Quillfeather";
+
+    // Keep the helper above the tests. RedactionOracleTests treats everything from
+    // one [Fact] to the next as that method, so a helper after the last test is
+    // read as part of it.
+    private static byte[] PageWith(string text)
+    {
+        using var document = PdfDocument.CreateNew();
+        var page = document.Pages.AddBlank();
+        using (var graphics = page.GetGraphics())
+            graphics.DrawString(text, PdfFont.Helvetica(12), PdfBrush.Black, 72, 700);
+        page.Text.Should().Contain(text);
+        return document.SaveToBytes();
+    }
+
+    [Fact]
+    public void Execute_RemovesTheTerm_AndWritesTheOutput()
+    {
+        var directory = Directory.CreateTempSubdirectory("excise-term-runner-");
+        try
+        {
+            var input = Path.Combine(directory.FullName, "in.pdf");
+            var output = Path.Combine(directory.FullName, "out.pdf");
+            File.WriteAllBytes(input, PageWith(Term));
+
+            var result = TermRedactionRunner.Execute(new TermRedactionRequest(
+                input, output, Term, RedactionOptions.Default),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            result.Count.Should().BeGreaterThan(0);
+            File.Exists(output).Should().BeTrue();
+            SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(output), Term).Should().BeEmpty();
+            using var saved = PdfDocument.Open(output);
+            saved.GetPage(1).Text.Should().NotContain(Term);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Execute_MissingInput_ThrowsAndWritesNothing()
+    {
+        var directory = Directory.CreateTempSubdirectory("excise-term-runner-");
+        try
+        {
+            var input = Path.Combine(directory.FullName, "missing.pdf");
+            var output = Path.Combine(directory.FullName, "out.pdf");
+
+            var act = () => TermRedactionRunner.Execute(new TermRedactionRequest(
+                input, output, Term, RedactionOptions.Default),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            act.Should().Throw<FileNotFoundException>();
+            File.Exists(output).Should().BeFalse();
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+}

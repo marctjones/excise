@@ -554,7 +554,7 @@ internal class PdfDocumentService
         var result = PdfDocumentAssembly.Split(
             copy?.Document ?? original, original, copy != null ? copy.Encryption : GetReEncryptionOptions(),
             specification, outputFolder, baseName,
-            AssembleGate(ignorePermissions));
+            AssembleGate(ignorePermissions), replaceExisting: true);
         _logger.LogInformation(
             "Split document into {Count} file(s) in {OutputFolder}; catalog entries not conserved: [{Dropped}]",
             result.WrittenPaths.Count, outputFolder, string.Join(", ", result.DroppedCatalogEntries));

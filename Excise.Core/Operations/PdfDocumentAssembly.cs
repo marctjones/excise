@@ -129,9 +129,10 @@ public static class PdfDocumentAssembly
         string outputFolder,
         string baseName,
         Action<PdfDocument, string> requireAssemble,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool replaceExisting = false)
         => Split(source, source, source.GetReEncryptionOptions(userPassword), specification, outputFolder, baseName,
-            requireAssemble, cancellationToken);
+            requireAssemble, cancellationToken, replaceExisting);
 
     /// <summary>
     /// Split a private, unencrypted copy of a document (#2565): the permission gate reads
@@ -145,7 +146,8 @@ public static class PdfDocumentAssembly
         string outputFolder,
         string baseName,
         Action<PdfDocument, string> requireAssemble,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool replaceExisting = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(outputFolder);
         cancellationToken.ThrowIfCancellationRequested();
@@ -154,6 +156,14 @@ public static class PdfDocumentAssembly
         outputFolder = Path.GetFullPath(outputFolder);
         var droppedCatalogEntries = PdfDocumentMerger.CatalogEntriesNotConserved(source);
         var paths = SplitPaths(source, specification, outputFolder, baseName);
+        if (!replaceExisting)
+        {
+            foreach (var path in paths)
+            {
+                if (File.Exists(path))
+                    throw new IOException($"\"{Path.GetFileName(path)}\" is already in this folder. Splitting does not replace it.");
+            }
+        }
         var fragments = PdfDocumentSplitter.Split(source, specification);
         try
         {

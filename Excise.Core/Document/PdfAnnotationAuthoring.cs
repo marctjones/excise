@@ -24,6 +24,14 @@ public enum PdfFreeTextQuadding
 /// <summary>
 /// Programmatic PDF annotation authoring for common office workflows.
 /// </summary>
+/// <remarks>
+/// One type on purpose (#2823). Every kind writes the same <c>/Annots</c> list,
+/// the same flags, and the same appearance rules. Sticky notes, markup, shapes,
+/// stamps and ink have different dictionaries, and they share that one write
+/// path. Splitting by kind would duplicate the attach, flag and appearance
+/// rules. Signature appearances already live in
+/// <see cref="Excise.Core.Document.SignatureAppearanceAuthoring"/>.
+/// </remarks>
 public static class PdfAnnotationAuthoring
 {
     /// <summary>

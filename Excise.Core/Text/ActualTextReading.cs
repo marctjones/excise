@@ -114,7 +114,8 @@ internal sealed class ActualTextReading
             for (end = start + 1; end < _letters.Count && OnLineOf(_letters[end - 1], _letters[end]);) end++;
             var line = _letters.GetRange(start, end - start);
             if (!line.Exists(l => TextSelectionEngine.ContainsStrongRtl(l.Value))
-                || line.Exists(l => l.Value.Any(char.IsLetter) && !TextSelectionEngine.ContainsStrongRtl(l.Value)))
+                || line.Exists(l => !BidiReorderer.IsCombiningMark(l)
+                    && l.Value.Any(char.IsLetter) && !TextSelectionEngine.ContainsStrongRtl(l.Value)))
                 continue;
 
             for (var at = start + 1; at < end;)

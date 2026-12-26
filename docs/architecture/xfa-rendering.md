@@ -505,7 +505,10 @@ The result lists what the rendition leaves out, and the banner summarises it:
   does not: the width of a border whose `presence` is `hidden`, and the field's margins a second
   time. It also gives an empty field no width, where excise keeps the `minW` the form asks for. So
   the page counts of a long form differ: Luxembourg's RESA journal of 2017-01-31 takes 100 pages here
-  and 119 in pdf.js, with the same 685 entries in both (#2669). That form's JavaScript, which neither
+  and 119 in pdf.js, with the same 685 entries in both (#2669). Every denomination, RCS number and
+  deposit reference of those entries is on Excise's pages. A publication whose reference is a link
+  keeps that number in a hidden field; the visible caption is filled by JavaScript, which does not
+  run, so the caption stays the template's `RESA_YYYY_NNNN-P`. That form's JavaScript, which neither
   runs, would hide its empty fields and so make it shorter than either.
 - A word may overhang its line by 0.05 em before it wraps or breaks.
 
@@ -561,8 +564,8 @@ hand-made hostile shapes. Each input may only return or throw one of the two scr
 and must stay inside its steps, characters, allocation and time.
 
 **What a script can read.** Only what `IFcHost` and `IFcObject` expose: the merged form
-(`XfaScripts.Host.ResolveRoot` answers `xfa` and `$form`; every other root, `$record`,
-`$data` and `$host` included, is empty) and its field values and properties. The built-ins
+(`XfaScripts.Host.ResolveRoot` answers `xfa`, `$form` and, for a calculation, `$record`;
+every other root, `$data` and `$host` included, is empty) and its field values and properties. The built-ins
 are pure functions of their arguments except `Date`, `Time` and `Uuid`. There is no
 reflection, no dynamic code, no file, network, clipboard, environment or host-application
 access: `Get`, `Post`, `Put`, `xfa.host.*` and every other host method are absent, not stubbed
@@ -570,9 +573,10 @@ access: `Get`, `Post`, `Put`, `xfa.host.*` and every other host method are absen
 The only methods a script may call on an object are `resolveNode`/`resolveNodes`, whose
 argument must be a plain SOM accessor, and `xfa.layout.pageCount()`, which has none.
 `execEvent` is absent: it runs another object's script. India's LLP Form 1 and MGT-14 call it on
-opening to find out whether JavaScript is on. So is `$record`: a US urgent care insurance form fills in
-labels for the insurer's server through it, and none of the fields it shows reads them. Both are
-reported in `ScriptFailures` (#2633).
+opening to find out whether JavaScript is on, and that failure is reported in `ScriptFailures` (#2633).
+A calculation may read and write `$record` values and `typeName` (#2633): a US urgent care insurance
+form labels its data that way, and those writes stay in the form. Event scripts still cannot reach
+`$record`.
 
 **What a script can write.** A field's `rawValue` and any object's `presence`, through
 `IFcObject.TrySetProperty`, in the in-memory form model only. What an event script wrote there (#2690, an

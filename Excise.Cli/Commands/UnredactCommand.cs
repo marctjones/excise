@@ -1,7 +1,5 @@
 using System.CommandLine;
 
-using Excise.Core.Redaction.Recovery;
-
 namespace Excise.Cli.Commands;
 
 /// <summary>
@@ -20,7 +18,7 @@ internal static class UnredactCommand
         };
         var dictOption = new Option<FileInfo?>("--dictionary")
         {
-            Description = "Wordlist (one candidate per line) for residue mode",
+            Description = "Word list, one candidate per line. Required for width inference, and also used to rank a width fit",
         };
         var toleranceOption = new Option<double>("--tolerance")
         {
@@ -53,11 +51,11 @@ internal static class UnredactCommand
         // #1690 — the deferred channels are OPT-IN, not gone. Without this
         // flag `covered-image` and `image-layer` are declared skipped with
         // their reason; with it they run exactly as before.
-        var includeDeferredOption = new Option<bool>(RecoveryChannelTiers.OptInFlag)
+        var includeDeferredOption = new Option<bool>("--images", "--include-deferred")
         {
             Description =
-                "Also check pictures: content under a mark and image originals left in the file. " +
-                "Off by default — they report that something is there, not what it says. " +
+                "Also look at pictures under a mark and at leftover image originals. " +
+                "Off by default: they report that something is there, not what it says. " +
                 "Text inside images is never checked: excise has no OCR.",
         };
         // #1707 — the caller picks the threshold instead of inheriting ours.
@@ -73,7 +71,9 @@ internal static class UnredactCommand
         var command = new Command(
             "unredact",
             "Recover or estimate TEXT a redaction leaked (audit; reports constraints, not asserted secrets). " +
-            "Pictures are checked only with " + RecoveryChannelTiers.OptInFlag + ".")
+            "Looks at text by default. Add --images to also look at pictures under a mark. " +
+            "Exit codes: 0 nothing under a mark, 1 the run failed, 2 usage, " +
+            "3 text recovered, 4 the value is constrained, 5 material survives undecoded.")
         {
             fileArg, modeOption, dictOption, toleranceOption, maxOption,
             jsonOption, restoreOption,
@@ -106,7 +106,8 @@ internal static class UnredactCommand
                 outcome,
                 parseResult.GetValue(jsonOption),
                 Console.Out,
-                Console.Error);
+                Console.Error,
+                input);
             return Task.FromResult(outcome.ExitCode);
         });
 

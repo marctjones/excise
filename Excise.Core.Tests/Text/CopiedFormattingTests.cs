@@ -117,22 +117,99 @@ public class CopiedFormattingTests
             + "<tr><td>Rent, in all probability</td><td>1,200</td><td>1,450</td></tr></table><p>After the table comes a line as wide as all of its columns.</p>");
         Regex.Count(rtf, @"\\row\n").Should().Be(3);
         rtf.Should().Contain("\\clvmgf").And.Contain("\\clvmrg");
+        rtf.Should().Contain("\\clmgf").And.Contain("\\clmrg");
     }
 
     [Fact]
-    public void ATableWithoutTags_StaysText() =>
+    public void ASubscriptInTheLastLine_StaysInItsWord()
+    {
+        // H ends at 128; the 2 is smaller and dropped; O and the superscript follow (#2774).
+        var (_, _, text) = Copy(
+            "BT /F1 12 Tf 1 0 0 1 72 700 Tm (Water is H) Tj "
+            + "/F1 8 Tf 1 0 0 1 128 696 Tm (2) Tj "
+            + "/F1 12 Tf 1 0 0 1 133 700 Tm (O and 10) Tj "
+            + "/F1 8 Tf 1 0 0 1 182 704 Tm (3) Tj "
+            + "/F1 12 Tf 1 0 0 1 187 700 Tm ( are set with subscripts and superscripts.) Tj ET");
+
+        text.Should().Contain("H2O").And.Contain("103");
+        text.Should().NotContain("\n2");
+    }
+
+    [Fact]
+    public void ClausesCopiedOnTheirOwn_StaySeparateParagraphs()
+    {
+        // Selecting only (a), (b) and (c) used to join two of them (#2777).
+        var content = Lines(
+            (72, 720, "The receiving party may disclose information that:"),
+            (72, 700, "\\(a\\) was public before it was shared, or became public later without a"),
+            (90, 686, "breach of this agreement;"),
+            (72, 672, "\\(b\\) the receiving party already knew; or"),
+            (72, 658, "\\(c\\) a court orders the receiving party to disclose."),
+            (72, 630, "Each party keeps the other's information confidential."));
+        using var document = PdfDocument.Open(ContentStreamFixture.Build(
+            content, "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n"));
+        var page = document.GetPage(1);
+        var reading = TextSelectionEngine.SortReadingOrder(page.Letters);
+        var start = reading.First(l => l.Value == "(");
+        var end = reading.First(l => l.Value == "c");
+        while (end.Value != ".") end = reading[reading.IndexOf(end) + 1];
+        var selection = TextSelectionEngine.BuildSelection(
+            reading, page.Letters, start, end, TextSelectionEngine.EstimateColumnGap(reading));
+        var (_, _, text) = CopiedFormatting.Build(
+            [new CopiedPart(page, selection.Text, selection.TextLetters)], readLayout: true);
+        text.Should().Be("(a) was public before it was shared, or became public later without a breach of this agreement;\n"
+                         + "(b) the receiving party already knew; or\n"
+                         + "(c) a court orders the receiving party to disclose.");
+    }
+
+    [Fact]
+    public void ATaggedListWhoseBulletsAreShapes_IsStillAList()
+    {
+        // Chrome draws the bullets, so the page has only the item words (#2773).
+        const string content =
+            "BT /F1 12 Tf /LBody <</MCID 0>> BDC 1 0 0 1 90 700 Tm (First item) Tj EMC "
+            + "/LBody <</MCID 1>> BDC 1 0 0 1 90 686 Tm (Second item) Tj EMC ET";
+        var (html, _, text) = Copy(content, TagList);
+
+        html.Should().Contain("<ul>").And.Contain("<li").And.Contain("First item").And.Contain("Second item");
+        text.Should().Be("• First item\n• Second item");
+    }
+
+    [Fact]
+    public void ATableWithoutTags_StaysText_WhenSelectionWouldNotCallItATable() =>
         Copy(TableContent).Html.Should().NotContain("<table").And.Contain("Gross");
 
-    [Fact] // its rows are as wide as the text, as wrapped lines are
-    public void RowsOfATableWithoutTags_KeepTheirLineEnds() =>
-        Copy(Lines(
+    [Fact]
+    public void RowsOfATableWithoutTags_KeepTheirCells()
+    {
+        var (html, _, text) = Copy(Lines(
             (72, 700, "The prices below hold until the end of the year for all"), (72, 686, "orders."),
             (72, 672, "Letter"), (240, 672, "0.10"), (370, 672, "0.45"),
             (72, 658, "Legal"), (240, 658, "0.12"), (370, 658, "0.55"),
             (72, 644, "Tabloid"), (240, 644, "0.20"), (370, 644, "0.90"),
-            (72, 630, "Tax is included.")))
-            .Text.Should().Be("The prices below hold until the end of the year for all orders.\n"
-                              + "Letter 0.10 0.45\nLegal 0.12 0.55\nTabloid 0.20 0.90\nTax is included.");
+            (72, 630, "Tax is included.")));
+
+        html.Should().Contain("<table");
+        text.Should().Be("The prices below hold until the end of the year for all orders.\n"
+                         + "Letter\t0.10\t0.45\nLegal\t0.12\t0.55\nTabloid\t0.20\t0.90\nTax is included.");
+    }
+
+    [Fact]
+    public void AnUntaggedTable_KeepsTheLastColumnLast()
+    {
+        // The copying benchmark's untagged budget: Q4 used to arrive after the other cells (#2776).
+        var (_, _, text) = Copy(Lines(
+            (72, 720, "Department"), (280, 720, "First half"), (420, 720, "Second half"),
+            (280, 706, "Q1"), (340, 706, "Q2"), (420, 706, "Q3"), (480, 706, "Q4"),
+            (72, 692, "Books and journals"), (280, 692, "12,400"), (340, 692, "11,950"), (420, 692, "13,100"), (480, 692, "15,250"),
+            (72, 678, "Building, including heating,"), (280, 678, "9,800"), (340, 678, "6,300"), (420, 678, "5,900"), (480, 678, "10,450"),
+            (72, 664, "cleaning and small repairs"),
+            (72, 650, "Travel"), (280, 650, "2,100"), (340, 650, "1,800"), (420, 650, "1,650"), (480, 650, "1,900")));
+
+        text.Should().Contain("12,400\t11,950\t13,100\t15,250");
+        text.Should().Contain("9,800\t6,300\t5,900\t10,450");
+        text.Should().Contain("2,100\t1,800\t1,650\t1,900");
+    }
 
     [Fact]
     public void LinesAsOnThePage_WhenThatIsThePreference()
@@ -188,6 +265,40 @@ public class CopiedFormattingTests
                 if (span != null) cell["A"] = new PdfDictionary { ["O"] = new PdfName("Table"), [span] = new PdfInteger(2) };
             }
         }
+
+        PdfDictionary Element(PdfDictionary parent, string type)
+        {
+            var element = new PdfDictionary { ["S"] = new PdfName(type), ["P"] = parent, ["Pg"] = page };
+            if (parent.GetOptional("K") is not PdfArray kids) parent["K"] = kids = new PdfArray();
+            kids.Add(element);
+            return element;
+        }
+
+        static PdfArray Array(IEnumerable<PdfObject> items)
+        {
+            var array = new PdfArray();
+            foreach (var item in items) array.Add(item);
+            return array;
+        }
+    }
+
+    /// <summary>Tags for a two-item list whose bullets are not in the text (#2773).</summary>
+    private static void TagList(PdfDocument document)
+    {
+        var page = document.GetPage(1).Dictionary;
+        var owners = new PdfDictionary[2];
+        var root = new PdfDictionary { ["Type"] = new PdfName("StructTreeRoot") };
+        var list = Element(root, "L");
+        for (var mcid = 0; mcid < owners.Length; mcid++)
+        {
+            var item = Element(list, "LI");
+            var body = owners[mcid] = Element(item, "LBody");
+            body["K"] = new PdfInteger(mcid);
+        }
+        root["K"] = list;
+        root["ParentTree"] = new PdfDictionary { ["Nums"] = Array([new PdfInteger(0), Array(owners)]) };
+        page["StructParents"] = new PdfInteger(0);
+        document.Catalog["StructTreeRoot"] = root;
 
         PdfDictionary Element(PdfDictionary parent, string type)
         {

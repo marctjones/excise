@@ -16,9 +16,11 @@ namespace Excise.Core.Fonts;
 /// <remarks>
 /// A name-keyed CFF (a Type 1 font's <c>/Type1C</c> program) spells each glyph's
 /// name in its charset, so there a removed glyph is always deleted
-/// (<see cref="RemoveNamedGlyphs"/>). Refused rather than guessed: a font with subroutines (an outline fragment of an emptied
-/// glyph can live in one), more than one font in the set, and an offset that
-/// must move but is not encoded in five bytes.
+/// (<see cref="RemoveNamedGlyphs"/>). A subroutine only the removed glyphs
+/// call is emptied to a <c>return</c> of the same length, so an outline fragment that lived
+/// there goes with them; one a kept glyph still calls stays. Refused rather
+/// than guessed: more than one font in the set, a charstring the walker
+/// cannot follow, and an offset that must move but is not encoded in five bytes.
 /// <para>#2167: where the charset lists only the CIDs the document draws, an
 /// emptied glyph would still be named by its CID, so the glyph is deleted
 /// instead (<c>DeleteCore</c>): charset, FDSelect and CharStrings lose it, later
@@ -75,7 +77,7 @@ internal static class CffGlyphEditor
         }
     }
 
-    /// <summary>Glyphs whose charstring is longer than an empty one; null when unreadable.</summary>
+    /// <summary>Glyphs whose charstring draws a mark; null when unreadable. A glyph that only calls a subroutine is two bytes and still draws.</summary>
     public static HashSet<int>? OutlineGids(byte[] cff)
     {
         try
@@ -84,7 +86,10 @@ internal static class CffGlyphEditor
             if (p == null) return null;
             var set = new HashSet<int>();
             for (var g = 0; g < p.CharStrings.Count; g++)
-                if (p.CharStrings[g].Length > 4) set.Add(g);
+            {
+                var (off, len) = p.CharStrings[g];
+                if (DrawsOutline(p.Data.AsSpan(off, len))) set.Add(g);
+            }
             return set;
         }
         catch (Exception ex) when (ex is IndexOutOfRangeException or ArgumentException or InvalidOperationException)
@@ -140,15 +145,22 @@ internal static class CffGlyphEditor
         if (p == null) { refusal = "its CFF program could not be read"; return null; }
         if (p.GidToCid == null) { refusal = "its CFF program is name-keyed (the charset names each glyph)"; return null; }
         if (p.CharStrings.Count < 2) return cff;
-        if (p.GlobalSubrCount > 0 || HasLocalSubrs(p))
-        {
-            refusal = "its CFF program has subroutines, which can hold outline fragments of the removed glyphs";
-            return null;
-        }
 
         var count = p.CharStrings.Count;
         var targets = blank.Where(g => g > 0 && g < count).ToHashSet();
         if (targets.Count == 0) return cff;
+        if (p.GlobalSubrCount > 0 || HasLocalSubrs(p))
+        {
+            var emptied = EmptyExclusiveSubroutines(cff, targets, out refusal);
+            if (emptied == null) return null;
+            if (!ReferenceEquals(emptied, cff))
+            {
+                cff = emptied;
+                p = Parse(cff);
+                if (p?.GidToCid == null) { refusal = "its CFF program could not be read after emptying subroutines"; return null; }
+                count = p.CharStrings.Count;
+            }
+        }
 
         // #2167: a charset that lists the drawn CIDs only would still name the
         // removed ones next to an emptied charstring, so there the glyph is
@@ -245,7 +257,7 @@ internal static class CffGlyphEditor
     /// charstrings, charset CIDs and FDSelect entries are gone and later glyph
     /// ids move down. Safe only where nothing outside the CFF addresses a glyph
     /// id: a bare CIDFontType0C program, which a CID reaches through the charset
-    /// (ISO 32000-2 §9.7.4.2), with no subroutines (checked by the caller). The
+    /// (ISO 32000-2 §9.7.4.2). Exclusive subroutines are emptied before this runs. The
     /// program is written out again in one fixed order (header, Name, Top DICT,
     /// String and Global Subr INDEXes, charset, FDSelect, CharStrings, FDArray,
     /// Private DICTs) with every offset in five bytes; every byte that describes
@@ -424,11 +436,6 @@ internal static class CffGlyphEditor
             refusal = "its CFF program is not name-keyed or could not be read";
             return null;
         }
-        if (p.GlobalSubrCount > 0 || HasLocalSubrs(p))
-        {
-            refusal = "its CFF program has subroutines, which can hold outline fragments of the removed glyphs";
-            return null;
-        }
         if (p.Top.Ops.TryGetValue(OpCharstringType, out var type) && (type.Count < 1 || type[0].Value != 2))
         {
             refusal = "its CFF program does not hold Type 2 charstrings";
@@ -438,10 +445,24 @@ internal static class CffGlyphEditor
         var count = p.CharStrings.Count;
         var removed = remove.Where(g => g > 0 && g < count).ToHashSet();
         if (removed.Count == 0) return null;
+        if (p.GlobalSubrCount > 0 || HasLocalSubrs(p))
+        {
+            var emptied = EmptyExclusiveSubroutines(d, removed, out refusal);
+            if (emptied == null) return null;
+            d = emptied;
+            p = Parse(d);
+            names = CffParser.Parse(d)?.GlyphNames;
+            if (p == null || names == null || names.Length != p.CharStrings.Count)
+            {
+                refusal = "its CFF program could not be read after emptying subroutines";
+                return null;
+            }
+            count = p.CharStrings.Count;
+        }
 
         // An accented glyph can be drawn from two others, named in its endchar
         // (Technical Note #5177, appendix C); deleting either would break it.
-        if (p.CharStrings.Any(c => !IsSelfContained(d.AsSpan(c.Offset, c.Length))))
+        if (!CharStringsAreReadable(p, allowSubroutines: true, out var drawnFromOthers) || drawnFromOthers)
         {
             refusal = "its CFF program has a glyph drawn from other glyphs, or one that could not be read";
             return null;
@@ -928,6 +949,427 @@ internal static class CffGlyphEditor
             off += items[i].Length;
         }
         return output;
+    }
+
+    /// <summary>
+    /// The program with every subroutine that only <paramref name="removed"/> glyphs
+    /// reach replaced by a <c>return</c> of the same length. Shared subroutines stay.
+    /// Null when a charstring cannot be followed.
+    /// </summary>
+    private static byte[]? EmptyExclusiveSubroutines(byte[] cff, IReadOnlySet<int> removed, out string? refusal)
+    {
+        refusal = null;
+        var p = Parse(cff);
+        if (p == null) { refusal = "its CFF program could not be read"; return null; }
+
+        var gsubrs = ReadIndexBytes(cff, GlobalSubrStart(p));
+        var locals = LocalSubrSets(p, out refusal);
+        if (locals == null) return null;
+        var fdOf = FdOfGlyphs(p, out refusal);
+        if (fdOf == null) return null;
+
+        var keptLocal = locals.Select(_ => new HashSet<int>()).ToArray();
+        var keptGlobal = new HashSet<int>();
+        for (var g = 0; g < p.CharStrings.Count; g++)
+        {
+            if (removed.Contains(g)) continue;
+            if (!CollectSubroutines(p, g, fdOf[g], locals, gsubrs, keptLocal, keptGlobal, out refusal))
+                return null;
+        }
+        // A removed glyph whose charstring cannot be followed may still name a
+        // subroutine; refuse rather than leave that subroutine's outline in place.
+        var seenLocal = locals.Select(_ => new HashSet<int>()).ToArray();
+        var seenGlobal = new HashSet<int>();
+        foreach (var g in removed)
+        {
+            if (g <= 0 || g >= p.CharStrings.Count) continue;
+            if (!CollectSubroutines(p, g, fdOf[g], locals, gsubrs, seenLocal, seenGlobal, out refusal))
+                return null;
+        }
+
+        // Keep each emptied subroutine's length so the INDEX, and every offset after it, stays put.
+        // A later reader stops at the return; the bytes after it are never run.
+        static byte[] Emptied(byte[] body)
+        {
+            var emptied = new byte[Math.Max(1, body.Length)];
+            Array.Fill(emptied, (byte)11);
+            return emptied;
+        }
+        var newGsubrs = gsubrs.Select((body, i) => keptGlobal.Contains(i) ? body : Emptied(body)).ToList();
+        var newLocals = locals.Select((set, fd) => set.Select((body, i) => keptLocal[fd].Contains(i) ? body : Emptied(body)).ToList()).ToList();
+        var same = gsubrs.Count == newGsubrs.Count && gsubrs.Zip(newGsubrs).All(pair => pair.First.AsSpan().SequenceEqual(pair.Second))
+            && locals.SelectMany(s => s).Count() == newLocals.SelectMany(s => s).Count()
+            && locals.Zip(newLocals).All(pair => pair.First.Zip(pair.Second).All(b => b.First.AsSpan().SequenceEqual(b.Second)));
+        if (same) return cff;
+
+        return RewriteSubroutines(p, newGsubrs, newLocals, out refusal);
+    }
+
+    private static int GlobalSubrStart(Parsed p)
+    {
+        ReadIndex(p.Data, p.StringIndexStart, out var stringEnd);
+        return stringEnd;
+    }
+
+    private static List<byte[]> ReadIndexBytes(byte[] d, int start)
+    {
+        var items = ReadIndex(d, start, out _);
+        return items.Select(i => d.AsSpan(i.Offset, i.Length).ToArray()).ToList();
+    }
+
+    private static int[]? FdOfGlyphs(Parsed p, out string? refusal)
+    {
+        refusal = null;
+        var fds = new int[p.CharStrings.Count];
+        if (p.FdDicts.Count == 0) return fds;
+        if (!p.Top.Ops.TryGetValue(OpFdSelect, out var sel) || sel.Count < 1)
+        {
+            refusal = "its CID-keyed CFF program has no FDSelect";
+            return null;
+        }
+        return ReadFdSelect(p.Data, sel[0].Value, p.CharStrings.Count, out _);
+    }
+
+    private static List<List<byte[]>>? LocalSubrSets(Parsed p, out string? refusal)
+    {
+        refusal = null;
+        var sets = new List<List<byte[]>>();
+        IEnumerable<Dict> dicts = p.FdDicts.Count > 0 ? p.FdDicts.Select(f => f.Dict) : new[] { p.Top };
+        foreach (var dict in dicts)
+        {
+            if (!dict.Ops.TryGetValue(OpPrivate, out var priv) || priv.Count < 2)
+            {
+                sets.Add(new List<byte[]>());
+                continue;
+            }
+            var pd = ReadPrivate(p.Data, priv[0].Value, priv[1].Value);
+            if (!pd.Ops.TryGetValue(OpSubrs, out var subrs) || subrs.Count < 1)
+            {
+                sets.Add(new List<byte[]>());
+                continue;
+            }
+            if (subrs[0].Value != priv[0].Value)
+            {
+                refusal = "its CFF local Subrs INDEX does not follow its Private DICT";
+                return null;
+            }
+            sets.Add(ReadIndexBytes(p.Data, priv[1].Value + subrs[0].Value));
+        }
+        if (sets.Count == 0) sets.Add(new List<byte[]>());
+        return sets;
+    }
+
+    private static bool CollectSubroutines(Parsed p, int gid, int fd, List<List<byte[]>> locals, List<byte[]> gsubrs,
+        HashSet<int>[] localSeen, HashSet<int> globalSeen, out string? refusal)
+    {
+        refusal = null;
+        var local = fd >= 0 && fd < locals.Count ? locals[fd] : new List<byte[]>();
+        var seenLocal = fd >= 0 && fd < localSeen.Length ? localSeen[fd] : new HashSet<int>();
+        var (off, len) = p.CharStrings[gid];
+        if (!WalkGlyph(p.Data.AsSpan(off, len), local, gsubrs, seenLocal, globalSeen, out _))
+        {
+            refusal = "its CFF program has a charstring that could not be followed";
+            return false;
+        }
+        return true;
+    }
+
+    private static int SubrBias(int count) => count < 1240 ? 107 : count < 33900 ? 1131 : 32768;
+
+    private sealed class Type2Walk
+    {
+        public List<double> Stack { get; } = new(48);
+        public int Stems;
+        public bool DrawnFromOthers;
+        public bool Ended;
+        public int Steps;
+    }
+
+    /// <summary>Walk one glyph, following the subroutines it calls. The stack and the stem count are shared with those subroutines.</summary>
+    private static bool WalkGlyph(ReadOnlySpan<byte> code, List<byte[]> local, List<byte[]> global,
+        HashSet<int> localSeen, HashSet<int> globalSeen, out bool drawnFromOthers)
+    {
+        var walk = new Type2Walk();
+        var ok = WalkType2(code, local, global, localSeen, globalSeen, walk, depth: 0);
+        drawnFromOthers = walk.DrawnFromOthers;
+        return ok;
+    }
+
+    /// <summary>Walk a Type 2 charstring far enough to record every subroutine it calls.</summary>
+    private static bool WalkType2(ReadOnlySpan<byte> code, List<byte[]> local, List<byte[]> global,
+        HashSet<int> localSeen, HashSet<int> globalSeen, Type2Walk walk, int depth)
+    {
+        if (depth > 10) return false;
+        var stack = walk.Stack;
+        for (var i = 0; i < code.Length;)
+        {
+            if (walk.Ended) return true;
+            if (++walk.Steps > 200_000) return false;
+            int b = code[i++];
+            if (b == 28)
+            {
+                if (i + 1 >= code.Length) return false;
+                stack.Add((short)((code[i] << 8) | code[i + 1]));
+                i += 2;
+                continue;
+            }
+            if (b >= 32)
+            {
+                if (b <= 246) stack.Add(b - 139);
+                else if (b <= 250) { if (i >= code.Length) return false; stack.Add((b - 247) * 256 + code[i++] + 108); }
+                else if (b <= 254) { if (i >= code.Length) return false; stack.Add(-(b - 251) * 256 - code[i++] - 108); }
+                else
+                {
+                    if (i + 3 >= code.Length) return false;
+                    stack.Add(((code[i] << 24) | (code[i + 1] << 16) | (code[i + 2] << 8) | code[i + 3]) / 65536.0);
+                    i += 4;
+                }
+                continue;
+            }
+            switch (b)
+            {
+                case 1 or 3 or 18 or 23:
+                    walk.Stems += stack.Count / 2;
+                    stack.Clear();
+                    break;
+                case 19 or 20:
+                    // A hintmask straight after the stem declarations takes any
+                    // vertical stems still on the stack (Technical Note #5177).
+                    if (stack.Count > 0) walk.Stems += stack.Count / 2;
+                    stack.Clear();
+                    if (walk.Stems == 0) return false;
+                    i += (walk.Stems + 7) / 8;
+                    if (i > code.Length) return false;
+                    break;
+                case 10:
+                    if (stack.Count == 0) return false;
+                    var li = (int)stack[^1] + SubrBias(local.Count);
+                    stack.RemoveAt(stack.Count - 1);
+                    if ((uint)li >= (uint)local.Count) return false;
+                    localSeen.Add(li);
+                    if (!WalkType2(local[li], local, global, localSeen, globalSeen, walk, depth + 1))
+                        return false;
+                    break;
+                case 29:
+                    if (stack.Count == 0) return false;
+                    var gi = (int)stack[^1] + SubrBias(global.Count);
+                    stack.RemoveAt(stack.Count - 1);
+                    if ((uint)gi >= (uint)global.Count) return false;
+                    globalSeen.Add(gi);
+                    if (!WalkType2(global[gi], local, global, localSeen, globalSeen, walk, depth + 1))
+                        return false;
+                    break;
+                case 11:
+                    return true;
+                case 14:
+                    if (stack.Count >= 4) walk.DrawnFromOthers = true;
+                    walk.Ended = true;
+                    return true;
+                case 4 or 5 or 6 or 7 or 8 or 21 or 22 or 24 or 25 or 26 or 27 or 30 or 31:
+                    stack.Clear();
+                    break;
+                case 12:
+                    if (i >= code.Length) return false;
+                    if (!WalkEscape(code[i++], stack)) return false;
+                    break;
+                default:
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool WalkEscape(int op, List<double> stack)
+    {
+        switch (op)
+        {
+            case 34 or 35 or 36 or 37: // flex
+                stack.Clear();
+                return true;
+            case 3 or 4 or 10 or 11 or 12 or 15 or 24: // and or add sub div eq mul
+                if (stack.Count < 2) return false;
+                stack.RemoveAt(stack.Count - 1);
+                return true;
+            case 5 or 9 or 14 or 26: // not abs neg sqrt
+                return stack.Count >= 1;
+            case 18: // drop
+                if (stack.Count == 0) return false;
+                stack.RemoveAt(stack.Count - 1);
+                return true;
+            case 27: // dup
+                if (stack.Count == 0) return false;
+                stack.Add(stack[^1]);
+                return true;
+            case 28: // exch
+                if (stack.Count < 2) return false;
+                (stack[^1], stack[^2]) = (stack[^2], stack[^1]);
+                return true;
+            case 22: // ifelse
+                if (stack.Count < 4) return false;
+                stack.RemoveRange(stack.Count - 3, 3);
+                return true;
+            case 23: // random
+                stack.Add(0);
+                return true;
+            case 29: // index
+                if (stack.Count < 1) return false;
+                stack.RemoveAt(stack.Count - 1);
+                return stack.Count >= 1;
+            case 30: // roll
+                if (stack.Count < 2) return false;
+                stack.RemoveRange(stack.Count - 2, 2);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static byte[]? RewriteSubroutines(Parsed p, List<byte[]> gsubrs, List<List<byte[]>> locals, out string? refusal)
+    {
+        refusal = null;
+        var d = p.Data;
+        var replacements = new List<(int Start, int End, byte[] Bytes)>();
+        var gsubrStart = GlobalSubrStart(p);
+        ReadIndex(d, gsubrStart, out var gsubrEnd);
+        replacements.Add((gsubrStart, gsubrEnd, BuildIndex(gsubrs)));
+
+        var localIndex = 0;
+        IEnumerable<Dict> dicts = p.FdDicts.Count > 0 ? p.FdDicts.Select(f => f.Dict) : new[] { p.Top };
+        foreach (var dict in dicts)
+        {
+            if (localIndex >= locals.Count) break;
+            if (dict.Ops.TryGetValue(OpPrivate, out var priv) && priv.Count >= 2)
+            {
+                var pd = ReadPrivate(d, priv[0].Value, priv[1].Value);
+                if (pd.Ops.TryGetValue(OpSubrs, out var subrs) && subrs.Count >= 1)
+                {
+                    var start = priv[1].Value + subrs[0].Value;
+                    ReadIndex(d, start, out var end);
+                    replacements.Add((start, end, BuildIndex(locals[localIndex])));
+                }
+            }
+            localIndex++;
+        }
+
+        replacements.Sort((a, b) => a.Start.CompareTo(b.Start));
+        for (var i = 1; i < replacements.Count; i++)
+            if (replacements[i].Start < replacements[i - 1].End)
+            {
+                refusal = "its CFF subroutine INDEXes overlap";
+                return null;
+            }
+
+        var output = new List<byte>(d.Length);
+        var cursor = 0;
+        foreach (var (start, end, bytes) in replacements)
+        {
+            output.AddRange(d.AsSpan(cursor, start - cursor).ToArray());
+            output.AddRange(bytes);
+            cursor = end;
+        }
+        output.AddRange(d.AsSpan(cursor, d.Length - cursor).ToArray());
+        var result = output.ToArray();
+
+        int Map(int pos)
+        {
+            var delta = 0;
+            foreach (var (start, end, bytes) in replacements)
+            {
+                if (pos >= end) delta += bytes.Length - (end - start);
+                else if (pos > start) return -1;
+            }
+            return pos + delta;
+        }
+
+        var slots = AbsoluteOffsetSlots(p);
+        foreach (var slot in slots)
+        {
+            if (slot.Value <= 1) continue;
+            var mappedValue = Map(slot.Value);
+            var mappedPos = Map(slot.Position);
+            if (mappedValue < 0 || mappedPos < 0)
+            {
+                refusal = "a CFF offset pointed inside a subroutine INDEX";
+                return null;
+            }
+            if (mappedValue == slot.Value && mappedPos == slot.Position) continue;
+            if (slot.Length != 5)
+            {
+                refusal = "a CFF offset after a subroutine INDEX would move but is not encoded in five bytes";
+                return null;
+            }
+            result[mappedPos] = 29;
+            result[mappedPos + 1] = (byte)(mappedValue >> 24);
+            result[mappedPos + 2] = (byte)(mappedValue >> 16);
+            result[mappedPos + 3] = (byte)(mappedValue >> 8);
+            result[mappedPos + 4] = (byte)mappedValue;
+        }
+
+        if (Parse(result) == null)
+        {
+            refusal = "its CFF program did not read back after emptying subroutines";
+            return null;
+        }
+        return result;
+    }
+
+    private static List<DictOperand> AbsoluteOffsetSlots(Parsed p)
+    {
+        var slots = new List<DictOperand>();
+        foreach (var op in new[] { OpCharset, OpEncoding, OpCharStrings, OpFdArray, OpFdSelect })
+            if (p.Top.Ops.TryGetValue(op, out var operands) && operands.Count >= 1)
+                slots.Add(operands[0]);
+        if (p.Top.Ops.TryGetValue(OpPrivate, out var priv) && priv.Count >= 2) slots.Add(priv[1]);
+        foreach (var (_, fd) in p.FdDicts)
+            if (fd.Ops.TryGetValue(OpPrivate, out var fdPriv) && fdPriv.Count >= 2) slots.Add(fdPriv[1]);
+        return slots;
+    }
+
+    private static bool CharStringsAreReadable(Parsed p, bool allowSubroutines, out bool drawnFromOthers)
+    {
+        drawnFromOthers = false;
+        if (!allowSubroutines)
+        {
+            foreach (var c in p.CharStrings)
+                if (!IsSelfContained(p.Data.AsSpan(c.Offset, c.Length))) return false;
+            return true;
+        }
+
+        var gsubrs = ReadIndexBytes(p.Data, GlobalSubrStart(p));
+        var locals = LocalSubrSets(p, out _);
+        var fdOf = FdOfGlyphs(p, out _);
+        if (locals == null || fdOf == null) return false;
+        for (var g = 0; g < p.CharStrings.Count; g++)
+        {
+            var local = fdOf[g] >= 0 && fdOf[g] < locals.Count ? locals[fdOf[g]] : new List<byte[]>();
+            var (off, len) = p.CharStrings[g];
+            if (!WalkGlyph(p.Data.AsSpan(off, len), local, gsubrs, new HashSet<int>(), new HashSet<int>(), out var composite))
+                return false;
+            if (composite) drawnFromOthers = true;
+        }
+        return true;
+    }
+
+    /// <summary>True when the charstring is more than a blank glyph: a call, a path, or anything but a width and endchar.</summary>
+    private static bool DrawsOutline(ReadOnlySpan<byte> cs)
+    {
+        if (cs.Length == 0) return false;
+        var i = 0;
+        var operands = 0;
+        while (i < cs.Length)
+        {
+            int b = cs[i];
+            if (b >= 32 || b == 28)
+            {
+                operands++;
+                i += b switch { 28 => 3, 255 => 5, >= 247 => 2, _ => 1 };
+                if (i > cs.Length) return true;
+                continue;
+            }
+            if (b == 14) return operands > 1 || i + 1 != cs.Length;
+            return true;
+        }
+        return true;
     }
 
     private static Dict ReadDict(byte[] d, int start, int end)

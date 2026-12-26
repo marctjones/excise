@@ -39,9 +39,9 @@ namespace Excise.Core.Redaction;
 /// <para><b>Type3 (#2167).</b> A removed glyph's /CharProcs entry goes, with its
 /// /Differences name and width; the procedure is then in no object the save writes.</para>
 /// <para><b>Report, never skip.</b> A font this cannot edit safely (a Type3 glyph that draws an XObject or another font's text,
-/// a CFF with subroutines, an unknown sfnt table, a font some unreadable stream
+/// a CFF whose charstrings cannot be followed, an unknown sfnt table, a font some unreadable stream
 /// may draw with...) is returned as a refused carrier and left entirely
-/// unedited.</para>
+/// unedited. A CFF subroutine only the removed glyphs call is emptied with them (#2167).</para>
 /// <para><b>Type 1 (#2167).</b> A /FontFile program names its glyphs, so a
 /// removed glyph's /CharStrings entry, built-in encoding line, /CharSet name
 /// and /Differences entry are deleted (<see cref="Type1GlyphEditor"/>). So are
@@ -51,7 +51,8 @@ namespace Excise.Core.Redaction;
 /// to an emptied charstring, so there the glyph is deleted from the charset,
 /// FDSelect and CharStrings, and its bit cleared in the descriptor's /CIDSet
 /// (<see cref="CffGlyphEditor"/>). Glyph ids after it move; nothing outside
-/// such a program addresses them.</para>
+/// such a program addresses them. A subroutine only those glyphs called is
+/// emptied first.</para>
 /// <para>Every edited object is re-registered with the document so an
 /// eviction cannot restore the original (F3, #1207).</para>
 /// </remarks>

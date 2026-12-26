@@ -5,8 +5,10 @@ using Excise.Core.Primitives;
 namespace Excise.Core.Text;
 
 /// <summary>
-/// Tables in copied text (#2621). Only a table that the PDF's own tags mark is one (ISO 32000-2
-/// §14.8.4.8.3): guessing tables from where words stand goes wrong too often.
+/// Tables in copied text (#2621, #2776). A table that the PDF's own tags mark is one
+/// (ISO 32000-2 §14.8.4.8.3). Without tags, the same rows that selection already reads as a
+/// table (<see cref="TableRows"/>) are copied as a table too, so cells stay in their columns.
+/// Two columns of short words stay a page in columns, as they do for selection.
 /// </summary>
 internal static partial class CopiedFormatting
 {
@@ -238,5 +240,140 @@ internal static partial class CopiedFormatting
         var ends = widths.Select((width, i) => end += width - cut * (width - longestWords[i])).ToArray();
         var known = lefts.OfType<double>().ToList();
         return (ends, known.Count > 1 && known.Zip(known.Skip(1)).All(pair => pair.Second < pair.First));
+    }
+
+    /// <summary>
+    /// Consecutive untagged table lines become one table (#2776). A selection of a single cell
+    /// stays text, as a tagged table of one cell does.
+    /// </summary>
+    private static void LiftUntaggedTables(List<object> content, string text, Letter?[] owners, Style[] styles, double cellGap)
+    {
+        for (var i = 0; i < content.Count;)
+        {
+            if (content[i] is not Line { UntaggedTable: { } table }) { i++; continue; }
+            var end = i + 1;
+            while (end < content.Count && content[end] is Line { UntaggedTable: { } next } && next == table) end++;
+            var lines = content.GetRange(i, end - i).Cast<Line>().ToList();
+            if (ReadUntaggedTable(lines, text, owners, styles, cellGap) is { } built)
+            {
+                content.RemoveRange(i, end - i);
+                content.Insert(i, built);
+                i++;
+            }
+            else i = end;
+        }
+    }
+
+    private static Table? ReadUntaggedTable(List<Line> lines, string text, Letter?[] owners, Style[] styles, double cellGap)
+    {
+        var rows = new List<List<(double Left, double Right, List<int> Characters)>>();
+        foreach (var line in lines)
+        {
+            var cells = SplitCells(line, text, owners, cellGap);
+            if (cells.Count == 0) continue;
+            if (cells.Count == 1 && rows.Count > 0 && Continues(rows[^1], cells[0], line, lines))
+            {
+                var row = rows[^1];
+                var at = ColumnOf(row, cells[0].Left, cells[0].Right);
+                if (at >= 0)
+                {
+                    var open = row[at];
+                    open.Characters.AddRange(cells[0].Characters);
+                    row[at] = (Math.Min(open.Left, cells[0].Left), Math.Max(open.Right, cells[0].Right), open.Characters);
+                    continue;
+                }
+            }
+            rows.Add(cells);
+        }
+        if (rows.Count == 0) return null;
+
+        var lefts = ClusterLefts(rows.SelectMany(row => row.Select(cell => cell.Left)));
+        if (lefts.Count < 2 && rows.All(row => row.Count < 2)) return null;
+        var columns = Math.Max(lefts.Count, rows.Max(row => row.Count));
+        if (columns < 2) return null;
+
+        var places = new List<List<Cell>>();
+        var characters = new Dictionary<GridCell, List<int>>();
+        var grid = new TableGrid();
+        for (var r = 0; r < rows.Count; r++)
+        {
+            var place = Enumerable.Range(0, columns).Select(c => new Cell(c, 1, 1, Covered: false, [])).ToList();
+            foreach (var cell in rows[r])
+            {
+                var column = Nearest(lefts, cell.Left);
+                if (column < 0) column = 0;
+                if (column >= columns) column = columns - 1;
+                if (place[column].Runs.Count > 0)
+                {
+                    var empty = place.FindIndex(c => c.Runs.Count == 0);
+                    if (empty >= 0) column = empty;
+                }
+                var runs = cell.Characters.Count == 0 ? [] : CellRuns(cell.Characters, text, owners, styles);
+                place[column] = new Cell(column, 1, 1, Covered: false, runs);
+                var gridCell = new GridCell(grid, r, column, 1, 1);
+                grid.Cells.Add(gridCell);
+                characters[gridCell] = cell.Characters;
+            }
+            places.Add(place);
+        }
+        if (places.SelectMany(row => row).Count(cell => cell.Runs.Count > 0) < 2) return null;
+        var (ends, rightToLeft) = characters.Count == 0
+            ? (Enumerable.Range(1, columns).Select(i => 40.0 * i).ToArray(), false)
+            : Columns(characters, owners, 0, columns);
+        return new Table(places, ends, rightToLeft, lines[0].AfterGap);
+
+        static bool Continues(List<(double Left, double Right, List<int> Characters)> row,
+            (double Left, double Right, List<int> Characters) cell, Line line, List<Line> all)
+        {
+            var previous = all[all.IndexOf(line) - 1];
+            if (previous.Baseline - line.Baseline > 1.8 * line.Size) return false;
+            return ColumnOf(row, cell.Left, cell.Right) >= 0
+                && row.Count(open => open.Left < cell.Right && cell.Left < open.Right) == 1;
+        }
+
+        static int ColumnOf(List<(double Left, double Right, List<int> Characters)> row, double left, double right)
+        {
+            var hits = row.Select((open, i) => (i, overlap: open.Left < right && left < open.Right)).Where(x => x.overlap).Select(x => x.i).ToList();
+            return hits.Count == 1 ? hits[0] : -1;
+        }
+    }
+
+    private static List<(double Left, double Right, List<int> Characters)> SplitCells(
+        Line line, string text, Letter?[] owners, double cellGap)
+    {
+        var gap = cellGap > 0 ? cellGap : 2.5 * line.Size;
+        var cells = new List<(double Left, double Right, List<int> Characters)>();
+        for (var i = line.Start; i < line.End; i++)
+        {
+            if (char.IsWhiteSpace(text[i]) || owners[i] is not { } letter) continue;
+            var box = letter.GlyphRectangle.Normalize();
+            if (cells.Count > 0 && box.Left - cells[^1].Right <= gap)
+            {
+                var open = cells[^1];
+                open.Characters.Add(i);
+                cells[^1] = (open.Left, Math.Max(open.Right, box.Right), open.Characters);
+            }
+            else cells.Add((box.Left, box.Right, [i]));
+        }
+        return cells;
+    }
+
+    private static List<double> ClusterLefts(IEnumerable<double> lefts)
+    {
+        var sorted = lefts.OrderBy(x => x).ToList();
+        var clusters = new List<double>();
+        foreach (var left in sorted)
+        {
+            if (clusters.Count == 0 || left - clusters[^1] > 8) clusters.Add(left);
+        }
+        return clusters;
+    }
+
+    private static int Nearest(List<double> lefts, double left)
+    {
+        var best = 0;
+        for (var i = 1; i < lefts.Count; i++)
+            if (Math.Abs(lefts[i] - left) < Math.Abs(lefts[best] - left)) best = i;
+        return lefts.Count == 0 ? -1 : best;
     }
 }

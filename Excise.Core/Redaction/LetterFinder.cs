@@ -77,6 +77,10 @@ internal class LetterFinder
             var textBuilder = new System.Text.StringBuilder(letters.Count);
             for (var letterIndex = 0; letterIndex < letters.Count; letterIndex++)
             {
+                // A mark of no width is not in the operator's text (#2611). Leaving it
+                // in the page string kept the operator from pairing, so its glyphs stayed.
+                if (BidiReorderer.IsCombiningMark(letters[letterIndex]))
+                    continue;
                 var value = letters[letterIndex].Value;
                 textBuilder.Append(value);
                 for (var charIndex = 0; charIndex < value.Length; charIndex++)
@@ -180,6 +184,14 @@ internal class LetterFinder
             (allLetters, characterToLetter, fullPageText) = (page.Letters, page.CharacterToLetter, page.Text);
             foundIndices = FindAllTextOccurrences(fullPageText, operationText);
         }
+
+        // #2611: LibreOffice draws a line's missing punctuation after the rest of the
+        // line. Reading puts that mark where it stands, so the operator's own text is
+        // no longer one run of the page. Pair the operator with the letters at its place,
+        // skipping a mark or punctuation glyph it did not draw.
+        if (foundIndices.Count == 0 && preferredBounds is { } drawn
+            && MatchAtPlace(operationText, page, drawn) is { Count: > 0 } atPlace)
+            return atPlace;
 
         if (foundIndices.Count == 0)
             return matches;
@@ -328,6 +340,96 @@ internal class LetterFinder
             code >>= 8;
         }
         return bytes;
+    }
+
+    /// <summary>
+    /// Pair <paramref name="operationText"/> with the letters drawn at <paramref name="place"/>,
+    /// in visual or logical order, allowing a punctuation or mark letter the operator did not draw.
+    /// </summary>
+    private static List<LetterMatch>? MatchAtPlace(string operationText, PageText page, PdfRectangle place)
+    {
+        var near = new List<Letter>();
+        foreach (var letter in page.Letters)
+        {
+            if (BidiReorderer.IsCombiningMark(letter)) continue;
+            if (Overlaps(letter, place)) near.Add(letter);
+        }
+        if (near.Count == 0) return null;
+
+        var visual = near.OrderBy(l => l.StartX).ThenBy(l => l.GlyphRectangle.Bottom).ToList();
+        if (Walk(operationText, visual) is { } visualMatches) return visualMatches;
+
+        if (BidiReorderer.ContainsStrongRtl(operationText))
+        {
+            var logical = near; // page.Letters is already reading order
+            var reversed = BidiReorderer.ReverseRtlRunsInString(operationText);
+            if (Walk(reversed, logical) is { } logicalMatches)
+            {
+                // Walk paired logical characters; map them back onto the operator's own order.
+                var permutation = BidiReorderer.BuildRtlRunPermutation(operationText);
+                var byLogical = new LetterMatch[logicalMatches.Count];
+                for (var i = 0; i < logicalMatches.Count; i++)
+                    byLogical[i] = logicalMatches[i];
+                var mapped = new List<LetterMatch>(operationText.Length);
+                for (var i = 0; i < operationText.Length && i < permutation.Length; i++)
+                {
+                    var at = permutation[i];
+                    if (at < 0 || at >= byLogical.Length) continue;
+                    mapped.Add(new LetterMatch
+                    {
+                        CharacterIndex = i,
+                        Letter = byLogical[at].Letter,
+                        RawBytes = byLogical[at].RawBytes,
+                    });
+                }
+                if (mapped.Count > 0) return mapped;
+            }
+            if (Walk(operationText, logical) is { } asDrawn) return asDrawn;
+        }
+        return Walk(operationText, near);
+    }
+
+    private static bool Overlaps(Letter letter, PdfRectangle place)
+    {
+        const double pad = 2;
+        var box = letter.GlyphRectangle.Normalize();
+        var area = place.Normalize();
+        return box.Right >= area.Left - pad && box.Left <= area.Right + pad
+            && box.Top >= area.Bottom - pad && box.Bottom <= area.Top + pad;
+    }
+
+    private static bool CanSkip(Letter letter) =>
+        letter.Value.Length > 0 && letter.Value.All(c => char.IsPunctuation(c) || char.IsSymbol(c));
+
+    private static List<LetterMatch>? Walk(string needle, List<Letter> letters)
+    {
+        var matches = new List<LetterMatch>(needle.Length);
+        var at = 0;
+        for (var i = 0; i < letters.Count && at < needle.Length; i++)
+        {
+            var value = letters[i].Value;
+            if (value.Length == 0) continue;
+            if (at + value.Length <= needle.Length
+                && string.CompareOrdinal(needle, at, value, 0, value.Length) == 0)
+            {
+                for (var c = 0; c < value.Length; c++)
+                    matches.Add(new LetterMatch
+                    {
+                        CharacterIndex = at + c,
+                        Letter = letters[i],
+                        RawBytes = EncodeCharacterCode(letters[i]),
+                    });
+                at += value.Length;
+                continue;
+            }
+            if (CanSkip(letters[i])) continue;
+            // A space the operator drew must still match; a space it did not draw may stand
+            // where a skipped mark left a gap in this reading.
+            if (string.IsNullOrWhiteSpace(value) && (at >= needle.Length || !char.IsWhiteSpace(needle[at])))
+                continue;
+            return null;
+        }
+        return at == needle.Length ? matches : null;
     }
 
     private static List<int> FindAllTextOccurrences(string haystack, string needle)

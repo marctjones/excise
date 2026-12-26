@@ -20,7 +20,7 @@ excise add-field         <input> <output> --type T --name N --page P --rect "l,b
 excise autodetect-fields <input> [output] [--apply]
 excise audit             <file>           [--json]
 excise unredact          <file>           [--mode certain|residue|both] [--dictionary w.txt]
-                                          [--include-deferred] [--restore out.pdf] [--json]
+                                          [--images] [--restore out.pdf] [--json]
 excise demo
 ```
 
@@ -129,7 +129,7 @@ excise autodetect-fields exported-from-word.pdf form-ready.pdf --apply
 excise unredact purportedly-redacted.pdf --json
 
 # ...including the deferred image channels
-excise unredact purportedly-redacted.pdf --include-deferred
+excise unredact purportedly-redacted.pdf --images
 ```
 
 ## De-redaction audit (`excise unredact`)
@@ -183,7 +183,7 @@ implemented, still tested, opt-in, and not counted in the score**:
 
 | deferred channel | flag | why |
 |---|---|---|
-| raster content under a mark, and orphaned or fully masked image originals | `--include-deferred` | reported present-only, never as a value — there is no exact answer to grade a recovery against |
+| raster content under a mark, and orphaned or fully masked image originals | `--images` | reported present-only, never as a value — there is no exact answer to grade a recovery against |
 
 The OCR differential (text painted into an image under a mark) never runs: excise has no
 OCR (#2413). Every report lists it as not checked.

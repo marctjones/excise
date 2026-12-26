@@ -98,6 +98,9 @@ internal static partial class CopiedFormatting
         /// <summary>A row of a table without tags, or a line of one of its cells. It ends where the row does.</summary>
         public bool InTable { get; init; }
 
+        /// <summary>The table that <see cref="TableRows"/> found for this line, when the PDF has no tags for it.</summary>
+        public int? UntaggedTable { get; init; }
+
         /// <summary>A header or footer that repeats from page to page.</summary>
         public bool IsRunning { get; init; }
 
@@ -117,10 +120,13 @@ internal static partial class CopiedFormatting
         var owners = Match(text, OverprintedGlyphs.Representatives(part.Letters));
         var styles = Styles(part.Page, text, owners);
         var cells = readLayout ? TableCells(part.Page, text, owners) : null;
-        var inRows = readLayout
-            ? TableRows.Find(part.Page.Letters, TextSelectionEngine.EstimateColumnGap(part.Page.Letters)).Keys
-                .Select(l => (l.StartX, l.StartY)).ToHashSet()
+        var foundTables = readLayout
+            ? TableRows.Find(part.Page.Letters, TextSelectionEngine.EstimateColumnGap(part.Page.Letters))
             : [];
+        var inRows = foundTables.Keys.Select(l => (l.StartX, l.StartY)).ToHashSet();
+        var tableAt = new Dictionary<(double X, double Y), int>();
+        foreach (var pair in foundTables) tableAt.TryAdd((pair.Key.StartX, pair.Key.StartY), pair.Value);
+        var cellGap = readLayout ? TextSelectionEngine.EstimateColumnGap(part.Page.Letters) : 0;
 
         var lineNumbers = readLayout ? LineNumbers.Find(part.Page.Letters) : [];
 
@@ -139,7 +145,8 @@ internal static partial class CopiedFormatting
             }
             else if (!blank && AfterLineNumber(start, i) is var from && from < i)
             {
-                var line = Measure(text, owners, from, i) with { AfterGap = afterGap, AfterTable = afterTable, InTable = InRow(start, i) };
+                var table = TableOf(start, i);
+                var line = Measure(text, owners, from, i) with { AfterGap = afterGap, AfterTable = afterTable, InTable = table != null, UntaggedTable = table };
                 // Words taken from inside a line keep the spaces that were selected with them.
                 if (start == 0 && from == 0 && i == text.Length) line = line with { Start = 0, End = i };
                 if (body.Holds(line)) content.AddRange(readLayout ? Rows(text, owners, line) : [line]);
@@ -153,9 +160,10 @@ internal static partial class CopiedFormatting
             start = i < text.Length && text[i] == '\n' ? i + 1 : i;
         }
         TakeRunningLinesOutOfText(content, body, isOnlyPage);
+        if (readLayout) LiftUntaggedTables(content, text, owners, styles, cellGap);
         var lines = content.OfType<Line>().ToList();
         if (readLayout) FindLostHyphens(part.Page, text, lines);
-        if (readLayout) FindListItems(lines, text, owners, styles);
+        if (readLayout) FindListItems(part.Page, lines, text, owners, styles);
 
         var blocks = new List<Block>();
         var running = 0; // blocks that are headers
@@ -187,9 +195,9 @@ internal static partial class CopiedFormatting
             return text.AsSpan(first, c - first).ContainsAnyInRange('0', '9') ? c : first;
         }
 
-        bool InRow(int first, int end) =>
-            inRows.Count > 0 && owners[first..end].FirstOrDefault(l => l != null) is { } letter &&
-            inRows.Contains((letter.StartX, letter.StartY));
+        int? TableOf(int first, int end) =>
+            inRows.Count > 0 && owners[first..end].FirstOrDefault(l => l != null) is { } letter
+            && tableAt.TryGetValue((letter.StartX, letter.StartY), out var table) ? table : null;
 
         void AddBlock(int from, int count)
         {
@@ -341,7 +349,8 @@ internal static partial class CopiedFormatting
         Line Row(int end) => Measure(text, owners, start, end) with
         {
             AfterGap = start == line.Start && line.AfterGap, AfterTable = start == line.Start && line.AfterTable,
-            InTable = line.InTable, IsMidWord = start != line.Start && !char.IsWhiteSpace(text[start - 1]),
+            InTable = line.InTable, UntaggedTable = line.UntaggedTable,
+            IsMidWord = start != line.Start && !char.IsWhiteSpace(text[start - 1]),
         };
     }
 

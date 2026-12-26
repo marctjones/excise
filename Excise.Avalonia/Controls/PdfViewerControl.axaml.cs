@@ -28,6 +28,9 @@ namespace Excise.Avalonia.Controls;
 
 /// <summary>
 /// Reusable PDF viewer control with zoom, pan, and overlay support.
+/// Viewing is one control: continuous and single-page modes share this type's
+/// document, zoom and selection (#2814). The continuous pipeline is the
+/// render-virtualized scroll of that same view.
 /// </summary>
 public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewerState, IDisposable
 {

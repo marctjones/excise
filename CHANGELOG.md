@@ -6,6 +6,35 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Copying has its own test suite**, beside rendering, with unit, corpus and oracle runs.
+- **The Android file picker is tested without a device** (#2820). A file with no local path is copied in, Save As is the only save that writes a copy back, and a folder picker is refused. A real phone or tablet check stays on the hand-check list.
+
+### Changed
+
+- **The covering boxes of a redaction are drawn by their own type** (#2824). Search, match and rewrite still share one page-line model, so a match is the same letter run that is removed.
+- **Unsaved-work recovery owns its state** (#2814). Print and signatures already did. A document session is still the window's view-model; Android's several open documents stay on the single-view session.
+- **Annotation authoring stays one type** (#2823). Every kind writes the same annotation list, flags and appearance rules. Signature appearances already live on their own baker.
+- **Drawing no longer steps a second text machine when the walker laid the string out** (#2813). Text-clip modes that need glyph outlines stay with the renderer.
+- **PDF numbers in print sheets, pictures, drawn output and signature boxes go through the shared formatter** (#2817).
+- **Rendering and Avalonia keep their Core friend grants** (#2815). The walker and hidden-text walk still need those internals.
+- **Every skip names a reason** (#2825). A missing corpus still skips, so a green run that skipped the corpus is not a full pass.
+- **The redaction-runner helper sits above the tests** so the oracle scan does not treat it as the last test.
+
+### Fixed
+
+- **Copied text keeps a subscript on its line** (#2774).
+- **RTF cells merged across columns stay merged in Pages** (#2775).
+- **A tagged list copies even when its bullets are drawn as shapes** (#2773).
+- **An untagged table copies as a table when selection already reads it as one** (#2776).
+- **Clauses copied on their own stay separate paragraphs** (#2777). The original agreement fixture is not in this tree.
+- **Splitting refuses to replace files already in the folder unless asked** (#2617).
+- **Formulas in XFA forms can label the form's data** (#2633). The US urgent care insurance application stopped with "Cannot assign to 'typeName'".
+- **Find and redaction keep combining marks with the letter they stand on** (#2803, #2611). A mark of no width no longer splits a Hebrew or Arabic line, or leaves a wrapped Arabic phrase in the file.
+- **Redaction clears a CFF font that draws through subroutines** (#2167). A glyph that only the redacted text used is deleted, and a subroutine only that glyph called is emptied. A subroutine another glyph still calls stays.
+- **`excise unredact --json` names the tool, the file and the options** (#1704). The report sits under `report`, `class` is a word, and a failed run writes JSON too. `--images` is the name for looking at pictures under a mark; `--include-deferred` still works.
+
 ## [3.34.0] - 2026-12-26
 
 ### Fixed

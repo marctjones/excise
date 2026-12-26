@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using Excise.Core.Content;
 using Excise.Core.Graphics;
@@ -132,5 +131,5 @@ internal static class PdfPictures
     }
 
     private static string Numbers(params double[] values) =>
-        string.Join(' ', values.Select(v => v.ToString("0.#####", CultureInfo.InvariantCulture)));
+        string.Join(' ', values.Select(PdfNumberFormatter.Format));
 }

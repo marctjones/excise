@@ -275,10 +275,16 @@ internal static partial class CopiedFormatting
             body.Append(CultureInfo.InvariantCulture, $"\\trowd\\trgaph{CellMargin}\\trleft0").Append(table.RightToLeft ? "\\rtlrow" : "");
             foreach (var cell in row)
             {
-                if (cell.RowSpan > 1) body.Append(cell.Covered ? "\\clvmrg" : "\\clvmgf");
-                foreach (var side in "tlbr") body.Append("\\clbrdr").Append(side).Append("\\brdrs\\brdrw10");
-                var end = (int)Math.Round(20 * table.ColumnEnds[cell.Column + cell.ColumnSpan - 1]);
-                body.Append(CultureInfo.InvariantCulture, $"\\cellx{end}");
+                // Pages keeps a merge across columns only when each column is its
+                // own cell, with \clmgf on the first and \clmrg on the rest (#2775).
+                for (var i = 0; i < cell.ColumnSpan; i++)
+                {
+                    if (cell.RowSpan > 1) body.Append(cell.Covered ? "\\clvmrg" : "\\clvmgf");
+                    if (cell.ColumnSpan > 1) body.Append(i == 0 ? "\\clmgf" : "\\clmrg");
+                    foreach (var side in "tlbr") body.Append("\\clbrdr").Append(side).Append("\\brdrs\\brdrw10");
+                    var end = (int)Math.Round(20 * table.ColumnEnds[cell.Column + i]);
+                    body.Append(CultureInfo.InvariantCulture, $"\\cellx{end}");
+                }
             }
             body.Append('\n');
             foreach (var cell in row)
@@ -286,6 +292,8 @@ internal static partial class CopiedFormatting
                 body.Append("\\pard\\intbl ");
                 AppendRtf(body, cell.Runs, fonts);
                 body.Append("\\cell\n");
+                for (var i = 1; i < cell.ColumnSpan; i++)
+                    body.Append("\\pard\\intbl \\cell\n");
             }
             body.Append("\\row\n");
         }

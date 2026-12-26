@@ -41,15 +41,11 @@ internal sealed record UnredactCertainFinding(
     int Page,
     string Text,
     string HiddenBy,
-    double X,
-    double Y,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    double? X,
+    double? Y,
     double? Confidence = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     int? Object = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Location = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Proximity = null,
     /// <summary>
     /// #1669 — what this finding INDICATES. A link's /URI and text under a
@@ -78,9 +74,7 @@ internal sealed record UnredactPresenceFinding(
     int Page,
     string Carrier,
     string Description,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     int? Object = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Location = null);
 
 internal sealed record UnredactResidueFinding(
@@ -124,7 +118,6 @@ internal sealed record UnredactMarkFit(
     int CandidatesConsidered,
     double BitsLeaked,
     string Confidence,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Note);
 
 internal sealed record UnredactMarkSummary(
@@ -143,7 +136,6 @@ internal sealed record UnredactMarkSummary(
     string Outcome,
     int Findings,
     int CertainFindings,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     UnredactMarkFit? Fit = null);
 
 /// <summary>
@@ -163,17 +155,12 @@ internal sealed record UnredactModelFinding(
     string Carrier,
     /// <summary>certain | candidate | present-only.</summary>
     string Confidence,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Text,
     IReadOnlyList<string> Candidates,
     double ResidualBits,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     int? Page,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<double>? Rect,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? LocationProvenance,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? MarkId);
 
 /// <summary>
@@ -218,29 +205,46 @@ internal sealed record UnredactReport(
     UnredactQuantification Quantification,
     IReadOnlyList<UnredactCertainFinding> Certain,
     IReadOnlyList<UnredactResidueFinding> Residue,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     UnredactRecoveryModel? Recovery = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     UnredactRestoreResult? Restore = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<UnredactPresenceFinding>? Present = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<UnredactCertainFinding>? VisibleDuplicates = null,
     /// <summary>
     /// ⚠️ #1690 — what this report does NOT cover. Built from the channels
     /// actually skipped, so a run that opted a deferred channel back in does
     /// not claim a blind spot it no longer has.
     ///
-    /// <para>NULL, not an empty list, when there is nothing to declare: the key
-    /// then does not appear at all, so a report with full coverage keeps the
-    /// exact JSON shape it had before #1690 and the key's PRESENCE is itself
-    /// the signal. In the human output it is printed next to the score — and
+    /// <para>The JSON always carries the key, as a list, so a missing key is
+    /// not mistaken for an older build. In the human output it is printed next to the score — and
     /// next to the all-clear, which is the branch that matters, because a green
     /// tick over a document whose only leak is under a deferred channel is the
     /// false reassurance this tool exists to remove.</para>
     /// </summary>
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<string>? Limitations = null);
+
+/// <summary>#1704 — the machine contract around one unredact run.</summary>
+internal sealed record UnredactJsonEnvelope(
+    int SchemaVersion,
+    UnredactToolIdentity Tool,
+    UnredactInputIdentity? Input,
+    string RanAt,
+    UnredactOptionsIdentity? Options,
+    UnredactReport? Report,
+    string? Error);
+
+internal sealed record UnredactToolIdentity(string Name, string Version, string? Commit);
+
+internal sealed record UnredactInputIdentity(string Path, long Bytes, string Sha256);
+
+internal sealed record UnredactOptionsIdentity(
+    string Mode,
+    string? Dictionary,
+    double Tolerance,
+    int MaxCandidates,
+    string? Restore,
+    bool CarriersAll,
+    bool Images,
+    string FailOn);
 
 internal sealed record UnredactCommandOutcome(
     int ExitCode,

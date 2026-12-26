@@ -50,6 +50,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private readonly IUiThread _uiThread = AvaloniaUiThread.Instance;
     private readonly ISettingsStore _settingsStore;
     private readonly RecentFilesList _recentFilesList;
+    private readonly Services.Recovery.UnsavedWorkList? _unsavedWork;
 
     // State managers
     public DocumentStateManager FileState { get; } = new();

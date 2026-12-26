@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using Excise.Core.Document;
 using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 
 namespace Excise.Core.Text;
 
@@ -33,7 +35,7 @@ internal static partial class CopiedFormatting
     /// ("Smith / v. Jones"). Markers that a word processor's list would write differently, such as
     /// "(a)" and "1)", stay part of the text, so that copying never changes a clause number.
     /// </summary>
-    private static void FindListItems(List<Line> lines, string text, Letter?[] owners, Style[] styles)
+    private static void FindListItems(PdfPage page, List<Line> lines, string text, Letter?[] owners, Style[] styles)
     {
         var candidates = new List<Candidate>();
         foreach (var line in lines)
@@ -64,6 +66,8 @@ internal static partial class CopiedFormatting
             previous = candidate;
         }
 
+        MarkTaggedListItems(page, lines, owners, styles);
+
         // The nearest marker of the same kind at the same indent, in one direction.
         Candidate? Beside(int index, int step)
         {
@@ -80,6 +84,44 @@ internal static partial class CopiedFormatting
         static double Tolerance(Candidate candidate) => 0.8 * candidate.Line.Size;
 
         static bool IsSolidBullet(ListItem item) => item.Kind == Numbering.Bullet && item.Marker is not ("-" or "–" or "—" or "*");
+    }
+
+    /// <summary>
+    /// A tagged list item whose bullet was drawn as a shape still copies as a list (#2773).
+    /// Only the first line of each item is marked, so a wrapped item stays one item.
+    /// </summary>
+    private static void MarkTaggedListItems(PdfPage page, List<Line> lines, Letter?[] owners, Style[] styles)
+    {
+        var tagged = PdfStructTreeParser.ListItemsOn(page);
+        if (tagged.Count == 0) return;
+
+        var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        var numbers = new Dictionary<int, int>();
+        PdfDictionary? previous = null;
+        foreach (var line in lines)
+        {
+            if (line.Item != null) continue;
+            var letter = owners[line.Start..line.End].FirstOrDefault(l => l?.MarkedContentId != null);
+            if (letter?.MarkedContentId is not { } mcid || !tagged.TryGetValue(mcid, out var item)) continue;
+            if (!seen.Add(item.Item)) continue;
+
+            var kind = item.Ordered ? Numbering.Decimal : Numbering.Bullet;
+            var number = 0;
+            var marker = "•";
+            if (item.Ordered)
+            {
+                numbers[item.Level] = numbers.GetValueOrDefault(item.Level) + 1;
+                foreach (var deeper in numbers.Keys.Where(level => level > item.Level).ToList()) numbers.Remove(deeper);
+                number = numbers[item.Level];
+                marker = number.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".";
+            }
+            line.Item = new ListItem(kind, marker, number, line.Start, styles[line.Start])
+            {
+                Level = item.Level,
+                StartsList = previous == null,
+            };
+            previous = item.Item;
+        }
     }
 
     /// <summary>What a marker can mean; "i." is a letter in one list and a Roman number in another.</summary>

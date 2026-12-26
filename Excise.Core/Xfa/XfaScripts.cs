@@ -11,8 +11,9 @@ namespace Excise.Core.Xfa;
 /// every other command never run a script.
 /// </summary>
 /// <remarks>
-/// A script can write three things, a field's value, any object's presence and the color of a field's or
-/// label's text (#2633), and nothing else. Each script
+/// A script can write a field's value, any object's presence, the color of a field's or
+/// label's text, and labels on the form's data (<c>$record</c> values and <c>typeName</c>, #2633).
+/// Each script
 /// is a transaction: if it fails, whatever it wrote is undone and it is reported, and the rest carry on.
 /// JavaScript is never run. A field's own change, click, exit and validate scripts run after a person fills
 /// it (#2690, <see cref="XfaEventScripts"/>); no other event runs.
@@ -30,10 +31,11 @@ internal static class XfaScripts
 
     /// <param name="presence">What event scripts showed or hid (<see cref="ApplyPresence"/>); a calculation may still change it.</param>
     /// <param name="pageCount">What <c>xfa.layout.pageCount()</c> answers; without it a script cannot ask.</param>
+    /// <param name="dataRoot">The datasets root a calculation may label through <c>$record</c> (#2633).</param>
     public static void Run(XfaFormNode root, XfaBudget budget, XfaReport report, CancellationToken cancellation,
-        IReadOnlyDictionary<string, string>? presence = null, XfaPageCount? pageCount = null)
+        IReadOnlyDictionary<string, string>? presence = null, XfaPageCount? pageCount = null, XElement? dataRoot = null)
     {
-        var model = new ScriptModel(root, report, pageCount: pageCount);
+        var model = new ScriptModel(root, report, pageCount: pageCount, dataRoot: dataRoot);
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var runs = 0;
 
@@ -256,6 +258,7 @@ internal static class XfaScripts
             "xfa" => model.Xfa,
             "$form" => model.FormRoot,
             "$event" when ev != null => ev,
+            "$record" when ev == null => model.RecordRoot,
             // An event script changes answers for good, so it never carries on with a blank in place of a value.
             _ when ev != null => throw NotAvailable(name),
             _ => null,
@@ -266,12 +269,15 @@ internal static class XfaScripts
     {
         private readonly XfaReport _report;
         private readonly List<(ScriptNode Node, string? Value, XElement? Rich, string? Presence, string? Color)> _undo = new();
+        private readonly List<(XElement Element, string? TypeName, string Value)> _recordUndo = new();
         private bool _changed;
 
-        public ScriptModel(XfaFormNode root, XfaReport report, EventObject? ev = null, XfaPageCount? pageCount = null)
+        public ScriptModel(XfaFormNode root, XfaReport report, EventObject? ev = null, XfaPageCount? pageCount = null,
+            XElement? dataRoot = null)
         {
             _report = report;
             ForEvents = ev != null;
+            RecordRoot = dataRoot == null ? null : new RecordNode(this, dataRoot, parent: null);
             var top = Wrap(root, parent: null, Nodes);
             // xfa -> form -> <root subform>: what SOM paths like xfa.form.form1.field expect.
             var form = new ScriptNode(this, null, "form", "form", parent: null);
@@ -298,6 +304,7 @@ internal static class XfaScripts
         public List<ScriptNode> Nodes { get; } = new();
         public ScriptNode FormRoot { get; }
         public ScriptNode Xfa { get; }
+        public RecordNode? RecordRoot { get; }
 
         private ScriptNode Wrap(XfaFormNode node, ScriptNode? parent, List<ScriptNode> all)
         {
@@ -317,7 +324,7 @@ internal static class XfaScripts
             _ => "draw",
         };
 
-        public void BeginScript() { _undo.Clear(); _changed = false; }
+        public void BeginScript() { _undo.Clear(); _recordUndo.Clear(); _changed = false; }
 
         public bool EndScript() => _changed;
 
@@ -331,8 +338,31 @@ internal static class XfaScripts
                 node.Form.PresenceOverride = presence;
                 node.Form.TextColorOverride = color;
             }
+            for (var i = _recordUndo.Count - 1; i >= 0; i--)
+            {
+                var (element, typeName, value) = _recordUndo[i];
+                if (typeName == null) element.SetAttributeValue("typeName", null);
+                else element.SetAttributeValue("typeName", typeName);
+                element.Value = value;
+            }
             _undo.Clear();
+            _recordUndo.Clear();
             _changed = false;
+        }
+
+        public bool WriteRecord(XElement element, string? typeName, string? value)
+        {
+            var currentType = element.Attribute("typeName")?.Value;
+            var currentValue = element.Value;
+            bool typeSame = typeName == null || string.Equals(currentType, typeName, StringComparison.Ordinal);
+            bool valueSame = value == null || string.Equals(currentValue, value, StringComparison.Ordinal);
+            if (typeSame && valueSame) return true;
+            if (_recordUndo.TrueForAll(u => u.Element != element))
+                _recordUndo.Add((element, currentType, currentValue));
+            if (typeName != null) element.SetAttributeValue("typeName", typeName);
+            if (value != null) element.Value = value;
+            _changed = true;
+            return true;
         }
 
         public bool Write(ScriptNode node, string? value)
@@ -519,6 +549,56 @@ internal static class XfaScripts
         }
 
         public bool TrySetProperty(string name, object? value) => false;
+    }
+
+    /// <summary>
+    /// The form's data as a calculation sees <c>$record</c> (#2633). A script may read a node's value and
+    /// <c>typeName</c>, and may write those two; nothing here reaches outside the form.
+    /// </summary>
+    private sealed class RecordNode : IFcObject
+    {
+        private readonly ScriptModel _model;
+        private readonly XElement _element;
+        private readonly List<IFcObject> _children;
+
+        public RecordNode(ScriptModel model, XElement element, RecordNode? parent)
+        {
+            _model = model;
+            _element = element;
+            Parent = parent;
+            _children = element.Elements().Select(child => (IFcObject)new RecordNode(model, child, this)).ToList();
+        }
+
+        public string Name => _element.Name.LocalName;
+        public string ClassName => "dataValue";
+        public IFcObject? Parent { get; }
+        public IReadOnlyList<IFcObject> Children => _children;
+
+        public bool TryGetProperty(string name, out object? value)
+        {
+            switch (name)
+            {
+                case "typeName":
+                    value = _element.Attribute("typeName")?.Value ?? "";
+                    return true;
+                case "rawValue" or "value":
+                    value = _element.HasElements ? "" : _element.Value;
+                    return true;
+                case "name":
+                    value = Name;
+                    return true;
+                default:
+                    value = null;
+                    return false;
+            }
+        }
+
+        public bool TrySetProperty(string name, object? value) => name switch
+        {
+            "typeName" => _model.WriteRecord(_element, FormCalcValue.ToText(value), null),
+            "rawValue" or "value" => !_element.HasElements && _model.WriteRecord(_element, null, FormCalcValue.ToText(value)),
+            _ => false,
+        };
     }
 }
 

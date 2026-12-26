@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Every test project, plus the redaction floors and parity checks. Run it only when
 # Marc asks. A release runs scripts/test-release.sh instead. The short local set is:
-#   dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit"
+#   dotnet build excise.sln && dotnet test --solution excise.fast.slnf --no-build && dotnet test --project Excise.Rendering.Tests --no-build --filter-trait "Kind=Unit" && dotnet test --project Excise.Copy.Tests --no-build --filter-trait "Kind=Unit"
 # Expect 30-40 minutes on an idle machine. It keeps going after a failure and
 # lists every failed step at the end.
 #
@@ -58,6 +58,10 @@ t Excise.Pages.Tests Excise.Pages.Tests
 t rendering-deterministic Excise.Rendering.Tests --filter-trait "Kind=Unit" --filter-trait "Kind=Soak"
 t rendering-oracles Excise.Rendering.Tests --filter-trait "Kind=Oracle" --filter-trait "Kind=Corpus"
 t render-quality-strict Excise.Rendering.Tests --filter-trait "Kind=RenderQualityScan"
+# Copy: unit half needs no corpus or LibreOffice; corpus and oracle halves skip when those are absent.
+# A skip is not a full copy pass (LOCAL_GATES.md).
+t copy-unit Excise.Copy.Tests --filter-trait "Kind=Unit"
+t copy-corpus Excise.Copy.Tests --filter-trait "Kind=Corpus" --filter-trait "Kind=Oracle"
 # App.Tests is serial by design (#363): nothing else may run beside it.
 t app-oracles Excise.App.Tests --filter-method '*IndependentExtractor*' --filter-method '*IndependentRenderer*' \
     --filter-method '*IndependentTools*' --filter-method '*IndependentPdftotextOracle*' \

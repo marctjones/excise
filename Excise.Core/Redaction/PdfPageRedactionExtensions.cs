@@ -452,7 +452,7 @@ public static class PdfPageRedactionExtensions
         // line into the area, so only FixedMarker still draws there.
         // With several areas on a line, a box follows the room kept for it.
         if (options.DrawBox && (options.FixedMarker || !options.CloseWidth))
-            PdfDocumentRedactionExtensions.AppendBlackRectangles(page,
+            RedactionMarkOverlay.AppendBlackRectangles(page,
                 list.Select((area, i) => markerShifts.TryGetValue(i, out var shift)
                     ? PdfDocumentRedactionExtensions.Shifted(area, shift.Dx, shift.Dy) : area).ToList(),
                 options.BoxColor);

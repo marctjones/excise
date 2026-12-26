@@ -122,7 +122,7 @@ public class UnredactRecoveryModelTests
             UnredactCommandOutput.Write(outcome, json: true, writer, TextWriter.Null);
 
             using var document = JsonDocument.Parse(writer.ToString());
-            var recovery = document.RootElement.GetProperty("recovery");
+            var recovery = document.RootElement.GetProperty("report").GetProperty("recovery");
             recovery.GetProperty("marks").GetInt32().Should().Be(1);
             recovery.GetProperty("marksRecovered").GetInt32().Should().Be(1);
             recovery.GetProperty("markSummaries")[0]

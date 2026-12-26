@@ -16,7 +16,8 @@ namespace Excise.App.ViewModels;
 /// it to the <see cref="DocumentWorkspace"/> around it; with no
 /// <see cref="SessionHost"/> (a view model built on its own, as every
 /// single-window test does) each path behaves exactly as it did before
-/// multi-document support existed.
+/// multi-document support existed. Android's several open documents live on
+/// <c>SingleViewSession</c> (#2814), not on another partial of this type.
 /// </summary>
 internal partial class MainWindowViewModel
 {

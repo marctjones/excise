@@ -65,7 +65,7 @@ This is one simple kind of page. It does not measure the small shifts in the fou
 | Unreferenced data | **Does** | Only what the document uses is written; pictures and forms no page draws are removed |
 | File paths and names in alternate text and links | **Does** for the term | Anything else in them stays |
 | Bookmarks | **Does** for the term | Maximum removes them |
-| Character tables and outlines in fonts | **Does** for most fonts | What cannot be changed safely is reported |
+| Character tables and outlines in fonts | **Does** for most fonts | A CFF font that draws through subroutines can be cleared. What cannot be changed safely is reported |
 
 ## Advice about the way of working (sources 3 and 4)
 

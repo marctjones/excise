@@ -34,7 +34,6 @@ namespace Excise.Cli;
 [JsonSerializable(typeof(ValidateCommand.ValidationJsonReport))]
 [JsonSerializable(typeof(RenderCommand.RenderPageJsonReport))]
 [JsonSerializable(typeof(TextCommand.TextInspectionJsonReport))]
-[JsonSerializable(typeof(UnredactReport))]
 [JsonSerializable(typeof(OptimizeCommand.OptimizeJsonReport))]
 [JsonSerializable(typeof(Program.AutomationBatchReport))]
 [JsonSerializable(typeof(Program.AutomationBatchWorkflow))]
@@ -46,6 +45,17 @@ namespace Excise.Cli;
 [JsonSerializable(typeof(Program.RedactionStepResult))]
 [JsonSerializable(typeof(Program.AuditStepResult))]
 internal partial class CliJsonContext : JsonSerializerContext;
+
+/// <summary>
+/// #1704 — unredact JSON always writes its keys, including nulls, so a missing
+/// key cannot be read as an older build. Enums go out as strings.
+/// </summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true,
+    WriteIndented = true)]
+[JsonSerializable(typeof(UnredactJsonEnvelope))]
+internal partial class UnredactJsonContext : JsonSerializerContext;
 
 /// <summary>
 /// The batch <c>--progress</c> stream: camelCase, nulls dropped, and <b>not</b> indented, so

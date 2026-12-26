@@ -51,7 +51,9 @@
   <!--
     The friend list (#2156, decided 2026-12-10: keep the grants). These assemblies are trusted with
     Core's internals on purpose; the list is not a to-do. What each one needs, measured by removing its
-    grant and reading the compiler errors:
+    grant and reading the compiler errors. After the walker became the one content path (#2813) and
+    hidden-text detection joined that walk (#2819), Rendering and Avalonia still need these internals
+    (#2815):
       Excise.Rendering   font and image decoders (CidCMap, CffParser, JpxImage, ...), PdfFunctionEvaluator
       Excise.Avalonia    TextSelectionEngine, BidiReorderer, decoded-image release
       Excise.App         SeparatorMatching and a few view helpers
@@ -96,6 +98,7 @@
     <!-- #1501: TermRedactionRunner opens its input through PdfDocumentLifetime,
          like every other CLI workflow (#1836 F1836a allows Excise.Redaction here). -->
     <InternalsVisibleTo Include="Excise.Redaction" />
+    <InternalsVisibleTo Include="Excise.Copy.Tests" />
   </ItemGroup>
 
 </Project>

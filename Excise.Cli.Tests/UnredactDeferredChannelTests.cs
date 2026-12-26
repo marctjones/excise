@@ -41,9 +41,10 @@ public class UnredactDeferredChannelTests
             recovery.ChannelsSkipped.Should().ContainKey(RecoveryScanner.Channels.CoveredImage);
 
             var reason = recovery.ChannelsSkipped[RecoveryScanner.Channels.CoveredImage];
-            reason.Should().Contain("not checked", "a skip says what was left out");
             reason.Should().Contain(RecoveryChannelTiers.OptInFlag,
                 "the reason must name the flag that brings the channel back, and that flag must exist");
+            reason.Should().NotContain("#",
+                "a report a reader acts on does not cite an issue number");
         }
         finally { File.Delete(path); }
     }
@@ -99,7 +100,7 @@ public class UnredactDeferredChannelTests
 
             report.Limitations.Should().NotBeNull();
             var text = string.Join("\n", report.Limitations!);
-            text.Should().Contain("Not checked");
+            text.Should().Contain("--images");
             text.Should().Contain("PIXELS",
                 "the hole is a mark over pixels with no text layer beneath it");
 

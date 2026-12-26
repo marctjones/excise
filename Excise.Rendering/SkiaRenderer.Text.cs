@@ -1524,6 +1524,10 @@ internal partial class RenderContext
 
     private void AdvanceTextMatrixX(float distance)
     {
+        // The walker already laid this string out. Drawing used those pens; the
+        // renderer does not step a second text machine (#2813).
+        if (_walkedGlyphOffsets != null)
+            return;
         var a = _textState.TextMatrixA;
         var b = _textState.TextMatrixB;
         var xScale = (float)Math.Sqrt(a * a + b * b);
@@ -1543,6 +1547,8 @@ internal partial class RenderContext
     // AdvanceTextMatrixX receives X-basis distances. #515
     private void AdvanceTextMatrixY(float distance)
     {
+        if (_walkedGlyphOffsets != null)
+            return;
         var c = _textState.TextMatrixC;
         var d = _textState.TextMatrixD;
         var yScale = (float)Math.Sqrt(c * c + d * d);

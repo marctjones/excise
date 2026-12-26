@@ -175,9 +175,8 @@ public partial class TextExtractor
         // and therefore RedactText — silently miss the word. Applied only to
         // content-stream letters: the synthetic AcroForm/annotation letters
         // emitted below are laid out from logical-order source strings.
-        // A line of Hebrew or Arabic is read by where its letters stand, including
-        // a line drawn in several pieces (#2803) and a word drawn after the rest of
-        // the line (#2611). LetterFinder pairs an operator with that order.
+        // A line drawn in several pieces is read by where the letters stand (#2803).
+        // Redaction uses the same letters, so Find and RedactText see the same order.
         BidiReorderer.ReorderByPlace(_letters);
         if (IncludeFormFieldValues)
         {

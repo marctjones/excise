@@ -1364,7 +1364,7 @@ namespace Excise.Core.Operations
     {
         public static Excise.Core.Operations.MergeDocumentsResult Merge(System.Collections.Generic.IReadOnlyList<string> inputPaths, string outputPath, System.Action<Excise.Core.Document.PdfDocument, string> requireAssemble, System.Threading.CancellationToken cancellationToken = default) { }
         public static Excise.Core.Operations.MergeDocumentsResult Merge(System.Collections.Generic.IReadOnlyList<string> inputPaths, string outputPath, System.Action<Excise.Core.Document.PdfDocument, string> requireAssemble, System.Func<string, string?> userPasswordForSource, System.Threading.CancellationToken cancellationToken = default) { }
-        public static Excise.Core.Operations.SplitDocumentResult Split(Excise.Core.Document.PdfDocument source, string? userPassword, Excise.Core.Operations.SplitDocumentSpecification specification, string outputFolder, string baseName, System.Action<Excise.Core.Document.PdfDocument, string> requireAssemble, System.Threading.CancellationToken cancellationToken = default) { }
+        public static Excise.Core.Operations.SplitDocumentResult Split(Excise.Core.Document.PdfDocument source, string? userPassword, Excise.Core.Operations.SplitDocumentSpecification specification, string outputFolder, string baseName, System.Action<Excise.Core.Document.PdfDocument, string> requireAssemble, System.Threading.CancellationToken cancellationToken = default, bool replaceExisting = false) { }
     }
     public static class PdfDocumentMerger
     {
@@ -2140,7 +2140,7 @@ namespace Excise.Core.Redaction.Recovery
     }
     public static class RecoveryChannelTiers
     {
-        public const string OptInFlag = "--include-deferred";
+        public const string OptInFlag = "--images";
         public static string DeferralReason(string channel) { }
         public static bool IsDeferred(string channel) { }
         public static System.Collections.Generic.IReadOnlyList<string> LimitationsFor(System.Collections.Generic.IEnumerable<string>? skippedChannels) { }

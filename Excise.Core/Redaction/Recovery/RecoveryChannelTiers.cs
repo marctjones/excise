@@ -39,7 +39,7 @@ public static class RecoveryChannelTiers
     /// than in the CLI so every "how do I get this back?" string in the engine
     /// and the bench quotes the same one.
     /// </summary>
-    public const string OptInFlag = "--include-deferred";
+    public const string OptInFlag = "--images";
 
     /// <summary>
     /// ⚠️ #1690 — what the deferral COSTS, in one sentence per deferred
@@ -91,9 +91,8 @@ public static class RecoveryChannelTiers
             absent.Contains(RecoveryScanner.Channels.ImageLayer, StringComparer.Ordinal))
         {
             lines.Add(
-                "Not checked: a page whose redaction box covers PIXELS — with no surviving " +
-                "text layer beneath it — is reported as holding nothing. That document class is " +
-                "NOT covered by this report. Add " + OptInFlag + ".");
+                "Not checked: a page whose redaction box covers PIXELS, with no surviving " +
+                "text layer beneath it, is reported as holding nothing. Add --images to look.");
         }
 
         foreach (var channel in absent)
@@ -114,11 +113,11 @@ public static class RecoveryChannelTiers
         // PresentOnly, never a value, so there is nothing to grade a match
         // against.
         [RecoveryScanner.Channels.CoveredImage] =
-            "not checked: raster content under a mark is reported present-only, never as a " +
+            "not checked by default: raster content under a mark is reported present-only, never as a " +
             "value, so there is no exact answer to grade a recovery against. Add " + OptInFlag + ".",
 
         [RecoveryScanner.Channels.ImageLayer] =
-            "not checked: an orphaned or fully masked image original is reported " +
+            "not checked by default: an orphaned or fully masked image original is reported " +
             "present-only, never as a value, so there is no exact answer to grade a recovery " +
             "against. Add " + OptInFlag + ".",
     };

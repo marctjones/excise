@@ -355,7 +355,7 @@ public static class PdfXfaLayout
         var merge = new XfaMerge(budget, report, packets.DataRoot, packets.Datasets);
         var form = merge.Merge(template.Root);
         if (options.RunFormCalc)
-            XfaScripts.Run(form, budget, report, cancellationToken, presence, pageCount);
+            XfaScripts.Run(form, budget, report, cancellationToken, presence, pageCount, packets.DataRoot);
         else
             XfaScripts.ApplyPresence(form, presence, budget);
         return (template, merge, form);

@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Text;
+using Excise.Core.Primitives;
 using SkiaSharp;
 
 namespace Excise.Rendering.Fonts;
@@ -86,7 +86,8 @@ internal sealed record TextOutline(string Operators, double Width)
         void Write(string op, params ReadOnlySpan<SKPoint> to)
         {
             foreach (var point in to)
-                operators.Append(CultureInfo.InvariantCulture, $"{point.X + at.X:0.#} {-(point.Y + at.Y):0.#} ");
+                operators.Append(PdfNumberFormatter.Format((double)(point.X + at.X))).Append(' ')
+                    .Append(PdfNumberFormatter.Format((double)(-(point.Y + at.Y)))).Append(' ');
             operators.Append(op).Append('\n');
         }
     }

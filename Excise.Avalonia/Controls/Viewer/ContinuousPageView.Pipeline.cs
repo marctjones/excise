@@ -26,6 +26,8 @@ namespace Excise.Avalonia.Controls;
 /// editing interaction starts), so none of the security-critical redaction
 /// overlays run here. Link click/hover hit-testing maps pointer positions
 /// through the slot geometry (#667) via <see cref="TryMapPointToPage"/>.
+/// This pipeline is one render state machine for the continuous view (#2814);
+/// it is not split only because the file is long.
 /// </summary>
 internal sealed partial class ContinuousPageView
 {
