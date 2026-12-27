@@ -356,7 +356,7 @@ internal static class PageReadingOrder
     /// </summary>
     internal static List<Letter> SortSimple(IEnumerable<Letter> letters)
     {
-        var lines = GroupIntoLines(letters, byDrawnSize: true);
+        var lines = GroupWithScripts(letters);
 
         // Sort each line left-to-right (visual order — see class remarks).
         foreach (var line in lines)
@@ -435,7 +435,7 @@ internal static class PageReadingOrder
         // into both columns and the header is torn apart.
         double minX = all.Min(l => l.GlyphRectangle.Left);
         double maxX = all.Max(l => l.GlyphRectangle.Right);
-        var lines = GroupIntoLines(all, byDrawnSize: true).OrderByDescending(LineCentreY).ToList(); // top→bottom (PDF Y-up)
+        var lines = GroupWithScripts(all).OrderByDescending(LineCentreY).ToList(); // top→bottom (PDF Y-up)
         var spanning = ColumnLayout.FindSpanningLineGlyphs(lines, minX, maxX, gutterThreshold);
 
         var result = new List<Letter>(all.Count);
@@ -480,8 +480,7 @@ internal static class PageReadingOrder
     /// Bucket letters into approximate lines by baseline/centre Y. Two letters
     /// share a line when their vertical centres differ by less than half the
     /// smaller font size (kerned text and superscripts stay on one line).
-    /// A smaller subscript whose centre sits lower than that still joins the
-    /// line when its box overlaps that line and sits among its letters (#2774).
+    /// <see cref="GroupWithScripts"/> also takes in scripts further away.
     /// Within a returned line the letters keep their input relative order;
     /// callers sort as they need (visual L-R for selection ranges, logical
     /// page order for copied text). Lines themselves are unsorted.
@@ -580,58 +579,64 @@ internal static class PageReadingOrder
             }
         }
 
-        AttachSmallerScripts(lines, SizeOf);
         return lines;
     }
 
     /// <summary>
-    /// A subscript is often too far below the line's centre for the half-size
-    /// rule, so it became a line of its own and was copied after the paragraph
-    /// (#2774). Join a smaller line back when its letters overlap the host line
-    /// and sit across that line's width. A footnote on the next line does not
-    /// overlap, so it stays its own line.
+    /// <see cref="GroupIntoLines"/> for reading, with a subscript or superscript that stands too low or
+    /// too high for the half-size rule on its line (#2774). Only a script right after a letter of its
+    /// line moves there. A line that merely overlaps another one, as in tight or scanned text, stays a
+    /// line of its own (#2860). Page text and redaction don't move scripts, so what they find stays as it was.
     /// </summary>
-    internal static void AttachSmallerScripts(List<List<Letter>> lines, Func<Letter, double> sizeOf)
+    private static List<List<Letter>> GroupWithScripts(IEnumerable<Letter> letters)
     {
-        for (var i = 0; i < lines.Count; i++)
+        var lines = GroupIntoLines(letters, byDrawnSize: true);
+        // Every host is found before any line grows, so that a script never pulls in the line next to it.
+        var moves = lines.Select(script => (Script: script, Host: ScriptParts(script) is { } parts
+            ? lines.Find(host => host != script && parts.TrueForAll(part => IsScriptOf(part, host))) : null))
+            .Where(move => move.Host != null).ToList();
+        foreach (var (script, host) in moves)
         {
-            var script = lines[i];
-            if (script.Count == 0) continue;
-            var scriptSize = script.Min(sizeOf);
-            if (scriptSize <= 0) continue;
-
-            var scriptTop = script.Max(l => l.GlyphRectangle.Top);
-            var scriptBottom = script.Min(l => l.GlyphRectangle.Bottom);
-            var scriptLeft = script.Min(l => l.GlyphRectangle.Left);
-            var scriptRight = script.Max(l => l.GlyphRectangle.Right);
-
-            var hostIndex = -1;
-            var hostGap = double.PositiveInfinity;
-            for (var h = 0; h < lines.Count; h++)
-            {
-                if (h == i || lines[h].Count == 0) continue;
-                var host = lines[h];
-                var hostSize = host.Max(sizeOf);
-                if (hostSize <= 0 || scriptSize >= 0.9 * hostSize) continue;
-
-                var hostTop = host.Max(l => l.GlyphRectangle.Top);
-                var hostBottom = host.Min(l => l.GlyphRectangle.Bottom);
-                if (scriptBottom >= hostTop || scriptTop <= hostBottom) continue;
-
-                var hostLeft = host.Min(l => l.GlyphRectangle.Left);
-                var hostRight = host.Max(l => l.GlyphRectangle.Right);
-                if (scriptRight < hostLeft || scriptLeft > hostRight) continue;
-
-                var gap = Math.Abs(LineCentreY(host) - LineCentreY(script));
-                if (gap < hostGap) { hostGap = gap; hostIndex = h; }
-            }
-
-            if (hostIndex < 0) continue;
-            lines[hostIndex].AddRange(script);
-            script.Clear();
+            // The host can itself be a script that has moved.
+            if (moves.Exists(move => move.Script == host)) continue;
+            host!.AddRange(script);
+            lines.Remove(script);
         }
+        return lines;
+    }
 
-        lines.RemoveAll(line => line.Count == 0);
+    /// <summary>The words of a line, when each is short enough to be a script; otherwise null.</summary>
+    private static List<List<Letter>>? ScriptParts(List<Letter> line)
+    {
+        const int longest = 4;
+        var parts = new List<List<Letter>>();
+        foreach (var letter in line.Where(l => !string.IsNullOrWhiteSpace(l.Value)).OrderBy(l => l.GlyphRectangle.Left))
+        {
+            if (parts.Count == 0 || letter.GlyphRectangle.Left - parts[^1][^1].GlyphRectangle.Right > 0.25 * LetterGeometry.DrawnEm(letter))
+                parts.Add([]);
+            parts[^1].Add(letter);
+            if (parts[^1].Count > longest) return null;
+        }
+        return parts.Count == 0 ? null : parts;
+    }
+
+    /// <summary>The script is smaller than the letter it follows, overlaps its height and covers no other letter of the line.</summary>
+    private static bool IsScriptOf(List<Letter> script, List<Letter> line)
+    {
+        var (left, right) = (script[0].GlyphRectangle.Left, script.Max(l => l.GlyphRectangle.Right));
+        var size = script.Max(LetterGeometry.DrawnEm);
+        Letter? before = null;
+        foreach (var letter in line)
+        {
+            if (string.IsNullOrWhiteSpace(letter.Value)) continue;
+            var box = letter.GlyphRectangle;
+            if (Math.Min(box.Right, right) - Math.Max(box.Left, left) > 0.25 * size) return false;
+            if (box.Left < left && (before == null || box.Right > before.GlyphRectangle.Right)) before = letter;
+        }
+        if (before == null) return false;
+        var (host, em) = (before.GlyphRectangle, LetterGeometry.DrawnEm(before));
+        return size < 0.85 * em && left - host.Right < 0.25 * em
+            && script.TrueForAll(l => l.GlyphRectangle.Bottom < host.Top && l.GlyphRectangle.Top > host.Bottom);
     }
 
     internal static double LineCentreY(List<Letter> line)

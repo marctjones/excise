@@ -9,20 +9,23 @@ internal static partial class CopiedFormatting
 {
     /// <summary>
     /// Places list items for HTML and RTF, where a list ends at the next ordinary paragraph: the
-    /// first item after that is on the outermost level again.
+    /// first item after that is on the outermost level again. A PDF's tags can nest an item several
+    /// levels deeper than the one before it; here it is one level deeper, as a list needs (#2861).
     /// </summary>
     private sealed class ListPlace
     {
-        private int? _outermost;
+        private readonly List<int> _open = []; // the PDF's level of each list around the current item
 
-        public void End() => _outermost = null;
+        public void End() => _open.Clear();
 
         /// <returns>The item's level, and whether a list that is still open ends before it.</returns>
         public (int Level, bool Starts) Next(ListItem item)
         {
-            var starts = _outermost == null || item.StartsList || item.Level < _outermost;
-            if (starts) _outermost = item.Level;
-            return (item.Level - _outermost!.Value, starts);
+            if (item.StartsList) _open.Clear();
+            while (_open.Count > 0 && _open[^1] > item.Level) _open.RemoveAt(_open.Count - 1);
+            var starts = _open.Count == 0;
+            if (starts || _open[^1] < item.Level) _open.Add(item.Level);
+            return (_open.Count - 1, starts);
         }
     }
 

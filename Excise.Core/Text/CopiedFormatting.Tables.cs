@@ -36,7 +36,7 @@ internal static partial class CopiedFormatting
     {
         if (!owners.Any(l => l?.MarkedContentId != null)) return null;
         var byMcid = new Dictionary<int, GridCell>();
-        foreach (var table in PdfStructTreeParser.TablesOn(page)) Read(table, null);
+        foreach (var table in FromTags(() => PdfStructTreeParser.TablesOn(page), [])) Read(table, null);
         if (byMcid.Count == 0) return null;
 
         var cells = new GridCell?[text.Length];

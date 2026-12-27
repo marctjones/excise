@@ -12,6 +12,9 @@ semantic versioning.
 
 ### Fixed
 
+- **Words no longer come out as single letters in the wrong order when copying** (#2860). In 3.36.0, tight lines in two sizes were read as one, as in scans, fact sheets and pages with notes. A subscript as in H₂O still stays on its line.
+- **Copying a tagged PDF with deeply nested lists works again** (#2861). An EU report copied nothing. When a page's structure can't be read, its lines are copied as they stand.
+- **Copied lists have no false bullets.** In 3.36.0, the second line of a tagged list item could get a bullet, and so could an item with a number or dash of its own.
 - **Search and redaction are more reliable on Hebrew and Arabic pages** (#2611). They now agree on the order of the letters on a line, and a word drawn after the rest of its line is read where it stands.
 - **Removing a hidden layer also cleans up its entries in the document's list of layers** (#2747).
 - **The check for hidden text looks at more kinds of boxes and frames.**

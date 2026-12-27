@@ -5,6 +5,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Tests.Content;
 using Excise.Core.Text;
@@ -176,6 +177,129 @@ public class CopiedFormattingTests
     }
 
     [Fact]
+    public void LinesThatOverlap_KeepTheirWords()
+    {
+        // Tight lines in two sizes, as in scans and fact sheets, came out as single letters (#2860).
+        var (_, _, text) = Copy(
+            "BT /F1 14 Tf 1 0 0 1 72 700 Tm (Railroad rates have gone up) Tj "
+            + "/F1 9 Tf 1 0 0 1 75 691 Tm (Shippers pay more than in the year before) Tj "
+            + "/F1 14 Tf 1 0 0 1 72 681 Tm (Shares of the market) Tj "
+            + "/F1 9 Tf 1 0 0 1 75 672 Tm (Most of them have no other choice) Tj ET");
+
+        text.Split('\n', ' ').Should().Equal(("Railroad rates have gone up Shippers pay more than in the year before "
+            + "Shares of the market Most of them have no other choice").Split(' '));
+    }
+
+    [Fact]
+    public void ANoteBelowTheLine_IsNoSubscript()
+    {
+        // The small line touches the line above it, but follows none of its letters.
+        var (_, _, text) = Copy(
+            "BT /F1 14 Tf 1 0 0 1 72 700 Tm (Total for the year) Tj /F1 8 Tf 1 0 0 1 80 693 Tm (est.) Tj ET");
+
+        text.Replace('\n', ' ').Should().Be("Total for the year est.");
+    }
+
+    [Fact]
+    public void ATaggedItemSeveralLevelsDeeper_IsCopied()
+    {
+        // An EU report opens a list inside an item without text of its own, and nothing was copied (#2861).
+        var (html, rtf, text) = Copy(MarkedLines("Outer item", "Deep item", "Middle item", "Last item"), document => TagLevels(document, 0, 3, 1, 0));
+
+        text.Split('\n').Select(line => line.Trim()).Should().Equal("• Outer item", "• Deep item", "• Middle item", "• Last item");
+        Bare(html).Should().Contain("<ul><li>Outer item<ul><li>Deep item</li><li>Middle item</li></ul></li><li>Last item</li></ul>");
+        rtf.Should().Contain("\\ilvl1").And.NotContain("\\ilvl3");
+    }
+
+    [Theory]
+    [InlineData("- First item of the list")]
+    [InlineData("\\(a\\) First item of the list")]
+    [InlineData("1.2 First item of the list")]
+    public void ATaggedItemWithItsOwnLabel_GetsNoBullet(string first)
+    {
+        var (_, _, text) = Copy(MarkedLines(first), document => TagLevels(document, 0));
+
+        text.Should().Be(first.Replace("\\", ""));
+    }
+
+    [Fact]
+    public void OnlyTheFirstLineOfATaggedItem_GetsABullet()
+    {
+        // The second line stands apart, so it is a paragraph of its own, but no new item.
+        const string content =
+            "BT /F1 12 Tf /LBody <</MCID 0>> BDC 1 0 0 1 90 700 Tm (First item) Tj 1 0 0 1 90 640 Tm (Its second paragraph) Tj EMC "
+            + "/LBody <</MCID 1>> BDC 1 0 0 1 90 600 Tm (Second item) Tj EMC ET";
+
+        Copy(content, TagList).Text.Should().Be("• First item\nIts second paragraph\n• Second item");
+    }
+
+    [Fact]
+    public void TheRestOfAnItemFromThePageBefore_GetsNoBullet() =>
+        Copy(MarkedLines("and the rest of the item.", "Next item"), TagList).Text
+            .Should().Be("and the rest of the item.\n• Next item");
+
+    [Fact]
+    public void ALowercaseItemBelowOtherText_GetsItsBullet() =>
+        Copy("BT /F1 12 Tf 1 0 0 1 72 740 Tm (No experience is needed for the work in winter, and tools and gloves are provided.) Tj "
+            + "1 0 0 1 72 726 Tm (Lunch is free for everyone who comes. The tasks are) Tj ET " + MarkedLines("clearing the drains,", "painting the benches."), TagList)
+            .Text.Should().EndWith("The tasks are\n\n• clearing the drains,\n• painting the benches.");
+
+    [Fact]
+    public void ABulletWithoutAMeaning_IsABullet()
+    {
+        // A vaccine sheet's symbol font gives its bullets as a control character.
+        const string content = "BT /F1 12 Tf /Lbl <</MCID 0>> BDC 1 0 0 1 72 700 Tm (\\001) Tj EMC "
+            + "/LBody <</MCID 1>> BDC 1 0 0 1 90 700 Tm (Ask your doctor.) Tj EMC ET";
+        var (_, _, text) = Copy(content, document =>
+        {
+            TagLevels(document, 0, 0);
+            var numbers = (PdfArray)((PdfDictionary)((PdfDictionary)document.Catalog["StructTreeRoot"])["ParentTree"])["Nums"];
+            ((PdfDictionary)((PdfArray)numbers[1])[0])["S"] = new PdfName("Lbl");
+        });
+
+        text.Should().Be("• Ask your doctor.");
+    }
+
+    [Fact]
+    public void ALayoutThatCannotBeRead_StillCopiesTheWords()
+    {
+        using var document = PdfDocument.Open(ContentStreamFixture.Build(
+            Lines((72, 700, "1. One."), (72, 686, "2. Two.")),
+            "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n"));
+        var page = document.GetPage(1);
+
+        var (html, _, text) = CopiedFormatting.Build([new CopiedPart(page, "1. One.\n2. Two.", new FailsOnce(page.Letters))], readLayout: true);
+
+        text.Should().Be("1. One.\n2. Two.");
+        html.Should().Contain("Two.");
+    }
+
+    /// <summary>Letters that throw the first time they are read, as a damaged structure would.</summary>
+    private sealed class FailsOnce(IReadOnlyList<Letter> letters) : IReadOnlyList<Letter>
+    {
+        private bool _failed;
+
+        private IReadOnlyList<Letter> Letters
+        {
+            get
+            {
+                if (_failed) return letters;
+                _failed = true;
+                throw new InvalidOperationException("damaged");
+            }
+        }
+
+        public Letter this[int index] => Letters[index];
+        public int Count => Letters.Count;
+        public IEnumerator<Letter> GetEnumerator() => Letters.GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    /// <summary>One line for each text, with its own marked content.</summary>
+    private static string MarkedLines(params string[] texts) => "BT /F1 12 Tf " + string.Concat(texts.Select((text, i) =>
+        $"/LBody <</MCID {i}>> BDC 1 0 0 1 90 {700 - 14 * i} Tm ({text}) Tj EMC ")) + "ET";
+
+    [Fact]
     public void ATableWithoutTags_StaysText_WhenSelectionWouldNotCallItATable() =>
         Copy(TableContent).Html.Should().NotContain("<table").And.Contain("Gross");
 
@@ -280,6 +404,29 @@ public class CopiedFormattingTests
             foreach (var item in items) array.Add(item);
             return array;
         }
+    }
+
+    /// <summary>Tags for one list item on each line, each inside as many outer lists as its level says.</summary>
+    private static void TagLevels(PdfDocument document, params int[] levels)
+    {
+        var page = document.GetPage(1).Dictionary;
+        var root = new PdfDictionary { ["Type"] = new PdfName("StructTreeRoot") };
+        var owners = new PdfArray();
+        foreach (var level in levels)
+        {
+            var body = root;
+            for (var i = 0; i <= level; i++)
+                foreach (var type in new[] { "L", "LI", "LBody" })
+                    body = new PdfDictionary { ["S"] = new PdfName(type), ["P"] = body, ["Pg"] = page };
+            body["K"] = new PdfInteger(owners.Count);
+            owners.Add(body);
+        }
+        var numbers = new PdfArray();
+        numbers.Add(0);
+        numbers.Add(owners);
+        root["ParentTree"] = new PdfDictionary { ["Nums"] = numbers };
+        page["StructParents"] = new PdfInteger(0);
+        document.Catalog["StructTreeRoot"] = root;
     }
 
     /// <summary>Tags for a two-item list whose bullets are not in the text (#2773).</summary>
