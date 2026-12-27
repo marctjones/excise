@@ -86,7 +86,10 @@ internal sealed record UnredactResidueFinding(
     int CandidatesFit,
     double ResidualEntropyBits,
     IReadOnlyList<string> Candidates,
-    string Status);
+    string Status,
+    /// <summary>#2753 — why the page's layout explains this space. Null unless Status is "no-box". For the printed report only.</summary>
+    [property: JsonIgnore]
+    string? OrdinarySpace = null);
 
 internal sealed record UnredactQuantification(
     int Findings,

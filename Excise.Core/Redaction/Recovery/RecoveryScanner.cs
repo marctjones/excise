@@ -198,13 +198,13 @@ public static class RecoveryScanner
         PdfDocument document, RecoveryReportBuilder builder, CancellationToken cancellationToken)
     {
         builder.ChannelRan(Channels.HiddenText);
-        foreach (var hit in HiddenTextDetector.Scan(document, includeVisibleFailedRedactions: true))
+        foreach (var hit in HiddenTextDetector.ScanForAudit(document))
         {
             cancellationToken.ThrowIfCancellationRequested();
             builder.AddFinding(
                 RecoveredFinding.Certain(
                     Channels.HiddenText, hit.HiddenBy, hit.Text,
-                    new RecoveryLocation(hit.PageNumber, hit.BoundingBox, "glyph boxes")),
+                    new RecoveryLocation(hit.PageNumber, hit.BoundingBox, "glyph boxes")) with { IsScanText = hit.IsScanText },
                 // The detector knows exactly which fill covered this run; the
                 // hint keeps the link exact instead of re-deriving it.
                 hit.ObstructionBox);
@@ -439,7 +439,7 @@ public static class RecoveryScanner
                 if (anchor == null) continue;
 
                 var baseFont = ResolveBaseFont(document, byPage.Key, anchor.FontName);
-                var size = anchor.FontSize > 0 ? anchor.FontSize : 12;
+                var size = RecoveryGeometry.DrawnSizePt(anchor);
 
                 // A redaction box is drawn AROUND the run it covers, so its
                 // width is an upper bound on the removed text. Half an em of

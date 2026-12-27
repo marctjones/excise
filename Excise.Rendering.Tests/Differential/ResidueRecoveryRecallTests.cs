@@ -109,7 +109,8 @@ public sealed class ResidueRecoveryRecallTests
 
             var dict = DictionaryFor(c.Dictionary);
 
-            var recs = ResidueRecoveryEngine.Recover(pdf, dict);
+            // #2753: a gap set apart as an ordinary space is no finding, so it recovers nothing.
+            var recs = ResidueRecoveryEngine.Recover(pdf, dict).Where(r => r.Gap.OrdinarySpace == null).ToList();
 
             // Best rank of the true answer across all gaps the engine found, and
             // the bits/metric of the gap that carried it (or, if not found, the

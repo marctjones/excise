@@ -16,6 +16,9 @@ semantic versioning.
 - **Removing a hidden layer also cleans up its entries in the document's list of layers** (#2747).
 - **The check for hidden text looks at more kinds of boxes and frames.**
 - **The redaction report on the attachments you keep comes from the final check** (#2758), together with what earlier steps removed from them.
+- **`excise unredact` raises fewer false alarms** (#1669). Text in a black frame and the ruled line under a signature are no longer reported. The invisible text of a searchable scan is listed apart, with the new class `ScanText`, unless a black box lies over it. The printed report is shorter for files with thousands of drawn shapes. The exit codes stay the same.
+- **`excise unredact --mode residue` finds the gap of a removed word more reliably** (#2753). It reads every page, not only the first, and uses the size the letters are drawn at, which most files keep elsewhere than Excise looked. A wide space counts when nothing in the layout explains it, also without a box. The others keep the status `no-box`, and the printed report counts them by reason.
+- **`excise unredact --mode residue` follows `--tolerance`, and counts every word that fits** (#1726), also when `--max-candidates` cuts the list. The tolerance had no effect, and the bits came out too low for long word lists.
 - **Text drawn in pieces no longer comes out with its words torn apart** (#2802). Since 3.32.0, a note or a check mark drawn apart from its line could swap letters with it, so "particular" read as "par" and "ticular". Check marks and bullets now read on the line they stand on.
 - **Thai and Arabic accents stay with their letter** (#2803). Since 3.34.0, one drawn where two letters meet moved to the next letter in the page's text.
 - **A word space made only of letter spacing is read** ("PARTS SOLUTION").

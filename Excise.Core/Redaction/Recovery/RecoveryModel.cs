@@ -148,6 +148,9 @@ public sealed record RecoveredFinding
     public string? MarkId { get; init; }
     public double? Score { get; init; }
 
+    /// <summary>The text that makes a scanned page searchable, with no dark box over it (#1669).</summary>
+    public bool IsScanText { get; init; }
+
     internal RecoveredFinding() { }
 
     /// <summary>A certain reading: the bytes say this.</summary>
