@@ -5087,3 +5087,103 @@ preview	us-safe-harbor	gpo	transitory	txt	Order	218	218	218	218	1.0000
 preview	us-safe-harbor	gpo	transitory	txt	Words	234	218	254	218	0.8934
 preview	us-safe-harbor	gpo	transitory	txt	Paragraphs	5	4	20	4	0.3200
 preview	us-safe-harbor	gpo	transitory	txt	Whole	5	0	5	0	0.0000
+acrobat	agreement	libreoffice-untagged	all	paste-pages	Order	517	517	517	517	1.0000
+acrobat	agreement	libreoffice-untagged	all	paste-pages	Words	517	517	539	517	0.9792
+acrobat	agreement	libreoffice-untagged	all	paste-pages	Paragraphs	31	31	49	33	0.8049
+acrobat	agreement	libreoffice-untagged	all	paste-pages	Whole	9	2	9	2	0.2222
+acrobat	agreement	libreoffice-untagged	all	paste-pages	Lists	13	0	0	0	0.0000
+acrobat	agreement	libreoffice-untagged	all	paste-pages	Tables	0	0	0	0	
+acrobat	agreement	libreoffice-untagged	all	paste-pages	Emphasis	8	0	0	0	0.0000
+acrobat	agreement	libreoffice-untagged	all	paste-pages	Links	4	0	0	0	0.0000
+acrobat	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Order	20	20	20	20	1.0000
+acrobat	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Words	20	20	20	20	1.0000
+acrobat	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Paragraphs	0	0	1	0	0.0000
+acrobat	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Whole	1	0	1	0	0.0000
+acrobat	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Lists	0	0	0	0	
+acrobat	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Tables	0	0	0	0	
+acrobat	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Emphasis	0	0	0	0	
+acrobat	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Links	0	0	0	0	
+acrobat	budget	libreoffice	over-table	paste-libreoffice	Order	62	62	62	62	1.0000
+acrobat	budget	libreoffice	over-table	paste-libreoffice	Words	95	62	63	62	0.7848
+acrobat	budget	libreoffice	over-table	paste-libreoffice	Paragraphs	0	0	0	0	
+acrobat	budget	libreoffice	over-table	paste-libreoffice	Whole	2	1	2	1	0.5000
+acrobat	budget	libreoffice	over-table	paste-libreoffice	Lists	0	0	0	0	
+acrobat	budget	libreoffice	over-table	paste-libreoffice	Tables	43	38	50	38	0.8172
+acrobat	budget	libreoffice	over-table	paste-libreoffice	Emphasis	8	5	5	5	0.7692
+acrobat	budget	libreoffice	over-table	paste-libreoffice	Links	0	0	0	0	
+acrobat	us-fair-use	gpo	section	paste-libreoffice	Order	212	212	212	212	1.0000
+acrobat	us-fair-use	gpo	section	paste-libreoffice	Words	212	212	212	212	1.0000
+acrobat	us-fair-use	gpo	section	paste-libreoffice	Paragraphs	7	7	27	7	0.4118
+acrobat	us-fair-use	gpo	section	paste-libreoffice	Whole	6	0	6	0	0.0000
+acrobat	us-fair-use	gpo	section	paste-libreoffice	Lists	4	0	0	0	0.0000
+acrobat	us-fair-use	gpo	section	paste-libreoffice	Tables	0	0	0	0	
+acrobat	us-fair-use	gpo	section	paste-libreoffice	Emphasis	0	0	0	0	
+acrobat	us-fair-use	gpo	section	paste-libreoffice	Links	0	0	0	0	
+acrobat	us-safe-harbor	gpo	transitory	paste-libreoffice	Order	233	233	233	233	1.0000
+acrobat	us-safe-harbor	gpo	transitory	paste-libreoffice	Words	234	233	235	233	0.9936
+acrobat	us-safe-harbor	gpo	transitory	paste-libreoffice	Paragraphs	5	5	34	5	0.2564
+acrobat	us-safe-harbor	gpo	transitory	paste-libreoffice	Whole	5	0	5	0	0.0000
+acrobat	us-safe-harbor	gpo	transitory	paste-libreoffice	Lists	6	0	0	0	0.0000
+acrobat	us-safe-harbor	gpo	transitory	paste-libreoffice	Tables	0	0	0	0	
+acrobat	us-safe-harbor	gpo	transitory	paste-libreoffice	Emphasis	0	0	0	0	
+acrobat	us-safe-harbor	gpo	transitory	paste-libreoffice	Links	0	0	0	0	
+chrome	agreement	libreoffice-untagged	half-paragraph	html	Order	20	20	20	20	1.0000
+chrome	agreement	libreoffice-untagged	half-paragraph	html	Words	20	20	20	20	1.0000
+chrome	agreement	libreoffice-untagged	half-paragraph	html	Paragraphs	0	0	0	0	
+chrome	agreement	libreoffice-untagged	half-paragraph	html	Whole	1	1	1	1	1.0000
+chrome	agreement	libreoffice-untagged	half-paragraph	html	Lists	0	0	0	0	
+chrome	agreement	libreoffice-untagged	half-paragraph	html	Tables	0	0	0	0	
+chrome	agreement	libreoffice-untagged	half-paragraph	html	Emphasis	0	0	0	0	
+chrome	agreement	libreoffice-untagged	half-paragraph	html	Links	0	0	0	0	
+chrome	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Order	20	20	20	20	1.0000
+chrome	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Words	20	20	20	20	1.0000
+chrome	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Paragraphs	0	0	0	0	
+chrome	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Whole	1	1	1	1	1.0000
+chrome	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Lists	0	0	0	0	
+chrome	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Tables	0	0	0	0	
+chrome	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	agreement	libreoffice-untagged	half-paragraph	paste-libreoffice	Links	0	0	0	0	
+chrome	agreement	libreoffice-untagged	half-paragraph	txt	Order	20	20	20	20	1.0000
+chrome	agreement	libreoffice-untagged	half-paragraph	txt	Words	20	20	20	20	1.0000
+chrome	agreement	libreoffice-untagged	half-paragraph	txt	Paragraphs	0	0	1	0	0.0000
+chrome	agreement	libreoffice-untagged	half-paragraph	txt	Whole	1	0	1	0	0.0000
+chrome	budget	libreoffice	over-table	html	Order	95	95	95	95	1.0000
+chrome	budget	libreoffice	over-table	html	Words	95	95	95	95	1.0000
+chrome	budget	libreoffice	over-table	html	Paragraphs	0	0	0	0	
+chrome	budget	libreoffice	over-table	html	Whole	2	0	2	0	0.0000
+chrome	budget	libreoffice	over-table	html	Lists	0	0	0	0	
+chrome	budget	libreoffice	over-table	html	Tables	43	0	0	0	0.0000
+chrome	budget	libreoffice	over-table	html	Emphasis	11	0	0	0	0.0000
+chrome	budget	libreoffice	over-table	html	Links	0	0	0	0	
+chrome	budget	libreoffice	over-table	paste-libreoffice	Order	95	95	95	95	1.0000
+chrome	budget	libreoffice	over-table	paste-libreoffice	Words	95	95	95	95	1.0000
+chrome	budget	libreoffice	over-table	paste-libreoffice	Paragraphs	0	0	0	0	
+chrome	budget	libreoffice	over-table	paste-libreoffice	Whole	2	0	2	0	0.0000
+chrome	budget	libreoffice	over-table	paste-libreoffice	Lists	0	0	0	0	
+chrome	budget	libreoffice	over-table	paste-libreoffice	Tables	43	0	0	0	0.0000
+chrome	budget	libreoffice	over-table	paste-libreoffice	Emphasis	11	0	0	0	0.0000
+chrome	budget	libreoffice	over-table	paste-libreoffice	Links	0	0	0	0	
+chrome	budget	libreoffice	over-table	txt	Order	95	95	95	95	1.0000
+chrome	budget	libreoffice	over-table	txt	Words	95	95	95	95	1.0000
+chrome	budget	libreoffice	over-table	txt	Paragraphs	0	0	2	0	0.0000
+chrome	budget	libreoffice	over-table	txt	Whole	2	0	2	0	0.0000
+chrome	us-fair-use	gpo	section	html	Order	208	208	208	208	1.0000
+chrome	us-fair-use	gpo	section	html	Words	212	208	210	208	0.9858
+chrome	us-fair-use	gpo	section	html	Paragraphs	7	0	0	0	0.0000
+chrome	us-fair-use	gpo	section	html	Whole	6	0	6	0	0.0000
+chrome	us-fair-use	gpo	section	html	Lists	4	0	0	0	0.0000
+chrome	us-fair-use	gpo	section	html	Tables	0	0	0	0	
+chrome	us-fair-use	gpo	section	html	Emphasis	0	0	0	0	
+chrome	us-fair-use	gpo	section	html	Links	0	0	0	0	
+chrome	us-fair-use	gpo	section	paste-libreoffice	Order	208	208	208	208	1.0000
+chrome	us-fair-use	gpo	section	paste-libreoffice	Words	212	208	210	208	0.9858
+chrome	us-fair-use	gpo	section	paste-libreoffice	Paragraphs	7	0	0	0	0.0000
+chrome	us-fair-use	gpo	section	paste-libreoffice	Whole	6	0	6	0	0.0000
+chrome	us-fair-use	gpo	section	paste-libreoffice	Lists	4	0	0	0	0.0000
+chrome	us-fair-use	gpo	section	paste-libreoffice	Tables	0	0	0	0	
+chrome	us-fair-use	gpo	section	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	us-fair-use	gpo	section	paste-libreoffice	Links	0	0	0	0	
+chrome	us-fair-use	gpo	section	txt	Order	208	208	208	208	1.0000
+chrome	us-fair-use	gpo	section	txt	Words	212	208	210	208	0.9858
+chrome	us-fair-use	gpo	section	txt	Paragraphs	7	7	24	7	0.4516
+chrome	us-fair-use	gpo	section	txt	Whole	6	0	6	0	0.0000
