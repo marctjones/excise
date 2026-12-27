@@ -1856,6 +1856,7 @@ namespace Excise.Core.Redaction
         public HiddenTextRecord(int PageNumber, string Text, Excise.Core.Primitives.PdfRectangle BoundingBox, string HiddenBy, Excise.Core.Primitives.PdfRectangle? ObstructionBox = default) { }
         public Excise.Core.Primitives.PdfRectangle BoundingBox { get; init; }
         public string HiddenBy { get; init; }
+        public bool IsScanText { get; init; }
         public Excise.Core.Primitives.PdfRectangle? ObstructionBox { get; init; }
         public int PageNumber { get; init; }
         public string Text { get; init; }
@@ -2131,6 +2132,7 @@ namespace Excise.Core.Redaction.Recovery
         public required string Carrier { get; init; }
         public required string Channel { get; init; }
         public required Excise.Core.Redaction.Recovery.RecoveryConfidence Confidence { get; init; }
+        public bool IsScanText { get; init; }
         public Excise.Core.Redaction.Recovery.RecoveryLocation? Location { get; init; }
         public string? MarkId { get; init; }
         public required double ResidualBits { get; init; }
@@ -2156,12 +2158,13 @@ namespace Excise.Core.Redaction.Recovery
     {
         RedactionResidue = 0,
         ContentCarrier = 1,
-        DocumentFurniture = 2,
+        ScanText = 2,
+        DocumentFurniture = 3,
     }
     public static class RecoveryFindingClassifier
     {
         public static Excise.Core.Redaction.Recovery.RecoveryFindingClass Classify(Excise.Core.Redaction.Recovery.RecoveredFinding finding) { }
-        public static Excise.Core.Redaction.Recovery.RecoveryFindingClass Classify(string channel, string carrier, bool isLinkedToAMark) { }
+        public static Excise.Core.Redaction.Recovery.RecoveryFindingClass Classify(string channel, string carrier, bool isLinkedToAMark, bool isScanText = false) { }
         public static bool IndicatesAFailedRedaction(Excise.Core.Redaction.Recovery.RecoveryFindingClass c) { }
     }
     public sealed class RecoveryLocation : System.IEquatable<Excise.Core.Redaction.Recovery.RecoveryLocation>
