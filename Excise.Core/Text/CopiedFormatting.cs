@@ -44,6 +44,32 @@ internal static partial class CopiedFormatting
     /// </param>
     public static (string Html, string Rtf, string Text) Build(IReadOnlyList<CopiedPart> parts, bool readLayout)
     {
+        try
+        {
+            return BuildFormatted(parts, readLayout);
+        }
+        // Tags and layouts come from the file and can be anything. The words can still be copied (#2861).
+        catch (Exception ex) when (readLayout && ExceptionPolicy.IsRecoverable(ex))
+        {
+            return BuildFormatted(parts, readLayout: false);
+        }
+    }
+
+    /// <summary>What the PDF's tags say, or <paramref name="none"/> when they are too damaged to read.</summary>
+    private static T FromTags<T>(Func<T> read, T none)
+    {
+        try
+        {
+            return read();
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            return none;
+        }
+    }
+
+    private static (string Html, string Rtf, string Text) BuildFormatted(IReadOnlyList<CopiedPart> parts, bool readLayout)
+    {
         if (!readLayout)
         {
             var asOnPage = parts.SelectMany(part => Blocks(part, Body.WholePage, null, readLayout: false).Blocks).ToList();

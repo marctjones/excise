@@ -102,10 +102,10 @@ internal sealed class PdfStructTreeParser
     /// The list item each marked-content sequence on <paramref name="page"/> belongs to, with the
     /// item's nesting from 0. Chrome draws bullets as shapes, so the tags are the only list marks (#2773).
     /// </summary>
-    public static Dictionary<int, (PdfDictionary Item, int Level, bool Ordered)> ListItemsOn(PdfPage page)
+    public static Dictionary<int, TaggedListItem> ListItemsOn(PdfPage page)
     {
         var doc = page.Document;
-        var items = new Dictionary<int, (PdfDictionary Item, int Level, bool Ordered)>();
+        var items = new Dictionary<int, TaggedListItem>();
         if (doc.Resolve(doc.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is not PdfDictionary root
             || doc.Resolve(page.Dictionary.GetOptional("StructParents") ?? PdfNull.Instance) is not PdfInteger { Value: var key }
             || doc.Resolve(PdfNumberTree.Enumerate(doc, root.GetOptional("ParentTree"))
@@ -118,6 +118,8 @@ internal sealed class PdfStructTreeParser
             PdfDictionary? item = null;
             var level = 0;
             var ordered = false;
+            var isLabel = false;
+            PdfDictionary? list = null;
             var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
             var element = doc.Resolve(owners[mcid]) as PdfDictionary;
             for (var depth = 0; element != null && depth <= MaxDepth && seen.Add(element); depth++)
@@ -125,19 +127,55 @@ internal sealed class PdfStructTreeParser
                 if (doc.Resolve(element.GetOptional("S") ?? PdfNull.Instance) is PdfName type)
                 {
                     var role = parser.RoleMapped(type.Value);
-                    if (role == "LI") item = element;
-                    if (role == "L")
+                    if (role == "Lbl" && item == null) isLabel = true;
+                    if (role == "LI") item ??= element;
+                    if (role == "L" && item != null)
                     {
-                        if (item != null) level++;
-                        ordered |= IsOrderedList(doc, element);
+                        level++;
+                        if (list == null) ordered = IsOrderedList(doc, element);
+                        list ??= element;
                     }
                 }
                 element = doc.Resolve(element.GetOptional("P") ?? PdfNull.Instance) as PdfDictionary;
             }
-            if (item != null) items[mcid] = (item, Math.Max(level - 1, 0), ordered);
+            if (item != null) items[mcid] = new(item, Math.Max(level - 1, 0), ordered ? PlaceIn(list!, item) : null, isLabel, StartsBefore(item));
         }
         return items;
+
+        // An item's place among the items of its list, from 1.
+        int PlaceIn(PdfDictionary list, PdfDictionary item) =>
+            Kids(list).TakeWhile(kid => kid != item).Count(kid =>
+                doc.Resolve(kid.GetOptional("S") ?? PdfNull.Instance) is PdfName type && parser.RoleMapped(type.Value) == "LI") + 1;
+
+        // Whether the item's first content is on another page than this one.
+        bool StartsBefore(PdfDictionary item)
+        {
+            PdfObject? pageOfItem = null;
+            var element = item;
+            for (var depth = 0; element != null && depth <= MaxDepth; depth++)
+            {
+                pageOfItem = element.GetOptional("Pg") ?? pageOfItem;
+                var kid = doc.Resolve(element.GetOptional("K") ?? PdfNull.Instance);
+                if (kid is PdfArray { Count: > 0 } kids) kid = doc.Resolve(kids[0]);
+                element = kid as PdfDictionary;
+            }
+            return pageOfItem != null && doc.Resolve(pageOfItem) is PdfDictionary first && first != page.Dictionary;
+        }
+
+        IEnumerable<PdfDictionary> Kids(PdfDictionary element) => doc.Resolve(element.GetOptional("K") ?? PdfNull.Instance) switch
+        {
+            PdfArray kids => kids.Select(doc.Resolve).OfType<PdfDictionary>(),
+            PdfDictionary kid => [kid],
+            _ => [],
+        };
     }
+
+    /// <summary>A list item that text on a page belongs to.</summary>
+    /// <param name="Level">Its nesting, from 0.</param>
+    /// <param name="Number">Its place in a numbered list, from 1; null in a list with bullets.</param>
+    /// <param name="IsLabel">This text is the item's bullet or number, not its words.</param>
+    /// <param name="StartsOnOtherPage">The item began on an earlier page.</param>
+    internal sealed record TaggedListItem(PdfDictionary Item, int Level, int? Number, bool IsLabel, bool StartsOnOtherPage);
 
     private static bool IsOrderedList(PdfDocument doc, PdfDictionary list)
     {
