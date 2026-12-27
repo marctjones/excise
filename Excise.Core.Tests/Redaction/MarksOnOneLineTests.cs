@@ -131,7 +131,7 @@ public class MarksOnOneLineTests
         return Encoding.Latin1.GetString(saved.GetPage(1).GetContentStreamBytes());
     }
 
-    private static string StringsIn(PdfDocument document) =>
+    internal static string StringsIn(PdfDocument document) =>
         string.Concat(Regex.Matches(ContentOf(document), @"\(([^)]*)\)").Select(m => m.Groups[1].Value)).Replace(" ", "");
 
     internal static byte[] PdfOf(string content)
