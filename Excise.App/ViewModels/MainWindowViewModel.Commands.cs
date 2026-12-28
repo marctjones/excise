@@ -259,8 +259,6 @@ internal partial class MainWindowViewModel
         InitializeDocumentUtilityCommands();
         InitializeHelpCommands();
         InitializeViewerEventCommands();
-
-        InitializeHistory();
     }
 
     // The viewer's events, bound in MainWindow.axaml rather than forwarded from code-behind

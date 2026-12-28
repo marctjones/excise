@@ -136,7 +136,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Outline.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(HasOutline));
         PageTool.Choosing += OnToolChoosing;
         PageTool.Changed += OnToolChanged;
-        History = new HistoryActions(this, Document);
+        History = new HistoryActions(_logger, Document, toastService);
         Sidebar = new SidebarActions(this, Document);
         WindowShortcuts = new WindowShortcutActions(this);
         PerformancePrefs = new PerformancePreferenceActions(this);
@@ -160,6 +160,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         WireDocumentReactions();
         InitializeSession(); // #2814: session state before recovery, which asks the host
         InitializeCommands();
+        _history.Changed += OnHistoryChanged;
         InitializeRecovery(); // #2664
         _logger.LogInformation("MainWindowViewModel initialized");
         Navigation.LoadZoomPreference(); // Issue #32: Persist zoom level
@@ -268,7 +269,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _saver.Register(StickyNotes);
         Annotations = new AnnotationActions(
             _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
-        AnnotationGestures = new AnnotationGestureActions(this, Document, TextSelection, PageTool, AnnotationTools);
+        AnnotationGestures = new AnnotationGestureActions(this, TextSelection, PageTool, AnnotationTools);
         Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
         // #2455: a text box still being typed is written before the typed text is flattened.
         _saver.Register(Annotations);
@@ -382,6 +383,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         DocumentReload = new DocumentReloadActions(
             Document, _documentService, Navigation, Thumbnails, _textIndexSession, AnnotationInventory,
             RedactionWorkflow, SignatureNotice, this);
+        AnnotationEdits = new AnnotationEdits(
+            Document, _documentService, _history, TextSelection, AnnotationInventory, DocumentReload);
         var undoPastSave = new UndoPastSaveActions(
             Document, _documentService, _history, Typewriter, RedactionWorkflow, BookmarksPane, Navigation, DocumentReload);
         var writer = new DocumentWriteActions(

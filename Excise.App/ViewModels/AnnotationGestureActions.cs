@@ -13,16 +13,14 @@ namespace Excise.App.ViewModels;
 internal sealed class AnnotationGestureActions
 {
     private readonly MainWindowViewModel _vm;
-    private readonly OpenDocument _document;
     private readonly PageTextSelection _selection;
     private readonly PageTool _tool;
     private readonly AnnotationToolModes _annotationTools;
 
     internal AnnotationGestureActions(
-        MainWindowViewModel vm, OpenDocument document, PageTextSelection selection, PageTool tool, AnnotationToolModes annotationTools)
+        MainWindowViewModel vm, PageTextSelection selection, PageTool tool, AnnotationToolModes annotationTools)
     {
         _vm = vm;
-        _document = document;
         _selection = selection;
         _tool = tool;
         _annotationTools = annotationTools;
@@ -188,16 +186,6 @@ internal sealed class AnnotationGestureActions
         _vm.Annotations.FlushOpenFreeTextEditor();
         _vm.Placing.Finish();
         _vm.StickyNotes.FlushOpenStickyNotePopupBeforeSave();
-    }
-
-    internal void MarkAnnotationEdited()
-    {
-        _selection.Clear();
-        _document.FileState.AnnotationEditsCount++;
-        _document.RaiseEditsChanged();
-        _vm.RaiseAnnotationsChanged();
-        _document.RequestRender();
-        _vm.RefreshAnnotationInventory();
     }
 
     internal void EditContextStickyNote()

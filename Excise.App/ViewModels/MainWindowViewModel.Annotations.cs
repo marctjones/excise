@@ -15,7 +15,8 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     internal const double DefaultStickyNoteCardWidth = StickyNoteActions.DefaultStickyNoteCardWidth;
     internal const double DefaultStickyNoteCardHeight = StickyNoteActions.DefaultStickyNoteCardHeight;
 
-    public event EventHandler? AnnotationsChanged;
+    /// <summary>Counting annotation edits, and undoing an added annotation.</summary>
+    internal AnnotationEdits AnnotationEdits { get; private set; } = null!;
 
     // ── Annotation tools: AnnotationToolModes (#2150). These members forward to it under their
     //    original names, so XAML bindings, the macOS menu and tests are unchanged. ─────────────
@@ -261,23 +262,6 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     public Task DeleteAnnotationAsync(int pageNumber, PdfAnnotation annotation) =>
         Annotations.DeleteAnnotationAsync(pageNumber, annotation);
 
-    /// <summary>
-    /// One more annotation edit: count it, tell the Save button and status bar, raise
-    /// <see cref="AnnotationsChanged"/> and redraw the viewer.
-    /// </summary>
-    /// <remarks>
-    /// #1794: unlike the old ~17pt icon (whose look never depended on
-    /// /Contents or /Rect), the post-it card renders the note's text and
-    /// is sized/positioned FROM /Rect — so a sticky-note text edit or a move
-    /// changes what's on screen, and needs the same re-render request a
-    /// freshly-placed note sends. That redraw drops the viewer's highlight of the
-    /// selected text, so the selection goes too: a markup tool chosen next must not
-    /// act on text that no longer looks selected (#2601).
-    /// </remarks>
-    private void MarkAnnotationEdited() => AnnotationGestures.MarkAnnotationEdited();
-
-    internal void RaiseAnnotationsChanged() => AnnotationsChanged?.Invoke(this, EventArgs.Empty);
-
     // ── Sticky notes edited in place: StickyNoteActions (#2150). These members forward to it
     //    under their original names, so XAML bindings and tests are unchanged. ──────────────
 
@@ -316,12 +300,12 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     bool IAnnotationHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         EnsureDocumentPermission(action, actionDescription);
 
-    void IAnnotationHost.MarkAnnotationEdited() => MarkAnnotationEdited();
+    void IAnnotationHost.MarkAnnotationEdited() => AnnotationEdits.MarkEdited();
 
     void IAnnotationHost.RecordAnnotationAdd(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd) =>
-        RecordAnnotationAdd(description, pageNumber, added, reAdd);
+        AnnotationEdits.RecordAdd(description, pageNumber, added, reAdd);
 
-    void IAnnotationHost.AdjustAnnotationBookkeeping(int delta) => AdjustAnnotationBookkeeping(delta);
+    void IAnnotationHost.AdjustAnnotationBookkeeping(int delta) => AnnotationEdits.Adjust(delta);
 
     Task IAnnotationHost.RefreshAfterDocumentMutationAsync() => RefreshAfterDocumentMutationAsync();
 

@@ -87,8 +87,8 @@ internal sealed class MainWindowViewerConnection
             applied.CollectionChanged -= OnRedactionsChanged;
         });
 
-        viewModel.AnnotationsChanged += OnAnnotationsChanged;
-        _window.SessionBinding.Remember(() => viewModel.AnnotationsChanged -= OnAnnotationsChanged);
+        viewModel.AnnotationEdits.Changed += OnAnnotationsChanged;
+        _window.SessionBinding.Remember(() => viewModel.AnnotationEdits.Changed -= OnAnnotationsChanged);
 
         EventHandler preserveReadingPosition = (_, _) =>
             _window.Viewer?.PreserveContinuousReadingPositionOnNextRebuild();
