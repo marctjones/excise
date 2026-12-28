@@ -82,16 +82,17 @@ internal sealed class DjVuPageLayers
             content.Append(CultureInfo.InvariantCulture, $"{picture.Width} 0 0 {picture.Height} {picture.Left} {picture.Bottom} cm /{name} Do Q\n");
         }
 
+        content.Append("Q\n");
+
         var resources = new PdfDictionary();
         if (images.Count > 0)
             resources["XObject"] = images;
-        if (_text?.Page is { } zone && text.Write(content, zone, _info.Rotation))
+        if (_text?.Page is { } zone && text.Write(content, zone, points, _info.Rotation))
         {
             var fonts = new PdfDictionary();
             fonts[HiddenTextFont.Name] = text.Reference;
             resources["Font"] = fonts;
         }
-        content.Append("Q\n");
 
         var page = new PdfDictionary();
         page.SetName("Type", "Page");

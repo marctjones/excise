@@ -26,6 +26,11 @@ internal sealed class HiddenTextFont
     /// </summary>
     private const int Width = 500, Ascent = 1000, Descent = 0;
 
+    private const double LeaningLine = 1.4;
+
+    /// <summary>On each side of a word in a leaning line.</summary>
+    private const int WordsBeside = 3;
+
     private const int MostCharacters = 0xFFFF;
 
     private readonly PdfDocument _document;
@@ -40,16 +45,18 @@ internal sealed class HiddenTextFont
 
     public PdfReference Reference { get; }
 
-    /// <summary>Writes a page's text over the picture of it, in the page's pixels. False when there is none.</summary>
+    /// <summary>Writes a page's text over the picture of it. False when there is none.</summary>
+    /// <remarks>In points, and not in pixels under a scale: Excise tells lines apart by the font size as it is written.</remarks>
     /// <param name="content">The page's content.</param>
     /// <param name="zone">The text and where it is.</param>
+    /// <param name="points">Points in one of the page's pixels.</param>
     /// <param name="rotation">Degrees clockwise the page is turned to be read, which tells how the lines run.</param>
-    public bool Write(StringBuilder content, DjVuTextZone zone, int rotation)
+    public bool Write(StringBuilder content, DjVuTextZone zone, double points, int rotation)
     {
         var start = content.Length;
         content.Append("BT 3 Tr\n");
         var empty = content.Length;
-        WriteZone(content, zone, rotation);
+        WriteZone(content, zone, points, rotation);
         if (content.Length == empty)
         {
             content.Length = start;
@@ -59,26 +66,53 @@ internal sealed class HiddenTextFont
         return true;
     }
 
-    private void WriteZone(StringBuilder content, DjVuTextZone zone, int rotation)
+    private void WriteZone(StringBuilder content, DjVuTextZone zone, double points, int rotation)
     {
         if (zone.Kind < DjVuZoneKind.Word && zone.Children.Count > 0)
         {
-            for (var i = 0; i < zone.Children.Count; i++)
+            var children = zone.Kind == DjVuZoneKind.Line ? OnOneLine(zone, rotation) : zone.Children;
+            for (var i = 0; i < children.Count; i++)
             {
-                var child = zone.Children[i];
-                WriteZone(content, child, rotation);
+                var child = children[i];
+                WriteZone(content, child, points, rotation);
                 // Tight words would run together if a reader had to tell them apart by the gap. A wide gap may be
                 // between columns.
-                if (child.Kind == DjVuZoneKind.Word && i + 1 < zone.Children.Count
-                    && Gap(child, zone.Children[i + 1], rotation) is var gap && LineSize(gap, rotation) is var (length, height)
+                if (child.Kind == DjVuZoneKind.Word && i + 1 < children.Count
+                    && Gap(child, children[i + 1], rotation) is var gap && LineSize(gap, rotation) is var (length, height)
                     && length <= height)
                 {
-                    WriteText(content, " ", gap, rotation);
+                    WriteText(content, " ", gap, points, rotation);
                 }
             }
             return;
         }
-        WriteText(content, zone.Text, zone, rotation);
+        WriteText(content, zone.Text, zone, points, rotation);
+    }
+
+    /// <summary>
+    /// A line's words, all as high as the line. Each has a box of its own around its ink, so "on" and "page" would
+    /// stand at different heights and be of different sizes, and readers would not take them for one line.
+    /// </summary>
+    private static IReadOnlyList<DjVuTextZone> OnOneLine(DjVuTextZone line, int rotation)
+    {
+        var words = line.Children;
+        // A line that is much higher than its words leans, as in a crooked scan: there each word goes by those beside it.
+        var straight = LineSize(line, rotation).Height <= LeaningLine * words.Max(word => LineSize(word, rotation).Height);
+        var turned = rotation is 90 or 270;
+        var across = words.Select(word => turned ? (From: word.Left, To: word.Left + word.Width) : (From: word.Bottom, To: word.Bottom + word.Height)).ToArray();
+        var whole = (From: across.Min(word => word.From), To: across.Max(word => word.To));
+        var aligned = new List<DjVuTextZone>(words.Count);
+        for (var i = 0; i < words.Count; i++)
+        {
+            var (from, to) = whole;
+            if (!straight)
+            {
+                var beside = across[Math.Max(0, i - WordsBeside)..Math.Min(words.Count, i + WordsBeside + 1)];
+                (from, to) = (beside.Min(word => word.From), beside.Max(word => word.To));
+            }
+            aligned.Add(turned ? words[i] with { Left = from, Width = to - from } : words[i] with { Bottom = from, Height = to - from });
+        }
+        return aligned;
     }
 
     /// <summary>The place between two words, as high as the first and at least a pixel wide.</summary>
@@ -94,7 +128,7 @@ internal sealed class HiddenTextFont
     private static (int Length, int Height) LineSize(DjVuTextZone zone, int rotation) =>
         rotation is 90 or 270 ? (zone.Height, zone.Width) : (zone.Width, zone.Height);
 
-    private void WriteText(StringBuilder content, string text, DjVuTextZone zone, int rotation)
+    private void WriteText(StringBuilder content, string text, DjVuTextZone zone, double points, int rotation)
     {
         var codes = Encode(text);
         var (length, height) = LineSize(zone, rotation);
@@ -110,7 +144,7 @@ internal sealed class HiddenTextFont
             _ => (1, 0, zone.Left, zone.Bottom),
         };
         content.Append(CultureInfo.InvariantCulture,
-            $"/{Name} {height} Tf {stretch:0.###} Tz {a} {b} {-b} {a} {x} {y} Tm <");
+            $"/{Name} {height * points:0.####} Tf {stretch:0.###} Tz {a} {b} {-b} {a} {x * points:0.####} {y * points:0.####} Tm <");
         foreach (var code in codes)
             content.Append(CultureInfo.InvariantCulture, $"{code:X4}");
         content.Append("> Tj\n");

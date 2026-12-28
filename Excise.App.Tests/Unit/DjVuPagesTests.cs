@@ -9,6 +9,7 @@ using Excise.App.Services;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
+using Excise.Core.Text;
 using Excise.ReferenceTools;
 using Excise.Rendering;
 using Excise.TestSupport;
@@ -90,6 +91,25 @@ public sealed class DjVuPagesTests : IDisposable
 
         static string[] Lines(PdfDocument document, int page) =>
             document.GetPage(page).Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    [Theory]
+    [InlineData(1, "Excise reads scanned\npages and their text.")]
+    [InlineData(2, "Вторая страница\nэтой книги.")]
+    [InlineData(3, "The third page has\na link and a rotation.")]
+    public void Copying_a_page_keeps_words_and_lines_together(int number, string expected)
+    {
+        using var document = Convert("book.djvu");
+        var page = document.GetPage(number);
+        var reading = TextSelectionEngine.SortReadingOrder(page.Letters);
+        var selection = TextSelectionEngine.BuildSelection(
+            reading, page.Letters, reading[0], reading[^1], TextSelectionEngine.EstimateColumnGap(reading));
+
+        var (_, _, text) = CopiedFormatting.Build([new CopiedPart(page, selection.Text, selection.TextLetters)], readLayout: true);
+
+        text.ReplaceLineEndings("\n").TrimEnd().Should().Be(expected);
+        // Words with and without letters below the line stand on one line and have one size.
+        page.Letters.Select(letter => Math.Round(letter.FontSize, 2)).Distinct().Should().HaveCountLessThanOrEqualTo(2);
     }
 
     [Theory]
