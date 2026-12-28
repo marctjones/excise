@@ -147,7 +147,8 @@ public sealed class ReadingNavigationChromeTests
             var menu = window.GetVisualDescendants().OfType<Menu>().First();
             var file = menu.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_File");
             var export = file.Items.OfType<MenuItem>().Single(m => (m.Header as string) == "_Export");
-            export.Items.OfType<MenuItem>().Select(m => m.Command).Should().Equal(vm.ExportCurrentPageCommand, vm.ExportPagesCommand);
+            export.Items.OfType<MenuItem>().Select(m => m.Command).Should().Equal(
+                vm.ExportCurrentPageCommand, vm.ExportPagesCommand, vm.ExportCommentsCommand, vm.ExportFormDataCommand);
         }
         finally
         {
