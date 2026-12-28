@@ -6,7 +6,7 @@ using Xunit;
 // UseHeadlessDrawing=false). SkiaSharp's font subsystem reaches a *process-wide*
 // native font manager that corrupts/crashes the host when multiple managed
 // threads create typefaces / measure text concurrently (see the
-// `_typefaceLoadLock` note in SkiaRenderer — the per-renderer lock only guards
+// `FontManagerLock` note in Excise.Rendering — the per-renderer lock only guards
 // typeface *acquisition*, not every native font path). Under xunit's default
 // 4-way collection parallelism this was the root cause of the chronic #363
 // "Test host process crashed" failures (blame blank; ~640 tests then a native

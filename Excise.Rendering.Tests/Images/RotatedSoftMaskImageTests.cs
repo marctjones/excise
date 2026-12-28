@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Rendering.Images;
 using SkiaSharp;
 using Xunit;
 
@@ -27,7 +28,7 @@ public class RotatedSoftMaskImageTests : IDisposable
         // 1/width pixel pre-scale, at 1 device pixel per unit.
         var matrix = new SKMatrix(0, -100f / 20, 150, 100f / 20, 0, 50, 0, 0, 1);
 
-        var target = RenderContext.EstimateImageSoftMaskTargetSize(matrix, 20, 20, 20, 20, 20, 20);
+        var target = ImagePainter.EstimateImageSoftMaskTargetSize(matrix, 20, 20, 20, 20, 20, 20);
 
         target.Should().Be((20, 20),
             "each image axis spans 100 device pixels, so the 20-sample mask is kept whole; "

@@ -1,10 +1,134 @@
 using System.Numerics;
 using Excise.Core.Primitives;
+using SkiaSharp;
+using static Excise.Rendering.Images.ImageSizes;
 
-namespace Excise.Rendering;
+namespace Excise.Rendering.Images;
 
-internal partial class RenderContext
+/// <summary>Reads a soft mask's samples as alpha values, one byte a pixel.</summary>
+internal static class SoftMaskSamples
 {
+    internal static bool IsFullyOpaqueSoftMask(PdfStream maskStream, int width, int height)
+    {
+        if (width <= 0 ||
+            height <= 0 ||
+            maskStream.GetInt("BitsPerComponent", 8) != 8 ||
+            DecodeSoftMaskSample(maskStream, 255, 8) != 255)
+        {
+            return false;
+        }
+
+        var filters = maskStream.Filters;
+        if (filters.Count != 1 ||
+            filters[0] is not ("RunLengthDecode" or "RL"))
+        {
+            return false;
+        }
+
+        return RunLengthDecodesToRepeatedByte(maskStream.EncodedData, (long)width * height, 0xff);
+    }
+
+    private static bool RunLengthDecodesToRepeatedByte(byte[] data, long expectedLength, byte expectedValue)
+    {
+        if (data.Length == 0 || expectedLength <= 0)
+            return false;
+
+        var decoded = 0L;
+        var i = 0;
+        while (i < data.Length)
+        {
+            var length = data[i++];
+            if (length == 128)
+                break;
+
+            int count;
+            if (length < 128)
+            {
+                count = length + 1;
+                if (i + count > data.Length)
+                    return false;
+
+                for (var j = 0; j < count; j++)
+                {
+                    if (data[i + j] != expectedValue)
+                        return false;
+                }
+
+                i += count;
+            }
+            else
+            {
+                count = 257 - length;
+                if (i >= data.Length || data[i++] != expectedValue)
+                    return false;
+            }
+
+            decoded += count;
+            if (decoded > expectedLength)
+                return false;
+        }
+
+        return decoded == expectedLength;
+    }
+
+    internal static byte[] ExtractSoftMaskAlpha(SKBitmap maskBitmap, int width, int height, PdfStream maskStream)
+    {
+        var alpha = new byte[width * height];
+        var pixels = maskBitmap.GetPixelSpan();
+        if (pixels.IsEmpty)
+            return alpha;
+
+        var info = maskBitmap.Info;
+        var rowBytes = maskBitmap.RowBytes;
+        var decodeTable = CreateSoftMaskDecodeTable(maskStream, bitsPerComponent: 8);
+        for (int y = 0; y < height; y++)
+        {
+            var sourceY = Math.Clamp((int)((long)y * info.Height / height), 0, info.Height - 1);
+            var sourceRow = sourceY * rowBytes;
+            for (int x = 0; x < width; x++)
+            {
+                var sourceX = Math.Clamp((int)((long)x * info.Width / width), 0, info.Width - 1);
+                var pixel = SoftMaskedImage.ReadStraightImagePixel(maskBitmap, info, pixels, sourceRow, sourceX, sourceY);
+                var luma = (byte)Math.Clamp(
+                    (0.299 * pixel.Red) + (0.587 * pixel.Green) + (0.114 * pixel.Blue),
+                    0,
+                    255);
+                alpha[y * width + x] = decodeTable[luma];
+            }
+        }
+
+        return alpha;
+    }
+
+    private static byte DecodeSoftMaskSample(PdfStream maskStream, int sample, int bitsPerComponent)
+    {
+        var decode = maskStream.GetOptional("Decode") as PdfArray;
+        var d0 = decode?.Count >= 2 ? decode.NumberAt(0, null) : 0.0;
+        var d1 = decode?.Count >= 2 ? decode.NumberAt(1, null, 1) : 1.0;
+        var maxSample = Math.Pow(2, bitsPerComponent) - 1;
+        var decoded = maxSample > 0
+            ? d0 + Math.Clamp(sample, 0, maxSample) * ((d1 - d0) / maxSample)
+            : d0;
+        return (byte)Math.Clamp((int)Math.Round(decoded * 255), 0, 255);
+    }
+
+    internal static SKBitmap CreateSoftMaskLumaBitmap(SoftMaskAlpha mask)
+    {
+        var pixels = new byte[checked(mask.Width * mask.Height * 4)];
+        var dst = 0;
+        for (int i = 0; i < mask.Data.Length; i++)
+        {
+            var alpha = mask.Data[i];
+            pixels[dst++] = alpha;
+            pixels[dst++] = alpha;
+            pixels[dst++] = alpha;
+            pixels[dst++] = 255;
+        }
+
+        return SkiaBitmapPixelBuffer.CreateFromRgbaBytes(mask.Width, mask.Height, pixels)
+               ?? new SKBitmap(mask.Width, mask.Height, SKColorType.Rgba8888, SKAlphaType.Opaque);
+    }
+
     // One target-resolution sampling loop for byte and unpacked int sources (#1966).
     // Closed numeric specializations avoid per-pixel delegates/boxing and never copy the source.
     internal static byte[] CreateSoftMaskAlpha<TSample>(
@@ -196,14 +320,5 @@ internal partial class RenderContext
         for (var sample = 0; sample < table.Length; sample++)
             table[sample] = DecodeSoftMaskSample(maskStream, sample, bitsPerComponent);
         return table;
-    }
-
-    /// <summary><see cref="MapTargetToSource"/> for each of <paramref name="targetSize"/> positions.</summary>
-    internal static int[] CreateTargetToSourceMap(int targetSize, int sourceSize)
-    {
-        var map = new int[targetSize];
-        for (var i = 0; i < map.Length; i++)
-            map[i] = MapTargetToSource(i, targetSize, sourceSize);
-        return map;
     }
 }

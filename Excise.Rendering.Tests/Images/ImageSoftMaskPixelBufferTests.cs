@@ -1,3 +1,4 @@
+using Excise.Rendering.Images;
 using AwesomeAssertions;
 using SkiaSharp;
 using Xunit;
@@ -10,7 +11,7 @@ public class ImageSoftMaskPixelBufferTests
     [Fact]
     public void MatchingImageAndMaskGrids_UseTwoSamplesPerDevicePixelForAThumbnail()
     {
-        var target = RenderContext.EstimateImageSoftMaskTargetSize(
+        var target = ImagePainter.EstimateImageSoftMaskTargetSize(
             SKMatrix.CreateScale(0.025f, 0.025f), 2048, 2048, 2048, 2048, 2048, 2048);
 
         target.Should().Be((104, 104), "matching source grids must not force full-resolution composition (#1821)");
@@ -19,7 +20,7 @@ public class ImageSoftMaskPixelBufferTests
     [Fact]
     public void MatchingImageAndMaskGrids_PreserveNativeResolutionWhenUpscaling()
     {
-        var target = RenderContext.EstimateImageSoftMaskTargetSize(
+        var target = ImagePainter.EstimateImageSoftMaskTargetSize(
             SKMatrix.CreateScale(2, 2), 64, 64, 64, 64, 64, 64);
 
         target.Should().Be((64, 64), "the quality floor must not expand the native source grid");
@@ -38,7 +39,7 @@ public class ImageSoftMaskPixelBufferTests
         source.SetPixel(0, 1, SKColors.Red);
         source.SetPixel(1, 1, SKColors.Blue);
 
-        using var result = RenderContext.CreateSoftMaskedImageBitmap(
+        using var result = SoftMaskedImage.CreateSoftMaskedImageBitmap(
             source, new SoftMaskAlpha([128, 255, 0, 255], 2, 2));
 
         result.Should().NotBeNull();
@@ -78,7 +79,7 @@ public class ImageSoftMaskPixelBufferTests
         var maskData = new byte[maskWidth * maskHeight];
         random.NextBytes(maskData);
 
-        using var result = RenderContext.CreateSoftMaskedImageBitmap(
+        using var result = SoftMaskedImage.CreateSoftMaskedImageBitmap(
             source, new SoftMaskAlpha(maskData, maskWidth, maskHeight));
 
         result.Should().NotBeNull();
@@ -106,10 +107,10 @@ public class ImageSoftMaskPixelBufferTests
         using var source = new SKBitmap(2048, 2048, SKColorType.Rgba8888, SKAlphaType.Opaque);
         source.Erase(SKColors.Red);
         var mask = new SoftMaskAlpha(Enumerable.Repeat((byte)128, 64 * 64).ToArray(), 64, 64);
-        using var warmup = RenderContext.CreateSoftMaskedImageBitmap(source, mask);
+        using var warmup = SoftMaskedImage.CreateSoftMaskedImageBitmap(source, mask);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
-        using var result = RenderContext.CreateSoftMaskedImageBitmap(source, mask);
+        using var result = SoftMaskedImage.CreateSoftMaskedImageBitmap(source, mask);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
         result.Should().NotBeNull();

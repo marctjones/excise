@@ -3,6 +3,7 @@ using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
+using static Excise.Rendering.Images.DeviceMapping;
 
 namespace Excise.Rendering;
 

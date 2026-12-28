@@ -1168,7 +1168,7 @@ internal partial class RenderContext
             // The whole typeset runs under the process-wide typeface lock:
             // SKShaper opens the typeface's font data and the fallback asks the
             // font manager, and neither is safe under concurrent typeface work.
-            lock (_typefaceLoadLock)
+            lock (Fonts.FontManagerLock.Instance)
             {
                 Func<int, SKTypeface?> fallback;
                 if (_options.DisableSystemFontFallback)

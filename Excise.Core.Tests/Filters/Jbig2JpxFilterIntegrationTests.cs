@@ -13,7 +13,7 @@ namespace Excise.Core.Tests.Filters;
 /// defect. "Unsupported image data is left as the raw encoded bytes" is safe
 /// only for a filter whose codestream something downstream still understands —
 /// DCTDecode (a registered pass-through) and JPXDecode (decoded at the image
-/// layer, see SkiaRenderer.Images.GetTerminalJpxData). For JBIG2 nothing
+/// layer, see ImageDictionary.GetTerminalJpxData). For JBIG2 nothing
 /// downstream recognises the codestream, so the bytes reached the rasteriser as
 /// one-bit image SAMPLES and were painted as noise. JBIG2 now REFUSES an
 /// attempted decode it cannot finish; JPX keeps its pass-through, deliberately.

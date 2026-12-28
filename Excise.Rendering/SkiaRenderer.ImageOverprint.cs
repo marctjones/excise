@@ -1,4 +1,5 @@
 using Excise.Core.Primitives;
+using Excise.Rendering.Images;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
 
@@ -167,7 +168,7 @@ internal partial class RenderContext
         try
         {
             _canvas.ResetMatrix();
-            DrawBitmapShared(groupBitmap, SKRect.Create(left, top, width, height), paint);
+            _images.DrawBitmapShared(groupBitmap, SKRect.Create(left, top, width, height), paint);
         }
         finally
         {
@@ -229,7 +230,7 @@ internal partial class RenderContext
         // samples (ImageSampling); alpha carries the image's coverage.
         using var resampled = new SKBitmap(right - left, bottom - top, SKColorType.Rgba8888, SKAlphaType.Premul);
         using (var resampleCanvas = new SKCanvas(resampled))
-        using (var tintImage = ShareAsImage(tints))
+        using (var tintImage = ImagePainter.ShareAsImage(tints))
         using (var resamplePaint = new SKPaint { IsAntialias = _options.AntiAlias })
         {
             resampleCanvas.Clear(SKColors.Transparent);
@@ -238,7 +239,7 @@ internal partial class RenderContext
             resampleCanvas.DrawImage(
                 tintImage,
                 dest,
-                ImageSampling(imageToDevice, width, height, dest, imageStream.GetBool("Interpolate")),
+                ImagePainter.ImageSampling(imageToDevice, width, height, dest, imageStream.GetBool("Interpolate")),
                 resamplePaint);
         }
 
@@ -300,7 +301,7 @@ internal partial class RenderContext
         try
         {
             _canvas.ResetMatrix();
-            DrawBitmapShared(resampled, SKRect.Create(left, top, resampled.Width, resampled.Height));
+            _images.DrawBitmapShared(resampled, SKRect.Create(left, top, resampled.Width, resampled.Height));
         }
         finally
         {

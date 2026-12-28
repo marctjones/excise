@@ -10,8 +10,7 @@
 // concurrent typeface creation. In Excise.Rendering that hazard is fully
 // contained — every typeface-acquisition path (SKTypeface.FromData,
 // FromFamilyName, and the SKTypeface.Default fallbacks) is serialized behind the
-// process-wide `_typefaceLoadLock` in SkiaRenderer (see SkiaRenderer.cs:259 and
-// SkiaRenderer.Text.cs:431/1310/1321). These tests drive SkiaRenderer directly
+// process-wide `FontManagerLock` (Excise.Rendering/Fonts). These tests drive SkiaRenderer directly
 // and never touch Avalonia's headless font stack, so — unlike App.Tests, whose
 // crash comes from Avalonia's *own* native font paths that the renderer lock
 // does not cover — there is no unguarded concurrent native-font access.

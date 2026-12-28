@@ -29,7 +29,7 @@ internal enum PdfFilterDecodeFailureKind
 /// is a registered <c>PassThroughFilterDecoder</c> BY DESIGN, and
 /// <c>JPXDecode</c> falls back to pass-through by design: for both, the image
 /// layer takes the codestream and decodes it itself (see
-/// <c>SkiaRenderer.Images.GetTerminalJpxData</c>, which reads exactly those
+/// <c>ImageDictionary.GetTerminalJpxData</c>, which reads exactly those
 /// bytes). JBIG2 has no such second consumer — nothing downstream recognises a
 /// JBIG2 codestream — so for JBIG2, and only JBIG2, pass-through means the
 /// bytes are painted.

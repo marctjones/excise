@@ -9,6 +9,7 @@ using Excise.Core.Fonts;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Rendering.Fonts;
+using Excise.Rendering.Images;
 using Excise.Rendering.Paper;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
@@ -27,7 +28,7 @@ public partial class SkiaRenderer
     /// Call once at start-up; safe to skip.
     /// </summary>
     public static void WarmInstalledFontFamiliesInBackground()
-        => RenderContext.WarmInstalledFontFamiliesInBackground();
+        => Fonts.SubstituteTypefaces.WarmInstalledFontFamiliesInBackground();
 
     /// <summary>
     /// Render a PDF page to a bitmap with default options (150 DPI).
@@ -358,12 +359,13 @@ internal partial class RenderContext : IDisposable
     /// </summary>
     public void Dispose() => DisposeOwnedResources();
 
-    // SkiaSharp's font subsystem is not safe under concurrent typeface creation:
-    // SKTypeface.FromData and SKTypeface.FromFamilyName both reach into a process-wide
-    // native font manager whose cache can corrupt or deadlock when two managed threads
-    // call them simultaneously. Visual tests previously failed under xUnit parallelism
-    // because of this; we serialize all typeface acquisition with a process-wide lock.
-    private static readonly object _typefaceLoadLock = new();
+    private void DisposeOwnedResources()
+    {
+        foreach (var font in _embeddedFonts.Values)
+            font.Typeface.Dispose();
+        _embeddedFonts.Clear();
+        _deviceCmyk.Dispose();
+    }
 
     private readonly PageCanvas _canvas;
     private readonly SKBitmap? _rootBitmap;
@@ -446,7 +448,6 @@ internal partial class RenderContext : IDisposable
     // catches genuine self-reference loops independently.
     private const int MaxFormXObjectDepth = 64;
     private const int ComplexGradientSampleCount = 384;
-    private const long MaxExpandedSoftMaskPixels = 32L * 1024L * 1024L;
 
     private sealed class MeshBitReader
     {
@@ -502,7 +503,7 @@ internal partial class RenderContext : IDisposable
         public double MaxY { get; }
     }
 
-    // Typefaces loaded from the PDF's own embedded font streams
+    // Fonts loaded from the PDF's own embedded font streams
     // (/FontFile = Type 1, /FontFile2 = TrueType, /FontFile3 = OpenType/CFF).
     // Keyed by the
     // resolved /Font dictionary's reference identity (PdfDocument.Resolve
@@ -512,33 +513,13 @@ internal partial class RenderContext : IDisposable
     // different physical fonts that share the same logical name (e.g.
     // /F0) in different /Resources scopes — common in widget annotation
     // appearances where each appearance dict's /Resources defines its
-    // own /F0. Disposed at the end of Render().
-    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, SKTypeface> _embeddedTypefaces = new();
+    // own /F0. The typefaces are disposed at the end of Render().
+    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, Fonts.EmbeddedFont> _embeddedFonts = new();
 
     // The fonts this render has resolved or taken from the kept fonts (#2519),
     // so a font is checked against the cache once per render, not at every Tf.
     private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, Fonts.ResolvedRenderFont> _fontsThisRender =
         new(ReferenceEqualityComparer.Instance);
-
-    // Per-font byte→glyphId map extracted from a format-0 cmap subtable when
-    // the typeface has no Unicode-mapped subtable Skia's shaper can use
-    // (Mac Roman / format-0 subsets from veraPDF Test Builder, LibreOffice
-    // and Office). When non-null for the active font, RenderText draws via
-    // SKTextEncoding.GlyphId with explicit glyph IDs. Otherwise text would
-    // shape to all-.notdef and the page would render blank, even though the
-    // parser correctly extracts the Unicode text via /ToUnicode.
-    // Cache value of null = "checked, not needed" so we don't re-probe.
-    // Keyed by the same fontDict reference as _embeddedTypefaces so two
-    // appearance-scoped /F0 entries that point to different fonts get
-    // independent byte-cmap probes.
-    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, ushort[]?> _embeddedTypefaceByteToGlyph = new();
-
-    // Font dicts whose embedded program is a raw Type 1 /FontFile (PFA/PFB),
-    // as opposed to /FontFile2 TrueType or /FontFile3 CFF/OpenType. Fill-mode
-    // text for these faces must keep the pre-#710 DrawText (glyph mask) path:
-    // scoping check for FillTextUsingGlyphPath — see the comment there.
-    // Keyed by the same fontDict reference as _embeddedTypefaces.
-    private readonly HashSet<Excise.Core.Primitives.PdfDictionary> _embeddedRawType1FontDicts = new();
 
     // Stack of /Resources dictionaries currently active. The page's own
     // /Resources is the bottom; entering a Form XObject pushes its own
@@ -569,11 +550,6 @@ internal partial class RenderContext : IDisposable
     private (double R, double G, double B) _lastCmykRgb;
     private bool _lastCmykMemoValid;
 
-    // Per-fontDict cache for CFF CID→glyph maps, keyed the same way as
-    // _embeddedTypefaces so two different /Font dicts with the same
-    // resource name but different physical fonts don't collide.
-    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, Dictionary<int, int>?> _embeddedCffCidToGlyph = new();
-    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, (CidCMap? CMap, bool Vertical)> _type0EncodingCMaps = new();
     private readonly HashSet<Excise.Core.Primitives.PdfStream> _type3GlyphStack = new();
     // wx metric declared by each CharProc's leading d0/d1 operator, peeked
     // once per stream (see PeekType3CharProcWx). Reference-keyed like the
@@ -607,16 +583,6 @@ internal partial class RenderContext : IDisposable
     internal static long GlyphOutlineCacheHits;
     [ThreadStatic]
     internal static long GlyphOutlineCacheMisses;
-    // Decoded-image cache observability (#599). A hit means a repeated image
-    // XObject (logo, background, tiled-pattern cell, form-invoked art) reused an
-    // already-decoded SKBitmap instead of re-running the SKCodec decode + color
-    // conversion. Counted across the whole page render, including child
-    // transparency-group / pattern contexts, which share the root cache.
-    // Thread-static for the same reason as the glyph counters above.
-    [ThreadStatic]
-    internal static long ImageBitmapCacheHits;
-    [ThreadStatic]
-    internal static long ImageBitmapCacheMisses;
     // Largest DeviceCMYK overprint coverage mask (width * height, in pixels)
     // requested by RasterizeDeviceCmykCoverageMask on the current thread.
     // #1924: a stroke (or a dashed fill) used to always request a
@@ -661,6 +627,13 @@ internal partial class RenderContext : IDisposable
             PdfColorSpace.Parse(PdfName.DeviceCMYK, page.Document),
             rootBitmap,
             startsInDeviceCmykTransparencyGroup);
+        _imageColorSpaces = new ImageColorSpaces(page.Document, ResolveColorSpace);
+        _jpxImages = new JpxImages(page.Document, options, resourceScope, _imageColorSpaces, cancellationToken);
+        _softMasks = new SoftMaskDecoder(options, resourceScope, cancellationToken);
+        _images = new ImagePainter(
+            _canvas, page.Document, options, resourceScope, _imageColorSpaces,
+            new ImageDecoder(page.Document, options, resourceScope, _imageColorSpaces, _jpxImages, cancellationToken),
+            _softMasks, _softMaskReuse, cmyk: this);
         _stateStack = new Stack<GraphicsState>();
         _state = new GraphicsState();
         _textState = new TextState();
@@ -676,7 +649,7 @@ internal partial class RenderContext : IDisposable
             // top of this when entered; lookups fall back to the page when
             // a name isn't defined locally.
             _resourcesStack.Push(_page.Resources);
-            StartJpxPrefetch();
+            _jpxImages.StartPrefetch(_page.Resources);
 
             _page.TryGetContentStreamBytes(out var contentBytes, out var contentWarnings);
             AddDiagnostics(contentWarnings);
@@ -1871,7 +1844,7 @@ internal partial class RenderContext : IDisposable
         // conversion (#2172).
         var isAlphaMask = IsAlphaSoftMask(maskDictionary) &&
             string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal);
-        var maskBitmap = AcquireSoftMaskBitmap(
+        var maskBitmap = _softMaskReuse.AcquireSoftMaskBitmap(
             maskKey,
             () =>
             {
@@ -2103,7 +2076,7 @@ internal partial class RenderContext : IDisposable
 
             using var differencePaint = new SKPaint { Blender = GroupBackdropRemoval.Difference };
             using var alphaPaint = new SKPaint { Blender = GroupBackdropRemoval.GroupAlpha };
-            RunPassesReusingSoftMasks(
+            _softMaskReuse.RunPassesReusingSoftMasks(
                 firstPass: () =>
                 {
                     var differenceSaveCount = _canvas.SaveLayer(new SKCanvasSaveLayerRec

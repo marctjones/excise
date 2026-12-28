@@ -1210,7 +1210,7 @@ internal partial class RenderContext
             clippedInk.NotifyPixelsChanged();
             _canvas.Save();
             _canvas.SetMatrix(SKMatrix.Identity);
-            DrawBitmapShared(clippedInk, SKRect.Create(left, top, right - left, bottom - top));
+            _images.DrawBitmapShared(clippedInk, SKRect.Create(left, top, right - left, bottom - top));
             _canvas.Restore();
             return true;
         }

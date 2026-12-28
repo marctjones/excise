@@ -194,7 +194,7 @@ public class EmbeddedGlyphWordSpacingPositioningTests
         //
         // /Encoding is a DICTIONARY with an explicit /Differences (not a bare
         // base-encoding name) — this matters: it's what makes SetFont build
-        // _currentCodeToGlyphName (see BuildEncodingMaps in SkiaRenderer.Text.cs),
+        // _currentCodeToGlyphName (see FontEncodingMaps),
         // which is what makes the CFF wrap populate a non-null byte→glyph map
         // and route drawing through the RenderText branch this test targets.
         // A bare "/Encoding /WinAnsiEncoding" name lets Skia's own cmap

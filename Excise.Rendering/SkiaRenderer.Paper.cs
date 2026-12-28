@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Rendering.Images;
 using Excise.Rendering.Paper;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
@@ -180,7 +181,7 @@ internal partial class RenderContext
     {
         var unitSquare = new SKRect(0, 0, 1, 1);
         // Its own mask overrides the soft mask in force (§11.6.4.3).
-        var ownMask = ImageOverridesGraphicsStateSoftMask(image);
+        var ownMask = ImageDictionary.ImageOverridesGraphicsStateSoftMask(image, _page.Document);
         var overprints = _canvas.Page.CompositesInCmyk && CurrentFillOverprint;
         if (overprints || (CurrentSoftMask != null && !ownMask) || CurrentBlendMode != SKBlendMode.SrcOver ||
             (CurrentFillAlpha < 1 && _canvas.Page.CompositesInCmyk))

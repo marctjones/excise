@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Rendering.Images;
 using SkiaSharp;
 using Xunit;
 
@@ -27,13 +28,13 @@ public class ImageDecodeCacheTests
         using var doc = PdfDocument.Open(pdf);
         var renderer = new SkiaRenderer();
 
-        RenderContext.ImageBitmapCacheHits = 0;
-        RenderContext.ImageBitmapCacheMisses = 0;
+        ImageDecoder.ImageBitmapCacheHits = 0;
+        ImageDecoder.ImageBitmapCacheMisses = 0;
 
         using (renderer.RenderPage(doc.GetPage(1), new RenderOptions { Dpi = 96 })) { }
 
-        long hits = RenderContext.ImageBitmapCacheHits;
-        long misses = RenderContext.ImageBitmapCacheMisses;
+        long hits = ImageDecoder.ImageBitmapCacheHits;
+        long misses = ImageDecoder.ImageBitmapCacheMisses;
 
         misses.Should().Be(1,
             "the single image XObject must be decoded exactly once");
@@ -56,9 +57,9 @@ public class ImageDecodeCacheTests
         const string second = "q 91 0 0 91 300 400 cm /Im1 Do Q";
         const string entries = "/Width 800 /Height 800 /Filter /DCTDecode";
 
-        RenderContext.ImageBitmapCacheMisses = 0;
+        ImageDecoder.ImageBitmapCacheMisses = 0;
         using var both = Render(first + second);
-        RenderContext.ImageBitmapCacheMisses.Should().Be(1);
+        ImageDecoder.ImageBitmapCacheMisses.Should().Be(1);
 
         // The second place looks as it does when it is the only one.
         using var alone = Render(second);

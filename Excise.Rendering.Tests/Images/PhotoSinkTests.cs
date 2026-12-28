@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Rendering.Images;
 using SkiaSharp;
 using Xunit;
 using static Excise.TestSupport.PhotoPageFixtures;
@@ -65,6 +66,6 @@ public class PhotoSinkTests
         using var bitmap = new SKBitmap(20, 20);
         bitmap.Erase(new SKColor(shade, shade, shade));
 
-        RenderContext.LooksLikePhoto(bitmap).Should().BeFalse();
+        PhotoReport.LooksLikePhoto(bitmap).Should().BeFalse();
     }
 }

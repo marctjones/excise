@@ -65,7 +65,7 @@ public sealed class SubstituteFontTraitsTests
     public void UnknownTextFamily_ResolvesToTheStandardFaceOfItsClass_OnAnyPlatform(int flags, string familyName)
     {
         var family = Enum.Parse<BundledStandardFonts.Family>(familyName);
-        RenderContext.GetTypeface("Zqxwvut", traits: SubstituteFontFixture.Traits("Zqxwvut", flags, "")).FamilyName.Should()
+        SubstituteTypefaces.GetTypeface("Zqxwvut", traits: SubstituteFontFixture.Traits("Zqxwvut", flags, "")).FamilyName.Should()
             .Match(name => BundledStandardFonts.IsAcceptedSystemMatch(family, name));
     }
 

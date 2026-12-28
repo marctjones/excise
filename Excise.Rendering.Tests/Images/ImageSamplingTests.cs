@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Rendering.Images;
 using SkiaSharp;
 using Xunit;
 
@@ -75,7 +76,7 @@ public class ImageSamplingTests
         float scaleX, float scaleY, float skew, int size, bool interpolate, SKFilterMode filter, SKMipmapMode mipmap)
     {
         var matrix = new SKMatrix { ScaleX = scaleX, ScaleY = scaleY, SkewX = -skew, SkewY = skew, Persp2 = 1 };
-        var sampling = RenderContext.ImageSampling(matrix, size, size, new SKRect(0, 0, size, size), interpolate);
+        var sampling = ImagePainter.ImageSampling(matrix, size, size, new SKRect(0, 0, size, size), interpolate);
 
         sampling.Filter.Should().Be(filter);
         sampling.Mipmap.Should().Be(mipmap);

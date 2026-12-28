@@ -25,7 +25,7 @@ internal sealed class ContinuousRenderSchedule : IDisposable
 
     // Cap concurrent cell renders: a grid multiplies the old per-page fan-out by
     // the visible cell count, and SkiaRenderer serializes typeface acquisition
-    // process-wide (_typefaceLoadLock) — unbounded Task.Run just thrashes.
+    // process-wide (FontManagerLock) — unbounded Task.Run just thrashes.
     //
     // Not readonly: ContinuousRenderConcurrency replaces the gate for renders
     // that start after the change. A render captures the gate it waited on and

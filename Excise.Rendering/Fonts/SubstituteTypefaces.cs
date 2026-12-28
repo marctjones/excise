@@ -1,0 +1,387 @@
+using SkiaSharp;
+
+namespace Excise.Rendering.Fonts;
+
+/// <summary>
+/// The face a font that embeds no usable program is drawn in: which one, by its
+/// name and descriptor, from the system's fonts and the bundled ones.
+/// </summary>
+internal static class SubstituteTypefaces
+{
+    /// <summary>
+    /// The substitute for <paramref name="baseFont"/>: the first of the steps below
+    /// that applies. Their order is the rule.
+    /// </summary>
+    internal static SKTypeface GetTypeface(
+        string baseFont,
+        bool suppressSyntheticStyleForMissingType0 = false,
+        IEnumerable<int>? requiredCodePoints = null,
+        SubstituteFontTraits? traits = null)
+    {
+        // PDF subset fonts wear a 6-letter+'+' prefix (e.g. GFEDCB+MyriadPro-Semibold).
+        // Strip it before matching — otherwise even "ZapfDingbats" subsets fall
+        // through to Sans-Serif and the glyphs come out as missing-glyph boxes.
+        var bareName = StripSubsetPrefix(baseFont);
+        var style = traits is { } t ? StyleOf(t.Bold, t.Italic) // #2241: descriptor and name together
+            : suppressSyntheticStyleForMissingType0 ? SKFontStyle.Normal
+            : StyleNamedBy(bareName);
+        var useBundled = !suppressSyntheticStyleForMissingType0;
+
+        // 1. A standard font, or a family whose name starts like one.
+        if (StandardFamilyNamedBy(bareName) is { } standard)
+            return StandardFace(standard, style, requiredCodePoints, useBundled);
+
+        // 2. A symbol font.
+        if (Starts(bareName, "Symbol"))
+            return GetTypefaceFromFamily("Symbol", style);
+        if (IsDingbatFamilyName(bareName))
+            return DingbatFace(style);
+
+        // 3. The family itself, when a text font names one that is installed.
+        var textTraits = traits is { Symbolic: false } ? traits : null;
+        if (textTraits != null && InstalledFamilyFace(bareName, style, requiredCodePoints) is { } installed)
+            return installed;
+
+        // 4. A condensed face for a condensed font.
+        if (IsCondensedFontName(bareName) || textTraits is { Condensed: true })
+            return CondensedFace(style);
+
+        // 5. #2241: an unknown text family takes the standard face of its class
+        // (ISO 32000-2 §9.8.2 FixedPitch and Serif flags), through the same
+        // system-or-bundled choice as the standard fonts, so the substitute is
+        // a Helvetica-, Times- or Courier-metric face on every OS. Each glyph
+        // is then fitted to its /Widths entry (SubstituteGlyphScale).
+        if (textTraits is { } text)
+            return StandardFace(StandardFamilyOfClass(text), style, requiredCodePoints, useBundled);
+
+        // 6. Whatever the system calls sans-serif.
+        return GetTypefaceFromFamily("Sans-Serif", style);
+    }
+
+    private static SKFontStyle StyleOf(bool bold, bool italic)
+        => bold && italic ? SKFontStyle.BoldItalic
+            : bold ? SKFontStyle.Bold
+            : italic ? SKFontStyle.Italic
+            : SKFontStyle.Normal;
+
+    private static SKFontStyle StyleNamedBy(string bareName)
+    {
+        var italic = bareName.Contains("Italic") || bareName.Contains("Oblique") || bareName.Contains("Ital");
+        if (bareName.Contains("Bold") || bareName.Contains("Medi"))
+            return StyleOf(bold: true, italic);
+        // A semibold italic is drawn upright.
+        return bareName.Contains("Semibold") ? SKFontStyle.Bold : StyleOf(bold: false, italic);
+    }
+
+    /// <summary>
+    /// The standard family a base font name means. Allows both exact and prefix
+    /// matches so family-named subsets route to the right system substitute.
+    /// </summary>
+    private static BundledStandardFonts.Family? StandardFamilyNamedBy(string bareName)
+    {
+        foreach (var (prefix, family) in StandardFamilyPrefixes)
+        {
+            if (Starts(bareName, prefix))
+                return family;
+        }
+
+        return null;
+    }
+
+    private static readonly (string Prefix, BundledStandardFonts.Family Family)[] StandardFamilyPrefixes =
+    [
+        ("Helvetica", BundledStandardFonts.Family.Helvetica),
+        ("Arial", BundledStandardFonts.Family.Helvetica),
+        ("NimbusSanL", BundledStandardFonts.Family.Helvetica),
+        ("Times", BundledStandardFonts.Family.Times),
+        ("NimbusRomNo9L", BundledStandardFonts.Family.Times),
+        ("Bookman", BundledStandardFonts.Family.Times),
+        ("Courier", BundledStandardFonts.Family.Courier),
+        ("NimbusMonL", BundledStandardFonts.Family.Courier),
+        ("CMTT", BundledStandardFonts.Family.Courier),
+    ];
+
+    private static BundledStandardFonts.Family StandardFamilyOfClass(SubstituteFontTraits traits)
+        => traits.FixedPitch ? BundledStandardFonts.Family.Courier
+            : traits.Serif ? BundledStandardFonts.Family.Times
+            : BundledStandardFonts.Family.Helvetica;
+
+    private static SKTypeface StandardFace(
+        BundledStandardFonts.Family standard,
+        SKFontStyle style,
+        IEnumerable<int>? requiredCodePoints,
+        bool useBundled)
+    {
+        var family = standard switch
+        {
+            BundledStandardFonts.Family.Times => "Times New Roman",
+            BundledStandardFonts.Family.Courier => "Courier New",
+            _ => "Helvetica",
+        };
+        var system = GetTypefaceFromFamily(family, style);
+        system = PreferClassicFace(family, system, style, (name, st) =>
+        {
+            var face = GetTypefaceFromFamily(name, st);
+            return (face, face.FamilyName);
+        });
+        return useBundled ? ChooseStandardFace(standard, system, style, requiredCodePoints) : system;
+    }
+
+    private static SKTypeface DingbatFace(SKFontStyle style)
+        => GetTypefaceWithGlyphCoverage(
+            style,
+            ['✔', '✘', '♠', '♥', '♦', '♣'],
+            "Zapf Dingbats",
+            "ZapfDingbats",
+            "Apple Symbols",
+            "Noto Sans Symbols2",
+            "Noto Sans Symbols",
+            "Segoe UI Symbol",
+            "OpenSymbol",
+            "Symbola",
+            "DejaVu Sans");
+
+    private static SKTypeface CondensedFace(SKFontStyle style)
+        => GetTypefaceWithGlyphCoverage(
+            style,
+            ['A', 'a', 'e', 'i', 'n', 't'],
+            "Avenir Next Condensed",
+            "Arial Narrow",
+            "Helvetica Condensed",
+            "Helvetica Neue Condensed",
+            "Liberation Sans Narrow",
+            "Nimbus Sans Narrow",
+            "Noto Sans Condensed",
+            "DejaVu Sans Condensed",
+            "Arial");
+
+    /// <summary>
+    /// #2191: a Latin standard font keeps the system face when the system has an
+    /// accepted match for its family, and falls back to the bundled Liberation face
+    /// when it does not, unless the font can reach a character the bundled face
+    /// lacks (the system cascade may draw it). Not used for a missing Type0 font: it
+    /// is not a standard font, and its text is often outside Latin.
+    /// </summary>
+    internal static SKTypeface ChooseStandardFace(
+        BundledStandardFonts.Family family,
+        SKTypeface system,
+        SKFontStyle style,
+        IEnumerable<int>? requiredCodePoints)
+    {
+        if (BundledStandardFonts.IsAcceptedSystemMatch(family, system.FamilyName))
+            return system;
+
+        var bold = style.Weight >= (int)SKFontStyleWeight.Bold;
+        var italic = style.Slant != SKFontStyleSlant.Upright;
+        var bundled = BundledStandardFonts.Get(family, bold, italic);
+        if (bundled == null
+            || (requiredCodePoints != null && !BundledStandardFonts.Covers(bundled, requiredCodePoints)))
+            return system;
+
+        // The rejected system face is not disposed: SkiaSharp hands back the same
+        // wrapper for a typeface the platform caches, which another font may be
+        // drawing with.
+        return bundled;
+    }
+
+    /// <summary>
+    /// The characters a non-embedded simple font can produce: its encoding table
+    /// (a /Differences dictionary, or the named base encoding) and its /ToUnicode
+    /// values. Null when the font uses its built-in StandardEncoding, which the
+    /// bundled faces cover (#2191).
+    /// </summary>
+    internal static IEnumerable<int>? CodePointsReachableBy(
+        char[]? codeToUnicode,
+        string? encodingName,
+        IReadOnlyDictionary<int, string>? toUnicodeMap)
+    {
+        var table = codeToUnicode
+            ?? (encodingName != null && encodingName != "StandardEncoding"
+                ? FontEncodingMaps.BuildBaseEncodingTable(encodingName)
+                : null);
+        if (table == null && (toUnicodeMap == null || toUnicodeMap.Count == 0))
+            return null;
+
+        var codePoints = new HashSet<int>();
+        if (table != null)
+        {
+            foreach (var c in table)
+            {
+                if (c != '\0')
+                    codePoints.Add(c);
+            }
+        }
+
+        if (toUnicodeMap != null)
+        {
+            foreach (var text in toUnicodeMap.Values)
+            {
+                foreach (var rune in text.EnumerateRunes())
+                    codePoints.Add(rune.Value);
+            }
+        }
+
+        return codePoints;
+    }
+
+    private static Dictionary<string, string>? _installedFamilies;
+
+    /// <summary>
+    /// #2522: builds the installed-family table on a background thread, so the
+    /// first page that names a non-embedded font does not enumerate the system's
+    /// fonts inside its render. The app calls this once at start-up; a render
+    /// that needs the table before it is ready builds it, or waits for this one
+    /// under the same lock, as it did before. Reads local font files only.
+    /// </summary>
+    internal static void WarmInstalledFontFamiliesInBackground()
+        => ThreadPool.UnsafeQueueUserWorkItem(
+            static _ =>
+            {
+                try
+                {
+                    lock (FontManagerLock.Instance)
+                        LoadInstalledFamiliesLocked();
+                }
+                catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+                {
+                    // The render builds the table itself on first use.
+                }
+            },
+            state: null);
+
+    /// <summary>The installed-family table; the caller holds <c>FontManagerLock.Instance</c>.</summary>
+    private static Dictionary<string, string> LoadInstalledFamiliesLocked()
+    {
+        if (_installedFamilies != null)
+            return _installedFamilies;
+
+        var families = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var family in SKFontManager.Default.GetFontFamilies())
+            families.TryAdd(NormalizeFamilyName(family), family);
+        _installedFamilies = families;
+        return families;
+    }
+
+    /// <summary>
+    /// #2241: the installed face of the family a non-embedded font names
+    /// (<c>Verdana,Bold</c> → Verdana Bold), matched on the family part of the
+    /// base name with spaces and case ignored, in the requested weight and slant.
+    /// Null when no installed family has that name or it lacks the style, and the
+    /// caller synthesises a substitute from the descriptor. Layout does not depend
+    /// on it: glyphs are placed at the PDF's /Widths whichever face draws them.
+    /// </summary>
+    private static SKTypeface? InstalledFamilyFace(string bareName, SKFontStyle style, IEnumerable<int>? requiredCodePoints)
+    {
+        var cut = bareName.IndexOfAny([',', '-']);
+        var wanted = NormalizeFamilyName(cut > 0 ? bareName[..cut] : bareName);
+        if (wanted.Length == 0)
+            return null;
+
+        SKTypeface? typeface;
+        lock (FontManagerLock.Instance)
+        {
+            if (!LoadInstalledFamiliesLocked().TryGetValue(wanted, out var installedName))
+                return null;
+
+            // A rejected face is not disposed: SkiaSharp may hand back a cached wrapper.
+            typeface = SKTypeface.FromFamilyName(installedName, style);
+            if (typeface == null
+                || NormalizeFamilyName(typeface.FamilyName) != wanted
+                || (style.Weight >= (int)SKFontStyleWeight.SemiBold) != (typeface.FontWeight >= (int)SKFontStyleWeight.SemiBold)
+                || (style.Slant != SKFontStyleSlant.Upright) != (typeface.FontSlant != SKFontStyleSlant.Upright))
+                return null;
+        }
+
+        // Covers takes the same lock itself.
+        return requiredCodePoints == null || BundledStandardFonts.Covers(typeface, requiredCodePoints) ? typeface : null;
+    }
+
+    private static string NormalizeFamilyName(string name)
+        => name.Replace(" ", "", StringComparison.Ordinal).ToLowerInvariant();
+
+    private static bool IsCondensedFontName(string fontName)
+        => fontName.Contains("Condensed", StringComparison.OrdinalIgnoreCase)
+           || fontName.Contains("Compressed", StringComparison.OrdinalIgnoreCase)
+           || fontName.Contains("Narrow", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Poppler on macOS draws Apple's classic "Times"/"Courier" for the standard fonts,
+    /// so ask for those before "Times New Roman"/"Courier New". Skia silently substitutes
+    /// when a family is absent, so only a face whose reported family name really is the classic
+    /// family counts; otherwise <paramref name="system"/> (the "... New" face) stays.
+    /// <paramref name="lookup"/> is the font-manager query, injectable for tests.
+    /// </summary>
+    internal static SKTypeface PreferClassicFace(
+        string family,
+        SKTypeface system,
+        SKFontStyle style,
+        Func<string, SKFontStyle, (SKTypeface Face, string? FamilyName)> lookup)
+    {
+        var classic = family switch
+        {
+            "Times New Roman" => "Times",
+            "Courier New" => "Courier",
+            _ => null,
+        };
+        if (classic == null)
+            return system;
+
+        var (face, familyName) = lookup(classic, style);
+        return string.Equals(familyName, classic, StringComparison.OrdinalIgnoreCase) ? face : system;
+    }
+
+    private static SKTypeface GetTypefaceFromFamily(string family, SKFontStyle style)
+    {
+        lock (FontManagerLock.Instance)
+        {
+            return SKTypeface.FromFamilyName(family, style) ?? SKTypeface.Default;
+        }
+    }
+
+    private static SKTypeface GetTypefaceWithGlyphCoverage(
+        SKFontStyle style,
+        char[] requiredGlyphs,
+        params string[] familyNames)
+    {
+        lock (FontManagerLock.Instance)
+        {
+            foreach (var familyName in familyNames)
+            {
+                var typeface = SKTypeface.FromFamilyName(familyName, style);
+                if (typeface == null)
+                    continue;
+
+                if (HasGlyphCoverage(typeface, requiredGlyphs))
+                    return typeface;
+
+                typeface.Dispose();
+            }
+
+            return SKTypeface.FromFamilyName("Sans-Serif", style) ?? SKTypeface.Default;
+        }
+    }
+
+    private static bool HasGlyphCoverage(SKTypeface typeface, IReadOnlyList<char> chars)
+    {
+        using var font = new SKFont(typeface, 12f);
+        foreach (var c in chars)
+        {
+            if (font.GetGlyph(c) == 0)
+                return false;
+        }
+
+        return true;
+    }
+
+    internal static string StripSubsetPrefix(string baseFont)
+        => baseFont.Length >= 8 && baseFont[6] == '+' ? baseFont[7..] : baseFont;
+
+    internal static bool IsSymbolFamilyName(string bareName)
+        => Starts(bareName, "Symbol") || IsDingbatFamilyName(bareName);
+
+    private static bool IsDingbatFamilyName(string bareName)
+        => bareName.Contains("Dingbat") || bareName.Contains("Wingding");
+
+    private static bool Starts(string s, string prefix) =>
+        s.StartsWith(prefix, StringComparison.Ordinal);
+}
