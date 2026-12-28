@@ -90,6 +90,35 @@ public class UncommonLayoutRedactionTests
         report.IsCleanSuccess.Should().BeFalse("the word is still on the page");
     }
 
+    // The glyphs read "Sm#th" and "J#hn"; only the page's /ActualText reads the name.
+    [Fact]
+    public void AWordSplitByAHyphen_IsReported_WhenOnlyTheActualTextSpellsIt()
+    {
+        var (report, _) = Redact(ContentStreamFixture.Build(
+            "BT /F1 12 Tf 50 700 Td (this text names ) Tj /Span << /ActualText (Smith) >> BDC (Sm#th) Tj EMC (-) Tj " +
+            "0 -14 Td (son in the next line) Tj ET"), "Smithson");
+
+        report.MatchesLocated.Should().Be(0);
+        report.HyphenatedCandidates.Should().ContainSingle()
+            .Which.Should().Be(new HyphenatedTermCandidate(1, "Smith", "son"));
+        report.IsCleanSuccess.Should().BeFalse("the word is still on the page");
+    }
+
+    [Fact]
+    public void APhraseOverAColumnBreak_IsReported_WhenOnlyTheActualTextSpellsIt()
+    {
+        var (report, _) = Redact(ContentStreamFixture.Build(
+            "BT /F1 12 Tf 50 700 Td (The first column has) Tj 0 -14 Td (a few lines and ends) Tj 0 -14 Td (with the name ) Tj " +
+            "/Span << /ActualText (John) >> BDC (J#hn) Tj EMC ET\n" +
+            "BT /F1 12 Tf 320 700 Td (Smithson and the rest) Tj 0 -14 Td (of the second column) Tj 0 -14 Td (goes on from there) Tj ET"),
+            "John Smithson");
+
+        report.MatchesLocated.Should().Be(0);
+        report.WordWrapCandidates.Should().ContainSingle()
+            .Which.Should().Be(new WordWrapTermCandidate(1, "John", "Smithson"));
+        report.IsCleanSuccess.Should().BeFalse("the phrase is still on the page");
+    }
+
     [Fact]
     public void TextThatCannotBeRemoved_IsReportedAsUnverified()
     {
