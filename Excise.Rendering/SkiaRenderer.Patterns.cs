@@ -514,7 +514,7 @@ internal partial class RenderContext
                 _canvas.Concat(in inv);
             }
 
-            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
+            var patternMatrix = GetMatrix(ResolveArray(pattern, "Matrix"));
             _canvas.Concat(in patternMatrix);
 
             // #1511 gave these three arms a bool ("reached the draw call"). It
@@ -572,8 +572,9 @@ internal partial class RenderContext
                 _canvas.Concat(in inv);
             }
 
-            var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
+            var patternMatrix = GetMatrix(ResolveArray(pattern, "Matrix"));
             _canvas.Concat(in patternMatrix);
+            ApplyShadingBoundingBoxClip(shading);
             return PaintMeshShading(stream, shadingType) != MeshPaint.Empty;
         }
         finally
@@ -584,7 +585,7 @@ internal partial class RenderContext
 
     private List<MeshTriangle> DecodeType4MeshTriangles(Excise.Core.Primitives.PdfStream stream)
     {
-        var decode = stream.GetOptional("Decode") as Excise.Core.Primitives.PdfArray;
+        var decode = ResolveArray(stream, "Decode");
         var xMin = decode?.Count >= 2 ? decode.NumberAt(0, _page.Document) : 0;
         var xMax = decode?.Count >= 2 ? decode.NumberAt(1, _page.Document) : 1;
         var yMin = decode?.Count >= 4 ? decode.NumberAt(2, _page.Document) : 0;
@@ -659,7 +660,7 @@ internal partial class RenderContext
 
     private List<MeshTriangle> DecodeType5MeshTriangles(Excise.Core.Primitives.PdfStream stream)
     {
-        var decode = stream.GetOptional("Decode") as Excise.Core.Primitives.PdfArray;
+        var decode = ResolveArray(stream, "Decode");
         var xMin = decode?.Count >= 2 ? decode.NumberAt(0, _page.Document) : 0;
         var xMax = decode?.Count >= 2 ? decode.NumberAt(1, _page.Document) : 1;
         var yMin = decode?.Count >= 4 ? decode.NumberAt(2, _page.Document) : 0;
@@ -720,7 +721,7 @@ internal partial class RenderContext
 
     private List<MeshPatch> DecodeType6MeshPatches(Excise.Core.Primitives.PdfStream stream, bool tensorPatch)
     {
-        var decode = stream.GetOptional("Decode") as Excise.Core.Primitives.PdfArray;
+        var decode = ResolveArray(stream, "Decode");
         var xMin = decode?.Count >= 2 ? decode.NumberAt(0, _page.Document) : 0;
         var xMax = decode?.Count >= 2 ? decode.NumberAt(1, _page.Document) : 1;
         var yMin = decode?.Count >= 4 ? decode.NumberAt(2, _page.Document) : 0;
@@ -791,7 +792,7 @@ internal partial class RenderContext
         return patches;
     }
 
-    private static double[] ReadMeshComponents(
+    private double[] ReadMeshComponents(
         MeshBitReader reader,
         int bitsPerComponent,
         int componentCount,
@@ -800,8 +801,8 @@ internal partial class RenderContext
         var components = new double[componentCount];
         for (var i = 0; i < componentCount; i++)
         {
-            var cMin = decode?.Count >= 6 + (2 * i) ? decode.NumberAt(4 + (2 * i), null) : 0;
-            var cMax = decode?.Count >= 6 + (2 * i) ? decode.NumberAt(5 + (2 * i), null) : 1;
+            var cMin = decode?.Count >= 6 + (2 * i) ? decode.NumberAt(4 + (2 * i), _page.Document) : 0;
+            var cMax = decode?.Count >= 6 + (2 * i) ? decode.NumberAt(5 + (2 * i), _page.Document) : 1;
             components[i] = Decode(reader.Read(bitsPerComponent), bitsPerComponent, cMin, cMax);
         }
 
@@ -814,7 +815,7 @@ internal partial class RenderContext
         return min + encoded * ((max - min) / denominator);
     }
 
-    private static int GetMeshComponentCount(
+    private int GetMeshComponentCount(
         Excise.Core.Primitives.PdfStream stream,
         PdfColorSpace colorSpace,
         Excise.Core.Primitives.PdfObject? function)
@@ -822,7 +823,7 @@ internal partial class RenderContext
         if (function != null)
             return 1;
 
-        if (stream.GetOptional("Decode") is Excise.Core.Primitives.PdfArray decode && decode.Count > 4)
+        if (ResolveArray(stream, "Decode") is { Count: > 4 } decode)
             return Math.Max(1, (decode.Count - 4) / 2);
 
         return Math.Max(1, colorSpace.Components);
@@ -1296,7 +1297,7 @@ internal partial class RenderContext
     private bool RenderAxialShading(Excise.Core.Primitives.PdfDictionary shading)
     {
         // Get the coordinate array [x0, y0, x1, y1]
-        var coords = shading.GetOptional("Coords") as Excise.Core.Primitives.PdfArray;
+        var coords = ResolveArray(shading, "Coords");
         if (coords == null || coords.Count < 4)
             return false;
 
@@ -1440,7 +1441,7 @@ internal partial class RenderContext
     private bool RenderRadialShading(Excise.Core.Primitives.PdfDictionary shading)
     {
         // Get the coordinate array [x0, y0, r0, x1, y1, r1]
-        var coords = shading.GetOptional("Coords") as Excise.Core.Primitives.PdfArray;
+        var coords = ResolveArray(shading, "Coords");
         if (coords == null || coords.Count < 6)
             return false;
 
@@ -1545,14 +1546,14 @@ internal partial class RenderContext
         return new ShadingParameterRange(Math.Min(0, low), Math.Max(1, high));
     }
 
-    private static (bool Start, bool End) GetShadingExtend(Excise.Core.Primitives.PdfDictionary shading)
+    private (bool Start, bool End) GetShadingExtend(Excise.Core.Primitives.PdfDictionary shading)
     {
-        if (shading.GetOptional("Extend") is not Excise.Core.Primitives.PdfArray extend)
+        if (ResolveArray(shading, "Extend") is not { } extend)
             return (false, false);
 
         return (
-            extend.Count > 0 && extend[0] is Excise.Core.Primitives.PdfBoolean start && start.Value,
-            extend.Count > 1 && extend[1] is Excise.Core.Primitives.PdfBoolean end && end.Value);
+            extend.Count > 0 && _page.Document.Resolve(extend[0]) is Excise.Core.Primitives.PdfBoolean start && start.Value,
+            extend.Count > 1 && _page.Document.Resolve(extend[1]) is Excise.Core.Primitives.PdfBoolean end && end.Value);
     }
 
     private void ApplyShadingBoundingBoxClip(Excise.Core.Primitives.PdfDictionary shading)
@@ -1564,7 +1565,7 @@ internal partial class RenderContext
 
     private SKRect? GetShadingBoundingBox(Excise.Core.Primitives.PdfDictionary shading)
     {
-        var bbox = GetNumberArray(shading.GetOptional("BBox") as Excise.Core.Primitives.PdfArray);
+        var bbox = GetNumberArray(ResolveArray(shading, "BBox"));
         if (bbox is not { Length: >= 4 })
             return null;
 
@@ -1622,17 +1623,17 @@ internal partial class RenderContext
         var funcRef = shading.GetOptional("Function");
         var funcObj = funcRef != null ? _page.Document.Resolve(funcRef) : null;
         var colorSpace = ResolveShadingColorSpace(shading);
-        var domain = GetNumberArray(shading.GetOptional("Domain") as Excise.Core.Primitives.PdfArray)
+        var domain = GetNumberArray(ResolveArray(shading, "Domain"))
                      ?? new[] { 0.0, 1.0, 0.0, 1.0 };
         if (domain.Length < 4)
             return false;
 
-        var matrix = GetMatrix(shading.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
+        var matrix = GetMatrix(ResolveArray(shading, "Matrix"));
         if (!InvertAffine(matrix).HasValue)
             return false;
 
         var bounds = _canvas.LocalClipBounds;
-        var bbox = GetNumberArray(shading.GetOptional("BBox") as Excise.Core.Primitives.PdfArray);
+        var bbox = GetNumberArray(ResolveArray(shading, "BBox"));
         if (bbox is { Length: >= 4 })
         {
             var bboxRect = new SKRect(
