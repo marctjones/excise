@@ -4,6 +4,7 @@ using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Android.Runtime;
+using Android.Views;
 using Avalonia;
 using Avalonia.Android;
 using Excise.App.Threading;
@@ -80,6 +81,15 @@ internal sealed class MainActivity : AvaloniaMainActivity
 #pragma warning disable CA1422 // Android 12 has only this one
         : intent.GetParcelableExtra(Intent.ExtraStream) as AndroidUri;
 #pragma warning restore CA1422
+
+    /// <summary>
+    /// The Back button, as Android handles it itself. Avalonia's view would take the press as Escape first, which
+    /// closes the wrong thing, or, where the app ignores that Escape, keeps Android from ever calling Back.
+    /// </summary>
+    public override bool DispatchKeyEvent(KeyEvent? e) =>
+        e is { KeyCode: Keycode.Back }
+            ? e.Dispatch(this, Window?.DecorView.KeyDispatcherState, this)
+            : base.DispatchKeyEvent(e);
 
     /// <summary>The screen, while there is one.</summary>
     internal static MainActivity? Current { get; private set; }

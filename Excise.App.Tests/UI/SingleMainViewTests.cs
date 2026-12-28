@@ -342,7 +342,6 @@ public class SingleMainViewTests
     /// <summary>What Avalonia raises for Android's Back button. True when the app dealt with it.</summary>
     internal static bool PressBack(TopLevel topLevel)
     {
-        topLevel.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
         var back = new RoutedEventArgs(TopLevel.BackRequestedEvent);
         topLevel.RaiseEvent(back);
         return back.Handled;
