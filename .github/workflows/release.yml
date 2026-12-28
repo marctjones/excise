@@ -7,11 +7,12 @@
 #   Windows excise-<v>-win-x64-setup.exe        (Inno Setup installer, Native AOT) + portable .zip (same payload)
 #   Linux   excise_<v>_amd64.deb + .tar.gz      (Native AOT, built on x64)
 #           excise_<v>_arm64.deb + .tar.gz      (Native AOT, built on arm64)
+#   Android excise-<v>-android-arm64.apk        (phones and tablets with Android 12 or later)
 #   All     excise-pages-<v>-<system>.zip or .tar.gz (scripts/build-pages.py, Native AOT)
 #   plus a .sha256 per asset and one SHA256SUMS, checked against the downloaded files
 #   before anything is attached.
 #
-# EVERY PACKAGE IS NATIVE AOT, AND EVERY JOB FAILS IF ITS PACKAGE IS NOT (owner
+# EVERY DESKTOP PACKAGE IS NATIVE AOT, AND EVERY JOB FAILS IF ITS PACKAGE IS NOT (owner
 #   requirement). All four legs publish with the same flags
 #   (-p:PublishAot=true -p:PublishReadyToRun=false -p:PublishSingleFile=false).
 #   A publish can fall back
@@ -25,7 +26,12 @@
 #   The Windows job also LAUNCHES the installed app and CLI: the GUI scenario
 #   runner reports whether the running process is AOT (runtimeMode).
 #
-# UNSIGNED, BY CHOICE (#1597, #1698 is the open re-decision). No signing, no
+# THE ANDROID APP IS SIGNED (#2826), because Android installs nothing unsigned, and an update only when it is
+#   signed with the same key. The key is Marc's and is not in the repository. The job reads it from
+#   the secrets ANDROID_KEYSTORE (the key store, in base64), ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS.
+#   Without them, or when the job fails, the release has no Android app and says so.
+#
+# THE DESKTOP PACKAGES ARE UNSIGNED, BY CHOICE (#1597, #1698 is the open re-decision). No signing, no
 # notarization, no auto-update. macOS shows a Gatekeeper prompt and Windows a
 # SmartScreen warning on first run, and the release notes say so.
 #
@@ -503,9 +509,68 @@ jobs:
             dist/ci-build.sha256
           if-no-files-found: error
 
+  android:
+    name: Android arm64 (.apk)
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    continue-on-error: true   # a release for the desktop does not wait for it
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Install the Android workload
+        run: dotnet workload install android
+
+      - name: The license texts match what ships
+        run: scripts/update-licenses.py --android --check
+
+      # The runner has the Android SDK and the JDK. The key is on its disk only for this step.
+      - name: Build and sign the app
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE" || { echo "::error::no signing key: set the secret ANDROID_KEYSTORE"; exit 1; }
+          key="$RUNNER_TEMP/excise.keystore"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; base64 -d <<< "$KEYSTORE" > "$key")
+          dotnet publish Excise.Android -c Release \
+            -p:JavaSdkDirectory="$JAVA_HOME_17_X64" -p:AndroidSdkDirectory="$ANDROID_HOME" \
+            -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$key" -p:AndroidSigningKeyAlias="$KEY_ALIAS" \
+            -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD
+          mkdir -p dist
+          cp Excise.Android/bin/Release/net10.0-android36.0/android-arm64/publish/cl.skpt.excise-Signed.apk \
+            "dist/excise-$VERSION-android-arm64.apk"
+
+      - name: The app is signed and is the tagged version
+        run: |
+          set -euo pipefail
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs dist/*.apk
+          "$tools/aapt2" dump badging dist/*.apk | grep -F "versionName='${VERSION%%-*}'"
+
+      - name: Checksums
+        working-directory: dist
+        run: for f in *.apk; do sha256sum "$f" > "$f.sha256"; done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-arm64
+          path: |
+            dist/*.apk
+            dist/*.apk.sha256
+          if-no-files-found: error
+
   release:
     name: Draft GitHub release
-    needs: [preflight, linux, windows, macos]
+    needs: [preflight, linux, windows, macos, android]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Only a real tag creates a release. A dispatch is a dry run.
@@ -550,6 +615,7 @@ jobs:
           for pat in 'excise_*_amd64.deb' 'excise_*_arm64.deb' 'excise-[0-9]*-macos-arm64.zip' 'excise-[0-9]*-win-x64.zip' 'excise-[0-9]*.exe' 'excise-[0-9]*-linux-x64.tar.gz' 'excise-[0-9]*-linux-arm64.tar.gz'; do
             compgen -G "$pat" >/dev/null || { echo "MISSING expected asset: $pat"; ls; exit 1; }
           done
+          compgen -G 'excise-[0-9]*-android-arm64.apk' >/dev/null || echo "::warning::no Android app in this release"
           for system in macos-arm64.zip win-x64.zip linux-x64.tar.gz linux-arm64.tar.gz; do
             compgen -G "excise-pages-*-$system" >/dev/null || echo "::warning::no page program for $system in this release"
           done
@@ -576,10 +642,11 @@ jobs:
           | Windows 10/11 (x64) | `excise-<version>-win-x64-setup.exe`, or the portable `.zip` |
           | Ubuntu / Debian (x64) | `excise_<version>_amd64.deb`: `sudo apt install ./excise_<version>_amd64.deb` |
           | Ubuntu / Debian (arm64) | `excise_<version>_arm64.deb` |
+          | Android 12 or later | `excise-<version>-android-arm64.apk`: open it on the phone or tablet, and allow the app you open it from to install apps |
 
           Portable `.tar.gz` archives are attached for Linux. The `excise-pages` archives hold a program that draws pages for other programs; to read PDFs you don't need them. Every asset has a `.sha256`, and `SHA256SUMS` covers all of them.
 
-          **These builds are unsigned.** macOS will show a Gatekeeper prompt (right-click, Open, or `xattr -dr com.apple.quarantine excise.app`) and Windows SmartScreen will warn on first run. There is no auto-update. Linux printing goes through CUPS (#1710) and has been verified against a CUPS scheduler in a container, not against physical hardware.
+          **The desktop builds are unsigned.** macOS will show a Gatekeeper prompt (right-click, Open, or `xattr -dr com.apple.quarantine excise.app`) and Windows SmartScreen will warn on first run. There is no auto-update. Linux printing goes through CUPS (#1710) and has been verified against a CUPS scheduler in a container, not against physical hardware.
           EOF
           } > notes.md
           # GitHub rejects a release body over 125,000 characters, and that would fail

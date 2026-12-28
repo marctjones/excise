@@ -4,11 +4,13 @@ using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Android.Runtime;
+using Android.Views;
 using Avalonia;
 using Avalonia.Android;
 using Excise.App.Threading;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
+using AndroidUri = Android.Net.Uri;
 
 namespace Excise.Android;
 
@@ -24,6 +26,7 @@ internal sealed class ExciseApplication(IntPtr handle, JniHandleOwnership owners
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
         Excise.App.App.ContentDocuments = new AndroidContentDocuments(this);
+        Excise.App.ViewModels.AboutWindowViewModel.LicenseSource = typeof(ExciseApplication).Assembly;
         Excise.App.App.CreatePrinter = loggers =>
             new AndroidDocumentPrinter(() => MainActivity.Current, loggers.CreateLogger<AndroidDocumentPrinter>());
         return base.CustomizeAppBuilder(builder)
@@ -42,6 +45,7 @@ internal sealed class ExciseApplication(IntPtr handle, JniHandleOwnership owners
         | ConfigChanges.ScreenLayout | ConfigChanges.UiMode | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden)]
 [IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable],
     DataScheme = "content", DataMimeType = "application/pdf")]
+[IntentFilter([Intent.ActionSend], Categories = [Intent.CategoryDefault], DataMimeType = "application/pdf")]
 internal sealed class MainActivity : AvaloniaMainActivity
 {
     protected override void OnCreate(Bundle? savedInstanceState)
@@ -50,9 +54,42 @@ internal sealed class MainActivity : AvaloniaMainActivity
         // again. The app has it already, perhaps with changes in it.
         if (savedInstanceState != null || Intent?.Flags.HasFlag(ActivityFlags.LaunchedFromHistory) == true)
             Intent = new Intent(Intent.ActionMain);
+        else
+            NameSharedDocument(Intent);
         base.OnCreate(savedInstanceState);
         Current = this;
     }
+
+    protected override void OnNewIntent(Intent? intent)
+    {
+        NameSharedDocument(intent);
+        base.OnNewIntent(intent);
+    }
+
+    /// <summary>
+    /// What another app shares comes as an extra, and what it asks to open as the intent's own address, which is
+    /// the only one Avalonia reads.
+    /// </summary>
+    private static void NameSharedDocument(Intent? intent)
+    {
+        if (intent?.Action == Intent.ActionSend && SharedDocument(intent) is { } address)
+            intent.SetDataAndType(address, intent.Type);
+    }
+
+    private static AndroidUri? SharedDocument(Intent intent) => OperatingSystem.IsAndroidVersionAtLeast(33)
+        ? intent.GetParcelableExtra(Intent.ExtraStream, Java.Lang.Class.FromType(typeof(AndroidUri))) as AndroidUri
+#pragma warning disable CA1422 // Android 12 has only this one
+        : intent.GetParcelableExtra(Intent.ExtraStream) as AndroidUri;
+#pragma warning restore CA1422
+
+    /// <summary>
+    /// The Back button, as Android handles it itself. Avalonia's view would take the press as Escape first, which
+    /// closes the wrong thing, or, where the app ignores that Escape, keeps Android from ever calling Back.
+    /// </summary>
+    public override bool DispatchKeyEvent(KeyEvent? e) =>
+        e is { KeyCode: Keycode.Back }
+            ? e.Dispatch(this, Window?.DecorView.KeyDispatcherState, this)
+            : base.DispatchKeyEvent(e);
 
     /// <summary>The screen, while there is one.</summary>
     internal static MainActivity? Current { get; private set; }

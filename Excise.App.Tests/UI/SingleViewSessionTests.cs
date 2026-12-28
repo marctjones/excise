@@ -187,7 +187,7 @@ public sealed class SingleViewSessionTests : IDisposable
         first.Close();
 
         var (after, window) = await StartAsync();
-        await UiWait.UntilAsync(() => after.Current.IsLoaded, window);
+        await UiWait.UntilAsync(() => after.Current is { IsLoaded: true, IsLoading: false }, window);
 
         after.Current.Path.Should().EndWith("form.pdf");
         after.ViewModel.CurrentPageIndex.Should().Be(1);
@@ -198,7 +198,7 @@ public sealed class SingleViewSessionTests : IDisposable
 
         await OpenListAsync(window);
         await TapAsync(window, "lease.pdf, Page 3");
-        await UiWait.UntilAsync(() => lease.IsLoaded, window);
+        await UiWait.UntilAsync(() => lease is { IsLoaded: true, IsLoading: false }, window);
         after.Current.Should().BeSameAs(lease);
         after.ViewModel.CurrentPageIndex.Should().Be(2);
         window.Close();
@@ -211,7 +211,7 @@ public sealed class SingleViewSessionTests : IDisposable
         var (session, window) = await StartAsync();
         _documents.Contents[address] = File.ReadAllBytes(Pdf("source", pages: 2));
         session.Open(address);
-        await UiWait.UntilAsync(() => session.Current.IsLoaded, window);
+        await UiWait.UntilAsync(() => session.Current is { IsLoaded: true, IsLoading: false }, window);
         var lease = session.Current;
         var opened = File.ReadAllBytes(lease.Path!);
         Change(lease);
@@ -287,7 +287,7 @@ public sealed class SingleViewSessionTests : IDisposable
         // What is new where the document is kept must not take the place of the copy the changes fit.
         _documents.Contents[address] = File.ReadAllBytes(Pdf("newer", pages: 4));
         var (after, window) = await StartAsync();
-        await UiWait.UntilAsync(() => after.Current.IsLoaded, window);
+        await UiWait.UntilAsync(() => after.Current is { IsLoaded: true, IsLoading: false }, window);
         after.Current.Path.Should().EndWith("form.pdf");
         after.Current.HasUnsavedChanges.Should().BeTrue();
         after.ViewModel.TotalPages.Should().Be(2);
@@ -325,7 +325,7 @@ public sealed class SingleViewSessionTests : IDisposable
         again.Current.View!.StartDocumentsButton.Content.Should().Be("2 open documents");
         await SingleMainViewPagesAndFindTests.TapAsync(window, () => again.Current.View!.StartDocumentsButton);
         await TapAsync(window, "form.pdf, Page 1");
-        await UiWait.UntilAsync(() => again.Current.IsLoaded, window);
+        await UiWait.UntilAsync(() => again.Current is { IsLoaded: true, IsLoading: false }, window);
         again.Current.Path.Should().EndWith("form.pdf");
         first.Close();
         second.Close();
@@ -347,7 +347,7 @@ public sealed class SingleViewSessionTests : IDisposable
         await UiWait.UntilAsync(() => after.ViewModel.IsStartScreenVisible, window);
         after.ViewModel.HasUnsavedWorkToRecover.Should().BeTrue();
         await TapAsync(window, "Recover unsaved work on lease.pdf");
-        await UiWait.UntilAsync(() => after.Current.IsLoaded, window);
+        await UiWait.UntilAsync(() => after.Current is { IsLoaded: true, IsLoading: false }, window);
         after.ViewModel.TotalPages.Should().Be(3);
         after.Current.HasUnsavedChanges.Should().BeTrue();
         after.Documents.Should().ContainSingle();
@@ -373,7 +373,7 @@ public sealed class SingleViewSessionTests : IDisposable
         var (after, window) = await StartAsync();
         if (!after.Current.IsLoaded)
             await after.BringForwardAsync(after.Documents.Single(document => document.HasUnsavedChanges));
-        await UiWait.UntilAsync(() => after.Current.IsLoaded, window);
+        await UiWait.UntilAsync(() => after.Current is { IsLoaded: true, IsLoading: false }, window);
         after.ViewModel.TotalPages.Should().Be(2);
         after.Current.HasUnsavedChanges.Should().BeTrue();
         first.Close();
@@ -394,7 +394,7 @@ public sealed class SingleViewSessionTests : IDisposable
         Pdf("lease", pages: 5);
 
         var (after, window) = await StartAsync();
-        await UiWait.UntilAsync(() => after.Current.IsLoaded, window);
+        await UiWait.UntilAsync(() => after.Current is { IsLoaded: true, IsLoading: false }, window);
         after.Current.Path.Should().EndWith("form.pdf");
         after.ViewModel.UnsavedWork.Should().ContainSingle().Which.CanRecover.Should().BeFalse();
         after.Current.View!.Toast.Title.Should().Be("Unsaved work on “lease.pdf” did not come back");

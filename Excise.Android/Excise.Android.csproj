@@ -13,7 +13,8 @@
     <ApplicationId>cl.skpt.excise</ApplicationId>
     <ApplicationTitle>Excise</ApplicationTitle>
     <ApplicationDisplayVersion>$(VersionPrefix)</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <!-- Android installs an update only over a lower number: 3.40.0 is 34000. -->
+    <ApplicationVersion>$([System.Version]::Parse('$(VersionPrefix)').Major)$([System.Version]::Parse('$(VersionPrefix)').Minor.ToString('00'))$([System.Version]::Parse('$(VersionPrefix)').Build.ToString('00'))</ApplicationVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifier>android-arm64</RuntimeIdentifier>
   </PropertyGroup>
@@ -27,7 +28,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AndroidResource Include="..\Excise.App\Assets\excise_logo_256.png" Link="Resources\mipmap-xxxhdpi\appicon.png" />
+    <!-- What this program ships, for Help > About, which else shows the desktop's list. scripts/update-licenses.py writes it. -->
+    <EmbeddedResource Include="licenses\*" LogicalName="licenses/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

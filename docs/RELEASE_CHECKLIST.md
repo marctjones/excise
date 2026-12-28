@@ -15,7 +15,8 @@ Do not start `release.yml` by hand before the tag. The tag is the one package bu
 
    ```bash
    scripts/set-version.sh <version>
-   git diff Excise.App/Assets/licenses LICENSES.md   # new, upgraded and removed components
+   scripts/update-licenses.py --android              # the Android app's list; needs the Android workload
+   git diff Excise.App/Assets/licenses Excise.Android/licenses LICENSES.md   # new, upgraded and removed components
    git commit -am "chore: <version>"
    ```
 
@@ -30,16 +31,17 @@ git push origin v<version>
 ```
 
 The tag runs `release.yml`. It refuses a tag that disagrees with `Directory.Build.props` (#1627),
-builds the macOS arm64 zip, the Windows installer and portable zip, and the Linux amd64 and arm64
-`.deb` and `.tar.gz`. It checks that each package is Native AOT, that the bundled .NET runtime is not
+builds the macOS arm64 zip, the Windows installer and portable zip, the Linux amd64 and arm64
+`.deb` and `.tar.gz`, and the Android app. It checks that each desktop package is Native AOT, that the bundled .NET runtime is not
 older than the pin (#2103) and that each file matches its `.sha256`, then creates a **draft** release.
 
-1. Check that the draft has every package and its `.sha256` file.
+1. Check that the draft has every package and its `.sha256` file. The Android app needs the signing key in
+   the repository's secrets, which `release.yml` names; without it the draft has no Android app.
 2. Publish the draft by hand.
 3. Move `main` to the release with `git push origin v<version>^{commit}:main`. `main` only ever
    fast-forwards to a release tag. Nothing enforces that, so read the command before running it.
 
-The builds are unsigned by choice (#1597; #1698 is the open re-decision), and the release notes say so.
+The desktop builds are unsigned by choice (#1597; #1698 is the open re-decision), and the release notes say so.
 
 ## Native AOT platforms (#595)
 

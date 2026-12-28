@@ -1,0 +1,1916 @@
+{
+  "packages": [
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "Connects .NET to Android.",
+      "id": ".NET for Android",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-for-Android-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://github.com/dotnet/android",
+      "version": "36.1.135"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "The .NET runtime and libraries built into Excise.",
+      "id": ".NET runtime",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://github.com/dotnet/runtime",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "Copyright 1990-2023 Adobe. All rights reserved.",
+      "description": "Character maps for Chinese, Japanese and Korean text.",
+      "id": "Adobe CMap resources",
+      "licenseName": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "Adobe-CMap-resources-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/adobe-type-tools/cmap-resources",
+      "version": "Adobe-Japan1-7, GB1-6, CNS1-7, Korea1-2, KR-9"
+    },
+    {
+      "copyright": "Copyright (c) 1985, 1987, 1989, 1990, 1991, 1992, 1993, 1997 Adobe Systems Incorporated. All Rights Reserved.",
+      "description": "Character widths of the 14 standard PDF fonts. Modified: only the widths are used, as a table in Excise's source.",
+      "id": "Adobe Core 14 font metrics",
+      "licenseName": "Adobe Postscript AFM License",
+      "spdx": "APAFML",
+      "texts": [
+        {
+          "file": "Adobe-Core-14-font-metrics-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://spdx.org/licenses/APAFML.html",
+      "version": "1997"
+    },
+    {
+      "copyright": "Copyright 2002-2019 Adobe (http://www.adobe.com/).",
+      "description": "Maps glyph names to Unicode characters.",
+      "id": "Adobe Glyph List",
+      "licenseName": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "Adobe-Glyph-List-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/adobe-type-tools/agl-aglfn",
+      "version": "2.0"
+    },
+    {
+      "copyright": "Copyright 2022 The Apache Software Foundation",
+      "description": "Parts of the decoder for JBIG2 scans, translated to C# and changed for Excise.",
+      "id": "Apache PDFBox JBIG2 decoder",
+      "licenseName": "Apache License 2.0",
+      "spdx": "Apache-2.0",
+      "texts": [
+        {
+          "file": "Apache-PDFBox-JBIG2-decoder-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/apache/pdfbox-jbig2",
+      "version": "3.0.4"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        },
+        {
+          "file": "Apache-2.0.txt",
+          "title": "Roboto font (Avalonia.Dialogs): Copyright 2011 Google Inc., Apache License 2.0"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Android",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.HarfBuzz",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Remote.Protocol",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Skia",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright 2013-2026 © The AvaloniaUI Project",
+      "description": "Avalonia is a cross-platform UI framework for .NET providing a flexible styling system and supporting a wide range of Operating Systems such as Windows, Linux, macOS and with experimental support for Android, iOS and WebAssembly.",
+      "id": "Avalonia.Themes.Fluent2",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Avalonia-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Avalonia-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://avaloniaui.net/",
+      "version": "12.2.2"
+    },
+    {
+      "copyright": "Copyright © Legion of the Bouncy Castle Inc. 2000-2026",
+      "description": "BouncyCastle.NET is a popular cryptography library for .NET",
+      "id": "BouncyCastle.Cryptography",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "BouncyCastle.Cryptography-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Apache-2.0.txt",
+          "title": "Modified Bzip2 library: Apache License 2.0"
+        }
+      ],
+      "url": "https://www.bouncycastle.org/stable/nuget/csharp/website",
+      "version": "2.7.0"
+    },
+    {
+      "copyright": "Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)",
+      "description": "Handwriting font for a signature you type.",
+      "id": "Caveat font",
+      "licenseName": "SIL Open Font License 1.1",
+      "spdx": "OFL-1.1",
+      "texts": [
+        {
+          "file": "Caveat-font-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Caveat-font-Provenance.txt",
+          "title": "Provenance"
+        }
+      ],
+      "url": "https://github.com/googlefonts/caveat",
+      "version": "2.000, commit fc2a58c4d2ec"
+    },
+    {
+      "copyright": "Copyright © 1999-2000 JJ2000 Partners.Copyright © 2007-2012 Jason S. Clary. Copyright © 2013-2018 Anders Gustafsson, Cureos AB. Copyright © Sjofn LLC 2024-2026. All rights reserved.",
+      "description": ".NETStandard JPEG-2000 codec library core support",
+      "id": "CoreJ2K",
+      "licenseName": "CoreJ2K BSD-3-Clause / JJ2000 restricted-use notice",
+      "spdx": "LicenseRef-CSJ2K-JJ2000",
+      "texts": [
+        {
+          "file": "CoreJ2K-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "CoreJ2K-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://github.com/cinderblocks/CoreJ2K",
+      "version": "2.4.2.112"
+    },
+    {
+      "copyright": "Copyright (c) Roland Pheasant 2011-2026",
+      "description": "Bring the power of Rx to collections using Dynamic Data.\nDynamic Data is a comprehensive caching and data manipulation solution which introduces domain centric observable collections.\n      Linq extensions enable dynamic filtering, sorting, grouping, transforms, binding, pagination, data virtualisation, expiration, disposal management plus more.",
+      "id": "DynamicData",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "DynamicData-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/DynamicData",
+      "version": "9.4.31"
+    },
+    {
+      "copyright": "Copyright (c) 2020 Microsoft Corporation",
+      "description": "Most of the toolbar and menu icons, with arcs rewritten as curves.",
+      "id": "Fluent System Icons",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Fluent-System-Icons-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/microsoft/fluentui-system-icons",
+      "version": "1.1.348"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "HarfBuzzSharp is a cross-platform OpenType text shaping engine for .NET platforms.",
+      "id": "HarfBuzzSharp",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "8.3.1.5"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "HarfBuzzSharp is a cross-platform OpenType text shaping engine for .NET platforms.",
+      "id": "HarfBuzzSharp.NativeAssets.Android",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "HarfBuzzSharp.NativeAssets.Android-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "8.3.1.5"
+    },
+    {
+      "copyright": "Digitized data copyright (c) 2010 Google Corporation. Copyright (c) 2012 Red Hat, Inc.",
+      "description": "Draws the standard PDF fonts when neither the document nor the computer has them.",
+      "id": "Liberation fonts",
+      "licenseName": "SIL Open Font License 1.1",
+      "spdx": "OFL-1.1",
+      "texts": [
+        {
+          "file": "Liberation-fonts-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Liberation-fonts-Provenance.txt",
+          "title": "Provenance"
+        }
+      ],
+      "url": "https://github.com/liberationfonts/liberation-fonts",
+      "version": "2.1.5"
+    },
+    {
+      "copyright": "Copyright (c) 2008-2026, Bit Miracle. Based in part on the Independent JPEG Group's JPEG software.",
+      "description": "Decodes and encodes JPEG images. A copy modified for Excise, with bug and security fixes.",
+      "id": "LibJpeg.NET",
+      "licenseName": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "LibJpeg.NET-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/BitMiracle/libjpeg.net",
+      "version": "1.5, commit 5dae2716d027"
+    },
+    {
+      "copyright": "Copyright 2021 © Nikita Tsukanov",
+      "description": "IDL-based COM interop codegen. Consumes MIDL-like IDL file, generates efficient cross-platform C# interop and C++ header files.",
+      "id": "MicroCom.Runtime",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "MicroCom.Runtime-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/kekekeks/MicroCom",
+      "version": "0.11.7"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Implementation of key-value pair based configuration for Microsoft.Extensions.Configuration. Includes the memory configuration provider.",
+      "id": "Microsoft.Extensions.Configuration",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Provides abstractions of key-value pair based configuration. Interfaces defined in this package are implemented by classes in Microsoft.Extensions.Configuration and other configuration packages.",
+      "id": "Microsoft.Extensions.Configuration.Abstractions",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Provides the functionality to bind an object to data in configuration providers for Microsoft.Extensions.Configuration. This package enables you to represent the configuration data as strongly-typed classes defined in the application code. To bind a configuration, use the Microsoft.Extensions.Configuration.ConfigurationBinder.Get extension method on the IConfiguration object. To use this package, you also need to install a package for the configuration provider, for example, Microsoft.Extensions.Configuration.Json for the JSON provider.",
+      "id": "Microsoft.Extensions.Configuration.Binder",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Default implementation of dependency injection for Microsoft.Extensions.DependencyInjection.",
+      "id": "Microsoft.Extensions.DependencyInjection",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Abstractions for dependency injection.\n\nCommonly Used Types:\nMicrosoft.Extensions.DependencyInjection.IServiceCollection",
+      "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Logging infrastructure default implementation for Microsoft.Extensions.Logging.",
+      "id": "Microsoft.Extensions.Logging",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Logging abstractions for Microsoft.Extensions.Logging.\n\nCommonly Used Types:\nMicrosoft.Extensions.Logging.ILogger\nMicrosoft.Extensions.Logging.ILoggerFactory\nMicrosoft.Extensions.Logging.ILogger<TCategoryName>\nMicrosoft.Extensions.Logging.LogLevel\nMicrosoft.Extensions.Logging.Logger<T>\nMicrosoft.Extensions.Logging.LoggerMessage\nMicrosoft.Extensions.Logging.Abstractions.NullLogger",
+      "id": "Microsoft.Extensions.Logging.Abstractions",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Configuration support for Microsoft.Extensions.Logging.",
+      "id": "Microsoft.Extensions.Logging.Configuration",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Console logger provider implementation for Microsoft.Extensions.Logging.",
+      "id": "Microsoft.Extensions.Logging.Console",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Debug output logger provider implementation for Microsoft.Extensions.Logging. This logger logs messages to a debugger monitor by writing messages with System.Diagnostics.Debug.WriteLine().",
+      "id": "Microsoft.Extensions.Logging.Debug",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Provides a strongly typed way of specifying and accessing settings using dependency injection.",
+      "id": "Microsoft.Extensions.Options",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Provides additional configuration specific functionality related to Options.",
+      "id": "Microsoft.Extensions.Options.ConfigurationExtensions",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "Primitives shared by framework extensions. Commonly used types include:\n\nCommonly Used Types:\nMicrosoft.Extensions.Primitives.IChangeToken\nMicrosoft.Extensions.Primitives.StringValues\nMicrosoft.Extensions.Primitives.StringSegment",
+      "id": "Microsoft.Extensions.Primitives",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "NET-runtime-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://dot.net/",
+      "version": "10.0.16"
+    },
+    {
+      "copyright": "Copyright 2014 The PDFium Authors. Original code copyright 2014 Foxit Software Inc.",
+      "description": "PDFium's CMYK to sRGB table and lookup, translated to C#.",
+      "id": "PDFium CMYK conversion",
+      "licenseName": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "PDFium-CMYK-conversion-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://pdfium.googlesource.com/pdfium/",
+      "version": "f9f6f9502c49"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "A MVVM framework that integrates with the Reactive Extensions for .NET to create elegant, testable User Interfaces that run on any mobile or desktop platform. This is the base package with the base platform implementations",
+      "id": "ReactiveUI",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://reactiveui.net/",
+      "version": "23.2.28"
+    },
+    {
+      "copyright": "Copyright (c) 2019-2026 ReactiveUI and Avalonia Teams, and Contributors",
+      "description": "Runs work on the user-interface thread. Adapted from the package's AvaloniaScheduler.",
+      "id": "ReactiveUI.Avalonia scheduler",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "ReactiveUI.Avalonia-scheduler-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/ReactiveUI.Avalonia",
+      "version": "12.0.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "SkiaSharp is a cross-platform 2D graphics API for .NET platforms based on Google's Skia Graphics Library.\nIt provides a comprehensive 2D API that can be used across mobile, server and desktop models to render images.",
+      "id": "SkiaSharp",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "3.119.4"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "This package adds text shaping support to SkiaSharp via HarfBuzz.",
+      "id": "SkiaSharp.HarfBuzz",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "3.119.4"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": "SkiaSharp is a cross-platform 2D graphics API for .NET platforms based on Google's Skia Graphics Library.\nIt provides a comprehensive 2D API that can be used across mobile, server and desktop models to render images.",
+      "id": "SkiaSharp.NativeAssets.Android",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "HarfBuzzSharp-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "HarfBuzzSharp.NativeAssets.Android-Third-party-notices.txt",
+          "title": "Third-party notices"
+        },
+        {
+          "file": "Apache-2.0.txt",
+          "title": "Wuffs (GIF decoder): Copyright 2017 The Wuffs Authors, Apache License 2.0"
+        },
+        {
+          "file": "SkiaSharp.NativeAssets.Android-Vulkan-Memory-Allocator.txt",
+          "title": "Vulkan Memory Allocator"
+        }
+      ],
+      "url": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "version": "3.119.4"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "A library to make things cross-platform that should be.",
+      "id": "Splat",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Splat-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/splat/",
+      "version": "19.4.1"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "A library to make things cross-platform that should be.",
+      "id": "Splat.Builder",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Splat-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/splat/",
+      "version": "19.4.1"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "A library to make things cross-platform that should be.",
+      "id": "Splat.Core",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Splat-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/splat/",
+      "version": "19.4.1"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "description": "A library to make things cross-platform that should be.",
+      "id": "Splat.Logging",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "Splat-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/reactiveui/splat/",
+      "version": "19.4.1"
+    },
+    {
+      "copyright": "Copyright (c) .NET Foundation and Contributors.",
+      "description": "Reactive Extensions (Rx) for .NET",
+      "id": "System.Reactive",
+      "licenseName": "MIT License",
+      "spdx": "MIT",
+      "texts": [
+        {
+          "file": "NET-for-Android-License.txt",
+          "title": "License"
+        }
+      ],
+      "url": "https://github.com/dotnet/reactive",
+      "version": "6.1.0"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.activity:activity'.\n\nLibrary description: Provides the base Activity subclass and the relevant hooks to build a composable structure on top.",
+      "id": "Xamarin.AndroidX.Activity",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.12.4.1"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.annotation:annotation'.\n\nLibrary description: Provides source annotations for tooling and readability.",
+      "id": "Xamarin.AndroidX.Annotation",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.9.1.7"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.annotation:annotation-experimental'.\n\nLibrary description: Java annotation for use on unstable Android API surfaces. When used in conjunction with the Experimental annotation lint checks, this annotation provides functional parity with Kotlin's Experimental annotation.",
+      "id": "Xamarin.AndroidX.Annotation.Experimental",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.5.1.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.annotation:annotation-jvm'.\n\nLibrary description: Provides source annotations for tooling and readability.",
+      "id": "Xamarin.AndroidX.Annotation.Jvm",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.9.1.7"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.appcompat:appcompat'.\n\nLibrary description: Provides backwards-compatible implementations of UI-related Android SDK functionality, including dark mode and Material theming.",
+      "id": "Xamarin.AndroidX.AppCompat",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.7.1.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.appcompat:appcompat-resources'.\n\nLibrary description: Provides backward-compatible implementations of resource-related Android SDKfunctionality, including color state list theming.",
+      "id": "Xamarin.AndroidX.AppCompat.AppCompatResources",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.7.1.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.arch.core:core-common'.\n\nLibrary description: Android Arch-Common",
+      "id": "Xamarin.AndroidX.Arch.Core.Common",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.2.0.20"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.arch.core:core-runtime'.\n\nLibrary description: Android Arch-Runtime",
+      "id": "Xamarin.AndroidX.Arch.Core.Runtime",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.2.0.20"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.collection:collection'.\n\nLibrary description: Standalone efficient collections.",
+      "id": "Xamarin.AndroidX.Collection",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.5.0.5"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.collection:collection-jvm'.\n\nLibrary description: Standalone efficient collections.",
+      "id": "Xamarin.AndroidX.Collection.Jvm",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.5.0.5"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.concurrent:concurrent-futures'.\n\nLibrary description: Androidx implementation of Guava's ListenableFuture",
+      "id": "Xamarin.AndroidX.Concurrent.Futures",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.3.0.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.core:core'.\n\nLibrary description: Provides backward-compatible implementations of Android platform APIs and features.",
+      "id": "Xamarin.AndroidX.Core",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.17.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.core:core-ktx'.\n\nLibrary description: Kotlin extensions for 'core' artifact",
+      "id": "Xamarin.AndroidX.Core.Core.Ktx",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.17.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.core:core-viewtree'.\n\nLibrary description: Provides ViewTree extensions packaged for use by other core androidx libraries",
+      "id": "Xamarin.AndroidX.Core.ViewTree",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.0.0.5"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.cursoradapter:cursoradapter'.\n\nLibrary description: The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
+      "id": "Xamarin.AndroidX.CursorAdapter",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.0.0.36"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.customview:customview'.\n\nLibrary description: The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
+      "id": "Xamarin.AndroidX.CustomView",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.2.0.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.documentfile:documentfile'.\n\nLibrary description: The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
+      "id": "Xamarin.AndroidX.DocumentFile",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.1.0.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.drawerlayout:drawerlayout'.\n\nLibrary description: The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
+      "id": "Xamarin.AndroidX.DrawerLayout",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.2.0.20"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.emoji2:emoji2'.\n\nLibrary description: Core library to enable emoji compatibility in Kitkat and newer devices to avoid the empty emoji characters.",
+      "id": "Xamarin.AndroidX.Emoji2",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.6.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.emoji2:emoji2-views-helper'.\n\nLibrary description: Provide helper classes for Emoji2 views.",
+      "id": "Xamarin.AndroidX.Emoji2.ViewsHelper",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.6.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.fragment:fragment'.\n\nLibrary description: The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
+      "id": "Xamarin.AndroidX.Fragment",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.8.9.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.interpolator:interpolator'.\n\nLibrary description: The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
+      "id": "Xamarin.AndroidX.Interpolator",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.0.0.36"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.lifecycle:lifecycle-common'.\n\nLibrary description: Android Lifecycle-Common",
+      "id": "Xamarin.AndroidX.Lifecycle.Common",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.10.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.lifecycle:lifecycle-common-jvm'.\n\nLibrary description: Android Lifecycle-Common",
+      "id": "Xamarin.AndroidX.Lifecycle.Common.Jvm",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.10.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.lifecycle:lifecycle-livedata-core'.\n\nLibrary description: Android Lifecycle LiveData Core",
+      "id": "Xamarin.AndroidX.Lifecycle.LiveData.Core",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.10.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.lifecycle:lifecycle-process'.\n\nLibrary description: Android Lifecycle Process",
+      "id": "Xamarin.AndroidX.Lifecycle.Process",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.10.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.lifecycle:lifecycle-runtime'.\n\nLibrary description: Android Lifecycle Runtime",
+      "id": "Xamarin.AndroidX.Lifecycle.Runtime",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.10.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.lifecycle:lifecycle-runtime-android'.\n\nLibrary description: Android Lifecycle Runtime",
+      "id": "Xamarin.AndroidX.Lifecycle.Runtime.Android",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.10.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.lifecycle:lifecycle-viewmodel'.\n\nLibrary description: Android Lifecycle ViewModel",
+      "id": "Xamarin.AndroidX.Lifecycle.ViewModel",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.10.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.lifecycle:lifecycle-viewmodel-android'.\n\nLibrary description: Android Lifecycle ViewModel",
+      "id": "Xamarin.AndroidX.Lifecycle.ViewModel.Android",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.10.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.lifecycle:lifecycle-viewmodel-savedstate'.\n\nLibrary description: Android Lifecycle ViewModel",
+      "id": "Xamarin.AndroidX.Lifecycle.ViewModelSavedState",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.10.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.lifecycle:lifecycle-viewmodel-savedstate-android'.\n\nLibrary description: Android Lifecycle ViewModel",
+      "id": "Xamarin.AndroidX.Lifecycle.ViewModelSavedState.Android",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.10.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.loader:loader'.\n\nLibrary description: The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
+      "id": "Xamarin.AndroidX.Loader",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.1.0.36"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.navigationevent:navigationevent'.\n\nLibrary description: Provides APIs to easily intercept platform navigation events, including swipes and clicks, to provide a consistent API surface for handling these events.",
+      "id": "Xamarin.AndroidX.NavigationEvent",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.0.2.1"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.navigationevent:navigationevent-android'.\n\nLibrary description: Provides APIs to easily intercept platform navigation events, including swipes and clicks, to provide a consistent API surface for handling these events.",
+      "id": "Xamarin.AndroidX.NavigationEvent.Android",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.0.2.1"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.profileinstaller:profileinstaller'.\n\nLibrary description: Allows libraries to prepopulate ahead of time compilation traces to be read by ART",
+      "id": "Xamarin.AndroidX.ProfileInstaller.ProfileInstaller",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.4.1.7"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.resourceinspection:resourceinspection-annotation'.\n\nLibrary description: Annotation processors for Android resource and layout inspection",
+      "id": "Xamarin.AndroidX.ResourceInspection.Annotation",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.0.1.24"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.savedstate:savedstate'.\n\nLibrary description: Android Lifecycle Saved State",
+      "id": "Xamarin.AndroidX.SavedState",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.4.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.savedstate:savedstate-android'.\n\nLibrary description: Android Lifecycle Saved State",
+      "id": "Xamarin.AndroidX.SavedState.SavedState.Android",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.4.0.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.startup:startup-runtime'.\n\nLibrary description: Android App Startup Runtime",
+      "id": "Xamarin.AndroidX.Startup.StartupRuntime",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.2.0.7"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.tracing:tracing'.\n\nLibrary description: Android Tracing",
+      "id": "Xamarin.AndroidX.Tracing.Tracing",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.3.0.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.tracing:tracing-android'.\n\nLibrary description: Android Tracing",
+      "id": "Xamarin.AndroidX.Tracing.Tracing.Android",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.3.0.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.vectordrawable:vectordrawable'.\n\nLibrary description: Android Support VectorDrawable",
+      "id": "Xamarin.AndroidX.VectorDrawable",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.2.0.10"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.vectordrawable:vectordrawable-animated'.\n\nLibrary description: Android Support AnimatedVectorDrawable",
+      "id": "Xamarin.AndroidX.VectorDrawable.Animated",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.2.0.10"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.versionedparcelable:versionedparcelable'.\n\nLibrary description: Provides a stable but relatively compact binary serialization format that can be passed across processes or persisted safely.",
+      "id": "Xamarin.AndroidX.VersionedParcelable",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.2.1.5"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.viewpager:viewpager'.\n\nLibrary description: The Support Library is a static library that you can add to your Android application in order to use APIs that are either not available for older platform versions or utility APIs that aren't a part of the framework APIs. Compatible on devices running API 14 or later.",
+      "id": "Xamarin.AndroidX.ViewPager",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.1.0.6"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.window:window'.\n\nLibrary description: WindowManager Jetpack library. Currently only provides additional functionality on foldable devices.",
+      "id": "Xamarin.AndroidX.Window",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.5.1.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.window:window-core'.\n\nLibrary description: WindowManager Core Library.",
+      "id": "Xamarin.AndroidX.Window.WindowCore",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.5.1.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'androidx.window:window-core-jvm'.\n\nLibrary description: WindowManager Core Library.",
+      "id": "Xamarin.AndroidX.Window.WindowCore.Jvm",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.5.1.2"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'com.google.guava:listenablefuture'.\n\nLibrary description: \n    Contains Guava's com.google.common.util.concurrent.ListenableFuture class,\n    without any of its other classes -- but is also available in a second\n    \"version\" that omits the class to avoid conflicts with the copy in Guava\n    itself. The idea is:\n\n    - If users want only ListenableFuture, they depend on listenablefuture-1.0.\n\n    - If users want all of Guava, they depend on guava, which, as of Guava\n    27.0, depends on\n    listenablefuture-9999.0-empty-to-avoid-conflict-with-guava. The 9999.0-...\n    version number is enough for some build systems (notably, Gradle) to select\n    that empty artifact over the \"real\" listenablefuture-1.0 -- avoiding a\n    conflict with the copy of ListenableFuture in guava itself. If users are\n    using an older version of Guava or a build system other than Gradle, they\n    may see class conflicts. If so, they can solve them by manually excluding\n    the listenablefuture artifact or manually forcing their build systems to\n    use 9999.0-....",
+      "id": "Xamarin.Google.Guava.ListenableFuture",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.AndroidX.Activity-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.0.0.31"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'org.jetbrains:annotations'.\n\nLibrary description: A set of annotations used for code inspection support and code documentation.",
+      "id": "Xamarin.Jetbrains.Annotations",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.Jetbrains.Annotations-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "26.1.0.1"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'org.jspecify:jspecify'.\n\nLibrary description: An artifact of well-named and well-specified annotations to power static analysis checks",
+      "id": "Xamarin.JSpecify",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.JSpecify-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.0.0.6"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'org.jetbrains.kotlin:kotlin-stdlib'.\n\nLibrary description: Kotlin Standard Library",
+      "id": "Xamarin.Kotlin.StdLib",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.Kotlin.StdLib-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "2.3.10.1"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'org.jetbrains.kotlinx:kotlinx-coroutines-android'.\n\nLibrary description: Coroutines support libraries for Kotlin",
+      "id": "Xamarin.KotlinX.Coroutines.Android",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.KotlinX.Coroutines.Android-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.10.2.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'org.jetbrains.kotlinx:kotlinx-coroutines-core'.\n\nLibrary description: Coroutines support libraries for Kotlin",
+      "id": "Xamarin.KotlinX.Coroutines.Core",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.KotlinX.Coroutines.Android-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.10.2.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm'.\n\nLibrary description: Coroutines support libraries for Kotlin",
+      "id": "Xamarin.KotlinX.Coroutines.Core.Jvm",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.KotlinX.Coroutines.Android-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.10.2.3"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'org.jetbrains.kotlinx:kotlinx-serialization-core'.\n\nLibrary description: Kotlin multiplatform serialization runtime library",
+      "id": "Xamarin.KotlinX.Serialization.Core",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.KotlinX.Coroutines.Android-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.10.0.1"
+    },
+    {
+      "copyright": "© Microsoft Corporation. All rights reserved.",
+      "description": ".NET for Android and MAUI bindings for the Android Java library 'org.jetbrains.kotlinx:kotlinx-serialization-core-jvm'.\n\nLibrary description: Kotlin multiplatform serialization runtime library",
+      "id": "Xamarin.KotlinX.Serialization.Core.Jvm",
+      "licenseName": "MIT AND Apache-2.0",
+      "spdx": "MIT AND Apache-2.0",
+      "texts": [
+        {
+          "file": "Xamarin.AndroidX.Activity-License.txt",
+          "title": "License"
+        },
+        {
+          "file": "Xamarin.KotlinX.Coroutines.Android-Third-party-notices.txt",
+          "title": "Third-party notices"
+        }
+      ],
+      "url": "https://aka.ms/android-libraries",
+      "version": "1.10.0.1"
+    }
+  ]
+}
