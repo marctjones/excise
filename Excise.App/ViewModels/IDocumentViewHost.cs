@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using Excise.App.Services;
+using Excise.App.Services.Recovery;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 namespace Excise.App.ViewModels;
@@ -43,14 +44,30 @@ internal interface IUnsavedChangesPrompt
     Task<UnsavedChangesDecision> AskAboutUnsavedChangesAsync(string actionDescription);
 }
 
-/// <summary>What <see cref="DocumentCloseActions"/> needs from the window: emptying the state that is its own.</summary>
-internal interface IDocumentCloseHost : IDocumentViewHost
+/// <summary>What opening and closing a document both ask of the window.</summary>
+internal interface IDocumentReplaceHost : IDocumentViewHost
 {
     /// <summary>The status line's text for work in progress.</summary>
     string OperationStatus { get; set; }
 
     void ClearAreaAndTextSelection();
+}
 
+/// <summary>What <see cref="DocumentLoadActions"/> needs from the window.</summary>
+internal interface IDocumentLoadHost : IDocumentReplaceHost
+{
+    /// <summary>The search bar is open, so the new document's text is wanted at once (#2311).</summary>
+    bool IsSearchVisible { get; }
+
+    /// <summary>Put the unsaved work a crash left behind over the file just loaded (#2664).</summary>
+    Task RestoreUnsavedWorkAsync(RecoveredWork work);
+
+    Task ShowErrorDialogAsync(string title, string message);
+}
+
+/// <summary>What <see cref="DocumentCloseActions"/> needs from the window: emptying the state that is its own.</summary>
+internal interface IDocumentCloseHost : IDocumentReplaceHost
+{
     /// <summary>Empty the search and close its bar.</summary>
     void ClearSearch();
 

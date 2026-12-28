@@ -15,9 +15,6 @@ internal partial class MainWindowViewModel
     /// <summary>The indicators and the last-output / save-failure record they read.</summary>
     internal EditingStateIndicators EditingState { get; private set; }
 
-    /// <inheritdoc cref="EditingStateIndicators.LastOutput"/>
-    internal SavedOutputRecord? LastOutput => EditingState.LastOutput;
-
     public RedactionIndicatorState RedactionIndicator => EditingState.RedactionIndicator;
     public string RedactionIndicatorText => EditingState.RedactionIndicatorText;
     public bool IsRedactionIndicatorVisible => EditingState.IsRedactionIndicatorVisible;

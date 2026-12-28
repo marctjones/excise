@@ -65,8 +65,6 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
         set => AttachmentsPane.ShowAttachmentsPaneOverride = value;
     }
 
-    internal void RefreshAttachments() => AttachmentsPane.RefreshAttachments();
-
     /// <inheritdoc cref="DocumentAttachmentsViewModel.SaveAttachmentAsync"/>
     public Task<bool> SaveAttachmentAsync(AttachmentEntry entry, string outputPath) =>
         AttachmentsPane.SaveAttachmentAsync(entry, outputPath);
@@ -96,10 +94,6 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
 
     /// <inheritdoc cref="DocumentAttachmentsViewModel.AttachmentsNoticeMessage"/>
     public string AttachmentsNoticeMessage => AttachmentsPane.AttachmentsNoticeMessage;
-
-    internal void ShowAttachmentsNoticeOnOpen() => AttachmentsPane.ShowAttachmentsNoticeOnOpen();
-
-    internal void ClearAttachmentsNotice() => AttachmentsPane.ClearAttachmentsNotice();
 
     bool IDocumentAttachmentsHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         EnsureDocumentPermission(action, actionDescription);

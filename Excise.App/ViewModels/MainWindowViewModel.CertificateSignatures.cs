@@ -63,10 +63,6 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
     /// <inheritdoc cref="CertificateSigningActions.RefusalToFill"/>
     internal string? RefusalToFill(PdfField field) => CertificateSigning.RefusalToFill(field);
 
-    /// <inheritdoc cref="CertificateSigningActions.ConfirmProceedIfDocumentSignedAsync"/>
-    internal Task<(bool Proceed, FormAnswers? Answers)> ConfirmProceedIfDocumentSignedAsync() =>
-        CertificateSigning.ConfirmProceedIfDocumentSignedAsync();
-
     string ICertificateSigningHost.WorkingFilePath => Document.WorkingPath;
 
     string ICertificateSigningHost.SuggestionPath => SuggestionPath;

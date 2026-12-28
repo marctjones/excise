@@ -1,12 +1,12 @@
 using System.Threading.Tasks;
-using Excise.App.Models;
+using Excise.App.Services.Recovery;
 using ReactiveUI;
 using PdfCoreDocument = Excise.Core.Document.PdfDocument;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>The window's own part in opening, saving and closing a document.</summary>
-internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveHost, IDocumentCloseHost
+internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveHost, IDocumentLoadHost, IDocumentCloseHost
 {
     void IDocumentViewHost.RaiseStatusBarText() => this.RaisePropertyChanged(nameof(StatusBarText));
 
@@ -21,11 +21,15 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
 
     Task IDocumentSaveHost.ApplyAllRedactionsAsync() => ApplyAllRedactionsAsync();
 
-    void IDocumentCloseHost.ClearAreaAndTextSelection()
+    void IDocumentReplaceHost.ClearAreaAndTextSelection()
     {
         CurrentRedactionArea = default;
         ClearCurrentTextSelection();
     }
+
+    Task IDocumentLoadHost.RestoreUnsavedWorkAsync(RecoveredWork work) => RestoreUnsavedWorkAsync(work);
+
+    Task IDocumentLoadHost.ShowErrorDialogAsync(string title, string message) => ShowErrorDialogAsync(title, message);
 
     void IDocumentCloseHost.ClearSearch()
     {

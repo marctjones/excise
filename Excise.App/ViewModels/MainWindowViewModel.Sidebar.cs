@@ -154,8 +154,6 @@ internal partial class MainWindowViewModel
     /// UseNone (the default) and the full-screen and layer modes leave the user's choice alone:
     /// many producers write UseNone without meaning "close the reader's sidebar".
     /// </summary>
-    internal void ApplyDocumentPageMode() => Sidebar.ApplyDocumentPageMode();
-
     private void RaiseSidebarWithDocumentState(object? sender, PropertyChangedEventArgs e) =>
         Sidebar.RaiseSidebarWithDocumentState(sender, e);
 

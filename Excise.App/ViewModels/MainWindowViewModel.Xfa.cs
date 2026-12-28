@@ -51,7 +51,7 @@ internal partial class MainWindowViewModel : IXfaNoticeHost
 
     public NoticeSeverity XfaNoticeSeverity => XfaNotice.XfaNoticeSeverity;
 
-    internal void RefreshXfaNotice()
+    private void RefreshXfaNotice()
     {
         XfaNotice.RefreshXfaNotice();
         FormFields.RefreshXfaRowSections(); // #2032
@@ -66,7 +66,7 @@ internal partial class MainWindowViewModel : IXfaNoticeHost
     internal void ReportCertificationRemovals(IReadOnlyList<string>? removals) =>
         XfaNotice.ReportCertificationRemovals(removals);
 
-    internal void ClearXfaNotice()
+    private void ClearXfaNotice()
     {
         XfaNotice.ClearXfaNotice();
         // #2032: not a refresh; on open the previous document is still current here.

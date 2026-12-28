@@ -24,8 +24,6 @@ internal sealed class DocumentCloseActions
     private readonly DocumentSearchViewModel _search;
     private readonly HiddenTextRevealViewModel _hiddenText;
     private readonly DocumentAttachmentsViewModel _attachments;
-    private readonly RepairNoticeViewModel _repairNotice;
-    private readonly FormScriptsNoticeViewModel _formScriptsNotice;
     private readonly AnnotationInventory _annotations;
     private readonly PageNavigationViewModel _navigation;
     private readonly DocumentLifecycle _lifecycle;
@@ -46,8 +44,6 @@ internal sealed class DocumentCloseActions
         DocumentSearchViewModel search,
         HiddenTextRevealViewModel hiddenText,
         DocumentAttachmentsViewModel attachments,
-        RepairNoticeViewModel repairNotice,
-        FormScriptsNoticeViewModel formScriptsNotice,
         AnnotationInventory annotations,
         PageNavigationViewModel navigation,
         DocumentLifecycle lifecycle,
@@ -67,8 +63,6 @@ internal sealed class DocumentCloseActions
         _search = search;
         _hiddenText = hiddenText;
         _attachments = attachments;
-        _repairNotice = repairNotice;
-        _formScriptsNotice = formScriptsNotice;
         _annotations = annotations;
         _navigation = navigation;
         _lifecycle = lifecycle;
@@ -140,8 +134,6 @@ internal sealed class DocumentCloseActions
         // did. Each of these showed the CLOSED document's data afterwards.
         _outline.Clear();
         _attachments.RefreshAttachments(); // no document loaded -> empties the list
-        _repairNotice.Clear(); // #2276
-        _formScriptsNotice.Clear(); // #2369
         _hiddenText.RefreshHiddenTextHighlights(); // no document loaded -> cancels + empties
         _host.OperationStatus = string.Empty; // e.g. a stale "Indexing for search… 3/10"
 

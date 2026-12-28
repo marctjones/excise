@@ -67,11 +67,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// </summary>
     public ToastService ToastService => _toastService;
 
-    public DocumentOpenTiming? LastDocumentOpenTiming
-    {
-        get => _lastDocumentOpenTiming;
-        internal set => this.RaiseAndSetIfChanged(ref _lastDocumentOpenTiming, value);
-    }
+    /// <inheritdoc cref="DocumentLoadActions.LastTiming"/>
+    public DocumentOpenTiming? LastDocumentOpenTiming => DocumentLoad.LastTiming;
 
     private Excise.Core.Text.ReadingOrderStrategy _readingOrderStrategy =
         Excise.Core.Text.ReadingOrderStrategy.ColumnAware;
@@ -96,7 +93,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private bool _isAnnotationAuditModeEnabled;
     private bool _isExtendedContentViewEnabled;
     private bool _areFormFieldsHighlighted;
-    private DocumentOpenTiming? _lastDocumentOpenTiming;
 
     internal MainWindowViewModel(
         ILogger<MainWindowViewModel> logger,
@@ -142,7 +138,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PageTool.Choosing += OnToolChoosing;
         PageTool.Changed += OnToolChanged;
         History = new HistoryActions(this, Document);
-        DocumentOpen = new DocumentOpenActions(this, Document, PageTool, Outline);
         Sidebar = new SidebarActions(this, Document);
         WindowShortcuts = new WindowShortcutActions(this);
         PerformancePrefs = new PerformancePreferenceActions(this);
@@ -399,8 +394,17 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Session = new SessionActions(_documentService, _recentFilesList, this);
         DocumentClose = new DocumentCloseActions(
             _logger, Document, _documentService, PageTool, Outline, ReadingPlace, Thumbnails, _textIndexSession,
-            Search, HiddenText, AttachmentsPane, RepairNotice, FormScriptsNotice, AnnotationInventory, Navigation,
-            Lifecycle, Session, _windowHost, this, this);
+            Search, HiddenText, AttachmentsPane, AnnotationInventory, Navigation, Lifecycle, Session, _windowHost,
+            this, this);
+        ViewTurn = new ViewRotationActions(Document, PageTool, Placing, Navigation);
+        ViewTurn.PropertyChanged += OnViewTurnPropertyChanged;
+        DocumentLoad = new DocumentLoadActions(
+            _logger, Document, _documentService, _documentAcquirer, PageTool, Outline, Thumbnails, _textIndexSession,
+            AnnotationInventory, Navigation, ViewTurn, ReadingPlace, EditingState, WriteBack, _recentFilesList,
+            Lifecycle, this);
+        DocumentLoad.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(LastDocumentOpenTiming));
+        DocumentOpen = new DocumentOpenActions(
+            _logger, DocumentLoad, FilePicker, Session, WriteBack, _recentFilesList, _toastService, this);
         OutlineJump = new OutlineJumpActions(_logger, Document, Navigation, _textExtractionService);
         HiddenReview = new HiddenContentActions(Document, Sidebar, HiddenContent);
         DocumentProperties = new DocumentPropertyActions(
@@ -409,8 +413,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _logger, Document, _documentService, OutgoingCopies, _dialogService, _toastService);
         ReduceSize = new ReduceFileSizeActions(
             _logger, Document, _documentService, _filePicker, _dialogs, _dialogService, status => OperationStatus = status);
-        ViewTurn = new ViewRotationActions(Document, PageTool, Placing, Navigation);
-        ViewTurn.PropertyChanged += OnViewTurnPropertyChanged;
         WindowMode = new WindowModeActions(
             PageTool, AnnotationTools, Placing, Annotations, PageLayout, _viewportSession);
         AreaTools = new AreaToolActions(Document, PageTool, PageImageCopy, PageCrop);
@@ -419,7 +421,24 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     private void WireDocumentReactions()
     {
-        Lifecycle.Closing += (_, _) => WithdrawHiddenContentPane();
+        Lifecycle.Closing += (_, _) =>
+        {
+            WithdrawHiddenContentPane();
+            RepairNotice.Clear(); // #2276
+            FormScriptsNotice.Clear(); // #2369
+            CertificateSigning.ResetSignedDocumentWarning();
+        };
+        Lifecycle.Opened += (_, _) => LookAtOpenedDocument();
+        Lifecycle.OpenFailed += (_, _) =>
+        {
+            // #1563: a failed open used to leave the previous list on screen. The
+            // document service is closed by now, so this empties it.
+            AttachmentsPane.RefreshAttachments();
+            AttachmentsPane.ClearAttachmentsNotice();
+            ClearXfaNotice();
+            RepairNotice.Clear();
+            FormScriptsNotice.Clear();
+        };
         // An edit makes the list out of date.
         FileState.PropertyChanged += (_, _) => HiddenContent.DocumentMayHaveChanged();
         _history.Changed += (_, _) => HiddenContent.DocumentMayHaveChanged();
@@ -436,6 +455,33 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PropertyChanged += RaiseWindowTitleWithDocumentState;
         PropertyChanged += RaiseEditingStateWithDocumentState; // #1989
         RedactionWorkflow.PropertyChanged += OnRedactionWorkflowCountChanged; // #1989
+    }
+
+    /// <summary>What each feature reads from a document just opened, in the order the window shows it.</summary>
+    private void LookAtOpenedDocument()
+    {
+        // #1414: attachments are invisible in the page view, so a document can
+        // carry a full XML copy of itself (ZUGFeRD/Factur-X) with nothing on
+        // screen to say so. List them on open and WARN, per the capability's
+        // "warn when their presence is not otherwise obvious".
+        AttachmentsPane.RefreshAttachments();
+        _ = AttachedInvoice.SearchAsync(); // not awaited: the menu item turns on when it is found
+        BookmarksPane.LoadForOpenDocument(); // #2379
+        // #2452: the document's /PageMode can ask for its outline or attachments.
+        Sidebar.ApplyDocumentPageMode();
+        AttachmentsPane.ShowAttachmentsNoticeOnOpen();
+
+        // #1547: a dynamic XFA form shows only a placeholder page here; say why.
+        RefreshXfaNotice();
+
+        // #2276: the parser repaired a damaged file; what is on screen is its reconstruction.
+        RepairNotice.ShowOnOpen();
+
+        // #2369: totals and formats only a script would work out.
+        FormScriptsNotice.ShowOnOpen();
+
+        // #2558: what the certificate signatures in the file come to, once the page is on screen.
+        SignatureNotice.StartCheck();
     }
 
     // Properties
