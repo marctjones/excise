@@ -136,8 +136,13 @@ A Form XObject is a stream, so it can never sit inside a compressed object strea
 | File | Role |
 |---|---|
 | `Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs` | `RedactText`, the document entry point |
+| `Excise.Core/Redaction/PageTermSearch.cs`, `PageLines.cs`, `PageSearchText.cs` | Find a term in a page's letters, over its line model |
+| `Excise.Core/Redaction/RedactionBoxes.cs` | The area that removes a line of a match, and the box drawn over it |
 | `Excise.Core/Redaction/PdfPageRedactionExtensions.cs` | `RedactArea*`, the page entry points; `RedactAreasInternal` runs the pipeline |
-| `Excise.Core/Redaction/GlyphRemover.cs`, `LetterFinder.cs`, `OperationReconstructor.cs` | Pick the letters in the area and rebuild the surviving text operators |
+| `Excise.Core/Redaction/GlyphRemover.cs` | The glyph pass, in the three steps below |
+| `Excise.Core/Redaction/GlyphSelection.cs`, `TextObjectRange.cs`, `LetterFinder.cs` | Choose the glyphs that go |
+| `Excise.Core/Redaction/WidthClosureLedger.cs`, `TextPen.cs` | Plan and place the text that stays when a width policy closes gaps |
+| `Excise.Core/Redaction/TextObjectWriter.cs`, `OperandGlyphSplitter.cs`, `OperationReconstructor.cs` | Write the text operators without the removed glyphs |
 | `Excise.Core/Content/ContentStreamParser.cs`, `ContentStreamWriter.cs` | Read operators with bounds and write them back, both on `ContentStreamWalker` |
 | `Excise.Core/Text/TextExtractor.cs` | The letters and positions that matching depends on |
 | `Excise.App/Services/RedactionService.cs` | GUI orchestration only |

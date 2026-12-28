@@ -79,7 +79,7 @@ public class WidgetAppearanceTextOracleTests : IDisposable
         var page = document.GetPage(1);
         foreach (var term in new[] { F.ChoiceDisplay, F.TextValue })
         {
-            var match = PdfDocumentRedactionExtensions.FindTextMatches(page.Letters, term, caseSensitive: true);
+            var match = PageTermSearch.FindTextMatches(page.Letters, term, caseSensitive: true);
             match.Should().HaveCount(1, term);
             var first = match[0][0];
             // stext: y down from the top of the page, at the glyph origin.

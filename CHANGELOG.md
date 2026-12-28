@@ -24,6 +24,7 @@ semantic versioning.
 - **The question before an email link opens names everyone the email goes to.** With several Cc or Bcc fields it showed only the last one, although the mail program got them all. A plus sign in an address is shown as a plus sign, and a line break in one can no longer add a line to the question. Every address is checked for look-alike letters, not only the first.
 - **Email links with several addresses open.** `mailto:a@example.com,b@example.com` was blocked as unsafe.
 - **The Invoice Data window closes with its document** (#2762). It stayed open, with the old file's data, after the document was closed, replaced or no longer the shown tab. Looking for an invoice no longer holds up the window when a file opens.
+- **One mark over straight and sideways text is redacted** (#2863). With the fixed-size marker or the rounded gap, the redaction could stop with an error and write nothing, or the marker could cover the start of the text after it. The default width was not affected.
 
 ## [3.37.0] - 2026-12-28
 

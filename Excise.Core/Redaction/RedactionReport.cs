@@ -97,7 +97,7 @@ public sealed record HyphenatedTermCandidate(
 /// <remarks>
 /// <para>A term that wraps onto the next line of its block is matched and
 /// removed from both lines; see
-/// <see cref="PdfDocumentRedactionExtensions.FindTextMatches"/>. A continuation
+/// <see cref="PageTermSearch.FindMatches"/>. A continuation
 /// that jumps up (the next column) or to the right (another column or cell) may
 /// be the same phrase in reading order or unrelated text, and redacting across
 /// columns is a defect too, so it is left in place and REPORTED: before #1750

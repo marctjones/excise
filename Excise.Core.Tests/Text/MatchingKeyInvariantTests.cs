@@ -191,7 +191,7 @@ public class MatchingKeyInvariantTests
                 12, "F1", x, 700, 6, c));
             x += 6;
         }
-        Excise.Core.Redaction.PdfDocumentRedactionExtensions
+        Excise.Core.Redaction.PageTermSearch
             .FindTextMatches(letters, "cafe", caseSensitive: false, wholeWord: true, separators: Default)
             .Should().BeEmpty("cafe is the tail of the word xécafe");
     }

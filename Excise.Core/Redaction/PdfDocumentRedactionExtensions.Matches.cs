@@ -77,14 +77,13 @@ public static partial class PdfDocumentRedactionExtensions
                             (before, text, after) = read.Around(occurrence);
                         found.Add(new FoundTextMatch(
                             pageNumber, order, before, text, after,
-                            occurrence.Lines.Select(line => BoundingBoxOf(line).Normalize()).ToList(),
+                            occurrence.Lines.Select(line => RedactionBoxes.BoundingBoxOf(line).Normalize()).ToList(),
                             occurrence.Owner == null ? TextMatchPlace.Page
                                 : occurrence.Owner.IsField ? TextMatchPlace.FormField : TextMatchPlace.Comment,
                             occurrence.Owner == null && visibility.IsHidden(occurrence.Letters)));
                     }
                 }
-                FindWrappedCandidates(letters, term, options.CaseSensitive, options.WholeWord, pageNumber,
-                    hyphenated, wrapped, options.Separators);
+                new PageTermSearch(letters).FindWrapped(TermQuery.From(term, options), pageNumber, hyphenated, wrapped);
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
@@ -120,7 +119,7 @@ public static partial class PdfDocumentRedactionExtensions
         var searched = options.IncludeHiddenLayers
             ? letters
             : letters.Where(l => !l.IsInHiddenOptionalContent).ToList();
-        var matches = FindTextMatchLines(searched, term, options.CaseSensitive, options.WholeWord, options.Separators);
+        var matches = new PageTermSearch(searched).FindMatches(TermQuery.From(term, options));
         var occurrences = new List<TextOccurrence>(matches.Count);
         if (matches.Count == 0) return occurrences;
 
@@ -145,7 +144,7 @@ public static partial class PdfDocumentRedactionExtensions
         return occurrences;
     }
 
-    internal static (double X, double Y) CentreOf(IReadOnlyList<Letter> letters) => CentreOf(BoundingBoxOf(letters));
+    internal static (double X, double Y) CentreOf(IReadOnlyList<Letter> letters) => CentreOf(RedactionBoxes.BoundingBoxOf(letters));
 
     internal static (double X, double Y) CentreOf(PdfRectangle box) =>
         ((box.Left + box.Right) / 2, (box.Bottom + box.Top) / 2);
@@ -218,13 +217,13 @@ public static partial class PdfDocumentRedactionExtensions
     /// <summary>The page's text in reading order, for the words around a match.</summary>
     private sealed class PageReading
     {
-        private readonly SearchText _text;
+        private readonly PageSearchText _text;
         private readonly Dictionary<Letter, (int From, int To)> _span = new(ReferenceEqualityComparer.Instance);
 
         public PageReading(IReadOnlyList<Letter> letters)
         {
             var lines = new PageLines(letters);
-            _text = BuildSearchText(lines, lines.StreamOrder, joinEveryLineChange: true, keepLineEndHyphen: true);
+            _text = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true, keepLineEndHyphen: true);
             for (var c = 0; c < _text.CharToLetter.Count; c++)
             {
                 var letter = _text.View[_text.CharToLetter[c]];

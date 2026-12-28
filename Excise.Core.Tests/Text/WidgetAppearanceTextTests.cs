@@ -26,7 +26,7 @@ public class WidgetAppearanceTextTests
 
     private static List<Letter> Run(IReadOnlyList<Letter> letters, string term)
     {
-        var matches = PdfDocumentRedactionExtensions.FindTextMatches(letters, term, caseSensitive: true);
+        var matches = PageTermSearch.FindTextMatches(letters, term, caseSensitive: true);
         matches.Should().HaveCount(1, $"'{term}' is on the page once");
         return matches[0];
     }
@@ -38,7 +38,7 @@ public class WidgetAppearanceTextTests
         var page = document.GetPage(1);
 
         page.Text.Should().Contain(F.ChoiceDisplay, "the widget's appearance draws the display text");
-        PdfDocumentRedactionExtensions.FindTextMatches(page.Letters, F.ChoiceDisplay, caseSensitive: true)
+        PageTermSearch.FindTextMatches(page.Letters, F.ChoiceDisplay, caseSensitive: true)
             .Should().NotBeEmpty("search must find what the page shows");
     }
 
@@ -88,7 +88,7 @@ public class WidgetAppearanceTextTests
     public void CombField_StaysFindableAsOneWord()
     {
         using var document = Open();
-        PdfDocumentRedactionExtensions.FindTextMatches(document.GetPage(1).Letters, F.CombValue, caseSensitive: true)
+        PageTermSearch.FindTextMatches(document.GetPage(1).Letters, F.CombValue, caseSensitive: true)
             .Should().NotBeEmpty("a comb draws one glyph per cell; the value must still be found as typed");
     }
 
@@ -98,7 +98,7 @@ public class WidgetAppearanceTextTests
         var bytes = System.Text.Encoding.Latin1.GetBytes(System.Text.Encoding.Latin1.GetString(F.Build())
             .Replace($"({F.TextValue}) Tj", "(Lovelace Ada) Tj"));
         using var document = PdfDocument.Open(bytes);
-        PdfDocumentRedactionExtensions.FindTextMatches(document.GetPage(1).Letters, F.TextValue, caseSensitive: true)
+        PageTermSearch.FindTextMatches(document.GetPage(1).Letters, F.TextValue, caseSensitive: true)
             .Should().NotBeEmpty("/V reads 'Ada Lovelace'; a drawn 'Lovelace Ada' (same length, so offsets hold) does not stand in for it");
     }
 
@@ -158,7 +158,7 @@ public class WidgetAppearanceTextTests
         country.Value.Should().Be("FR", "fixture sanity: /V is the save value");
 
         document.GetPage(1).Text.Should().Contain("France");
-        PdfDocumentRedactionExtensions.FindTextMatches(document.GetPage(1).Letters, "France", caseSensitive: true)
+        PageTermSearch.FindTextMatches(document.GetPage(1).Letters, "France", caseSensitive: true)
             .Should().NotBeEmpty();
     }
 

@@ -40,7 +40,7 @@ internal static class AppearanceStreamRedactor
                 as PdfDictionary ?? defaultResources;
             var letters = new TextExtractor(page) { IncludeFormFieldValues = false }
                 .ExtractLettersFrom(ap.DecodedData, resources);
-            return PdfDocumentRedactionExtensions.FindTextMatches(letters, term, caseSensitive, wholeWord, separators).Count > 0;
+            return PageTermSearch.FindTextMatches(letters, term, caseSensitive, wholeWord, separators).Count > 0;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return false; }
     }
@@ -222,12 +222,12 @@ internal static class AppearanceStreamRedactor
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
         if (parsed.Operators.Count == 0 || letters.Count == 0) return null;
 
-        var matches = PdfDocumentRedactionExtensions.FindTextMatchLines(letters, term, caseSensitive, wholeWord, separators);
+        var matches = new PageTermSearch(letters).FindMatches(new TermQuery(term, caseSensitive, wholeWord, separators));
         if (matches.Count == 0) return null;
 
         // One box per line of a match that wraps (#1791).
         var areas = matches.SelectMany(m => m.Lines)
-            .Select(PdfDocumentRedactionExtensions.BoundingBoxOf).ToList();
+            .Select(RedactionBoxes.BoundingBoxOf).ToList();
 
         byte[] newBytes;
         try
@@ -251,7 +251,7 @@ internal static class AppearanceStreamRedactor
         {
             var after = new TextExtractor(page) { IncludeFormFieldValues = false }
                 .ExtractLettersFrom(newBytes, resources);
-            if (PdfDocumentRedactionExtensions.FindTextMatches(after, term, caseSensitive, wholeWord, separators).Count > 0)
+            if (PageTermSearch.FindTextMatches(after, term, caseSensitive, wholeWord, separators).Count > 0)
                 return null;
         }
         // Fails closed (see the class summary): null makes the caller drop /AP.

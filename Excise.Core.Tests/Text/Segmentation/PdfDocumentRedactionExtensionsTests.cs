@@ -243,7 +243,7 @@ public class PdfDocumentRedactionExtensionsTests
             new Letter("n", new PdfRectangle(133, 700, 140, 712), 12, "F1", 133, 700, 7, 'n'),
         };
 
-        PdfDocumentRedactionExtensions.FindTextMatches(letters, "wellkn", caseSensitive: false)
+        PageTermSearch.FindTextMatches(letters, "wellkn", caseSensitive: false)
             .Should().BeEmpty("a same-line hyphen is content and must keep its meaning");
 
         // #1372's other half: it must not be REPORTED as a wrap either. A net
@@ -261,8 +261,8 @@ public class PdfDocumentRedactionExtensionsTests
     {
         var hyphenated = new List<HyphenatedTermCandidate>();
         var wordWrapped = new List<WordWrapTermCandidate>();
-        PdfDocumentRedactionExtensions.FindWrappedCandidates(
-            letters, term, caseSensitive: false, wholeWord: false, page, hyphenated, wordWrapped);
+        new PageTermSearch(letters).FindWrapped(
+            new TermQuery(term, CaseSensitive: false), page, hyphenated, wordWrapped);
         return (hyphenated, wordWrapped);
     }
 
@@ -283,7 +283,7 @@ public class PdfDocumentRedactionExtensionsTests
         // one hyphenated word: the occurrence is reported, not joined.
         var letters = HyphenWrappedAnderson();
 
-        PdfDocumentRedactionExtensions.FindTextMatches(letters, "Anderson", caseSensitive: false)
+        PageTermSearch.FindTextMatches(letters, "Anderson", caseSensitive: false)
             .Should().BeEmpty("sanity: this is precisely why the occurrence survives");
 
         var (hyphenated, wordWrapped) = Wrapped(letters, "Anderson", page: 11);
@@ -359,7 +359,7 @@ public class PdfDocumentRedactionExtensionsTests
         // between them (#942).
         var letters = WrappedMaryJaneSmith();
 
-        var lines = PdfDocumentRedactionExtensions.FindTextMatchLines(letters, term, caseSensitive: false)
+        var lines = new PageTermSearch(letters).FindMatches(new TermQuery(term, CaseSensitive: false))
             .Should().ContainSingle().Subject.Lines;
 
         lines.Should().HaveCount(2, "the match is on two lines and gets one box on each");
@@ -377,7 +377,7 @@ public class PdfDocumentRedactionExtensionsTests
         // would call a readable name clean.
         var letters = WrappedMaryJaneSmith(secondLineX: 300);
 
-        PdfDocumentRedactionExtensions.FindTextMatches(letters, "Mary Jane Smith", caseSensitive: false)
+        PageTermSearch.FindTextMatches(letters, "Mary Jane Smith", caseSensitive: false)
             .Should().BeEmpty();
 
         var wordWrapped = Wrapped(letters, "Mary Jane Smith", page: 3).WordWrapped;
@@ -423,7 +423,7 @@ public class PdfDocumentRedactionExtensionsTests
         // becomes unmatchable.
         var letters = new[] { L("A", 100, 700, 8), L("B", 100, 688, 8), L("C", 100, 676, 8) };
 
-        var match = PdfDocumentRedactionExtensions.FindTextMatchLines(letters, "ABC", caseSensitive: false)
+        var match = new PageTermSearch(letters).FindMatches(new TermQuery("ABC", CaseSensitive: false))
             .Should().ContainSingle().Subject;
         match.Lines.Should().ContainSingle("the glyphs are adjacent");
     }
@@ -463,7 +463,7 @@ public class PdfDocumentRedactionExtensionsTests
             new Letter("m", new PdfRectangle(321, 700, 328, 712), 12, "F1", 321, 700, 7, 'm'),
         };
 
-        var matches = PdfDocumentRedactionExtensions.FindTextMatches(letters, "Form", false);
+        var matches = PageTermSearch.FindTextMatches(letters, "Form", false);
 
         matches.Should().ContainSingle();
         matches[0].Should().Equal(letters.Skip(1));
@@ -480,7 +480,7 @@ public class PdfDocumentRedactionExtensionsTests
             new Letter("r", new PdfRectangle(42, 522, 46, 532), 10, "F1", 42, 522, 4, 'r'),
         };
 
-        PdfDocumentRedactionExtensions.FindTextMatches(letters, "your", false)
+        PageTermSearch.FindTextMatches(letters, "your", false)
             .Should().BeEmpty();
     }
 
@@ -500,7 +500,7 @@ public class PdfDocumentRedactionExtensionsTests
             new Letter("fi", new PdfRectangle(10, 700, 20, 712), 12, "F1", 10, 700, 10, 1),
         }.Concat(target).ToList();
 
-        var matches = PdfDocumentRedactionExtensions.FindTextMatches(letters, "COVID", false);
+        var matches = PageTermSearch.FindTextMatches(letters, "COVID", false);
 
         matches.Should().ContainSingle();
         matches[0].Should().Equal(target);
@@ -519,7 +519,7 @@ public class PdfDocumentRedactionExtensionsTests
             "the independent oracle must see the regression term before redaction");
 
         using var doc = PdfDocument.Open(fixture!);
-        var raw = doc.Pages.Sum(page => PdfDocumentRedactionExtensions
+        var raw = doc.Pages.Sum(page => PageTermSearch
             .FindTextMatches(page.Letters, "styles", false).Count);
         raw.Should().Be(2,
             "normal within-word glyph-bound gaps must not be treated as whitespace (#1198)");
@@ -559,7 +559,7 @@ public class PdfDocumentRedactionExtensionsTests
         //     mutool 270.89 + 41.76 = 312.65, 162.92 → 204.68, … all 11 match.
         // The old 243.02 would require a mutool x of 201.26, which mutool does
         // not report anywhere on the page.
-        PdfDocumentRedactionExtensions.FindTextMatches(letters, "that", false)
+        PageTermSearch.FindTextMatches(letters, "that", false)
             .Should().Contain(match => match.Count == 4 &&
                 Math.Abs(match[0].StartX - 244.70) < 0.1,
                 "the visible word is split across text operators but has no word break (#1198)");
@@ -599,9 +599,9 @@ public class PdfDocumentRedactionExtensionsTests
         // and the 10-unit kern inside 'work' is not read as a word gap.
         using var doc = OpenDoc(PdfTexKernedLine);
         OracleTools.Require(MutoolTextOracle.IsAvailable, "mutool not installed");
-        PdfDocumentRedactionExtensions.FindTextMatches(doc.GetPage(1).Letters, "DEXare", false)
+        PageTermSearch.FindTextMatches(doc.GetPage(1).Letters, "DEXare", false)
             .Should().ContainSingle();
-        PdfDocumentRedactionExtensions.FindTextMatches(doc.GetPage(1).Letters, "work", false)
+        PageTermSearch.FindTextMatches(doc.GetPage(1).Letters, "work", false)
             .Should().ContainSingle("the 10-unit kern inside 'work' is not a word gap");
 
         doc.RedactText("DEXare", RedactionOptions.Default with { DrawBox = false }).VerifiedRemovals.Should().Be(1);

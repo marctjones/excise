@@ -205,7 +205,7 @@ public class OverprintedGlyphsTests
     public void TheMatcher_TakesEveryStampOfAMatchedStack_WhateverTheSpelling(string term)
     {
         var letters = Stacked("café", 3, offset: 0.3);
-        var matches = PdfDocumentRedactionExtensions.FindTextMatches(letters, term, caseSensitive: false,
+        var matches = PageTermSearch.FindTextMatches(letters, term, caseSensitive: false,
             wholeWord: true, separators: SeparatorMatching.Default);
 
         matches.Should().ContainSingle();
@@ -217,7 +217,7 @@ public class OverprintedGlyphsTests
     public void TheMatcher_DoesNotTakeNeighbouringLettersOfAStackedWord()
     {
         var letters = Stacked("a cafe b", 2, offset: 0.3);
-        var matches = PdfDocumentRedactionExtensions.FindTextMatches(letters, "cafe", caseSensitive: false,
+        var matches = PageTermSearch.FindTextMatches(letters, "cafe", caseSensitive: false,
             wholeWord: true, separators: SeparatorMatching.Default);
         matches.Should().ContainSingle();
         Text(matches[0]).Should().Be("ccaaffee");
@@ -227,7 +227,7 @@ public class OverprintedGlyphsTests
     public void ADoubleLetterTermInAStackedWord_MatchesOnceAndTakesAllFourStamps()
     {
         var letters = Stacked("hello", 2, offset: 0.3);
-        var matches = PdfDocumentRedactionExtensions.FindTextMatches(letters, "ll", caseSensitive: false,
+        var matches = PageTermSearch.FindTextMatches(letters, "ll", caseSensitive: false,
             separators: SeparatorMatching.Default);
         matches.Should().ContainSingle();
         Text(matches[0]).Should().Be("llll");

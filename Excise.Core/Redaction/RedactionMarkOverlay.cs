@@ -8,9 +8,8 @@ using Excise.Core.Primitives;
 namespace Excise.Core.Redaction;
 
 /// <summary>
-/// Draws the covering boxes a redaction leaves on the page (#2824). Search, match and rewrite
-/// stay on <see cref="PdfDocumentRedactionExtensions"/>: they share one <c>PageLines</c> model,
-/// so a match is the same letter run the rewrite removes. The overlay is a later, separate job —
+/// Draws the covering boxes a redaction leaves on the page (#2824). The overlay is a separate
+/// job from finding and removing the text (<see cref="PageTermSearch"/>, <see cref="GlyphRemover"/>):
 /// it paints after the glyphs are gone and does not decide what is removed.
 /// </summary>
 internal static class RedactionMarkOverlay
