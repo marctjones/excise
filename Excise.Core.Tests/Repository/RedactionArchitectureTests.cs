@@ -19,13 +19,15 @@ public class RedactionArchitectureTests
     private const string DocumentApi = "Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs"; // doc.RedactText (#928)
     private const string PageApi = "Excise.Core/Redaction/PdfPageRedactionExtensions.cs";     // page.RedactArea
     private const string Glyph = "Excise.Core/Redaction/GlyphRemover.cs";
+    private const string Selection = "Excise.Core/Redaction/GlyphSelection.cs";           // which glyphs go
+    private const string BlockWriter = "Excise.Core/Redaction/TextObjectWriter.cs";        // the operators without them
     private const string Image = "Excise.Core/Redaction/ImageRedactor.cs";
     private const string Reconstructor = "Excise.Core/Redaction/OperationReconstructor.cs";
     private const string Parser = "Excise.Core/Content/ContentStreamParser.cs";
     private const string Writer = "Excise.Core/Content/ContentStreamWriter.cs";
     private const string EndToEnd = "Excise.Core.Tests/Text/Segmentation/PdfPageRedactionEndToEndTests.cs";
 
-    private static readonly string[] Pipeline = { DocumentApi, PageApi, Glyph, Image, Reconstructor, Parser, Writer, Service, EndToEnd };
+    private static readonly string[] Pipeline = { DocumentApi, PageApi, Glyph, Selection, BlockWriter, Image, Reconstructor, Parser, Writer, Service, EndToEnd };
 
     // (file, pattern over code, what a miss means)
     private static readonly (string File, string Pattern, string Meaning)[] Delegations =
@@ -36,6 +38,8 @@ public class RedactionArchitectureTests
         (Service, @"AreaRedactionBatch\.Apply\(", "RedactionService no longer calls AreaRedactionBatch.Apply: redaction may be visual-only"),
         (PageApi, @"mark\.Page\.RedactAreaWithReport\(", "AreaRedactionBatch.Apply no longer calls page.RedactAreaWithReport: redaction may be visual-only"),
         (PageApi, "GlyphRemover", "RedactArea no longer invokes GlyphRemover: glyphs would stay in the content stream"),
+        (Glyph, @"new GlyphSelection\(", "GlyphRemover no longer chooses glyphs from the page's letters"),
+        (Glyph, @"new TextObjectWriter\(", "GlyphRemover no longer rewrites the text operators"),
         (PageApi, "ImageRedactor", "RedactArea no longer invokes ImageRedactor: overlapping images would stay"),
         // The assertion FORM, not the word: `.Should().NotContain(` is an executed assertion or nothing.
         (EndToEnd, @"\.Should\(\)\.NotContain\(", "the end-to-end test no longer asserts the redacted text is gone from the content stream"),
@@ -58,10 +62,10 @@ public class RedactionArchitectureTests
         foreach (var (file, pattern, meaning) in Delegations)
             if (files.TryGetValue(file, out var text) && !Regex.IsMatch(CodeOnly(text), pattern))
                 failures.Add($"SECURITY: {meaning} ({file})");
-        foreach (var file in new[] { Service, Glyph, PageApi })
+        foreach (var file in new[] { Service, Glyph, Selection, BlockWriter, PageApi })
             if (files.TryGetValue(file, out var text) && Suspicious.IsMatch(text))
                 failures.Add($"a comment in {file} suggests a planned visual-only downgrade");
-        foreach (var file in new[] { PageApi, Glyph, DocumentApi })
+        foreach (var file in new[] { PageApi, Glyph, Selection, BlockWriter, DocumentApi })
             if (files.TryGetValue(file, out var text) && WholeOperator.IsMatch(text))
                 failures.Add($"a whole-operator removal path is back in {file} (#1090, #1038)");
         return failures;
