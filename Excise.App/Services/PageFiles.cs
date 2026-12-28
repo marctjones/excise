@@ -1,0 +1,57 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using Excise.Core.Document;
+
+namespace Excise.App.Services;
+
+/// <summary>
+/// One kind of file that opens as PDF pages.
+/// </summary>
+/// <param name="Title">Its name in a heading: "Cannot Open Image".</param>
+/// <param name="Noun">Its name in a sentence, with the article: "isn't an image Excise can read".</param>
+/// <param name="Extensions">With the dot, in lower case.</param>
+/// <param name="ToDocument">
+/// The pages as a new document. A file that cannot be read throws <see cref="InvalidDataException"/>
+/// with a message written for the user.
+/// </param>
+/// <param name="CountPages">How many pages <paramref name="ToDocument"/> makes, without making them.</param>
+internal sealed record PageFileKind(
+    string Title,
+    string Noun,
+    IReadOnlyList<string> Extensions,
+    Func<string, CancellationToken, PdfDocument> ToDocument,
+    Func<string, int> CountPages);
+
+/// <summary>
+/// The files that are not PDFs and open as PDF pages: they can be opened, inserted and combined like
+/// a PDF. A new format is one more row here, and the converter it names.
+/// </summary>
+internal static class PageFiles
+{
+    private static readonly PageFileKind[] Kinds =
+    [
+        new("Image", "an image", ImagePages.Extensions, static (path, _) => ImagePages.ToDocument(path), ImagePages.CountPages),
+        new("DjVu File", "a DjVu file", DjVuPages.Extensions, DjVuPages.ToDocument, DjVuPages.CountPages),
+    ];
+
+    /// <summary>Extensions offered in the file pickers beside .pdf.</summary>
+    public static IEnumerable<string> Extensions => Kinds.SelectMany(kind => kind.Extensions);
+
+    /// <summary>The kind of the file at <paramref name="path"/>, by its extension; null for a PDF or a file Excise does not open.</summary>
+    public static PageFileKind? KindOf(string path)
+    {
+        var extension = Path.GetExtension(path);
+        return Kinds.FirstOrDefault(kind => kind.Extensions.Contains(extension, StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>The file opens as pages and is not a PDF.</summary>
+    public static bool Opens(string path) => KindOf(path) != null;
+
+    /// <summary>The file's pages as a new document; null for a PDF.</summary>
+    /// <exception cref="InvalidDataException">The file is damaged, too large, or not what its name says.</exception>
+    public static PdfDocument? ToDocument(string path, CancellationToken cancellation = default) =>
+        KindOf(path)?.ToDocument(path, cancellation);
+}

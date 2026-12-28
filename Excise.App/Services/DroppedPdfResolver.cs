@@ -50,9 +50,9 @@ internal static class DroppedPdfResolver
     internal static IReadOnlyList<string> ResolveAllPdfs(IReadOnlyList<IStorageItem> files)
         => Distinct(EnumeratePdfs(files));
 
-    /// <summary>Every local, existing PDF or picture that can become pages (#2462), in payload order.</summary>
+    /// <summary>Every local, existing PDF, picture or other file that opens as pages (#2462), in payload order.</summary>
     internal static IReadOnlyList<string> ResolvePageFiles(IReadOnlyList<IStorageItem> files)
-        => Distinct(Enumerate(files, path => IsPdf(path) || ImagePages.IsImage(path)));
+        => Distinct(Enumerate(files, path => IsPdf(path) || PageFiles.Opens(path)));
 
     /// <summary>Every file that opens, in payload order: those, signed <c>.p7m</c> files, and FDF and XFDF files, which open with the PDF they are for.</summary>
     internal static IReadOnlyList<string> ResolveFilesToOpen(IReadOnlyList<IStorageItem> files)

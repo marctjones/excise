@@ -37,13 +37,13 @@ internal static class FilePickerFilters
     internal static FilePickerFilter Jpeg { get; } =
         new("JPEG Image", new[] { "*.jpg", "*.jpeg" });
 
-    /// <summary>Files whose pages can be inserted or combined: a PDF, or an image as a page (#2375).</summary>
-    internal static FilePickerFilter PdfsAndImages { get; } =
-        new("PDFs and Images", ["*.pdf", .. ImagePages.Extensions.Select(e => "*" + e)]);
+    /// <summary>Files that open as pages: a PDF, an image (#2375), or another kind in <see cref="PageFiles"/>.</summary>
+    internal static FilePickerFilter PagesFromFiles { get; } =
+        new("Documents and Images", ["*.pdf", .. PageFiles.Extensions.Select(e => "*" + e)]);
 
     /// <summary>What File &gt; Open takes: those, signed files with one of them inside, and comments or form data that open with their PDF.</summary>
     internal static FilePickerFilter Openable { get; } =
-        new("All Supported Files", [.. PdfsAndImages.Patterns, "*" + Excise.Core.Signatures.SignedEnvelope.Extension, "*.fdf", "*.xfdf"]);
+        new("All Supported Files", [.. PagesFromFiles.Patterns, "*" + Excise.Core.Signatures.SignedEnvelope.Extension, "*.fdf", "*.xfdf"]);
 
     /// <summary>Comments or form data without their PDF.</summary>
     internal static FilePickerFilter FormsData { get; } =

@@ -530,7 +530,7 @@ internal class PdfDocumentService
 
     /// <summary>
     /// Merge every page of each source, in order, into a new file (see
-    /// <see cref="PdfDocumentAssembly"/>). An image becomes a page (<see cref="ImagePages"/>). Does not touch the currently-loaded document.
+    /// <see cref="PdfDocumentAssembly"/>). An image or other file that is not a PDF becomes pages (<see cref="PageFiles"/>). Does not touch the currently-loaded document.
     /// </summary>
     public MergeDocumentsResult MergeDocumentsToPdf(
         IReadOnlyList<string> sourcePaths, string outputPath, bool ignorePermissions = false,
@@ -538,7 +538,7 @@ internal class PdfDocumentService
     {
         var result = PdfDocumentAssembly.Merge(
             sourcePaths, outputPath, AssembleGate(ignorePermissions), userPasswordForSource ?? (static _ => null),
-            static path => ImagePages.IsImage(path) ? ImagePages.ToDocument(path) : null);
+            static path => PageFiles.ToDocument(path));
         _logger.LogInformation(
             "Merged {Count} source document(s) into {OutputPath}; catalog entries not conserved: [{Dropped}]",
             sourcePaths.Count, result.OutputPath, string.Join(", ", result.DroppedCatalogEntries));

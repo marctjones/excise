@@ -51,12 +51,12 @@ internal sealed class OpenDocument : ViewModelBase
     public int PageCount => _documentService.PageCount;
 
     /// <summary>
-    /// The PDF the app reads and writes; empty when none is open. For an image or a signed file it is a private copy.
+    /// The PDF the app reads and writes; empty when none is open. For an image, a signed file or another file that is not a PDF it is a private copy.
     /// Whoever sets it raises <see cref="Name"/>.
     /// </summary>
     public string WorkingPath { get; set; } = string.Empty;
 
-    /// <summary>The image (#2380) or signed <c>.p7m</c> file opened as a document: the app works on a copy and shows that file's name.</summary>
+    /// <summary>The image, signed <c>.p7m</c> file or other file that is not a PDF, opened as a document (#2380): the app works on a copy and shows the file's own name.</summary>
     public OpenedImage? Image { get; set; }
 
     /// <summary>The file the user opened or saved: the image, not its converted copy.</summary>
@@ -85,7 +85,7 @@ internal sealed class OpenDocument : ViewModelBase
     /// <summary>Draw the pages again: an edit changed what they show.</summary>
     public void RequestRender() => RenderVersion++;
 
-    /// <summary>The PDF to load for <paramref name="filePath"/>: itself, or the copy made of an image or taken out of a signed file.</summary>
+    /// <summary>The PDF to load for <paramref name="filePath"/>: itself, or the copy made of another kind of file or taken out of a signed one.</summary>
     public async Task<string> ResolveWorkingPdfAsync(string filePath)
     {
         if (!OpenedImage.IsNeededFor(filePath))

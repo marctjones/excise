@@ -5,10 +5,11 @@ using Excise.Core.Signatures;
 namespace Excise.App.Services;
 
 /// <summary>
-/// An image opened as a document (#2380), or a signed <c>.p7m</c> file with a PDF in it. The PDF made or
-/// taken out of it is a private copy in the temporary folder, which is what the app then works on, so every
-/// feature that reads the open file (redaction, search, signing) reads a PDF. The user's file is never
-/// written to; Save asks for a new PDF. The copy is deleted when the document closes, or when the app exits.
+/// An image, or another file that is not a PDF (<see cref="PageFiles"/>), opened as a document (#2380), or a
+/// signed <c>.p7m</c> file with a PDF in it. The PDF made or taken out of it is a private copy in the
+/// temporary folder, which is what the app then works on, so every feature that reads the open file
+/// (redaction, search, signing) reads a PDF. The user's file is never written to; Save asks for a new PDF.
+/// The copy is deleted when the document closes, or when the app exits.
 /// </summary>
 internal sealed class OpenedImage : IDisposable
 {
@@ -35,9 +36,9 @@ internal sealed class OpenedImage : IDisposable
     public string PdfPath => _copy.Path;
 
     /// <summary>The file is opened through a copy, not directly.</summary>
-    public static bool IsNeededFor(string path) => ImagePages.IsImage(path) || SignedEnvelope.IsNamedLikeOne(path);
+    public static bool IsNeededFor(string path) => PageFiles.Opens(path) || SignedEnvelope.IsNamedLikeOne(path);
 
-    /// <exception cref="InvalidDataException">The file is not an image Excise can read, or is too large.</exception>
+    /// <exception cref="InvalidDataException">The file is not one Excise can read, or is too large.</exception>
     /// <exception cref="SignedEnvelopeException">The signed file has no document in it that can be read.</exception>
     /// <exception cref="NotAPdfInsideException">The signed file holds something else than a PDF.</exception>
     public static OpenedImage Create(string imagePath)
@@ -50,7 +51,8 @@ internal sealed class OpenedImage : IDisposable
                 File.WriteAllBytes(opened.PdfPath, SignedFileContent.ReadPdf(imagePath));
                 return opened;
             }
-            using var document = ImagePages.ToDocument(imagePath);
+            using var document = PageFiles.ToDocument(imagePath)
+                ?? throw new InvalidDataException($"{Path.GetFileName(imagePath)} is not a file Excise can read.");
             document.Save(opened.PdfPath);
             return opened;
         }

@@ -40,7 +40,7 @@ internal sealed class DocumentFilePicker
         });
 
     /// <summary>
-    /// Shows the picker for PDFs and images whose pages are wanted (#2375) and returns the selected local paths, or
+    /// Shows the picker for files whose pages are wanted (#2375) and returns the selected local paths, or
     /// an empty list if cancelled / unavailable. Honors <see cref="PickPdfFilesOverride"/> in tests.
     /// </summary>
     public async Task<IReadOnlyList<string>> PickPageFilesAsync(string title, bool allowMultiple)
@@ -52,7 +52,7 @@ internal sealed class DocumentFilePicker
         {
             Title = title,
             AllowMultiple = allowMultiple,
-            Filters = new[] { FilePickerFilters.PdfsAndImages },
+            Filters = new[] { FilePickerFilters.PagesFromFiles },
         });
     }
 

@@ -332,9 +332,9 @@ internal sealed class DocumentLoadActions : ViewModelBase
 
         // #2480: one report, the alert, as a native reader gives; not an alert
         // and a banner saying the same thing.
-        var isImage = ImagePages.IsImage(filePath);
+        var kind = PageFiles.KindOf(filePath);
         await _host.ShowErrorDialogAsync(
-            isImage ? "Cannot Open Image" : exception is SignedEnvelopeException ? "Cannot Open Signed File" : "Cannot Open PDF",
-            $"\u201C{Path.GetFileName(filePath)}\u201D couldn't be opened. {DocumentAcquirer.DescribeFailure(exception, isImage)}");
+            $"Cannot Open {(exception is SignedEnvelopeException ? "Signed File" : kind?.Title ?? "PDF")}",
+            $"\u201C{Path.GetFileName(filePath)}\u201D couldn't be opened. {DocumentAcquirer.DescribeFailure(exception, kind)}");
     }
 }

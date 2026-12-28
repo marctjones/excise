@@ -894,7 +894,7 @@ internal sealed class CcittFaxFilterDecoder : AliasedFilterDecoder
     /// <summary>
     /// CCITT Fax Huffman tables (T.4 / T.6 standard).
     /// </summary>
-    private static class CcittTables
+    internal static class CcittTables
     {
         /// <summary>The longest run-length code, in bits (T.4 Tables 2 and 3).</summary>
         public const int MaxCodeBits = 13;

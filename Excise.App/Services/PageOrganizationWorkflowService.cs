@@ -95,11 +95,11 @@ internal sealed class PageOrganizationWorkflowService
         return PageOrganizationResult.Changed() with { AttachmentsLeftOut = leftOut };
     }
 
-    /// <summary>The PDF or image to take pages from; null when the user cancels its password prompt.</summary>
+    /// <summary>The document to take pages from; null when the user cancels its password prompt.</summary>
     private async Task<PdfDocument?> OpenPageSourceAsync(string path)
     {
-        if (ImagePages.IsImage(path))
-            return await Task.Run(() => ImagePages.ToDocument(path));
+        if (PageFiles.Opens(path))
+            return await Task.Run(() => PageFiles.ToDocument(path));
         var (document, _) = await OpenAskingForPasswordAsync(path);
         return document;
     }
@@ -136,11 +136,11 @@ internal sealed class PageOrganizationWorkflowService
         return (document, password);
     }
 
-    /// <summary>The number of pages in the PDF or image at <paramref name="path"/>, for Insert Pages' page choice (#2488).</summary>
+    /// <summary>The number of pages in the file at <paramref name="path"/>, for Insert Pages' page choice (#2488).</summary>
     public Task<int> CountPagesAsync(string path) => Task.Run(() =>
     {
-        if (ImagePages.IsImage(path))
-            return ImagePages.CountPages(path);
+        if (PageFiles.KindOf(path) is { } kind)
+            return kind.CountPages(path);
         using var document = PdfDocument.Open(path);
         return document.PageCount;
     });
@@ -187,7 +187,7 @@ internal sealed class PageOrganizationWorkflowService
     }
 
     /// <summary>
-    /// Merge every page of each source PDF, and a page for each image, into a new document saved at
+    /// Merge every page of each source PDF, and of each image or other file that opens as pages, into a new document saved at
     /// <paramref name="outputPath"/>. Does not affect the currently-loaded
     /// document, so it does not report a <see cref="PageOrganizationResult"/>
     /// change (there is nothing on screen to refresh).
@@ -199,7 +199,7 @@ internal sealed class PageOrganizationWorkflowService
         var passwords = new Dictionary<string, string?>();
         foreach (var sourcePath in sourcePaths.Distinct())
         {
-            if (ImagePages.IsImage(sourcePath))
+            if (PageFiles.Opens(sourcePath))
                 continue;
             var (source, password) = await OpenAskingForPasswordAsync(sourcePath);
             if (source is null)
