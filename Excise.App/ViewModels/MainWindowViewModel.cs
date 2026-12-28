@@ -76,9 +76,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Excise.Core.Text.WhitespaceMode.Smart;
     private RedactionPreferences _redactionPreferences = new();
     private PdfPageRect? _currentRedactionPageArea;
-    // Tracked by MainWindow's window-level GotFocus handler (#1888): the ViewModel
-    // owns no reference to the focused control, only whether cutting from it is possible.
-    private bool _canCutFocusedText;
     private ObservableCollection<PdfPageRect> _currentPageSearchHighlights = new();
     private string _operationStatus = string.Empty;
     private readonly DocumentViewportSession _viewportSession = new();
@@ -132,6 +129,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Document.PropertyChanged += OnDocumentPropertyChanged;
         Document.EditsChanged += OnDocumentEditsChanged;
         TextSelection.PropertyChanged += OnTextSelectionPropertyChanged;
+        ContextMenu.PropertyChanged += OnContextMenuPropertyChanged;
         Outline = new DocumentOutline(_logger);
         Outline.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(HasOutline));
         PageTool.Choosing += OnToolChoosing;
@@ -260,7 +258,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         AnnotationTools = new AnnotationToolModes(PageTool, this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
-        ClipboardEdit = new ClipboardEditActions(this, TextSelection, PageTool, AnnotationTools);
         StickyNotes = new StickyNoteActions(
             _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
         StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
@@ -311,7 +308,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
         ArgumentNullException.ThrowIfNull(signatureStore);
         Signatures = new SignatureActions(
-            _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, this, this);
+            _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, this, this, ContextMenu);
         QuickMarks = new QuickMarkActions(_logger, _documentService, _toastService, this, this);
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         Certificates = new CertificateActions(
@@ -383,6 +380,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         DocumentReload = new DocumentReloadActions(
             Document, _documentService, Navigation, Thumbnails, _textIndexSession, AnnotationInventory,
             RedactionWorkflow, SignatureNotice, this);
+        ContextAnnotation = new ContextAnnotationActions(ContextMenu, Annotations, StickyNotes);
+        ClipboardEdit = new ClipboardEditActions(
+            _logger, Document, TextSelection, AnnotationSelection, TextCopy, ContextMenu, PageTool, AnnotationTools);
+        ClipboardEdit.PropertyChanged += OnClipboardEditPropertyChanged;
         AnnotationEdits = new AnnotationEdits(
             Document, _documentService, _history, TextSelection, AnnotationInventory, DocumentReload);
         var undoPastSave = new UndoPastSaveActions(
@@ -1031,7 +1032,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// unless the keyboard is in a text box, whose own text Copy then takes.
     /// </summary>
     public bool CanCopyText =>
-        IsDocumentLoaded && (IsTextSelectionMode || HasCopyableSelection || ActsOnSelectedAnnotation);
+        IsDocumentLoaded && (IsTextSelectionMode || HasCopyableSelection || ClipboardEdit.ActsOnSelectedAnnotation);
 
     private void RaisePageCommandStateWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -1331,8 +1332,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal void RaisePerformanceSettingsApplied(PerformanceSettings settings) =>
         PerformanceSettingsApplied?.Invoke(this, settings);
 
-    private void ToggleTextSelectionMode() => ClipboardEdit.ToggleTextSelectionMode();
-
     private void ToggleContinuousView()
     {
         ApplyContinuousScrollPreference(!IsContinuousView);
@@ -1370,66 +1369,31 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// </summary>
     public event EventHandler? DocumentStructureChanged;
 
-    /// <summary>Asks the viewer to select all text on the target page (#1814).</summary>
-    public event EventHandler? SelectAllTextRequested;
-
     /// <summary>
     /// Whether the currently focused control is an editable text box that Cut can
-    /// act on. Set by MainWindow's window-level GotFocus handler; the ViewModel
-    /// never holds a reference to the control itself (#1888).
+    /// act on. Set by MainWindow's window-level GotFocus handler (#1888).
     /// </summary>
     public bool CanCutFocusedText
     {
-        get => _canCutFocusedText;
-        set
-        {
-            if (_canCutFocusedText == value) return;
-            this.RaiseAndSetIfChanged(ref _canCutFocusedText, value);
-            RaiseAnnotationSelection();
-        }
+        get => ClipboardEdit.CanCutFocusedText;
+        set => ClipboardEdit.CanCutFocusedText = value;
     }
 
-    /// <summary>Asks the view to cut the focused text box's selection (#1888). Always
-    /// invocable, like Undo/Redo: it no-ops if nothing is focused to cut from, and
-    /// the Edit menu binds IsEnabled to <see cref="CanCut"/> separately.</summary>
-    public event EventHandler? CutFocusedTextRequested;
-
-    internal void RaiseCutFocusedTextRequested() => CutFocusedTextRequested?.Invoke(this, EventArgs.Empty);
-
-    private Task CutAsync() => ClipboardEdit.CutAsync();
-
-    private Task CopyAsync() => ClipboardEdit.CopyAsync();
-
-    private Task PasteAsync() => ClipboardEdit.PasteAsync();
-
-    private bool _canPasteFocusedText;
-
-    /// <summary>
-    /// Whether an editable text box or form field has focus, so Paste has somewhere to put
-    /// text. Set by MainWindow's window-level GotFocus handler, as <see cref="CanCutFocusedText"/>.
-    /// </summary>
+    /// <summary>Whether an editable text box or form field has focus, so Paste has somewhere to put text.</summary>
     public bool CanPasteFocusedText
     {
-        get => _canPasteFocusedText;
-        set
-        {
-            if (_canPasteFocusedText == value) return;
-            this.RaiseAndSetIfChanged(ref _canPasteFocusedText, value);
-            this.RaisePropertyChanged(nameof(CanPaste));
-        }
+        get => ClipboardEdit.CanPasteFocusedText;
+        set => ClipboardEdit.CanPasteFocusedText = value;
     }
 
-    /// <summary>Asks the view to paste the clipboard into the focused text box. The Edit menu
-    /// binds IsEnabled to <see cref="CanPaste"/>.</summary>
-    public event EventHandler? PasteFocusedTextRequested;
-
-    internal void RaisePasteFocusedTextRequested() => PasteFocusedTextRequested?.Invoke(this, EventArgs.Empty);
-
-    internal void RaiseSelectAllTextRequested() => SelectAllTextRequested?.Invoke(this, EventArgs.Empty);
-
-    private void SelectAllText() => ClipboardEdit.SelectAllText();
-
-    internal void SelectAllPageText(Action select) => ClipboardEdit.SelectAllPageText(select);
+    private void OnClipboardEditPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        this.RaisePropertyChanged(e.PropertyName);
+        if (e.PropertyName == nameof(CanCutFocusedText))
+            RaiseAnnotationSelection();
+        else if (e.PropertyName == nameof(CanPasteFocusedText))
+            this.RaisePropertyChanged(nameof(CanPaste));
+    }
 
     /// <summary>
     /// A save wrote the document on screen unchanged and reopened it: the viewer

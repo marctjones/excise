@@ -321,7 +321,7 @@ internal partial class MainWindowViewModel
 
     private void InitializeEditingModeCommands()
     {
-        ToggleTextSelectionModeCommand = ReactiveCommand.Create(ToggleTextSelectionMode);
+        ToggleTextSelectionModeCommand = ReactiveCommand.Create(ClipboardEdit.ToggleTextSelectionMode);
         ToggleFormAuthoringModeCommand = ReactiveCommand.Create(() =>
         {
             // #642, #1829: creating or modifying form fields needs /P bits 4 and 6 (Table 22).
@@ -403,15 +403,15 @@ internal partial class MainWindowViewModel
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
         ReviewHiddenContentCommand = ReactiveCommand.Create(ReviewHiddenContent);
         ShowInvoiceDataCommand = ReactiveCommand.CreateFromTask(AttachedInvoice.ShowAsync);
-        CopyTextCommand = ReactiveCommand.CreateFromTask(CopyAsync);
-        SelectAllTextCommand = ReactiveCommand.Create(SelectAllText);
-        CutFocusedTextCommand = ReactiveCommand.CreateFromTask(CutAsync);
-        PasteFocusedTextCommand = ReactiveCommand.CreateFromTask(PasteAsync);
+        CopyTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CopyAsync);
+        SelectAllTextCommand = ReactiveCommand.Create(ClipboardEdit.SelectAllText);
+        CutFocusedTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CutAsync);
+        PasteFocusedTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.PasteAsync);
         UseSelectionForFindCommand = ReactiveCommand.Create(UseSelectionForFind);
         RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
-        DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(DeleteContextAnnotationAsync);
-        EditContextStickyNoteCommand = ReactiveCommand.Create(EditContextStickyNote);
-        ToggleContextAnnotationLockCommand = ReactiveCommand.CreateFromTask(ToggleContextAnnotationLockAsync);
+        DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(ContextAnnotation.DeleteAsync);
+        EditContextStickyNoteCommand = ReactiveCommand.Create(ContextAnnotation.EditStickyNote);
+        ToggleContextAnnotationLockCommand = ReactiveCommand.CreateFromTask(ContextAnnotation.ToggleLockAsync);
         AnnotationLockToggleRequestedCommand = ReactiveCommand.CreateFromTask<AnnotationLockToggleRequestedEventArgs>(
             e => Annotations.ToggleAnnotationLockAsync(e.PageNumber, e.Annotation));
 

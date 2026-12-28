@@ -27,12 +27,6 @@ internal interface ISignatureHost
 
     /// <summary>The form fields on a 1-based page.</summary>
     Func<int, IReadOnlyList<PdfField>> FormFieldsForPage { get; }
-
-    /// <summary>The annotation that was right-clicked, or null.</summary>
-    PdfAnnotation? ContextMenuAnnotation { get; }
-
-    /// <summary>The 1-based page of the right-clicked annotation, or 0.</summary>
-    int ContextMenuPageNumber { get; }
 }
 
 /// <summary>
@@ -56,11 +50,12 @@ internal sealed class SignatureActions
     private readonly EditHistoryService _history;
     private readonly IAnnotationHost _host;
     private readonly ISignatureHost _window;
+    private readonly ContextMenuTarget _contextMenu;
 
     public SignatureActions(
         ILogger logger, PdfDocumentService documentService, SignatureStore store, IFilePicker filePicker,
         IDialogPresenter dialogs, ToastService toastService, EditHistoryService history,
-        IAnnotationHost host, ISignatureHost window)
+        IAnnotationHost host, ISignatureHost window, ContextMenuTarget contextMenu)
     {
         _logger = logger;
         _documentService = documentService;
@@ -71,12 +66,13 @@ internal sealed class SignatureActions
         _history = history;
         _host = host;
         _window = window;
+        _contextMenu = contextMenu;
         PlaceSignatureCommand = ReactiveCommand.CreateFromTask(() => PlaceAsync(initials: false));
         PlaceInitialsCommand = ReactiveCommand.CreateFromTask(() => PlaceAsync(initials: true));
         ManageSignaturesCommand = ReactiveCommand.CreateFromTask(ManageAsync);
         MoveContextSignatureCommand = ReactiveCommand.CreateFromTask(() =>
-            ContextMenuAnnotationIsSignature && _window.ContextMenuPageNumber >= 1
-                ? MoveOrResizeAsync(_window.ContextMenuPageNumber, _window.ContextMenuAnnotation!)
+            ContextMenuAnnotationIsSignature && _contextMenu.PageNumber >= 1
+                ? MoveOrResizeAsync(_contextMenu.PageNumber, _contextMenu.Annotation!)
                 : Task.CompletedTask);
     }
 
@@ -94,7 +90,7 @@ internal sealed class SignatureActions
 
     /// <summary>Whether the right-clicked annotation is a signature picture.</summary>
     public bool ContextMenuAnnotationIsSignature =>
-        _window.ContextMenuAnnotation is { } annotation && PdfSignaturePictures.IsSignaturePicture(annotation);
+        _contextMenu.Annotation is { } annotation && PdfSignaturePictures.IsSignaturePicture(annotation);
 
     /// <summary>The unsigned signature field at a point of a page, or null.</summary>
     internal PdfField? UnsignedSignatureFieldAt(int pageNumber, double pdfX, double pdfY) =>

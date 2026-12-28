@@ -56,8 +56,4 @@ internal partial class MainWindowViewModel : ISignatureHost
     bool ISignatureHost.HasFormFields => HasFormFields;
 
     Func<int, IReadOnlyList<PdfField>> ISignatureHost.FormFieldsForPage => FormFieldsForPage;
-
-    PdfAnnotation? ISignatureHost.ContextMenuAnnotation => ContextMenuAnnotation;
-
-    int ISignatureHost.ContextMenuPageNumber => ContextMenuPageNumber;
 }

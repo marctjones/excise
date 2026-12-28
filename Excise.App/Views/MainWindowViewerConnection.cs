@@ -119,10 +119,10 @@ internal sealed class MainWindowViewerConnection
             if (_window.FocusManager?.GetFocusedElement() is TextBox box)
                 box.SelectAll();
             else
-                viewModel.SelectAllPageText(() => _window.Viewer?.SelectAllText());
+                viewModel.ClipboardEdit.SelectAllPageText(() => _window.Viewer?.SelectAllText());
         };
-        viewModel.SelectAllTextRequested += selectAllRequested;
-        _window.SessionBinding.Remember(() => viewModel.SelectAllTextRequested -= selectAllRequested);
+        viewModel.ClipboardEdit.SelectAllTextRequested += selectAllRequested;
+        _window.SessionBinding.Remember(() => viewModel.ClipboardEdit.SelectAllTextRequested -= selectAllRequested);
 
         viewModel.PageAreaRevealRequested += OnSearchMatchRevealRequested;
         _window.SessionBinding.Remember(() => viewModel.PageAreaRevealRequested -= OnSearchMatchRevealRequested);

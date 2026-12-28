@@ -341,13 +341,6 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// <summary>The selected annotation, moving it, and cut, copy and paste.</summary>
     public AnnotationSelectionActions AnnotationSelection { get; private set; }
 
-    /// <summary>
-    /// Whether Cut and Copy mean the selected annotation: from its right-click menu always, else unless
-    /// the keyboard is in a text box.
-    /// </summary>
-    internal bool ActsOnSelectedAnnotation =>
-        AnnotationSelection.Selected != null && (ContextMenuPageNumber > 0 || !CanCutFocusedText);
-
     /// <summary>Whether Edit > Cut has something to act on: a focused text box or a selected annotation.</summary>
     public bool CanCut => CanCutFocusedText || AnnotationSelection.Selected != null;
 
@@ -378,13 +371,4 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     Task IAnnotationSelectionHost.CommitOpenOnPageEditorsAsync() => CommitOpenOnPageEditorsAsync();
 
     void IAnnotationSelectionHost.RevealOnPage(PdfPageRect area) => PageAreaRevealRequested?.Invoke(this, area);
-
-    // ── Right-click on an annotation (#1815) ────────────────────────────────
-
-    /// <summary>Reopen the right-clicked sticky note's card for editing.</summary>
-    private void EditContextStickyNote() => AnnotationGestures.EditContextStickyNote();
-
-    private Task ToggleContextAnnotationLockAsync() => AnnotationGestures.ToggleContextAnnotationLockAsync();
-
-    private Task DeleteContextAnnotationAsync() => AnnotationGestures.DeleteContextAnnotationAsync();
 }

@@ -187,28 +187,4 @@ internal sealed class AnnotationGestureActions
         _vm.Placing.Finish();
         _vm.StickyNotes.FlushOpenStickyNotePopupBeforeSave();
     }
-
-    internal void EditContextStickyNote()
-    {
-        var note = _vm.ContextMenuAnnotation;
-        var page = _vm.ContextMenuPageNumber;
-        if (note?.Subtype != PdfAnnotationSubtype.Text || page < 1)
-            return;
-
-        _vm.ReopenStickyNote(page, note.Rect);
-    }
-
-    internal Task ToggleContextAnnotationLockAsync()
-    {
-        var annotation = _vm.ContextMenuAnnotation;
-        var page = _vm.ContextMenuPageNumber;
-        return annotation == null || page < 1 ? Task.CompletedTask : _vm.Annotations.ToggleAnnotationLockAsync(page, annotation);
-    }
-
-    internal Task DeleteContextAnnotationAsync()
-    {
-        var annotation = _vm.ContextMenuAnnotation;
-        var page = _vm.ContextMenuPageNumber;
-        return annotation == null || page < 1 ? Task.CompletedTask : _vm.DeleteAnnotationAsync(page, annotation);
-    }
 }

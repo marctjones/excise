@@ -416,8 +416,8 @@ internal partial class SingleMainView : UserControl
         _disconnect.Add(() => viewModel.CommitFormFieldTypingRequested -= commitTyping);
 
         EventHandler selectAll = (_, _) => Viewer.SelectAllText();
-        viewModel.SelectAllTextRequested += selectAll;
-        _disconnect.Add(() => viewModel.SelectAllTextRequested -= selectAll);
+        viewModel.ClipboardEdit.SelectAllTextRequested += selectAll;
+        _disconnect.Add(() => viewModel.ClipboardEdit.SelectAllTextRequested -= selectAll);
 
         EventHandler structureChanged = (_, _) => Viewer.RefreshAfterStructureChange();
         viewModel.DocumentStructureChanged += structureChanged;
