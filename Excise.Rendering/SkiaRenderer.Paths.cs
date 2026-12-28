@@ -332,8 +332,8 @@ internal partial class RenderContext
 
         // #2271: a spot paint records its shares; a process overprint over one recomposes.
         var spotPaint = BeginSpotOverprintPaint(path, stroke: null);
-        if (!TryPaintDeviceCmykBlendPath(path, CurrentFillDeviceCmyk, CurrentFillAlpha, stroke: null) &&
-            !TryPaintDeviceCmykOverprintPath(path, CurrentFillDeviceCmyk, CurrentFillAlpha, stroke: null))
+        if (!TryPaintDeviceCmykBlendPath(path, CurrentFillDeviceCmyk, CurrentFillAlpha * ruleOpacity, stroke: null) &&
+            !TryPaintDeviceCmykOverprintPath(path, CurrentFillDeviceCmyk, CurrentFillAlpha * ruleOpacity, stroke: null))
         {
             RenderWithCurrentSoftMask(() => _canvas.DrawPath(path, paint), paint);
         }
@@ -358,8 +358,8 @@ internal partial class RenderContext
 
         // #2271: a spot paint records its shares; a process overprint over one recomposes.
         var spotPaint = BeginSpotOverprintPaint(path, stroke);
-        if ((_deviceCmyk.IsInKnockoutGroup || !TryPaintDeviceCmykBlendPath(path, CurrentStrokeDeviceCmyk, CurrentStrokeAlpha, stroke)) &&
-            !TryPaintDeviceCmykOverprintPath(path, CurrentStrokeDeviceCmyk, CurrentStrokeAlpha, stroke))
+        if ((_deviceCmyk.IsInKnockoutGroup || !TryPaintDeviceCmykBlendPath(path, CurrentStrokeDeviceCmyk, CurrentStrokeAlpha * lineOpacity, stroke)) &&
+            !TryPaintDeviceCmykOverprintPath(path, CurrentStrokeDeviceCmyk, CurrentStrokeAlpha * lineOpacity, stroke))
         {
             RenderWithCurrentSoftMask(() => _canvas.DrawPath(path, paint), paint);
         }

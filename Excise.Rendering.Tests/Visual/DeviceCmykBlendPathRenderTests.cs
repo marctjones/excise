@@ -94,6 +94,21 @@ public sealed class DeviceCmykBlendPathRenderTests
         AssertPixel(fillAndStroke, 75, 240, new SKColor(r, g, b), "B");
     }
 
+    /// <summary>
+    /// #2595's faint thin lines and rules were drawn at full strength in a CMYK group, so a
+    /// thumbnail of such a page filled up with lines.
+    /// </summary>
+    [Theory]
+    [InlineData("0 0 0 1 K 0.04 w 150 20 m 150 280 l S")]
+    [InlineData("0 0 0 1 k 150 20 0.1 260 re f")]
+    public void RenderPage_LineFarThinnerThanAPixel_StaysFaint(string line)
+    {
+        using var bitmap = RenderInCmykGroup(line, state: "/ca 1");
+
+        var darkest = Enumerable.Range(195, 11).Min(x => bitmap.GetPixel(x, 200).Red);
+        darkest.Should().BeInRange((byte)150, (byte)240);
+    }
+
     private static SKBitmap RenderInCmykGroup(string content, string state)
     {
         using var doc = PdfDocument.Open(
