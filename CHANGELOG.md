@@ -6,6 +6,11 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The question before an email link opens names everyone the email goes to.** With several Cc or Bcc fields it showed only the last one, although the mail program got them all. A plus sign in an address is shown as a plus sign, and a line break in one can no longer add a line to the question.
+- **The Invoice Data window closes with its document** (#2762). It stayed open, with the old file's data, after the document was closed, replaced or no longer the shown tab. Looking for an invoice no longer holds up the window when a file opens.
+
 ## [3.37.0] - 2026-12-28
 
 **This release fixes redactions that left text in the file.** If you redacted PDFs with an earlier version, the first list says which files to check. Search the redacted copy for the word in another PDF reader, or redact the original again.

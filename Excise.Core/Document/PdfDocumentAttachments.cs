@@ -9,7 +9,9 @@ namespace Excise.Core.Document;
 internal sealed class PdfDocumentAttachments
 {
     private readonly PdfDocument _document;
+    private readonly Lock _gate = new();
     private IReadOnlyList<PdfEmbeddedFile>? _cached;
+    private int _version;
 
     internal PdfDocumentAttachments(PdfDocument document) => _document = document;
 
@@ -18,15 +20,36 @@ internal sealed class PdfDocumentAttachments
     /// <summary>
     /// Get the list of embedded files in this document.
     /// Returns an empty list if the document has no embedded files.
-    /// Cached after first call.
+    /// Cached after first call. Any thread: a list read while the attachments changed is not kept.
     /// </summary>
     internal IReadOnlyList<PdfEmbeddedFile> List()
     {
-        _cached ??= PdfEmbeddedFileParser.ParseEmbeddedFiles(_document);
-        return _cached;
+        int version;
+        lock (_gate)
+        {
+            if (_cached is { } cached)
+                return cached;
+            version = _version;
+        }
+
+        // Outside the lock: reading the document takes the parser's own.
+        var files = PdfEmbeddedFileParser.ParseEmbeddedFiles(_document);
+        lock (_gate)
+        {
+            if (version == _version)
+                _cached = files;
+        }
+        return files;
     }
 
-    internal void Invalidate() => _cached = null;
+    internal void Invalidate()
+    {
+        lock (_gate)
+        {
+            _version++;
+            _cached = null;
+        }
+    }
 
     /// <summary>
     /// <see cref="PdfDocument.ScrubEmbeddedFiles"/>, returning what it removed and an

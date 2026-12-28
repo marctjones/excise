@@ -176,6 +176,8 @@ internal sealed class MainWindowSessionBinding
             if (viewport.IsAvailable)
                 _scrollFractions.AddOrUpdate(current, new StrongBox<double>(VerticalFraction(viewport)));
         }
+        // Its invoice window would lie over another document's page.
+        (_window.DataContext as MainWindowViewModel)?.AttachedInvoice.CloseWindow();
 
         var generation = ++_switchGeneration;
         _switchingSession = true;
