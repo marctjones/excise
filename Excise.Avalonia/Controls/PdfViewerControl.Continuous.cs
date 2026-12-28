@@ -168,8 +168,6 @@ public partial class PdfViewerControl
     /// </summary>
     internal double? RenderScalingOverride { get; set; }
 
-    // Guards the scroll -> CurrentPage -> scroll feedback loop.
-    internal bool SyncingPageFromScroll;
     private void OnViewModeChanged() => _viewModeSwitch.OnViewModeChanged();
     /// <summary>
     /// The pages whose image samples stay pinned (#1492): <paramref name="pages"/>

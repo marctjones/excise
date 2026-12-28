@@ -12,7 +12,12 @@ namespace Excise.Avalonia.Controls;
 internal sealed class ViewerWheelPan
 {
     private readonly PdfViewerControl _viewer;
-    internal ViewerWheelPan(PdfViewerControl viewer) => _viewer = viewer;
+    private readonly ViewerViewport _viewport;
+    internal ViewerWheelPan(PdfViewerControl viewer, ViewerViewport viewport)
+    {
+        _viewer = viewer;
+        _viewport = viewport;
+    }
 
 
     #region Wheel zoom + middle-button pan (#827)
@@ -88,26 +93,24 @@ internal sealed class ViewerWheelPan
             !IsFromScrollBar(e) && !IsFromInteractiveControl(e) &&
             !_viewer.IsPointerOverText(e) && !_viewer.MayDragSelection(e) && !_viewer.IsOverMovableAnnotation(e))
         {
-            var scroller = _viewer.ActiveViewportScrollViewer();
-            if (scroller == null)
+            if (_viewport.Offset is not { } offset)
                 return;
 
             _leftPanArmed = true;
             _panStartPointer = e.GetPosition(_viewer);
-            _panStartOffset = scroller.Offset;
+            _panStartOffset = offset;
         }
     }
 
 
     internal bool BeginPan(PointerEventArgs e)
     {
-        var scroller = _viewer.ActiveViewportScrollViewer();
-        if (scroller == null)
+        if (_viewport.Offset is not { } offset)
             return false;
 
         _isPanning = true;
         _panStartPointer = e.GetPosition(_viewer);
-        _panStartOffset = scroller.Offset;
+        _panStartOffset = offset;
         e.Pointer.Capture(_viewer);
         _viewer.Cursor = new Cursor(StandardCursorType.SizeAll);
         return true;
@@ -138,17 +141,13 @@ internal sealed class ViewerWheelPan
             else if (Math.Abs((e.GetPosition(_viewer) - _panStartPointer).X) + Math.Abs((e.GetPosition(_viewer) - _panStartPointer).Y) >= LeftPanStartDistance)
             {
                 _leftPanArmed = false;
-                var scroller = _viewer.ActiveViewportScrollViewer();
-                if (scroller != null)
+                // Keep the offset and start point from the press, so the page does not jump.
+                var startPointer = _panStartPointer;
+                var startOffset = _panStartOffset;
+                if (BeginPan(e))
                 {
-                    // Keep the offset and start point from the press, so the page does not jump.
-                    var startPointer = _panStartPointer;
-                    var startOffset = _panStartOffset;
-                    if (BeginPan(e))
-                    {
-                        _panStartPointer = startPointer;
-                        _panStartOffset = startOffset;
-                    }
+                    _panStartPointer = startPointer;
+                    _panStartOffset = startOffset;
                 }
             }
         }
@@ -156,15 +155,14 @@ internal sealed class ViewerWheelPan
         if (!_isPanning)
             return;
 
-        var panScroller = _viewer.ActiveViewportScrollViewer();
-        if (panScroller == null)
+        if (_viewport.Offset is null)
             return;
 
         // Content follows the pointer: dragging down reveals content above, so
         // the offset moves opposite to the pointer delta.
         var current = e.GetPosition(_viewer);
         var delta = current - _panStartPointer;
-        panScroller.Offset = _panStartOffset - delta;
+        _viewport.ScrollTo(_panStartOffset - delta);
         e.Handled = true;
     }
 

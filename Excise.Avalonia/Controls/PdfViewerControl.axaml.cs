@@ -659,8 +659,9 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         _accessibility = new ViewerAccessibility(this);
         _annotationSelection = new ViewerAnnotationSelection(this);
         _lockBadgeOwner = new ViewerLockBadge(this);
-        _gestureZoom = new ViewerGestureZoom(this);
-        _wheelPan = new ViewerWheelPan(this);
+        _viewport = new ViewerViewport(this);
+        _gestureZoom = new ViewerGestureZoom(this, _viewport);
+        _wheelPan = new ViewerWheelPan(this, _viewport);
         _touch = new ViewerTouch(this);
         _pointer = new ViewerPointerInteraction(this);
         _formFieldNavigation = new ViewerFormFieldNavigation(this);
@@ -673,8 +674,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         _viewRotation = new ViewerViewRotation(this);
         _selectAll = new ViewerSelectAll(this);
         _cacheGovernance = new ViewerCacheGovernance(this);
-        _viewModeSwitch = new ViewerViewModeSwitch(this);
-        _viewport = new ViewerViewport(this);
+        _viewModeSwitch = new ViewerViewModeSwitch(this, _documentReactions);
         _zoom = new ViewerZoom(this);
         _pageRefresh = new ViewerPageRefresh(this);
         InitializeComponent();

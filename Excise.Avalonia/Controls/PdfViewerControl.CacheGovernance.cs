@@ -179,7 +179,7 @@ public partial class PdfViewerControl
     /// Capture the active single-page or continuous viewport without exposing
     /// template implementation details.
     /// </summary>
-    public PdfViewerViewportDiagnostics GetViewportDiagnostics() => _cacheGovernance.GetViewportDiagnostics();
+    public PdfViewerViewportDiagnostics GetViewportDiagnostics() => _viewport.GetViewportDiagnostics();
 
     /// <summary>
     /// True while single-page work that the viewer started on its own is still
@@ -198,14 +198,14 @@ public partial class PdfViewerControl
     /// Request a vertical scroll by <paramref name="deltaY"/> DIPs in the
     /// active viewport. Returns false when the viewer template is unavailable.
     /// </summary>
-    public bool TryScrollViewportBy(double deltaY) => _cacheGovernance.TryScrollViewportBy(deltaY);
+    public bool TryScrollViewportBy(double deltaY) => _viewport.TryScrollViewportBy(deltaY);
 
     /// <summary>
     /// Request a vertical position as a fraction of the active viewport's
     /// scrollable range: 0 is the top and 1 is the bottom. Returns false when
     /// the viewer template is unavailable.
     /// </summary>
-    public bool TrySetViewportVerticalFraction(double fraction) => _cacheGovernance.TrySetViewportVerticalFraction(fraction);
+    public bool TrySetViewportVerticalFraction(double fraction) => _viewport.TrySetViewportVerticalFraction(fraction);
 
     /// <summary>#1479 snapshot; see <see cref="MeasureContinuousBitmapOverlap"/>.</summary>
     internal readonly record struct ContinuousBitmapOverlap(
@@ -226,11 +226,4 @@ public partial class PdfViewerControl
     internal int MetricsContinuousTileCount => ContinuousPart.MetricsContinuousTileCount;
     internal int MetricsContinuousInFlightCount => ContinuousPart.MetricsContinuousInFlightCount;
     internal int MetricsContinuousCacheHits => ContinuousPart.MetricsContinuousCacheHits;
-
-    /// <summary>
-    /// The ScrollViewer that currently owns the viewport — the continuous
-    /// stack in Continuous mode, otherwise the single-page scroller. The
-    /// wheel/pan handlers and the viewport diagnostics share it.
-    /// </summary>
-    internal ScrollViewer? ActiveViewportScrollViewer() => _cacheGovernance.ActiveViewportScrollViewer();
 }
