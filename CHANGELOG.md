@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Reading a page's text is about as fast as before 3.30.0 again.** In 3.37.0 it took about 13% more work, mostly to put signs that are drawn late back on their line (#2802). The text and the letter positions are the same as in 3.37.0.
+
 ## [3.37.0] - 2026-12-28
 
 **This release fixes redactions that left text in the file.** If you redacted PDFs with an earlier version, the first list says which files to check. Search the redacted copy for the word in another PDF reader, or redact the original again.
