@@ -10,8 +10,7 @@ namespace Excise.Core.Document;
 /// cannot catch. Objects on the walk's current path are tracked by object
 /// number, so a shared (non-cyclic) OCG reached twice is fine. A caller that
 /// gets <c>false</c> from <see cref="TryEnter"/> treats the node as visible, the
-/// same as an unresolvable reference. Shared by the Core and renderer copies of
-/// the visibility rule (#336).
+/// same as an unresolvable reference.
 /// </summary>
 internal sealed class OptionalContentWalkGuard
 {

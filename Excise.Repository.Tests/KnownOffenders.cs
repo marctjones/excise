@@ -66,7 +66,7 @@ internal static class KnownOffenders
         ["file:Excise.Rendering/SkiaRenderer.Patterns.cs"] = 2318,
         ["file:Excise.Rendering/SkiaRenderer.Text.cs"] = 1357,
         ["file:Excise.Rendering/SkiaRenderer.XObjects.cs"] = 1656,
-        ["file:Excise.Rendering/SkiaRenderer.cs"] = 2527,
+        ["file:Excise.Rendering/SkiaRenderer.cs"] = 2289,
         ["type:Excise.App.ViewModels.FormFieldActions"] = 852,
         ["type:Excise.App.ViewModels.MainWindowViewModel"] = 5413,
         ["type:Excise.App.ViewModels.PageOrganizationViewModel"] = 902,
