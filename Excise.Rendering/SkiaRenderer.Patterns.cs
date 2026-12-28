@@ -46,8 +46,16 @@ internal partial class RenderContext
         if (_shadings.HasUnusableFunction(shading))
             return true;   // handled: the references paint nothing, not a solid fallback
 
-        return MarkDeviceCmykBackdropDirtyWhenRendered(_shadings.PaintPattern(
-            path, pattern, shading, shadingType, PatternSpaceBaseToUser(), CurrentShadingPaintState));
+        var rendered = false;
+        using var layerSource = new SKPaint { BlendMode = CurrentBlendMode, IsAntialias = _options.AntiAlias };
+        // The soft mask applies to the result, as for a pattern stroke below. Without one this
+        // draws straight to the page. A tiling's marks meet the mask as they are drawn.
+        RenderWithCurrentSoftMask(
+            () => rendered = _shadings.PaintPattern(
+                path, pattern, shading, shadingType, PatternSpaceBaseToUser(), CurrentShadingPaintState),
+            layerSource,
+            path.Bounds);
+        return MarkDeviceCmykBackdropDirtyWhenRendered(rendered);
     }
 
     private ShadingPaintState CurrentShadingPaintState => new(CurrentBlendMode, CurrentFillAlpha);

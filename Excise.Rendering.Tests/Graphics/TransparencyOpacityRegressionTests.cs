@@ -130,6 +130,34 @@ public sealed class TransparencyOpacityRegressionTests
             "where the luminosity mask is 1 the shading shows at full strength");
     }
 
+    /// <summary>
+    /// A shape or text filled with a gradient was painted at full strength, while strokes with
+    /// the same gradient and the sh operator were masked. mutool masks them all.
+    /// </summary>
+    [Theory]
+    [InlineData("/Pattern cs /P scn 0 0 100 100 re f")]
+    [InlineData("/Pattern cs /P scn 0 G 1 w 0 0 100 100 re B")]
+    [InlineData("/Pattern cs /P scn q 100 0 0 100 0 0 cm BI /W 1 /H 1 /IM true /BPC 1 ID \0 EI Q")]
+    public void GradientFill_UnderGraphicsStateLuminositySoftMask_IsMasked(string fill)
+    {
+        const string maskForm = "0 g 0 0 50 100 re f 1 g 50 0 50 100 re f";
+        using var bmp = Render(Pdf(
+            "/GS gs " + fill,
+            "/ExtGState << /GS << /SMask << /Type /Mask /S /Luminosity /G 5 0 R >> >> >> " +
+            "/Pattern << /P << /PatternType 2 /Shading << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 100 0] " +
+            "/Function << /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [1 0 0] /N 1 >> >> >> >>",
+            pageExtra: "",
+            extra: new[]
+            {
+                (5, "/Type /XObject /Subtype /Form /BBox [0 0 100 100] " +
+                    "/Group << /S /Transparency /CS /DeviceRGB >>", maskForm),
+            }));
+
+        bmp.GetPixel(25, 50).Should().Be(SKColors.White, "the mask is 0 there");
+        MaxChannelDelta(bmp.GetPixel(75, 50), new SKColor(255, 0, 0)).Should().BeLessThanOrEqualTo(1,
+            "the mask is 1 there");
+    }
+
     [Fact]
     public void ImageWithCoarserSoftMaskImage_KeepsTheImageResolution()
     {
