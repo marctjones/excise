@@ -164,7 +164,7 @@ internal partial class RenderContext
         if (content.Length == 0)
             return false;
 
-        var bboxArray = pattern.GetOptional("BBox") as Excise.Core.Primitives.PdfArray;
+        var bboxArray = ResolveArray(pattern, "BBox");
         if (bboxArray == null || bboxArray.Count < 4)
             return false;
 
@@ -176,8 +176,8 @@ internal partial class RenderContext
         if (bbox.Width <= 0 || bbox.Height <= 0)
             return false;
 
-        var xStep = (float)pattern.GetNumber("XStep", bbox.Width);
-        var yStep = (float)pattern.GetNumber("YStep", bbox.Height);
+        var xStep = TryGetResolvedNumber(pattern.GetOptional("XStep"), out var x) ? (float)x : bbox.Width;
+        var yStep = TryGetResolvedNumber(pattern.GetOptional("YStep"), out var y) ? (float)y : bbox.Height;
         if (Math.Abs(xStep) < 0.001f || Math.Abs(yStep) < 0.001f)
             return false;
 
@@ -185,7 +185,7 @@ internal partial class RenderContext
         var patternResources = pattern.GetOptional("Resources") is { } resObj
             ? _page.Document.Resolve(resObj) as Excise.Core.Primitives.PdfDictionary
             : null;
-        var patternMatrix = GetMatrix(pattern.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
+        var patternMatrix = GetMatrix(ResolveArray(pattern, "Matrix"));
         var inverseCtm = PatternSpaceBaseToUser();
         if (!inverseCtm.HasValue)
             return false;

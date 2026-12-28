@@ -263,7 +263,7 @@ internal static class FormXObjectFlattener
         // #1050: RESOLVE. An unresolved /Matrix read as absent, so the form
         // was flattened at identity — mispositioned, and its glyphs then
         // compared against the redaction area at the wrong coordinates.
-        var formMatrix = ContentTransform.FromArray(form.ResolveArray(ctx.Doc, "Matrix"));
+        var formMatrix = ContentTransform.FromArray(form.ResolveArray(ctx.Doc, "Matrix"), ctx.Doc);
 
         // Overlap gate (top level only): skip inlining a form whose page-space
         // BBox provably misses the redaction area. Indeterminate, including a
@@ -381,8 +381,8 @@ internal static class FormXObjectFlattener
         var bbox = form.ResolveArray(doc, "BBox");
         if (bbox == null || bbox.Count < 4) return;
 
-        double x0 = NumberAt(bbox, 0), y0 = NumberAt(bbox, 1);
-        double x1 = NumberAt(bbox, 2), y1 = NumberAt(bbox, 3);
+        double x0 = bbox.NumberAt(0, doc), y0 = bbox.NumberAt(1, doc);
+        double x1 = bbox.NumberAt(2, doc), y1 = bbox.NumberAt(3, doc);
         output.Add(ContentOperator.Rectangle(
             Math.Min(x0, x1), Math.Min(y0, y1), Math.Abs(x1 - x0), Math.Abs(y1 - y0)));
         output.Add(new ContentOperator("W"));
@@ -402,8 +402,8 @@ internal static class FormXObjectFlattener
         var bbox = form.ResolveArray(doc, "BBox");
         if (bbox == null || bbox.Count < 4) return true;
 
-        double x0 = NumberAt(bbox, 0), y0 = NumberAt(bbox, 1);
-        double x1 = NumberAt(bbox, 2), y1 = NumberAt(bbox, 3);
+        double x0 = bbox.NumberAt(0, doc), y0 = bbox.NumberAt(1, doc);
+        double x1 = bbox.NumberAt(2, doc), y1 = bbox.NumberAt(3, doc);
 
         return m.TransformBounds(new PdfRectangle(x0, y0, x1, y1)).IntersectsWith(area);
     }
@@ -505,13 +505,6 @@ internal static class FormXObjectFlattener
         var entry = resources.GetOptional("XObject");
         return entry == null ? null : doc.Resolve(entry) as PdfDictionary;
     }
-
-    private static double NumberAt(PdfArray arr, int i) => arr[i] switch
-    {
-        PdfInteger n => n.Value,
-        PdfReal r => r.Value,
-        _ => 0,
-    };
 
     /// <summary>Per-flatten mutable state: the page, its resources, name allocation.</summary>
     private sealed class Context

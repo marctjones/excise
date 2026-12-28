@@ -12,12 +12,16 @@ public readonly record struct ContentTransform(
     /// <summary>The identity matrix. <c>default</c> is the ZERO matrix.</summary>
     internal static ContentTransform Identity => new(1, 0, 0, 1, 0, 0);
 
-    /// <summary>A six-number <c>/Matrix</c> array; identity when absent or short. A non-number reads as 0.</summary>
-    internal static ContentTransform FromArray(PdfArray? array)
+    /// <summary>
+    /// A six-number <c>/Matrix</c> array; identity when absent or short. A number may be an indirect object
+    /// of <paramref name="document"/>, and a non-number reads as the identity's. Drawing, text extraction
+    /// and redaction must place a form alike, or a mark over its text misses it.
+    /// </summary>
+    internal static ContentTransform FromArray(PdfArray? array, Document.PdfDocument? document)
     {
         if (array == null || array.Count < 6) return Identity;
-        double At(int i) => array[i].TryGetNumber(out var v) ? v : 0;
-        return new(At(0), At(1), At(2), At(3), At(4), At(5));
+        double At(int i, double fallback = 0) => array.NumberAt(i, document, fallback);
+        return new(At(0, 1), At(1), At(2), At(3, 1), At(4), At(5));
     }
 
     /// <summary>
