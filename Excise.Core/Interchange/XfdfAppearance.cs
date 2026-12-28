@@ -21,7 +21,7 @@ internal static class XfdfAppearance
     {
         try
         {
-            using var reader = XmlReader.Create(new MemoryStream(Convert.FromBase64String(base64)), XfdfFormat.SafeXml(FormsDataFile.MaxBytes));
+            using var reader = XfdfFormat.OpenXml(Convert.FromBase64String(base64));
             return Value(XfdfFormat.Load(reader), objects) as PdfDictionary;
         }
         catch (Exception ex) when (ex is FormatException or OverflowException or XmlException or FormsDataException)

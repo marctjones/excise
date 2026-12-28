@@ -47,7 +47,7 @@ internal static class XfdfFormat
         XElement root;
         try
         {
-            using var reader = XmlReader.Create(new MemoryStream(data), SafeXml(FormsDataFile.MaxBytes));
+            using var reader = OpenXml(data);
             root = Load(reader);
         }
         catch (XmlException ex)
@@ -68,8 +68,11 @@ internal static class XfdfFormat
                     ReadAnnotation(file, element, subtype);
     }
 
+    /// <summary>A reader for XML bytes from outside, with <see cref="SafeXml"/>.</summary>
+    internal static XmlReader OpenXml(byte[] data) => XmlReader.Create(new MemoryStream(data), SafeXml(FormsDataFile.MaxBytes));
+
     /// <summary>No document type, so no entities, and nothing fetched.</summary>
-    internal static XmlReaderSettings SafeXml(long maxCharacters) => new()
+    private static XmlReaderSettings SafeXml(long maxCharacters) => new()
     {
         DtdProcessing = DtdProcessing.Prohibit,
         XmlResolver = null,
