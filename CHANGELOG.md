@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **One mark over straight and sideways text is redacted** (#2863). With the fixed-size marker or the rounded gap, the redaction could stop with an error and write nothing, or the marker could cover the start of the text after it. The default width was not affected.
+
 ## [3.37.0] - 2026-12-28
 
 **This release fixes redactions that left text in the file.** If you redacted PDFs with an earlier version, the first list says which files to check. Search the redacted copy for the word in another PDF reader, or redact the original again.

@@ -244,27 +244,31 @@ internal sealed class WidthClosureLedger
     private void Keep(
         IReadOnlyList<GlyphArea> areas, Func<PdfRectangle, IReadOnlyList<Letter>, double, double, double>? keep)
     {
-        foreach (var group in _runsByOp.Values.SelectMany(r => r).Where(r => r.Area >= 0).GroupBy(r => r.Area))
+        // An area can cover straight and quarter-turned text. Each keeps its own
+        // gap: they move along different axes, and a turned run is on no line. The
+        // area's marker follows whichever the page draws first.
+        foreach (var group in _runsByOp.Values.SelectMany(r => r).Where(r => r.Area >= 0).GroupBy(r => (r.Area, r.Turned)))
         {
-            if (group.First().Turned)
+            var area = group.Key.Area;
+            if (group.Key.Turned)
             {
                 // #2062: the gap is kept at the area's first run, in its own pen chain.
                 var first = group.First();
-                _anchors[group.Key] = first;
+                _anchors.TryAdd(area, first);
                 if (_keepTurned != null)
-                    first.Reserve = Math.Max(0, _keepTurned(areas[group.Key].Box, group.SelectMany(r => r.Letters).ToList(),
+                    first.Reserve = Math.Max(0, _keepTurned(areas[area].Box, group.SelectMany(r => r.Letters).ToList(),
                                                             group.Sum(r => r.Width)));
                 continue;
             }
             if (keep == null) continue;
             var runs = group.OrderBy(r => r.StartX).ToList();
             var removed = runs.SelectMany(r => r.Letters).ToList();
-            var width = _lines.Sum(line => Removed(line.Runs.Where(r => r.Area == group.Key)).Sum(span => span.Width));
-            var reserve = Math.Max(0, keep(areas[group.Key].Box, removed, runs[0].StartX, width));
+            var width = _lines.Sum(line => Removed(line.Runs.Where(r => r.Area == area)).Sum(span => span.Width));
+            var reserve = Math.Max(0, keep(areas[area].Box, removed, runs[0].StartX, width));
             var end = runs[0].StartX + runs[0].Width;
-            _anchors[group.Key] = runs[0];
+            _anchors.TryAdd(area, runs[0]);
             foreach (var run in _lines.First(line => line.Runs.Contains(runs[0])).Runs)
-                if (ReferenceEquals(run, runs[0]) || (run.Area == group.Key && Overlays(run, end)))
+                if (ReferenceEquals(run, runs[0]) || (run.Area == area && Overlays(run, end)))
                     run.Reserve = reserve;
         }
     }
