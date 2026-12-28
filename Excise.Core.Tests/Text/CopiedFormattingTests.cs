@@ -386,6 +386,49 @@ public class CopiedFormattingTests
         html.Should().NotContain("<li");
     }
 
+    /// <summary>A leaflet breaks its lines early, which only the tags explain (#2862).</summary>
+    [Fact]
+    public void LinesOfATaggedParagraph_AreJoined_WhereTheWordsGoOn() =>
+        Copy(MarkedLines("People who are up to date with the vaccine", "have a lower risk of severe illness, a long stay in hospital and death than",
+                "people who are not.", "Signs are fever, a cough and a headache that lasts for days;", "and tiredness.", "Ask a nurse."),
+            document => TagParagraphs(document, 0, 0, 0, 1, 1, 2)).Text.Should().Be(
+            "People who are up to date with the vaccine have a lower risk of severe illness, a long stay in hospital and death than people who are not.\n"
+            + "Signs are fever, a cough and a headache that lasts for days; and tiredness.\nAsk a nurse.");
+
+    [Fact]
+    public void LinesOfATaggedAddress_StayLines() =>
+        Copy(MarkedLines("The office is open on weekdays and", "on the first Saturday.", "Harbour Trading Limited", "41 Lockhart Road", "Hong Kong"),
+            document => TagParagraphs(document, 0, 0, 1, 1, 1)).Text.Should().Be(
+            "The office is open on weekdays and on the first Saturday.\nHarbour Trading Limited\n41 Lockhart Road\nHong Kong");
+
+    [Fact]
+    public void ParagraphsWithTagsOfTheirOwn_AreNotJoined() =>
+        Copy(MarkedLines("The earlier offer of the landlord is withdrawn and has no", "effect. The two parties signed the new draft in December.",
+                "The offer of 3 December replaces the draft, and the office", "keeps a copy of it."),
+            document => TagParagraphs(document, 0, 0, 1, 1)).Text.Should().Be(
+            "The earlier offer of the landlord is withdrawn and has no effect. The two parties signed the new draft in December.\n"
+            + "The offer of 3 December replaces the draft, and the office keeps a copy of it.");
+
+    /// <summary>Some producers tag every line as a paragraph.</summary>
+    [Fact]
+    public void ATagOnEveryLine_DoesNotSplitAParagraph() =>
+        Copy(MarkedLines("The earlier offer of the landlord is withdrawn and has no", "effect. The two parties signed the new draft in December.",
+                "The offer of 3 December replaces the draft, and the office", "keeps a copy of it."),
+            document => TagParagraphs(document, 0, 1, 2, 3)).Text.Should().NotContain("\n");
+
+    /// <summary>Hyphens at a line end that belong to the word (#2790), and some that do not.</summary>
+    [Theory]
+    [InlineData("This finding is a context-", "specific task for the court.", "context-specific task")]
+    [InlineData("The office decides on a case-", "by-case basis after a hearing.", "case-by-case basis")]
+    [InlineData("The Commission proposes an EU-", "wide register of the holders.", "EU-wide register")]
+    [InlineData("FEES PAID IN THE LAST TWENTY-", "FOUR MONTHS BEFORE THE CLAIM.", "TWENTY-FOUR MONTHS")]
+    [InlineData("The re-use of data is free. Any re-", "use of the maps needs consent.", "Any re-use of")]
+    [InlineData("The two parties sign this agree-", "ment before the end of the year.", "this agreement before")]
+    [InlineData("The label on the box is multi-", "colored and easy to recognise.", "is multicolored and")]
+    [InlineData("A nonprofit is exempt. Every non-", "profit files a yearly return.", "Every nonprofit files")]
+    public void AHyphenOfTheWordItself_IsKeptAtALineEnd(string first, string second, string expected) =>
+        Copy(Lines((72, 700, first), (72, 686, second))).Text.Should().Contain(expected);
+
     private static string Lines(params (int X, int Y, string Text)[] lines) =>
         "BT /F1 12 Tf " + string.Concat(lines.Select(l => $"1 0 0 1 {l.X} {l.Y} Tm ({l.Text}) Tj ")) + "ET";
 
@@ -463,6 +506,22 @@ public class CopiedFormattingTests
             body["K"] = new PdfInteger(owners.Count);
             owners.Add(body);
         }
+        var numbers = new PdfArray();
+        numbers.Add(0);
+        numbers.Add(owners);
+        root["ParentTree"] = new PdfDictionary { ["Nums"] = numbers };
+        page["StructParents"] = new PdfInteger(0);
+        document.Catalog["StructTreeRoot"] = root;
+    }
+
+    /// <summary>Tags each marked line as part of the paragraph with that number.</summary>
+    private static void TagParagraphs(PdfDocument document, params int[] paragraphs)
+    {
+        var page = document.GetPage(1).Dictionary;
+        var root = new PdfDictionary { ["Type"] = new PdfName("StructTreeRoot") };
+        var elements = paragraphs.Distinct().ToDictionary(n => n, _ => new PdfDictionary { ["S"] = new PdfName("P"), ["P"] = root, ["Pg"] = page });
+        var owners = new PdfArray();
+        foreach (var paragraph in paragraphs) owners.Add(elements[paragraph]);
         var numbers = new PdfArray();
         numbers.Add(0);
         numbers.Add(owners);

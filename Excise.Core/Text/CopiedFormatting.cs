@@ -70,9 +70,10 @@ internal static partial class CopiedFormatting
 
     private static (string Html, string Rtf, string Text) BuildFormatted(IReadOnlyList<CopiedPart> parts, bool readLayout)
     {
+        var hyphens = new Hyphens(parts);
         if (!readLayout)
         {
-            var asOnPage = parts.SelectMany(part => Blocks(part, Body.WholePage, null, readLayout: false).Blocks).ToList();
+            var asOnPage = parts.SelectMany(part => Blocks(part, Body.WholePage, null, readLayout: false, hyphens).Blocks).ToList();
             return (Html(asOnPage), Rtf(asOnPage), string.Join('\n', parts.Select(part => part.Text)));
         }
         // Headers and footers are copied once, where they first stand (#2795), and all of them when they are all there is.
@@ -88,7 +89,7 @@ internal static partial class CopiedFormatting
             OpenEnd? end = null;
             foreach (var part in parts)
             {
-                var (own, last) = Blocks(part, running?.BodyOf(part.Page.PageNumber) ?? Body.WholePage, end, readLayout: true,
+                var (own, last) = Blocks(part, running?.BodyOf(part.Page.PageNumber) ?? Body.WholePage, end, readLayout: true, hyphens,
                     words => parts.Count == 1 || running?.IsNew(part.Page.PageNumber, words) == true, isOnlyPage: parts.Count == 1);
                 all.AddRange(own);
                 // A page with nothing but its header does not come between two halves of a paragraph.
@@ -134,13 +135,16 @@ internal static partial class CopiedFormatting
         public bool AfterLostHyphen { get; set; }
 
         public ListItem? Item { get; set; }
+
+        /// <summary>The tagged paragraph of its first letter and of its last, when the page's tags can be trusted.</summary>
+        public (PdfDictionary? First, PdfDictionary? Last) Tags { get; set; }
     }
 
     /// <param name="end">The end of the text before this page, which the page may carry on.</param>
     /// <param name="keepsRunningLine">Whether to copy a header or footer with these words. Null copies none.</param>
     /// <returns>The page's own blocks, and the end that the next page may carry on.</returns>
     private static (List<Block> Blocks, OpenEnd? End) Blocks(
-        CopiedPart part, Body body, OpenEnd? end, bool readLayout, Func<string, bool>? keepsRunningLine = null, bool isOnlyPage = false)
+        CopiedPart part, Body body, OpenEnd? end, bool readLayout, Hyphens hyphens, Func<string, bool>? keepsRunningLine = null, bool isOnlyPage = false)
     {
         var text = part.Text;
         var owners = Match(text, OverprintedGlyphs.Representatives(part.Letters));
@@ -188,11 +192,13 @@ internal static partial class CopiedFormatting
         TakeRunningLinesOutOfText(content, body, isOnlyPage);
         if (readLayout) LiftUntaggedTables(content, text, owners, styles, cellGap);
         var lines = content.OfType<Line>().ToList();
-        if (readLayout) FindLostHyphens(part.Page, text, lines);
+        if (readLayout) FindLostHyphens(hyphens, text, lines);
+        if (readLayout) FindParagraphTags(part.Page, lines, text, owners);
         if (readLayout) FindListItems(part.Page, lines, text, owners, styles);
 
         var blocks = new List<Block>();
         var running = 0; // blocks that are headers
+        var inNotes = false; // a note can have several paragraphs
         var first = 0;
         for (var (i, at) = (0, 0); i < content.Count; i++)
         {
@@ -246,7 +252,7 @@ internal static partial class CopiedFormatting
                 }
                 else if (i > 0)
                 {
-                    JoinLines(runs, new(text, styles, lines[from + i - 1]), new(text, styles, line));
+                    JoinLines(runs, new(text, styles, lines[from + i - 1]), new(text, styles, line), hyphens);
                 }
                 for (var c = i == 0 && item != null ? item.TextStart : line.Start; c < line.End; c++)
                     Append(runs, text[c], styles[c]);
@@ -259,7 +265,7 @@ internal static partial class CopiedFormatting
                 if (carriesOn)
                 {
                     paragraph = end!.Paragraph;
-                    JoinLines(paragraph.Runs, new(end.Text, end.Styles, end.Last), new(text, styles, lines[from]));
+                    JoinLines(paragraph.Runs, new(end.Text, end.Styles, end.Last), new(text, styles, lines[from]), hyphens);
                     paragraph.Runs.AddRange(runs);
                     carriesOn = false;
                 }
@@ -274,7 +280,8 @@ internal static partial class CopiedFormatting
                     running++;
                     return;
                 }
-                if (end == null || !IsNote(text, lines[from], end.Last))
+                inNotes = end != null && (IsNote(text, lines[from], end.Last) || (inNotes && IsSmallerBelow(lines[from], end.Last)));
+                if (!inNotes)
                     end = readLayout ? new OpenEnd(paragraph, text, styles, lines[from + count - 1], lines, from, count) : null;
             }
         }
