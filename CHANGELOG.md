@@ -23,6 +23,7 @@ semantic versioning.
 - **The outline of a filled shape gets the right color on pages that mix colors in CMYK** (#2867). A see-through or blended outline was mixed in RGB when the shape was drawn with one fill-and-stroke command, so it came out darker or lighter than the same outline drawn alone.
 - **Gradients draw when the file keeps their settings as separate objects.** A gradient whose end points were stored that way was left out, and one whose limits or colors were could come out wrong. A gradient mesh used as a fill also stays inside its own limits now.
 - **The background color of a gradient fill is painted.**
+- **Answers of some filled forms are drawn, and printed.** Where a file has no drawing of a filled text field and keeps the answer apart from the place where it shows, as for a field that shows in several places, the page stayed empty there. The check mark of such a box was missing too. Font, color and alignment that the file sets for the whole field, or the alignment it sets for the whole form, are followed as well.
 
 ## [3.39.0] - 2026-12-28
 

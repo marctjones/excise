@@ -1276,13 +1276,13 @@ internal partial class RenderContext : IDisposable
 
     #region Color Conversion
 
-    private static SKColor GrayToColor(double gray)
+    internal static SKColor GrayToColor(double gray)
     {
         var g = (byte)Math.Clamp(gray * 255, 0, 255);
         return new SKColor(g, g, g);
     }
 
-    private static SKColor RgbToColor(double r, double g, double b)
+    internal static SKColor RgbToColor(double r, double g, double b)
     {
         return new SKColor(
             (byte)Math.Clamp(r * 255, 0, 255),
@@ -1382,7 +1382,7 @@ internal partial class RenderContext : IDisposable
             (a * color.K) + ((1 - a) * w.K)));
     }
 
-    private static SKColor CmykToColor(double c, double m, double y, double k)
+    internal static SKColor CmykToColor(double c, double m, double y, double k)
     {
         var (r, g, b) = PdfColorSpace.ConvertDeviceCmykToRgb(c, m, y, k);
         return RgbToColor(r, g, b);

@@ -113,9 +113,7 @@ public sealed class PdfField
         if (IsHidden)
             return null;
         if (Entry(widget, "AP") is not PdfDictionary appearances || Entry(appearances, "N") is not { } normal)
-            return widget.GetNameOrNull("FT") == "Tx" && widget.GetOptional("V") != null && !string.IsNullOrEmpty(Value)
-                ? Value
-                : null;
+            return FieldType == PdfFieldType.Text && !string.IsNullOrEmpty(Value) ? Value : null;
         var page = WidgetPageNumbers.Count > 0 ? WidgetPageNumbers[0] : PageNumber;
         if (normal is not PdfStream appearance || page is not { } number || number < 1 || number > _document.PageCount)
             return null;

@@ -62,11 +62,11 @@ public class ListBoxAppearanceTests
         Colors(bitmap, 128, 140).Should().Contain(SKColors.Black).And.Contain(SKColors.White).And.NotContain(SKColors.Blue);
     }
 
-    private static HashSet<SKColor> Colors(SKBitmap bitmap, int top, int bottom)
+    private static HashSet<SKColor> Colors(SKBitmap bitmap, int top, int bottom, int right = 199)
     {
         var colors = new HashSet<SKColor>();
         for (var y = top * 4; y < bottom * 4; y++)
-        for (var x = 73 * 4; x < 199 * 4; x++)
+        for (var x = 73 * 4; x < right * 4; x++)
             colors.Add(bitmap.GetPixel(x, y));
         return colors;
     }
@@ -92,6 +92,50 @@ public class ListBoxAppearanceTests
             if (bitmap.GetPixel(x, y).Red < 100) dark++;
         bitmap.GetPixel(190, 180).Should().Be(new SKColor(255, 255, 0));
         dark.Should().BeGreaterThan(20, "the text is over the background");
+    }
+
+    /// <summary>
+    /// A field shown in one or more places can keep its type, value, /DA and /Q apart from its widgets
+    /// (§12.7.4.1), and the form can hold the last two. Nothing was drawn for such a field. mutool and
+    /// Poppler draw the text, and Poppler and Ghostscript follow the form's /Q.
+    /// </summary>
+    [Theory]
+    [InlineData("/FT /Tx /V (Apple) /DA (/F1 12 Tf 0 0 1 rg) /Q 2", "", "")]
+    [InlineData("/FT /Tx /V (Apple)", "", "/DA (/F1 12 Tf 0 0 1 rg) /Q 2")]
+    [InlineData("/FT /Tx /V (Apple) /Q 2", "/DA (/F1 12 Tf 0 0 1 rg)", "/Q 0")]
+    public void AWidgetApartFromItsField_DrawsTheFieldsText(string field, string widget, string form)
+    {
+        var pdf = new RawPdf(" ");
+        pdf.Set(1, $"<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [8 0 R] {form} >> >>");
+        pdf.Set(3, RawPdf.Page("/Annots [7 0 R]"));
+        pdf.Set(7, $"<< /Type /Annot /Subtype /Widget /Parent 8 0 R /Rect [72 600 200 680] {widget} >>");
+        pdf.Set(8, $"<< /T (Fruit) /Kids [7 0 R] {field} >>");
+
+        using var document = PdfDocument.Open(pdf.Build());
+        using var bitmap = new SkiaRenderer().RenderPage(
+            document.GetPage(1),
+            new RenderOptions { Dpi = 288, BackgroundColor = SKColors.White });
+
+        Colors(bitmap, 113, 191).Should().Contain(SKColors.Blue).And.NotContain(SKColors.Black);
+        Colors(bitmap, 113, 191, right: 136).Should().Equal([SKColors.White], "the text is at the right");
+        document.GetAcroForm()!.FindField("Fruit")!.TextOnPage("Apple").Should().Be("Apple");
+    }
+
+    [Fact]
+    public void ACheckBoxApartFromItsField_DrawsItsMark()
+    {
+        var pdf = new RawPdf(" ");
+        pdf.Set(1, "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [8 0 R] >> >>");
+        pdf.Set(3, RawPdf.Page("/Annots [7 0 R]"));
+        pdf.Set(7, "<< /Type /Annot /Subtype /Widget /Parent 8 0 R /AS /Yes /Rect [72 600 200 680] >>");
+        pdf.Set(8, "<< /T (Fruit) /FT /Btn /V /Yes /Kids [7 0 R] >>");
+
+        using var document = PdfDocument.Open(pdf.Build());
+        using var bitmap = new SkiaRenderer().RenderPage(
+            document.GetPage(1),
+            new RenderOptions { Dpi = 288, BackgroundColor = SKColors.White });
+
+        Colors(bitmap, 113, 191).Should().Contain(SKColors.Black);
     }
 
     [Fact]

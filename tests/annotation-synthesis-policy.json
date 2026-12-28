@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "issue": "#993",
   "name": "Annotation appearance-synthesis policy",
-  "description": "What excise draws for an annotation that ships no /AP /N, as DATA: one row per (subtype, state, condition), each carrying the decision, the measured oracle evidence as bbox + shape rather than a bare count, the majority verdict with the size of the pool it was taken over, and the fixture the measurement came from. Re-measured by Excise.Rendering.Tests/Differential/Markup/AnnotationSynthesisPolicyGateTests.cs; the renderer it pins is Excise.Rendering/SkiaRenderer.Annotations.cs.",
+  "description": "What excise draws for an annotation that ships no /AP /N, as DATA: one row per (subtype, state, condition), each carrying the decision, the measured oracle evidence as bbox + shape rather than a bare count, the majority verdict with the size of the pool it was taken over, and the fixture the measurement came from. Re-measured by Excise.Rendering.Tests/Differential/Markup/AnnotationSynthesisPolicyGateTests.cs; the renderer it pins is Excise.Rendering/Annotations, with the text drawn in Excise.Rendering/SkiaRenderer.Annotations.cs.",
   "whyThisExists": "The policy used to live in scattered ifs justified by free-text comments nothing re-measured, and three separate errors came out of the same mechanism - a decision made from a scalar that cannot represent the thing being decided. #885 drew a blue box on every widget, justified by 'mutool 233 px, pdftocairo 229, excise 0': those pixels were the CHECK MARK, and neither oracle drew any box. #987's /Link border default was decided on a fixture that did state /BS /W 2, so the no-/Border-at-all case - the common one - was never measured. #972's own first fix drew a CARET instead of a tick with identical pixel count and identical bbox. An ink count cannot tell a tick from a box, and a bbox cannot tell a tick from a caret.",
   "rules": [
     "MAJORITY, NEVER A SINGLE ORACLE. A row draws only when more than half the voting engines draw. #972's radio case is 1-of-3 and stays unimplemented for exactly that reason (the #875 trap).",
@@ -64,7 +64,7 @@
     "option-rows-inside-rect": "at least three rows of ink with blank between them, all inside the rect - a list, not one value"
   },
   "howToUpdate": "By hand, from the gate's failure message, which prints what it measured. There is deliberately no --update flag: this file records decisions and the evidence they rest on, and a regenerator would let a behaviour change rewrite its own justification. That is the failure mode scripts/update-corpus-expectations.sh has already caused twice.",
-  "rowCount": 48,
+  "rowCount": 50,
   "rows": [
     {
       "id": "link.explicit-width-positive",
@@ -750,6 +750,79 @@
       },
       "issues": [
         "#972"
+      ]
+    },
+    {
+      "id": "widget.btn.checkbox.as-on-type-on-the-field",
+      "subtype": "Widget",
+      "state": "btn.checkbox",
+      "condition": "as widget.btn.checkbox.as-on, with /FT and /V on the /Parent field and not on the widget",
+      "decision": "draw",
+      "shape": "inset-tick",
+      "rendererSite": "DrawSynthesizedCheckMark",
+      "fixture": {
+        "annotation": "<< /Type /Annot /Subtype /Widget /F 4 /AS /Yes /Rect [50 50 100 100] /Parent 6 0 R >>",
+        "pageSize": 200,
+        "dpi": 72,
+        "annotDeviceRect": [
+          50,
+          100,
+          100,
+          150
+        ],
+        "extraObjects": [
+          "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Name /Helv /Encoding /WinAnsiEncoding >>\nendobj\n",
+          "6 0 obj\n<< /FT /Btn /T (b) /V /Yes /Kids [4 0 R] >>\nendobj\n"
+        ],
+        "catalogExtra": "/AcroForm << /Fields [6 0 R] /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >> "
+      },
+      "evidence": [
+        {
+          "oracle": "mutool",
+          "engine": "mupdf",
+          "counts": true,
+          "vote": "draws",
+          "inkedPixels": 348,
+          "bbox": [
+            57,
+            104,
+            92,
+            141
+          ],
+          "bboxClass": "inside-annot-rect"
+        },
+        {
+          "oracle": "pdftocairo",
+          "engine": "poppler",
+          "counts": true,
+          "vote": "draws",
+          "inkedPixels": 349,
+          "bbox": [
+            58,
+            109,
+            93,
+            146
+          ],
+          "bboxClass": "inside-annot-rect"
+        },
+        {
+          "oracle": "ghostscript",
+          "engine": "ghostscript",
+          "counts": true,
+          "vote": "blank",
+          "inkedPixels": 0,
+          "bbox": null,
+          "bboxClass": "none"
+        }
+      ],
+      "majority": {
+        "voters": 3,
+        "draws": 2,
+        "blank": 1,
+        "verdict": "draw"
+      },
+      "issues": [
+        "#2868"
       ]
     },
     {
@@ -1444,6 +1517,79 @@
       },
       "issues": [
         "#889"
+      ]
+    },
+    {
+      "id": "widget.tx.value-on-the-field",
+      "subtype": "Widget",
+      "state": "tx",
+      "condition": "as widget.tx.value-explicit-size, with /FT, /V, /DA and /Q on the /Parent field and not on the widget",
+      "decision": "draw",
+      "shape": "text-value-inside-rect",
+      "rendererSite": "RenderTextFieldValue",
+      "fixture": {
+        "annotation": "<< /Type /Annot /Subtype /Widget /F 4 /Rect [50 60 150 90] /Parent 6 0 R >>",
+        "pageSize": 200,
+        "dpi": 72,
+        "annotDeviceRect": [
+          50,
+          110,
+          150,
+          140
+        ],
+        "extraObjects": [
+          "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Name /Helv /Encoding /WinAnsiEncoding >>\nendobj\n",
+          "6 0 obj\n<< /FT /Tx /T (t) /V (Mountain) /DA (0 0 0 rg /Helv 12 Tf) /Q 2 /Kids [4 0 R] >>\nendobj\n"
+        ],
+        "catalogExtra": "/AcroForm << /Fields [6 0 R] /DA (/Helv 0 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >> "
+      },
+      "evidence": [
+        {
+          "oracle": "mutool",
+          "engine": "mupdf",
+          "counts": true,
+          "vote": "draws",
+          "inkedPixels": 255,
+          "bbox": [
+            52,
+            120,
+            101,
+            130
+          ],
+          "bboxClass": "inside-annot-rect"
+        },
+        {
+          "oracle": "pdftocairo",
+          "engine": "poppler",
+          "counts": true,
+          "vote": "draws",
+          "inkedPixels": 243,
+          "bbox": [
+            99,
+            121,
+            147,
+            130
+          ],
+          "bboxClass": "inside-annot-rect"
+        },
+        {
+          "oracle": "ghostscript",
+          "engine": "ghostscript",
+          "counts": true,
+          "vote": "blank",
+          "inkedPixels": 0,
+          "bbox": null,
+          "bboxClass": "none"
+        }
+      ],
+      "majority": {
+        "voters": 3,
+        "draws": 2,
+        "blank": 1,
+        "verdict": "draw"
+      },
+      "issues": [
+        "#2868"
       ]
     },
     {
