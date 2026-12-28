@@ -24,6 +24,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Going to a far page no longer shows a white page** in a document whose pages differ in size, such as one with a few landscape pages. The page box, bookmarks, search results and the scroll bar could all stop at the white part of another page in continuous view. This was already so in 3.36.0.
 - **A form answer keeps its non-breaking spaces.** They were stored as a euro sign.
 - **A filled shape no longer shows through its own see-through outline** (#2867). The inner half of the outline had a different color from the outer half; it now has one color, as the PDF standard asks.
 - **Annotations in a layer that is turned off are no longer shown or printed** (#2865), as other text and graphics in that layer already were not. Redaction already treated them as hidden.
