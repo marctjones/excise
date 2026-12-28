@@ -137,18 +137,18 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Document = new OpenDocument(_documentService, _logger);
         Document.PropertyChanged += OnDocumentPropertyChanged;
         Document.EditsChanged += OnDocumentEditsChanged;
+        Outline = new DocumentOutline(_logger);
+        Outline.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(HasOutline));
         PageTool.Choosing += OnToolChoosing;
         PageTool.Changed += OnToolChanged;
         History = new HistoryActions(this, Document);
-        DocumentOpen = new DocumentOpenActions(this, Document, PageTool);
+        DocumentOpen = new DocumentOpenActions(this, Document, PageTool, Outline);
         Sidebar = new SidebarActions(this, Document);
         WindowShortcuts = new WindowShortcutActions(this);
         PerformancePrefs = new PerformancePreferenceActions(this);
         WriteBack = new WriteBackActions(this, Document);
-        FormScriptsNotice = new FormScriptsNoticeActions(this, Document);
-        RepairNotice = new RepairNoticeActions(this, Document);
         DocumentReload = new DocumentReloadActions(this, Document);
-        DocumentSave = new DocumentSaveActions(this, Document, PageTool);
+        DocumentSave = new DocumentSaveActions(this, Document, PageTool, Outline);
         Preferences = new PreferencesActions(this);
         FileDrop = new FileDropActions(this);
         PageLayout = new PageSpreadActions(this);
@@ -247,7 +247,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _annotationWorkflow = annotationWorkflow;
         _thumbnailSession = new ThumbnailSidebarSession(_logger, _uiThread);
         PageSelection = new PageSelection(_thumbnailSession.Items);
-        EditingState = new EditingStateIndicators(RedactionWorkflow, FileState, () => IsDocumentLoaded);
+        EditingState = new EditingStateIndicators(RedactionWorkflow, FileState, () => IsDocumentLoaded, _toastService);
         EditingState.PropertyChanged += OnEditingStatePropertyChanged;
         PageSelection.Changed += (_, _) => RaiseSelectedPagePropertiesChanged();
         _memoryReclaimer = memoryReclaimer ?? throw new ArgumentNullException(nameof(memoryReclaimer));
@@ -382,6 +382,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>The helpers that work on the open document, the active tool and other owners, not on this view-model.</summary>
     private void ConstructDocumentAndToolOwners()
     {
+        RepairNotice = new RepairNoticeViewModel(Document);
+        FormScriptsNotice = new FormScriptsNoticeViewModel(_logger, Document, FormFields);
         OutlineJump = new OutlineJumpActions(_logger, Document, Navigation, _textExtractionService);
         HiddenReview = new HiddenContentActions(Document, Sidebar, HiddenContent);
         DocumentProperties = new DocumentPropertyActions(
@@ -479,10 +481,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// document has no /Outlines entry. Each node carries its own children
     /// for nested chapters/sections; the View binds via TreeView.
     /// </summary>
-    public ObservableCollection<Models.OutlineNode> OutlineNodes { get; } = new();
+    public ObservableCollection<Models.OutlineNode> OutlineNodes => Outline.Nodes;
+
+    internal DocumentOutline Outline { get; }
 
     /// <summary>True when the loaded document has at least one outline entry.</summary>
-    public bool HasOutline => OutlineNodes.Count > 0;
+    public bool HasOutline => Outline.HasNodes;
 
     private Models.OutlineNode? _selectedOutlineNode;
     /// <summary>
@@ -1332,8 +1336,13 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal DocumentPropertyActions DocumentProperties { get; private set; } = null!;
     internal WriteBackActions WriteBack { get; private set; } = null!;
     internal ReduceFileSizeActions ReduceSize { get; private set; } = null!;
-    internal FormScriptsNoticeActions FormScriptsNotice { get; private set; } = null!;
-    internal RepairNoticeActions RepairNotice { get; private set; } = null!;
+
+    /// <summary>The banner for scripts excise does not run (#2369); XAML binds to it directly.</summary>
+    public FormScriptsNoticeViewModel FormScriptsNotice { get; private set; } = null!;
+
+    /// <summary>The banner for a document repaired to open (#2276); XAML binds to it directly.</summary>
+    public RepairNoticeViewModel RepairNotice { get; private set; } = null!;
+
     internal DocumentReloadActions DocumentReload { get; private set; } = null!;
     internal void RaiseDocumentStructureChanged() => DocumentStructureChanged?.Invoke(this, EventArgs.Empty);
     internal void RaisePerformanceSettingsApplied(PerformanceSettings settings) =>

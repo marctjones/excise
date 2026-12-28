@@ -77,7 +77,7 @@ public sealed class FormCalculationGuiTests : IDisposable
         var (window, vm) = await Open(F.Build(F.ExpenseReport));
         try
         {
-            vm.IsFormScriptsNoticeOpen.Should().BeFalse("every script of this form is a standard call");
+            vm.FormScriptsNotice.IsOpen.Should().BeFalse("every script of this form is a standard call");
             Type(window, "Qty1", "3");
             Type(window, "Price1", "$1,234.50");
             Type(window, "Rate", "8%");
@@ -179,13 +179,13 @@ public sealed class FormCalculationGuiTests : IDisposable
             new F.Field("Total", Calculate: "event.value = this.getField('A').value * 2;")));
         try
         {
-            vm.IsFormScriptsNoticeOpen.Should().BeTrue();
-            vm.FormScriptsNoticeSeverity.Should().Be(NoticeSeverity.Warning);
-            vm.FormScriptsNoticeMessage.Should().Contain("Total");
+            vm.FormScriptsNotice.IsOpen.Should().BeTrue();
+            vm.FormScriptsNotice.Severity.Should().Be(NoticeSeverity.Warning);
+            vm.FormScriptsNotice.Message.Should().Contain("Total");
             var banner = window.GetVisualDescendants().OfType<Excise.App.Controls.NoticeBar>().Single(b => b.Name == "FormScriptsInfoBar");
             banner.IsOpen.Should().BeTrue("the banner is bound");
             await vm.LoadDocumentAsync(await Write(F.Build(F.Timesheet)));
-            vm.IsFormScriptsNoticeOpen.Should().BeFalse("the banner described the previous document");
+            vm.FormScriptsNotice.IsOpen.Should().BeFalse("the banner described the previous document");
         }
         finally
         {

@@ -32,39 +32,6 @@ internal partial class MainWindowViewModel
     public bool IsSaveFailed => EditingState.IsSaveFailed;
     public string SaveFailureDetails => EditingState.SaveFailureDetails;
 
-    internal void RecordSavedOutput(string outputPath, string sourcePath, bool isRedactedCopy) =>
-        EditingState.RecordSavedOutput(outputPath, sourcePath, isRedactedCopy);
-
-    internal void ClearSaveFailure() => EditingState.ClearSaveFailure();
-
-    /// <inheritdoc cref="EditingStateIndicators.RecordSaveFailure"/>
-    internal void RecordSaveFailure(string targetPath, Exception exception)
-    {
-        EditingState.RecordSaveFailure(targetPath, exception);
-        _toastService.ShowError(EditingState.SaveFailure!, EditingState.SaveFailureDetails);
-    }
-
-    internal void ResetEditingStateForNewDocument() => EditingState.Reset();
-
-    /// <summary>
-    /// After <see cref="DocumentStateManager.MarkSaved"/>: a plain save or Save As writes
-    /// the document as it is, so marked areas were NOT removed and are still pending.
-    /// Without this the counter read zero, the title lost its edited mark and closing
-    /// did not ask, while the marks were still waiting to be applied.
-    /// </summary>
-    internal void MarkFileSavedKeepingMarks()
-    {
-        FileState.MarkSaved();
-        FileState.PendingRedactionsCount = RedactionWorkflow.PendingCount;
-        if (RedactionWorkflow.PendingCount > 0)
-        {
-            var count = RedactionWorkflow.PendingCount;
-            _toastService.ShowWarning(
-                $"{count} {(count == 1 ? "area is" : "areas are")} still marked for redaction and {(count == 1 ? "was" : "were")} NOT removed from the saved file",
-                "Choose Apply Redactions to write a redacted copy.");
-        }
-    }
-
     private void RaiseEditingState() => EditingState.Raise();
 
     /// <summary>Re-raises the indicators' property changes under the same names.</summary>

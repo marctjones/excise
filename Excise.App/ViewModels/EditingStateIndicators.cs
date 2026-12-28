@@ -21,16 +21,19 @@ internal sealed class EditingStateIndicators : ViewModelBase
     private readonly RedactionWorkflowManager _redactions;
     private readonly DocumentStateManager _fileState;
     private readonly Func<bool> _isDocumentLoaded;
+    private readonly ToastService _toasts;
     private SavedOutputRecord? _lastOutput;
     private string? _saveFailure;
     private string? _saveFailureDetails;
 
     public EditingStateIndicators(
-        RedactionWorkflowManager redactions, DocumentStateManager fileState, Func<bool> isDocumentLoaded)
+        RedactionWorkflowManager redactions, DocumentStateManager fileState, Func<bool> isDocumentLoaded,
+        ToastService toasts)
     {
         _redactions = redactions;
         _fileState = fileState;
         _isDocumentLoaded = isDocumentLoaded;
+        _toasts = toasts;
     }
 
     /// <summary>The file the last save or redaction wrote, while it is the open document.</summary>
@@ -101,6 +104,25 @@ internal sealed class EditingStateIndicators : ViewModelBase
         _saveFailure = SaveFailureReason.Describe(targetPath, exception);
         _saveFailureDetails = SaveFailureReason.Details(exception);
         Raise();
+        _toasts.ShowError(_saveFailure, SaveFailureDetails);
+    }
+
+    /// <summary>
+    /// A plain save or Save As writes the document as it is, so marked areas were NOT removed
+    /// and are still pending. Without this the counter read zero, the title lost its edited mark
+    /// and closing did not ask, while the marks were still waiting to be applied.
+    /// </summary>
+    public void MarkSavedKeepingMarks()
+    {
+        _fileState.MarkSaved();
+        var count = _redactions.PendingCount;
+        _fileState.PendingRedactionsCount = count;
+        if (count > 0)
+        {
+            _toasts.ShowWarning(
+                $"{count} {(count == 1 ? "area is" : "areas are")} still marked for redaction and {(count == 1 ? "was" : "were")} NOT removed from the saved file",
+                "Choose Apply Redactions to write a redacted copy.");
+        }
     }
 
     /// <summary>A different document is open: its output and failure are not this one's.</summary>

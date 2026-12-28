@@ -22,12 +22,14 @@ internal sealed class DocumentSaveActions
     private readonly MainWindowViewModel _vm;
     private readonly OpenDocument _document;
     private readonly PageTool _tool;
+    private readonly DocumentOutline _outline;
 
-    internal DocumentSaveActions(MainWindowViewModel vm, OpenDocument document, PageTool tool)
+    internal DocumentSaveActions(MainWindowViewModel vm, OpenDocument document, PageTool tool, DocumentOutline outline)
     {
         _vm = vm;
         _document = document;
         _tool = tool;
+        _outline = outline;
     }
 
 
@@ -218,7 +220,7 @@ internal sealed class DocumentSaveActions
             if (!outcome.Succeeded)
             {
                 // #1803: a failed save was silent. #1989: say why and what to do next.
-                _vm.RecordSaveFailure(target, outcome.Failure!);
+                _vm.EditingState.RecordSaveFailure(target, outcome.Failure!);
                 if (filePath != null)
                     await _vm.AbandonSaveAsAsync(filePath);
                 if (outcome.NeedsRerender)
@@ -235,12 +237,12 @@ internal sealed class DocumentSaveActions
                 _document.ReleaseImage(_document.Image); // #2380: it is a PDF of its own now
             }
             _vm.KeepUndoPastSave(outcome.Previous!);
-            _vm.MarkFileSavedKeepingMarks();
+            _vm.EditingState.MarkSavedKeepingMarks();
             // #1989: say which file is the output and that the original was left alone.
             if (filePath != null && !EditingStateText.SamePath(filePath, sourcePath))
-                _vm.RecordSavedOutput(filePath, sourcePath, isRedactedCopy: false);
+                _vm.EditingState.RecordSavedOutput(filePath, sourcePath, isRedactedCopy: false);
             else
-                _vm.ClearSaveFailure();
+                _vm.EditingState.ClearSaveFailure();
             _document.RaisePropertyChanged(nameof(OpenDocument.Name));
             _document.RaiseEditsChanged();
             ShowSavedDocument(keepPagesOnScreen: !outcome.ChangedBeforeWrite);
@@ -264,7 +266,7 @@ internal sealed class DocumentSaveActions
         catch (Exception ex)
         {
             _vm._logger.LogError(ex, "Error saving document to: {FilePath}", target);
-            _vm.RecordSaveFailure(target, ex);
+            _vm.EditingState.RecordSaveFailure(target, ex);
             return false;
         }
 #pragma warning restore CA1031
@@ -365,11 +367,10 @@ internal sealed class DocumentSaveActions
 
         // #1562: per-document panels the open path refreshes but close never
         // did. Each of these showed the CLOSED document's data afterwards.
-        _vm.OutlineNodes.Clear();
-        _vm.RaisePropertyChanged(nameof(_vm.HasOutline));
+        _outline.Clear();
         _vm.RefreshAttachments(); // no document loaded -> empties the list
-        _vm.ClearRepairNotice(); // #2276
-        _vm.ClearFormScriptsNotice(); // #2369
+        _vm.RepairNotice.Clear(); // #2276
+        _vm.FormScriptsNotice.Clear(); // #2369
         _vm.HiddenText.RefreshHiddenTextHighlights(); // no document loaded -> cancels + empties
         _vm.OperationStatus = string.Empty; // e.g. a stale "Indexing for search… 3/10"
 

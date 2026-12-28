@@ -286,7 +286,7 @@ internal partial class MainWindowViewModel
         await LoadDocumentAsync(result.OutputPath);
         // #1989: the reload reset the file state to the output; record what was written
         // and from what, so the status bar can say the original was left alone.
-        RecordSavedOutput(result.OutputPath, sourcePath, isRedactedCopy: true);
+        EditingState.RecordSavedOutput(result.OutputPath, sourcePath, isRedactedCopy: true);
         await _dialogService.ShowMessageAsync(
             RedactedCopyDialogFormatter.Title(result.Application.SafetyReport),
             _redactedCopyDialogFormatter.Format(

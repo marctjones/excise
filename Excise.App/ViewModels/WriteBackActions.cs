@@ -36,14 +36,14 @@ internal sealed class WriteBackActions
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
             _vm._logger.LogError(ex, "Could not write the saved document back");
-            _vm.RecordSaveFailure(path, ex);
+            _vm.EditingState.RecordSaveFailure(path, ex);
             return false;
         }
 
         if (turn == _writeBackTurn && _document.WorkingPath == path)
         {
             _document.FileState.IsNotWrittenBack = false;
-            _vm.ClearSaveFailure();
+            _vm.EditingState.ClearSaveFailure();
             _vm.RaisePropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
         }
         _vm._toastService.ShowSuccess("Document saved");

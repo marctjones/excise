@@ -21,12 +21,14 @@ internal sealed class DocumentOpenActions
     private readonly MainWindowViewModel _vm;
     private readonly OpenDocument _document;
     private readonly PageTool _tool;
+    private readonly DocumentOutline _outline;
 
-    internal DocumentOpenActions(MainWindowViewModel vm, OpenDocument document, PageTool tool)
+    internal DocumentOpenActions(MainWindowViewModel vm, OpenDocument document, PageTool tool, DocumentOutline outline)
     {
         _vm = vm;
         _document = document;
         _tool = tool;
+        _outline = outline;
     }
 
     private sealed class DocumentOpenStageTimings
@@ -140,10 +142,9 @@ internal sealed class DocumentOpenActions
         _vm.Lifecycle.RaiseClosing();
 
         _vm.ResetThumbnailSession();
-        _vm.OutlineNodes.Clear();
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.HasOutline));
-        _vm.ClearRepairNotice(); // #2276
-        _vm.ClearFormScriptsNotice(); // #2369
+        _outline.Clear();
+        _vm.RepairNotice.Clear(); // #2276
+        _vm.FormScriptsNotice.Clear(); // #2369
 
         _document.Pdf = null;
 
@@ -157,7 +158,7 @@ internal sealed class DocumentOpenActions
         _document.FileState.SetDocument(filePath);
         _document.FileState.IsTemporaryCopy = PrivateTempFile.Owns(filePath) || _vm.Copies?.IsReadOnly(filePath) == true;
         _document.FileState.IsNotWrittenBack = SingleView.OpenedCopies.IsUnfinished(filePath);
-        _vm.ResetEditingStateForNewDocument(); // #1989
+        _vm.EditingState.Reset(); // #1989
         _document.RaisePropertyChanged(nameof(OpenDocument.Name));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
         _vm.OperationStatus = "Opening PDF…";
@@ -177,7 +178,7 @@ internal sealed class DocumentOpenActions
         timings.ThumbnailPlaceholdersReadyElapsedMs = stopwatch.ElapsedMilliseconds;
         _vm.RefreshCurrentPageBindings();
 
-        LoadDocumentOutline();
+        _outline.Load(_document.Pdf!);
         timings.OutlineReadyElapsedMs = stopwatch.ElapsedMilliseconds;
 
         StartDocumentTextIndex();
@@ -194,25 +195,6 @@ internal sealed class DocumentOpenActions
             _document.Pdf!,
             cacheSalt: Services.XfaThumbnailCacheSalt.For(_document.Pdf!, _vm._documentService.XfaLayout));
         return Task.CompletedTask;
-    }
-
-    private void LoadDocumentOutline()
-    {
-        try
-        {
-            var outline = Excise.Core.Document.PdfOutlineParser.Parse(_document.Pdf!);
-            _vm.OutlineNodes.Clear();
-            foreach (var item in outline)
-                _vm.OutlineNodes.Add(Models.OutlineNode.From(item));
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.HasOutline));
-            _vm._logger.LogInformation(">>> STEP 8b: Outline parsed — {Count} top-level entries", outline.Count);
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            _vm._logger.LogWarning(ex, "Failed to parse document outline");
-            _vm.OutlineNodes.Clear();
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.HasOutline));
-        }
     }
 
     /// <summary>
@@ -290,10 +272,10 @@ internal sealed class DocumentOpenActions
         _vm.RefreshXfaNotice();
 
         // #2276: the parser repaired a damaged file; what is on screen is its reconstruction.
-        _vm.ShowRepairNoticeOnOpen();
+        _vm.RepairNotice.ShowOnOpen();
 
         // #2369: totals and formats only a script would work out.
-        _vm.ShowFormScriptsNoticeOnOpen();
+        _vm.FormScriptsNotice.ShowOnOpen();
 
         // #2558: what the certificate signatures in the file come to, once the page is on screen.
         _vm.SignatureNotice.StartCheck();
@@ -350,21 +332,21 @@ internal sealed class DocumentOpenActions
         _vm._documentService.CloseDocument();
         _document.Pdf = null;
         _vm.ResetThumbnailSession();
-        _vm.OutlineNodes.Clear();
+        _outline.Nodes.Clear();
         // #1563: a failed open used to leave the previous list on screen. The
         // document service is closed above, so this empties it.
         _vm.RefreshAttachments();
         _vm.ClearAttachmentsNotice();
         _vm.ClearXfaNotice();
-        _vm.ClearRepairNotice();
-        _vm.ClearFormScriptsNotice();
+        _vm.RepairNotice.Clear();
+        _vm.FormScriptsNotice.Clear();
         _vm.OperationStatus = string.Empty;
 
         _document.RaisePropertyChanged(nameof(OpenDocument.Name));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
         _document.RaisePropertyChanged(nameof(OpenDocument.PageCount));
         _document.RaisePropertyChanged(nameof(OpenDocument.IsLoaded));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.HasOutline));
+        _outline.RaiseHasNodes();
 
         // #2479: Cancel at the password prompt is the user's choice, not an error.
         if (exception is DocumentOpenCancelledException)

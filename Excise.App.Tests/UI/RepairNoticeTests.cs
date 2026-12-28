@@ -58,16 +58,16 @@ public sealed class RepairNoticeTests : IDisposable
         await vm.LoadDocumentAsync(RepairedPdf());
 
         vm.PdfCoreDocument!.LoadWarnings.Should().NotBeEmpty("precondition: the fixture is repaired on open");
-        vm.IsRepairNoticeOpen.Should().BeTrue();
-        vm.RepairNoticeTitle.Should().Be("Document was repaired to open");
-        vm.RepairNoticeMessage.Should().Contain(vm.PdfCoreDocument.LoadWarnings[0])
+        vm.RepairNotice.IsOpen.Should().BeTrue();
+        vm.RepairNotice.Title.Should().Be("Document was repaired to open");
+        vm.RepairNotice.Message.Should().Contain(vm.PdfCoreDocument.LoadWarnings[0])
             .And.Contain("a redaction covers only what the repair recovered");
 
         await vm.LoadDocumentAsync(IntactPdf());
 
         vm.PdfCoreDocument!.LoadWarnings.Should().BeEmpty("precondition");
-        vm.IsRepairNoticeOpen.Should().BeFalse("the banner described the previous document");
-        vm.RepairNoticeMessage.Should().BeEmpty();
+        vm.RepairNotice.IsOpen.Should().BeFalse("the banner described the previous document");
+        vm.RepairNotice.Message.Should().BeEmpty();
     }
 
     private sealed class QuietDialogService : IUserDialogService
@@ -105,10 +105,10 @@ public sealed class RepairNoticeTests : IDisposable
     {
         var vm = MainWindowViewModelTestFactory.Create();
         await vm.LoadDocumentAsync(RepairedPdf());
-        vm.IsRepairNoticeOpen.Should().BeTrue("precondition");
+        vm.RepairNotice.IsOpen.Should().BeTrue("precondition");
 
         await vm.CloseDocumentCommand.Execute();
 
-        vm.IsRepairNoticeOpen.Should().BeFalse();
+        vm.RepairNotice.IsOpen.Should().BeFalse();
     }
 }
