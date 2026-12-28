@@ -149,142 +149,17 @@ internal static partial class CopiedFormatting
         var text = part.Text;
         var owners = Match(text, OverprintedGlyphs.Representatives(part.Letters));
         var styles = Styles(part.Page, text, owners);
-        var cells = readLayout ? TableCells(part.Page, text, owners) : null;
-        var foundTables = readLayout
-            ? TableRows.Find(part.Page.Letters, TextSelectionEngine.EstimateColumnGap(part.Page.Letters))
-            : [];
-        var inRows = foundTables.Keys.Select(l => (l.StartX, l.StartY)).ToHashSet();
-        var tableAt = new Dictionary<(double X, double Y), int>();
-        foreach (var pair in foundTables) tableAt.TryAdd((pair.Key.StartX, pair.Key.StartY), pair.Value);
-        var cellGap = readLayout ? TextSelectionEngine.EstimateColumnGap(part.Page.Letters) : 0;
-
-        var lineNumbers = readLayout ? LineNumbers.Find(part.Page.Letters) : [];
-
-        // The lines outside tables, with each table in its place among them.
-        var content = new List<object>();
-        var tables = new HashSet<TableGrid>();
-        var (start, afterGap, afterTable) = (0, false, false);
-        for (var i = 0; i <= text.Length; i++)
-        {
-            if (i < text.Length && text[i] != '\n' && cells?[i]?.Grid == cells?[start]?.Grid) continue;
-            var blank = string.IsNullOrWhiteSpace(text[start..i]);
-            if (!blank && cells?[start] is { } cell)
-            {
-                if (tables.Add(cell.Grid)) content.Add(ReadTable(cell.Grid, text, owners, styles, cells, afterGap));
-                (afterGap, afterTable) = (false, true);
-            }
-            else if (!blank && AfterLineNumber(start, i) is var from && from < i)
-            {
-                var table = TableOf(start, i);
-                var line = Measure(text, owners, from, i) with { AfterGap = afterGap, AfterTable = afterTable, InTable = table != null, UntaggedTable = table };
-                // Words taken from inside a line keep the spaces that were selected with them.
-                if (start == 0 && from == 0 && i == text.Length) line = line with { Start = 0, End = i };
-                if (body.Holds(line)) content.AddRange(readLayout ? Rows(text, owners, line) : [line]);
-                else if (keepsRunningLine?.Invoke(text[line.Start..line.End]) == true) content.Add(line with { IsRunning = true });
-                (afterGap, afterTable) = (false, false);
-            }
-            else if ((blank && i > start) || (i < text.Length && text[i] == '\n' && i > 0 && text[i - 1] == '\n'))
-            {
-                afterGap |= i == text.Length || text[i] == '\n';
-            }
-            start = i < text.Length && text[i] == '\n' ? i + 1 : i;
-        }
+        var content = new SelectedLines(part, owners, styles, readLayout).Read(body, keepsRunningLine);
         TakeRunningLinesOutOfText(content, body, isOnlyPage);
-        if (readLayout) LiftUntaggedTables(content, text, owners, styles, cellGap);
+        if (readLayout) LiftUntaggedTables(content, text, owners, styles, TextSelectionEngine.EstimateColumnGap(part.Page.Letters));
         var lines = content.OfType<Line>().ToList();
-        if (readLayout) FindLostHyphens(hyphens, text, lines);
-        if (readLayout) FindParagraphTags(part.Page, lines, text, owners);
-        if (readLayout) FindListItems(part.Page, lines, text, owners, styles);
-
-        var blocks = new List<Block>();
-        var running = 0; // blocks that are headers
-        var inNotes = false; // a note can have several paragraphs
-        var first = 0;
-        for (var (i, at) = (0, 0); i < content.Count; i++)
+        if (readLayout)
         {
-            if (content[i] is Table table)
-            {
-                blocks.Add(table);
-                end = null;
-                first = at;
-                continue;
-            }
-            at++;
-            if (i + 1 < content.Count && content[i + 1] is Line next
-                && !(readLayout ? StartsBlock(text, styles, lines, first, at) : next.AfterGap)) continue;
-            AddBlock(first, at - first);
-            first = at;
+            FindLostHyphens(hyphens, text, lines);
+            FindParagraphTags(part.Page, lines, text, owners);
+            FindListItems(part.Page, lines, text, owners, styles);
         }
-        // The page end is no gap of its own.
-        if (blocks.Count > 0) blocks[0] = blocks[0] with { AfterGap = false };
-        return (blocks, end);
-
-        int AfterLineNumber(int first, int end)
-        {
-            if (lineNumbers.Count == 0) return first;
-            var c = first;
-            while (c < end && (char.IsWhiteSpace(text[c]) || (owners[c] is { } letter && lineNumbers.Contains((letter.StartX, letter.StartY))))) c++;
-            return text.AsSpan(first, c - first).ContainsAnyInRange('0', '9') ? c : first;
-        }
-
-        int? TableOf(int first, int end) =>
-            inRows.Count > 0 && owners[first..end].FirstOrDefault(l => l != null) is { } letter
-            && tableAt.TryGetValue((letter.StartX, letter.StartY), out var table) ? table : null;
-
-        void AddBlock(int from, int count)
-        {
-            var (runs, item, gap) = (new List<Run>(), lines[from].Item, lines[from].AfterGap);
-            var carriesOn = end != null && (blocks.Count == running || IsTopOfColumn(end.Last, lines[from]))
-                && Continues(end, text, styles, lines, from);
-            var wrapped = readLayout && !lines[from].InTable ? WrappedLines(text, lines, from, count) : null;
-            if (carriesOn) wrapped ??= new bool[count - 1];
-            for (var i = 0; i < count; i++)
-            {
-                var line = lines[from + i];
-                if (i > 0 && wrapped == null && !line.IsMidWord)
-                {
-                    runs.Add(LineBreak);
-                }
-                else if (i > 0 && wrapped?[i - 1] == false)
-                {
-                    Add();
-                    (runs, item, gap) = (new List<Run>(), null, false);
-                }
-                else if (i > 0)
-                {
-                    JoinLines(runs, new(text, styles, lines[from + i - 1]), new(text, styles, line), hyphens);
-                }
-                for (var c = i == 0 && item != null ? item.TextStart : line.Start; c < line.End; c++)
-                    Append(runs, text[c], styles[c]);
-            }
-            Add();
-
-            void Add()
-            {
-                Paragraph paragraph;
-                if (carriesOn)
-                {
-                    paragraph = end!.Paragraph;
-                    JoinLines(paragraph.Runs, new(end.Text, end.Styles, end.Last), new(text, styles, lines[from]), hyphens);
-                    paragraph.Runs.AddRange(runs);
-                    carriesOn = false;
-                }
-                else
-                {
-                    paragraph = new Paragraph(runs, runs.Any(r => TextSelectionEngine.ContainsStrongRtl(r.Text.ToString())), gap, item);
-                    blocks.Add(paragraph);
-                }
-                // The text goes on after a header or footer, and after the notes at the foot of the page.
-                if (lines[from].IsRunning)
-                {
-                    running++;
-                    return;
-                }
-                inNotes = end != null && (IsNote(text, lines[from], end.Last) || (inNotes && IsSmallerBelow(lines[from], end.Last)));
-                if (!inNotes)
-                    end = readLayout ? new OpenEnd(paragraph, text, styles, lines[from + count - 1], lines, from, count) : null;
-            }
-        }
+        return new BlockWriter(text, styles, lines, hyphens, readLayout, end).Write(content);
     }
 
     /// <summary>The space, where one is needed, between a line's last character and the next line's first.</summary>

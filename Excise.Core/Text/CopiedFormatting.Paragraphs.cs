@@ -34,68 +34,6 @@ internal static partial class CopiedFormatting
     [GeneratedRegex(@"\p{L}\u00AD\p{L}")]
     private static partial Regex SoftHyphenInLine();
 
-    /// <summary>
-    /// Whether <paramref name="lines"/>[<paramref name="at"/>] cannot belong to the paragraph that starts at
-    /// <paramref name="first"/> and holds every line in between.
-    /// </summary>
-    private static bool StartsBlock(string text, Style[] styles, List<Line> lines, int first, int at)
-    {
-        var (start, previous, line) = (lines[first], lines[at - 1], lines[at]);
-        if (line.IsMidWord) return IsTopOfColumn(previous, line);
-        if (line.IsRunning || previous.IsRunning) return true;
-        // Beside the text, as a note in the margin is. A selection can start with the end of a line.
-        if (line.Upright && previous.Upright && ((at > 1 && line.Right < previous.Left) || line.Left > previous.Right)) return true;
-        if (line.AfterTable || line.InTable != previous.InTable || line.Item != null || line.StartsWithNote || IsTopOfColumn(previous, line)) return true;
-        if (GoesOnInTag(text, lines, at - 1, line)) return false;
-        if (EndsWithTag(text, previous, line, text[line.Start])) return true;
-        // Three digits are a page or section number that a wrapped line happens to start with ("at / 708. Because"),
-        // and a letter that is not part of a list is a name ("Smith / v. Jones", "by / J. Smith").
-        if (TextSelectionEngine.TryGetListMarker(text[line.Start..line.End], out var marker)
-            && marker.Count(char.IsDigit) < 3 && !(marker.EndsWith('.') && char.IsLetter(marker[0]))) return true;
-        if (!SameSize(previous, line)) return true;
-        // A heading that fills its line (#2799).
-        if (IsBold(previous) && !IsBold(line) && !IsBoldAt(line.Start) && !RunsOn(text, previous, text[line.Start])) return true;
-        // Text back at the margin after the indented lines of a list item, unless only its first line is set in (#2797).
-        if (start.Item != null && !IsFirstLineSetIn() && line.Left < start.Left + (previous.Left > start.Left + 0.5 * start.Size ? 0.3 : -0.5) * start.Size) return true;
-        if (line.InTable || !previous.Upright || !line.Upright) return line.AfterGap;
-        // Set in the middle, as a heading is. Words selected from inside a line start further right too.
-        if (Math.Abs(line.Left - previous.Left) > 10 * line.Size && (at > 1 || line.Left > previous.Left)) return true;
-        if (Mark(start) is { } mark && mark == Mark(line)) return true;
-        if (NoteOf(text, start) is { } note && NoteOf(text, line) == note + 1 && EndsSentence(text, previous)) return true;
-
-        var isFull = ReachesMargin(lines, at - 1, line);
-        // "(2)" also starts a wrapped line that refers to a clause ("set forth in paragraph / (2) are met").
-        if (HasClauseNumber(text, line)
-            && (!isFull || EndsSentence(text, previous)
-                || (at - 1 > first && line.Left > previous.Left + 0.5 * line.Size)
-                || (FollowsClause(text, start, line) && Math.Abs(line.Left - start.Left) < 0.3 * line.Size))) return true;
-
-        // More room above than between the lines beside it.
-        var room = previous.Baseline - line.Baseline;
-        var usual = double.PositiveInfinity;
-        if (at - 1 > first) usual = lines[at - 2].Baseline - previous.Baseline;
-        if (at + 1 < lines.Count && lines[at + 1].Upright && SameSize(line, lines[at + 1]) && !IsTopOfColumn(line, lines[at + 1]))
-            usual = Math.Min(usual, line.Baseline - lines[at + 1].Baseline);
-        var extra = line.HasRaised || (isFull && RunsOn(text, previous, text[line.Start])) ? 0.5 : 0.25;
-        if (room > usual + extra * line.Size) return true;
-        // Wide line spacing all through is no gap.
-        if (line.AfterGap && !(isFull && usual < 3 * line.Size)) return true;
-
-        return isFull && IsIndented(text, lines, first, at);
-
-        bool IsFirstLineSetIn() => start.Left - line.Left > 0.8 * line.Size && (at - 1 == first
-            ? ReachesMargin(lines, first, line) && !EndsSentence(text, start)
-            : Math.Abs(line.Left - previous.Left) < 0.3 * line.Size);
-
-        bool IsBoldAt(int c) => styles[c].Font?.Bold == true;
-
-        bool IsBold(Line of) => Enumerable.Range(of.Start, of.End - of.Start).All(c => char.IsWhiteSpace(text[c]) || IsBoldAt(c));
-
-        // A sign before each of several entries, such as the x of a ticked box.
-        char? Mark(Line of) => of.End - of.Start > 2 && text[of.Start + 1] == ' ' && !(char.IsLetterOrDigit(text[of.Start]) && text[of.Start] is not ('x' or 'X'))
-            ? text[of.Start] : null;
-    }
-
     /// <summary>A first line set in from the margin, in text without room between its paragraphs.</summary>
     private static bool IsIndented(string text, List<Line> lines, int first, int at)
     {
@@ -224,10 +162,7 @@ internal static partial class CopiedFormatting
     {
         var line = lines[first];
         if (line.IsMidWord) return end.Text == text && end.Last.End == line.Start;
-        if (line.IsRunning || end.Last.IsRunning) return false;
-        // The next column is to the right. To the left there is a note in the margin.
-        if (ReferenceEquals(end.Lines, lines) && line.Right < end.Last.Left) return false;
-        if (!line.Upright || line.InTable || line.Item != null || line.StartsWithNote || !SameSize(end.Last, line)) return false;
+        if (!CanCarryOn(end, lines, line)) return false;
         if (GoesOnInTag(end.Text, end.Lines, end.First + end.Count - 1, line, text)) return true;
         var runsOn = RunsOn(end.Text, end.Last, text[line.Start]);
         // Word tags the rest of a paragraph on the next page as a new one, so this says nothing across pages.
@@ -243,6 +178,15 @@ internal static partial class CopiedFormatting
             && line.Left > lines[first + 1].Left + 0.8 * line.Size;
         return !isIndented && !HasClauseNumber(text, line)
             && !TextSelectionEngine.TryGetListMarker(text[line.Start..line.End], out _);
+    }
+
+    /// <summary>Whether both lines are running text of one size, and the later one is where the text goes on.</summary>
+    private static bool CanCarryOn(OpenEnd end, List<Line> lines, Line line)
+    {
+        if (line.IsRunning || end.Last.IsRunning) return false;
+        // The next column is to the right. To the left there is a note in the margin.
+        if (ReferenceEquals(end.Lines, lines) && line.Right < end.Last.Left) return false;
+        return line is { Upright: true, InTable: false, Item: null, StartsWithNote: false } && SameSize(end.Last, line);
     }
 
     /// <summary>

@@ -35,8 +35,7 @@ internal static partial class CopiedFormatting
     private static GridCell?[]? TableCells(PdfPage page, string text, Letter?[] owners)
     {
         if (!owners.Any(l => l?.MarkedContentId != null)) return null;
-        var byMcid = new Dictionary<int, GridCell>();
-        foreach (var table in FromTags(() => PdfStructTreeParser.TablesOn(page), [])) Read(table, null);
+        var byMcid = new TaggedCells(page).Read();
         if (byMcid.Count == 0) return null;
 
         var cells = new GridCell?[text.Length];
@@ -52,54 +51,50 @@ internal static partial class CopiedFormatting
             else if (cells[i] == null && i > 0 && text[i] != '\n' && char.IsWhiteSpace(text[i])) cells[i] = cells[i - 1];
         }
         return cells;
+    }
 
-        void Read(PdfStructElement element, GridCell? cell)
+    /// <summary>Reads the cells of a page's tagged tables, also of the tables inside their cells and captions.</summary>
+    private sealed class TaggedCells(PdfPage page)
+    {
+        private readonly Dictionary<int, GridCell> _byMcid = [];
+
+        /// <returns>The innermost cell of each marked-content sequence that is in one.</returns>
+        public Dictionary<int, GridCell> Read()
+        {
+            foreach (var table in FromTags(() => PdfStructTreeParser.TablesOn(page), [])) Read(table, null);
+            return _byMcid;
+        }
+
+        /// <param name="cell">The cell that <paramref name="element"/> is in, or is.</param>
+        private void Read(PdfStructElement element, GridCell? cell)
         {
             if (cell != null)
                 foreach (var content in element.MarkedContent)
-                    if ((content.PageNumber ?? element.PageNumber) == page.PageNumber) byMcid.TryAdd(content.Mcid, cell);
-            if (element.RoleMappedType == "/Table")
-            {
-                var grid = new TableGrid();
-                var busyUntil = new Dictionary<int, int>(); // column → the first row below the cell that fills it
-                var row = 0;
-                ReadRows(element, grid, busyUntil, ref row, cell);
-                return;
-            }
-            foreach (var child in element.Children) Read(child, cell);
+                    if ((content.PageNumber ?? element.PageNumber) == page.PageNumber) _byMcid.TryAdd(content.Mcid, cell);
+            if (element.RoleMappedType == "/Table") ReadRows(element, new GridBuilder(), cell);
+            else foreach (var child in element.Children) Read(child, cell);
         }
 
-        void ReadRows(PdfStructElement parent, TableGrid grid, Dictionary<int, int> busyUntil, ref int row, GridCell? outer)
+        /// <param name="outer">The cell that the whole table is in.</param>
+        private void ReadRows(PdfStructElement parent, GridBuilder grid, GridCell? outer)
         {
             foreach (var child in parent.Children)
             {
-                if (child.RoleMappedType is "/THead" or "/TBody" or "/TFoot")
-                {
-                    ReadRows(child, grid, busyUntil, ref row, outer);
-                }
-                else if (child.RoleMappedType != "/TR")
-                {
-                    Read(child, outer); // a caption
-                }
-                else
-                {
-                    var column = 0;
-                    foreach (var part in child.Children)
-                    {
-                        if (part.RoleMappedType is not ("/TD" or "/TH")) continue;
-                        while (busyUntil.GetValueOrDefault(column) > row) column++;
-                        var cell = new GridCell(grid, row, column, Span(part, "RowSpan"), Span(part, "ColSpan"));
-                        grid.Cells.Add(cell);
-                        for (var c = 0; c < cell.ColumnSpan; c++) busyUntil[column++] = row + cell.RowSpan;
-                        Read(part, cell);
-                    }
-                    row++;
-                }
+                if (child.RoleMappedType is "/THead" or "/TBody" or "/TFoot") ReadRows(child, grid, outer);
+                else if (child.RoleMappedType == "/TR") ReadRow(child, grid);
+                else Read(child, outer); // a caption
             }
         }
 
+        private void ReadRow(PdfStructElement row, GridBuilder grid)
+        {
+            foreach (var cell in row.Children)
+                if (cell.RoleMappedType is "/TD" or "/TH") Read(cell, grid.Add(Span(cell, "RowSpan"), Span(cell, "ColSpan")));
+            grid.EndRow();
+        }
+
         // ISO 32000-2 Table 384: in the element's /A, a dictionary or an array of them. The default is 1.
-        int Span(PdfStructElement element, string key)
+        private int Span(PdfStructElement element, string key)
         {
             var document = page.Document;
             var attributes = document.Resolve(element.RawDictionary.GetOptional("A") ?? PdfNull.Instance);
@@ -109,6 +104,26 @@ internal static partial class CopiedFormatting
                     return (int)Math.Clamp(span, 1, MaxSpan);
             return 1;
         }
+    }
+
+    /// <summary>Gives the cells of a table their places, row by row, around those that reach down from above.</summary>
+    private sealed class GridBuilder
+    {
+        private readonly TableGrid _grid = new();
+        private readonly Dictionary<int, int> _busyUntil = []; // column → the first row below the cell that fills it
+        private int _row;
+        private int _column;
+
+        public GridCell Add(int rowSpan, int columnSpan)
+        {
+            while (_busyUntil.GetValueOrDefault(_column) > _row) _column++;
+            var cell = new GridCell(_grid, _row, _column, rowSpan, columnSpan);
+            _grid.Cells.Add(cell);
+            for (var c = 0; c < columnSpan; c++) _busyUntil[_column++] = _row + rowSpan;
+            return cell;
+        }
+
+        public void EndRow() => (_row, _column) = (_row + 1, 0);
     }
 
     /// <summary>The selected part of a table: the rows that hold selected text, and the columns from the first to the last of them.</summary>
