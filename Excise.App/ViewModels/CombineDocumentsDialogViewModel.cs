@@ -86,7 +86,7 @@ internal sealed class CombineDocumentsDialogViewModel : ReactiveObject
     /// Combine needs two files at least, since one PDF is a copy, not a combination. One image is
     /// enough: it becomes a PDF (#2375).
     /// </summary>
-    public bool CanCombine => Files.Count >= 2 || (Files.Count == 1 && ImagePages.IsImage(Files[0].Path));
+    public bool CanCombine => Files.Count >= 2 || (Files.Count == 1 && PageFiles.Opens(Files[0].Path));
 
     /// <summary>The line under the list: how many files, or what is still missing.</summary>
     public string Summary => Files.Count switch

@@ -37,9 +37,9 @@ internal static class FilePickerFilters
     internal static FilePickerFilter Jpeg { get; } =
         new("JPEG Image", new[] { "*.jpg", "*.jpeg" });
 
-    /// <summary>Files whose pages can be inserted or combined: a PDF, or an image as a page (#2375).</summary>
-    internal static FilePickerFilter PdfsAndImages { get; } =
-        new("PDFs and Images", ["*.pdf", .. ImagePages.Extensions.Select(e => "*" + e)]);
+    /// <summary>Files that open as pages: a PDF, an image (#2375), or another kind in <see cref="PageFiles"/>.</summary>
+    internal static FilePickerFilter PagesFromFiles { get; } =
+        new("Documents and Images", ["*.pdf", .. PageFiles.Extensions.Select(e => "*" + e)]);
 
     internal static FilePickerFilter Images { get; } =
         new("Images", new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.webp" });

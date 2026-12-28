@@ -136,11 +136,11 @@ internal sealed class DocumentAcquirer
 
     /// <summary>What the user is told when an open fails.</summary>
     /// <param name="exception">What stopped the open.</param>
-    /// <param name="isImage">The file was opened as an image (#2380).</param>
-    internal static string DescribeFailure(Exception exception, bool isImage = false)
+    /// <param name="kind">What the file was opened as; null for a PDF (#2380).</param>
+    internal static string DescribeFailure(Exception exception, PageFileKind? kind = null)
     {
         // The converter's own refusals are written for the user.
-        if (isImage && exception is InvalidDataException)
+        if (kind != null && exception is InvalidDataException)
             return exception.Message;
 
         // Plain words, no PDF internals (#2480); the exception itself is logged.
@@ -166,7 +166,7 @@ internal sealed class DocumentAcquirer
             return "The file couldn't be read. It may be in use by another app or on a disconnected drive.";
         }
 
-        return isImage ? "The file is damaged or isn't an image Excise can read." : "The file is damaged or isn't a PDF.";
+        return kind != null ? $"The file is damaged or isn't {kind.Noun} Excise can read." : "The file is damaged or isn't a PDF.";
     }
 }
 

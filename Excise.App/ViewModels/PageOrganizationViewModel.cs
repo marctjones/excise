@@ -151,7 +151,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         if (!_host.EnsureDocumentPermission(DocumentAction.AssembleDocument, "Inserting pages"))
             return;
 
-        var paths = await _host.PickPageFilesAsync("Select PDFs or Images to Insert", allowMultiple: true);
+        var paths = await _host.PickPageFilesAsync("Select Files to Insert", allowMultiple: true);
         if (paths.Count == 0)
         {
             _logger.LogInformation("Insert pages dialog cancelled");
@@ -290,7 +290,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     {
         _logger.LogInformation("Combine documents command triggered");
 
-        IReadOnlyList<string> sourcePaths = await _host.PickPageFilesAsync("Select PDFs and Images to Combine", allowMultiple: true);
+        IReadOnlyList<string> sourcePaths = await _host.PickPageFilesAsync("Select Files to Combine", allowMultiple: true);
         if (sourcePaths.Count == 0)
         {
             _logger.LogInformation("Combine Files dialog cancelled");
@@ -301,7 +301,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
         // #2489: see and order the files, and add the open document, before choosing where to save.
         var review = new CombineDocumentsDialogViewModel(
             sourcePaths,
-            () => _host.PickPageFilesAsync("Add PDFs and Images", allowMultiple: true),
+            () => _host.PickPageFilesAsync("Add Files", allowMultiple: true),
             _documentService.IsDocumentLoaded ? _host.CurrentFilePath : null,
             _host.HasUnsavedChanges,
             _outgoing.CountMarks());
@@ -317,8 +317,8 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
 
         var outputPath = await _host.PickSavePdfPathAsync(
             "Save Combined PDF",
-            // A lone picture gives its name to the PDF; a lone PDF would only suggest itself.
-            sourcePaths is [var only] && ImagePages.IsImage(only) ? Path.GetFileNameWithoutExtension(only) + ".pdf" : "combined.pdf",
+            // A lone picture, or other file that is not a PDF, gives its name to the PDF; a lone PDF would only suggest itself.
+            sourcePaths is [var only] && PageFiles.Opens(only) ? Path.GetFileNameWithoutExtension(only) + ".pdf" : "combined.pdf",
             sourcePaths);
         if (string.IsNullOrWhiteSpace(outputPath))
             return;
