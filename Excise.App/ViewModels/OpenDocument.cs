@@ -51,12 +51,12 @@ internal sealed class OpenDocument : ViewModelBase
     public int PageCount => _documentService.PageCount;
 
     /// <summary>
-    /// The PDF the app reads and writes; empty when none is open. For an image it is the converted copy.
+    /// The PDF the app reads and writes; empty when none is open. For an image or another file that is not a PDF it is the converted copy.
     /// Whoever sets it raises <see cref="Name"/>.
     /// </summary>
     public string WorkingPath { get; set; } = string.Empty;
 
-    /// <summary>The image opened as a document (#2380): the app works on a converted copy and shows the image's name.</summary>
+    /// <summary>The image, or other file that is not a PDF, opened as a document (#2380): the app works on a converted copy and shows the file's own name.</summary>
     public OpenedImage? Image { get; set; }
 
     /// <summary>The file the user opened or saved: the image, not its converted copy.</summary>
@@ -85,10 +85,10 @@ internal sealed class OpenDocument : ViewModelBase
     /// <summary>Draw the pages again: an edit changed what they show.</summary>
     public void RequestRender() => RenderVersion++;
 
-    /// <summary>The PDF to load for <paramref name="filePath"/>: itself, or an image's converted copy.</summary>
+    /// <summary>The PDF to load for <paramref name="filePath"/>: itself, or the converted copy of a file that is not a PDF.</summary>
     public async Task<string> ResolveWorkingPdfAsync(string filePath)
     {
-        if (!ImagePages.IsImage(filePath))
+        if (!PageFiles.Opens(filePath))
             return filePath;
         var opened = await Task.Run(() => OpenedImage.Create(filePath));
         Image = opened;
