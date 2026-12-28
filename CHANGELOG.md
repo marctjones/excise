@@ -14,6 +14,8 @@ semantic versioning.
   - The default model is Claude Sonnet 5.6. Anthropic keeps nothing by default with it, except that flagged content can be kept for up to 2 years. Other models can differ, and the notice says how.
   - The API key is kept in the system's password store. The conversation is not saved.
 
+- **Open DjVu files** (#2766). Scanned books and papers in `.djvu` and `.djv` files open like a PDF, with their bookmarks, links and page labels. Search, copying and redaction use the text behind the scan, where the file has it, in any script. The DjVu file is never written to: File > Save as PDF asks for a new file. Black and white pages keep every pixel. Insert Pages and Combine Files into PDF take DjVu files too. The decoder is our own, written from the published format description.
+
 ### Fixed
 
 - **A table without tags copies with the columns it has on the page** (#2776). Since 3.36.0, indented and right-aligned cells got columns of their own, away from their headings, and tables of contents and the labels of charts became tables. Where the columns aren't clear, the rows are copied as lines of text.

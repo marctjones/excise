@@ -1,0 +1,269 @@
+using System;
+using System.Buffers.Binary;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Excise.Core.Document;
+using Excise.Core.Primitives;
+using Excise.DjVu;
+
+namespace Excise.App.Services;
+
+/// <summary>
+/// The font of the text behind scanned pages. It has no shapes, only a code and a width for each character, so it
+/// takes text in any script.
+/// </summary>
+internal sealed class HiddenTextFont
+{
+    public const string Name = "Hidden";
+
+    /// <summary>
+    /// Of an em of 1000: every character is half as wide as the text is high, and stands on the bottom of its box.
+    /// Excise takes a letter's box from its line up to the font's size. Letters hanging below the line would leave
+    /// part of the picture behind when a word is redacted.
+    /// </summary>
+    private const int Width = 500, Ascent = 1000, Descent = 0;
+
+    private const int MostCharacters = 0xFFFF;
+
+    private readonly PdfDocument _document;
+    private readonly PdfDictionary _font = new();
+    private readonly Dictionary<Rune, int> _codes = [];
+
+    public HiddenTextFont(PdfDocument document)
+    {
+        _document = document;
+        Reference = document.AddIndirectObject(_font);
+    }
+
+    public PdfReference Reference { get; }
+
+    /// <summary>Writes a page's text over the picture of it, in the page's pixels. False when there is none.</summary>
+    /// <param name="content">The page's content.</param>
+    /// <param name="zone">The text and where it is.</param>
+    /// <param name="rotation">Degrees clockwise the page is turned to be read, which tells how the lines run.</param>
+    public bool Write(StringBuilder content, DjVuTextZone zone, int rotation)
+    {
+        var start = content.Length;
+        content.Append("BT 3 Tr\n");
+        var empty = content.Length;
+        WriteZone(content, zone, rotation);
+        if (content.Length == empty)
+        {
+            content.Length = start;
+            return false;
+        }
+        content.Append("ET\n");
+        return true;
+    }
+
+    private void WriteZone(StringBuilder content, DjVuTextZone zone, int rotation)
+    {
+        if (zone.Kind < DjVuZoneKind.Word && zone.Children.Count > 0)
+        {
+            for (var i = 0; i < zone.Children.Count; i++)
+            {
+                var child = zone.Children[i];
+                WriteZone(content, child, rotation);
+                // Tight words would run together if a reader had to tell them apart by the gap. A wide gap may be
+                // between columns.
+                if (child.Kind == DjVuZoneKind.Word && i + 1 < zone.Children.Count
+                    && Gap(child, zone.Children[i + 1], rotation) is var gap && LineSize(gap, rotation) is var (length, height)
+                    && length <= height)
+                {
+                    WriteText(content, " ", gap, rotation);
+                }
+            }
+            return;
+        }
+        WriteText(content, zone.Text, zone, rotation);
+    }
+
+    /// <summary>The place between two words, as high as the first and at least a pixel wide.</summary>
+    private static DjVuTextZone Gap(DjVuTextZone word, DjVuTextZone next, int rotation) => rotation switch
+    {
+        90 => word with { Bottom = word.Bottom + word.Height, Height = Math.Max(1, next.Bottom - word.Bottom - word.Height) },
+        180 => word with { Left = Math.Min(word.Left - 1, next.Left + next.Width), Width = Math.Max(1, word.Left - next.Left - next.Width) },
+        270 => word with { Bottom = Math.Min(word.Bottom - 1, next.Bottom + next.Height), Height = Math.Max(1, word.Bottom - next.Bottom - next.Height) },
+        _ => word with { Left = word.Left + word.Width, Width = Math.Max(1, next.Left - word.Left - word.Width) },
+    };
+
+    /// <summary>Along the line and across it, whichever way the line runs.</summary>
+    private static (int Length, int Height) LineSize(DjVuTextZone zone, int rotation) =>
+        rotation is 90 or 270 ? (zone.Height, zone.Width) : (zone.Width, zone.Height);
+
+    private void WriteText(StringBuilder content, string text, DjVuTextZone zone, int rotation)
+    {
+        var codes = Encode(text);
+        var (length, height) = LineSize(zone, rotation);
+        if (codes.Count == 0 || length <= 0 || height <= 0)
+            return;
+        var stretch = 100.0 * length * 1000 / (codes.Count * (double)Width * height);
+        var (right, top) = (zone.Left + zone.Width, zone.Bottom + zone.Height);
+        var (a, b, x, y) = rotation switch
+        {
+            90 => (0, 1, right, zone.Bottom),
+            180 => (-1, 0, right, top),
+            270 => (0, -1, zone.Left, top),
+            _ => (1, 0, zone.Left, zone.Bottom),
+        };
+        content.Append(CultureInfo.InvariantCulture,
+            $"/{Name} {height} Tf {stretch:0.###} Tz {a} {b} {-b} {a} {x} {y} Tm <");
+        foreach (var code in codes)
+            content.Append(CultureInfo.InvariantCulture, $"{code:X4}");
+        content.Append("> Tj\n");
+    }
+
+    private List<int> Encode(string text)
+    {
+        var codes = new List<int>();
+        foreach (var rune in (text.Length > 1 ? text.Trim() : text).EnumerateRunes())
+        {
+            // The text has control characters where a word, line or column ends.
+            if (Rune.IsControl(rune))
+                continue;
+            if (!_codes.TryGetValue(rune, out var code))
+            {
+                if (_codes.Count >= MostCharacters)
+                    continue;
+                _codes.Add(rune, code = _codes.Count + 1);
+            }
+            codes.Add(code);
+        }
+        return codes;
+    }
+
+    /// <summary>Writes the font itself, once every page's text is written.</summary>
+    public void Finish()
+    {
+        const string name = "ExciseHiddenText";
+        var file = PdfStream.CreateCompressed(EmptyTrueType());
+        file.SetInt("Length1", file.DecodedData.Length);
+
+        var descriptor = new PdfDictionary();
+        descriptor.SetName("Type", "FontDescriptor");
+        descriptor.SetName("FontName", name);
+        descriptor.SetInt("Flags", 4);
+        descriptor["FontBBox"] = Numbers(0, Descent, Width, Ascent);
+        descriptor.SetInt("ItalicAngle", 0);
+        descriptor.SetInt("Ascent", Ascent);
+        descriptor.SetInt("Descent", Descent);
+        descriptor.SetInt("CapHeight", Ascent);
+        descriptor.SetInt("StemV", 80);
+        descriptor["FontFile2"] = _document.AddIndirectObject(file);
+
+        var system = new PdfDictionary();
+        system.SetString("Registry", "Adobe");
+        system.SetString("Ordering", "Identity");
+        system.SetInt("Supplement", 0);
+        var descendant = new PdfDictionary();
+        descendant.SetName("Type", "Font");
+        descendant.SetName("Subtype", "CIDFontType2");
+        descendant.SetName("BaseFont", name);
+        descendant["CIDSystemInfo"] = system;
+        descendant.SetInt("DW", Width);
+        descendant["FontDescriptor"] = _document.AddIndirectObject(descriptor);
+        // Every character is the font's one empty shape.
+        descendant["CIDToGIDMap"] = _document.AddIndirectObject(PdfStream.CreateCompressed(new byte[2 * (_codes.Count + 1)]));
+
+        _font.SetName("Type", "Font");
+        _font.SetName("Subtype", "Type0");
+        _font.SetName("BaseFont", name);
+        _font.SetName("Encoding", "Identity-H");
+        _font["DescendantFonts"] = new PdfArray(_document.AddIndirectObject(descendant));
+        _font["ToUnicode"] = _document.AddIndirectObject(PdfStream.CreateCompressed(Encoding.ASCII.GetBytes(ToUnicode())));
+    }
+
+    private string ToUnicode()
+    {
+        var map = new StringBuilder(
+            """
+            /CIDInit /ProcSet findresource begin
+            12 dict begin
+            begincmap
+            /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+            /CMapName /Adobe-Identity-UCS def
+            /CMapType 2 def
+            1 begincodespacerange
+            <0000> <FFFF>
+            endcodespacerange
+
+            """);
+        foreach (var part in _codes.Chunk(100))
+        {
+            map.Append(CultureInfo.InvariantCulture, $"{part.Length} beginbfchar\n");
+            foreach (var (rune, code) in part)
+                map.Append(CultureInfo.InvariantCulture, $"<{code:X4}> <{System.Convert.ToHexString(Encoding.BigEndianUnicode.GetBytes(rune.ToString()))}>\n");
+            map.Append("endbfchar\n");
+        }
+        return map.Append("endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n").ToString();
+    }
+
+    private static PdfArray Numbers(params int[] values) => new(values.Select(value => (PdfObject)new PdfInteger(value)).ToArray());
+
+    /// <summary>A TrueType font with one empty glyph and the tables that PDF asks of an embedded one (ISO 32000-2, 9.9).</summary>
+    private static byte[] EmptyTrueType()
+    {
+        // The font header with its magic number, 1000 units an em, and the box of its letters.
+        var head = Words(1, 0, 1, 0, 0, 0, 0x5F0F, 0x3CF5, 0, 1000, 0, 0, 0, 0, 0, 0, 0, 0, 0, Descent, Width, Ascent, 0, 8, 2, 0, 0);
+        // One width, for the one glyph.
+        var hhea = Words(1, 0, Ascent, Descent, 0, Width, 0, 0, Width, 1, 0, 0, 0, 0, 0, 0, 0, 1);
+        var maxp = Words(1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
+        (string Tag, byte[] Data)[] tables =
+        [
+            ("glyf", new byte[4]), ("head", head), ("hhea", hhea), ("hmtx", Words(Width, 0)), ("loca", new byte[4]), ("maxp", maxp),
+        ];
+
+        using var font = new MemoryStream();
+        font.Write(Words(1, 0, tables.Length, 64, 2, (tables.Length * 16) - 64));
+        var offset = 12 + (16 * tables.Length);
+        foreach (var (tag, data) in tables)
+        {
+            font.Write(Encoding.ASCII.GetBytes(tag));
+            font.Write(Long(Checksum(data)));
+            font.Write(Long((uint)offset));
+            font.Write(Long((uint)data.Length));
+            offset += Padded(data).Length;
+        }
+        foreach (var (_, data) in tables)
+            font.Write(Padded(data));
+        var bytes = font.ToArray();
+        // The whole font's sum, at byte 8 of its header table.
+        var header = 12 + (16 * tables.Length) + Padded(tables[0].Data).Length;
+        BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(header + 8), unchecked(0xB1B0AFBA - Checksum(bytes)));
+        return bytes;
+    }
+
+    private static uint Checksum(byte[] data)
+    {
+        var sum = 0u;
+        var padded = Padded(data);
+        for (var i = 0; i < padded.Length; i += 4)
+            sum = unchecked(sum + BinaryPrimitives.ReadUInt32BigEndian(padded.AsSpan(i)));
+        return sum;
+    }
+
+    private static byte[] Padded(byte[] data)
+    {
+        var padded = new byte[(data.Length + 3) & ~3];
+        data.CopyTo(padded, 0);
+        return padded;
+    }
+
+    private static byte[] Long(uint value)
+    {
+        var bytes = new byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(bytes, value);
+        return bytes;
+    }
+
+    private static byte[] Words(params int[] values)
+    {
+        var bytes = new byte[2 * values.Length];
+        for (var i = 0; i < values.Length; i++)
+            BinaryPrimitives.WriteUInt16BigEndian(bytes.AsSpan(2 * i), unchecked((ushort)values[i]));
+        return bytes;
+    }
+}

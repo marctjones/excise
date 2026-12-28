@@ -28,7 +28,11 @@ def expect(djvu,name,page=1,fmt='pbm'):
 os.makedirs('out')
 ws=[]
 for i,l in enumerate(LINES):
-    im,w=draw(l); im.save('p%d.pbm'%i); im.save('p%d.tif'%i,dpi=(150,150)); ws.append(w)
+    if i==2: # stored on its side
+        im,w=draw(l,(H,W)); im=im.rotate(-90,expand=True)
+        w=[[(t,y0,H-x1,y1,H-x0) for t,x0,y0,x1,y1 in line] for line in w]
+    else: im,w=draw(l)
+    im.save('p%d.pbm'%i); im.save('p%d.tif'%i,dpi=(150,150)); ws.append(w)
 run('minidjvu','-d','150','-p','3','-l','p0.tif','p1.tif','p2.tif','book.djvu')
 for i in range(3): expect('book.djvu','book-%d'%(i+1),i+1)
 script='set-outline\n("bookmarks" ("First page" "#1" ("Third page" "#3")) ("Вторая" "#2") ("Site" "https://example.com/"))\n.\n'

@@ -145,7 +145,7 @@ Undo/Redo reverses pending edits; saving commits the text and clears edit histor
 ## Combine files, or make a PDF from pictures
 
 Choose **Document → Combine Files into PDF…** and select PDFs, pictures (JPEG, PNG, TIFF, BMP,
-GIF, WebP) or both. One picture is enough to make a PDF. A list shows them in
+GIF, WebP) and DjVu files. One picture or DjVu file is enough to make a PDF. A list shows them in
 the order they will be combined: select one and use **Move Up** / **Move Down** (`Alt+↑` /
 `Alt+↓`), **Remove** it, **Add Files…**, or add the open document by name (its saved file;
 unsaved changes are not included). **Combine…** then asks for the output file, and **Open** on the message opens it.

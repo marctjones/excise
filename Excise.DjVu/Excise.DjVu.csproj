@@ -8,6 +8,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The app decodes the layers that DjVu stores as fax or JPEG data, and hands them back as pictures. -->
+    <InternalsVisibleTo Include="Excise.App.Shared" />
+    <InternalsVisibleTo Include="Excise.App" />
     <InternalsVisibleTo Include="Excise.DjVu.Tests" />
   </ItemGroup>
 

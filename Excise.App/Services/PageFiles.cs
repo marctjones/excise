@@ -34,6 +34,7 @@ internal static class PageFiles
     private static readonly PageFileKind[] Kinds =
     [
         new("Image", "an image", ImagePages.Extensions, static (path, _) => ImagePages.ToDocument(path), ImagePages.CountPages),
+        new("DjVu File", "a DjVu file", DjVuPages.Extensions, DjVuPages.ToDocument, DjVuPages.CountPages),
     ];
 
     /// <summary>Extensions offered in the file pickers beside .pdf.</summary>
