@@ -119,7 +119,7 @@ internal sealed class NestedCarrierReach(PdfPage page)
         var reach = ReachEntry(group);
         if (_reachInPageSpace && ReadBox(group.GetOptional("BBox")) is { } bbox)
         {
-            var matrix = ContentTransform.FromArray(_page.Document.Resolve(group.GetOptional("Matrix") ?? PdfNull.Instance) as PdfArray);
+            var matrix = ContentTransform.FromArray(_page.Document.Resolve(group.GetOptional("Matrix") ?? PdfNull.Instance) as PdfArray, _page.Document);
             reach.Add(matrix.Multiply(walker.Ctm).TransformBounds(bbox));
         }
         else
@@ -282,7 +282,7 @@ internal sealed class NestedCarrierReach(PdfPage page)
             return;
         }
 
-        var fontMatrix = ContentTransform.FromArray(_page.Document.Resolve(font.GetOptional("FontMatrix") ?? PdfNull.Instance) as PdfArray);
+        var fontMatrix = ContentTransform.FromArray(_page.Document.Resolve(font.GetOptional("FontMatrix") ?? PdfNull.Instance) as PdfArray, _page.Document);
         var m = fontMatrix.Multiply(walker.TextRenderingMatrix);
         var key = (m.A, m.B, m.C, m.D);
         var origin = new PdfRectangle(m.E, m.F, m.E, m.F);

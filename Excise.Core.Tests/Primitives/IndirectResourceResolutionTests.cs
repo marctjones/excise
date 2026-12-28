@@ -3,6 +3,7 @@ using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Tests.Content;
+using Excise.Core.Primitives;
 using Excise.Core.Redaction;
 using Xunit;
 
@@ -103,6 +104,48 @@ public class IndirectResourceResolutionTests
         SavedPdfLeakScanner.FindTerm(ms.ToArray(), Secret).Should().BeEmpty(
             "the form is only reachable by resolving /XObject; before #1050 excise saw " +
             "no forms at all and left the name in the file behind a black box");
+    }
+
+    /// <summary>
+    /// A form whose /Matrix or /BBox, or a number in one, is an object of its own: its text must be read
+    /// where the page shows it, or a mark over it finds nothing to remove.
+    /// </summary>
+    [Theory]
+    [InlineData("[1 0 0 1 100 600]", "[0 0 300 60]")]
+    [InlineData("8 0 R", "9 0 R")]
+    [InlineData("[1 0 0 1 10 0 R 11 0 R]", "[0 0 12 0 R 13 0 R]")]
+    public void TextInAFormPlacedByIndirectNumbers_IsReadAndRedactedWhereItIsShown(string matrix, string bbox)
+    {
+        var form = $"BT /F1 12 Tf 5 20 Td (Louise {Secret}) Tj ET\n";
+        var pdf = ContentStreamFixture.Build(
+            content: "/Fm0 Do\n",
+            extraResources: "/XObject << /Fm0 7 0 R >>",
+            extraObjects:
+                "6 0 obj\nnull\nendobj\n" +
+                $"7 0 obj\n<< /Type /XObject /Subtype /Form /Matrix {matrix} /BBox {bbox} " +
+                "/Resources << /Font << /F1 5 0 R >> >> " +
+                $"/Length {Encoding.Latin1.GetByteCount(form)} >>\nstream\n{form}endstream\nendobj\n" +
+                "8 0 obj\n[1 0 0 1 100 600]\nendobj\n9 0 obj\n[0 0 300 60]\nendobj\n" +
+                "10 0 obj\n100\nendobj\n11 0 obj\n600\nendobj\n12 0 obj\n300\nendobj\n13 0 obj\n60\nendobj\n");
+
+        using (var doc = PdfDocument.Open(pdf))
+        {
+            var first = doc.GetPage(1).Letters[0].GlyphRectangle;
+            first.Left.Should().BeInRange(104, 108);
+            first.Bottom.Should().BeInRange(616, 622);
+            AssertGone(doc, () => doc.GetPage(1).RedactArea(new PdfRectangle(100, 612, 400, 640), RedactionOptions.Default));
+        }
+
+        using (var doc = PdfDocument.Open(pdf))
+            AssertGone(doc, () => doc.RedactText(Secret, RedactionOptions.Default));
+
+        static void AssertGone(PdfDocument doc, System.Action redact)
+        {
+            redact();
+            using var ms = new MemoryStream();
+            doc.Save(ms);
+            SavedPdfLeakScanner.FindTerm(ms.ToArray(), Secret).Should().BeEmpty();
+        }
     }
 
     /// <summary>

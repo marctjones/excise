@@ -1,4 +1,5 @@
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using SkiaSharp;
 
@@ -10,19 +11,8 @@ internal static class PdfMatrix
     /// <summary>The identity for an array that is missing or too short.</summary>
     internal static SKMatrix Read(PdfArray? array, PdfDocument document)
     {
-        if (array == null || array.Count < 6)
-            return new SKMatrix(1, 0, 0, 0, 1, 0, 0, 0, 1);
-
-        return new SKMatrix(
-            (float)array.NumberAt(0, document, 1),
-            (float)array.NumberAt(2, document),
-            (float)array.NumberAt(4, document),
-            (float)array.NumberAt(1, document),
-            (float)array.NumberAt(3, document, 1),
-            (float)array.NumberAt(5, document),
-            0,
-            0,
-            1);
+        var m = ContentTransform.FromArray(array, document);
+        return new SKMatrix((float)m.A, (float)m.C, (float)m.E, (float)m.B, (float)m.D, (float)m.F, 0, 0, 1);
     }
 
     internal static SKMatrix? Invert(SKMatrix matrix)
