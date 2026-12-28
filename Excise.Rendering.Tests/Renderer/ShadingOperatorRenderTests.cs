@@ -143,7 +143,7 @@ public class ShadingOperatorRenderTests
 
         var (saturatedFraction, _) = MeasureSaturatedAndDarkPixels(bitmap);
         saturatedFraction.Should().BeGreaterThan(0.15,
-            "#633: ShadingType 7's DecodeType6MeshPatches(tensorPatch: true)/RasterizeTensorPatch " +
+            "#633: ShadingType 7's MeshShadingPainter/MeshRasterBuilder " +
             "path already existed for the direct `sh` operator but was never wired into the " +
             "pattern-fill dispatch, so a tensor-patch pattern fill drew nothing");
     }

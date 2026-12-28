@@ -5,8 +5,8 @@ using SkiaSharp;
 namespace Excise.Rendering.Shadings;
 
 /// <summary>
-/// A mesh shading's raster (ShadingType 4–7) as <c>RasterizeMeshPatches</c> /
-/// <c>RasterizeMeshTriangles</c> filled it: premultiplied Rgba8888 bytes, rows
+/// A mesh shading's raster (ShadingType 4–7) as <see cref="MeshRasterBuilder"/>
+/// filled it: premultiplied Rgba8888 bytes, rows
 /// packed, over the mesh's bounds in shading space.
 /// </summary>
 internal sealed class MeshShadingRaster

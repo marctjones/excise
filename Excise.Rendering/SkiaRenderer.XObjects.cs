@@ -88,7 +88,7 @@ internal partial class RenderContext
     {
         // Remove leading / if present
         var name = nameOperand.TrimStart('/');
-        var xobj = ResolveXObjectFromActiveResources(name);
+        var xobj = _resources.XObject(name);
         if (xobj == null)
             return;
 
@@ -121,7 +121,7 @@ internal partial class RenderContext
     /// </summary>
     private void WalkFormXObjectInHiddenContent(string nameOperand)
     {
-        if (ResolveXObjectFromActiveResources(nameOperand.TrimStart('/')) is not Excise.Core.Primitives.PdfStream stream
+        if (_resources.XObject(nameOperand.TrimStart('/')) is not Excise.Core.Primitives.PdfStream stream
             || stream.GetNameOrNull("Subtype") != "Form")
             return;
         if (stream.GetOptional("OC") is { } ocObject && !IsOptionalContentObjectVisible(ocObject))
