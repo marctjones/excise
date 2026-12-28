@@ -19,66 +19,66 @@ internal static class LateDrawnSigns
     {
         if (ordered.Count < 2)
             return ordered;
-        if (ordered.Any(letter => letter.IsVerticalWriting) ||
-            ordered.Any(letter => LetterGeometry.ContainsStrongRtl(letter.Value)))
-            return ordered;
+        foreach (var letter in ordered)
+        {
+            if (letter.IsVerticalWriting || LetterGeometry.ContainsStrongRtl(letter.Value))
+                return ordered;
+        }
 
         // Group by the letter boxes, the same rule JoinText uses for a line break.
         // Font size is the wrong measure here: some files set a size hundreds of
         // times the drawn letters, and that would join every row of the page.
-        var lines = LinesByLetterBox(ordered);
-        var lineOf = new Dictionary<Letter, int>(ReferenceEqualityComparer.Instance);
-        for (var i = 0; i < lines.Count; i++)
-            foreach (var letter in lines[i])
-                lineOf[letter] = i;
-
-        var slots = new List<int>[lines.Count];
-        for (var i = 0; i < ordered.Count; i++)
-            (slots[lineOf[ordered[i]]] ??= []).Add(i);
+        var lineOf = LinesByLetterBox(ordered);
+        var parts = ConsecutiveParts(lineOf);
+        var signsOfLine = SignsByLine(parts, ordered);
 
         // Each stretch of a line keeps its place on the page. Signs drawn somewhere else in
         // the stream join the stretch they stand in; other text drawn elsewhere, such as a
         // note beside a paragraph, stays where it is, so no word is torn apart.
-        var stretchStartingAt = new Dictionary<Letter, List<Letter>>(ReferenceEqualityComparer.Instance);
+        // Almost every stretch already reads left to right and has no signs drawn elsewhere, so
+        // nothing is built for those: this runs for every page whose text is read.
+        Dictionary<int, List<Letter>>? stretchStartingAt = null;
         var moved = new HashSet<Letter>(ReferenceEqualityComparer.Instance);
-        foreach (var line in slots)
+        foreach (var part in parts)
         {
-            var parts = ConsecutiveParts(line, ordered);
-            var signs = parts.Where(IsSigns).ToList();
-            foreach (var part in parts)
-            {
-                if (IsSigns(part))
-                    continue;
-                var left = part.Min(letter => letter.GlyphRectangle.Left);
-                var right = part.Max(letter => letter.GlyphRectangle.Right);
-                var members = new List<Letter>(part);
-                var joining = signs.Where(sign => sign[0].GlyphRectangle.Left >= left - SignReach
-                    && sign[^1].GlyphRectangle.Right <= right + SignReach).ToList();
-                foreach (var sign in joining)
-                    members.AddRange(sign);
+            if (IsSigns(ordered, part))
+                continue;
+            var signs = signsOfLine?.GetValueOrDefault(part.Line);
+            var joining = signs is { Count: > 0 } ? SignsWithin(ordered, part, signs) : [];
+            if (joining.Count == 0 && !StepsBack(ordered, part))
+                continue;
 
-                // An accent or a Thai tone mark can start where its letter does: it goes with its letter.
-                var units = WithTheirMarks(members);
-                if (units.Count < 2 || !ShouldReadLeftToRight(units.ConvertAll(unit => unit[0])))
-                    continue;
-                stretchStartingAt[part[0]] =
-                    units.OrderBy(unit => unit[0].GlyphRectangle.Left).SelectMany(unit => unit).ToList();
-                moved.UnionWith(members);
-                signs.RemoveAll(joining.Contains);
-            }
+            var members = ordered.GetRange(part.Start, part.Count);
+            foreach (var sign in joining)
+                members.AddRange(ordered.GetRange(sign.Start, sign.Count));
+
+            // An accent or a Thai tone mark can start where its letter does: it goes with its letter.
+            var units = WithTheirMarks(members);
+            if (units.Count < 2 || !ShouldReadLeftToRight(units.ConvertAll(unit => unit[0])))
+                continue;
+            (stretchStartingAt ??= [])[part.Start] =
+                units.OrderBy(unit => unit[0].GlyphRectangle.Left).SelectMany(unit => unit).ToList();
+            moved.UnionWith(members);
+            signs?.RemoveAll(joining.Contains);
         }
-        if (stretchStartingAt.Count == 0)
+        if (stretchStartingAt == null)
             return ordered;
 
         var result = new List<Letter>(ordered.Count);
-        foreach (var letter in ordered)
+        for (var i = 0; i < ordered.Count; i++)
         {
-            if (stretchStartingAt.TryGetValue(letter, out var stretch))
+            if (stretchStartingAt.TryGetValue(i, out var stretch))
                 result.AddRange(stretch);
-            else if (!moved.Contains(letter))
-                result.Add(letter);
+            else if (!moved.Contains(ordered[i]))
+                result.Add(ordered[i]);
         }
         return result;
+    }
+
+    /// <summary>Letters <paramref name="Start"/> up to <paramref name="End"/>, which follow each other on one line.</summary>
+    private readonly record struct Part(int Line, int Start, int End)
+    {
+        internal int Count => End - Start;
     }
 
     // A sign can end or begin its stretch, a word space or so away.
@@ -89,9 +89,7 @@ internal static class LateDrawnSigns
         var units = new List<List<Letter>>();
         foreach (var letter in letters)
         {
-            if (units.Count > 0 && letter.Value.Length > 0 && Rune.TryGetRuneAt(letter.Value, 0, out var rune)
-                && Rune.GetUnicodeCategory(rune) is UnicodeCategory.NonSpacingMark
-                    or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark)
+            if (units.Count > 0 && IsMark(letter.Value))
                 units[^1].Add(letter);
             else
                 units.Add([letter]);
@@ -99,48 +97,123 @@ internal static class LateDrawnSigns
         return units;
     }
 
-    private static List<List<Letter>> ConsecutiveParts(List<int> slots, List<Letter> ordered)
+    private static bool IsMark(string value) =>
+        // No mark comes before U+0300.
+        value.Length > 0 && value[0] >= '\u0300' && Rune.TryGetRuneAt(value, 0, out var rune)
+        && Rune.GetUnicodeCategory(rune) is UnicodeCategory.NonSpacingMark
+            or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
+
+    private static List<Part> ConsecutiveParts(int[] lineOf)
     {
-        var parts = new List<List<Letter>>();
-        for (var i = 0; i < slots.Count; i++)
+        var parts = new List<Part>();
+        for (int start = 0, end; start < lineOf.Length; start = end)
         {
-            if (i == 0 || slots[i] != slots[i - 1] + 1)
-                parts.Add([]);
-            parts[^1].Add(ordered[slots[i]]);
+            for (end = start + 1; end < lineOf.Length && lineOf[end] == lineOf[start];) end++;
+            parts.Add(new Part(lineOf[start], start, end));
         }
         return parts;
     }
 
-    private static bool IsSigns(List<Letter> part) =>
-        part.Any(letter => !string.IsNullOrWhiteSpace(letter.Value)) &&
-        !part.Any(letter => letter.Value.Any(char.IsLetterOrDigit));
-
-    private static List<List<Letter>> LinesByLetterBox(List<Letter> letters)
+    private static Dictionary<int, List<Part>>? SignsByLine(List<Part> parts, List<Letter> ordered)
     {
-        var lines = new List<List<Letter>>();
-        foreach (var letter in letters.OrderByDescending(letter =>
-                     (letter.GlyphRectangle.Bottom + letter.GlyphRectangle.Top) * 0.5))
+        Dictionary<int, List<Part>>? byLine = null;
+        foreach (var part in parts)
         {
-            var centre = (letter.GlyphRectangle.Bottom + letter.GlyphRectangle.Top) * 0.5;
-            var height = Math.Max(1, letter.GlyphRectangle.Height);
-            // The lines come from the top down, so only the last few can be near enough.
-            // The topmost of those takes the letter.
-            List<Letter>? host = null;
-            for (var i = lines.Count - 1; i >= 0; i--)
-            {
-                var sample = lines[i][0];
-                var distance = (sample.GlyphRectangle.Bottom + sample.GlyphRectangle.Top) * 0.5 - centre;
-                if (distance > 0.5 * height)
-                    break;
-                if (distance <= 0.5 * Math.Max(1, sample.GlyphRectangle.Height))
-                    host = lines[i];
-            }
-            if (host == null)
-                lines.Add([letter]);
-            else
-                host.Add(letter);
+            if (!IsSigns(ordered, part))
+                continue;
+            byLine ??= [];
+            if (!byLine.TryGetValue(part.Line, out var signs))
+                byLine[part.Line] = signs = [];
+            signs.Add(part);
         }
-        return lines;
+        return byLine;
+    }
+
+    private static List<Part> SignsWithin(List<Letter> ordered, Part part, List<Part> signs)
+    {
+        double left = double.PositiveInfinity, right = double.NegativeInfinity;
+        for (var i = part.Start; i < part.End; i++)
+        {
+            var box = ordered[i].GlyphRectangle;
+            left = Math.Min(left, box.Left);
+            right = Math.Max(right, box.Right);
+        }
+        return signs.FindAll(sign => ordered[sign.Start].GlyphRectangle.Left >= left - SignReach
+            && ordered[sign.End - 1].GlyphRectangle.Right <= right + SignReach);
+    }
+
+    private static bool IsSigns(List<Letter> ordered, Part part)
+    {
+        var drawsSomething = false;
+        for (var i = part.Start; i < part.End; i++)
+        {
+            foreach (var c in ordered[i].Value)
+            {
+                if (char.IsLetterOrDigit(c)) return false;
+                drawsSomething |= !char.IsWhiteSpace(c);
+            }
+        }
+        return drawsSomething;
+    }
+
+    /// <summary>Whether a letter starts left of the one before it. Without that, <see cref="ShouldReadLeftToRight"/> says no.</summary>
+    private static bool StepsBack(List<Letter> ordered, Part part)
+    {
+        var last = ordered[part.Start].StartX;
+        for (var i = part.Start + 1; i < part.End; i++)
+        {
+            if (IsMark(ordered[i].Value)) continue;
+            var x = ordered[i].StartX;
+            if (x + 0.5 < last) return true;
+            last = x;
+        }
+        return false;
+    }
+
+    /// <summary>The number of the line each letter stands on.</summary>
+    private static int[] LinesByLetterBox(List<Letter> letters)
+    {
+        // Letters drawn one after the other mostly stand at the same height, so whole runs are sorted.
+        var runs = new List<(double Centre, int Start, int End)>();
+        for (int start = 0, end; start < letters.Count; start = end)
+        {
+            var centre = Centre(letters[start]);
+            for (end = start + 1; end < letters.Count && Centre(letters[end]).Equals(centre);) end++;
+            runs.Add((centre, start, end));
+        }
+        runs.Sort(static (a, b) =>
+            b.Centre.CompareTo(a.Centre) is var order and not 0 ? order : a.Start.CompareTo(b.Start));
+
+        var lineOf = new int[letters.Count];
+        // The first letter of each line stands for it.
+        var lines = new List<(double Centre, double Height)>();
+        foreach (var (centre, start, end) in runs)
+        {
+            for (var index = start; index < end; index++)
+            {
+                var height = Math.Max(1, letters[index].GlyphRectangle.Height);
+                // The lines come from the top down, so only the last few can be near enough.
+                // The topmost of those takes the letter.
+                var host = -1;
+                for (var i = lines.Count - 1; i >= 0; i--)
+                {
+                    var distance = lines[i].Centre - centre;
+                    if (distance > 0.5 * height)
+                        break;
+                    if (distance <= 0.5 * lines[i].Height)
+                        host = i;
+                }
+                if (host < 0)
+                {
+                    host = lines.Count;
+                    lines.Add((centre, height));
+                }
+                lineOf[index] = host;
+            }
+        }
+        return lineOf;
+
+        static double Centre(Letter letter) => (letter.GlyphRectangle.Bottom + letter.GlyphRectangle.Top) * 0.5;
     }
 
     private static bool ShouldReadLeftToRight(List<Letter> line)

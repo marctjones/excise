@@ -9,6 +9,7 @@ semantic versioning.
 ### Fixed
 
 - **A table without tags copies with the columns it has on the page** (#2776). Since 3.36.0, indented and right-aligned cells got columns of their own, away from their headings, and tables of contents and the labels of charts became tables. Where the columns aren't clear, the rows are copied as lines of text.
+- **Reading a page's text is about as fast as before 3.30.0 again.** In 3.37.0 it took about 13% more work, mostly to put signs that are drawn late back on their line (#2802). The text and the letter positions are the same as in 3.37.0.
 
 ## [3.37.0] - 2026-12-28
 

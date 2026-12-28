@@ -678,14 +678,13 @@ internal sealed class GlyphUnicodeDecoder
     /// </summary>
     private string RecoverSymbolPrivateUse(string unicode)
     {
-        if (unicode.Length != 1 || _font == null || _resolve == null || !IsSymbolFont(_font))
+        // The character first: this runs for every glyph, and looking up the font's name is the slow part.
+        if (unicode.Length != 1 || unicode[0] is < '\uF020' or > '\uF0FF')
+            return unicode;
+        if (_font == null || _resolve == null || !IsSymbolFont(_font))
             return unicode;
 
-        int cp = unicode[0];
-        if (cp is < 0xF020 or > 0xF0FF)
-            return unicode;
-
-        var name = SymbolEncoding.Names[cp - 0xF000];
+        var name = SymbolEncoding.Names[unicode[0] - 0xF000];
         var recovered = name == null ? null : GlyphNameToUnicode(name);
         return recovered is { Length: > 0 } && !IsPrivateUse(char.ConvertToUtf32(recovered, 0))
             ? recovered
