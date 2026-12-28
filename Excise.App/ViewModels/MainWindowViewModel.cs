@@ -139,15 +139,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Document.EditsChanged += OnDocumentEditsChanged;
         History = new HistoryActions(this, Document);
         DocumentOpen = new DocumentOpenActions(this, Document);
-        Bates = new BatesActions(this, Document);
         Sidebar = new SidebarActions(this, Document);
         WindowShortcuts = new WindowShortcutActions(this);
         WindowMode = new WindowModeActions(this);
-        OutlineJump = new OutlineJumpActions(this, Document);
         PerformancePrefs = new PerformancePreferenceActions(this);
-        DocumentProperties = new DocumentPropertyActions(this, Document);
         WriteBack = new WriteBackActions(this, Document);
-        ReduceSize = new ReduceFileSizeActions(this, Document);
         FormScriptsNotice = new FormScriptsNoticeActions(this, Document);
         RepairNotice = new RepairNoticeActions(this, Document);
         DocumentReload = new DocumentReloadActions(this, Document);
@@ -155,10 +151,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ClipboardEdit = new ClipboardEditActions(this);
         Preferences = new PreferencesActions(this);
         FileDrop = new FileDropActions(this);
-        ShareOut = new DocumentShareActions(this, Document);
         PageLayout = new PageSpreadActions(this);
         ViewTurn = new ViewRotationActions(this);
-        HiddenReview = new HiddenContentActions(this);
         ConstructSearchAndReview(
             redactedCopyDialogFormatter, redactionWorkflowService, textExtractionService,
             searchSession, textIndexSession, filenameSuggestionService, toastService, dialogService);
@@ -171,6 +165,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             windowHost, clipboard, imageClipboard, settingsStore, recentFilesList, bookmarkStore,
             signatureStore, installedCertificates, knownCertificates, dialogPresenter,
             signatureWorkflowService, pageOrganizationWorkflow, imageExportWorkflow, printWorkflow);
+        ConstructDocumentOwners();
         ConstructAssistant(languageModels, secretStore);
         WireDocumentReactions();
         InitializeSession(); // #2814: session state before recovery, which asks the host
@@ -383,6 +378,20 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PageCrop = new PageCropActions(_logger, _documentService, _toastService, _history, this);
         PictureDrop = new PictureDropActions(_logger, _documentService, _annotationWorkflow, Signatures, _toastService, _history, this, this, this);
         FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);
+    }
+
+    /// <summary>The helpers that work on the open document and other owners, not on this view-model.</summary>
+    private void ConstructDocumentOwners()
+    {
+        OutlineJump = new OutlineJumpActions(_logger, Document, Navigation, _textExtractionService);
+        HiddenReview = new HiddenContentActions(Document, Sidebar, HiddenContent);
+        DocumentProperties = new DocumentPropertyActions(
+            _logger, Document, _documentService, Permissions, Security, _history, ShowAppDialogAsync);
+        ShareOut = new DocumentShareActions(
+            _logger, Document, _documentService, OutgoingCopies, _dialogService, _toastService);
+        ReduceSize = new ReduceFileSizeActions(
+            _logger, Document, _documentService, _filePicker, _dialogs, _dialogService, status => OperationStatus = status);
+        Bates = new BatesActions(_logger, Document, _documentService, DocumentReload, _dialogs, _history, _toastService);
     }
 
     private void WireDocumentReactions()
@@ -1322,7 +1331,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal FormScriptsNoticeActions FormScriptsNotice { get; private set; } = null!;
     internal RepairNoticeActions RepairNotice { get; private set; } = null!;
     internal DocumentReloadActions DocumentReload { get; private set; } = null!;
-    internal PdfTextExtractionService TextExtraction => _textExtractionService;
     internal void RaiseDocumentStructureChanged() => DocumentStructureChanged?.Invoke(this, EventArgs.Empty);
     internal void RaisePerformanceSettingsApplied(PerformanceSettings settings) =>
         PerformanceSettingsApplied?.Invoke(this, settings);

@@ -12,11 +12,12 @@ internal partial class MainWindowViewModel
 {
     internal BatesActions Bates { get; private set; } = null!;
 
-    /// <summary>
-    /// Test seam: supply the options directly instead of showing the dialog.
-    /// Returns <c>null</c> to simulate the user cancelling.
-    /// </summary>
-    internal Func<BatesOptions?>? BatesOptionsOverride { get; set; }
+    /// <inheritdoc cref="BatesActions.OptionsOverride"/>
+    internal Func<BatesOptions?>? BatesOptionsOverride
+    {
+        get => Bates.OptionsOverride;
+        set => Bates.OptionsOverride = value;
+    }
 
     /// <summary>
     /// Document ▸ Bates Numbering… — collect settings, then stamp every page.

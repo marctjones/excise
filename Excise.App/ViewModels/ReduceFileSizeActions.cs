@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Excise.App.Services.Host;
+using Excise.App.Services;
 using Excise.Core.Writing;
 using Excise.Rendering;
 using Microsoft.Extensions.Logging;
@@ -14,26 +15,43 @@ namespace Excise.App.ViewModels;
 /// <summary>Document ▸ Reduce File Size… (#1550).</summary>
 internal sealed class ReduceFileSizeActions
 {
-    private readonly MainWindowViewModel _vm;
+    private readonly ILogger _logger;
     private readonly OpenDocument _document;
+    private readonly PdfDocumentService _documentService;
+    private readonly IFilePicker _filePicker;
+    private readonly IDialogPresenter _dialogs;
+    private readonly IUserDialogService _dialogService;
+    private readonly Action<string> _showStatus;
 
-    internal ReduceFileSizeActions(MainWindowViewModel vm, OpenDocument document)
+    internal ReduceFileSizeActions(
+        ILogger logger,
+        OpenDocument document,
+        PdfDocumentService documentService,
+        IFilePicker filePicker,
+        IDialogPresenter dialogs,
+        IUserDialogService dialogService,
+        Action<string> showStatus)
     {
-        _vm = vm;
+        _logger = logger;
         _document = document;
+        _documentService = documentService;
+        _filePicker = filePicker;
+        _dialogs = dialogs;
+        _dialogService = dialogService;
+        _showStatus = showStatus;
     }
 
     internal Func<PdfOptimizationPreset?>? PresetOverride { get; set; }
 
     internal async Task ReduceFileSizeAsync()
     {
-        var document = _vm._documentService.GetCurrentDocument();
+        var document = _documentService.GetCurrentDocument();
         if (document == null)
             return;
 
         if (_document.FileState.HasUnsavedChanges)
         {
-            await _vm._dialogService.ShowMessageAsync(
+            await _dialogService.ShowMessageAsync(
                 "Reduce File Size",
                 "Save your changes first. Reduce File Size makes a smaller copy of the saved file, " +
                 "so the edits on screen would not be in it.");
@@ -45,16 +63,16 @@ internal sealed class ReduceFileSizeActions
             : await PromptForReduceFileSizePresetAsync();
         if (preset is not { } chosen)
         {
-            _vm._logger.LogInformation("Reduce File Size cancelled");
+            _logger.LogInformation("Reduce File Size cancelled");
             return;
         }
 
-        var outputPath = await _vm._filePicker.SaveFileAsync(new SaveFileRequest
+        var outputPath = await _filePicker.SaveFileAsync(new SaveFileRequest
         {
             Title = "Save Smaller Copy",
             DefaultExtension = "pdf",
             SuggestedFileName = SuggestReducedFilename(_document.SuggestionPath),
-            SuggestedStartDirectory = MainWindowViewModel.SuggestedStartDirectoryOf(_document.SuggestionPath),
+            SuggestedStartDirectory = FormFieldActions.SuggestedStartDirectoryOf(_document.SuggestionPath),
             Filters = new[] { FilePickerFilters.Pdf },
         });
         if (outputPath is not { Length: > 0 })
@@ -68,7 +86,7 @@ internal sealed class ReduceFileSizeActions
                     ? StringComparison.OrdinalIgnoreCase
                     : StringComparison.Ordinal))
         {
-            await _vm._dialogService.ShowMessageAsync(
+            await _dialogService.ShowMessageAsync(
                 "Reduce File Size",
                 "Choose a different file name. Reduce File Size never replaces the original.");
             return;
@@ -79,31 +97,31 @@ internal sealed class ReduceFileSizeActions
 
     private async Task<PdfOptimizationPreset?> PromptForReduceFileSizePresetAsync()
     {
-        if (!_vm._dialogs.HasOwner)
+        if (!_dialogs.HasOwner)
         {
-            _vm._logger.LogWarning("Could not get main window for the Reduce File Size dialog");
+            _logger.LogWarning("Could not get main window for the Reduce File Size dialog");
             return null;
         }
 
         var dialogViewModel = new ReduceFileSizeDialogViewModel();
-        await _vm._dialogs.ShowDialogAsync(dialogViewModel);
+        await _dialogs.ShowDialogAsync(dialogViewModel);
         return dialogViewModel.Confirmed ? dialogViewModel.Selected.Preset : null;
     }
 
     internal async Task<PdfOptimizationResult?> ReduceFileSizeToAsync(string outputPath, PdfOptimizationPreset preset)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        var document = _vm._documentService.GetCurrentDocument();
+        var document = _documentService.GetCurrentDocument();
         if (document == null)
             return null;
 
         var saved = document.SaveToBytes();
-        var encryption = _vm._documentService.GetReEncryptionOptions();
+        var encryption = _documentService.GetReEncryptionOptions();
         var beforeBytes = !string.IsNullOrWhiteSpace(_document.WorkingPath) && File.Exists(_document.WorkingPath)
             ? new FileInfo(_document.WorkingPath).Length
             : saved.LongLength;
 
-        _vm.OperationStatus = "Reducing file size…";
+        _showStatus("Reducing file size…");
         PdfOptimizationResult result;
         try
         {
@@ -113,14 +131,14 @@ internal sealed class ReduceFileSizeActions
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _vm._logger.LogError(ex, "Reduce File Size failed");
-            _vm.OperationStatus = string.Empty;
-            await _vm._dialogService.ShowMessageAsync("Reduce File Size", $"Could not write the smaller copy: {ex.Message}");
+            _logger.LogError(ex, "Reduce File Size failed");
+            _showStatus(string.Empty);
+            await _dialogService.ShowMessageAsync("Reduce File Size", $"Could not write the smaller copy: {ex.Message}");
             return null;
         }
 
-        _vm.OperationStatus = string.Empty;
-        _vm._logger.LogInformation(
+        _showStatus(string.Empty);
+        _logger.LogInformation(
             "Reduce File Size ({Preset}): {Before} -> {After} bytes",
             preset, beforeBytes, result.OutputSizeBytes);
         var summary = DescribeReduceFileSizeResult(outputPath, beforeBytes, result);
@@ -129,7 +147,7 @@ internal sealed class ReduceFileSizeActions
             certification.Add(lost);
         if (certification.Count > 0)
             summary += Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, certification);
-        await _vm._dialogService.ShowMessageAsync("Reduce File Size", summary);
+        await _dialogService.ShowMessageAsync("Reduce File Size", summary);
         return result;
     }
 

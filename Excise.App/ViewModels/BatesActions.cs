@@ -1,4 +1,5 @@
 using System.Globalization;
+using Excise.App.Services.Host;
 using Excise.Core.Editing;
 using System;
 using System.Threading.Tasks;
@@ -33,31 +34,54 @@ namespace Excise.App.ViewModels;
 /// </remarks>
 internal sealed class BatesActions
 {
-    private readonly MainWindowViewModel _vm;
+    private readonly ILogger _logger;
     private readonly OpenDocument _document;
+    private readonly PdfDocumentService _documentService;
+    private readonly DocumentReloadActions _reload;
+    private readonly IDialogPresenter _dialogs;
+    private readonly EditHistoryService _history;
+    private readonly ToastService _toastService;
     private readonly BatesNumberingService _batesService = new();
 
-    internal BatesActions(MainWindowViewModel vm, OpenDocument document)
+    internal BatesActions(
+        ILogger logger,
+        OpenDocument document,
+        PdfDocumentService documentService,
+        DocumentReloadActions reload,
+        IDialogPresenter dialogs,
+        EditHistoryService history,
+        ToastService toastService)
     {
-        _vm = vm;
+        _logger = logger;
         _document = document;
+        _documentService = documentService;
+        _reload = reload;
+        _dialogs = dialogs;
+        _history = history;
+        _toastService = toastService;
     }
+
+    /// <summary>
+    /// Test seam: supply the options directly instead of showing the dialog.
+    /// Returns <c>null</c> to simulate the user cancelling.
+    /// </summary>
+    internal Func<BatesOptions?>? OptionsOverride { get; set; }
 
     /// <summary>
     /// Document ▸ Bates Numbering… — collect settings, then stamp every page.
     /// </summary>
     internal async Task ApplyBatesNumberingAsync()
     {
-        if (!_vm._documentService.IsDocumentLoaded)
+        if (!_documentService.IsDocumentLoaded)
             return;
 
-        var options = _vm.BatesOptionsOverride != null
-            ? _vm.BatesOptionsOverride()
+        var options = OptionsOverride != null
+            ? OptionsOverride()
             : await PromptForBatesOptionsAsync();
 
         if (options == null)
         {
-            _vm._logger.LogInformation("Bates numbering cancelled");
+            _logger.LogInformation("Bates numbering cancelled");
             return;
         }
 
@@ -66,14 +90,14 @@ internal sealed class BatesActions
 
     private async Task<BatesOptions?> PromptForBatesOptionsAsync()
     {
-        if (!_vm._dialogs.HasOwner)
+        if (!_dialogs.HasOwner)
         {
-            _vm._logger.LogWarning("Could not get main window for the Bates Numbering dialog");
+            _logger.LogWarning("Could not get main window for the Bates Numbering dialog");
             return null;
         }
 
         var dialogViewModel = new BatesNumberingDialogViewModel();
-        await _vm._dialogs.ShowDialogAsync(dialogViewModel);
+        await _dialogs.ShowDialogAsync(dialogViewModel);
 
         return dialogViewModel.Confirmed ? dialogViewModel.ToOptions() : null;
     }
@@ -107,7 +131,7 @@ internal sealed class BatesActions
 
         async Task Swap(byte[][] target, int dirtyDelta)
         {
-            var document = _vm._documentService.GetCurrentDocument();
+            var document = _documentService.GetCurrentDocument();
             if (document == null || document.Pages.Count != target.Length)
                 throw new InvalidOperationException(
                     "The page count changed since Bates numbering was applied; it cannot be undone safely.");
@@ -117,13 +141,13 @@ internal sealed class BatesActions
 
             _document.FileState.PageEditsCount = Math.Max(0, _document.FileState.PageEditsCount + dirtyDelta);
             _document.RaiseEditsChanged();
-            await _vm.RefreshAfterDocumentMutationAsync();
+            await _reload.RefreshAfterDocumentMutationAsync();
         }
 
-        _vm._history.Push("Bates numbering",
+        _history.Push("Bates numbering",
             undo: async () =>
             {
-                stamped = SnapshotPageContent(_vm._documentService.GetCurrentDocument()!);
+                stamped = SnapshotPageContent(_documentService.GetCurrentDocument()!);
                 await Swap(original, -1);
             },
             redo: () => Swap(stamped!, +1));
@@ -131,7 +155,7 @@ internal sealed class BatesActions
 
     internal void ApplyBatesNumbering(BatesOptions options)
     {
-        var document = _vm._documentService.GetCurrentDocument();
+        var document = _documentService.GetCurrentDocument();
         if (document == null)
             return;
 
@@ -153,19 +177,19 @@ internal sealed class BatesActions
             _document.RequestRender();
 
             var last = options.StartNumber + document.Pages.Count - 1;
-            _vm._toastService.ShowSuccess(
+            _toastService.ShowSuccess(
                 $"Bates numbers applied ({document.Pages.Count} page(s)) — save to persist",
                 $"{options.Prefix}{options.StartNumber.ToString(new string('0', options.NumberOfDigits), CultureInfo.InvariantCulture)}{options.Suffix}" +
                 $" … {options.Prefix}{last.ToString(new string('0', options.NumberOfDigits), CultureInfo.InvariantCulture)}{options.Suffix}");
 
-            _vm._logger.LogInformation(
+            _logger.LogInformation(
                 "Applied Bates numbers to {Count} page(s) starting at {Start}",
                 document.Pages.Count, options.StartNumber);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
-            _vm._logger.LogError(ex, "Failed to apply Bates numbers");
-            _vm._toastService.ShowError("Could not apply Bates numbers", ex.Message);
+            _logger.LogError(ex, "Failed to apply Bates numbers");
+            _toastService.ShowError("Could not apply Bates numbers", ex.Message);
         }
     }
 }
