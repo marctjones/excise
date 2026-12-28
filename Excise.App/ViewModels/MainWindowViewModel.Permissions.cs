@@ -86,7 +86,7 @@ internal partial class MainWindowViewModel : IDocumentPermissionHost
     private PdfPermissions CurrentDocumentPermissions => Permissions.CurrentDocumentPermissions;
 
     /// <inheritdoc cref="DocumentPermissionGate.EnsureDocumentPermission"/>
-    private bool EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
+    internal bool EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         Permissions.EnsureDocumentPermission(action, actionDescription);
 
     void IDocumentPermissionHost.RaisePrintPermissionChanged()

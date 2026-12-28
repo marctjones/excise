@@ -66,46 +66,18 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// <inheritdoc cref="AnnotationToolModes.StagedStampName"/>
     public string? StagedStampName => AnnotationTools.StagedStampName;
 
+    internal AnnotationGestureActions AnnotationGestures { get; private set; } = null!;
+
     /// <summary>
     /// #2494: Image Stamp asks for the image first, so arming it says at once what a drag will
     /// place. Cancelling the picker leaves the tool unarmed; toggling an armed tool disarms it.
     /// </summary>
-    private async Task ToggleImageStampModeAsync()
-    {
-        var armed = IsShapeAnnotationMode && ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp;
-        if (!armed)
-        {
-            if (!EnsureDocumentPermission(DocumentAction.Annotate, "Adding an image stamp"))
-                return;
-            if (!await Annotations.StageImageStampAsync())
-                return;
-        }
-        ToggleShapeMode(ShapeAnnotationKind.ImageStamp);
-        this.RaisePropertyChanged(nameof(CurrentModeText));
-    }
+    private Task ToggleImageStampModeAsync() => AnnotationGestures.ToggleImageStampModeAsync();
 
     /// <summary>#2494: Escape puts down the armed annotation tool, as in other editors, and the Crop tool.</summary>
-    internal void DisarmAnnotationTool()
-    {
-        // #2586: the click-to-place frame is on top of whatever tool is armed.
-        if (Placement != null)
-        {
-            Placing.Escape();
-            return;
-        }
-        SetTool(ActiveTool.Crop, on: false);
-        SetTool(ActiveTool.CopyArea, on: false);
-        if (IsMarkupAnnotationMode)
-            IsMarkupAnnotationMode = false;
-        else if (IsShapeAnnotationMode)
-            IsShapeAnnotationMode = false;
-        else if (IsPathAnnotationMode)
-            IsPathAnnotationMode = false;
-        else if (IsStickyNoteToolActive)
-            IsStickyNoteToolActive = false;
-    }
+    internal void DisarmAnnotationTool() => AnnotationGestures.DisarmAnnotationTool();
 
-    private void ToggleShapeMode(ShapeAnnotationKind kind, string? stampName = null) =>
+    internal void ToggleShapeMode(ShapeAnnotationKind kind, string? stampName = null) =>
         AnnotationTools.ToggleShapeMode(kind, stampName);
 
     /// <inheritdoc cref="AnnotationToolModes.IsMarkupAnnotationMode"/>
@@ -126,18 +98,8 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// A markup tool was chosen: with text already selected and no markup tool armed, mark that text
     /// up and leave no tool armed (#2601), as the sticky-note tool does; else the tool toggles.
     /// </summary>
-    private async Task ChooseMarkupToolAsync(MarkupAnnotationKind kind)
-    {
-        var applyNow = !IsMarkupAnnotationMode && HasTextSelection;
-        AnnotationTools.ToggleMarkupMode(kind);
-        if (!applyNow || !IsMarkupAnnotationMode)
-            return;
-
-        // Armed for the moment it takes to apply: the menu item checks itself when clicked, and
-        // disarming is what unchecks it.
-        await HandleTextSelectionFinishedForMarkupAsync();
-        IsMarkupAnnotationMode = false;
-    }
+    private Task ChooseMarkupToolAsync(MarkupAnnotationKind kind) =>
+        AnnotationGestures.ChooseMarkupToolAsync(kind);
 
     /// <inheritdoc cref="AnnotationToolModes.IsAnnotationToolbarVisible"/>
     public bool IsAnnotationToolbarVisible
@@ -217,28 +179,15 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// and the tool is not already armed (the same card Add Note opens, #2455), else the tool
     /// toggles.
     /// </summary>
-    internal Task ToggleStickyNoteToolAsync()
-    {
-        if (!IsStickyNoteToolActive && HasTextSelection)
-            return AddStickyNoteAnnotationAsync();
-        IsStickyNoteToolActive = !IsStickyNoteToolActive;
-        return Task.CompletedTask;
-    }
+    internal Task ToggleStickyNoteToolAsync() => AnnotationGestures.ToggleStickyNoteToolAsync();
 
     /// <summary>
     /// Add Note (#2455): opens an empty card beside the text selection, or near the top of the
     /// page shown, to type the note on the page. With <paramref name="contentsOverride"/> (the
     /// automation path) the note is added at once with that text.
     /// </summary>
-    public Task AddStickyNoteAnnotationAsync(string? contentsOverride = null)
-    {
-        if (contentsOverride != null)
-            return Annotations.AddStickyNoteAnnotationAsync(contentsOverride);
-
-        return Annotations.TryGetNewStickyNoteAnchor(out var pageNumber, out var pdfX, out var pdfY)
-            ? StickyNotes.PlaceStickyNoteAsync(pageNumber, pdfX, pdfY)
-            : Task.CompletedTask;
-    }
+    public Task AddStickyNoteAnnotationAsync(string? contentsOverride = null) =>
+        AnnotationGestures.AddStickyNoteAnnotationAsync(contentsOverride);
 
     /// <inheritdoc cref="AnnotationActions.FreeTextEditor"/>
     public FreeTextEditorViewModel? FreeTextEditor => Annotations.FreeTextEditor;
@@ -250,12 +199,7 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// Finish whatever is being typed on the page — a text box or a note card — so it is in the
     /// document before something that would otherwise lose it (#2455).
     /// </summary>
-    internal async Task CommitOpenOnPageEditorsAsync()
-    {
-        await Annotations.CommitOpenFreeTextEditorAsync();
-        Placing.Finish();
-        await StickyNotes.CommitOpenStickyNotePopupAsync();
-    }
+    internal Task CommitOpenOnPageEditorsAsync() => AnnotationGestures.CommitOpenOnPageEditorsAsync();
 
     /// <summary>
     /// Raised when text being typed in a form field must be stored now (#2284); the window hands
@@ -270,11 +214,13 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     internal event EventHandler<int>? FinishDrawingRequested;
 
     /// <summary>Keep the polygon or polyline being clicked out on the page, if there is one.</summary>
-    public void FinishDrawing()
-    {
-        if (IsPathAnnotationMode)
-            FinishDrawingRequested?.Invoke(this, PathAnnotationKind == PathAnnotationKind.Polygon ? 3 : 2);
-    }
+    public void FinishDrawing() => AnnotationGestures.FinishDrawing();
+
+    internal void RaiseFinishDrawingRequested(int minimumPoints) =>
+        FinishDrawingRequested?.Invoke(this, minimumPoints);
+
+    internal void RaiseCommitFormFieldTypingRequested() =>
+        CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
     /// Put whatever is being typed on the page (a form field, a text box or a note) into the
@@ -282,14 +228,7 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// whether to ask before closing and where a save writes: both read the count first, so text
     /// still being typed was missing from the question, or lost without one.
     /// </summary>
-    internal void FinishTypingOnPage()
-    {
-        CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
-        FinishDrawing();
-        Annotations.FlushOpenFreeTextEditor();
-        Placing.Finish();
-        StickyNotes.FlushOpenStickyNotePopupBeforeSave();
-    }
+    internal void FinishTypingOnPage() => AnnotationGestures.FinishTypingOnPage();
 
     /// <summary>Re-raises the annotation commands' property changes (the text box being typed) under the same names.</summary>
     private void OnAnnotationsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -335,16 +274,7 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// selected text, so the selection goes too: a markup tool chosen next must not
     /// act on text that no longer looks selected (#2601).
     /// </remarks>
-    private void MarkAnnotationEdited()
-    {
-        ClearCurrentTextSelection();
-        FileState.AnnotationEditsCount++;
-        this.RaisePropertyChanged(nameof(SaveButtonText));
-        this.RaisePropertyChanged(nameof(StatusBarText));
-        RaiseAnnotationsChanged();
-        RequestViewerRenderRefresh();
-        RefreshAnnotationInventory(); // #2372: the Comments pane lists it
-    }
+    private void MarkAnnotationEdited() => AnnotationGestures.MarkAnnotationEdited();
 
     internal void RaiseAnnotationsChanged() => AnnotationsChanged?.Invoke(this, EventArgs.Empty);
 
@@ -409,40 +339,12 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// The viewer finished a text selection: record its area, line rectangles and text, and
     /// apply an armed markup tool to it.
     /// </summary>
-    internal async Task OnTextSelectedAsync(
+    internal Task OnTextSelectedAsync(
         PdfPageRect? pageArea,
         IReadOnlyList<PdfRectangle> lineRectangles,
         string? text,
-        Func<FormattedSelection>? format = null)
-    {
-        // The viewer binds the rect to its page and coordinate space. Rebuilding
-        // it here as single-page DIPs at the default DPI on CurrentPage put every
-        // continuous-view markup off by the zoom factor, and on the wrong page
-        // when the selection was not on the viewport's current page (#1796).
-        CurrentTextSelectionPageArea = pageArea;
-        // #2009: after the area, which resets them; markup writes one quad per line.
-        CurrentTextSelectionLineRectangles = lineRectangles;
-        _selectionSpansPages = pageArea is null; // #2618; empty text below still means no selection
-        // #1645: selecting text does NOT copy it. This used to call
-        // SetSelectedTextAndCopyAsync, which put every selection on the OS
-        // clipboard and into the in-app copy history — so an ordinary click, which is
-        // a one-character selection, overwrote whatever the user had copied.
-        // Worse for a redaction tool: it pushed fragments of the document onto
-        // a clipboard every other app can read, with no action from the user.
-        // The selection still powers highlight annotations and search; text
-        // reaches the clipboard only from an explicit Copy.
-        SelectedText = string.IsNullOrEmpty(text) ? string.Empty : text;
-        _formatSelection = format; // #2621: after the text, which resets it
-
-        // #2391: Linux PRIMARY, so a middle-click in another app pastes this selection.
-        // The OS clipboard still waits for Copy (#1645).
-        await TextCopy.PublishPrimarySelectionAsync();
-
-        // #1792 follow-up: if a markup tool is armed, the selection finishing
-        // (this handler firing at all IS that moment) applies it immediately —
-        // no separate "select, then click Add" step.
-        await HandleTextSelectionFinishedForMarkupAsync();
-    }
+        Func<FormattedSelection>? format = null) =>
+        AnnotationGestures.OnTextSelectedAsync(pageArea, lineRectangles, text, format);
 
     /// <summary>
     /// Called by <see cref="OnTextSelectedAsync"/>, right after it updates
@@ -453,27 +355,8 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// (matches ToggleShapeMode/TogglePathMode: mark several in a row
     /// without re-arming).
     /// </summary>
-    public async Task HandleTextSelectionFinishedForMarkupAsync()
-    {
-        if (!AnnotationTools.IsMarkupAnnotationMode || string.IsNullOrEmpty(SelectedText))
-            return;
-
-        switch (AnnotationTools.MarkupAnnotationKind)
-        {
-            case MarkupAnnotationKind.Highlight:
-                await AddHighlightAnnotationFromSelectionAsync();
-                break;
-            case MarkupAnnotationKind.Underline:
-                await AddUnderlineAnnotationFromSelectionAsync();
-                break;
-            case MarkupAnnotationKind.StrikeOut:
-                await AddStrikeOutAnnotationFromSelectionAsync();
-                break;
-            case MarkupAnnotationKind.Squiggly:
-                await AddSquigglyAnnotationFromSelectionAsync();
-                break;
-        }
-    }
+    public Task HandleTextSelectionFinishedForMarkupAsync() =>
+        AnnotationGestures.HandleTextSelectionFinishedForMarkupAsync();
 
     // ── The annotation selected on the page (#2643, #2752) ─────────────────
 
@@ -521,27 +404,9 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     // ── Right-click on an annotation (#1815) ────────────────────────────────
 
     /// <summary>Reopen the right-clicked sticky note's card for editing.</summary>
-    private void EditContextStickyNote()
-    {
-        var note = ContextMenuAnnotation;
-        var page = ContextMenuPageNumber;
-        if (note?.Subtype != PdfAnnotationSubtype.Text || page < 1)
-            return;
+    private void EditContextStickyNote() => AnnotationGestures.EditContextStickyNote();
 
-        ReopenStickyNote(page, note.Rect);
-    }
+    private Task ToggleContextAnnotationLockAsync() => AnnotationGestures.ToggleContextAnnotationLockAsync();
 
-    private Task ToggleContextAnnotationLockAsync()
-    {
-        var annotation = ContextMenuAnnotation;
-        var page = ContextMenuPageNumber;
-        return annotation == null || page < 1 ? Task.CompletedTask : Annotations.ToggleAnnotationLockAsync(page, annotation);
-    }
-
-    private Task DeleteContextAnnotationAsync()
-    {
-        var annotation = ContextMenuAnnotation;
-        var page = ContextMenuPageNumber;
-        return annotation == null || page < 1 ? Task.CompletedTask : DeleteAnnotationAsync(page, annotation);
-    }
+    private Task DeleteContextAnnotationAsync() => AnnotationGestures.DeleteContextAnnotationAsync();
 }

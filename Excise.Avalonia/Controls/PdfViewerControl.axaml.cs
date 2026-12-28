@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using Avalonia;
+using Avalonia.Data;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Collections;
-using Avalonia.Reactive;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
@@ -644,6 +645,15 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     private readonly ViewerHiddenTextWatch _hiddenTextWatch;
     private readonly ViewerDocumentReactions _documentReactions;
     private readonly ViewerPropertyReactions _propertyReactions;
+    private readonly ViewerViewRotation _viewRotation;
+    private readonly ViewerSelectAll _selectAll;
+    private readonly ViewerCacheGovernance _cacheGovernance;
+    private readonly ViewerViewModeSwitch _viewModeSwitch;
+    private readonly ViewerViewport _viewport;
+    private readonly ViewerZoom _zoom;
+    private readonly ViewerPageRefresh _pageRefresh;
+    internal ViewerGestureZoom GestureZoom => _gestureZoom;
+    internal ViewerAutomationProperties AutomationProperties => _automationProperties;
 
     /// <summary>Where the rendered pages have photos, for dark pages (#2615).</summary>
     internal PagePhotos Photos { get; } = new();
@@ -677,6 +687,13 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         _hiddenTextWatch = new ViewerHiddenTextWatch(this);
         _documentReactions = new ViewerDocumentReactions(this);
         _propertyReactions = new ViewerPropertyReactions(this);
+        _viewRotation = new ViewerViewRotation(this);
+        _selectAll = new ViewerSelectAll(this);
+        _cacheGovernance = new ViewerCacheGovernance(this);
+        _viewModeSwitch = new ViewerViewModeSwitch(this);
+        _viewport = new ViewerViewport(this);
+        _zoom = new ViewerZoom(this);
+        _pageRefresh = new ViewerPageRefresh(this);
         InitializeComponent();
         ApplyViewTemplates();
         WireTemplateParts();
@@ -696,7 +713,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     private void OnAttachedToVisualTreeHandler(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        SubscribeSinglePageViewport();
+        _viewport.SubscribeSinglePage();
         ContinuousPart.OnAttached();
     }
 
@@ -802,8 +819,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// </summary>
     public void Dispose()
     {
-        _viewportSubscription?.Dispose();
-        _viewportSubscription = null;
+        _viewport.Unsubscribe();
         SinglePagePart.Dispose();
         ContinuousPart.Dispose();
         GC.SuppressFinalize(this);
@@ -822,8 +838,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         // cleanup-failure cascade). The continuous view's Detach sets the flag
         // that hard-stops all continuous work, drops its scroll subscriptions and
         // container hooks, and cancels in-flight cell renders (#848).
-        _viewportSubscription?.Dispose();
-        _viewportSubscription = null;
+        _viewport.Unsubscribe();
         ContinuousPart.Detach();
         _renderLoopWarmth.Detach();
     }
@@ -836,7 +851,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// not an edit, and now works in the continuous view via a per-page selection
     /// overlay — so it must NOT force single-page.
     /// </summary>
-    private static bool IsEditingMode(InteractionMode m) =>
+    internal static bool IsEditingMode(InteractionMode m) =>
         m is InteractionMode.Redaction or InteractionMode.FormAuthoring or InteractionMode.Typewriter;
 
     internal static Rect ToAvaloniaRect(PdfPageRect rect) =>
@@ -1006,26 +1021,9 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         // (sometimes oscillating sub-pixel) to the VM, ReapplyFitModeIfNeeded
         // re-set ZoomLevel, triggering yet more layout. Result: button
         // tooltips flickered and the button was unclickable.
-        SubscribeSinglePageViewport();
+        _viewport.SubscribeSinglePage();
 
         WireContinuousView();
-    }
-
-    /// <summary>
-    /// Subscribe to the single-page scroller's viewport. Runs at construction and on every
-    /// attach (#1929); the detach handler disposes it. Once while subscribed.
-    /// </summary>
-    private void SubscribeSinglePageViewport()
-    {
-        if (_viewportSubscription != null || SinglePagePart.PdfScrollViewer == null) return;
-
-        // AnonymousObserver (Avalonia.Reactive) rather than a Subscribe(Action<T>)
-        // overload — the latter comes from System.Reactive (Rx), which this
-        // library deliberately does NOT depend on (the app got it transitively
-        // via ReactiveUI). Avalonia ships AnonymousObserver for exactly this. (#365)
-        _viewportSubscription = SinglePagePart.PdfScrollViewer
-            .GetObservable(ScrollViewer.ViewportProperty)
-            .Subscribe(new AnonymousObserver<Size>(OnScrollViewerViewportChanged));
     }
 
     private void OnContextMenuClosed(object? sender, global::Avalonia.Interactivity.RoutedEventArgs e) =>
@@ -1041,45 +1039,17 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// Use this — not the outer control's Bounds — for fit-zoom math, so
     /// the answer doesn't include the strip a vertical scrollbar steals.
     /// </summary>
-    public Size GetVisibleViewportSize()
-    {
-        if (ViewMode == PdfViewMode.Continuous && ContinuousPart.ContinuousScrollViewer != null)
-        {
-            var cv = ContinuousPart.ContinuousScrollViewer.Viewport;
-            if (cv.Width > 0 && cv.Height > 0) return cv;
-        }
-
-        if (SinglePagePart.PdfScrollViewer != null)
-        {
-            var v = SinglePagePart.PdfScrollViewer.Viewport;
-            if (v.Width > 0 && v.Height > 0) return v;
-        }
-        return Bounds.Size;
-    }
+    public Size GetVisibleViewportSize() => _viewport.GetVisibleViewportSize();
 
     /// <summary>Raised when the inside-the-scrollbars viewport size changes.</summary>
     public event EventHandler<Size>? VisibleViewportChanged;
 
-    private Size _lastReportedViewport;
-    private IDisposable? _viewportSubscription;
+    internal void RaiseVisibleViewportChanged(Size viewport) => VisibleViewportChanged?.Invoke(this, viewport);
 
-    private void OnScrollViewerViewportChanged(Size newViewport)
-    {
-        if (newViewport.Width <= 0 || newViewport.Height <= 0) return;
-        if (Math.Abs(newViewport.Width - _lastReportedViewport.Width) < 0.5 &&
-            Math.Abs(newViewport.Height - _lastReportedViewport.Height) < 0.5) return;
-        _lastReportedViewport = newViewport;
-        VisibleViewportChanged?.Invoke(this, newViewport);
-    }
+    internal void OnScrollViewerViewportChanged(Size newViewport) =>
+        _viewport.OnScrollViewerViewportChanged(newViewport);
 
-    private void ReportActiveViewport()
-    {
-        var viewport = GetVisibleViewportSize();
-        if (viewport.Width > 0 && viewport.Height > 0)
-        {
-            OnScrollViewerViewportChanged(viewport);
-        }
-    }
+    internal void ReportActiveViewport() => _viewport.ReportActiveViewport();
 
     private void OnViewerKeyDown(object? sender, KeyEventArgs e) =>
         _keyboard.OnKeyDown(sender, e);
@@ -1140,26 +1110,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         _automationProperties.NotifyPageTextChangedIfNeeded();
 
 
-    private void OnZoomLevelChanged()
-    {
-        SinglePagePart.OnZoomLevelChanged();
-        if (ViewMode == PdfViewMode.Continuous)
-        {
-            ContinuousPart.ApplyContinuousZoom();
-        }
-        else
-        {
-            // Single-page: the ScaleTransform above gives instant visual zoom;
-            // re-render at the new zoom's device resolution so text re-crisps
-            // instead of upscaling the previous raster (#683). RenderCurrentPageAsync
-            // cancels any in-flight render, so a fast zoom coalesces to the last
-            // level; a cache hit at an already-seen zoom is instant. A pinch renders
-            // once, when it ends (#2390).
-            if (!_gestureZoom.PinchActive)
-                _ = RenderCurrentPageAsync();
-        }
-        UpdateViewerAutomationProperties();
-    }
+    private void OnZoomLevelChanged() => _zoom.OnZoomLevelChanged();
 
 
     #region Property reactions and the single-page render plan
@@ -1172,7 +1123,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
     private void OnRenderVersionChanged() => _documentReactions.OnRenderVersionChanged();
 
-    private void ShowPagesAgain() => _documentReactions.ShowPagesAgain();
+    internal void ShowPagesAgain() => _documentReactions.ShowPagesAgain();
 
     internal void RaisePageChanged(int pageNumber) =>
         PageChanged?.Invoke(this, new PageChangedEventArgs(pageNumber));
@@ -1190,25 +1141,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         ViewerSinglePageRenderPlan.MaxSinglePageRenderScale(widthPt, heightPt, logicalDpi);
 
     /// <summary>Drop the cached bitmaps — call when document changes or content edits invalidate prior renders.</summary>
-    public void InvalidatePageCache()
-    {
-        SinglePagePart.InvalidateCache();
-
-        // #1794: a sticky-note edit or drag-to-move mutates an existing
-        // annotation's /Rect/Contents on the SAME PdfAnnotation-owning
-        // PdfDocument instance in place — the annotation cache holds
-        // PdfAnnotation wrappers whose Rect/Contents were captured at parse
-        // time, so a stale entry here would hit-test a moved note at its OLD
-        // position (or an edited one with its OLD text) until the next
-        // unrelated cache-clearing event. Content edits invalidating prior
-        // renders is exactly this case, even in single-page view where
-        // RefreshContinuousLayout's own clear is a no-op.
-        _pageCaches.ClearAnnotations();
-
-        // An added, edited or deleted comment changes what the automation tree
-        // announces (#2406). Null, and free, without an automation client.
-        _automationProperties.NotifyPageTextChanged();
-    }
+    public void InvalidatePageCache() => _pageRefresh.InvalidatePageCache();
 
 
     #endregion
@@ -1230,19 +1163,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// screen is replaced when the new one lands, not disposed first (the hazard the
     /// view model's reload comment warns about).
     /// </remarks>
-    public void RefreshAfterStructureChange()
-    {
-        RememberFocusedFormField();
-        RefreshContinuousLayout();
-        _pageCaches.Clear(); // the line above does so only in continuous view
-        RefreshSelectedAnnotation();
-        if (Document == null || ViewMode != PdfViewMode.SinglePage)
-            return;
-
-        SinglePagePart.ForgetLetterSelection();
-        ClearSelectionHighlight();
-        _ = RenderCurrentPageAsync();
-    }
+    public void RefreshAfterStructureChange() => _pageRefresh.RefreshAfterStructureChange();
 
     /// <summary>
     /// #2030: the form-field input that has the focus when the document changed under it, for the
@@ -1269,51 +1190,27 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// <summary>
     /// Navigate to the next page.
     /// </summary>
-    public void NextPage()
-    {
-        if (Document != null && CurrentPage < Document.PageCount)
-        {
-            CurrentPage++;
-        }
-    }
+    public void NextPage() => _zoom.NextPage();
 
     /// <summary>
     /// Navigate to the previous page.
     /// </summary>
-    public void PreviousPage()
-    {
-        if (CurrentPage > 1)
-        {
-            CurrentPage--;
-        }
-    }
+    public void PreviousPage() => _zoom.PreviousPage();
 
     /// <summary>
     /// Zoom in by 25%.
     /// </summary>
-    public void ZoomIn()
-    {
-        SetCurrentValue(ZoomLevelProperty, Math.Min(ZoomLevel * 1.25, 5.0));
-        UpdateViewerAutomationProperties();
-    }
+    public void ZoomIn() => _zoom.ZoomIn();
 
     /// <summary>
     /// Zoom out by 25%.
     /// </summary>
-    public void ZoomOut()
-    {
-        SetCurrentValue(ZoomLevelProperty, Math.Max(ZoomLevel / 1.25, 0.1));
-        UpdateViewerAutomationProperties();
-    }
+    public void ZoomOut() => _zoom.ZoomOut();
 
     /// <summary>
     /// Reset zoom to 100%.
     /// </summary>
-    public void ZoomToActualSize()
-    {
-        SetCurrentValue(ZoomLevelProperty, 1.0);
-        UpdateViewerAutomationProperties();
-    }
+    public void ZoomToActualSize() => _zoom.ZoomToActualSize();
 
 
     #endregion
@@ -1330,6 +1227,13 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     internal void RaiseCropRectDrawn(CropRectDrawnEventArgs e) => CropRectDrawn?.Invoke(this, e);
     internal void RaiseAnnotationHovered(AnnotationHoveredEventArgs e) => AnnotationHovered?.Invoke(this, e);
     internal void RaiseTextSelected(TextSelectedEventArgs e) => TextSelected?.Invoke(this, e);
+    internal void RaiseTypewriterTextCreated(TypewriterTextCreatedEventArgs e) => TypewriterTextCreated?.Invoke(this, e);
+    internal void RaiseTypewriterTextEdited(TypewriterTextEditedEventArgs e) => TypewriterTextEdited?.Invoke(this, e);
+    internal void RaiseTypewriterTextBoundsChanged(TypewriterTextBoundsChangedEventArgs e) => TypewriterTextBoundsChanged?.Invoke(this, e);
+    internal void RaiseTypewriterTextDeleted(TypewriterTextDeletedEventArgs e) => TypewriterTextDeleted?.Invoke(this, e);
+    internal void RaiseLinkClicked(LinkClickedEventArgs e) => LinkClicked?.Invoke(this, e);
+    internal void RaiseExternalLinkClicked(ExternalLinkClickedEventArgs e) => ExternalLinkClicked?.Invoke(this, e);
+    internal void RaiseDangerousLinkClicked(DangerousLinkClickedEventArgs e) => DangerousLinkClicked?.Invoke(this, e);
     internal void RaiseLinkHovered(LinkHoveredEventArgs e) => LinkHovered?.Invoke(this, e);
     internal void RaiseAnnotationPathDrawn(AnnotationPathDrawnEventArgs e) => AnnotationPathDrawn?.Invoke(this, e);
     internal void RaiseAnnotationLockToggleRequested(AnnotationLockToggleRequestedEventArgs e) => AnnotationLockToggleRequested?.Invoke(this, e);
@@ -1349,4 +1253,112 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     internal static bool IsFormFieldInputEvent(global::Avalonia.Interactivity.RoutedEventArgs e) => ViewerPointerInteraction.IsFormFieldInputEvent(e);
     internal void StopPinchIdleTimer() => _gestureZoom.StopPinchIdleTimer();
     internal void StartPinchIdleTimer() => _gestureZoom.StartPinchIdleTimer();
+
+    public static readonly StyledProperty<int> ViewRotationProperty =
+        AvaloniaProperty.Register<PdfViewerControl, int>(nameof(ViewRotation), validate: degrees => degrees is 0 or 90 or 180 or 270);
+
+    /// <summary>
+    /// Degrees clockwise to show every page turned: 0, 90, 180 or 270. Redaction, form design and typing on
+    /// the page show it as the file has it, because what they place is saved that way up.
+    /// </summary>
+    public int ViewRotation
+    {
+        get => GetValue(ViewRotationProperty);
+        set => SetValue(ViewRotationProperty, value);
+    }
+
+    PdfPage IViewerState.ShownPage(PdfDocument document, int pageNumber) => ShownPage(document, pageNumber);
+
+    internal PdfPage ShownPage(PdfDocument document, int pageNumber) =>
+        _viewRotation.ShownPage(document, pageNumber);
+
+    PdfPageRect IViewerState.FromDocumentPage(PdfPageRect rect) => _viewRotation.FromDocumentPage(rect);
+
+    PdfPageRect IViewerState.ToDocumentPage(PdfPageRect rect) => _viewRotation.ToDocumentPage(rect);
+
+    internal void UpdateShownRotation() => _viewRotation.UpdateShownRotation();
+
+    /// <summary>
+    /// Select every letter of one page and report it exactly as a finished drag would, so the
+    /// highlight, <see cref="TextSelected"/> and everything downstream of it (Copy, Highlight,
+    /// Redact Selection) treat it as an ordinary selection.
+    /// </summary>
+    /// <param name="pageNumber">1-based page, or 0 for the page a right-click opened the menu on,
+    /// else the page filling the viewport (continuous view) or the displayed page (single-page).</param>
+    /// <returns>False when there is no document or the page has no text.</returns>
+    public bool SelectAllText(int pageNumber = 0) => _selectAll.SelectAllText(pageNumber);
+
+    internal IReadOnlyList<string> GetAccessibleAltTexts() => _accessibility.GetAccessibleAltTexts();
+    internal IReadOnlyList<string> GetAccessibleActualTexts() => _accessibility.GetAccessibleActualTexts();
+    internal string GetAccessibleReadingOrderText() => _accessibility.GetAccessibleReadingOrderText();
+    internal IReadOnlyList<AccessibleStructNode> GetAccessibleStructRoleNodes() => _accessibility.GetAccessibleStructRoleNodes();
+    internal AccessibleStructNode? CurrentStructureNavigationTarget => _accessibility.CurrentStructureNavigationTarget;
+    internal bool MoveToNextStructure(bool backward, bool headingsOnly) => _accessibility.MoveToNextStructure(backward, headingsOnly);
+    internal IReadOnlyList<AccessibleLink> GetAccessibleLinks() => _accessibility.GetAccessibleLinks();
+    internal IReadOnlyList<AccessibleComment> GetAccessibleComments() => _accessibility.GetAccessibleComments();
+
+    internal void ActivateLink(PdfLink link) => _pointer.ActivateLink(link);
+
+    internal IReadOnlyList<AccessibleTextItem> GetAccessibleTextItems() => _accessibility.GetAccessibleTextItems();
+    internal Rect? GetAccessibleClientBounds(PdfRectangle? contentRect) => _accessibility.GetAccessibleClientBounds(contentRect);
+    internal bool IsAccessibleRectOffscreen(Rect clientRect) => _accessibility.IsAccessibleRectOffscreen(clientRect);
+    internal IReadOnlyList<AccessibleStructNode> GetAccessibleStructChildren(int parentId) => _accessibility.GetAccessibleStructChildren(parentId);
+
+    public static readonly StyledProperty<bool> IsAnnotationSelectionEnabledProperty =
+        AvaloniaProperty.Register<PdfViewerControl, bool>(nameof(IsAnnotationSelectionEnabled));
+
+    /// <summary>Let the mouse select and move annotations. Off by default; the app turns it on.</summary>
+    public bool IsAnnotationSelectionEnabled
+    {
+        get => GetValue(IsAnnotationSelectionEnabledProperty);
+        set => SetValue(IsAnnotationSelectionEnabledProperty, value);
+    }
+
+    public static readonly StyledProperty<PageAnnotation?> SelectedAnnotationProperty =
+        AvaloniaProperty.Register<PdfViewerControl, PageAnnotation?>(
+            nameof(SelectedAnnotation), defaultBindingMode: BindingMode.TwoWay);
+
+    /// <summary>The selected annotation, outlined on its page, or null.</summary>
+    public PageAnnotation? SelectedAnnotation
+    {
+        get => GetValue(SelectedAnnotationProperty);
+        set => SetValue(SelectedAnnotationProperty, value);
+    }
+
+    public static readonly StyledProperty<Point?> ContextMenuPagePointProperty =
+        AvaloniaProperty.Register<PdfViewerControl, Point?>(nameof(ContextMenuPagePoint));
+
+    /// <summary>
+    /// Where on <see cref="ContextMenuPageNumber"/> the menu was opened, in PDF points from the page's
+    /// lower left. Null when no menu is open.
+    /// </summary>
+    public Point? ContextMenuPagePoint
+    {
+        get => GetValue(ContextMenuPagePointProperty);
+        set => SetValue(ContextMenuPagePointProperty, value);
+    }
+
+    public static readonly StyledProperty<ICommand?> AnnotationMovedCommandProperty =
+        AvaloniaProperty.Register<PdfViewerControl, ICommand?>(nameof(AnnotationMovedCommand));
+
+    /// <summary>Runs when an annotation other than a note is dragged, with <see cref="AnnotationMovedEventArgs"/> as its parameter.</summary>
+    public ICommand? AnnotationMovedCommand
+    {
+        get => GetValue(AnnotationMovedCommandProperty);
+        set => SetValue(AnnotationMovedCommandProperty, value);
+    }
+
+    /// <summary>An annotation other than a note was dragged. A locked one too, so the host can say why it stays.</summary>
+    public event EventHandler<AnnotationMovedEventArgs>? AnnotationMoved;
+    internal Cursor MoveCursor => _annotationSelection.MoveCursor;
+    internal Rect? SelectionOutline => _annotationSelection.SelectionOutline;
+    internal bool BeginAnnotationDrag(PointerPressedEventArgs e) => _annotationSelection.BeginAnnotationDrag(e);
+    internal void SelectAnnotation(int pageNumber, PdfAnnotation annotation) => _annotationSelection.SelectAnnotation(pageNumber, annotation);
+    internal void SelectForContextMenu(PointerEventArgs e) => _annotationSelection.SelectForContextMenu(e);
+    internal bool ContinueAnnotationDrag(PointerEventArgs e) => _annotationSelection.ContinueAnnotationDrag(e);
+    internal bool EndAnnotationDrag(PointerEventArgs e) => _annotationSelection.EndAnnotationDrag(e);
+    internal bool HandleAnnotationEscape(Key key) => _annotationSelection.HandleAnnotationEscape(key);
+    internal bool IsOverMovableAnnotation(PointerEventArgs e) => _annotationSelection.IsOverMovableAnnotation(e);
+    internal void OnSelectedAnnotationChanged(PageAnnotation? before, PageAnnotation? now) => _annotationSelection.OnSelectedAnnotationChanged(before, now);
+    internal void RefreshSelectedAnnotation() => _annotationSelection.RefreshSelectedAnnotation();
 }

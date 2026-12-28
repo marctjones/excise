@@ -19,15 +19,7 @@ public partial class PdfViewerControl
     /// placeholder picture from the continuous view, and reports finished selections and
     /// typewriter edits back here. Called once, from <see cref="WireTemplateParts"/>.
     /// </summary>
-    private void WireSinglePageView()
-    {
-        SinglePagePart.TextSelected += (_, e) => TextSelected?.Invoke(this, e);
-        SinglePagePart.TypewriterTextCreated += (_, e) => TypewriterTextCreated?.Invoke(this, e);
-        SinglePagePart.TypewriterTextEdited += (_, e) => TypewriterTextEdited?.Invoke(this, e);
-        SinglePagePart.TypewriterTextBoundsChanged += (_, e) => TypewriterTextBoundsChanged?.Invoke(this, e);
-        SinglePagePart.TypewriterTextDeleted += (_, e) => TypewriterTextDeleted?.Invoke(this, e);
-        SinglePagePart.Attach(this, ContinuousPart);
-    }
+    private void WireSinglePageView() => _viewModeSwitch.WireSinglePageView();
 
     // The single-page view is the only writer of the viewer's render state; the
     // properties stay the viewer's so hosts and bindings see no change.

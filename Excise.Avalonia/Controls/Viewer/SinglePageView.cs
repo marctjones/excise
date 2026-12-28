@@ -10,6 +10,7 @@ using Avalonia.Media.Imaging;
 using Excise.Core.Document;
 using Excise.Core.Editing;
 using Excise.Core.Graphics;
+using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Rendering;
 using static Excise.Avalonia.Controls.PdfViewerControl;
@@ -57,16 +58,36 @@ namespace Excise.Avalonia.Controls;
 [TemplatePart(nameof(ErrorMessageText), typeof(TextBlock), IsRequired = true)]
 internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface, IReadingPositionSource, ITypewriterEditSink, IDisposable
 {
+    public SinglePageView()
+    {
+        Renderer = new SinglePageRenderer(this);
+        LookAhead = new SinglePageLookAheadPass(this);
+        _formFields = new SinglePageFormOverlay(this);
+        _hiddenText = new SinglePageHiddenTextOverlays(this);
+        _searchHighlights = new SinglePageSearchHighlights(this);
+        _redactionMarks = new SinglePageRedactionMarks(this);
+        _selection = new SinglePageTextSelection(this);
+        _typewriter = new SinglePageTypewriterLayer(this);
+    }
+
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
         Justification = "Back-reference to the owning viewer, which disposes this view.")]
-    private PdfViewerControl _viewer = null!;
-    private IViewerState _state = null!;
-    private IPagePreviewSource _preview = null!;
-    private readonly SkiaRenderer _renderer = new();
-    private ScaleTransform? _zoomScaleTransform;
-    private bool _renderAheadEnabled = true;
-    private long _singlePagePublishCount;
-    private long _singlePageRendersSettled;
+    internal PdfViewerControl _viewer = null!;
+    internal IViewerState _state = null!;
+    internal IPagePreviewSource _preview = null!;
+    internal readonly SkiaRenderer _renderer = new();
+    internal readonly SinglePageRenderer Renderer;
+    internal readonly SinglePageLookAheadPass LookAhead;
+    internal readonly SinglePageFormOverlay _formFields;
+    internal readonly SinglePageHiddenTextOverlays _hiddenText;
+    internal readonly SinglePageSearchHighlights _searchHighlights;
+    internal readonly SinglePageRedactionMarks _redactionMarks;
+    private readonly SinglePageTextSelection _selection;
+    private readonly SinglePageTypewriterLayer _typewriter;
+    internal ScaleTransform? _zoomScaleTransform;
+    internal bool _renderAheadEnabled = true;
+    internal long _singlePagePublishCount;
+    internal long _singlePageRendersSettled;
 
     // ── template parts (SinglePageView.axaml) ─────────────────────────────────
     internal ScrollViewer PdfScrollViewer { get; private set; } = null!;
@@ -139,7 +160,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
             // The XAML default is ScaleX/Y=1; apply the display-scale
             // correction (see SinglePageDisplayScale) from the start so the
             // first single-page view is already at pt × 96/72 × zoom.
-            UpdateZoomTransform();
+            Renderer.ApplyZoomTransform();
         }
     }
 
@@ -152,38 +173,41 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal event EventHandler<TypewriterTextDeletedEventArgs>? TypewriterTextDeleted;
 
     // ── the viewer's state, read at the point of use ──────────────────────────
-    private PdfDocument? Document => _state.Document;
-    private int CurrentPage => _state.CurrentPage;
-    private double ZoomLevel => _state.ZoomLevel;
-    private PdfViewMode ViewMode => _state.ViewMode;
-    private InteractionMode InteractionMode => _state.InteractionMode;
-    private double EffectiveRenderScaling => _state.RenderScaling;
-    private ReadingOrderStrategy ReadingOrderStrategy => _state.ReadingOrderStrategy;
-    private WhitespaceMode WhitespaceMode => _state.WhitespaceMode;
-    private bool ShowAnnotations => _state.ShowAnnotations;
-    private bool ShowCommentAnnotations => _state.ShowCommentAnnotations;
-    private bool ShowFieldAndLinkAnnotations => _state.ShowFieldAndLinkAnnotations;
-    private bool RevealHiddenAnnotations => _state.RevealHiddenAnnotations;
-    private bool HighlightFormFields => _state.HighlightFormFields;
-    private bool ShowExtendedOptionalContent => _state.ShowExtendedOptionalContent;
-    private IReadOnlyList<PdfField>? FormFields => _state.FormFields;
-    private IEnumerable<HiddenTextHighlight>? HiddenTextHighlights => _state.HiddenTextHighlights;
-    private IEnumerable<PdfTypewriterTextOperation>? TypewriterTextOperations => _state.TypewriterTextOperations;
+    internal PdfViewerControl Viewer => _viewer;
+    internal IViewerState State => _state;
+    internal int CurrentSinglePageRenderDpi => Renderer.CurrentDpi;
+    internal PdfDocument? Document => _state.Document;
+    internal int CurrentPage => _state.CurrentPage;
+    internal double ZoomLevel => _state.ZoomLevel;
+    internal PdfViewMode ViewMode => _state.ViewMode;
+    internal InteractionMode InteractionMode => _state.InteractionMode;
+    internal double EffectiveRenderScaling => _state.RenderScaling;
+    internal ReadingOrderStrategy ReadingOrderStrategy => _state.ReadingOrderStrategy;
+    internal WhitespaceMode WhitespaceMode => _state.WhitespaceMode;
+    internal bool ShowAnnotations => _state.ShowAnnotations;
+    internal bool ShowCommentAnnotations => _state.ShowCommentAnnotations;
+    internal bool ShowFieldAndLinkAnnotations => _state.ShowFieldAndLinkAnnotations;
+    internal bool RevealHiddenAnnotations => _state.RevealHiddenAnnotations;
+    internal bool HighlightFormFields => _state.HighlightFormFields;
+    internal bool ShowExtendedOptionalContent => _state.ShowExtendedOptionalContent;
+    internal IReadOnlyList<PdfField>? FormFields => _state.FormFields;
+    internal IEnumerable<HiddenTextHighlight>? HiddenTextHighlights => _state.HiddenTextHighlights;
+    internal IEnumerable<PdfTypewriterTextOperation>? TypewriterTextOperations => _state.TypewriterTextOperations;
 
     // The render state is the viewer's to publish; this view is its only writer.
-    private bool IsLoading
+    internal bool IsLoading
     {
         get => _state.IsLoading;
         set => _viewer.SetIsLoadingFromSinglePageView(value);
     }
 
-    private bool HasError
+    internal bool HasError
     {
         get => _state.HasError;
         set => _viewer.SetHasErrorFromSinglePageView(value);
     }
 
-    private string? ErrorMessage
+    internal string? ErrorMessage
     {
         get => _state.ErrorMessage;
         set => _viewer.SetErrorMessageFromSinglePageView(value);
@@ -193,7 +217,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     /// End of life (#2165): unlike <see cref="Detach"/> this is final. Releases the render
     /// lifetime and its whole bitmap cache.
     /// </summary>
-    public void Dispose() => _singlePageRenderLifetime.Dispose();
+    public void Dispose() => Renderer.Dispose();
 
     /// <summary>
     /// The viewer left the visual tree. A detached single-page viewer must not publish an
@@ -206,8 +230,8 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     /// </summary>
     internal void Detach()
     {
-        _singlePageRenderLifetime.CancelRender();
-        CancelSinglePageLookAhead();
+        Renderer.Lifetime.CancelRender();
+        LookAhead.CancelSinglePageLookAhead();
         IsLoading = false;
         TrimCache();
     }
@@ -220,7 +244,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     {
         _renderAheadEnabled = enabled;
         if (!enabled)
-            CancelSinglePageLookAhead();
+            LookAhead.CancelSinglePageLookAhead();
     }
 
     /// <summary>Whether this view renders ahead; the viewer's switch reads it back from here.</summary>
@@ -231,8 +255,8 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     {
         if (_zoomScaleTransform != null)
         {
-            Trace($"Zoom -> {ZoomLevel:F3} mode={ViewMode} page={CurrentPage} displayScale={SinglePageDisplayScale:F3}");
-            UpdateZoomTransform();
+            Trace($"Zoom -> {ZoomLevel:F3} mode={ViewMode} page={CurrentPage} displayScale={Renderer.DisplayScale:F3}");
+            Renderer.ApplyZoomTransform();
         }
     }
 
@@ -249,7 +273,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     public void ShowAt(double intraPageFraction)
     {
         _pendingSingleFraction = intraPageFraction;
-        _ = RenderCurrentPageAsync();
+        _ = Renderer.RenderCurrentPageAsync();
     }
 
     // ── IPageHitSurface (#1842 step 5) ──────────────────────────────────────
@@ -291,7 +315,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
         if (Document is not { } doc || pageNumber < 1 || pageNumber > doc.PageCount) return false;
 
         point = PdfPageRect.ViewerDips(pageNumber, dipPoint.X, dipPoint.Y, 0, 0,
-            _currentSinglePageRenderDpi);
+            Renderer.CurrentDpi);
         return true;
     }
 
@@ -301,94 +325,70 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     /// Press in text-selection mode: hit-test letters instead of drawing a 2-D rectangle.
     /// Anchor is the letter under (or nearest to) the press point; focus tracks pointer-moved.
     /// </summary>
-    internal void BeginLetterSelection(Point point)
-    {
-        EnsurePageLettersLoaded();
-        _selectionAnchor = HitTestLetterAt(point);
-        _selectionFocus = _selectionAnchor;
-        ClearSelectionHighlight();
-        if (_selectionAnchor != null)
-            DrawSelectionRange(new[] { _selectionAnchor });
-    }
+    internal void RaiseTextSelected(TextSelectedEventArgs e) => TextSelected?.Invoke(this, e);
+    internal void RaiseTypewriterTextCreated(TypewriterTextCreatedEventArgs e) => TypewriterTextCreated?.Invoke(this, e);
+    internal void RaiseTypewriterTextEdited(TypewriterTextEditedEventArgs e) => TypewriterTextEdited?.Invoke(this, e);
+    internal void RaiseTypewriterTextBoundsChanged(TypewriterTextBoundsChangedEventArgs e) => TypewriterTextBoundsChanged?.Invoke(this, e);
+    internal void RaiseTypewriterTextDeleted(TypewriterTextDeletedEventArgs e) => TypewriterTextDeleted?.Invoke(this, e);
+
+    internal void BeginLetterSelection(Point point) => _selection.BeginLetterSelection(point);
 
     /// <summary>
     /// Drag in text-selection mode: letter-by-letter highlight from the anchor. False when
     /// there is nothing to extend, or the focus did not move to a different letter.
     /// </summary>
-    internal bool ExtendLetterSelection(Point currentPoint)
-    {
-        if (_selectionAnchor == null || _readingOrderedLetters == null) return false;
-        var hit = HitTestLetterAt(currentPoint);
-        if (hit == null) return false;
-        // Re-draw only when focus actually moves to a different letter.
-        if (ReferenceEquals(hit, _selectionFocus)) return false;
-        _selectionFocus = hit;
-        // Column-gutter aware so a drag inside one column doesn't vacuum up
-        // an adjacent column sharing a Y-band (#373). Highlight follows
-        // visual order — DrawSelectionRange paints each glyph rect.
-        var range = TextSelectionEngine.ColumnAwareRange(
-            _readingOrderedLetters, _selectionAnchor, _selectionFocus, _columnGapThreshold);
-        DrawSelectionRange(range);
-        return true;
-    }
+    internal bool ExtendLetterSelection(Point currentPoint) => _selection.ExtendLetterSelection(currentPoint);
 
     /// <summary>Whether a release would finish a selection: an anchor, a focus and the letters they index.</summary>
-    internal bool HasLetterSelection =>
-        _selectionAnchor != null && _selectionFocus != null && _readingOrderedLetters != null;
+    internal bool HasLetterSelection => _selection.HasLetterSelection;
 
     /// <summary>Report the finished selection (<see cref="TextSelected"/>).</summary>
-    internal void FinishLetterSelection() => RaiseSinglePageTextSelected();
+    internal void FinishLetterSelection() => _selection.RaiseSinglePageTextSelected();
 
     /// <summary>Select every letter on the displayed page (#1814). False when it has none.</summary>
-    internal bool SelectAll()
-    {
-        EnsurePageLettersLoaded();
-        if (_readingOrderedLetters == null || _readingOrderedLetters.Count == 0) return false;
-
-        _selectionAnchor = _readingOrderedLetters[0];
-        _selectionFocus = _readingOrderedLetters[^1];
-        DrawSelectionRange(TextSelectionEngine.ColumnAwareRange(
-            _readingOrderedLetters, _selectionAnchor, _selectionFocus, _columnGapThreshold));
-        RaiseSinglePageTextSelected();
-        return true;
-    }
+    internal bool SelectAll() => _selection.SelectAll();
 
     /// <summary>
     /// The displayed page's letters in reading order, loading them if needed; null or empty
     /// when there are none. The accessibility tree reads the same cache (#631).
     /// </summary>
-    internal List<Letter>? LoadedReadingOrderedLetters()
-    {
-        EnsurePageLettersLoaded();
-        return _readingOrderedLetters;
-    }
+    internal List<Letter>? LoadedReadingOrderedLetters() => _selection.LoadedReadingOrderedLetters();
 
     /// <summary>Drop the cached letters (a different page, document or content).</summary>
-    internal void ForgetPageLetters()
-    {
-        _currentPageLetters = null;
-        _readingOrderedLetters = null;
-        _lettersPageNumber = -1;
-    }
+    internal void ForgetPageLetters() => _selection.ForgetPageLetters();
 
     /// <summary>Drop only the reading order (a different reading-order strategy, #774).</summary>
-    internal void ForgetReadingOrder()
-    {
-        _readingOrderedLetters = null;
-        _lettersPageNumber = -1;
-    }
+    internal void ForgetReadingOrder() => _selection.ForgetReadingOrder();
 
     /// <summary>Drop the selection endpoints; they index letters that are gone.</summary>
-    internal void ForgetLetterSelection()
-    {
-        _selectionAnchor = null;
-        _selectionFocus = null;
-    }
+    internal void ForgetLetterSelection() => _selection.ForgetLetterSelection();
+
+    internal Point GetPressPoint(PointerEventArgs e) => _selection.GetPressPoint(e);
+    internal Rect GlyphRectToViewerDipsForTest(PdfRectangle glyphRect) => _selection.GlyphRectToViewerDipsForTest(glyphRect);
+    internal bool IsOverSelection(PointerEventArgs e) => _selection.IsOverSelection(e);
+    internal void ClearSelectionHighlight() => _selection.ClearSelectionHighlight();
+
+    internal void ClearTypewriterFocus() => _typewriter.ClearTypewriterFocus();
+    internal void DiscardEmptyPendingTypewriterText(Guid? except = null) => _typewriter.DiscardEmptyPendingTypewriterText(except);
+    internal void RedrawTypewriterLayer() => _typewriter.RedrawTypewriterLayer();
+    internal void CreateTypewriterTextFromPointer(Point start, Point end) => _typewriter.CreateTypewriterTextFromPointer(start, end);
+    internal Rect NormalizeTypewriterDipRect(Rect rect) => _typewriter.NormalizeTypewriterDipRect(rect);
+    internal PdfRectangle ViewerDipsToPdfRect(Rect dipRect, int pageNumber) => _typewriter.ViewerDipsToPdfRect(dipRect, pageNumber);
+    internal Rect PdfRectToViewerDips(PdfRectangle pdfRect, int pageNumber) => _typewriter.PdfRectToViewerDips(pdfRect, pageNumber);
+    internal Rect PdfRectToExactViewerDips(PdfRectangle pdfRect, int pageNumber) => _typewriter.PdfRectToExactViewerDips(pdfRect, pageNumber);
+
+    void ITypewriterEditSink.TextEdited(PdfTypewriterTextOperation operation, string text) => _typewriter.TextEdited(operation, text);
+    void ITypewriterEditSink.DeleteRequested(PdfTypewriterTextOperation operation) => _typewriter.DeleteRequested(operation);
+    void ITypewriterEditSink.BoundsChanged(PdfTypewriterTextOperation operation, Rect dipRect) => _typewriter.BoundsChanged(operation, dipRect);
+    Rect ITypewriterEditSink.NormalizeDipRect(Rect dipRect) => _typewriter.NormalizeDipRect(dipRect);
+    void ITypewriterEditSink.FocusEntered(PdfTypewriterTextOperation operation) => _typewriter.FocusEntered(operation);
+    void ITypewriterEditSink.FocusLeft(PdfTypewriterTextOperation operation) => _typewriter.FocusLeft(operation);
+    void ITypewriterEditSink.ReleaseEditorFocus() => _viewer.Focus();
 
     // ── cache governance and diagnostics (single-page half) ─────────────────
 
     /// <summary>Cancel the render in flight, if any; the viewer's document change calls this.</summary>
-    internal void CancelRender() => _singlePageRenderLifetime.CancelRender();
+    internal void CancelRender() => Renderer.Lifetime.CancelRender();
 
     /// <summary>
     /// Hand a finished render to the cache. Eviction never drops the bitmap still bound to the
@@ -398,7 +398,7 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal void AddToCache(int pageNumber, int dpi, WriteableBitmap bitmap, Size dipSize, int rotation = 0)
     {
         var shown = PdfImage?.Source as WriteableBitmap;
-        _singlePageRenderLifetime.Add(pageNumber, dpi, bitmap, dipSize,
+        Renderer.Lifetime.Add(pageNumber, dpi, bitmap, dipSize,
             keep: b => ReferenceEquals(b, shown), rotation: rotation);
     }
 
@@ -408,19 +408,19 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     /// </summary>
     internal void InvalidateCache(IReadOnlySet<int>? pages = null)
     {
-        InvalidateSinglePageLookAhead();
+        LookAhead.InvalidateSinglePageLookAhead();
         var shown = PdfImage?.Source as WriteableBitmap;
-        _singlePageRenderLifetime.InvalidateCache(bitmap => ReferenceEquals(bitmap, shown), pages);
+        Renderer.Lifetime.InvalidateCache(bitmap => ReferenceEquals(bitmap, shown), pages);
     }
 
     /// <summary>How many pages the cache keeps; lowering it never drops the page on screen (#1887).</summary>
     internal int CacheCapacity
     {
-        get => _singlePageRenderLifetime.GetCacheDiagnostics().Capacity;
+        get => Renderer.Lifetime.GetCacheDiagnostics().Capacity;
         set
         {
             var shown = PdfImage?.Source as WriteableBitmap;
-            _singlePageRenderLifetime.SetCapacity(value, bitmap => ReferenceEquals(bitmap, shown));
+            Renderer.Lifetime.SetCapacity(value, bitmap => ReferenceEquals(bitmap, shown));
         }
     }
 
@@ -430,11 +430,11 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     /// </summary>
     internal long CacheByteBudget
     {
-        get => _singlePageRenderLifetime.GetCacheDiagnostics().ByteBudget;
+        get => Renderer.Lifetime.GetCacheDiagnostics().ByteBudget;
         set
         {
             var shown = PdfImage?.Source as WriteableBitmap;
-            _singlePageRenderLifetime.SetByteBudget(value, bitmap => ReferenceEquals(bitmap, shown));
+            Renderer.Lifetime.SetByteBudget(value, bitmap => ReferenceEquals(bitmap, shown));
         }
     }
 
@@ -448,13 +448,13 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal (int Count, long Bytes) TrimCache()
     {
         var shown = PdfImage?.Source as WriteableBitmap;
-        return _singlePageRenderLifetime.Trim(
+        return Renderer.Lifetime.Trim(
             bitmap => ReferenceEquals(bitmap, shown),
             static bitmap => ContinuousTileByteSize(bitmap.PixelSize.Width, bitmap.PixelSize.Height));
     }
 
     internal SinglePageRenderLifetime<WriteableBitmap>.CacheDiagnostics CacheDiagnostics() =>
-        _singlePageRenderLifetime.GetCacheDiagnostics();
+        Renderer.Lifetime.GetCacheDiagnostics();
 
     /// <summary>
     /// Times a finished single-page render (fresh or cached) was bound to the page Image. A
@@ -470,5 +470,45 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal long SinglePageRendersSettled => _singlePageRendersSettled;
 
     /// <summary>Bytes held by the single-page LRU (BGRA, 4 bytes per pixel).</summary>
-    internal long SinglePageCacheResidentBytes() => _singlePageRenderLifetime.ResidentBytes();
+    internal long SinglePageCacheResidentBytes() => Renderer.Lifetime.ResidentBytes();
+
+    internal Task RenderCurrentPageAsync() => Renderer.RenderCurrentPageAsync();
+    internal void ClearDisplay() => Renderer.ClearDisplay();
+    internal void OnLoadingStateChanged() => Renderer.OnLoadingStateChanged();
+    internal void OnErrorStateChanged() => Renderer.OnErrorStateChanged();
+    internal void OnErrorMessageChanged() => Renderer.OnErrorMessageChanged();
+    internal void RedrawHiddenTextOverlays() => Renderer.RedrawHiddenTextOverlays();
+    internal void RedrawFormFieldsLayer() => Renderer.RedrawFormFieldsLayer();
+    internal void RedrawFieldPages(IReadOnlySet<int>? pages) => Renderer.RedrawFieldPages(pages);
+    internal double ViewerUnitsPerPoint => Renderer.ViewerUnitsPerPoint;
+    internal PdfPageRect ToViewerDips(PdfPageRect rect) => Renderer.ToViewerDips(rect);
+    internal Rect PageRectToOverlay(PdfPage page, PdfPageRect rect) => Renderer.PageRectToOverlay(page, rect);
+    internal PdfPageRect ViewerDipsRect(Rect rect, int pageNumber) => Renderer.ViewerDipsRect(rect, pageNumber);
+    internal static PdfPageRect ContentRect(PdfRectangle rect, int pageNumber) => SinglePageRenderer.ContentRect(rect, pageNumber);
+    internal void AddSearchHighlight(PdfPageRect area, bool isCurrent = false) => Renderer.AddSearchHighlight(area, isCurrent);
+    internal void SetSearchHighlights(IReadOnlyList<PdfPageRect> areas, IReadOnlyList<PdfPageRect> current) => Renderer.SetSearchHighlights(areas, current);
+    internal void RevealArea(PdfPageRect area, double coveredTop = 0) => Renderer.RevealArea(area, coveredTop);
+    internal void ClearSearchHighlights() => Renderer.ClearSearchHighlights();
+    internal void AddPendingRedaction(PdfPageRect area) => Renderer.AddPendingRedaction(area);
+    internal void ClearPendingRedactions() => Renderer.ClearPendingRedactions();
+    internal void AddAppliedRedaction(PdfPageRect area) => Renderer.AddAppliedRedaction(area);
+    internal void ClearAppliedRedactions() => Renderer.ClearAppliedRedactions();
+
+    internal void CancelSinglePageLookAhead() => LookAhead.CancelSinglePageLookAhead();
+    internal void InvalidateSinglePageLookAhead() => LookAhead.InvalidateSinglePageLookAhead();
+    internal void SuppressSinglePageLookAheadAfterTrim() => LookAhead.SuppressSinglePageLookAheadAfterTrim();
+    internal void ScheduleSinglePageLookAhead() => LookAhead.ScheduleSinglePageLookAhead();
+    internal Task<bool> JoinOrCancelSinglePageLookAheadAsync(PdfDocument doc, int pageNumber, int deviceDpi, long requestSequence) =>
+        LookAhead.JoinOrCancelSinglePageLookAheadAsync(doc, pageNumber, deviceDpi, requestSequence);
+    internal SinglePageRenderSpec ComputeSinglePageRenderSpec(PdfPage page) => LookAhead.ComputeSinglePageRenderSpec(page);
+    internal Excise.Rendering.RenderOptions SinglePageRenderOptions(int deviceDpi) => LookAhead.SinglePageRenderOptions(deviceDpi);
+    internal Excise.Rendering.RenderOptions SinglePageRenderOptionsForTests(int deviceDpi) => LookAhead.SinglePageRenderOptionsForTests(deviceDpi);
+    internal int SinglePageLookAheadStartCount => LookAhead.SinglePageLookAheadStartCount;
+    internal int SinglePageLookAheadCompletedCount => LookAhead.SinglePageLookAheadCompletedCount;
+    internal int SinglePageLookAheadCancellationCount => LookAhead.SinglePageLookAheadCancellationCount;
+    internal int SinglePageLookAheadJoinCount => LookAhead.SinglePageLookAheadJoinCount;
+    internal Action<int>? SinglePageLookAheadStartingForTests { get => LookAhead.SinglePageLookAheadStartingForTests; set => LookAhead.SinglePageLookAheadStartingForTests = value; }
+    internal bool SinglePageLookAheadInFlight => LookAhead.SinglePageLookAheadInFlight;
+    internal bool SinglePageCacheContainsForTests(int page) => LookAhead.SinglePageCacheContainsForTests(page);
+    internal long SinglePageRequestSequence { get => LookAhead.RequestSequence; set => LookAhead.RequestSequence = value; }
 }

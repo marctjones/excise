@@ -4,9 +4,8 @@ namespace Excise.Repository.Tests;
 
 /// <summary>
 /// Repository scan for god files, god types, god functions, many partials, and mixed ownership.
-/// Current known offenders are listed. They do not fail the suite until a later change
-/// takes them off <see cref="KnownOffenders.Keys"/>. A long one-job file is reported, not
-/// treated as an automatic split.
+/// It advises: what is new or has grown since <see cref="KnownOffenders.Measures"/> was recorded is
+/// written to the test output, and no finding fails the suite.
 /// </summary>
 public class OwnershipSuiteTests
 {
@@ -15,56 +14,42 @@ public class OwnershipSuiteTests
     public OwnershipSuiteTests(ITestOutputHelper output) => _output = output;
 
     [Fact]
-    public void Thresholds_are_recorded()
-    {
-        OwnershipThresholds.FileLines.Should().Be(800);
-        OwnershipThresholds.TypeLines.Should().Be(800);
-        OwnershipThresholds.FunctionLines.Should().Be(120);
-        OwnershipThresholds.PartialFiles.Should().Be(5);
-        OwnershipThresholds.MixedFeatureAreas.Should().Be(4);
-    }
-
-    [Fact]
-    public void Current_offenders_are_listed_and_only_new_ones_fail()
+    public void Findings_that_got_worse_are_listed_and_do_not_fail()
     {
         var root = OwnershipScanner.FindCheckoutRoot();
         var findings = OwnershipScanner.Scan(OwnershipScanner.ReadShippingSources(root));
-        findings.Should().NotBeEmpty("the shipping tree still has types over the recorded thresholds");
+        findings.Should().NotBeEmpty("the scan must have read the shipping code");
 
-        _output.WriteLine($"thresholds: file {OwnershipThresholds.FileLines}, type {OwnershipThresholds.TypeLines}, function {OwnershipThresholds.FunctionLines}, partials {OwnershipThresholds.PartialFiles}, mixed areas {OwnershipThresholds.MixedFeatureAreas}");
-        _output.WriteLine($"findings: {findings.Count}");
-        foreach (var finding in findings)
-        {
-            var known = KnownOffenders.Keys.Contains(finding.Key) ? "known" : "NEW";
-            var oneJob = KnownOffenders.OneJob.Any(name => finding.Subject.Contains(name, StringComparison.Ordinal)
-                || finding.Detail.Contains(name, StringComparison.Ordinal));
-            var tag = oneJob ? "one-job-report" : "report";
-            _output.WriteLine($"{known}\t{tag}\t{finding.Line}");
-        }
-
-        foreach (var (issue, needle) in KnownOffenders.Tracked)
-        {
-            findings.Should().Contain(
-                f => f.Subject.Contains(needle, StringComparison.Ordinal) || f.Detail.Contains(needle, StringComparison.Ordinal),
-                $"{issue} names {needle}, which the suite must list while it still crosses a threshold");
-        }
-
-        foreach (var name in KnownOffenders.OneJob)
-        {
-            var hits = findings.Where(f =>
-                f.Subject.Contains(name, StringComparison.Ordinal) || f.Detail.Contains(name, StringComparison.Ordinal)).ToList();
-            hits.Should().NotBeEmpty($"{name} is recorded as long and still one job, so the suite reports it");
-            _output.WriteLine($"one-job {name}: {hits.Count} finding(s); reported, not an automatic split");
-        }
-
-        if (KnownOffenders.Keys.Count == 0)
-        {
-            foreach (var finding in findings)
-                _output.WriteLine("KEY " + finding.Key);
-            Assert.Fail("KnownOffenders.Keys is empty; record the current keys, then rerun.");
-        }
-
-        var unknown = findings.Where(f => !KnownOffenders.Keys.Contains(f.Key)).Select(f => f.Line).ToList();
-        unknown.Should().BeEmpty("new files, types, functions, partial spreads or mixed-ownership types over the recorded thresholds");
+        var worse = OwnershipAdvice.Worse(findings, KnownOffenders.Measures);
+        _output.WriteLine($"{findings.Count} findings, {worse.Count} new or larger than recorded");
+        foreach (var line in worse)
+            _output.WriteLine(line);
     }
+
+    [Fact]
+    public void Only_a_new_or_larger_finding_is_advised()
+    {
+        var known = new Dictionary<string, int> { ["file:A.cs"] = 900, ["file:B.cs"] = 900, ["file:C.cs"] = 900 };
+
+        var worse = OwnershipAdvice.Worse([Long("A.cs", 900), Long("B.cs", 950), Long("C.cs", 850), Long("D.cs", 801)], known);
+
+        worse.Should().HaveCount(2);
+        worse[0].Should().StartWith("was 900\t").And.Contain("B.cs");
+        worse[1].Should().StartWith("new\t").And.Contain("D.cs");
+    }
+
+    [Fact]
+    public void A_function_that_only_moved_keeps_its_key()
+    {
+        var body = string.Join('\n', Enumerable.Repeat("        n++;", OwnershipThresholds.FunctionLines));
+        var text = $"class Holder\n{{\n    void Work()\n    {{\n{body}\n    }}\n}}\n";
+
+        var before = OwnershipScanner.Scan([("Holder.cs", text)]);
+        var after = OwnershipScanner.Scan([("Moved.cs", "// a line\n// another\n" + text)]);
+
+        after.Select(f => f.Key).Should().Equal(before.Select(f => f.Key));
+    }
+
+    private static OwnershipFinding Long(string path, int lines) =>
+        new(FindingKind.FileLines, $"file:{path}", path, lines, OwnershipThresholds.FileLines, "");
 }

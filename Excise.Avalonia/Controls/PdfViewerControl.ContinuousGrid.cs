@@ -1,9 +1,6 @@
-using System;
 using System.Collections.Generic;
 using global::Avalonia;
 using Excise.Core.Document;
-using Excise.Rendering;
-using SkiaSharp;
 
 namespace Excise.Avalonia.Controls;
 
@@ -64,56 +61,9 @@ public partial class PdfViewerControl
     internal static IReadOnlyList<GridCell> RequiredTileCells(
         double pageWidthDip, double pageHeightDip, double pageTopDip,
         Vector viewportOffset, Size viewport,
-        int quantumDip, int overscanDip, double pageLeftDip = 0)
-    {
-        var cells = new List<GridCell>();
-        if (pageWidthDip <= 0 || pageHeightDip <= 0 ||
-            viewport.Width <= 0 || viewport.Height <= 0 || quantumDip <= 0)
-            return cells;
-
-        // Visible slice of THIS page in page-local dips. Matches the historical
-        // TryCreateContinuousTileRequest convention: page-local x == items x
-        // (the page fills the width when zoomed in; when narrower than the
-        // viewport, offset.X is 0 and [0, pageWidth] is fully visible).
-        // A two-page row (#2313) passes the page's left edge in items space.
-        double visibleLeft = Math.Clamp(viewportOffset.X - pageLeftDip, 0, pageWidthDip);
-        double visibleTop = Math.Clamp(viewportOffset.Y - pageTopDip, 0, pageHeightDip);
-        double visibleRight = Math.Clamp(viewportOffset.X + viewport.Width - pageLeftDip, 0, pageWidthDip);
-        double visibleBottom = Math.Clamp(viewportOffset.Y + viewport.Height - pageTopDip, 0, pageHeightDip);
-
-        if (visibleRight <= visibleLeft || visibleBottom <= visibleTop)
-            return cells; // page not visible
-
-        double exLeft = Math.Max(0, visibleLeft - overscanDip);
-        double exTop = Math.Max(0, visibleTop - overscanDip);
-        double exRight = Math.Min(pageWidthDip, visibleRight + overscanDip);
-        double exBottom = Math.Min(pageHeightDip, visibleBottom + overscanDip);
-
-        int colStart = (int)Math.Floor(exLeft / quantumDip);
-        int colEnd = (int)Math.Ceiling(exRight / quantumDip);   // exclusive
-        int rowStart = (int)Math.Floor(exTop / quantumDip);
-        int rowEnd = (int)Math.Ceiling(exBottom / quantumDip);  // exclusive
-
-        for (int row = rowStart; row < rowEnd; row++)
-        {
-            double cellY = row * (double)quantumDip;
-            double cellBottom = Math.Min(cellY + quantumDip, pageHeightDip);
-            double cellH = cellBottom - cellY;
-            if (cellH <= 0) continue;
-
-            for (int col = colStart; col < colEnd; col++)
-            {
-                double cellX = col * (double)quantumDip;
-                double cellRight = Math.Min(cellX + quantumDip, pageWidthDip);
-                double cellW = cellRight - cellX;
-                if (cellW <= 0) continue;
-
-                cells.Add(new GridCell(col, row, cellX, cellY, cellW, cellH));
-            }
-        }
-
-        return cells;
-    }
+        int quantumDip, int overscanDip, double pageLeftDip = 0) =>
+        ContinuousTileGrid.RequiredTileCells(
+            pageWidthDip, pageHeightDip, pageTopDip, viewportOffset, viewport, quantumDip, overscanDip, pageLeftDip);
 
     /// <summary>
     /// The stable cache/identity key for a grid cell. Includes the page DIP
@@ -127,9 +77,7 @@ public partial class PdfViewerControl
     /// </summary>
     internal static ContinuousTileKey CellKey(
         int page, int dpi, double pageWidthDip, double pageHeightDip, GridCell cell) =>
-        new(page, dpi,
-            (int)Math.Round(pageWidthDip), (int)Math.Round(pageHeightDip),
-            cell.Col, cell.Row);
+        ContinuousTileGrid.CellKey(page, dpi, pageWidthDip, pageHeightDip, cell);
 
     /// <summary>
     /// Convert a grid cell to the renderer request: the page-local DIP rect the
@@ -137,35 +85,13 @@ public partial class PdfViewerControl
     /// <see cref="PdfCoordinateMapper"/>, #846, and clamped to the page's visible
     /// box) that <see cref="SkiaRenderer"/> clips to.
     /// </summary>
-    internal static ContinuousTileRequest CellToRequest(GridCell cell, double zoom, PdfPage page)
-    {
-        double dipPerPoint = PointsToDip * zoom;
-        var band = PdfCoordinateMapper.ToContentPoints(page, PdfPageRect.VisualPoints(
-            page.PageNumber,
-            cell.XDip / dipPerPoint,
-            cell.YDip / dipPerPoint,
-            cell.WidthDip / dipPerPoint,
-            cell.HeightDip / dipPerPoint));
-        var visible = page.EffectiveCropBox;
-        var clip = new SKRect(
-            (float)Math.Max(band.X, visible.Left),
-            (float)Math.Max(band.Y, visible.Bottom),
-            (float)Math.Min(band.Right, visible.Right),
-            (float)Math.Min(band.Y2, visible.Top));
-
-        return new ContinuousTileRequest(
-            clip,
-            (int)Math.Floor(cell.XDip),
-            (int)Math.Floor(cell.YDip),
-            Math.Max(1, (int)Math.Ceiling(cell.WidthDip)),
-            Math.Max(1, (int)Math.Ceiling(cell.HeightDip)));
-    }
+    internal static ContinuousTileRequest CellToRequest(GridCell cell, double zoom, PdfPage page) =>
+        ContinuousTileGrid.CellToRequest(cell, zoom, page);
 
     /// <summary>
     /// A page intersects the viewport exactly when it requires grid cells —
     /// the same test RecomposeSlotCore uses to keep a page's last composite.
     /// </summary>
     internal static bool SlotIntersectsViewport(PdfPageSlot slot, global::Avalonia.Vector offset, global::Avalonia.Size viewport) =>
-        RequiredTileCells(slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,
-            offset, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip).Count > 0;
+        ContinuousTileGrid.SlotIntersectsViewport(slot, offset, viewport);
 }

@@ -1,0 +1,4 @@
+# Limits that everything is past, so that every number is reported (measure.targets).
+# The limits that decide what is a finding are in the CodeMetricsConfig.txt at the root.
+CA1502: 0
+CA1506: 0

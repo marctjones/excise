@@ -12,80 +12,26 @@ namespace Excise.App.ViewModels;
 internal partial class MainWindowViewModel
 {
     internal WindowShortcutActions WindowShortcuts { get; private set; } = null!;
+    internal WindowModeActions WindowMode { get; private set; } = null!;
 
     // Mode indicator for status bar.
-    public string CurrentModeText
-    {
-        get
-        {
-            if (Placement is { } placement) return placement.Instructions; // #2586
-            // #1989: the mode word names the active tool as the toolbar does ("Add Text",
-            // "Note"). Redaction says "Redaction Mode", as the Redaction menu does (#2463).
-            if (IsRedactionMode) return "Redaction Mode";
-            if (IsTypewriterMode) return "✎ Add Text Mode";
-            if (IsStickyNoteToolActive) return "\U0001F4CC Note Mode — click to place a note";
-            if (IsFormAuthoringMode) return "Form Mode — drag to add a field";
-            if (IsCropMode) return "Crop Mode";
-            if (IsCopyAreaMode) return "Copy Area Mode";
-            if (IsShapeAnnotationMode)
-            {
-                // #2494: say what the drag will place, and how to stop.
-                return ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp && Annotations.StagedImageStampName is { } image
-                    ? $"Image Stamp Mode — drag a box to place “{image}”, Esc to stop"
-                    : "Shape Mode";
-            }
-            if (IsMarkupAnnotationMode)
-            {
-                // #2463: the tool's name as the menus give it, not the PDF subtype.
-                var tool = AnnotationTools.MarkupAnnotationKind == MarkupAnnotationKind.StrikeOut
-                    ? "Strikethrough"
-                    : AnnotationTools.MarkupAnnotationKind.ToString();
-                return $"{tool} Mode — select text to mark it";
-            }
-            if (IsPathAnnotationMode)
-            {
-                return PathAnnotationKind switch
-                {
-                    PathAnnotationKind.Line => "╱ Line Mode",
-                    PathAnnotationKind.Arrow => "➤ Arrow Mode",
-                    PathAnnotationKind.Polygon => "⬠ Polygon Mode",
-                    PathAnnotationKind.PolyLine => "⌇ Polyline Mode",
-                    _ => "✒ Draw Mode",
-                };
-            }
-            // #831: text selection is the resting default, not a special mode, so
-            // it is no longer announced here; the view mode is. It names the mode, and
-            // clicking it switches continuous scrolling, as View > Page Layout > Continuous Scroll does.
-            if (!IsContinuousView) return "Single Page";
-            return IsTwoPageView ? "Two Pages" : "Continuous";
-        }
-    }
+    public string CurrentModeText => WindowMode.CurrentModeText;
 
     /// <summary>
     /// The status bar's mode word names the view mode, not a tool, so a click on it switches
     /// continuous scrolling.
     /// </summary>
-    public bool IsViewModeShown =>
-        !(Placement != null || IsRedactionMode || IsTypewriterMode || IsStickyNoteToolActive || IsFormAuthoringMode
-          || IsCropMode || IsCopyAreaMode || IsShapeAnnotationMode || IsMarkupAnnotationMode || IsPathAnnotationMode);
+    public bool IsViewModeShown => WindowMode.IsViewModeShown;
 
     /// <summary>Tooltip of the status bar's view-mode button.</summary>
-    public string ViewModeToolTip => IsContinuousView
-        ? "Continuous scrolling is on. Click to show one page at a time (View > Page Layout > Continuous Scroll)."
-        : "One page at a time. Click to scroll through all pages (View > Page Layout > Continuous Scroll).";
+    public string ViewModeToolTip => WindowMode.ViewModeToolTip;
 
     /// <summary>
     /// Key of the armed annotation tool ("Markup.Highlight", "Path.Line", "Shape.Square",
     /// "StickyNote"), or null. The toolbar row and the palette bind each tool button's
     /// <c>active</c> class to it (#1797).
     /// </summary>
-    public string? ArmedAnnotationTool =>
-        Placement is { Request.Repeats: true } ? "Shape.Stamp" // check marks and dates, from the Stamp button
-        : IsStickyNoteToolActive ? "StickyNote"
-        : IsPathAnnotationMode ? $"Path.{PathAnnotationKind}"
-        : IsShapeAnnotationMode ? $"Shape.{ShapeAnnotationKind}"
-        : IsMarkupAnnotationMode ? $"Markup.{MarkupAnnotationKind}"
-        : null;
+    public string? ArmedAnnotationTool => WindowMode.ArmedAnnotationTool;
 
     public ReactiveCommand<Unit, Unit> ToggleFreehandModeCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ToggleLineModeCommand { get; private set; } = null!;

@@ -8,6 +8,7 @@ using Excise.Avalonia.Controls;
 using Excise.App.Models;
 using Excise.App.Services;
 using Excise.App.Services.Host;
+using Excise.App.Services.Input;
 using Excise.App.ViewModels;
 using System;
 using System.ComponentModel;
@@ -41,6 +42,12 @@ internal partial class MainWindow : Window
     private readonly MainWindowFreeTextEditor _freeTextEditor;
     private readonly MainWindowCloseGuard _closeGuard;
     private readonly MainWindowDropSurface _dropSurface;
+    private readonly MainWindowPlacement _placement;
+    private readonly MainWindowSignatureField _signatureField;
+    private readonly MainWindowStickyNoteCard _stickyNoteCard;
+    private readonly MainWindowPictureDrop _pictureDrop;
+    private readonly MainWindowAreas _areas;
+    private readonly MainWindowRedactionReviewSurface _redactionReview;
 
     internal PdfViewerControl? Viewer =>
         _pdfViewerControl ??= this.FindControl<PdfViewerControl>("PdfViewerControl");
@@ -105,6 +112,12 @@ internal partial class MainWindow : Window
         _freeTextEditor = new MainWindowFreeTextEditor(this);
         _closeGuard = new MainWindowCloseGuard(this);
         _dropSurface = new MainWindowDropSurface(this);
+        _placement = new MainWindowPlacement(this);
+        _signatureField = new MainWindowSignatureField(this);
+        _stickyNoteCard = new MainWindowStickyNoteCard(this);
+        _pictureDrop = new MainWindowPictureDrop(this);
+        _areas = new MainWindowAreas(this);
+        _redactionReview = new MainWindowRedactionReviewSurface(this);
 
         InitializeComponent();
         SelectedTextDrag = new TextDrag();
@@ -117,8 +130,8 @@ internal partial class MainWindow : Window
         documentArea?.AddHandler(PointerPressedEvent, OnDocumentAreaPointerPressedTunnel,
             RoutingStrategies.Tunnel);
         if (documentArea != null)
-            WirePlacement(documentArea);
-        WireStickyNoteCard();
+            _placement.WirePlacement(documentArea);
+        _stickyNoteCard.WireStickyNoteCard();
 
         if (OperatingSystem.IsMacOS())
         {
@@ -219,12 +232,6 @@ internal partial class MainWindow : Window
 
     private void OnDrop(object? sender, DragEventArgs e) => _dropSurface.OnDrop(sender, e);
 
-    private static System.Threading.Tasks.Task AcceptDroppedFilesAsync(
-        MainWindowViewModel viewModel,
-        System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageItem> files,
-        int? insertAt) =>
-        MainWindowDropSurface.AcceptDroppedFilesAsync(viewModel, files, insertAt);
-
     private void OnDataContextChanged(object? sender, EventArgs e) =>
         _sessionBinding.OnDataContextChanged();
 
@@ -280,7 +287,7 @@ internal partial class MainWindow : Window
             }
 
             if (args.PropertyName == nameof(viewModel.IsSearchVisible) && !viewModel.IsSearchVisible)
-                ReturnFocusToPageAfterSearch();
+                _areas.ReturnFocusToPageAfterSearch();
 
             // #1794: the card's overlay must track the note's on-screen
             // rect exactly, not just appear/disappear — a zoom change (or the
@@ -292,7 +299,7 @@ internal partial class MainWindow : Window
                 or nameof(viewModel.ZoomLevel)
                 or nameof(viewModel.ViewMode))
             {
-                RepositionStickyNotePopup(viewModel);
+                _stickyNoteCard.RepositionStickyNotePopup(viewModel);
             }
 
             // A closed card or text box takes the focus with it, and no other control gains it.
@@ -314,7 +321,7 @@ internal partial class MainWindow : Window
                 or nameof(viewModel.ViewMode)
                 or nameof(viewModel.CurrentPageIndex))
             {
-                OnPlacementViewChanged(viewModel, args.PropertyName);
+                _placement.OnPlacementViewChanged(viewModel, args.PropertyName);
             }
         };
         viewModel.PropertyChanged += pageChanged;
@@ -370,24 +377,14 @@ internal partial class MainWindow : Window
         MainWindowSessionBinding.VerticalFraction(viewport);
 
     /// <summary>The matches to redact are listed (#2568): the keyboard goes to the chosen one, so arrows and Space work.</summary>
-    internal void OnRedactionReviewReady(object? sender, EventArgs e)
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (!RedactionReviewList.IsEffectivelyVisible || RedactionReviewList.SelectedIndex < 0)
-                return;
-            RedactionReviewList.ScrollIntoView(RedactionReviewList.SelectedIndex);
-            RedactionReviewList.UpdateLayout();
-            RedactionReviewList.ContainerFromIndex(RedactionReviewList.SelectedIndex)?.Focus(NavigationMethod.Tab);
-        }, DispatcherPriority.Background);
-    }
+    internal void OnRedactionReviewReady(object? sender, EventArgs e) =>
+        _redactionReview.OnRedactionReviewReady(sender, e);
 
     /// <summary>A click on the match already chosen goes back to it, as for comments.</summary>
-    private void OnReviewedMatchTapped(object? sender, TappedEventArgs e)
-    {
-        if (DataContext is MainWindowViewModel viewModel && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) != null)
-            viewModel.RedactionReview.RevealSelected();
-    }
+    private void OnReviewedMatchTapped(object? sender, TappedEventArgs e) =>
+        _redactionReview.OnReviewedMatchTapped(sender, e);
+
+    private void OnStampChosen(object? sender, RoutedEventArgs e) => _placement.OnStampChosen(sender, e);
 
     /// <summary>
     /// Document ▸ Attachments (#1563): the ViewModel has already shown the
@@ -458,10 +455,10 @@ internal partial class MainWindow : Window
 
         if (viewModel.Placement != null)
         {
-            OnPlacementPressed(viewModel, e);
+            _placement.OnPlacementPressed(viewModel, e);
             return;
         }
-        NoteSignatureFieldPress(viewModel, e);
+        _signatureField.NoteSignatureFieldPress(viewModel, e);
 
         // #2455: the text box being typed ends the same way, on a press outside it.
         if (viewModel.FreeTextEditor != null && !PressedInside("FreeTextEditorHost", e))
@@ -472,7 +469,7 @@ internal partial class MainWindow : Window
             viewModel.CommitOpenStickyNotePopup();
     }
 
-    private bool PressedInside(string hostName, PointerPressedEventArgs e)
+    internal bool PressedInside(string hostName, PointerPressedEventArgs e)
     {
         var host = this.FindControl<Border>(hostName);
         return host != null && e.Source is Visual sourceVisual &&
@@ -518,4 +515,28 @@ internal partial class MainWindow : Window
 
     /// <summary>Close the toast now.</summary>
     internal void CloseToast() => _toastSurface.CloseToast();
+
+    internal void RepositionStickyNotePopup(MainWindowViewModel viewModel) =>
+        _stickyNoteCard.RepositionStickyNotePopup(viewModel);
+
+    internal void FollowPlacementAfterScroll(MainWindowViewModel viewModel) =>
+        _placement.FollowPlacementAfterScroll(viewModel);
+
+    internal bool TryMoveBetweenAreas(WindowShortcut action) => _areas.TryMoveBetweenAreas(action);
+
+    internal bool OfferPictureChoices(MainWindowViewModel viewModel, System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageItem> files, DragEventArgs e) =>
+        _pictureDrop.OfferPictureChoices(viewModel, files, e);
+
+    internal ContextMenu? PictureDropMenu => _pictureDrop.PictureDropMenu;
+
+    internal void OnSignatureFieldReleased(object? sender, PointerReleasedEventArgs e) =>
+        _signatureField.OnSignatureFieldReleased(sender, e);
+
+    internal static MenuFlyout SignatureFieldMenu(MainWindowViewModel viewModel, int pageNumber, Excise.Core.Document.PdfField field) =>
+        MainWindowSignatureField.SignatureFieldMenu(viewModel, pageNumber, field);
+
+    internal static Excise.Core.Primitives.PdfRectangle ResizedCard(Excise.Core.Primitives.PdfRectangle card, double width, double height, int rotation) =>
+        MainWindowStickyNoteCard.ResizedCard(card, width, height, rotation);
+
+    internal ThumbnailsPaneView Thumbnails => ThumbnailsPanel;
 }

@@ -8,24 +8,19 @@ namespace Excise.App.ViewModels;
 
 /// <summary>
 /// The Hidden Content pane (#2687) on the main view-model: it lives in <see cref="HiddenContentPaneViewModel"/>.
+/// Menu commands live on <see cref="HiddenContentActions"/>.
 /// </summary>
 internal partial class MainWindowViewModel : IHiddenContentHost
 {
+    internal HiddenContentActions HiddenReview { get; private set; } = null!;
+
     /// <summary>The Hidden Content pane; XAML binds to it directly.</summary>
     public HiddenContentPaneViewModel HiddenContent { get; private set; }
 
     /// <summary>The chosen place in the pane for the viewer to mark, while the pane is open.</summary>
     internal PdfPageRect? MarkedHiddenContentArea => IsHiddenContentSidebarVisible ? HiddenContent.SelectedArea : null;
 
-    /// <summary>Tools ▸ Audit ▸ Review Hidden Content: open the pane, and check the document unless its list still holds.</summary>
-    private void ReviewHiddenContent()
-    {
-        if (!IsDocumentLoaded)
-            return;
-        SetSidebarPaneShown(SidebarPane.HiddenContent, true);
-        if (!HiddenContent.HasResult || HiddenContent.IsOutOfDate)
-            _ = HiddenContent.CheckAsync();
-    }
+    private void ReviewHiddenContent() => HiddenReview.ReviewHiddenContent();
 
     private void OnHiddenContentPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

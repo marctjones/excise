@@ -1,0 +1,7 @@
+# The .NET SDK's code-metrics rules, listed on request (Directory.Build.targets, CodeMetrics=true).
+# CA1501, inheritance depth, is left out: it counts Avalonia's own base classes, so every window
+# and control is over its limit.
+is_global = true
+dotnet_diagnostic.CA1502.severity = warning
+dotnet_diagnostic.CA1505.severity = warning
+dotnet_diagnostic.CA1506.severity = warning

@@ -16,15 +16,18 @@ sync, gitignored sources, the shared fixture locator) are xunit tests in
 
 Ownership measurements (file, type and function length, partial-file spread, mixed
 feature areas) are xunit tests in `Excise.Repository.Tests`. Run them by name:
-`dotnet test --project Excise.Repository.Tests`. Current known offenders are listed
-and do not fail the suite. A long file that is still one job is reported, not treated
-as an automatic split.
+`dotnet test --project Excise.Repository.Tests --output Detailed`. They advise: the output
+lists what is new or larger than recorded, and no finding fails the suite. A long file that
+is still one job is reported, not treated as an automatic split.
 
 Function, type and module metrics (lines, cyclomatic complexity, nesting depth,
 parameter count, outside types, Halstead measures, maintainability index) come from
 `tools/Excise.Metrics`. Run `dotnet run --project tools/Excise.Metrics`. The command
 prints every function and type. The repository suite lists the same worst rows.
 Current findings do not fail the build. Agents: `skills/excise-code-metrics/SKILL.md`.
+
+The .NET SDK's own code-metrics rules (CA1502, CA1505, CA1506) list what is past their limits with
+`dotnet build excise.sln --no-incremental -p:CodeMetrics=true`. See `docs/code-metrics.md`.
 
 Tests run on Microsoft.Testing.Platform, opted in by `global.json`; each test project is an
 executable. `dotnet test` shows live progress and ends with the failures and a summary.
