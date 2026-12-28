@@ -1,3 +1,4 @@
+using Excise.Rendering.Images;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Images;
@@ -18,6 +19,6 @@ public class ImageTargetSizeTests
         int sourceWidth, int sourceHeight, int targetWidth, int targetHeight, int width, int height)
     {
         Assert.Equal((width, height),
-            RenderContext.ClampBudgetedImageTargetSize(sourceWidth, sourceHeight, targetWidth, targetHeight));
+            ImageSizes.ClampBudgetedImageTargetSize(sourceWidth, sourceHeight, targetWidth, targetHeight));
     }
 }

@@ -1,40 +1,16 @@
 using System.Runtime.CompilerServices;
 using Excise.Core.Primitives;
+using Excise.Rendering.Paper;
 using SkiaSharp;
+using static Excise.Rendering.Images.DeviceMapping;
 
-namespace Excise.Rendering;
-
-/// <summary>A picture a render drew, and whether it is a photo.</summary>
-/// <param name="Area">
-/// Fractions of the displayed page's width and height, from its top left, cut to the render's clip.
-/// </param>
-internal readonly record struct DrawnPicture(SKRect Area, PhotoVerdict Verdict);
-
-/// <summary>
-/// Whether a picture is a photo; one per picture, shared by every render of it. A band may decode only
-/// its own part of a picture (#2352), too little to judge by, so it counts as a photo until a render
-/// has all of it.
-/// </summary>
-internal sealed class PhotoVerdict
-{
-    private volatile bool _isPhoto = true;
-
-    internal bool IsPhoto => _isPhoto;
-
-    internal bool IsSettled { get; private set; }
-
-    internal void Settle(bool isPhoto)
-    {
-        _isPhoto = isPhoto;
-        IsSettled = true;
-    }
-}
+namespace Excise.Rendering.Images;
 
 /// <summary>
 /// Reports where a page's photos were drawn (<see cref="RenderOptions.PhotoSink"/>), so the viewer's
 /// dark pages can leave them in their own colours (#2615).
 /// </summary>
-internal partial class RenderContext
+internal static class PhotoReport
 {
     /// <summary>From this share of the page on, a picture is the page itself: a scan or a background.</summary>
     private const double PageSizedPictureShare = 0.8;
@@ -45,29 +21,14 @@ internal partial class RenderContext
     // Weak, so it never roots a stream.
     private static readonly ConditionalWeakTable<PdfStream, PhotoVerdict> s_photos = new();
 
-    /// <summary>
-    /// The whole page in this context's device pixels, or empty where a picture's place on the page
-    /// is not known: pattern cells and soft-mask groups.
-    /// </summary>
-    internal SKRect PageInDevice { get; init; }
-
-    /// <summary>The same page seen from a group bitmap whose corner is at this context's device pixel.</summary>
-    private SKRect PageSeenFrom(int left, int top)
-    {
-        var page = PageInDevice;
-        if (!page.IsEmpty)
-            page.Offset(-left, -top);
-        return page;
-    }
-
+    /// <param name="page">The whole page in the canvas's device pixels.</param>
     /// <param name="bitmap">The decoded picture, or null when it was drawn another way.</param>
-    private void ReportPhoto(PdfStream imageStream, int bitsPerComponent, SKBitmap? bitmap)
+    /// <param name="mayBePart">The decoded picture may hold only the part the canvas shows.</param>
+    internal static void Add(
+        ICollection<DrawnPicture> sink, SKRect page, PageCanvas canvas,
+        PdfStream imageStream, int bitsPerComponent, SKBitmap? bitmap, bool mayBePart)
     {
-        var page = PageInDevice;
-        if (_options.PhotoSink is not { } sink || page.IsEmpty || CurrentFillAlpha < 0.5f)
-            return;
-
-        var placed = MapRect(_canvas.TotalMatrix, new SKRect(0, 0, 1, 1));
+        var placed = MapRect(canvas.TotalMatrix, new SKRect(0, 0, 1, 1));
         var onPage = SKRect.Intersect(placed, page);
         var share = (double)onPage.Width * onPage.Height / ((double)page.Width * page.Height);
         if (!(share >= SmallestPhotoShare && share < PageSizedPictureShare)
@@ -77,7 +38,7 @@ internal partial class RenderContext
             return;
 
         // What the page shows of it: a crop frame is a clip. Pictures are drawn on whole pixels.
-        var clip = _canvas.DeviceClipBounds;
+        var clip = canvas.DeviceClipBounds;
         var shown = SKRect.Intersect(onPage, new SKRect(clip.Left, clip.Top, clip.Right, clip.Bottom));
         shown = new SKRect(
             MathF.Floor(shown.Left + 0.01f), MathF.Floor(shown.Top + 0.01f),
@@ -86,7 +47,7 @@ internal partial class RenderContext
             return;
 
         var verdict = s_photos.GetValue(imageStream, static _ => new PhotoVerdict());
-        if (!verdict.IsSettled && bitmap != null && (!MayDecodeOnlyBandPixels(imageStream)
+        if (!verdict.IsSettled && bitmap != null && (!mayBePart
             || (placed.Left >= clip.Left && placed.Top >= clip.Top && placed.Right <= clip.Right && placed.Bottom <= clip.Bottom)))
             verdict.Settle(LooksLikePhoto(bitmap));
         sink.Add(new DrawnPicture(

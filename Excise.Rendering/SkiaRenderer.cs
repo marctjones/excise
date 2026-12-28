@@ -9,6 +9,7 @@ using Excise.Core.Fonts;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Rendering.Fonts;
+using Excise.Rendering.Images;
 using Excise.Rendering.Paper;
 using Excise.Rendering.Transparency;
 using SkiaSharp;
@@ -358,6 +359,14 @@ internal partial class RenderContext : IDisposable
     /// </summary>
     public void Dispose() => DisposeOwnedResources();
 
+    private void DisposeOwnedResources()
+    {
+        foreach (var font in _embeddedFonts.Values)
+            font.Typeface.Dispose();
+        _embeddedFonts.Clear();
+        _deviceCmyk.Dispose();
+    }
+
     private readonly PageCanvas _canvas;
     private readonly SKBitmap? _rootBitmap;
     private readonly PdfPage _page;
@@ -439,7 +448,6 @@ internal partial class RenderContext : IDisposable
     // catches genuine self-reference loops independently.
     private const int MaxFormXObjectDepth = 64;
     private const int ComplexGradientSampleCount = 384;
-    private const long MaxExpandedSoftMaskPixels = 32L * 1024L * 1024L;
 
     private sealed class MeshBitReader
     {
@@ -575,16 +583,6 @@ internal partial class RenderContext : IDisposable
     internal static long GlyphOutlineCacheHits;
     [ThreadStatic]
     internal static long GlyphOutlineCacheMisses;
-    // Decoded-image cache observability (#599). A hit means a repeated image
-    // XObject (logo, background, tiled-pattern cell, form-invoked art) reused an
-    // already-decoded SKBitmap instead of re-running the SKCodec decode + color
-    // conversion. Counted across the whole page render, including child
-    // transparency-group / pattern contexts, which share the root cache.
-    // Thread-static for the same reason as the glyph counters above.
-    [ThreadStatic]
-    internal static long ImageBitmapCacheHits;
-    [ThreadStatic]
-    internal static long ImageBitmapCacheMisses;
     // Largest DeviceCMYK overprint coverage mask (width * height, in pixels)
     // requested by RasterizeDeviceCmykCoverageMask on the current thread.
     // #1924: a stroke (or a dashed fill) used to always request a
@@ -629,6 +627,13 @@ internal partial class RenderContext : IDisposable
             PdfColorSpace.Parse(PdfName.DeviceCMYK, page.Document),
             rootBitmap,
             startsInDeviceCmykTransparencyGroup);
+        _imageColorSpaces = new ImageColorSpaces(page.Document, ResolveColorSpace);
+        _jpxImages = new JpxImages(page.Document, options, resourceScope, _imageColorSpaces, cancellationToken);
+        _softMasks = new SoftMaskDecoder(options, resourceScope, cancellationToken);
+        _images = new ImagePainter(
+            _canvas, page.Document, options, resourceScope, _imageColorSpaces,
+            new ImageDecoder(page.Document, options, resourceScope, _imageColorSpaces, _jpxImages, cancellationToken),
+            _softMasks, _softMaskReuse, cmyk: this);
         _stateStack = new Stack<GraphicsState>();
         _state = new GraphicsState();
         _textState = new TextState();
@@ -644,7 +649,7 @@ internal partial class RenderContext : IDisposable
             // top of this when entered; lookups fall back to the page when
             // a name isn't defined locally.
             _resourcesStack.Push(_page.Resources);
-            StartJpxPrefetch();
+            _jpxImages.StartPrefetch(_page.Resources);
 
             _page.TryGetContentStreamBytes(out var contentBytes, out var contentWarnings);
             AddDiagnostics(contentWarnings);
@@ -1839,7 +1844,7 @@ internal partial class RenderContext : IDisposable
         // conversion (#2172).
         var isAlphaMask = IsAlphaSoftMask(maskDictionary) &&
             string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal);
-        var maskBitmap = AcquireSoftMaskBitmap(
+        var maskBitmap = _softMaskReuse.AcquireSoftMaskBitmap(
             maskKey,
             () =>
             {
@@ -2071,7 +2076,7 @@ internal partial class RenderContext : IDisposable
 
             using var differencePaint = new SKPaint { Blender = GroupBackdropRemoval.Difference };
             using var alphaPaint = new SKPaint { Blender = GroupBackdropRemoval.GroupAlpha };
-            RunPassesReusingSoftMasks(
+            _softMaskReuse.RunPassesReusingSoftMasks(
                 firstPass: () =>
                 {
                     var differenceSaveCount = _canvas.SaveLayer(new SKCanvasSaveLayerRec

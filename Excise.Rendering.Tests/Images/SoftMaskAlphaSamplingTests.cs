@@ -1,4 +1,5 @@
 using Excise.Core.Primitives;
+using Excise.Rendering.Images;
 using Xunit;
 
 namespace Excise.Rendering.Tests.Images;
@@ -25,8 +26,8 @@ public class SoftMaskAlphaSamplingTests
             (true, false) => [255, 191, 191, 127, 0, 0],
             _ => [255, 191, 191, 127, 255, 255]
         };
-        Assert.Equal(expected, RenderContext.CreateSoftMaskAlpha<byte>(bytes, 2, 2, 3, 2, stream));
-        Assert.Equal(expected, RenderContext.CreateSoftMaskAlpha<int>(integers, 2, 2, 3, 2, stream));
+        Assert.Equal(expected, SoftMaskSamples.CreateSoftMaskAlpha<byte>(bytes, 2, 2, 3, 2, stream));
+        Assert.Equal(expected, SoftMaskSamples.CreateSoftMaskAlpha<int>(integers, 2, 2, 3, 2, stream));
     }
 
     [Fact]
@@ -34,17 +35,17 @@ public class SoftMaskAlphaSamplingTests
     {
         var stream = new PdfStream();
         stream["Decode"] = new PdfArray(new PdfReal(0.25), new PdfReal(0.75));
-        Assert.Equal(new byte[] { 191 }, RenderContext.CreateSoftMaskAlpha<byte>([0, 64, 128, 255], 2, 2, 1, 1, stream));
+        Assert.Equal(new byte[] { 191 }, SoftMaskSamples.CreateSoftMaskAlpha<byte>([0, 64, 128, 255], 2, 2, 1, 1, stream));
         Assert.Equal(new byte[] { 64, 96, 128, 191 },
-            RenderContext.CreateSoftMaskAlpha<int>([0, 64, 128, 255], 2, 2, 2, 2, stream));
+            SoftMaskSamples.CreateSoftMaskAlpha<int>([0, 64, 128, 255], 2, 2, 2, 2, stream));
     }
 
     [Fact]
     public void OutOfRangeIntSamplesKeepLegacyClampingAndEmptyInputUsesZero()
     {
         var stream = new PdfStream();
-        Assert.Equal(new byte[] { 0, 255 }, RenderContext.CreateSoftMaskAlpha<int>([-5, 300], 2, 1, 2, 1, stream));
-        Assert.Equal(new byte[] { 0, 0 }, RenderContext.CreateSoftMaskAlpha<byte>([], 2, 1, 2, 1, stream));
+        Assert.Equal(new byte[] { 0, 255 }, SoftMaskSamples.CreateSoftMaskAlpha<int>([-5, 300], 2, 1, 2, 1, stream));
+        Assert.Equal(new byte[] { 0, 0 }, SoftMaskSamples.CreateSoftMaskAlpha<byte>([], 2, 1, 2, 1, stream));
     }
 
     [Fact]
@@ -52,9 +53,9 @@ public class SoftMaskAlphaSamplingTests
     {
         var stream = new PdfStream();
         var source = new int[2048 * 2048];
-        RenderContext.CreateSoftMaskAlpha<int>(source, 2048, 2048, 64, 64, stream);
+        SoftMaskSamples.CreateSoftMaskAlpha<int>(source, 2048, 2048, 64, 64, stream);
         var before = GC.GetAllocatedBytesForCurrentThread();
-        var alpha = RenderContext.CreateSoftMaskAlpha<int>(source, 2048, 2048, 64, 64, stream);
+        var alpha = SoftMaskSamples.CreateSoftMaskAlpha<int>(source, 2048, 2048, 64, 64, stream);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.Equal(4096, alpha.Length);
         Assert.True(allocated < 8192, $"Target-only allocation expected, got {allocated} bytes");
@@ -70,7 +71,7 @@ public class SoftMaskAlphaSamplingTests
         byte[] data = [0x04, 0x04, 0xFF, 0x04, 0x04, 0x04, 0x04, 0x04];
         byte[] decodeTable = reverseDecode ? [255, 0] : [0, 255];
 
-        var alpha = RenderContext.AverageOneBitSoftMask(data, 8, 8, 2, 2, decodeTable, CancellationToken.None);
+        var alpha = SoftMaskSamples.AverageOneBitSoftMask(data, 8, 8, 2, 2, decodeTable, CancellationToken.None);
 
         // Painted samples of 16: 4, 7, 0, 4.
         int[] painted = [4, 7, 0, 4];
@@ -95,7 +96,7 @@ public class SoftMaskAlphaSamplingTests
         ];
         var decodeTable = Enumerable.Range(0, 256).Select(i => (byte)(reverseDecode ? 255 - i : i)).ToArray();
 
-        var alpha = RenderContext.AverageEightBitSoftMask(data, 5, 2, 2, 1, decodeTable, CancellationToken.None);
+        var alpha = SoftMaskSamples.AverageEightBitSoftMask(data, 5, 2, 2, 1, decodeTable, CancellationToken.None);
 
         // Left: (0 + 0 + 100 + 0 + 50 + 100) / 5 = 50. Right: (100 + 0 + 100) * 2 / 5 = 80.
         Assert.Equal(reverseDecode ? new byte[] { 205, 175 } : new byte[] { 50, 80 }, alpha);

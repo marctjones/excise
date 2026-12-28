@@ -4,6 +4,7 @@ using Excise.Core.Fonts;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 using Excise.Rendering.Fonts;
+using Excise.Rendering.Images;
 using Excise.Rendering.Paper;
 using SkiaSharp;
 
@@ -167,22 +168,7 @@ internal partial class RenderContext
     }
 
     private bool TryGetResolvedNumber(PdfObject? obj, out double value)
-    {
-        value = 0;
-        if (obj == null)
-            return false;
-
-        try
-        {
-            var resolved = _page.Document.Resolve(obj);
-            return resolved.TryGetNumber(out value);
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            value = 0;
-            return false;
-        }
-    }
+        => _page.Document.TryGetNumber(obj, out value);
 
     private bool TryGetArrayNumber(PdfArray? array, int index, out double value)
     {

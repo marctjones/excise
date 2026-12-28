@@ -1,25 +1,26 @@
+using Excise.Rendering.Images;
 using SkiaSharp;
 
 namespace Excise.Rendering;
+
+/// <summary>What identifies a soft-mask bitmap request beyond the walker state it ran in.</summary>
+internal readonly record struct SoftMaskBitmapKey(
+    Excise.Core.Primitives.PdfObject? SoftMask,
+    Excise.Core.Primitives.PdfStream MaskStream,
+    Excise.Core.Primitives.PdfDictionary? MaskDictionary,
+    int Width,
+    int Height,
+    SKRect Bounds,
+    SKMatrix TotalMatrix,
+    (SKMatrix DeviceMatrix, SKMatrix? UserTransform)? SoftMaskSpace);
 
 // #2357: a non-isolated group under a blending /BM is drawn twice
 // (TryRenderNonIsolatedGroupUnderBlend): once for colour and once for its alpha. The second
 // pass runs the same content from the same walker entry, so every soft mask it asks for is the
 // one the first pass produced. Producing each again (the mask group's rendering, an image's
 // mask composition) was about a quarter of the soft-mask time on the Altona stress page.
-internal partial class RenderContext
+internal sealed class SoftMaskReuse
 {
-    /// <summary>What identifies a soft-mask bitmap request beyond the walker state it ran in.</summary>
-    private readonly record struct SoftMaskBitmapKey(
-        Excise.Core.Primitives.PdfObject? SoftMask,
-        Excise.Core.Primitives.PdfStream MaskStream,
-        Excise.Core.Primitives.PdfDictionary? MaskDictionary,
-        int Width,
-        int Height,
-        SKRect Bounds,
-        SKMatrix TotalMatrix,
-        (SKMatrix DeviceMatrix, SKMatrix? UserTransform)? SoftMaskSpace);
-
     private sealed record SoftMaskRecording(List<(SoftMaskBitmapKey Key, SKBitmap? Bitmap)> Entries);
 
     // The first passes recording now, innermost last: a nested group's first pass is part of
@@ -41,7 +42,7 @@ internal partial class RenderContext
     /// Run a two-pass group: <paramref name="firstPass"/> records the soft masks it produces,
     /// <paramref name="secondPass"/> receives the same bitmaps in the same order.
     /// </summary>
-    private void RunPassesReusingSoftMasks(Action firstPass, Action secondPass)
+    internal void RunPassesReusingSoftMasks(Action firstPass, Action secondPass)
     {
         var recording = new SoftMaskRecording([]);
         var enclosingReplay = _softMaskReplay;
@@ -84,7 +85,7 @@ internal partial class RenderContext
     /// otherwise <paramref name="decode"/>'s. <paramref name="owned"/> is true when the caller
     /// must dispose it; a recorded bitmap belongs to the passes.
     /// </summary>
-    private SKBitmap? AcquireSoftMaskBitmap(in SoftMaskBitmapKey key, Func<SKBitmap?> decode, out bool owned)
+    internal SKBitmap? AcquireSoftMaskBitmap(in SoftMaskBitmapKey key, Func<SKBitmap?> decode, out bool owned)
     {
         if (_softMaskReplay is { Count: > 0 } replay)
         {
@@ -116,23 +117,23 @@ internal partial class RenderContext
     }
 
     /// <summary>
-    /// <see cref="CreateSoftMaskedImageBitmap"/>, reused across a group's two passes.
+    /// <see cref="SoftMaskedImage.CreateSoftMaskedImageBitmap"/>, reused across a group's two passes.
     /// <paramref name="owned"/> as for <see cref="AcquireSoftMaskBitmap"/>.
     /// </summary>
-    private SKBitmap? AcquireSoftMaskedImageBitmap(
+    internal SKBitmap? AcquireSoftMaskedImageBitmap(
         SKBitmap image, SoftMaskAlpha mask, (byte R, byte G, byte B)? matte, out bool owned)
     {
         if (_maskedImages == null)
         {
             owned = true;
-            return CreateSoftMaskedImageBitmap(image, mask, matte);
+            return SoftMaskedImage.CreateSoftMaskedImageBitmap(image, mask, matte);
         }
 
         owned = false;
         if (_maskedImages.TryGetValue((image, mask, matte), out var reused))
             return reused;
 
-        var created = CreateSoftMaskedImageBitmap(image, mask, matte);
+        var created = SoftMaskedImage.CreateSoftMaskedImageBitmap(image, mask, matte);
         _maskedImages[(image, mask, matte)] = created;
         if (created != null)
             _softMaskReuseOwned!.Add(created);

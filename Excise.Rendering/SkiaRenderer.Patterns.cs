@@ -521,7 +521,7 @@ internal partial class RenderContext
             // is DELIBERATELY discarded here and not propagated: this method's
             // own bool means "this pattern was handled", and it feeds the
             // caller's fallbacks (RenderFillPattern -> SkiaRenderer.Paths.cs's
-            // solid-fill fallback, SkiaRenderer.Images.cs's stencil path).
+            // solid-fill fallback, StencilMask).
             // Returning the arm's answer instead would make an arm that bailed
             // on a degenerate clip fall back to painting a solid colour, which
             // is a behaviour change this lane does not measure.

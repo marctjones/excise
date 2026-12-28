@@ -12,7 +12,7 @@ namespace Excise.Rendering.Tests.Images;
 /// sections/image-requirements.json) -- an image XObject painted under a
 /// non-Normal /BM blend mode must actually composite by that mode's formula,
 /// not fall back to simple over-compositing the way a renderer that only
-/// wires blend modes into path fills/strokes could. SkiaRenderer.Images.cs
+/// wires blend modes into path fills/strokes could. RenderImageXObject
 /// sets <c>imagePaint.BlendMode = _state.BlendMode</c> when drawing an image
 /// Do, so this is a real, distinct code path, not a decorative dictionary key.
 /// </summary>

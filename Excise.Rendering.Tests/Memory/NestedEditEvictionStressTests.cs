@@ -27,7 +27,7 @@ namespace Excise.Rendering.Tests.Memory;
 /// production edit path and the save: every reachable object is offered to
 /// <see cref="PdfDocument.TryEvictFromCache"/>, and every page is rendered
 /// with the default (releasing) options, which is the evictor the GUI runs.
-/// Production only ever offers image and mask streams (SkiaRenderer.Images,
+/// Production only ever offers image and mask streams (ImageDecoder,
 /// the continuous viewer's sample release); offering every object is
 /// deliberately wider, so a pass here means the edit is safe by construction
 /// or by its site's own re-registration, not merely out of an evictor's reach.

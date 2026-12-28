@@ -70,7 +70,7 @@ internal static partial class RawSampleImageDecoder
 
         // #1403: decode cost is otherwise proportional to the SOURCE pixel
         // grid, not to what the target device space can actually show. A
-        // caller (SkiaRenderer.Images.cs) that knows the device-space draw
+        // caller (ImageDecoder) that knows the device-space draw
         // size passes it as TargetWidth/TargetHeight; when that is smaller
         // than the source grid, DecodeGeneral decodes straight to that size,
         // averaging each target pixel's footprint (#2228, bounded taps). The
@@ -1964,14 +1964,3 @@ internal readonly record struct RawSampleImageDecodeRequest(
     // transparent; the bitmap keeps the whole target size, so it draws exactly
     // where it did. Null fills every pixel.
     SKRectI? TargetWindow = null);
-
-internal static class SkiaBitmapPixelBuffer
-{
-    public static unsafe Span<byte> GetWritableSpan(SKBitmap bitmap)
-    {
-        var pointer = bitmap.GetPixels();
-        return pointer == IntPtr.Zero
-            ? Span<byte>.Empty
-            : new Span<byte>((void*)pointer, bitmap.RowBytes * bitmap.Height);
-    }
-}
