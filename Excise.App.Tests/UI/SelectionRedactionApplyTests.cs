@@ -92,7 +92,7 @@ public class SelectionRedactionApplyTests : IDisposable
 
     private static PdfRectangle Box(PdfPage page, string text)
     {
-        var match = PdfDocumentRedactionExtensions.FindTextMatches(page.Letters, text, caseSensitive: true);
+        var match = PageTermSearch.FindTextMatches(page.Letters, text, caseSensitive: true);
         match.Should().ContainSingle($"fixture sanity: '{text}' is drawn once on page {page.PageNumber}");
         return RedactionBoxes.BoundingBoxOf(match[0]);
     }

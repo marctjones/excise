@@ -266,7 +266,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     /// <summary>The box around the one occurrence of <paramref name="text"/> on <paramref name="page"/>.</summary>
     private static PdfRectangle TermBox(PdfDocument doc, int page, string text)
     {
-        var match = PdfDocumentRedactionExtensions.FindTextMatches(doc.GetPage(page).Letters, text, caseSensitive: true);
+        var match = PageTermSearch.FindTextMatches(doc.GetPage(page).Letters, text, caseSensitive: true);
         match.Should().ContainSingle($"anti-vacuity: '{text}' is drawn once on page {page}");
         return RedactionBoxes.BoundingBoxOf(match[0]);
     }

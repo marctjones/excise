@@ -323,7 +323,7 @@ internal sealed class FormAnnotationLetters(TextExtractor extractor)
         return words.Distinct(StringComparer.Ordinal).All(Find);
 
         bool Find(string term) =>
-            Redaction.PdfDocumentRedactionExtensions.FindTextMatches(drawn, term, caseSensitive: true).Count > 0;
+            Redaction.PageTermSearch.FindTextMatches(drawn, term, caseSensitive: true).Count > 0;
     }
 
     /// <summary>

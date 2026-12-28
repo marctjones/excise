@@ -155,7 +155,7 @@ internal static class KnownOffenders
         "function:Excise.Core/Redaction/ImageRegionRedactor.cs:Excise.Core.Redaction.ImageRegionRedactor.TryRegionRedact:45",
         "function:Excise.Core/Redaction/InteractiveRedactionScrubber.cs:Excise.Core.Redaction.InteractiveRedactionScrubber.ScrubFormFields:343",
         "function:Excise.Core/Redaction/OperationReconstructor.cs:Excise.Core.Redaction.OperationReconstructor.ReconstructWithPositioning:67",
-        "function:Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs:Excise.Core.Redaction.PdfDocumentRedactionExtensions.TermRedaction.TermRedaction.ctor:124",
+        "function:Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs:Excise.Core.Redaction.PdfDocumentRedactionExtensions.TermRedaction.TermRedaction.ctor:123",
         "function:Excise.Core/Redaction/PdfPageRedactionExtensions.cs:Excise.Core.Redaction.PdfPageRedactionExtensions.RedactAreaInternal:203",
         "function:Excise.Core/Redaction/RedactionActionRemover.cs:Excise.Core.Redaction.RedactionActionRemover.RemoveActions:54",
         "function:Excise.Core/Redaction/RedactionCarrierAudit.cs:Excise.Core.Redaction.RedactionCarrierAudit.RedactionCarrierAudit.ctor:39",

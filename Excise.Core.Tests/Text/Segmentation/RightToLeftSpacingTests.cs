@@ -27,7 +27,7 @@ public class RightToLeftSpacingTests
         TextSelectionEngine.JoinText(ActualTextReading.Read(letters), WhitespaceMode.LineFaithful).Trim();
 
     private static int Matches(List<Letter> letters, string term) =>
-        PdfDocumentRedactionExtensions.FindTextMatches(letters, term, caseSensitive: false).Count;
+        PageTermSearch.FindTextMatches(letters, term, caseSensitive: false).Count;
 
     /// <summary>"אב גד" with a gap of 3 and no space glyph.</summary>
     private static List<Letter> TwoWords() => Glyphs(("א", 100), ("ב", 95), ("ג", 87), ("ד", 82));
@@ -84,7 +84,7 @@ public class RightToLeftSpacingTests
         var letters = Glyphs(("א", 100), ("ב", 95), (" ", 85), ("ג", 80), ("ד", 75), (".", 70), (",", 90));
 
         Text(letters).Should().Be("אב, גד.");
-        var match = PdfDocumentRedactionExtensions.FindTextMatches(letters, "אב, גד", caseSensitive: false)
+        var match = PageTermSearch.FindTextMatches(letters, "אב, גד", caseSensitive: false)
             .Should().ContainSingle().Subject;
         match.Should().Contain(letters[6]).And.NotContain(letters[5], "the full stop is not part of the term");
         Matches(letters, "אב גד").Should().Be(1, "the order in the file is searched too");

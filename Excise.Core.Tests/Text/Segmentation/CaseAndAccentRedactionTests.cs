@@ -111,12 +111,12 @@ public class CaseAndAccentRedactionTests
         var x = 60.0;
         foreach (var c in "Hauptstraße 1") { letters.Add(L(c.ToString(), x)); x += 6; }
 
-        var matches = PdfDocumentRedactionExtensions.FindTextMatches(letters, "STRASSE", caseSensitive: false,
+        var matches = PageTermSearch.FindTextMatches(letters, "STRASSE", caseSensitive: false,
             separators: SeparatorMatching.Default);
         matches.Should().ContainSingle();
         string.Concat(matches[0].Select(l => l.Value)).Should().Be("straße");
 
-        matches = PdfDocumentRedactionExtensions.FindTextMatches(letters, "sse", caseSensitive: false,
+        matches = PageTermSearch.FindTextMatches(letters, "sse", caseSensitive: false,
             separators: SeparatorMatching.Default);
         string.Concat(matches.Single().Select(l => l.Value)).Should().Be("ße", "a match inside the ß takes the ß");
     }

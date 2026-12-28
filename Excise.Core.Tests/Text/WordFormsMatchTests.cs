@@ -133,7 +133,7 @@ public class WordFormsMatchTests
     }
 
     private static List<string> Matched(List<Letter> letters, string term, SeparatorMatching rule) =>
-        PdfDocumentRedactionExtensions.FindTextMatches(letters, term, caseSensitive: false, separators: rule)
+        PageTermSearch.FindTextMatches(letters, term, caseSensitive: false, separators: rule)
             .Select(m => string.Concat(m.Select(l => l.Value))).ToList();
 
     private static void AddLine(List<Letter> letters, string text, double y)
