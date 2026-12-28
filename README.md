@@ -21,6 +21,7 @@ A cross-platform PDF editor for macOS, Windows and Linux, written in C# on .NET 
 - **Organize.** Reorder, rotate, extract, remove and merge pages; reduce file size; Bates numbering.
 - **Security.** Read and write AES-128 and AES-256 encryption; inspect digital signatures against the OS trust store.
 - **Audit.** `excise unredact` tests whether a PDF that claims to be redacted still leaks its text, and `excise audit` finds text hidden under opaque overlays.
+- **Ask (experimental).** A side pane answers questions about the open document with Claude and your own API key, or with a model server such as Ollama. It is off until you set it up, and it is the only part of excise that uses the network.
 - **Automate.** A command-line tool with stable JSON output and batch workflows.
 
 See [docs/FEATURES.md](docs/FEATURES.md) for the full list and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for what excise does not do.

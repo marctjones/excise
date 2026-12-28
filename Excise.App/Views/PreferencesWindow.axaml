@@ -476,11 +476,11 @@
                 </Border>
 
                 <!-- ── Assistant ───────────────────────────────────────────── -->
-                <TextBlock x:Name="SectionAssistant" Text="Assistant" Classes="settings-section"
+                <TextBlock x:Name="SectionAssistant" Text="Assistant (experimental)" Classes="settings-section"
                            IsVisible="{Binding Assistant, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                 <StackPanel Spacing="8" DataContext="{Binding Assistant}"
                             IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <TextBlock Text="Answers questions about the open document in View &gt; Sidebar Panes &gt; Assistant. Off, Excise never goes online. On, it sends a document's text only when you ask a question."
+                    <TextBlock Text="Answers questions about the open document in View &gt; Sidebar Panes &gt; Assistant. It is new, and little tested with real models. Off, Excise never goes online. On, it sends a document's text only when you ask a question."
                                Classes="help"/>
                     <Border Classes="settings-group">
                         <StackPanel Classes="settings-group-rows">
