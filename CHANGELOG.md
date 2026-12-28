@@ -22,7 +22,6 @@ semantic versioning.
 - **Very thin lines stay faint on pages that mix colors in CMYK**, as they are on other pages. They were drawn at full strength, so small views of such a page filled up with lines.
 - **The outline of a filled shape gets the right color on pages that mix colors in CMYK** (#2867). A see-through or blended outline was mixed in RGB when the shape was drawn with one fill-and-stroke command, so it came out darker or lighter than the same outline drawn alone.
 - **Gradients draw when the file keeps their settings as separate objects.** A gradient whose end points were stored that way was left out, and one whose limits or colors were could come out wrong. A gradient mesh used as a fill also stays inside its own limits now.
-- **Marking text for redaction works where the file keeps the text's position as separate objects.** Some PDFs draw part of a page as a reusable form and store its position that way. Excise showed and read that text in the wrong place, and marking it there could leave it in the file without a warning. Searching for it could leave it too, with a warning. Repeating patterns stored that way draw in the right place as well.
 - **The background color of a gradient fill is painted.**
 
 ## [3.39.0] - 2026-12-28
@@ -51,6 +50,7 @@ There is no 3.38.0. What was planned for it is in this version.
 - **The question before an email link opens names everyone the email goes to.** With several Cc or Bcc fields it showed only the last one, although the mail program got them all. A plus sign in an address is shown as a plus sign, and a line break in one can no longer add a line to the question. Every address is checked for look-alike letters, not only the first.
 - **Email links with several addresses open.** `mailto:a@example.com,b@example.com` was blocked as unsafe.
 - **The Invoice Data window closes with its document** (#2762). It stayed open, with the old file's data, after the document was closed, replaced or no longer the shown tab. Looking for an invoice no longer holds up the window when a file opens.
+- **Text in some reused page parts is redacted.** Some PDFs draw part of a page as a separate object that can be used more than once. In 3.37.0, 3.36.0 and probably older versions, Excise could show and read the text of such a part in the wrong place. A mark over it then left the text in the file without a warning, and a redaction by search left it with a warning. Few files are written this way. If you redacted one, search the redacted copy for the word in another PDF reader, or redact the original again.
 - **One mark over straight and sideways text is redacted** (#2863). With the fixed-size marker or the rounded gap, the redaction could stop with an error and write nothing, or the marker could cover the start of the text after it. The default width was not affected.
 - **The question about unsaved changes names typed text after a save that failed.** It left that text out, or said only "changes". The text itself was kept, and still counted as unsaved.
 - **Changing the tool while selecting text no longer makes the new tool's first drag select text too.**
