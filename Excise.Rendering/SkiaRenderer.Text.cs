@@ -650,32 +650,12 @@ internal partial class RenderContext
 
     internal SKPaint CreateTextPaint(SKPaintStyle style, SKColor color, float alpha)
     {
-        var paint = new SKPaint
-        {
-            Style = style,
-            Color = color.WithAlpha((byte)Math.Clamp(alpha * 255, 0, 255)),
-            BlendMode = CurrentBlendMode,
-            IsAntialias = _options.AntiAlias
-        };
-
-        if (style == SKPaintStyle.Stroke)
-        {
-            paint.StrokeWidth = (float)CurrentLineWidth;
-            paint.StrokeCap = CurrentLineCap switch
-            {
-                1 => SKStrokeCap.Round,
-                2 => SKStrokeCap.Square,
-                _ => SKStrokeCap.Butt
-            };
-            paint.StrokeJoin = CurrentLineJoin switch
-            {
-                1 => SKStrokeJoin.Round,
-                2 => SKStrokeJoin.Bevel,
-                _ => SKStrokeJoin.Miter
-            };
-            paint.StrokeMiter = CurrentMiterLimit;
-        }
-
+        var paint = style == SKPaintStyle.Stroke
+            ? CurrentStrokeSettings((float)CurrentLineWidth, dash: null).CreatePaint()
+            : new SKPaint { Style = style };
+        paint.Color = color.WithAlpha((byte)Math.Clamp(alpha * 255, 0, 255));
+        paint.BlendMode = CurrentBlendMode;
+        paint.IsAntialias = _options.AntiAlias;
         return paint;
     }
 

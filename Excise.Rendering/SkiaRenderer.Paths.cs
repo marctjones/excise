@@ -227,24 +227,12 @@ internal partial class RenderContext
     /// over-inclusive clip shape is the safe approximation for the (already
     /// pathological) dashed-stroke-inside-a-clipping-Type 3-glyph case.
     /// </summary>
-    private SKPaint CreateStrokeGeometryPaint() => new()
-    {
-        Style = SKPaintStyle.Stroke,
-        StrokeWidth = ResolvePathStrokeWidth(),
-        StrokeCap = CurrentLineCap switch
-        {
-            1 => SKStrokeCap.Round,
-            2 => SKStrokeCap.Square,
-            _ => SKStrokeCap.Butt
-        },
-        StrokeJoin = CurrentLineJoin switch
-        {
-            1 => SKStrokeJoin.Round,
-            2 => SKStrokeJoin.Bevel,
-            _ => SKStrokeJoin.Miter
-        },
-        StrokeMiter = CurrentMiterLimit
-    };
+    private SKPaint CreateStrokeGeometryPaint()
+        => CurrentStrokeSettings(ResolvePathStrokeWidth(), dash: null).CreatePaint();
+
+    /// <summary>The line style of the current graphics state, at <paramref name="width"/>.</summary>
+    private StrokeSettings CurrentStrokeSettings(float width, SKPathEffect? dash)
+        => StrokeSettings.FromPdf(width, CurrentLineCap, CurrentLineJoin, CurrentMiterLimit, dash);
 
     /// <summary>
     /// The area a stroke of <paramref name="path"/> covers, as a path to fill: width,
@@ -278,116 +266,107 @@ internal partial class RenderContext
         return outline;
     }
 
-    // Consumes _currentPath without painting — the tail of a clip-only
-    // Type 3 glyph pass (Tr 7) after its coverage has been collected.
-    private void DropCurrentPathUnpainted()
-    {
-        _currentPath?.Dispose();
-        _currentPath = null;
-    }
+    private void StrokePath() => PaintCurrentPath(fillRule: null, stroke: true);
 
-    private void StrokePath()
+    private void FillPath(bool evenOdd) => PaintCurrentPath(FillRule(evenOdd), stroke: false);
+
+    private void FillAndStroke(bool evenOdd) => PaintCurrentPath(FillRule(evenOdd), stroke: true);
+
+    private static SKPathFillType FillRule(bool evenOdd)
+        => evenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
+
+    /// <summary>
+    /// Fills the current path under <paramref name="fillRule"/> (null: no fill), then strokes
+    /// it, and consumes it.
+    /// </summary>
+    private void PaintCurrentPath(SKPathFillType? fillRule, bool stroke)
     {
         if (_currentPath == null) return;
 
         ApplyPendingClipToCurrentPath();
+        if (fillRule is { } rule)
+            _currentPath.FillType = rule;
 
         if (_type3ClipCollector != null)
         {
-            using var geometry = CreateStrokeGeometryPaint();
-            CollectType3ClipCoverage(_currentPath, geometry);
-        }
-        if (_type3ClipOnlyPass)
-        {
-            DropCurrentPathUnpainted();
-            return;
-        }
-
-        if (CurrentStrokePatternName != null && RenderStrokePattern(_currentPath))
-        {
-            _currentPath.Dispose();
-            _currentPath = null;
-            return;
+            if (fillRule != null)
+                CollectType3ClipCoverage(_currentPath, null);
+            if (stroke)
+            {
+                using var geometry = CreateStrokeGeometryPaint();
+                CollectType3ClipCoverage(_currentPath, geometry);
+            }
         }
 
-        var strokeWidth = ResolvePathStrokeWidth();
-        var lineOpacity = AlignThinLines(_currentPath, ref strokeWidth);
+        // A clip-only Type 3 glyph pass (Tr 7) ends here: its coverage has been collected.
+        if (!_type3ClipOnlyPass)
+        {
+            if (fillRule != null)
+                PaintFill(_currentPath, isAlsoStroked: stroke);
+            if (stroke)
+                PaintStroke(_currentPath, isAlsoFilled: fillRule != null);
+        }
+
+        _currentPath.Dispose();
+        _currentPath = null;
+    }
+
+    private void PaintFill(SKPath path, bool isAlsoStroked)
+    {
+        // Widening moves the path itself, so a path that is stroked next keeps its place.
+        var ruleOpacity = isAlsoStroked ? 1 : WidenThinRule(path);
+
+        if (CurrentFillPatternName != null)
+        {
+            RenderFillPattern(path);
+            return;
+        }
 
         using var paint = new SKPaint
         {
-            Style = SKPaintStyle.Stroke,
-            Color = CurrentStrokeColor.WithAlpha((byte)(CurrentStrokeAlpha * lineOpacity * 255)),
-            StrokeWidth = strokeWidth,
-            StrokeCap = CurrentLineCap switch
-            {
-                1 => SKStrokeCap.Round,
-                2 => SKStrokeCap.Square,
-                _ => SKStrokeCap.Butt
-            },
-            StrokeJoin = CurrentLineJoin switch
-            {
-                1 => SKStrokeJoin.Round,
-                2 => SKStrokeJoin.Bevel,
-                _ => SKStrokeJoin.Miter
-            },
-            StrokeMiter = CurrentMiterLimit,
+            Style = SKPaintStyle.Fill,
+            Color = CurrentFillColor.WithAlpha((byte)(CurrentFillAlpha * ruleOpacity * 255)),
             BlendMode = CurrentBlendMode,
             IsAntialias = _options.AntiAlias
         };
 
+        // #2271: a spot paint records its shares; a process overprint over one recomposes.
+        var spotPaint = BeginSpotOverprintPaint(path, stroke: null);
+        if (!TryPaintDeviceCmykBlendPath(path, CurrentFillDeviceCmyk, CurrentFillAlpha, stroke: null) &&
+            !TryPaintDeviceCmykOverprintPath(path, CurrentFillDeviceCmyk, CurrentFillAlpha, stroke: null))
+        {
+            RenderWithCurrentSoftMask(() => _canvas.DrawPath(path, paint), paint);
+        }
+
+        EndSpotOverprintPaint(path, spotPaint);
+    }
+
+    private void PaintStroke(SKPath path, bool isAlsoFilled)
+    {
+        if (CurrentStrokePatternName != null && RenderStrokePattern(path))
+            return;
+
+        var strokeWidth = ResolvePathStrokeWidth();
+        var lineOpacity = AlignThinLines(path, ref strokeWidth);
         using var dash = CreateDashEffect();
-        if (dash != null) paint.PathEffect = dash;
+        var stroke = CurrentStrokeSettings(strokeWidth, dash);
+
+        using var paint = stroke.CreatePaint();
+        paint.Color = CurrentStrokeColor.WithAlpha((byte)(CurrentStrokeAlpha * lineOpacity * 255));
+        paint.BlendMode = CurrentBlendMode;
+        paint.IsAntialias = _options.AntiAlias;
 
         // #2271: a spot paint records its shares; a process overprint over one recomposes.
-        var spotPaint = BeginSpotOverprintPaint(
-            _currentPath,
-            SKPaintStyle.Stroke,
-            strokeWidth,
-            CurrentLineCap,
-            CurrentLineJoin,
-            CurrentMiterLimit,
-            dash);
-
-        if (!_deviceCmyk.IsInKnockoutGroup &&
-            TryPaintDeviceCmykBlendPath(
-                _currentPath,
-                CurrentStrokeDeviceCmyk,
-                CurrentStrokeAlpha,
-                SKPaintStyle.Stroke,
-                strokeWidth,
-                CurrentLineCap,
-                CurrentLineJoin,
-                CurrentMiterLimit,
-                dash))
+        var spotPaint = BeginSpotOverprintPaint(path, stroke);
+        // B, b and their variants have never tried the CMYK blend for their stroke.
+        var blendsInCmyk = !isAlsoFilled && !_deviceCmyk.IsInKnockoutGroup;
+        if (!(blendsInCmyk && TryPaintDeviceCmykBlendPath(path, CurrentStrokeDeviceCmyk, CurrentStrokeAlpha, stroke)) &&
+            !TryPaintDeviceCmykOverprintPath(path, CurrentStrokeDeviceCmyk, CurrentStrokeAlpha, stroke))
         {
-            _currentPath.Dispose();
-            _currentPath = null;
-            return;
+            RenderWithCurrentSoftMask(() => _canvas.DrawPath(path, paint), paint);
         }
 
-        if (TryPaintDeviceCmykOverprintPath(
-                _currentPath,
-                CurrentStrokeDeviceCmyk,
-                CurrentStrokeAlpha,
-                SKPaintStyle.Stroke,
-                strokeWidth,
-                CurrentLineCap,
-                CurrentLineJoin,
-                CurrentMiterLimit,
-                dash))
-        {
-            EndSpotOverprintPaint(_currentPath, spotPaint);
-            _currentPath.Dispose();
-            _currentPath = null;
-            return;
-        }
-
-        RenderWithCurrentSoftMask(
-            () => _canvas.DrawPath(_currentPath, paint),
-            paint);
-        EndSpotOverprintPaint(_currentPath, spotPaint);
-        _currentPath.Dispose();
-        _currentPath = null;
+        EndSpotOverprintPaint(path, spotPaint);
     }
 
     /// <summary>
@@ -540,202 +519,11 @@ internal partial class RenderContext
         return true;
     }
 
-    private void FillPath(bool evenOdd)
-    {
-        if (_currentPath == null) return;
-
-        ApplyPendingClipToCurrentPath();
-        _currentPath.FillType = evenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
-
-        CollectType3ClipCoverage(_currentPath, null);
-        if (_type3ClipOnlyPass)
-        {
-            DropCurrentPathUnpainted();
-            return;
-        }
-
-        var ruleOpacity = WidenThinRule(_currentPath);
-
-        if (CurrentFillPatternName != null)
-        {
-            RenderFillPattern(_currentPath);
-            _currentPath.Dispose();
-            _currentPath = null;
-            return;
-        }
-
-        // #2271: a spot paint records its shares; a process overprint over one recomposes.
-        var spotPaint = BeginSpotOverprintPaint(
-            _currentPath, SKPaintStyle.Fill, strokeWidth: 1, lineCap: 0, lineJoin: 0, miterLimit: 10, pathEffect: null);
-
-        if (TryPaintDeviceCmykBlendPath(_currentPath, CurrentFillDeviceCmyk, CurrentFillAlpha) ||
-            TryPaintDeviceCmykOverprintPath(_currentPath, CurrentFillDeviceCmyk, CurrentFillAlpha))
-        {
-            EndSpotOverprintPaint(_currentPath, spotPaint);
-            _currentPath.Dispose();
-            _currentPath = null;
-            return;
-        }
-
-        using var paint = new SKPaint
-        {
-            Style = SKPaintStyle.Fill,
-            Color = CurrentFillColor.WithAlpha((byte)(CurrentFillAlpha * ruleOpacity * 255)),
-            BlendMode = CurrentBlendMode,
-            IsAntialias = _options.AntiAlias
-        };
-
-        RenderWithCurrentSoftMask(
-            () => _canvas.DrawPath(_currentPath, paint),
-            paint);
-        EndSpotOverprintPaint(_currentPath, spotPaint);
-        _currentPath.Dispose();
-        _currentPath = null;
-    }
-
-    private void FillAndStroke(bool evenOdd)
-    {
-        if (_currentPath == null) return;
-
-        ApplyPendingClipToCurrentPath();
-        _currentPath.FillType = evenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
-
-        if (_type3ClipCollector != null)
-        {
-            CollectType3ClipCoverage(_currentPath, null);
-            using var geometry = CreateStrokeGeometryPaint();
-            CollectType3ClipCoverage(_currentPath, geometry);
-        }
-        if (_type3ClipOnlyPass)
-        {
-            DropCurrentPathUnpainted();
-            return;
-        }
-
-        // Fill first
-        if (CurrentFillPatternName == null || !RenderFillPattern(_currentPath))
-        {
-            if (CurrentFillPatternName == null)
-            {
-                var spotFill = BeginSpotOverprintPaint(
-                    _currentPath, SKPaintStyle.Fill, strokeWidth: 1, lineCap: 0, lineJoin: 0, miterLimit: 10, pathEffect: null);
-                var filledWithDeviceCmykBlend =
-                    TryPaintDeviceCmykBlendPath(
-                        _currentPath,
-                        CurrentFillDeviceCmyk,
-                        CurrentFillAlpha) ||
-                    TryPaintDeviceCmykOverprintPath(
-                        _currentPath,
-                        CurrentFillDeviceCmyk,
-                        CurrentFillAlpha);
-                if (!filledWithDeviceCmykBlend)
-                {
-                    using var fillPaint = new SKPaint
-                    {
-                        Style = SKPaintStyle.Fill,
-                        Color = CurrentFillColor.WithAlpha((byte)(CurrentFillAlpha * 255)),
-                        BlendMode = CurrentBlendMode,
-                        IsAntialias = _options.AntiAlias
-                    };
-                    RenderWithCurrentSoftMask(
-                        () => _canvas.DrawPath(_currentPath, fillPaint),
-                        fillPaint);
-                }
-
-                EndSpotOverprintPaint(_currentPath, spotFill);
-            }
-        }
-
-        // Then stroke
-        if (CurrentStrokePatternName != null && RenderStrokePattern(_currentPath))
-        {
-            _currentPath.Dispose();
-            _currentPath = null;
-            return;
-        }
-
-        var strokeWidth = ResolvePathStrokeWidth();
-        var lineOpacity = AlignThinLines(_currentPath, ref strokeWidth);
-
-        using (var strokePaint = new SKPaint
-        {
-            Style = SKPaintStyle.Stroke,
-            Color = CurrentStrokeColor.WithAlpha((byte)(CurrentStrokeAlpha * lineOpacity * 255)),
-            StrokeWidth = strokeWidth,
-            StrokeCap = CurrentLineCap switch
-            {
-                1 => SKStrokeCap.Round,
-                2 => SKStrokeCap.Square,
-                _ => SKStrokeCap.Butt
-            },
-            StrokeJoin = CurrentLineJoin switch
-            {
-                1 => SKStrokeJoin.Round,
-                2 => SKStrokeJoin.Bevel,
-                _ => SKStrokeJoin.Miter
-            },
-            StrokeMiter = CurrentMiterLimit,
-            BlendMode = CurrentBlendMode,
-            IsAntialias = _options.AntiAlias
-        })
-        using (var dash = CreateDashEffect())
-        {
-            if (dash != null) strokePaint.PathEffect = dash;
-            var spotStroke = CurrentStrokePatternName == null
-                ? BeginSpotOverprintPaint(
-                    _currentPath,
-                    SKPaintStyle.Stroke,
-                    strokeWidth,
-                    CurrentLineCap,
-                    CurrentLineJoin,
-                    CurrentMiterLimit,
-                    dash)
-                : null;
-            if (!TryPaintDeviceCmykOverprintPath(
-                    _currentPath,
-                    CurrentStrokeDeviceCmyk,
-                    CurrentStrokeAlpha,
-                    SKPaintStyle.Stroke,
-                    strokeWidth,
-                    CurrentLineCap,
-                    CurrentLineJoin,
-                    CurrentMiterLimit,
-                    dash))
-            {
-                RenderWithCurrentSoftMask(
-                    () => _canvas.DrawPath(_currentPath, strokePaint),
-                    strokePaint);
-            }
-
-            EndSpotOverprintPaint(_currentPath, spotStroke);
-        }
-
-        _currentPath.Dispose();
-        _currentPath = null;
-    }
-
-    private bool TryPaintDeviceCmykBlendPath(SKPath path, DeviceCmykColor? sourceCmyk, float alpha)
-        => TryPaintDeviceCmykBlendPath(
-            path,
-            sourceCmyk,
-            alpha,
-            SKPaintStyle.Fill,
-            strokeWidth: 1,
-            lineCap: 0,
-            lineJoin: 0,
-            miterLimit: 10,
-            pathEffect: null);
-
     private bool TryPaintDeviceCmykBlendPath(
         SKPath path,
         DeviceCmykColor? sourceCmyk,
         float alpha,
-        SKPaintStyle style,
-        float strokeWidth,
-        int lineCap,
-        int lineJoin,
-        float miterLimit,
-        SKPathEffect? pathEffect)
+        StrokeSettings? stroke)
     {
         if (!CanWriteDeviceCmykDirectly ||
             sourceCmyk == null ||
@@ -754,10 +542,10 @@ internal partial class RenderContext
         // DeviceCMYK under OPM 1, or any Separation/DeviceN colour regardless
         // of OPM; requires Normal blend, so this never interacts with the
         // blend-mode branches below).
-        var overprintActive = IsOverprintActive(style);
+        var overprintActive = IsOverprintActive(StyleOf(stroke));
 
         var matrix = _canvas.TotalMatrix;
-        var bounds = GetDeviceCmykPaintBounds(path, matrix, style, strokeWidth, lineCap, lineJoin, miterLimit, pathEffect);
+        var bounds = GetDeviceCmykPaintBounds(path, matrix, stroke);
         var left = Math.Clamp((int)Math.Floor(bounds.Left) - 1, 0, _rootBitmap.Width);
         var top = Math.Clamp((int)Math.Floor(bounds.Top) - 1, 0, _rootBitmap.Height);
         var right = Math.Clamp((int)Math.Ceiling(bounds.Right) + 1, 0, _rootBitmap.Width);
@@ -768,8 +556,7 @@ internal partial class RenderContext
 
         SyncPageDeviceCmykBackdropBeforeRead(left, top, right, bottom);
         var (mask, maskOriginX, maskOriginY) = RasterizeDeviceCmykCoverageMask(
-            path, matrix, left, top, right, bottom,
-            style, strokeWidth, lineCap, lineJoin, miterLimit, pathEffect);
+            path, matrix, left, top, right, bottom, stroke);
         if (!_canvas.IsClipRect)
             MultiplyMaskByClip(mask, left, top, right, bottom);
 
@@ -905,12 +692,7 @@ internal partial class RenderContext
         int top,
         int right,
         int bottom,
-        SKPaintStyle style,
-        float strokeWidth,
-        int lineCap,
-        int lineJoin,
-        float miterLimit,
-        SKPathEffect? pathEffect)
+        StrokeSettings? stroke)
     {
         // #1924: bound the mask to the caller's own read window for every
         // style, not just an undashed fill. TryPaintDeviceCmykBlendPath and
@@ -930,29 +712,10 @@ internal partial class RenderContext
         maskMatrix.TransX -= maskOriginX;
         maskMatrix.TransY -= maskOriginY;
         using (var maskCanvas = new SKCanvas(mask))
-        using (var maskPaint = new SKPaint
+        using (var maskPaint = stroke?.CreatePaint() ?? new SKPaint())
         {
-            Style = style,
-            Color = SKColors.White,
-            StrokeWidth = strokeWidth,
-            StrokeCap = lineCap switch
-            {
-                1 => SKStrokeCap.Round,
-                2 => SKStrokeCap.Square,
-                _ => SKStrokeCap.Butt
-            },
-            StrokeJoin = lineJoin switch
-            {
-                1 => SKStrokeJoin.Round,
-                2 => SKStrokeJoin.Bevel,
-                _ => SKStrokeJoin.Miter
-            },
-            StrokeMiter = miterLimit,
-            IsAntialias = _options.AntiAlias
-        })
-        {
-            if (pathEffect != null)
-                maskPaint.PathEffect = pathEffect;
+            maskPaint.Color = SKColors.White;
+            maskPaint.IsAntialias = _options.AntiAlias;
 
             // Clear only the pixels the paint loops read. The draw itself
             // stays unclipped: the mask canvas's own extent now equals the
@@ -1059,18 +822,6 @@ internal partial class RenderContext
            Math.Abs(color.Y) < 1e-9 ||
            Math.Abs(color.K) < 1e-9;
 
-    private bool TryPaintDeviceCmykOverprintPath(SKPath path, DeviceCmykColor? sourceCmyk, float alpha)
-        => TryPaintDeviceCmykOverprintPath(
-            path,
-            sourceCmyk,
-            alpha,
-            SKPaintStyle.Fill,
-            strokeWidth: 1,
-            lineCap: 0,
-            lineJoin: 0,
-            miterLimit: 10,
-            pathEffect: null);
-
     /// <summary>
     /// Overprint simulation for DeviceCMYK — and tint-transformed
     /// Separation/DeviceN (see IsOverprintActive) — fills/strokes OUTSIDE a
@@ -1092,14 +843,9 @@ internal partial class RenderContext
         SKPath path,
         DeviceCmykColor? sourceCmyk,
         float alpha,
-        SKPaintStyle style,
-        float strokeWidth,
-        int lineCap,
-        int lineJoin,
-        float miterLimit,
-        SKPathEffect? pathEffect)
+        StrokeSettings? stroke)
     {
-        if (OverprintsOnPaper(path, sourceCmyk, style, strokeWidth, miterLimit))
+        if (OverprintsOnPaper(path, sourceCmyk, stroke))
             return true;
 
         if (_rootBitmap == null ||
@@ -1111,7 +857,7 @@ internal partial class RenderContext
             return false;
         }
 
-        if (!IsOverprintActive(style))
+        if (!IsOverprintActive(StyleOf(stroke)))
             return false;
 
         var source = sourceCmyk.Value;
@@ -1119,7 +865,7 @@ internal partial class RenderContext
             return false; // no zero component → overprint output == normal paint
 
         var matrix = _canvas.TotalMatrix;
-        var bounds = GetDeviceCmykPaintBounds(path, matrix, style, strokeWidth, lineCap, lineJoin, miterLimit, pathEffect);
+        var bounds = GetDeviceCmykPaintBounds(path, matrix, stroke);
         var left = Math.Clamp((int)Math.Floor(bounds.Left) - 1, 0, _rootBitmap.Width);
         var top = Math.Clamp((int)Math.Floor(bounds.Top) - 1, 0, _rootBitmap.Height);
         var right = Math.Clamp((int)Math.Ceiling(bounds.Right) + 1, 0, _rootBitmap.Width);
@@ -1129,8 +875,7 @@ internal partial class RenderContext
             return true;
 
         var (mask, maskOriginX, maskOriginY) = RasterizeDeviceCmykCoverageMask(
-            path, matrix, left, top, right, bottom,
-            style, strokeWidth, lineCap, lineJoin, miterLimit, pathEffect);
+            path, matrix, left, top, right, bottom, stroke);
 
         _canvas.Flush();
 
@@ -1264,43 +1009,26 @@ internal partial class RenderContext
         }
     }
 
-    private static SKRect GetDeviceCmykPaintBounds(
-        SKPath path, SKMatrix matrix, SKPaintStyle style, float strokeWidth,
-        int lineCap, int lineJoin, float miterLimit, SKPathEffect? pathEffect)
+    private static SKPaintStyle StyleOf(StrokeSettings? stroke)
+        => stroke == null ? SKPaintStyle.Fill : SKPaintStyle.Stroke;
+
+    private static SKRect GetDeviceCmykPaintBounds(SKPath path, SKMatrix matrix, StrokeSettings? strokeOrFill)
     {
-        if (style == SKPaintStyle.Fill || strokeWidth <= 0)
+        if (strokeOrFill is not { Width: > 0 } stroke)
             return matrix.MapRect(path.Bounds);
 
         // #1932: raw path bounds omit stroke width, end caps and miter tips.
         // Bound the painted stroke before transforming it, so nonuniform scale
         // and shear also carry the complete outline into device space. Include
         // the dash effect so caps at interior dash endpoints are included too.
-        using var paint = new SKPaint
-        {
-            Style = style,
-            StrokeWidth = strokeWidth,
-            StrokeCap = lineCap switch
-            {
-                1 => SKStrokeCap.Round,
-                2 => SKStrokeCap.Square,
-                _ => SKStrokeCap.Butt
-            },
-            StrokeJoin = lineJoin switch
-            {
-                1 => SKStrokeJoin.Round,
-                2 => SKStrokeJoin.Bevel,
-                _ => SKStrokeJoin.Miter
-            },
-            StrokeMiter = miterLimit,
-            PathEffect = pathEffect
-        };
+        using var paint = stroke.CreatePaint();
         using var outline = new SKPath();
         if (paint.GetFillPath(path, outline))
             return matrix.MapRect(SKRect.Union(path.Bounds, outline.Bounds));
 
         // Degenerate stroke conversion: retain a conservative geometric bound.
         var bounds = path.Bounds;
-        var outset = strokeWidth * Math.Max(2, miterLimit) / 2;
+        var outset = stroke.Width * Math.Max(2, stroke.MiterLimit) / 2;
         bounds.Inflate(outset, outset);
         return matrix.MapRect(bounds);
     }
