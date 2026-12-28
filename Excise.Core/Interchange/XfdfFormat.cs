@@ -68,18 +68,28 @@ internal static class XfdfFormat
                     ReadAnnotation(file, element, subtype);
     }
 
-    /// <summary>A reader for XML bytes from outside, with <see cref="SafeXml"/>.</summary>
-    internal static XmlReader OpenXml(byte[] data) => XmlReader.Create(new MemoryStream(data), SafeXml(FormsDataFile.MaxBytes));
-
-    /// <summary>No document type, so no entities, and nothing fetched.</summary>
-    private static XmlReaderSettings SafeXml(long maxCharacters) => new()
+    /// <summary>For a whole file: no document type, so no entities, and nothing fetched.</summary>
+    private static readonly XmlReaderSettings FileXml = new()
     {
         DtdProcessing = DtdProcessing.Prohibit,
         XmlResolver = null,
-        MaxCharactersInDocument = maxCharacters,
+        MaxCharactersInDocument = FormsDataFile.MaxBytes,
         IgnoreComments = true,
         IgnoreProcessingInstructions = true,
     };
+
+    /// <summary>The same for the formatted text of one comment.</summary>
+    private static readonly XmlReaderSettings RichTextXml = new()
+    {
+        DtdProcessing = DtdProcessing.Prohibit,
+        XmlResolver = null,
+        MaxCharactersInDocument = 1024 * 1024,
+        IgnoreComments = true,
+        IgnoreProcessingInstructions = true,
+    };
+
+    /// <summary>A reader for the XML of a file, or of an appearance in one.</summary>
+    internal static XmlReader OpenXml(byte[] data) => XmlReader.Create(new MemoryStream(data), FileXml);
 
     /// <summary>Loads the document with its blanks, which are part of a value, and refuses one nested too deeply.</summary>
     internal static XElement Load(XmlReader reader)
@@ -401,7 +411,7 @@ internal static class XfdfFormat
             return null;
         try
         {
-            using var reader = XmlReader.Create(new StringReader(text), SafeXml(1024 * 1024));
+            using var reader = XmlReader.Create(new StringReader(text), RichTextXml);
             return Load(reader);
         }
         catch (Exception ex) when (ex is XmlException or FormsDataException)
