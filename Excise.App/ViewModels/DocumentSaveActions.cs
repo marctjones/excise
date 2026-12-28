@@ -383,7 +383,6 @@ internal sealed class DocumentSaveActions
         _vm.RefreshAnnotationInventory();
         _vm.RaisePropertyChanged(nameof(_vm.StatusBarText));
         _vm.RaisePropertyChanged(nameof(_vm.IsDocumentLoaded));
-        _vm.RaisePropertyChanged(nameof(_vm.CanShowInvoiceData));
         _vm.RaisePropertyChanged(nameof(_vm.CurrentRedactionArea));
         _vm.RaisePropertyChanged(nameof(_vm.CurrentTextSelectionPageArea));
         _vm.RaisePropertyChanged(nameof(_vm.IsRedactionMode));

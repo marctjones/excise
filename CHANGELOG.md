@@ -10,6 +10,9 @@ semantic versioning.
 
 - **A table without tags copies with the columns it has on the page** (#2776). Since 3.36.0, indented and right-aligned cells got columns of their own, away from their headings, and tables of contents and the labels of charts became tables. Where the columns aren't clear, the rows are copied as lines of text.
 - **Reading a page's text is about as fast as before 3.30.0 again.** In 3.37.0 it took about 13% more work, mostly to put signs that are drawn late back on their line (#2802). The text and the letter positions are the same as in 3.37.0.
+- **The question before an email link opens names everyone the email goes to.** With several Cc or Bcc fields it showed only the last one, although the mail program got them all. A plus sign in an address is shown as a plus sign, and a line break in one can no longer add a line to the question. Every address is checked for look-alike letters, not only the first.
+- **Email links with several addresses open.** `mailto:a@example.com,b@example.com` was blocked as unsafe.
+- **The Invoice Data window closes with its document** (#2762). It stayed open, with the old file's data, after the document was closed, replaced or no longer the shown tab. Looking for an invoice no longer holds up the window when a file opens.
 
 ## [3.37.0] - 2026-12-28
 

@@ -66,11 +66,14 @@ public sealed class InvoiceDataTests
             var vm = MainWindowViewModelTestFactory.Create(dialogPresenter: dialogs, thumbnailPrewarmEnabled: false);
 
             await vm.LoadDocumentAsync(invoice);
+            for (var i = 0; i < 500 && !vm.CanShowInvoiceData; i++)
+                await Task.Delay(10, TestContext.Current.CancellationToken);
             vm.CanShowInvoiceData.Should().BeTrue();
             await vm.ShowInvoiceDataCommand.Execute();
             dialogs.Report!.Comparison.Rows.Should().NotBeEmpty().And.OnlyContain(row => !row.IsDifferent);
 
             await vm.LoadDocumentAsync(plain);
+            await vm.AttachedInvoice.SearchAsync();
             vm.CanShowInvoiceData.Should().BeFalse();
         }
         finally

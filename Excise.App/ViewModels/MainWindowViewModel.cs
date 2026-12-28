@@ -285,7 +285,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         nameof(Printing), nameof(PageImageExport), nameof(PageImageCopy), nameof(Links), nameof(Help),
         nameof(CopyHistory), nameof(TextCopy), nameof(CommentsPane), nameof(HiddenContent),
         nameof(AnnotationInventory), nameof(Navigation), nameof(BookmarksPane), nameof(PageOrganization),
-        nameof(PageCrop), nameof(PictureDrop), nameof(FocusPageBoxCommand))]
+        nameof(PageCrop), nameof(PictureDrop), nameof(FocusPageBoxCommand), nameof(AttachedInvoice))]
     private void ConstructHostOwners(
         IWindowHost windowHost,
         ITextClipboard clipboard,
@@ -346,6 +346,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         HiddenContent = new HiddenContentPaneViewModel(
             _logger, _documentService, OutgoingCopies, _filePicker, _dialogService, _toastService, this, Lifecycle, _uiThread);
         HiddenContent.PropertyChanged += OnHiddenContentPropertyChanged;
+        AttachedInvoice = new AttachedInvoiceActions(_logger, _documentService, _dialogs, DocumentWork, Lifecycle);
+        AttachedInvoice.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(CanShowInvoiceData));
         AnnotationInventory = new AnnotationInventory(_documentService, CommentsPane);
         AnnotationInventory.PropertyChanged += (_, e) => this.RaisePropertyChanged(e.PropertyName switch
         {
@@ -1196,7 +1198,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     public bool IsDocumentLoaded => _documentService.IsDocumentLoaded;
 
     /// <summary>#2762: the open file holds Factur-X, ZUGFeRD or XRechnung invoice data.</summary>
-    public bool CanShowInvoiceData => FindInvoice() != null;
+    public bool CanShowInvoiceData => AttachedInvoice.CanShow;
 
     /// <summary>
     /// Test seam for #917's invariant: the viewer document and the save
@@ -1595,6 +1597,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     int IPageImageCopyHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
     string IPageImageExportHost.CurrentFilePath => SuggestionPath;
+
+    /// <summary>Tools ▸ Invoice Data (#2762).</summary>
+    internal AttachedInvoiceActions AttachedInvoice { get; private set; }
 
     /// <summary>External and dangerous link clicks, and the hovered link or annotation.</summary>
     internal LinkActions Links { get; private set; }

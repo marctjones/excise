@@ -262,7 +262,6 @@ internal sealed class DocumentOpenActions
         // Started now, awaited before the open reports complete: off the UI thread (#2077).
         var redactCountTask = _vm.AnnotationInventory.RefreshAsync();
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsDocumentLoaded));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.CanShowInvoiceData));
 
         if (SingleView.OpenedCopies.Owns(filePath)
                 ? SingleView.OpenedCopies.IsKept(filePath)
@@ -274,6 +273,7 @@ internal sealed class DocumentOpenActions
         // screen to say so. List them on open and WARN, per the capability's
         // "warn when their presence is not otherwise obvious".
         _vm.RefreshAttachments();
+        _ = _vm.AttachedInvoice.SearchAsync(); // not awaited: the menu item turns on when it is found
         _vm.BookmarksPane.LoadForOpenDocument(); // #2379
         // #2452: the document's /PageMode can ask for its outline or attachments.
         _vm.ApplyDocumentPageMode();
@@ -357,7 +357,6 @@ internal sealed class DocumentOpenActions
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.TotalPages));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsDocumentLoaded));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.CanShowInvoiceData));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.HasOutline));
 
         // #2479: Cancel at the password prompt is the user's choice, not an error.

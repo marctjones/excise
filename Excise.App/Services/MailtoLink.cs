@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
+using Excise.Core.Primitives;
 
 namespace Excise.App.Services;
 
@@ -39,16 +41,37 @@ internal static class MailtoLink
         return kept.Count == 0 ? "mailto:" + to : "mailto:" + to + "?" + string.Join("&", kept);
     }
 
-    /// <summary>Who the email goes to, and the copies, each on its own line. Empty when there is no address.</summary>
+    /// <summary>
+    /// Everyone the email goes to, and the copies, each kind on its own line. Empty when there is no address.
+    /// A link can repeat a field, and the mail program gets them all, so all are listed.
+    /// </summary>
     internal static string RecipientsForDisplay(string mailto)
     {
+        var (to, cc, bcc) = Read(mailto);
+        var text = new StringBuilder();
+        AppendLine(text, "To", to);
+        AppendLine(text, "Cc", cc);
+        AppendLine(text, "Bcc", bcc);
+        return text.Length == 0 ? string.Empty : text.Append('\n').ToString();
+    }
+
+    /// <summary>Every address the email goes to, one by one. Empty for other links.</summary>
+    internal static IReadOnlyList<string> AddressesOf(string mailto)
+    {
+        var (to, cc, bcc) = Read(mailto);
+        return [.. to.Concat(cc).Concat(bcc)
+            .SelectMany(l => l.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))];
+    }
+
+    private static (List<string> To, List<string> Cc, List<string> Bcc) Read(string mailto)
+    {
+        List<string> to = [], cc = [], bcc = [];
         if (!mailto.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
-            return string.Empty;
+            return (to, cc, bcc);
 
         var rest = mailto["mailto:".Length..];
         var queryAt = rest.IndexOf('?');
-        var to = DecodeList(queryAt < 0 ? rest : rest[..queryAt]);
-        string? cc = null, bcc = null;
+        Add(to, queryAt < 0 ? rest : rest[..queryAt]);
         if (queryAt >= 0)
         {
             foreach (var field in rest[(queryAt + 1)..].Split('&'))
@@ -56,27 +79,42 @@ internal static class MailtoLink
                 var eq = field.IndexOf('=');
                 if (eq < 0)
                     continue;
-                var name = Uri.UnescapeDataString(field[..eq]);
-                var value = DecodeList(field[(eq + 1)..]);
-                if (name.Equals("to", StringComparison.OrdinalIgnoreCase) && value.Length > 0)
-                    to = to.Length == 0 ? value : to + ", " + value;
-                else if (name.Equals("cc", StringComparison.OrdinalIgnoreCase))
-                    cc = value;
-                else if (name.Equals("bcc", StringComparison.OrdinalIgnoreCase))
-                    bcc = value;
+                var kind = Uri.UnescapeDataString(field[..eq]).ToLowerInvariant() switch
+                {
+                    "to" => to,
+                    "cc" => cc,
+                    "bcc" => bcc,
+                    _ => null,
+                };
+                if (kind != null)
+                    Add(kind, field[(eq + 1)..]);
             }
         }
-
-        var text = new StringBuilder();
-        if (to.Length > 0)
-            text.Append("To: ").Append(to).Append('\n');
-        if (!string.IsNullOrEmpty(cc))
-            text.Append("Cc: ").Append(cc).Append('\n');
-        if (!string.IsNullOrEmpty(bcc))
-            text.Append("Bcc: ").Append(bcc).Append('\n');
-        return text.Length == 0 ? string.Empty : text.Append('\n').ToString();
+        return (to, cc, bcc);
     }
 
-    private static string DecodeList(string value) =>
-        Uri.UnescapeDataString(value.Replace("+", "%20")).Trim();
+    private static void Add(List<string> recipients, string encoded)
+    {
+        // In a mailto link "+" is a plus sign, as in name+tag@example.com, and not a space (RFC 6068, section 5).
+        var decoded = Uri.UnescapeDataString(encoded).Trim();
+        if (decoded.Length > 0)
+            recipients.Add(OnOneLine(decoded));
+    }
+
+    private static void AppendLine(StringBuilder text, string label, List<string> recipients)
+    {
+        if (recipients.Count > 0)
+            text.Append(label).Append(": ").AppendJoin(", ", recipients).Append('\n');
+    }
+
+    /// <summary>
+    /// The link comes from the document, and a line break in an address would write a line of its own into
+    /// the question. <see cref="UnicodeTextSafety"/> keeps line breaks and tabs, so they are shown as codes here.
+    /// </summary>
+    private static string OnOneLine(string text) => UnicodeTextSafety.EscapeForDisplay(text)
+        .Replace("\r", "[U+000D]", StringComparison.Ordinal)
+        .Replace("\n", "[U+000A]", StringComparison.Ordinal)
+        .Replace("\t", "[U+0009]", StringComparison.Ordinal)
+        .Replace("\u2028", "[U+2028]", StringComparison.Ordinal)
+        .Replace("\u2029", "[U+2029]", StringComparison.Ordinal);
 }
