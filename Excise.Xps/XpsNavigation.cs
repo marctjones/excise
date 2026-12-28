@@ -38,6 +38,8 @@ internal sealed class XpsNavigation(PdfDocument document)
             AddName(name.Value, new Target(number, name.Bounds.Bottom));
         foreach (var name in targets)
             AddName(name, new Target(number, null));
+        // The document by itself, or with a name it does not have, is its first page.
+        _pages.TryAdd(fixedDocument, new Target(number, null));
         if (part == null)
             return;
         _pages.TryAdd(part, new Target(number, null));

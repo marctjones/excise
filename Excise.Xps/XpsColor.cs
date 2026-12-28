@@ -53,7 +53,8 @@ internal readonly record struct XpsColor(double R, double G, double B, double Al
             3 => new XpsColor(c[0], c[1], c[2], alpha),
             4 => new XpsColor((1 - c[0]) * (1 - c[3]), (1 - c[1]) * (1 - c[3]), (1 - c[2]) * (1 - c[3]), alpha),
             1 => new XpsColor(c[0], c[0], c[0], alpha),
-            _ => new XpsColor(0, 0, 0, alpha),
+            // Inks without a known colour: the more ink, the darker.
+            _ => new XpsColor(1 - c.Max(), 1 - c.Max(), 1 - c.Max(), alpha),
         };
     }
 

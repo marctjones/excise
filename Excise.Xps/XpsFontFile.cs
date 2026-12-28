@@ -22,7 +22,7 @@ internal sealed class XpsFontFile
         _vorg = SfntTableReader.ExtractTable(data, "VORG");
         _longLoca = SfntTableReader.ExtractTable(data, "head") is { Length: >= 52 } head && I16(head, 50) != 0;
         _verticalMetrics = SfntTableReader.ExtractTable(data, "vhea") is { Length: >= 36 } vhea ? U16(vhea, 34) : 0;
-        (_ascender, _descender) = SfntTableReader.ExtractTable(data, "OS/2") is { Length: >= 72 } os2
+        (_ascender, _descender) = SfntTableReader.ExtractTable(data, "OS/2") is { Length: >= 78 } os2
             ? (I16(os2, 68), Math.Abs(I16(os2, 70)))
             : (_font.Ascent, Math.Abs(_font.Descent));
     }

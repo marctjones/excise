@@ -12,7 +12,7 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
     /// <summary>The slant of simulated italics, as the tangent of 20 degrees.</summary>
     private const double ItalicSlant = 0.36397;
 
-    /// <summary>The line drawn around a glyph to simulate bold, in em.</summary>
+    /// <summary>The line drawn around a glyph to simulate bold, in em, and how much wider that makes it (ECMA-388, 12.1.5).</summary>
     private const double BoldStroke = 0.02;
 
     private readonly Dictionary<(string Part, int Face), XpsPdfFont.Family?> _fonts = [];
@@ -42,7 +42,13 @@ internal sealed class XpsText(PdfDocument document, XpsPackage package, XpsPaint
         var run = new Run(family, size, x, y, isSideways, IsBold: style.StartsWith("Bold", StringComparison.Ordinal),
             Slant: style.Contains("Italic", StringComparison.Ordinal) ? ItalicSlant : 0);
         var glyphs = XpsGlyphRun.Read(element, family.File.Font,
-            glyph => isSideways ? family.File.SidewaysEm(glyph).Advance : family.File.AdvanceEm(glyph));
+            glyph => (isSideways ? family.File.SidewaysEm(glyph).Advance : family.File.AdvanceEm(glyph)) + (run.IsBold ? BoldStroke : 0));
+        if (run.IsBold)
+        {
+            // Half the line falls outside the glyph. Up and to the right by that much, its left and lower edges stay in place.
+            var shift = size * BoldStroke / 2;
+            run = run with { X = x + (isSideways ? -shift : shift), Y = y - shift };
+        }
         if (glyphs.Count == 0)
             return XpsBounds.Empty;
 
