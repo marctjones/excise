@@ -18,11 +18,11 @@ internal partial class MainWindowViewModel
     /// show as selected at once. With no document open the group is disabled and none is.
     /// </summary>
     public bool IsSelectTextToolSelected =>
-        IsDocumentLoaded && Placement is not { Request.Repeats: true } && _activeTool is (ActiveTool.None or ActiveTool.TextSelection) && !IsMarkupAnnotationMode;
+        IsDocumentLoaded && Placement is not { Request.Repeats: true } && ActiveTool is (ActiveTool.None or ActiveTool.TextSelection) && !IsMarkupAnnotationMode;
 
     /// <summary>The Highlight tool: highlight markup armed on text selection.</summary>
     public bool IsHighlightToolSelected =>
-        _activeTool == ActiveTool.TextSelection && IsMarkupAnnotationMode
+        ActiveTool == ActiveTool.TextSelection && IsMarkupAnnotationMode
         && AnnotationTools.MarkupAnnotationKind == MarkupAnnotationKind.Highlight;
 
     /// <summary>
@@ -31,7 +31,7 @@ internal partial class MainWindowViewModel
     /// next field's type), Crop and Copy Area (what to drag). Nothing in the main row moves when it appears.
     /// </summary>
     public bool IsToolContextStripVisible =>
-        _activeTool is ActiveTool.Typewriter or ActiveTool.Redaction or ActiveTool.FormAuthoring or ActiveTool.Crop
+        ActiveTool is ActiveTool.Typewriter or ActiveTool.Redaction or ActiveTool.FormAuthoring or ActiveTool.Crop
             or ActiveTool.CopyArea
         || IsPathDrawnByClicks;
 
@@ -40,7 +40,7 @@ internal partial class MainWindowViewModel
         IsPathAnnotationMode && PathAnnotationKind is (PathAnnotationKind.Polygon or PathAnnotationKind.PolyLine);
 
     /// <summary>What the active tool does, at the start of the context strip.</summary>
-    public string ToolContextHint => _activeTool switch
+    public string ToolContextHint => ActiveTool switch
     {
         ActiveTool.Typewriter => "Add Text: click the page to add a text box, or click a box to edit it.",
         ActiveTool.Redaction => "Redact: drag over an area to mark it. Marked areas are removed only when you apply redactions.",

@@ -137,6 +137,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Document = new OpenDocument(_documentService, _logger);
         Document.PropertyChanged += OnDocumentPropertyChanged;
         Document.EditsChanged += OnDocumentEditsChanged;
+        PageTool.Choosing += OnToolChoosing;
+        PageTool.Changed += OnToolChanged;
         History = new HistoryActions(this, Document);
         DocumentOpen = new DocumentOpenActions(this, Document);
         Sidebar = new SidebarActions(this, Document);
@@ -267,9 +269,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FormFields = new FormFieldActions(
             _logger, _documentService, _filePicker, _toastService, FileState, _history, OutgoingCopies, this, Lifecycle);
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
-        AnnotationTools = new AnnotationToolModes(this);
+        AnnotationTools = new AnnotationToolModes(PageTool, this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
-        ToolSwitch = new ToolSwitchActions(this, Document);
         StickyNotes = new StickyNoteActions(
             _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
         StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
@@ -391,6 +392,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _logger, Document, _documentService, OutgoingCopies, _dialogService, _toastService);
         ReduceSize = new ReduceFileSizeActions(
             _logger, Document, _documentService, _filePicker, _dialogs, _dialogService, status => OperationStatus = status);
+        AreaTools = new AreaToolActions(Document, PageTool, PageImageCopy, PageCrop);
         Bates = new BatesActions(_logger, Document, _documentService, DocumentReload, _dialogs, _history, _toastService);
     }
 
@@ -512,7 +514,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
                 // Text selection survives the switch to continuous (#815): it now
                 // works in the reading view. The draw/edit tools, and an armed
                 // markup, still do not.
-                if (IsEditingTool(_activeTool)) SetActiveTool(ActiveTool.None);
+                if (PageTool.IsEditing()) PageTool.Activate(ActiveTool.None);
                 if (IsMarkupAnnotationMode) IsMarkupAnnotationMode = false;
             }
 
@@ -593,7 +595,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// Text selection is excluded (#815): it now works in the continuous reading
     /// view, so it neither forces single-page nor blocks restoring continuous.
     /// </summary>
-    private bool IsEditingModeActive => IsEditingTool(_activeTool);
+    private bool IsEditingModeActive => PageTool.IsEditing();
 
     /// <summary>
     /// Re-applies the saved continuous-scroll preference once the last editing mode
@@ -859,8 +861,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     public bool IsRedactionMode
     {
-        get => _activeTool == ActiveTool.Redaction;
-        set => SetTool(ActiveTool.Redaction, value);
+        get => PageTool.Is(ActiveTool.Redaction);
+        set => PageTool.Set(ActiveTool.Redaction, value);
     }
 
     public ViewerRect CurrentRedactionArea
@@ -947,8 +949,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     public bool IsTextSelectionMode
     {
-        get => _activeTool == ActiveTool.TextSelection;
-        set => SetTool(ActiveTool.TextSelection, value);
+        get => PageTool.Is(ActiveTool.TextSelection);
+        set => PageTool.Set(ActiveTool.TextSelection, value);
     }
 
     public PdfPageRect? CurrentTextSelectionPageArea

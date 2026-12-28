@@ -16,7 +16,7 @@ internal partial class MainWindowViewModel
     {
         await CommitOpenOnPageEditorsAsync();
         // The frame takes every click on the page, so no other tool is armed while it is open.
-        SetActiveTool(ActiveTool.None);
+        PageTool.Activate(ActiveTool.None);
         Placing.Begin(request, pageNumber ?? CommandTargetPageIndex + 1);
     }
 

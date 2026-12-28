@@ -48,8 +48,8 @@ internal sealed class AnnotationGestureActions
             _vm.Placing.Escape();
             return;
         }
-        _vm.SetTool(ActiveTool.Crop, on: false);
-        _vm.SetTool(ActiveTool.CopyArea, on: false);
+        _vm.PageTool.Set(ActiveTool.Crop, on: false);
+        _vm.PageTool.Set(ActiveTool.CopyArea, on: false);
         if (_vm.IsMarkupAnnotationMode)
             _vm.IsMarkupAnnotationMode = false;
         else if (_vm.IsShapeAnnotationMode)

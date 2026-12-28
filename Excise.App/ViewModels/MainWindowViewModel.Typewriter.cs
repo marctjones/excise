@@ -22,8 +22,8 @@ internal partial class MainWindowViewModel : ITypewriterHost
 
     public bool IsTypewriterMode
     {
-        get => _activeTool == ActiveTool.Typewriter;
-        set => SetTool(ActiveTool.Typewriter, value);
+        get => PageTool.Is(ActiveTool.Typewriter);
+        set => PageTool.Set(ActiveTool.Typewriter, value);
     }
 
     private void ToggleTypewriterMode()
