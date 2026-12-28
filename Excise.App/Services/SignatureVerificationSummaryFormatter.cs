@@ -24,9 +24,10 @@ internal sealed class SignatureVerificationSummaryFormatter
             // document-supplied identity claims, and this summary is where a
             // user decides whether to trust the signature. A bidi override in a
             // Subject DN can make an untrusted signer read as a trusted one.
-            summary.AppendLine(CultureInfo.InvariantCulture, $"Signature: {Safe(ValueOrUnknown(result.SignatureName))}");
+            summary.AppendLine(CultureInfo.InvariantCulture,
+                $"Signature: {(result.IsAroundFile ? "around the file (.p7m)" : Safe(ValueOrUnknown(result.SignatureName)))}");
             summary.AppendLine(CultureInfo.InvariantCulture, $"Overall: {(result.IsForAnotherPurpose ? AnotherPurpose : FormatOverallState(result.State))}");
-            summary.AppendLine(CultureInfo.InvariantCulture, $"CMS signature check: {(result.IsValid ? "passed" : "failed")} (CMS bytes and ByteRange digest only)");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"CMS signature check: {(result.IsValid ? "passed" : "failed")} ({(result.IsAroundFile ? "the file inside" : "CMS bytes and ByteRange digest only")})");
             summary.AppendLine(CultureInfo.InvariantCulture, $"Signer: {Safe(ValueOrUnknown(result.SignedBy))}");
             if (Excise.Core.Primitives.UnicodeTextSafety.ContainsBidiControl(result.SignedBy))
             {
@@ -54,9 +55,12 @@ internal sealed class SignatureVerificationSummaryFormatter
                     "signature object inside /Contents. They are not covered by the signature.");
             }
 
-            summary.AppendLine(CultureInfo.InvariantCulture, $"ByteRange structure: {FormatByteRangeStructureStatus(result)}");
-            summary.AppendLine(CultureInfo.InvariantCulture, $"Signed byte-range digest: {FormatByteRangeDigestStatus(result)}");
-            summary.AppendLine(CultureInfo.InvariantCulture, $"Covers whole document: {(result.CoversWholeDocument ? "yes" : "no")}");
+            if (!result.IsAroundFile)
+            {
+                summary.AppendLine(CultureInfo.InvariantCulture, $"ByteRange structure: {FormatByteRangeStructureStatus(result)}");
+                summary.AppendLine(CultureInfo.InvariantCulture, $"Signed byte-range digest: {FormatByteRangeDigestStatus(result)}");
+                summary.AppendLine(CultureInfo.InvariantCulture, $"Covers whole document: {(result.CoversWholeDocument ? "yes" : "no")}");
+            }
             summary.AppendLine(CultureInfo.InvariantCulture, $"Certificate trust chain: {FormatTrustStatus(result)}");
         }
 

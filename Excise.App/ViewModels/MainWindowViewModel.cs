@@ -279,7 +279,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     [MemberNotNull(
         nameof(_windowHost), nameof(_dialogs), nameof(Signatures), nameof(QuickMarks), nameof(_settingsStore),
-        nameof(Certificates), nameof(SignatureNotice), nameof(CertificateSigning), nameof(_recentFilesList),
+        nameof(Certificates), nameof(SignatureNotice), nameof(SignedFileContents), nameof(CertificateSigning), nameof(_recentFilesList),
         nameof(Printing), nameof(PageImageExport), nameof(PageImageCopy), nameof(Links), nameof(Help),
         nameof(CopyHistory), nameof(TextCopy), nameof(CommentsPane), nameof(HiddenContent),
         nameof(AnnotationInventory), nameof(Navigation), nameof(PageLayout), nameof(BookmarksPane), nameof(PageOrganization),
@@ -314,6 +314,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         SignatureNotice = new SignatureNoticeViewModel(
             _logger, _documentService, signatureWorkflowService, _dialogs, _toastService, Certificates.TrustAsync, this);
         SignatureNotice.PropertyChanged += OnSignatureNoticePropertyChanged;
+        SignedFileContents = new SignedFileContentActions(
+            _logger, signatureWorkflowService, _filePicker, _dialogService, _toastService);
         CertificateSigning = new CertificateSigningActions(
             _logger, _documentService, signatureWorkflowService, signatureStore,
             installedCertificates,

@@ -60,6 +60,9 @@ internal interface IDocumentLoadHost : IDocumentReplaceHost
     Task RestoreUnsavedWorkAsync(RecoveredWork work);
 
     Task ShowErrorDialogAsync(string title, string message);
+
+    /// <inheritdoc cref="SignedFileContentActions.OfferToSaveAsync"/>
+    Task OfferToSaveSignedContentAsync(string signedPath, byte[] content);
 }
 
 /// <summary>What <see cref="DocumentCloseActions"/> needs from the window: emptying the state that is its own.</summary>

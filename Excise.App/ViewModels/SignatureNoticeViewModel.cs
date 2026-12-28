@@ -64,22 +64,25 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
     /// <summary>No button until there is something to show.</summary>
     public string? SignatureNoticeActionLabel => _signatureReport == null ? null : "Details\u2026";
 
+    /// <summary>There are certificate signatures in the PDF, or around it.</summary>
+    private bool HasSignatures => _documentService.HasSignatures || _host.SignedFilePath != null;
+
     /// <summary>Check the file just opened or saved; one without certificate signatures shows no notice.</summary>
     public void StartCheck()
     {
         Clear();
-        if (!_documentService.HasSignatures)
+        if (!HasSignatures)
             return;
         var cancellation = _signatureCheckCancellation = new CancellationTokenSource();
         IsSignatureNoticeOpen = true;
-        Check = CheckSignaturesAsync(_host.WorkingFilePath, cancellation);
+        Check = CheckSignaturesAsync(_host.WorkingFilePath, _host.SignedFilePath, cancellation);
     }
 
-    private async Task CheckSignaturesAsync(string path, CancellationTokenSource cancellation)
+    private async Task CheckSignaturesAsync(string path, string? signedFilePath, CancellationTokenSource cancellation)
     {
         try
         {
-            var report = await _signatureWorkflowService.CheckAsync(path, _documentService.CurrentUserPassword, cancellation.Token);
+            var report = await _signatureWorkflowService.CheckAsync(path, signedFilePath, _documentService.CurrentUserPassword, cancellation.Token);
             if (!cancellation.IsCancellationRequested)
                 SetSignatureReport(report);
         }
@@ -132,7 +135,7 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
             return;
         StartCheck();
         await Check;
-        if (!_documentService.HasSignatures)
+        if (!HasSignatures)
             SetSignatureReport(new SignatureReport([]));
         await ShowDetailsAsync();
     }

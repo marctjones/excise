@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.Services.Recovery;
 using Excise.App.SingleView;
+using Excise.Core.Signatures;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
@@ -291,6 +292,10 @@ internal sealed class DocumentLoadActions : ViewModelBase
         {
             _logger.LogInformation("Open of {FilePath} cancelled at the password prompt", filePath);
         }
+        else if (exception is NotAPdfInsideException)
+        {
+            _logger.LogInformation("{FilePath} is a signed file without a PDF in it", filePath);
+        }
         else
         {
             _logger.LogError(exception, "!!! ERROR in LoadDocumentAsync: {FilePath}", filePath);
@@ -319,11 +324,17 @@ internal sealed class DocumentLoadActions : ViewModelBase
         if (exception is DocumentOpenCancelledException)
             return;
 
+        if (exception is NotAPdfInsideException { Content: var content })
+        {
+            await _host.OfferToSaveSignedContentAsync(filePath, content);
+            return;
+        }
+
         // #2480: one report, the alert, as a native reader gives; not an alert
         // and a banner saying the same thing.
         var isImage = ImagePages.IsImage(filePath);
         await _host.ShowErrorDialogAsync(
-            isImage ? "Cannot Open Image" : "Cannot Open PDF",
+            isImage ? "Cannot Open Image" : exception is SignedEnvelopeException ? "Cannot Open Signed File" : "Cannot Open PDF",
             $"\u201C{Path.GetFileName(filePath)}\u201D couldn't be opened. {DocumentAcquirer.DescribeFailure(exception, isImage)}");
     }
 }

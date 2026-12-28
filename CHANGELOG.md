@@ -6,6 +6,13 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Signed .p7m files open.** They are common in Italy: a signature wrapped around a document, usually a PDF. Excise shows the PDF, and says who signed it and whether it has changed, as for a signed PDF.
+  - It reads binary and base64 files, several signers, and signed files inside each other. Signatures in the PDF itself are listed too.
+  - The .p7m file is never changed. Save makes a PDF without the signature around it, and says so.
+  - When something else than a PDF is inside, such as an invoice in XML, Excise says what it is and offers to save it. An encrypted message is explained; Excise can't open it.
+
 ## [3.39.0] - 2026-12-28
 
 There is no 3.38.0. What was planned for it is in this version.

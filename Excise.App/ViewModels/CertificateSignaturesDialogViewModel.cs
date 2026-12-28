@@ -112,7 +112,7 @@ internal sealed class CertificateSignaturesDialogViewModel : ReactiveObject
         Title = report.Title;
         Message = report.Message;
         Items = report.Signatures
-            .Select(s => new CertificateSignatureItem(s, technicalDetails(s), pageOf(s.Result.SignatureName), this))
+            .Select(s => new CertificateSignatureItem(s, technicalDetails(s), s.Result.IsAroundFile ? null : pageOf(s.Result.SignatureName), this))
             .ToList();
         CloseCommand = ReactiveCommand.Create(RequestClose);
     }

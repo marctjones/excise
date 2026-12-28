@@ -4,7 +4,7 @@
 
 # Read a document
 
-Open a PDF with {key:app.open}, or drop it on the window. **File > Open in New Tab** ({key:app.openInNewTab}) keeps it beside the one you have open. Pictures and scans in JPEG, PNG and TIFF open the same way.
+Open a PDF with {key:app.open}, or drop it on the window. **File > Open in New Tab** ({key:app.openInNewTab}) keeps it beside the one you have open. Pictures and scans in JPEG, PNG and TIFF open the same way, and so do signed files that end in .p7m.
 
 ## Move around
 
@@ -130,6 +130,12 @@ When you open a file signed with a certificate, a message above the page says wh
 Files from DocuSign and Acrobat Sign usually carry the service's own certificate, so the message says "Sealed by DocuSign" or "Sealed by Acrobat Sign". The seal shows whether the file changed after the service finished it. It does not show who signed. For that, look at DocuSign's Certificate of Completion or Acrobat Sign's Final Audit Report, which can be at the end of the file or a separate one. If the service's certificate has expired since, Excise may accept the service's own date for the seal, and the details then say so.
 
 If you know the person, you can tell Excise to trust their certificate. Choose **Details** in the message, then **Trust**. Ask the person for the fingerprint of their certificate, by phone or in person, and compare it with the one shown. Anyone can make a certificate with somebody else's name on it, but not with the same fingerprint. **Tools > Certificates** lists everyone you trust and can remove them. There you can also trust a certificate file that somebody sent you, or your organization's own issuer.
+
+## Open a signed .p7m file
+
+In a file that ends in .p7m, the signature is wrapped around a document. Excise shows the PDF inside, and the message above the page says who signed. **File > Save** makes a new PDF without that signature, and the .p7m file stays as it was. Keep the .p7m file if you need the proof.
+
+If something else than a PDF is inside, Excise says what it is and offers to save it. An encrypted message can end in .p7m too. Excise can't open that: use the mail program that has your certificate.
 
 # Comment and mark up
 

@@ -41,6 +41,10 @@ internal static class FilePickerFilters
     internal static FilePickerFilter PdfsAndImages { get; } =
         new("PDFs and Images", ["*.pdf", .. ImagePages.Extensions.Select(e => "*" + e)]);
 
+    /// <summary>Files that open as a document: those, and a signed file with one of them inside.</summary>
+    internal static FilePickerFilter Documents { get; } =
+        PdfsAndImages with { Patterns = [.. PdfsAndImages.Patterns, "*" + Excise.Core.Signatures.SignedEnvelope.Extension] };
+
     internal static FilePickerFilter Images { get; } =
         new("Images", new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.webp" });
 

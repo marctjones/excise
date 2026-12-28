@@ -1,13 +1,14 @@
 using System;
 using System.IO;
+using Excise.Core.Signatures;
 
 namespace Excise.App.Services;
 
 /// <summary>
-/// An image opened as a document (#2380). It is converted to a private PDF in the temporary folder,
-/// which is what the app then works on, so every feature that reads the open file (redaction, search,
-/// signing) reads a PDF. The image is never written to; Save asks for a new PDF. The copy is deleted
-/// when the document closes, or when the app exits.
+/// An image opened as a document (#2380), or a signed <c>.p7m</c> file with a PDF in it. The PDF made or
+/// taken out of it is a private copy in the temporary folder, which is what the app then works on, so every
+/// feature that reads the open file (redaction, search, signing) reads a PDF. The user's file is never
+/// written to; Save asks for a new PDF. The copy is deleted when the document closes, or when the app exits.
 /// </summary>
 internal sealed class OpenedImage : IDisposable
 {
@@ -16,21 +17,39 @@ internal sealed class OpenedImage : IDisposable
     private OpenedImage(string imagePath)
     {
         ImagePath = imagePath;
-        _copy = new PrivateTempFile("excise-image-", Path.GetFileNameWithoutExtension(imagePath) + ".pdf");
+        IsSignedFile = SignedEnvelope.IsNamedLikeOne(imagePath);
+        SuggestionPath = IsSignedFile ? SignedFileContent.PdfPathFor(imagePath) : Path.ChangeExtension(imagePath, ".pdf");
+        _copy = new PrivateTempFile("excise-image-", Path.GetFileName(SuggestionPath));
     }
 
     /// <summary>The file the user opened.</summary>
     public string ImagePath { get; }
 
+    /// <summary>It is a <c>.p7m</c> file, whose signature is around the PDF and not in it.</summary>
+    public bool IsSignedFile { get; }
+
+    /// <summary>The same place and name, as a PDF. There need not be one.</summary>
+    public string SuggestionPath { get; }
+
     /// <summary>The converted copy.</summary>
     public string PdfPath => _copy.Path;
 
+    /// <summary>The file is opened through a copy, not directly.</summary>
+    public static bool IsNeededFor(string path) => ImagePages.IsImage(path) || SignedEnvelope.IsNamedLikeOne(path);
+
     /// <exception cref="InvalidDataException">The file is not an image Excise can read, or is too large.</exception>
+    /// <exception cref="SignedEnvelopeException">The signed file has no document in it that can be read.</exception>
+    /// <exception cref="NotAPdfInsideException">The signed file holds something else than a PDF.</exception>
     public static OpenedImage Create(string imagePath)
     {
         var opened = new OpenedImage(Path.GetFullPath(imagePath));
         try
         {
+            if (opened.IsSignedFile)
+            {
+                File.WriteAllBytes(opened.PdfPath, SignedFileContent.ReadPdf(imagePath));
+                return opened;
+            }
             using var document = ImagePages.ToDocument(imagePath);
             document.Save(opened.PdfPath);
             return opened;

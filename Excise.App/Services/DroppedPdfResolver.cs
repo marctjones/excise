@@ -53,6 +53,10 @@ internal static class DroppedPdfResolver
     internal static IReadOnlyList<string> ResolvePageFiles(IReadOnlyList<IStorageItem> files)
         => Distinct(Enumerate(files, path => IsPdf(path) || ImagePages.IsImage(path)));
 
+    /// <summary>Every local, existing file that opens as a document, in payload order: those, and signed <c>.p7m</c> files.</summary>
+    internal static IReadOnlyList<string> ResolveDocuments(IReadOnlyList<IStorageItem> files)
+        => Distinct(Enumerate(files, path => IsPdf(path) || OpenedImage.IsNeededFor(path)));
+
     private static List<string> Distinct(IEnumerable<string> paths)
     {
         var result = new List<string>();

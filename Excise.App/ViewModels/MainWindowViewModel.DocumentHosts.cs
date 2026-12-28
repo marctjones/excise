@@ -29,6 +29,9 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
 
     Task IDocumentLoadHost.ShowErrorDialogAsync(string title, string message) => ShowErrorDialogAsync(title, message);
 
+    Task IDocumentLoadHost.OfferToSaveSignedContentAsync(string signedPath, byte[] content) =>
+        SignedFileContents.OfferToSaveAsync(signedPath, content);
+
     void IDocumentCloseHost.ClearSearch()
     {
         SearchText = string.Empty;

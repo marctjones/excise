@@ -65,6 +65,9 @@ public class SignatureVerificationResult
     /// <summary>A document timestamp (ISO 32000-2 §12.8.5): a service's word for the date, not a person's signature.</summary>
     internal bool IsTimestamp { get; set; }
 
+    /// <summary>It is around the file, in a <c>.p7m</c>, and not in the PDF: it has no field and no <c>/ByteRange</c>.</summary>
+    internal bool IsAroundFile { get; init; }
+
     /// <summary>What else was added before the next signature. The next signer signed it, this one did not (#2712).</summary>
     internal ChangesBeforeNextSignature BeforeNext { get; set; } = ChangesBeforeNextSignature.None;
 
@@ -242,6 +245,120 @@ public class SignatureVerificationService
         }
 
         return results;
+    }
+
+    /// <summary>More signers than any honest file has, so that one made to waste time does not.</summary>
+    private const int MostEnvelopeSigners = 50;
+
+    /// <summary>
+    /// The signatures of a PDF opened out of a <c>.p7m</c> file: those in the PDF, which are the oldest, and
+    /// then those of each envelope from the innermost out.
+    /// </summary>
+    /// <param name="envelopePath">The signed file.</param>
+    /// <param name="pdfPath">The PDF that was taken out of it.</param>
+    /// <param name="userPassword">The PDF's password.</param>
+    /// <param name="cancellationToken">Stops the check.</param>
+    /// <exception cref="SignedEnvelopeException">The signed file can no longer be read.</exception>
+    /// <exception cref="OperationCanceledException">Cancelled; there is no partial result.</exception>
+    internal IReadOnlyList<SignatureVerificationResult> VerifyEnvelope(
+        string envelopePath, string pdfPath, string? userPassword, CancellationToken cancellationToken)
+    {
+        var around = VerifyEnvelope(envelopePath, File.ReadAllBytes(pdfPath), cancellationToken);
+        var inPdf = VerifySignatures(pdfPath, userPassword, cancellationToken);
+        // Whoever signed the envelope signed what was added after the PDF's own last signature too.
+        foreach (var result in inPdf.Where(r => r is { IsValid: true, CoversWholeDocument: false, IsFollowedOnlyByEvidence: false }
+            && !inPdf.Any(later => later.IsValid && later.SignedLength > r.SignedLength)))
+            result.BeforeNext = result.AfterLast;
+        return [.. inPdf, .. around];
+    }
+
+    /// <summary>The signatures around <paramref name="content"/>, from the innermost envelope out.</summary>
+    /// <exception cref="SignedEnvelopeException">The file can no longer be read, or no longer holds that content.</exception>
+    /// <exception cref="OperationCanceledException">Cancelled; there is no partial result.</exception>
+    internal IReadOnlyList<SignatureVerificationResult> VerifyEnvelope(
+        string envelopePath, byte[] content, CancellationToken cancellationToken)
+    {
+        var layers = new List<List<SignatureVerificationResult>>();
+        byte[]? inside = null;
+        var signers = 0;
+        foreach (var layer in SignedEnvelope.Layers(SignedEnvelope.ReadFile(envelopePath), cancellationToken))
+        {
+            layers.Add(VerifyLayer(layer.Cms, layer.Content, ref signers, cancellationToken));
+            inside = layer.Content;
+        }
+        // What is checked must be what was opened.
+        if (!inside.AsSpan().SequenceEqual(content))
+            throw new SignedEnvelopeException("The signed file is no longer the one that was opened. Open it again.");
+
+        layers.Reverse();
+        var around = new List<SignatureVerificationResult>();
+        for (var i = 0; i < layers.Count; i++)
+        {
+            foreach (var result in layers[i])
+                result.SignedLength = content.LongLength + 1 + i; // Only their order: the reports go by it.
+            around.AddRange(layers[i]);
+        }
+        ApplyEvidence(around);
+        return around;
+    }
+
+    /// <summary>Every signer of one envelope, each followed by those who countersigned (RFC 5652 §11.4).</summary>
+    private List<SignatureVerificationResult> VerifyLayer(
+        byte[] cmsBytes, byte[] content, ref int signers, CancellationToken cancellationToken)
+    {
+        var results = new List<SignatureVerificationResult>();
+        try
+        {
+            var cms = new CmsSignedData(WithoutNamedCurves(cmsBytes));
+            foreach (var signer in cms.GetSignerInfos().GetSigners())
+            {
+                Check(signer, new CmsProcessableByteArray(content), ref signers);
+                foreach (var countersigner in signer.GetCounterSignatures().GetSigners())
+                    Check(countersigner, new CmsProcessableByteArray(signer.GetSignature()), ref signers);
+            }
+            if (results.Count == 0)
+                results.Add(new SignatureVerificationResult { IsAroundFile = true, StatusMessage = "it has no signature in it" });
+
+            void Check(SignerInformation signer, CmsProcessable signed, ref int count)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (++count > MostEnvelopeSigners)
+                    throw new SignedEnvelopeException($"It has more than {MostEnvelopeSigners} signatures.");
+                results.Add(VerifyEnvelopeSigner(cms, signer, signed));
+            }
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not (OperationCanceledException or SignedEnvelopeException))
+        {
+            _diagnostics?.Invoke($"Failed to read the signatures around the file: {ex}");
+            results.Add(new SignatureVerificationResult { IsAroundFile = true, StatusMessage = "the signature data is damaged" });
+        }
+        return results;
+    }
+
+    private SignatureVerificationResult VerifyEnvelopeSigner(CmsSignedData cms, SignerInformation signer, CmsProcessable content)
+    {
+        // Each one signed all there is in the envelope, so none leaves a part of it out.
+        var result = new SignatureVerificationResult { IsAroundFile = true, CoversWholeDocument = true };
+        try
+        {
+            if (cms.GetCertificates().EnumerateMatches(signer.SignerID).FirstOrDefault() is not { } certificate)
+            {
+                result.StatusMessage = "the signer's certificate is not in the file";
+                return result;
+            }
+            result.SignerName = Excise.Core.Signatures.SignerName.Of(certificate);
+            VerifySigner(cms, signer, certificate, content, new SignatureEvidence(), result);
+            if (result.ByteRangeIntegrityChecked)
+                result.StatusMessage = result.IsValid
+                    ? "The signature matches the file inside" : "The signature does not match the file inside";
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
+        {
+            _diagnostics?.Invoke($"Failed to verify a signature around the file: {ex}");
+            result.IsValid = false;
+            result.StatusMessage = $"Verification failed: {ex.Message}";
+        }
+        return result;
     }
 
     /// <summary>Look for additions between each intact signature and the next, and after the last (#2712, #2714).</summary>
@@ -546,67 +663,11 @@ public class SignatureVerificationService
             foreach (SignerInformation signer in signers.GetSigners())
             {
                 signerFound = true;
-                var certCollection = store.EnumerateMatches(signer.SignerID);
-                foreach (X509Certificate cert in certCollection)
+                foreach (X509Certificate cert in store.EnumerateMatches(signer.SignerID))
                 {
                     certificateFound = true;
-                    result.SignedBy = cert.SubjectDN.ToString();
-                    bool signatureValid;
-                    try
-                    {
-                        signatureValid = signer.Verify(cert);
-                    }
-                    catch (CmsVerifierCertificateNotValidException ex)
-                    {
-                        // The signer certificate was outside its validity window at the
-                        // signingTime attribute, so BouncyCastle never computed the digest.
-                        // Reporting this as a digest mismatch would claim tampering that was
-                        // never tested for, so integrity stays UNCHECKED (#1494).
-                        result.IsValid = false;
-                        result.StatusMessage =
-                            "Signing certificate was not valid at the claimed signing time: " + ex.Message;
+                    if (!VerifySigner(cms, signer, cert, carriesDigest ? cms.SignedContent : signedContent, evidence, result))
                         return;
-                    }
-                    catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
-                    {
-                        // BouncyCastle throws both for a changed file and for a signature it cannot
-                        // check, so the digest decides which one this is (#2644).
-                        result.IsValid = false;
-                        if (SignedDigestDiffers(signer, carriesDigest ? cms.SignedContent : signedContent))
-                        {
-                            result.ByteRangeIntegrityChecked = true;
-                            result.ByteRangeIntegrityValid = false;
-                            result.StatusMessage = $"Signature verification failed or ByteRange digest mismatch: {ex.Message}";
-                        }
-                        else
-                        {
-                            result.StatusMessage = $"Signature could not be verified: {ex.Message}";
-                        }
-                        return;
-                    }
-
-                    if (signatureValid)
-                    {
-                        result.IsValid = true;
-                        result.ByteRangeIntegrityChecked = true;
-                        result.ByteRangeIntegrityValid = true;
-                        result.StatusMessage = "Signature is cryptographically valid and ByteRange digest matches";
-                        ExtractSigningTime(signer, result);
-
-                        // Trust is ADDITIONAL to validity, never a replacement:
-                        // only a cryptographically valid signature earns a trust
-                        // evaluation, and the consolidated State can only reach
-                        // ValidTrusted through both checks (#466).
-                        EvaluateTrust(cert, store, evidence, result);
-                        ReadEvidence(cms, signer, cert, evidence, result);
-                    }
-                    else
-                    {
-                        result.IsValid = false;
-                        result.ByteRangeIntegrityChecked = true;
-                        result.ByteRangeIntegrityValid = false;
-                        result.StatusMessage = "Signature verification failed or ByteRange digest mismatch";
-                    }
                 }
             }
 
@@ -629,6 +690,68 @@ public class SignatureVerificationService
             // parse error with a precise cause.
             throw new InvalidOperationException($"CMS verification failed: {ex.Message}", ex);
         }
+    }
+
+    /// <summary>Check one signer's signature over <paramref name="content"/>, and then the certificate.</summary>
+    /// <returns>False when the check stopped with an error, so no other certificate is worth trying.</returns>
+    private bool VerifySigner(
+        CmsSignedData cms, SignerInformation signer, X509Certificate cert, CmsProcessable content,
+        SignatureEvidence evidence, SignatureVerificationResult result)
+    {
+        result.SignedBy = cert.SubjectDN.ToString();
+        bool signatureValid;
+        try
+        {
+            signatureValid = signer.Verify(cert);
+        }
+        catch (CmsVerifierCertificateNotValidException ex)
+        {
+            // The signer certificate was outside its validity window at the
+            // signingTime attribute, so BouncyCastle never computed the digest.
+            // Reporting this as a digest mismatch would claim tampering that was
+            // never tested for, so integrity stays UNCHECKED (#1494).
+            result.IsValid = false;
+            result.StatusMessage =
+                "Signing certificate was not valid at the claimed signing time: " + ex.Message;
+            return false;
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex) && ex is not OperationCanceledException)
+        {
+            // BouncyCastle throws both for a changed file and for a signature it cannot
+            // check, so the digest decides which one this is (#2644).
+            result.IsValid = false;
+            if (SignedDigestDiffers(signer, content))
+            {
+                result.ByteRangeIntegrityChecked = true;
+                result.ByteRangeIntegrityValid = false;
+                result.StatusMessage = $"Signature verification failed or ByteRange digest mismatch: {ex.Message}";
+            }
+            else
+            {
+                result.StatusMessage = $"Signature could not be verified: {ex.Message}";
+            }
+            return false;
+        }
+
+        result.IsValid = signatureValid;
+        result.ByteRangeIntegrityChecked = true;
+        result.ByteRangeIntegrityValid = signatureValid;
+        if (!signatureValid)
+        {
+            result.StatusMessage = "Signature verification failed or ByteRange digest mismatch";
+            return true;
+        }
+
+        result.StatusMessage = "Signature is cryptographically valid and ByteRange digest matches";
+        ExtractSigningTime(signer, result);
+
+        // Trust is ADDITIONAL to validity, never a replacement:
+        // only a cryptographically valid signature earns a trust
+        // evaluation, and the consolidated State can only reach
+        // ValidTrusted through both checks (#466).
+        EvaluateTrust(cert, cms.GetCertificates(), evidence, result);
+        ReadEvidence(cms, signer, cert, evidence, result);
+        return true;
     }
 
     private void EvaluateTrust(

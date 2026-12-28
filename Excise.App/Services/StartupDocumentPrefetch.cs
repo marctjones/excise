@@ -24,7 +24,7 @@ internal static class StartupDocumentPrefetch
 
     internal static void Start(string path)
     {
-        if (ImagePages.IsImage(path))
+        if (OpenedImage.IsNeededFor(path))
             return; // #2380: converted first
         var fullPath = Path.GetFullPath(path);
         var open = Task.Run(() =>
