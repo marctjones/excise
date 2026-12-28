@@ -67,22 +67,15 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost, IUnsavedChange
     /// </remarks>
     public async Task<bool> ConfirmDiscardUnsavedChangesAsync(string actionDescription)
     {
-        await CommitTypingAsync();
+        await PageTyping.FinishAsync();
         return await UnsavedChanges.ConfirmDiscardUnsavedChangesAsync(actionDescription);
     }
 
     /// <inheritdoc cref="UnsavedChangesGuard.AskAsync"/>
     public async Task<UnsavedChangesDecision> AskAboutUnsavedChangesAsync(string actionDescription)
     {
-        await CommitTypingAsync();
+        await PageTyping.FinishAsync();
         return await UnsavedChanges.AskAsync(actionDescription);
-    }
-
-    private Task CommitTypingAsync()
-    {
-        CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
-        FinishDrawing();
-        return CommitOpenOnPageEditorsAsync();
     }
 
     Task<bool> IUnsavedChangesHost.SaveFileAsync(SaveOverOriginalDecision? original, MarkedAreasDecision? marks) =>

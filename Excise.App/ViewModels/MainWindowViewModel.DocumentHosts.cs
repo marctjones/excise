@@ -17,8 +17,6 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
     void IDocumentReloadHost.RaiseKeepPagesOnScreen(PdfCoreDocument saved) =>
         KeepPagesOnScreenRequested?.Invoke(this, saved);
 
-    void IDocumentSaveHost.FinishTypingOnPage() => FinishTypingOnPage();
-
     Task IDocumentSaveHost.ApplyAllRedactionsAsync() => ApplyAllRedactionsAsync();
 
     void IDocumentReplaceHost.ClearAreaAndTextSelection()

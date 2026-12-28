@@ -101,14 +101,14 @@ internal sealed class MainWindowViewerConnection
         _window.SessionBinding.Remember(() => viewModel.KeepPagesOnScreenRequested -= keepPagesOnScreen);
 
         EventHandler commitFormFieldTyping = (_, _) => _window.Viewer?.CommitFormFieldTyping();
-        viewModel.CommitFormFieldTypingRequested += commitFormFieldTyping;
-        _window.SessionBinding.Remember(() => viewModel.CommitFormFieldTypingRequested -= commitFormFieldTyping);
+        viewModel.PageTyping.CommitFormFieldTypingRequested += commitFormFieldTyping;
+        _window.SessionBinding.Remember(() => viewModel.PageTyping.CommitFormFieldTypingRequested -= commitFormFieldTyping);
         viewModel.ReadUncommittedFormFieldText = () => _window.Viewer?.UncommittedFormFieldText() ?? [];
         _window.SessionBinding.Remember(() => viewModel.ReadUncommittedFormFieldText = null);
 
         EventHandler<int> finishDrawing = (_, minimumPoints) => _window.Viewer?.FinishPathInProgress(minimumPoints);
-        viewModel.FinishDrawingRequested += finishDrawing;
-        _window.SessionBinding.Remember(() => viewModel.FinishDrawingRequested -= finishDrawing);
+        viewModel.PageTyping.FinishDrawingRequested += finishDrawing;
+        _window.SessionBinding.Remember(() => viewModel.PageTyping.FinishDrawingRequested -= finishDrawing);
 
         EventHandler structureChanged = (_, _) => _window.Viewer?.RefreshAfterStructureChange();
         viewModel.DocumentStructureChanged += structureChanged;

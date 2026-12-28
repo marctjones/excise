@@ -73,7 +73,11 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// #2494: Image Stamp asks for the image first, so arming it says at once what a drag will
     /// place. Cancelling the picker leaves the tool unarmed; toggling an armed tool disarms it.
     /// </summary>
-    private Task ToggleImageStampModeAsync() => AnnotationGestures.ToggleImageStampModeAsync();
+    private async Task ToggleImageStampModeAsync()
+    {
+        if (await AnnotationGestures.ToggleImageStampModeAsync())
+            this.RaisePropertyChanged(nameof(CurrentModeText)); // it names the image
+    }
 
     /// <summary>#2494: Escape puts down the armed annotation tool, as in other editors, and the Crop tool.</summary>
     internal void DisarmAnnotationTool() => AnnotationGestures.DisarmAnnotationTool();
@@ -196,40 +200,14 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// <inheritdoc cref="AnnotationActions.CommitOpenFreeTextEditorAsync"/>
     public Task CommitOpenFreeTextEditorAsync() => Annotations.CommitOpenFreeTextEditorAsync();
 
-    /// <summary>
-    /// Finish whatever is being typed on the page — a text box or a note card — so it is in the
-    /// document before something that would otherwise lose it (#2455).
-    /// </summary>
-    internal Task CommitOpenOnPageEditorsAsync() => AnnotationGestures.CommitOpenOnPageEditorsAsync();
+    /// <summary>What is being typed or drawn on the page and not yet in the document.</summary>
+    internal PageTyping PageTyping { get; private set; } = null!;
 
-    /// <summary>
-    /// Raised when text being typed in a form field must be stored now (#2284); the window hands
-    /// it to its viewer, which owns the field inputs.
-    /// </summary>
-    internal event EventHandler? CommitFormFieldTypingRequested;
+    /// <inheritdoc cref="PageTyping.FinishDrawing"/>
+    public void FinishDrawing() => PageTyping.FinishDrawing();
 
-    /// <summary>
-    /// Raised when a polygon or polyline still being clicked out must be kept now; the window hands
-    /// it to its viewer, which owns the points. The argument is the fewest points the armed kind needs.
-    /// </summary>
-    internal event EventHandler<int>? FinishDrawingRequested;
-
-    /// <summary>Keep the polygon or polyline being clicked out on the page, if there is one.</summary>
-    public void FinishDrawing() => AnnotationGestures.FinishDrawing();
-
-    internal void RaiseFinishDrawingRequested(int minimumPoints) =>
-        FinishDrawingRequested?.Invoke(this, minimumPoints);
-
-    internal void RaiseCommitFormFieldTypingRequested() =>
-        CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
-
-    /// <summary>
-    /// Put whatever is being typed on the page (a form field, a text box or a note) into the
-    /// document and its unsaved-changes count (#2284). Synchronous, for the checks that decide
-    /// whether to ask before closing and where a save writes: both read the count first, so text
-    /// still being typed was missing from the question, or lost without one.
-    /// </summary>
-    internal void FinishTypingOnPage() => AnnotationGestures.FinishTypingOnPage();
+    /// <inheritdoc cref="PageTyping.Finish"/>
+    internal void FinishTypingOnPage() => PageTyping.Finish();
 
     /// <summary>Re-raises the annotation commands' property changes (the text box being typed) under the same names.</summary>
     private void OnAnnotationsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -368,7 +346,7 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
 
     bool IAnnotationSelectionHost.CanCopyContent => Permissions.CanCopyContent;
 
-    Task IAnnotationSelectionHost.CommitOpenOnPageEditorsAsync() => CommitOpenOnPageEditorsAsync();
+    Task IAnnotationSelectionHost.CommitOpenOnPageEditorsAsync() => PageTyping.CommitOpenEditorsAsync();
 
     void IAnnotationSelectionHost.RevealOnPage(PdfPageRect area) => PageAreaRevealRequested?.Invoke(this, area);
 }

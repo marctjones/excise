@@ -12,45 +12,61 @@ namespace Excise.App.ViewModels;
 /// <summary>Arming an annotation tool, and applying markup when a text selection finishes.</summary>
 internal sealed class AnnotationGestureActions
 {
-    private readonly MainWindowViewModel _vm;
     private readonly PageTextSelection _selection;
     private readonly PageTool _tool;
     private readonly AnnotationToolModes _annotationTools;
+    private readonly AnnotationActions _annotations;
+    private readonly StickyNoteActions _stickyNotes;
+    private readonly PlacementActions _placing;
+    private readonly TextCopyActions _textCopy;
+    private readonly DocumentPermissionGate _permissions;
 
     internal AnnotationGestureActions(
-        MainWindowViewModel vm, PageTextSelection selection, PageTool tool, AnnotationToolModes annotationTools)
+        PageTextSelection selection,
+        PageTool tool,
+        AnnotationToolModes annotationTools,
+        AnnotationActions annotations,
+        StickyNoteActions stickyNotes,
+        PlacementActions placing,
+        TextCopyActions textCopy,
+        DocumentPermissionGate permissions)
     {
-        _vm = vm;
         _selection = selection;
         _tool = tool;
         _annotationTools = annotationTools;
+        _annotations = annotations;
+        _stickyNotes = stickyNotes;
+        _placing = placing;
+        _textCopy = textCopy;
+        _permissions = permissions;
     }
 
     /// <summary>
     /// #2494: Image Stamp asks for the image first, so arming it says at once what a drag will
     /// place. Cancelling the picker leaves the tool unarmed; toggling an armed tool disarms it.
     /// </summary>
-    internal async Task ToggleImageStampModeAsync()
+    /// <returns>False when the tool was not armed: annotating is not allowed, or no image was chosen.</returns>
+    internal async Task<bool> ToggleImageStampModeAsync()
     {
         var armed = _annotationTools.IsShapeAnnotationMode && _annotationTools.ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp;
         if (!armed)
         {
-            if (!_vm.EnsureDocumentPermission(DocumentAction.Annotate, "Adding an image stamp"))
-                return;
-            if (!await _vm.Annotations.StageImageStampAsync())
-                return;
+            if (!_permissions.EnsureDocumentPermission(DocumentAction.Annotate, "Adding an image stamp"))
+                return false;
+            if (!await _annotations.StageImageStampAsync())
+                return false;
         }
         _annotationTools.ToggleShapeMode(ShapeAnnotationKind.ImageStamp);
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.CurrentModeText));
+        return true;
     }
 
     /// <summary>#2494: Escape puts down the armed annotation tool, as in other editors, and the Crop tool.</summary>
     internal void DisarmAnnotationTool()
     {
         // #2586: the click-to-place frame is on top of whatever tool is armed.
-        if (_vm.Placement != null)
+        if (_placing.Placement != null)
         {
-            _vm.Placing.Escape();
+            _placing.Escape();
             return;
         }
         _tool.Set(ActiveTool.Crop, on: false);
@@ -109,7 +125,7 @@ internal sealed class AnnotationGestureActions
 
         // #2391: Linux PRIMARY, so a middle-click in another app pastes this selection.
         // The OS clipboard still waits for Copy (#1645).
-        await _vm.TextCopy.PublishPrimarySelectionAsync();
+        await _textCopy.PublishPrimarySelectionAsync();
 
         // #1792 follow-up: if a markup tool is armed, the selection finishing
         // (this handler firing at all IS that moment) applies it immediately —
@@ -121,7 +137,7 @@ internal sealed class AnnotationGestureActions
     /// Called by <see cref="OnTextSelectedAsync"/>, right after it updates
     /// the text selection from a finished one —
     /// dispatches to whichever Add*FromSelection method
-    /// <see cref="MainWindowViewModel.MarkupAnnotationKind"/> currently selects, if the mode is
+    /// <see cref="AnnotationToolModes.MarkupAnnotationKind"/> currently selects, if the mode is
     /// armed and the selection is non-empty. Mode stays armed afterward
     /// (matches ToggleShapeMode/TogglePathMode: mark several in a row
     /// without re-arming).
@@ -134,16 +150,16 @@ internal sealed class AnnotationGestureActions
         switch (_annotationTools.MarkupAnnotationKind)
         {
             case MarkupAnnotationKind.Highlight:
-                await _vm.AddHighlightAnnotationFromSelectionAsync();
+                await _annotations.AddHighlightAnnotationFromSelectionAsync();
                 break;
             case MarkupAnnotationKind.Underline:
-                await _vm.AddUnderlineAnnotationFromSelectionAsync();
+                await _annotations.AddUnderlineAnnotationFromSelectionAsync();
                 break;
             case MarkupAnnotationKind.StrikeOut:
-                await _vm.AddStrikeOutAnnotationFromSelectionAsync();
+                await _annotations.AddStrikeOutAnnotationFromSelectionAsync();
                 break;
             case MarkupAnnotationKind.Squiggly:
-                await _vm.AddSquigglyAnnotationFromSelectionAsync();
+                await _annotations.AddSquigglyAnnotationFromSelectionAsync();
                 break;
         }
     }
@@ -151,7 +167,7 @@ internal sealed class AnnotationGestureActions
     internal Task ToggleStickyNoteToolAsync()
     {
         if (!_annotationTools.IsStickyNoteToolActive && _selection.HasText)
-            return _vm.AddStickyNoteAnnotationAsync();
+            return AddStickyNoteAnnotationAsync();
         _annotationTools.IsStickyNoteToolActive = !_annotationTools.IsStickyNoteToolActive;
         return Task.CompletedTask;
     }
@@ -159,32 +175,10 @@ internal sealed class AnnotationGestureActions
     internal Task AddStickyNoteAnnotationAsync(string? contentsOverride = null)
     {
         if (contentsOverride != null)
-            return _vm.Annotations.AddStickyNoteAnnotationAsync(contentsOverride);
+            return _annotations.AddStickyNoteAnnotationAsync(contentsOverride);
 
-        return _vm.Annotations.TryGetNewStickyNoteAnchor(out var pageNumber, out var pdfX, out var pdfY)
-            ? _vm.StickyNotes.PlaceStickyNoteAsync(pageNumber, pdfX, pdfY)
+        return _annotations.TryGetNewStickyNoteAnchor(out var pageNumber, out var pdfX, out var pdfY)
+            ? _stickyNotes.PlaceStickyNoteAsync(pageNumber, pdfX, pdfY)
             : Task.CompletedTask;
-    }
-
-    internal async Task CommitOpenOnPageEditorsAsync()
-    {
-        await _vm.Annotations.CommitOpenFreeTextEditorAsync();
-        _vm.Placing.Finish();
-        await _vm.StickyNotes.CommitOpenStickyNotePopupAsync();
-    }
-
-    internal void FinishDrawing()
-    {
-        if (_annotationTools.IsPathAnnotationMode)
-            _vm.RaiseFinishDrawingRequested(_annotationTools.PathAnnotationKind == PathAnnotationKind.Polygon ? 3 : 2);
-    }
-
-    internal void FinishTypingOnPage()
-    {
-        _vm.RaiseCommitFormFieldTypingRequested();
-        FinishDrawing();
-        _vm.Annotations.FlushOpenFreeTextEditor();
-        _vm.Placing.Finish();
-        _vm.StickyNotes.FlushOpenStickyNotePopupBeforeSave();
     }
 }

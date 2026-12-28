@@ -21,6 +21,7 @@ internal sealed class DocumentSaveActions
     private readonly FilenameSuggestionService _filenames;
     private readonly IUserDialogService _dialogService;
     private readonly ToastService _toastService;
+    private readonly PageTyping _typing;
     private readonly IDocumentSaveHost _host;
 
     internal DocumentSaveActions(
@@ -34,6 +35,7 @@ internal sealed class DocumentSaveActions
         FilenameSuggestionService filenames,
         IUserDialogService dialogService,
         ToastService toastService,
+        PageTyping typing,
         IDocumentSaveHost host)
     {
         _logger = logger;
@@ -46,6 +48,7 @@ internal sealed class DocumentSaveActions
         _filenames = filenames;
         _dialogService = dialogService;
         _toastService = toastService;
+        _typing = typing;
         _host = host;
     }
 
@@ -67,7 +70,7 @@ internal sealed class DocumentSaveActions
 
         // #2284: text still being typed is an edit, so it must count before the route is chosen;
         // otherwise an original whose only edit is that text would seem to have nothing to save.
-        _host.FinishTypingOnPage();
+        _typing.Finish();
 
         // With nothing to save, writing would replace the original with a rewritten file all the
         // same, without its signatures: a form's only edit had been refused, and Save took the
@@ -157,7 +160,7 @@ internal sealed class DocumentSaveActions
             return;
         }
 
-        _host.FinishTypingOnPage();
+        _typing.Finish();
         switch (await _outgoingCopies.AskBeforeSaveAsync()) // #2617
         {
             case MarkedAreasDecision.Redact:
@@ -195,7 +198,7 @@ internal sealed class DocumentSaveActions
     {
         _logger.LogInformation("Saving document to: {FilePath}", filePath);
 
-        _host.FinishTypingOnPage();
+        _typing.Finish();
         var (proceed, answers) = await _signing.ConfirmProceedIfDocumentSignedAsync();
         if (!proceed)
         {

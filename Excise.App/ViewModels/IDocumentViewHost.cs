@@ -24,12 +24,9 @@ internal interface IDocumentReloadHost : IDocumentViewHost
     void RaiseKeepPagesOnScreen(PdfCoreDocument saved);
 }
 
-/// <summary>What <see cref="DocumentSaveActions"/> needs from the window before anything is written.</summary>
+/// <summary>What <see cref="DocumentSaveActions"/> needs from the window.</summary>
 internal interface IDocumentSaveHost
 {
-    /// <summary>Text still being typed on the page becomes an edit (#2284).</summary>
-    void FinishTypingOnPage();
-
     /// <summary>Write a redacted copy instead: an original is never saved with its marks applied.</summary>
     Task ApplyAllRedactionsAsync();
 }

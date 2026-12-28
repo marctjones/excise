@@ -242,7 +242,7 @@ public class DocumentPrintingTests : IDisposable
         var h = Create();
         await h.Vm.LoadDocumentAsync(CreateTwoTokenPdf("typing.pdf"));
         // As the viewer does with an open form field: it stores the text when asked to.
-        h.Vm.CommitFormFieldTypingRequested += (_, _) => h.Vm.TypewriterTextOperations.Add(
+        h.Vm.PageTyping.CommitFormFieldTypingRequested += (_, _) => h.Vm.TypewriterTextOperations.Add(
             PdfTypewriterTextOperation.Create(1, new PdfRectangle(100, 400, 400, 430), "STILLTYPING2561"));
 
         await h.Vm.PrintCommand.Execute();

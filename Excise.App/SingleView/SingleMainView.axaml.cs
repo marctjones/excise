@@ -412,8 +412,8 @@ internal partial class SingleMainView : UserControl
 
         // Text typed in a field and not yet committed counts before a save or a close.
         EventHandler commitTyping = (_, _) => Viewer.CommitFormFieldTyping();
-        viewModel.CommitFormFieldTypingRequested += commitTyping;
-        _disconnect.Add(() => viewModel.CommitFormFieldTypingRequested -= commitTyping);
+        viewModel.PageTyping.CommitFormFieldTypingRequested += commitTyping;
+        _disconnect.Add(() => viewModel.PageTyping.CommitFormFieldTypingRequested -= commitTyping);
 
         EventHandler selectAll = (_, _) => Viewer.SelectAllText();
         viewModel.ClipboardEdit.SelectAllTextRequested += selectAll;

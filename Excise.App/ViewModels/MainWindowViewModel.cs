@@ -266,7 +266,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _saver.Register(StickyNotes);
         Annotations = new AnnotationActions(
             _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
-        AnnotationGestures = new AnnotationGestureActions(this, TextSelection, PageTool, AnnotationTools);
         Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
         // #2455: a text box still being typed is written before the typed text is flattened.
         _saver.Register(Annotations);
@@ -380,6 +379,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         DocumentReload = new DocumentReloadActions(
             Document, _documentService, Navigation, Thumbnails, _textIndexSession, AnnotationInventory,
             RedactionWorkflow, SignatureNotice, this);
+        PageTyping = new PageTyping(AnnotationTools, Annotations, Placing, StickyNotes);
+        AnnotationGestures = new AnnotationGestureActions(
+            TextSelection, PageTool, AnnotationTools, Annotations, StickyNotes, Placing, TextCopy, Permissions);
         ContextAnnotation = new ContextAnnotationActions(ContextMenu, Annotations, StickyNotes);
         ClipboardEdit = new ClipboardEditActions(
             _logger, Document, TextSelection, AnnotationSelection, TextCopy, ContextMenu, PageTool, AnnotationTools);
@@ -393,7 +395,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             BookmarksPane, XfaNotice, _recentFilesList, _dialogService, _toastService);
         DocumentSave = new DocumentSaveActions(
             _logger, Document, writer, WriteBack, OutgoingCopies, CertificateSigning, FilePicker,
-            _filenameSuggestionService, _dialogService, _toastService, this);
+            _filenameSuggestionService, _dialogService, _toastService, PageTyping, this);
         Session = new SessionActions(_documentService, _recentFilesList, this);
         DocumentClose = new DocumentCloseActions(
             _logger, Document, _documentService, PageTool, Outline, ReadingPlace, Thumbnails, _textIndexSession,
