@@ -140,21 +140,18 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PageTool.Choosing += OnToolChoosing;
         PageTool.Changed += OnToolChanged;
         History = new HistoryActions(this, Document);
-        DocumentOpen = new DocumentOpenActions(this, Document);
+        DocumentOpen = new DocumentOpenActions(this, Document, PageTool);
         Sidebar = new SidebarActions(this, Document);
         WindowShortcuts = new WindowShortcutActions(this);
-        WindowMode = new WindowModeActions(this);
         PerformancePrefs = new PerformancePreferenceActions(this);
         WriteBack = new WriteBackActions(this, Document);
         FormScriptsNotice = new FormScriptsNoticeActions(this, Document);
         RepairNotice = new RepairNoticeActions(this, Document);
         DocumentReload = new DocumentReloadActions(this, Document);
-        DocumentSave = new DocumentSaveActions(this, Document);
-        ClipboardEdit = new ClipboardEditActions(this);
+        DocumentSave = new DocumentSaveActions(this, Document, PageTool);
         Preferences = new PreferencesActions(this);
         FileDrop = new FileDropActions(this);
         PageLayout = new PageSpreadActions(this);
-        ViewTurn = new ViewRotationActions(this);
         ConstructSearchAndReview(
             redactedCopyDialogFormatter, redactionWorkflowService, textExtractionService,
             searchSession, textIndexSession, filenameSuggestionService, toastService, dialogService);
@@ -167,7 +164,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             windowHost, clipboard, imageClipboard, settingsStore, recentFilesList, bookmarkStore,
             signatureStore, installedCertificates, knownCertificates, dialogPresenter,
             signatureWorkflowService, pageOrganizationWorkflow, imageExportWorkflow, printWorkflow);
-        ConstructDocumentOwners();
+        ConstructDocumentAndToolOwners();
         ConstructAssistant(languageModels, secretStore);
         WireDocumentReactions();
         InitializeSession(); // #2814: session state before recovery, which asks the host
@@ -271,6 +268,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         AnnotationTools = new AnnotationToolModes(PageTool, this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
+        ClipboardEdit = new ClipboardEditActions(this, PageTool, AnnotationTools);
         StickyNotes = new StickyNoteActions(
             _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
         StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
@@ -279,7 +277,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _saver.Register(StickyNotes);
         Annotations = new AnnotationActions(
             _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
-        AnnotationGestures = new AnnotationGestureActions(this, Document);
+        AnnotationGestures = new AnnotationGestureActions(this, Document, PageTool, AnnotationTools);
         Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
         // #2455: a text box still being typed is written before the typed text is flattened.
         _saver.Register(Annotations);
@@ -381,8 +379,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);
     }
 
-    /// <summary>The helpers that work on the open document and other owners, not on this view-model.</summary>
-    private void ConstructDocumentOwners()
+    /// <summary>The helpers that work on the open document, the active tool and other owners, not on this view-model.</summary>
+    private void ConstructDocumentAndToolOwners()
     {
         OutlineJump = new OutlineJumpActions(_logger, Document, Navigation, _textExtractionService);
         HiddenReview = new HiddenContentActions(Document, Sidebar, HiddenContent);
@@ -392,6 +390,10 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             _logger, Document, _documentService, OutgoingCopies, _dialogService, _toastService);
         ReduceSize = new ReduceFileSizeActions(
             _logger, Document, _documentService, _filePicker, _dialogs, _dialogService, status => OperationStatus = status);
+        ViewTurn = new ViewRotationActions(Document, PageTool, Placing, Navigation);
+        ViewTurn.PropertyChanged += OnViewTurnPropertyChanged;
+        WindowMode = new WindowModeActions(
+            PageTool, AnnotationTools, Placing, Annotations, PageLayout, _viewportSession);
         AreaTools = new AreaToolActions(Document, PageTool, PageImageCopy, PageCrop);
         Bates = new BatesActions(_logger, Document, _documentService, DocumentReload, _dialogs, _history, _toastService);
     }

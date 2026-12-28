@@ -7,12 +7,25 @@ namespace Excise.App.ViewModels;
 /// to the document, so there is nothing to save or undo; opening a document starts the right way up. The
 /// Document menu's Rotate Page is the command that changes the file.
 /// </summary>
-internal sealed class ViewRotationActions
+internal sealed class ViewRotationActions : ViewModelBase
 {
-    private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
+    private readonly PageTool _tool;
+    private readonly PlacementActions _placing;
+    private readonly PageNavigationViewModel _navigation;
     private int _viewRotation;
 
-    internal ViewRotationActions(MainWindowViewModel vm) => _vm = vm;
+    internal ViewRotationActions(
+        OpenDocument document,
+        PageTool tool,
+        PlacementActions placing,
+        PageNavigationViewModel navigation)
+    {
+        _document = document;
+        _tool = tool;
+        _placing = placing;
+        _navigation = navigation;
+    }
 
     /// <summary>The reader's choice, in degrees clockwise.</summary>
     internal int ViewRotation
@@ -24,8 +37,8 @@ internal sealed class ViewRotationActions
             if (_viewRotation == value)
                 return;
             _viewRotation = value;
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.ViewRotation));
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsViewRotated));
+            this.RaisePropertyChanged(nameof(ViewRotation));
+            this.RaisePropertyChanged(nameof(IsViewRotated));
             RefreshShownViewRotation();
         }
     }
@@ -40,19 +53,19 @@ internal sealed class ViewRotationActions
 
     internal void RefreshShownViewRotation()
     {
-        var shown = _vm.Placement != null || _vm.ActiveTool is ActiveTool.Redaction or ActiveTool.FormAuthoring or ActiveTool.Typewriter
+        var shown = _placing.Placement != null || _tool.Active is ActiveTool.Redaction or ActiveTool.FormAuthoring or ActiveTool.Typewriter
             ? 0
             : _viewRotation;
         if (ShownViewRotation == shown)
             return;
         ShownViewRotation = shown;
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.ShownViewRotation));
-        _vm.Navigation?.ReapplyFitModeIfNeeded();
+        this.RaisePropertyChanged(nameof(ShownViewRotation));
+        _navigation.ReapplyFitModeIfNeeded();
     }
 
     internal void RotateView(int degrees)
     {
-        if (_vm.IsDocumentLoaded)
+        if (_document.IsLoaded)
             ViewRotation += degrees;
     }
 }

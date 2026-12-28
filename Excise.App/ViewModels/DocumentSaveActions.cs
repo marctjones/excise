@@ -21,11 +21,13 @@ internal sealed class DocumentSaveActions
 {
     private readonly MainWindowViewModel _vm;
     private readonly OpenDocument _document;
+    private readonly PageTool _tool;
 
-    internal DocumentSaveActions(MainWindowViewModel vm, OpenDocument document)
+    internal DocumentSaveActions(MainWindowViewModel vm, OpenDocument document, PageTool tool)
     {
         _vm = vm;
         _document = document;
+        _tool = tool;
     }
 
 
@@ -371,10 +373,10 @@ internal sealed class DocumentSaveActions
         _vm.HiddenText.RefreshHiddenTextHighlights(); // no document loaded -> cancels + empties
         _vm.OperationStatus = string.Empty; // e.g. a stale "Indexing for search… 3/10"
 
-        _vm.IsRedactionMode = false;
-        _vm.IsTypewriterMode = false;
-        _vm.IsFormAuthoringMode = false;
-        _vm.IsPathAnnotationMode = false;
+        _tool.Set(ActiveTool.Redaction, on: false);
+        _tool.Set(ActiveTool.Typewriter, on: false);
+        _tool.Set(ActiveTool.FormAuthoring, on: false);
+        _tool.Set(ActiveTool.PathAnnotation, on: false);
         _vm.CurrentPageIndex = 0;
         _vm.Navigation.ResetZoomWithoutPersisting();
     }

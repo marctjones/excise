@@ -1,3 +1,4 @@
+using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 
 namespace Excise.App.ViewModels;
@@ -5,37 +6,58 @@ namespace Excise.App.ViewModels;
 /// <summary>The status bar's mode word, view-mode tooltip and armed-tool key.</summary>
 internal sealed class WindowModeActions
 {
-    private readonly MainWindowViewModel _vm;
+    private readonly PageTool _tool;
+    private readonly AnnotationToolModes _annotationTools;
+    private readonly PlacementActions _placing;
+    private readonly AnnotationActions _annotations;
+    private readonly PageSpreadActions _pageLayout;
+    private readonly DocumentViewportSession _viewport;
 
-    internal WindowModeActions(MainWindowViewModel vm) => _vm = vm;
+    internal WindowModeActions(
+        PageTool tool,
+        AnnotationToolModes annotationTools,
+        PlacementActions placing,
+        AnnotationActions annotations,
+        PageSpreadActions pageLayout,
+        DocumentViewportSession viewport)
+    {
+        _tool = tool;
+        _annotationTools = annotationTools;
+        _placing = placing;
+        _annotations = annotations;
+        _pageLayout = pageLayout;
+        _viewport = viewport;
+    }
+
+    private bool IsContinuousView => _viewport.ViewMode == PdfViewMode.Continuous;
 
     internal string CurrentModeText
     {
         get
         {
-            if (_vm.Placement is { } placement) return placement.Instructions;
-            if (_vm.IsRedactionMode) return "Redaction Mode";
-            if (_vm.IsTypewriterMode) return "✎ Add Text Mode";
-            if (_vm.IsStickyNoteToolActive) return "\U0001F4CC Note Mode — click to place a note";
-            if (_vm.IsFormAuthoringMode) return "Form Mode — drag to add a field";
-            if (_vm.IsCropMode) return "Crop Mode";
-            if (_vm.IsCopyAreaMode) return "Copy Area Mode";
-            if (_vm.IsShapeAnnotationMode)
+            if (_placing.Placement is { } placement) return placement.Instructions;
+            if (_tool.Is(ActiveTool.Redaction)) return "Redaction Mode";
+            if (_tool.Is(ActiveTool.Typewriter)) return "✎ Add Text Mode";
+            if (_annotationTools.IsStickyNoteToolActive) return "\U0001F4CC Note Mode — click to place a note";
+            if (_tool.Is(ActiveTool.FormAuthoring)) return "Form Mode — drag to add a field";
+            if (_tool.Is(ActiveTool.Crop)) return "Crop Mode";
+            if (_tool.Is(ActiveTool.CopyArea)) return "Copy Area Mode";
+            if (_annotationTools.IsShapeAnnotationMode)
             {
-                return _vm.ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp && _vm.Annotations.StagedImageStampName is { } image
+                return _annotationTools.ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp && _annotations.StagedImageStampName is { } image
                     ? $"Image Stamp Mode — drag a box to place “{image}”, Esc to stop"
                     : "Shape Mode";
             }
-            if (_vm.IsMarkupAnnotationMode)
+            if (_annotationTools.IsMarkupAnnotationMode)
             {
-                var tool = _vm.AnnotationTools.MarkupAnnotationKind == MarkupAnnotationKind.StrikeOut
+                var tool = _annotationTools.MarkupAnnotationKind == MarkupAnnotationKind.StrikeOut
                     ? "Strikethrough"
-                    : _vm.AnnotationTools.MarkupAnnotationKind.ToString();
+                    : _annotationTools.MarkupAnnotationKind.ToString();
                 return $"{tool} Mode — select text to mark it";
             }
-            if (_vm.IsPathAnnotationMode)
+            if (_annotationTools.IsPathAnnotationMode)
             {
-                return _vm.PathAnnotationKind switch
+                return _annotationTools.PathAnnotationKind switch
                 {
                     PathAnnotationKind.Line => "╱ Line Mode",
                     PathAnnotationKind.Arrow => "➤ Arrow Mode",
@@ -44,24 +66,24 @@ internal sealed class WindowModeActions
                     _ => "✒ Draw Mode",
                 };
             }
-            if (!_vm.IsContinuousView) return "Single Page";
-            return _vm.IsTwoPageView ? "Two Pages" : "Continuous";
+            if (!IsContinuousView) return "Single Page";
+            return _pageLayout.IsTwoPageView ? "Two Pages" : "Continuous";
         }
     }
 
     internal bool IsViewModeShown =>
-        !(_vm.Placement != null || _vm.IsRedactionMode || _vm.IsTypewriterMode || _vm.IsStickyNoteToolActive || _vm.IsFormAuthoringMode
-          || _vm.IsCropMode || _vm.IsCopyAreaMode || _vm.IsShapeAnnotationMode || _vm.IsMarkupAnnotationMode || _vm.IsPathAnnotationMode);
+        !(_placing.Placement != null || _tool.Is(ActiveTool.Redaction) || _tool.Is(ActiveTool.Typewriter) || _annotationTools.IsStickyNoteToolActive || _tool.Is(ActiveTool.FormAuthoring)
+          || _tool.Is(ActiveTool.Crop) || _tool.Is(ActiveTool.CopyArea) || _annotationTools.IsShapeAnnotationMode || _annotationTools.IsMarkupAnnotationMode || _annotationTools.IsPathAnnotationMode);
 
-    internal string ViewModeToolTip => _vm.IsContinuousView
+    internal string ViewModeToolTip => IsContinuousView
         ? "Continuous scrolling is on. Click to show one page at a time (View > Page Layout > Continuous Scroll)."
         : "One page at a time. Click to scroll through all pages (View > Page Layout > Continuous Scroll).";
 
     internal string? ArmedAnnotationTool =>
-        _vm.Placement is { Request.Repeats: true } ? "Shape.Stamp"
-        : _vm.IsStickyNoteToolActive ? "StickyNote"
-        : _vm.IsPathAnnotationMode ? $"Path.{_vm.PathAnnotationKind}"
-        : _vm.IsShapeAnnotationMode ? $"Shape.{_vm.ShapeAnnotationKind}"
-        : _vm.IsMarkupAnnotationMode ? $"Markup.{_vm.MarkupAnnotationKind}"
+        _placing.Placement is { Request.Repeats: true } ? "Shape.Stamp"
+        : _annotationTools.IsStickyNoteToolActive ? "StickyNote"
+        : _annotationTools.IsPathAnnotationMode ? $"Path.{_annotationTools.PathAnnotationKind}"
+        : _annotationTools.IsShapeAnnotationMode ? $"Shape.{_annotationTools.ShapeAnnotationKind}"
+        : _annotationTools.IsMarkupAnnotationMode ? $"Markup.{_annotationTools.MarkupAnnotationKind}"
         : null;
 }

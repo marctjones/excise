@@ -20,11 +20,13 @@ internal sealed class DocumentOpenActions
 {
     private readonly MainWindowViewModel _vm;
     private readonly OpenDocument _document;
+    private readonly PageTool _tool;
 
-    internal DocumentOpenActions(MainWindowViewModel vm, OpenDocument document)
+    internal DocumentOpenActions(MainWindowViewModel vm, OpenDocument document, PageTool tool)
     {
         _vm = vm;
         _document = document;
+        _tool = tool;
     }
 
     private sealed class DocumentOpenStageTimings
@@ -146,8 +148,8 @@ internal sealed class DocumentOpenActions
         _document.Pdf = null;
 
         _vm.ViewRotation = 0; // #2324
-        _vm.IsRedactionMode = false;
-        _vm.IsTypewriterMode = false;
+        _tool.Set(ActiveTool.Redaction, on: false);
+        _tool.Set(ActiveTool.Typewriter, on: false);
         _vm.CertificateSigning.ResetSignedDocumentWarning();
 
         _vm._logger.LogInformation(">>> STEP 3: Setting current file and document state");

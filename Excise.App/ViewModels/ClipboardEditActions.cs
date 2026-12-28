@@ -11,8 +11,15 @@ namespace Excise.App.ViewModels;
 internal sealed class ClipboardEditActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly PageTool _tool;
+    private readonly AnnotationToolModes _annotationTools;
 
-    internal ClipboardEditActions(MainWindowViewModel vm) => _vm = vm;
+    internal ClipboardEditActions(MainWindowViewModel vm, PageTool tool, AnnotationToolModes annotationTools)
+    {
+        _vm = vm;
+        _tool = tool;
+        _annotationTools = annotationTools;
+    }
 
     internal void CutFocusedText() => _vm.RaiseCutFocusedTextRequested();
 
@@ -56,8 +63,8 @@ internal sealed class ClipboardEditActions
     /// </summary>
     internal void SelectAllPageText(Action select)
     {
-        if (_vm.InteractionMode == Excise.Avalonia.Controls.InteractionMode.None && !_vm.IsTextSelectionMode)
-            _vm.IsTextSelectionMode = true;
+        if (_tool.InteractionMode == Excise.Avalonia.Controls.InteractionMode.None && !_tool.Is(ActiveTool.TextSelection))
+            _tool.Activate(ActiveTool.TextSelection);
         select();
     }
 
@@ -70,17 +77,17 @@ internal sealed class ClipboardEditActions
         // an ALREADY-true flag to false and exit text interaction entirely,
         // not "drop back to plain selection" — the read a user pressing
         // Select Text Mode while a markup tool is active actually wants.
-        if (_vm.IsMarkupAnnotationMode)
+        if (_annotationTools.IsMarkupAnnotationMode)
         {
             _vm._logger.LogInformation("Select Text Mode pressed while markup-armed: dropping the markup tool, staying in text selection");
-            _vm.IsMarkupAnnotationMode = false;
+            _annotationTools.IsMarkupAnnotationMode = false;
             return;
         }
 
-        _vm._logger.LogInformation("Toggle text selection mode. Current: {Current}", _vm.IsTextSelectionMode);
-        _vm.IsTextSelectionMode = !_vm.IsTextSelectionMode;
+        _vm._logger.LogInformation("Toggle text selection mode. Current: {Current}", _tool.Is(ActiveTool.TextSelection));
+        _tool.Set(ActiveTool.TextSelection, !_tool.Is(ActiveTool.TextSelection));
 
-        if (!_vm.IsTextSelectionMode)
+        if (!_tool.Is(ActiveTool.TextSelection))
         {
             // Clear selection when exiting mode
             _vm.ClearCurrentTextSelection();

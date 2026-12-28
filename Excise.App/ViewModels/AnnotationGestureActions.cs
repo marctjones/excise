@@ -14,11 +14,16 @@ internal sealed class AnnotationGestureActions
 {
     private readonly MainWindowViewModel _vm;
     private readonly OpenDocument _document;
+    private readonly PageTool _tool;
+    private readonly AnnotationToolModes _annotationTools;
 
-    internal AnnotationGestureActions(MainWindowViewModel vm, OpenDocument document)
+    internal AnnotationGestureActions(
+        MainWindowViewModel vm, OpenDocument document, PageTool tool, AnnotationToolModes annotationTools)
     {
         _vm = vm;
         _document = document;
+        _tool = tool;
+        _annotationTools = annotationTools;
     }
 
     /// <summary>
@@ -27,7 +32,7 @@ internal sealed class AnnotationGestureActions
     /// </summary>
     internal async Task ToggleImageStampModeAsync()
     {
-        var armed = _vm.IsShapeAnnotationMode && _vm.ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp;
+        var armed = _annotationTools.IsShapeAnnotationMode && _annotationTools.ShapeAnnotationKind == ShapeAnnotationKind.ImageStamp;
         if (!armed)
         {
             if (!_vm.EnsureDocumentPermission(DocumentAction.Annotate, "Adding an image stamp"))
@@ -35,7 +40,7 @@ internal sealed class AnnotationGestureActions
             if (!await _vm.Annotations.StageImageStampAsync())
                 return;
         }
-        _vm.ToggleShapeMode(ShapeAnnotationKind.ImageStamp);
+        _annotationTools.ToggleShapeMode(ShapeAnnotationKind.ImageStamp);
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.CurrentModeText));
     }
 
@@ -48,16 +53,16 @@ internal sealed class AnnotationGestureActions
             _vm.Placing.Escape();
             return;
         }
-        _vm.PageTool.Set(ActiveTool.Crop, on: false);
-        _vm.PageTool.Set(ActiveTool.CopyArea, on: false);
-        if (_vm.IsMarkupAnnotationMode)
-            _vm.IsMarkupAnnotationMode = false;
-        else if (_vm.IsShapeAnnotationMode)
-            _vm.IsShapeAnnotationMode = false;
-        else if (_vm.IsPathAnnotationMode)
-            _vm.IsPathAnnotationMode = false;
-        else if (_vm.IsStickyNoteToolActive)
-            _vm.IsStickyNoteToolActive = false;
+        _tool.Set(ActiveTool.Crop, on: false);
+        _tool.Set(ActiveTool.CopyArea, on: false);
+        if (_annotationTools.IsMarkupAnnotationMode)
+            _annotationTools.IsMarkupAnnotationMode = false;
+        else if (_annotationTools.IsShapeAnnotationMode)
+            _annotationTools.IsShapeAnnotationMode = false;
+        else if (_annotationTools.IsPathAnnotationMode)
+            _annotationTools.IsPathAnnotationMode = false;
+        else if (_annotationTools.IsStickyNoteToolActive)
+            _annotationTools.IsStickyNoteToolActive = false;
     }
 
     /// <summary>
@@ -66,15 +71,15 @@ internal sealed class AnnotationGestureActions
     /// </summary>
     internal async Task ChooseMarkupToolAsync(MarkupAnnotationKind kind)
     {
-        var applyNow = !_vm.IsMarkupAnnotationMode && _vm.HasTextSelection;
-        _vm.AnnotationTools.ToggleMarkupMode(kind);
-        if (!applyNow || !_vm.IsMarkupAnnotationMode)
+        var applyNow = !_annotationTools.IsMarkupAnnotationMode && _vm.HasTextSelection;
+        _annotationTools.ToggleMarkupMode(kind);
+        if (!applyNow || !_annotationTools.IsMarkupAnnotationMode)
             return;
 
         // Armed for the moment it takes to apply: the menu item checks itself when clicked, and
         // disarming is what unchecks it.
         await HandleTextSelectionFinishedForMarkupAsync();
-        _vm.IsMarkupAnnotationMode = false;
+        _annotationTools.IsMarkupAnnotationMode = false;
     }
 
     /// <summary>
@@ -127,10 +132,10 @@ internal sealed class AnnotationGestureActions
     /// </summary>
     internal async Task HandleTextSelectionFinishedForMarkupAsync()
     {
-        if (!_vm.AnnotationTools.IsMarkupAnnotationMode || string.IsNullOrEmpty(_vm.SelectedText))
+        if (!_annotationTools.IsMarkupAnnotationMode || string.IsNullOrEmpty(_vm.SelectedText))
             return;
 
-        switch (_vm.AnnotationTools.MarkupAnnotationKind)
+        switch (_annotationTools.MarkupAnnotationKind)
         {
             case MarkupAnnotationKind.Highlight:
                 await _vm.AddHighlightAnnotationFromSelectionAsync();
@@ -149,9 +154,9 @@ internal sealed class AnnotationGestureActions
 
     internal Task ToggleStickyNoteToolAsync()
     {
-        if (!_vm.IsStickyNoteToolActive && _vm.HasTextSelection)
+        if (!_annotationTools.IsStickyNoteToolActive && _vm.HasTextSelection)
             return _vm.AddStickyNoteAnnotationAsync();
-        _vm.IsStickyNoteToolActive = !_vm.IsStickyNoteToolActive;
+        _annotationTools.IsStickyNoteToolActive = !_annotationTools.IsStickyNoteToolActive;
         return Task.CompletedTask;
     }
 
@@ -174,8 +179,8 @@ internal sealed class AnnotationGestureActions
 
     internal void FinishDrawing()
     {
-        if (_vm.IsPathAnnotationMode)
-            _vm.RaiseFinishDrawingRequested(_vm.PathAnnotationKind == PathAnnotationKind.Polygon ? 3 : 2);
+        if (_annotationTools.IsPathAnnotationMode)
+            _vm.RaiseFinishDrawingRequested(_annotationTools.PathAnnotationKind == PathAnnotationKind.Polygon ? 3 : 2);
     }
 
     internal void FinishTypingOnPage()
