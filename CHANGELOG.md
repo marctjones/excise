@@ -13,7 +13,7 @@ semantic versioning.
   - **Before the first question it shows where the text goes and what is kept there, and asks.** The text of the whole document is sent, hidden text included. It asks every time while text is marked for redaction, because that text is still in the document.
   - The default model is Claude Sonnet 5.6. Anthropic keeps nothing by default with it, except that flagged content can be kept for up to 2 years. Other models can differ, and the notice says how.
   - The API key is kept in the system's password store. The conversation is not saved.
-- **Comments and form data go in and out as FDF and XFDF files**, which Acrobat uses to exchange them without the PDF. File > Export has Comments and Form Data, and File > Import Comments or Form Data adds what such a file holds to the open PDF, as one undo step. Excise lists what it could not use, such as fields the PDF doesn't have. Scripts and web addresses in these files are never used.
+- **Comments and form data go in and out as FDF and XFDF files**, which Acrobat uses to exchange them without the PDF. File > Export has Comments and Form Data, and File > Import Comments or Form Data adds what such a file holds to the open PDF, as one undo step. Excise lists what it could not use, such as fields the PDF doesn't have. Opening such a file opens its PDF first: the one it names, if that is in the same folder, or one you choose. Scripts and web addresses in these files are never used.
 
 ### Fixed
 

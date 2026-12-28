@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Platform.Storage;
+using Excise.Core.Interchange;
 
 namespace Excise.App.Services;
 
@@ -52,6 +53,10 @@ internal static class DroppedPdfResolver
     /// <summary>Every local, existing PDF or picture that can become pages (#2462), in payload order.</summary>
     internal static IReadOnlyList<string> ResolvePageFiles(IReadOnlyList<IStorageItem> files)
         => Distinct(Enumerate(files, path => IsPdf(path) || ImagePages.IsImage(path)));
+
+    /// <summary>Those, and FDF and XFDF files, which open with the PDF they are for.</summary>
+    internal static IReadOnlyList<string> ResolveFilesToOpen(IReadOnlyList<IStorageItem> files)
+        => Distinct(Enumerate(files, path => IsPdf(path) || ImagePages.IsImage(path) || FormsDataFile.IsDataFileName(path)));
 
     private static List<string> Distinct(IEnumerable<string> paths)
     {

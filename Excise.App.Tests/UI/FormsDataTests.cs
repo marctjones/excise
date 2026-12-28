@@ -170,4 +170,60 @@ public sealed class FormsDataTests : IDisposable
         written.Should().Contain("Harmless").And.NotContain(Secret);
         Comments(vm).Should().Be(2, "the open document keeps its comments");
     }
+
+    // ------------------------------------------------------------ opening one
+
+    private static string Data(string pdf) =>
+        "%FDF-1.2\n1 0 obj\n<< /FDF << /F (" + pdf + ") /Fields [<< /T (person.name) /V (Grace) >>] >> >>\nendobj\n"
+        + "trailer\n<< /Root 1 0 R >>\n%%EOF\n";
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Opening_OpensTheNamedPdfBesideTheFile_OnlyOnce()
+    {
+        using var harness = new MultiDocumentSessionTests.Harness(_picker);
+        var origin = harness.OpenWindow();
+        Pdf("blank.pdf", filled: false);
+        File.WriteAllText(Target("data.fdf"), Data("https://example.org/forms/blank.pdf"));
+
+        await harness.Workspace.OpenDocumentsAsync([Target("data.fdf")], origin);
+
+        origin.ViewModel.DocumentName.Should().Be("blank.pdf");
+        Name(origin.ViewModel).Should().Be("Grace");
+        origin.ViewModel.FileState.HasUnsavedChanges.Should().BeTrue();
+
+        await origin.ViewModel.UndoCommand.Execute();
+        await harness.Workspace.OpenDocumentsAsync([Target("data.fdf")], origin);
+
+        harness.Workspace.Sessions.Should().ContainSingle("the PDF is open already");
+        Name(origin.ViewModel).Should().Be("Grace");
+        _picker.OpenRequests.Should().BeEmpty();
+    }
+
+    [FixedAvaloniaTheory]
+    [InlineData("form.pdf", "form.pdf")]
+    [InlineData("../../private/form.pdf", "form.pdf")]
+    [InlineData(@"\\server\share\form.pdf", "form.pdf")]
+    [InlineData("C:form.pdf", "form.pdf")]
+    [InlineData("https://example.org/a%2Fmy%20form.pdf", "my form.pdf")]
+    [InlineData("https://example.org/submit?id=1", null)]
+    [InlineData("..", null)]
+    [InlineData(null, null)]
+    public void ANamedPdf_IsOnlyLookedForBesideTheFile(string? named, string? expected) =>
+        FormsDataActions.FileNameIn(named).Should().Be(expected);
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task WhenTheNamedPdfIsNotThere_TheUserPicksIt()
+    {
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: _dialogs, filePicker: _picker);
+        var chosen = Pdf("elsewhere.pdf", filled: false);
+        File.WriteAllText(Target("data.fdf"), Data("missing.pdf"));
+        _picker.WillOpen(chosen);
+
+        (await vm.FormsData.FindPdfAsync(Target("data.fdf"), _ => null)).Should().Be(chosen);
+        _dialogs.Questions.Should().ContainSingle().Which.Should().Contain("missing.pdf");
+
+        _dialogs.Confirm = false;
+        (await vm.FormsData.FindPdfAsync(Target("data.fdf"), _ => null)).Should().BeNull();
+        StartupDocumentResolver.ResolveAll([Target("data.fdf")], null).Should().ContainSingle();
+    }
 }

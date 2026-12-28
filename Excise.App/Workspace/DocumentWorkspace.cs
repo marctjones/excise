@@ -11,6 +11,7 @@ using Excise.App.Models;
 using Excise.App.Services.Host;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.Core.Interchange;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using System.Reactive;
@@ -300,7 +301,9 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
         var mode = forceMode ?? ResolveOpenMode(origin);
         var originTaken = false;
 
-        foreach (var path in targets)
+        // Comments and form data open with their PDF, after the PDFs of the same request.
+        var dataFiles = targets.Where(FormsDataFile.IsDataFileName).ToList();
+        foreach (var path in targets.Except(dataFiles))
         {
             var existing = FindSessionShowing(path);
             if (existing != null && (!ReferenceEquals(existing, origin) || mode != DocumentOpenMode.ReplaceCurrent))
@@ -353,6 +356,27 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
             if (!session.IsDisposed && !session.ViewModel.IsDocumentLoaded)
                 CloseSession(session);
         }
+
+        foreach (var path in dataFiles)
+            await OpenDataFileAsync(path, origin, replaceConfirmed, forceMode);
+    }
+
+    /// <summary>Open the PDF an FDF or XFDF file is for, unless it is open already, and import the file into it.</summary>
+    private async Task OpenDataFileAsync(string path, DocumentSession origin, bool replaceConfirmed, DocumentOpenMode? forceMode)
+    {
+        var pdf = await origin.ViewModel.FormsData.FindPdfAsync(path, file => _sessions
+            .FirstOrDefault(s => !s.IsDisposed && s.ViewModel.PdfCoreDocument is { } open && file.BelongsTo(open) == true)?.FilePath);
+        if (pdf == null)
+            return;
+
+        if (FindSessionShowing(pdf) is { } existing)
+            Activate(existing);
+        else
+            await OpenDocumentsAsync([pdf], origin, replaceConfirmed, forceMode);
+
+        // Not when the PDF didn't open, or its password or the question about unsaved changes was cancelled.
+        if (FindSessionShowing(pdf) is { ViewModel: { IsDocumentLoaded: true } viewModel })
+            await viewModel.FormsData.ImportFileAsync(path);
     }
 
     /// <inheritdoc cref="IDocumentSessionHost.RecoverAsync"/>

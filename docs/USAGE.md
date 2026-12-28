@@ -205,6 +205,9 @@ form. Acrobat and other PDF programs exchange them.
   undo step, and only Save changes the PDF. Excise lists what it could not use, such as fields the
   PDF doesn't have, and asks first when the comments were made on a different PDF.
 
+Opening such a file opens its PDF and imports into it. Excise takes the PDF the file names when it
+is in the same folder, or one that is already open, and otherwise asks you for it.
+
 Excise never runs a script in such a file, opens an address in it or sends anything.
 
 ## Form authoring (create new fields)

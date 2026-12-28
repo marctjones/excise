@@ -41,6 +41,10 @@ internal static class FilePickerFilters
     internal static FilePickerFilter PdfsAndImages { get; } =
         new("PDFs and Images", ["*.pdf", .. ImagePages.Extensions.Select(e => "*" + e)]);
 
+    /// <summary>What File &gt; Open takes: those, and comments or form data that open with their PDF.</summary>
+    internal static FilePickerFilter Openable { get; } =
+        new("PDFs, Images and Form Data", [.. PdfsAndImages.Patterns, "*.fdf", "*.xfdf"]);
+
     /// <summary>Comments or form data without their PDF.</summary>
     internal static FilePickerFilter FormsData { get; } =
         new("FDF and XFDF Files", new[] { "*.fdf", "*.xfdf" });

@@ -125,6 +125,58 @@ internal sealed class FormsDataActions
             await ImportFileAsync(picked[0]);
     }
 
+    /// <summary>
+    /// The PDF a data file is for: the one it names, if that is beside it; one that is open; or the one the
+    /// user picks. Only the last part of the name counts, so the file can't point at another folder or a server.
+    /// Null when there is none, and the user knows.
+    /// </summary>
+    internal async Task<string?> FindPdfAsync(string path, Func<FormsDataFile, string?> findOpen)
+    {
+        try
+        {
+            using var file = await Task.Run(() => FormsDataFile.Load(path));
+            var name = FileNameIn(file.PdfName);
+            if (name != null && Path.Combine(Path.GetDirectoryName(path)!, name) is var beside && File.Exists(beside))
+                return beside;
+            if (findOpen(file) is { } open)
+                return open;
+
+            var named = name == null ? "" : $" It was made for “{name}”, which is not in the same folder.";
+            if (!await _dialogService.ShowConfirmAsync("Choose the PDF",
+                    $"“{Path.GetFileName(path)}” has only comments or form data, not the PDF they belong to.{named}\n\nChoose the PDF now?"))
+            {
+                return null;
+            }
+            var picked = await _filePicker.OpenFilesAsync(new OpenFilesRequest
+            {
+                Title = "Choose the PDF",
+                Filters = [FilePickerFilters.Pdf],
+            });
+            return picked.Count > 0 ? picked[0] : null;
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Opening a data file failed");
+            await _dialogService.ShowMessageAsync("Cannot Open", $"“{Path.GetFileName(path)}” couldn't be opened. {ex.Message}");
+            return null;
+        }
+#pragma warning restore CA1031
+    }
+
+    /// <summary>The PDF's file name at the end of a name, path or address, or null when there is none.</summary>
+    internal static string? FileNameIn(string? pdf)
+    {
+        if (pdf == null)
+            return null;
+        // An address writes a space as %20, and a slash as %2F, so it is decoded before it is cut.
+        var text = pdf.Contains("://", StringComparison.Ordinal) ? Uri.UnescapeDataString(pdf) : pdf;
+        var name = text[(text.LastIndexOfAny(['/', '\\', ':']) + 1)..].Trim();
+        return name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+            ? name
+            : null;
+    }
+
     /// <summary>Import what the file holds into the open PDF, as one undo step. Nothing is saved.</summary>
     internal async Task ImportFileAsync(string path)
     {

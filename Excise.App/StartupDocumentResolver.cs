@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Excise.App.Services;
+using Excise.Core.Interchange;
 
 namespace Excise.App;
 
@@ -57,7 +58,8 @@ internal static class StartupDocumentResolver
                 continue;
 
             if (!string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)
-                && !ImagePages.IsImage(path))
+                && !ImagePages.IsImage(path)
+                && !FormsDataFile.IsDataFileName(path))
                 continue;
 
             if (File.Exists(path))
