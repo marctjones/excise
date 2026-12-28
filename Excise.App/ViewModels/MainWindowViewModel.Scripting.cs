@@ -31,7 +31,7 @@ internal partial class MainWindowViewModel : IDocumentScriptingHost
     public CurrentDocumentInfo? CurrentDocument => Scripting.CurrentDocument;
 
     /// <summary>The file path of the currently loaded document.</summary>
-    public string FilePath => _currentFilePath;
+    public string FilePath => Document.WorkingPath;
 
     /// <summary>Pending redaction areas (marked but not yet applied).</summary>
     public System.Collections.ObjectModel.ObservableCollection<PendingRedaction> PendingRedactions =>
@@ -74,8 +74,8 @@ internal partial class MainWindowViewModel : IDocumentScriptingHost
 
     string IDocumentScriptingHost.CurrentFilePath
     {
-        get => _currentFilePath;
-        set => _currentFilePath = value;
+        get => Document.WorkingPath;
+        set => Document.WorkingPath = value;
     }
 
     PdfCoreDocument? IDocumentScriptingHost.PdfCoreDocument

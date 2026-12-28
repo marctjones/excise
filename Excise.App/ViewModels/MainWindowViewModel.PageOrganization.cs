@@ -83,7 +83,7 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
 
     Task<bool> IPageOrganizationHost.ShowDialogAsync(object dialogViewModel) => ShowAppDialogAsync(dialogViewModel);
 
-    string IPageOrganizationHost.CurrentFilePath => _currentFilePath;
+    string IPageOrganizationHost.CurrentFilePath => Document.WorkingPath;
 
     bool IPageOrganizationHost.HasUnsavedChanges => FileState.HasUnsavedChanges;
 

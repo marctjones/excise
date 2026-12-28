@@ -20,8 +20,13 @@ namespace Excise.App.ViewModels;
 internal sealed class DocumentSaveActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
 
-    internal DocumentSaveActions(MainWindowViewModel vm) => _vm = vm;
+    internal DocumentSaveActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
 
     /// <param name="original">
@@ -47,7 +52,7 @@ internal sealed class DocumentSaveActions
         // With nothing to save, writing would replace the original with a rewritten file all the
         // same, without its signatures: a form's only edit had been refused, and Save took the
         // certification off the author's file.
-        if (_vm.FileState.SaveRoute == SaveRoute.InPlace && _vm.FileState.IsOriginalFile && !_vm.FileState.HasUnsavedChanges)
+        if (_document.FileState.SaveRoute == SaveRoute.InPlace && _document.FileState.IsOriginalFile && !_document.FileState.HasUnsavedChanges)
         {
             _vm._logger.LogInformation("Save: the original has no unsaved changes, so it is not written");
             _vm._toastService.ShowInfo("There are no changes to save");
@@ -56,12 +61,12 @@ internal sealed class DocumentSaveActions
 
         // The last save is in the app's copy and did not get further (#2679): saving again would
         // change nothing in it, and could break its signatures.
-        if (_vm.FileState.IsNotWrittenBack && !_vm.FileState.DiffersFromFile && !_vm.FileState.IsTemporaryCopy)
-            return await _vm.WriteBackAsync(_vm._currentFilePath);
+        if (_document.FileState.IsNotWrittenBack && !_document.FileState.DiffersFromFile && !_document.FileState.IsTemporaryCopy)
+            return await _vm.WriteBackAsync(_document.WorkingPath);
 
         // #2617: a file made with Save As is written over as it is, marked content included. An
         // original with marks takes the redacted-copy route below, so there is nothing to ask.
-        if (_vm.FileState.SaveRoute == SaveRoute.InPlace)
+        if (_document.FileState.SaveRoute == SaveRoute.InPlace)
         {
             switch (marks ?? await _vm.OutgoingCopies.AskBeforeSaveAsync())
             {
@@ -83,7 +88,7 @@ internal sealed class DocumentSaveActions
 
         // CRITICAL: an original is only replaced after the user agreed to it (#2599), and never
         // by a redaction: pending ones force the redacted-copy workflow.
-        switch (_vm.FileState.SaveRoute)
+        switch (_document.FileState.SaveRoute)
         {
             case SaveRoute.RedactedCopy:
                 _vm._logger.LogInformation("Original file with pending redactions detected - triggering redacted-copy workflow");
@@ -91,7 +96,7 @@ internal sealed class DocumentSaveActions
                 return false;
             case SaveRoute.SaveAsCopy:
                 _vm._logger.LogInformation("The open file must not be written over - triggering Save As workflow");
-                if (_vm.Copies?.IsReadOnly(_vm._currentFilePath) == true && !await _vm.ConfirmSaveCopyOfReadOnlyAsync())
+                if (_vm.Copies?.IsReadOnly(_document.WorkingPath) == true && !await _vm.ConfirmSaveCopyOfReadOnlyAsync())
                     return false;
                 await SaveAsAsync();
                 return false;
@@ -99,7 +104,7 @@ internal sealed class DocumentSaveActions
                 switch (original ?? await AskToReplaceOriginalAsync())
                 {
                     case SaveOverOriginalDecision.Replace:
-                        _vm.FileState.MayReplaceOriginal = true;
+                        _document.FileState.MayReplaceOriginal = true;
                         break;
                     case SaveOverOriginalDecision.SaveCopy:
                         await SaveAsAsync();
@@ -118,7 +123,7 @@ internal sealed class DocumentSaveActions
     internal Task<SaveOverOriginalDecision> AskToReplaceOriginalAsync() =>
         _vm._dialogService.AskToReplaceOriginalAsync(
             "Replace the Original?",
-            $"Saving replaces {System.IO.Path.GetFileName(_vm._currentFilePath)} with your edited version. "
+            $"Saving replaces {System.IO.Path.GetFileName(_document.WorkingPath)} with your edited version. "
             + "To keep the file as it was, save a copy instead. Excise won't ask again while this document is open.");
 
 
@@ -155,9 +160,9 @@ internal sealed class DocumentSaveActions
         // null there, so the command returned having written nothing. Every GUI
         // test that wanted to save therefore called SaveFileAsAsync(path)
         // directly, which cannot catch the command being mis-wired.
-        var filePath = await PickSavePdfPathAsync("Save PDF As", _vm._openedImage != null
-            ? System.IO.Path.GetFileName(_vm.SuggestionPath)
-            : _vm._filenameSuggestionService.SuggestCopyFilename(_vm._currentFilePath), isSaveAs: true);
+        var filePath = await PickSavePdfPathAsync("Save PDF As", _document.Image != null
+            ? System.IO.Path.GetFileName(_document.SuggestionPath)
+            : _vm._filenameSuggestionService.SuggestCopyFilename(_document.WorkingPath), isSaveAs: true);
 
         if (string.IsNullOrWhiteSpace(filePath))
         {
@@ -194,7 +199,7 @@ internal sealed class DocumentSaveActions
     /// <returns>True when the file was written.</returns>
     internal async Task<bool> SaveToAsync(string? filePath, FormAnswers? answers)
     {
-        var target = filePath ?? _vm._currentFilePath;
+        var target = filePath ?? _document.WorkingPath;
         try
         {
             // Form answers are added to the end of the file, which keeps every byte it had.
@@ -219,13 +224,13 @@ internal sealed class DocumentSaveActions
                 return false;
             }
 
-            var sourcePath = _vm.FileState.OriginalFilePath;
-            var previousPath = _vm._currentFilePath;
+            var sourcePath = _document.FileState.OriginalFilePath;
+            var previousPath = _document.WorkingPath;
             if (filePath != null)
             {
-                _vm._currentFilePath = filePath;
-                _vm.FileState.UpdateCurrentPath(filePath);
-                _vm.ReleaseOpenedImage(_vm._openedImage); // #2380: it is a PDF of its own now
+                _document.WorkingPath = filePath;
+                _document.FileState.UpdateCurrentPath(filePath);
+                _document.ReleaseImage(_document.Image); // #2380: it is a PDF of its own now
             }
             _vm.KeepUndoPastSave(outcome.Previous!);
             _vm.MarkFileSavedKeepingMarks();
@@ -234,9 +239,8 @@ internal sealed class DocumentSaveActions
                 _vm.RecordSavedOutput(filePath, sourcePath, isRedactedCopy: false);
             else
                 _vm.ClearSaveFailure();
-            _vm.RaisePropertyChanged(nameof(_vm.DocumentName));
-            _vm.RaisePropertyChanged(nameof(_vm.SaveButtonText));
-            _vm.RaisePropertyChanged(nameof(_vm.StatusBarText));
+            _document.RaisePropertyChanged(nameof(OpenDocument.Name));
+            _document.RaiseEditsChanged();
             ShowSavedDocument(keepPagesOnScreen: !outcome.ChangedBeforeWrite);
             _vm.BookmarksPane.DocumentSaved(target, _vm._documentService.GetCurrentDocument()!);
             _vm._logger.LogInformation("Document saved to: {FilePath}", target);
@@ -280,12 +284,12 @@ internal sealed class DocumentSaveActions
         var pageIndex = Math.Clamp(_vm.CurrentPageIndex, 0, Math.Max(0, saved.PageCount - 1));
         if (keepPagesOnScreen)
             _vm.RaiseKeepPagesOnScreen(saved);
-        _vm.PdfCoreDocument = saved;
+        _document.Pdf = saved;
         _vm.CurrentPageIndex = pageIndex;
-        _vm.StartThumbnailSession(_vm._currentFilePath, saved);
+        _vm.StartThumbnailSession(_document.WorkingPath, saved);
         _vm._textIndexSession.Start(saved);
         _vm.SignatureNotice.StartCheck(); // #2558: the file on disk is another one now
-        _vm.RaisePropertyChanged(nameof(_vm.TotalPages));
+        _document.RaisePropertyChanged(nameof(OpenDocument.PageCount));
         _vm.RefreshCurrentPageBindings();
     }
 
@@ -325,7 +329,7 @@ internal sealed class DocumentSaveActions
         {
             SaveDocumentState();
             _vm._documentService.CloseDocument();
-            _vm.ReleaseOpenedImage(_vm._openedImage);
+            _document.ReleaseImage(_document.Image);
             ResetClosedDocumentWorkspaceState();
             PublishClosedDocumentState();
 
@@ -340,8 +344,8 @@ internal sealed class DocumentSaveActions
 
     internal void ResetClosedDocumentWorkspaceState()
     {
-        _vm._currentFilePath = string.Empty;
-        _vm.PdfCoreDocument = null;
+        _document.WorkingPath = string.Empty;
+        _document.Pdf = null;
         _vm.ResetThumbnailSession();
 
         _vm.CurrentRedactionArea = default;
@@ -378,11 +382,11 @@ internal sealed class DocumentSaveActions
 
     internal void PublishClosedDocumentState()
     {
-        _vm.RaisePropertyChanged(nameof(_vm.DocumentName));
-        _vm.RaisePropertyChanged(nameof(_vm.TotalPages));
+        _document.RaisePropertyChanged(nameof(OpenDocument.Name));
+        _document.RaisePropertyChanged(nameof(OpenDocument.PageCount));
         _vm.RefreshAnnotationInventory();
         _vm.RaisePropertyChanged(nameof(_vm.StatusBarText));
-        _vm.RaisePropertyChanged(nameof(_vm.IsDocumentLoaded));
+        _document.RaisePropertyChanged(nameof(OpenDocument.IsLoaded));
         _vm.RaisePropertyChanged(nameof(_vm.CurrentRedactionArea));
         _vm.RaisePropertyChanged(nameof(_vm.CurrentTextSelectionPageArea));
         _vm.RaisePropertyChanged(nameof(_vm.IsRedactionMode));
@@ -578,7 +582,7 @@ internal sealed class DocumentSaveActions
                 }
 
                 // Restore last page index
-                if (docState.LastPageIndex >= 0 && docState.LastPageIndex < _vm.TotalPages)
+                if (docState.LastPageIndex >= 0 && docState.LastPageIndex < _document.PageCount)
                 {
                     await _vm.GoToPageAsync(docState.LastPageIndex);
                     _vm._logger.LogDebug("Page restored: {Page}", docState.LastPageIndex);
@@ -603,16 +607,16 @@ internal sealed class DocumentSaveActions
     {
         try
         {
-            if (string.IsNullOrEmpty(_vm._currentFilePath) || !_vm._documentService.IsDocumentLoaded)
+            if (string.IsNullOrEmpty(_document.WorkingPath) || !_vm._documentService.IsDocumentLoaded)
                 return;
 
-            var filePath = _vm.DocumentPath;
+            var filePath = _document.FilePath;
             // On a phone (#2679), 0 leaves the page fitted to the screen, which may have been turned by then.
             var zoom = _vm.Copies != null && _vm.Navigation.FitMode != ZoomFitMode.Manual ? 0 : _vm.ZoomLevel;
             var pageIndex = _vm.CurrentPageIndex;
             _vm._settingsStore.Update(settings => settings.UpdateDocumentState(filePath, zoom, pageIndex));
             _vm._logger.LogDebug("Document state saved for {FilePath}: Zoom={Zoom}, Page={Page}",
-                _vm._currentFilePath, _vm.ZoomLevel, _vm.CurrentPageIndex);
+                _document.WorkingPath, _vm.ZoomLevel, _vm.CurrentPageIndex);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {

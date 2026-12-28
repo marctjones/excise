@@ -188,7 +188,7 @@ internal partial class MainWindowViewModel : IDocumentSearchHost
     Services.DocumentTextIndex? IDocumentSearchHost.TextIndex => TextIndex;
     void IDocumentSearchHost.RequestTextIndexBuild() => _textIndexSession.RequestBuild();
     PdfCoreDocument? IDocumentSearchHost.PdfCoreDocument => PdfCoreDocument;
-    string IDocumentSearchHost.CurrentFilePath => _currentFilePath;
+    string IDocumentSearchHost.CurrentFilePath => Document.WorkingPath;
     bool IDocumentSearchHost.HasDocumentService => _documentService != null;
     ObservableCollection<PdfPageRect> IDocumentSearchHost.CurrentPageSearchHighlights => CurrentPageSearchHighlights;
 }

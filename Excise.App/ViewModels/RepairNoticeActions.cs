@@ -6,12 +6,17 @@ namespace Excise.App.ViewModels;
 internal sealed class RepairNoticeActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
 
-    internal RepairNoticeActions(MainWindowViewModel vm) => _vm = vm;
+    internal RepairNoticeActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     internal void ShowOnOpen()
     {
-        var warnings = _vm.PdfCoreDocument?.LoadWarnings;
+        var warnings = _document.Pdf?.LoadWarnings;
         if (warnings is not { Count: > 0 })
         {
             _vm.ClearRepairNotice();

@@ -19,8 +19,13 @@ namespace Excise.App.ViewModels;
 internal sealed class DocumentOpenActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
 
-    internal DocumentOpenActions(MainWindowViewModel vm) => _vm = vm;
+    internal DocumentOpenActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     private sealed class DocumentOpenStageTimings
     {
@@ -91,15 +96,15 @@ internal sealed class DocumentOpenActions
         _vm._logger.LogInformation(">>> STEP 1: LoadDocumentAsync START for: {FilePath}", filePath);
         var stopwatch = Stopwatch.StartNew();
         var timings = new DocumentOpenStageTimings();
-        var previousImage = _vm._openedImage;
-        _vm._openedImage = null;
+        var previousImage = _document.Image;
+        _document.Image = null;
 
         try
         {
             PrepareDocumentOpen(filePath);
-            var pdfPath = await _vm.ResolveWorkingPdfAsync(filePath);
+            var pdfPath = await _document.ResolveWorkingPdfAsync(filePath);
             _vm._logger.LogInformation(">>> STEP 5: Loading Excise.Core document");
-            _vm.PdfCoreDocument = recovered == null
+            _document.Pdf = recovered == null
                 ? await _vm._documentAcquirer.AcquireAsync(pdfPath, status => _vm.OperationStatus = status)
                 : await _vm._documentAcquirer.AcquireRecoveredAsync(recovered);
             timings.DocumentInstancesLoadedElapsedMs = stopwatch.ElapsedMilliseconds;
@@ -117,7 +122,7 @@ internal sealed class DocumentOpenActions
 #pragma warning restore CA1031
         finally
         {
-            _vm.ReleaseOpenedImage(previousImage);
+            _document.ReleaseImage(previousImage);
         }
     }
 
@@ -138,7 +143,7 @@ internal sealed class DocumentOpenActions
         _vm.ClearRepairNotice(); // #2276
         _vm.ClearFormScriptsNotice(); // #2369
 
-        _vm.PdfCoreDocument = null;
+        _document.Pdf = null;
 
         _vm.ViewRotation = 0; // #2324
         _vm.IsRedactionMode = false;
@@ -146,12 +151,12 @@ internal sealed class DocumentOpenActions
         _vm.CertificateSigning.ResetSignedDocumentWarning();
 
         _vm._logger.LogInformation(">>> STEP 3: Setting current file and document state");
-        _vm._currentFilePath = filePath;
-        _vm.FileState.SetDocument(filePath);
-        _vm.FileState.IsTemporaryCopy = PrivateTempFile.Owns(filePath) || _vm.Copies?.IsReadOnly(filePath) == true;
-        _vm.FileState.IsNotWrittenBack = SingleView.OpenedCopies.IsUnfinished(filePath);
+        _document.WorkingPath = filePath;
+        _document.FileState.SetDocument(filePath);
+        _document.FileState.IsTemporaryCopy = PrivateTempFile.Owns(filePath) || _vm.Copies?.IsReadOnly(filePath) == true;
+        _document.FileState.IsNotWrittenBack = SingleView.OpenedCopies.IsUnfinished(filePath);
         _vm.ResetEditingStateForNewDocument(); // #1989
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.DocumentName));
+        _document.RaisePropertyChanged(nameof(OpenDocument.Name));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
         _vm.OperationStatus = "Opening PDF…";
     }
@@ -184,8 +189,8 @@ internal sealed class DocumentOpenActions
         // they must not share (or reuse) the file's cached thumbnails.
         _vm.StartThumbnailSession(
             filePath,
-            _vm.PdfCoreDocument!,
-            cacheSalt: Services.XfaThumbnailCacheSalt.For(_vm.PdfCoreDocument!, _vm._documentService.XfaLayout));
+            _document.Pdf!,
+            cacheSalt: Services.XfaThumbnailCacheSalt.For(_document.Pdf!, _vm._documentService.XfaLayout));
         return Task.CompletedTask;
     }
 
@@ -193,7 +198,7 @@ internal sealed class DocumentOpenActions
     {
         try
         {
-            var outline = Excise.Core.Document.PdfOutlineParser.Parse(_vm.PdfCoreDocument!);
+            var outline = Excise.Core.Document.PdfOutlineParser.Parse(_document.Pdf!);
             _vm.OutlineNodes.Clear();
             foreach (var item in outline)
                 _vm.OutlineNodes.Add(Models.OutlineNode.From(item));
@@ -246,7 +251,7 @@ internal sealed class DocumentOpenActions
                     : $"Indexing for search… {progress.Done}/{progress.Total}";
             }
         });
-        indexGeneration = _vm._textIndexSession.Start(_vm.PdfCoreDocument!, indexProgress);
+        indexGeneration = _vm._textIndexSession.Start(_document.Pdf!, indexProgress);
         // #2311: the index builds when the search bar opens. A bar left open
         // from the previous document counts as opening it now.
         if (_vm.IsSearchVisible)
@@ -258,14 +263,14 @@ internal sealed class DocumentOpenActions
         Stopwatch stopwatch,
         DocumentOpenStageTimings timings)
     {
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.TotalPages));
+        _document.RaisePropertyChanged(nameof(OpenDocument.PageCount));
         // Started now, awaited before the open reports complete: off the UI thread (#2077).
         var redactCountTask = _vm.AnnotationInventory.RefreshAsync();
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsDocumentLoaded));
+        _document.RaisePropertyChanged(nameof(OpenDocument.IsLoaded));
 
         if (SingleView.OpenedCopies.Owns(filePath)
                 ? SingleView.OpenedCopies.IsKept(filePath)
-                : !_vm.FileState.IsTemporaryCopy || _vm._openedImage != null)
+                : !_document.FileState.IsTemporaryCopy || _document.Image != null)
             _vm.AddToRecentFiles(filePath);
 
         // #1414: attachments are invisible in the page view, so a document can
@@ -300,7 +305,7 @@ internal sealed class DocumentOpenActions
         stopwatch.Stop();
         _vm.LastDocumentOpenTiming = new DocumentOpenTiming(
             filePath,
-            _vm.TotalPages,
+            _document.PageCount,
             timings.DocumentInstancesLoadedElapsedMs,
             timings.FirstPageVisibleElapsedMs,
             timings.ThumbnailPlaceholdersReadyElapsedMs,
@@ -311,7 +316,7 @@ internal sealed class DocumentOpenActions
 
         _vm._logger.LogInformation(
             ">>> STEP 13: LoadDocumentAsync COMPLETE. Total pages: {PageCount}. Timings: docLoad={DocLoadMs}ms firstPage={FirstPageMs}ms thumbnails={ThumbnailsMs}ms outline={OutlineMs}ms indexStart={IndexStartMs}ms total={TotalMs}ms",
-            _vm.TotalPages,
+            _document.PageCount,
             _vm.LastDocumentOpenTiming.DocumentInstancesLoadedElapsedMs,
             _vm.LastDocumentOpenTiming.FirstPageVisibleElapsedMs,
             _vm.LastDocumentOpenTiming.ThumbnailPlaceholdersReadyElapsedMs,
@@ -336,12 +341,12 @@ internal sealed class DocumentOpenActions
             _vm._logger.LogError("!!! Exception Message: {Message}", exception.Message);
         }
 
-        _vm.ReleaseOpenedImage(_vm._openedImage);
-        _vm._currentFilePath = string.Empty;
-        _vm.FileState.Reset();
+        _document.ReleaseImage(_document.Image);
+        _document.WorkingPath = string.Empty;
+        _document.FileState.Reset();
         _vm._textIndexSession.Cancel();
         _vm._documentService.CloseDocument();
-        _vm.PdfCoreDocument = null;
+        _document.Pdf = null;
         _vm.ResetThumbnailSession();
         _vm.OutlineNodes.Clear();
         // #1563: a failed open used to leave the previous list on screen. The
@@ -353,10 +358,10 @@ internal sealed class DocumentOpenActions
         _vm.ClearFormScriptsNotice();
         _vm.OperationStatus = string.Empty;
 
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.DocumentName));
+        _document.RaisePropertyChanged(nameof(OpenDocument.Name));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.TotalPages));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsDocumentLoaded));
+        _document.RaisePropertyChanged(nameof(OpenDocument.PageCount));
+        _document.RaisePropertyChanged(nameof(OpenDocument.IsLoaded));
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.HasOutline));
 
         // #2479: Cancel at the password prompt is the user's choice, not an error.

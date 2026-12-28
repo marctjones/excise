@@ -53,7 +53,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private readonly Services.Recovery.UnsavedWorkList? _unsavedWork;
 
     // State managers
-    public DocumentStateManager FileState { get; } = new();
+    public DocumentStateManager FileState => Document.FileState;
 
     /// <summary>The open document's lifecycle; features clear their state on <see cref="DocumentLifecycle.Closing"/> (#2381).</summary>
     internal DocumentLifecycle Lifecycle { get; } = new();
@@ -73,8 +73,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         internal set => this.RaiseAndSetIfChanged(ref _lastDocumentOpenTiming, value);
     }
 
-    internal string _currentFilePath = string.Empty;
-    private PdfCoreDocument? _pdfCoreDocument;
     private Excise.Core.Text.ReadingOrderStrategy _readingOrderStrategy =
         Excise.Core.Text.ReadingOrderStrategy.ColumnAware;
     private Excise.Core.Text.WhitespaceMode _whitespaceMode =
@@ -99,8 +97,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private bool _isExtendedContentViewEnabled;
     private bool _areFormFieldsHighlighted;
     private DocumentOpenTiming? _lastDocumentOpenTiming;
-    private long _renderVersion;
-    internal long _documentMutationVersion;
 
     internal MainWindowViewModel(
         ILogger<MainWindowViewModel> logger,
@@ -138,26 +134,28 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _logger = logger;
         _unsavedWork = unsavedWork;
         _documentService = documentService;
-        History = new HistoryActions(this);
-        DocumentOpen = new DocumentOpenActions(this);
-        Bates = new BatesActions(this);
-        Sidebar = new SidebarActions(this);
+        Document = new OpenDocument(_documentService, _logger);
+        Document.PropertyChanged += OnDocumentPropertyChanged;
+        Document.EditsChanged += OnDocumentEditsChanged;
+        History = new HistoryActions(this, Document);
+        DocumentOpen = new DocumentOpenActions(this, Document);
+        Bates = new BatesActions(this, Document);
+        Sidebar = new SidebarActions(this, Document);
         WindowShortcuts = new WindowShortcutActions(this);
         WindowMode = new WindowModeActions(this);
-        OutlineJump = new OutlineJumpActions(this);
+        OutlineJump = new OutlineJumpActions(this, Document);
         PerformancePrefs = new PerformancePreferenceActions(this);
-        DocumentProperties = new DocumentPropertyActions(this);
-        WriteBack = new WriteBackActions(this);
-        ReduceSize = new ReduceFileSizeActions(this);
-        FormScriptsNotice = new FormScriptsNoticeActions(this);
-        RepairNotice = new RepairNoticeActions(this);
-        OpenedImageOwner = new OpenedImageActions(this);
-        DocumentReload = new DocumentReloadActions(this);
-        DocumentSave = new DocumentSaveActions(this);
+        DocumentProperties = new DocumentPropertyActions(this, Document);
+        WriteBack = new WriteBackActions(this, Document);
+        ReduceSize = new ReduceFileSizeActions(this, Document);
+        FormScriptsNotice = new FormScriptsNoticeActions(this, Document);
+        RepairNotice = new RepairNoticeActions(this, Document);
+        DocumentReload = new DocumentReloadActions(this, Document);
+        DocumentSave = new DocumentSaveActions(this, Document);
         ClipboardEdit = new ClipboardEditActions(this);
         Preferences = new PreferencesActions(this);
         FileDrop = new FileDropActions(this);
-        ShareOut = new DocumentShareActions(this);
+        ShareOut = new DocumentShareActions(this, Document);
         PageLayout = new PageSpreadActions(this);
         ViewTurn = new ViewRotationActions(this);
         HiddenReview = new HiddenContentActions(this);
@@ -276,7 +274,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         AnnotationTools = new AnnotationToolModes(this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
-        ToolSwitch = new ToolSwitchActions(this);
+        ToolSwitch = new ToolSwitchActions(this, Document);
         StickyNotes = new StickyNoteActions(
             _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
         StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
@@ -285,7 +283,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _saver.Register(StickyNotes);
         Annotations = new AnnotationActions(
             _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
-        AnnotationGestures = new AnnotationGestureActions(this);
+        AnnotationGestures = new AnnotationGestureActions(this, Document);
         Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
         // #2455: a text box still being typed is written before the typed text is flattened.
         _saver.Register(Annotations);
@@ -489,12 +487,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         }
     }
 
-    public PdfCoreDocument? PdfCoreDocument
-    {
-        get => _pdfCoreDocument;
-        set => this.RaiseAndSetIfChanged(ref _pdfCoreDocument, value);
-    }
-
     public PdfViewMode ViewMode
     {
         get => _viewportSession.ViewMode;
@@ -610,12 +602,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ViewMode = PdfViewMode.Continuous;
     }
 
-    public long RenderVersion
-    {
-        get => _renderVersion;
-        private set => this.RaiseAndSetIfChanged(ref _renderVersion, value);
-    }
-
     public int CurrentPage => Navigation.CurrentPage; // 1-based for PdfViewerControl
 
     public int CurrentPageIndex
@@ -665,8 +651,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ClearCurrentTextSelection();
     }
 
-    public int TotalPages => _documentService.PageCount;
-
     /// <summary>The open document's unapplied <c>/Redact</c> marks (#1021) and its comments (#2372).</summary>
     internal AnnotationInventory AnnotationInventory { get; private set; }
 
@@ -686,7 +670,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// Shows "Save Redacted Version" when working on original file with changes.
     /// Shows "Save" otherwise.
     /// </summary>
-    public string SaveButtonText => FileState.GetSaveButtonText();
+    public string SaveButtonText => Document.SaveButtonText;
 
     /// <summary>
     /// Status bar text showing pending redaction count and file type.
@@ -857,10 +841,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// </summary>
     public void JumpToOutline(Models.OutlineNode? node) => OutlineJump.JumpToOutline(node);
 
-    public string DocumentName => string.IsNullOrEmpty(_currentFilePath)
-        ? "No document open"
-        : System.IO.Path.GetFileName(DocumentPath);
-
     /// <summary>
     /// Gets the text content of the currently displayed page via the text extraction service.
     /// Returns empty string if no document is loaded or extraction fails.
@@ -940,15 +920,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return area;
         }
 
-        if (_pdfCoreDocument == null ||
+        if (PdfCoreDocument == null ||
             area.PageNumber < 1 ||
-            area.PageNumber > _pdfCoreDocument.PageCount)
+            area.PageNumber > PdfCoreDocument.PageCount)
         {
             return area;
         }
 
         return PdfCoordinateMapper.ToViewerDips(
-            _pdfCoreDocument.GetPage(area.PageNumber),
+            PdfCoreDocument.GetPage(area.PageNumber),
             area,
             DefaultViewerRenderDpi);
     }
@@ -1082,7 +1062,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         set => SelectedText = value;
     }
 
-    string ITextCopyHost.CurrentFilePath => _currentFilePath;
+    string ITextCopyHost.CurrentFilePath => Document.WorkingPath;
 
     int ITextCopyHost.CurrentPageIndex => CurrentPageIndex;
 
@@ -1137,7 +1117,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// launching with a PDF never spends time building a screen the page would replace.
     /// </summary>
     public bool IsStartScreenVisible =>
-        _isStartScreenAllowed && !IsDocumentLoaded && string.IsNullOrEmpty(_currentFilePath);
+        _isStartScreenAllowed && !IsDocumentLoaded && string.IsNullOrEmpty(Document.WorkingPath);
 
     internal void AllowStartScreen()
     {
@@ -1172,9 +1152,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         get => _currentPageSearchHighlights;
         set => this.RaiseAndSetIfChanged(ref _currentPageSearchHighlights, value);
     }
-
-    // Document status property
-    public bool IsDocumentLoaded => _documentService.IsDocumentLoaded;
 
     /// <summary>#2762: the open file holds Factur-X, ZUGFeRD or XRechnung invoice data.</summary>
     public bool CanShowInvoiceData => AttachedInvoice.CanShow;
@@ -1279,33 +1256,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     internal Task RestoreDocumentStateAsync(string filePath) => DocumentSave.RestoreDocumentStateAsync(filePath);
 
-    /// <summary>What a save can add to the signed file on disk, or why it would break the signatures in it.</summary>
-    internal (FormAnswers? Answers, string? Reason) AnswersForSignedFile()
-    {
-        var others = new System.Collections.Generic.List<string>();
-        if (FileState.RemovedPagesCount + FileState.PageEditsCount > 0)
-            others.Add("pages");
-        if (FileState.AnnotationEditsCount > 0)
-            others.Add("comments");
-        if (FileState.TypewriterEditsCount + FileState.FlattenedTypewriterEditsCount > 0)
-            others.Add("text on the page");
-        if (FileState.PendingRedactionsCount + FileState.AppliedRedactionsCount > 0)
-            others.Add("redactions");
-        if (others.Count > 0)
-            return (null, $"Only answers in a form can be added to a signed file, and you changed {string.Join(" and ", others)}.");
-        if (FileState.UndoneSavedEditsCount > 0) // #2617
-            return (null, "Only answers in a form can be added to a signed file, and you undid a change that was already saved.");
-        try
-        {
-            return _documentService.AnswersForSignedFile();
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            _logger.LogWarning(ex, "Could not read the signed file again");
-            return (null, null);
-        }
-    }
-
     /// <summary>Point every pending redaction mark at where its page is now.</summary>
     private void SyncPendingRedactionPages()
     {
@@ -1358,7 +1308,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// </summary>
     internal void RequestViewerRenderRefresh()
     {
-        RenderVersion++;
+        Document.RequestRender();
     }
 
     internal ClipboardEditActions ClipboardEdit { get; private set; } = null!;
@@ -1371,7 +1321,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal ReduceFileSizeActions ReduceSize { get; private set; } = null!;
     internal FormScriptsNoticeActions FormScriptsNotice { get; private set; } = null!;
     internal RepairNoticeActions RepairNotice { get; private set; } = null!;
-    internal OpenedImageActions OpenedImageOwner { get; private set; } = null!;
     internal DocumentReloadActions DocumentReload { get; private set; } = null!;
     internal PdfTextExtractionService TextExtraction => _textExtractionService;
     internal void RaiseDocumentStructureChanged() => DocumentStructureChanged?.Invoke(this, EventArgs.Empty);

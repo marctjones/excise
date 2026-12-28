@@ -7,14 +7,19 @@ namespace Excise.App.ViewModels;
 internal sealed class ToolSwitchActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
 
-    internal ToolSwitchActions(MainWindowViewModel vm) => _vm = vm;
+    internal ToolSwitchActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     internal void ToggleCopyAreaMode()
     {
         if (_vm.IsCopyAreaMode)
             _vm.SetTool(ActiveTool.CopyArea, on: false);
-        else if (_vm.IsDocumentLoaded && _vm.PageImageCopy.EnsureAllowed())
+        else if (_document.IsLoaded && _vm.PageImageCopy.EnsureAllowed())
             SetActiveTool(ActiveTool.CopyArea);
     }
 
@@ -22,7 +27,7 @@ internal sealed class ToolSwitchActions
     {
         if (_vm.IsCropMode)
             _vm.SetTool(ActiveTool.Crop, on: false);
-        else if (_vm.IsDocumentLoaded && _vm.PageCrop.EnsureAllowed())
+        else if (_document.IsLoaded && _vm.PageCrop.EnsureAllowed())
             SetActiveTool(ActiveTool.Crop);
     }
 

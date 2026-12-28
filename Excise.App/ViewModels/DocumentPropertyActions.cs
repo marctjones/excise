@@ -10,8 +10,13 @@ namespace Excise.App.ViewModels;
 internal sealed class DocumentPropertyActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
 
-    internal DocumentPropertyActions(MainWindowViewModel vm) => _vm = vm;
+    internal DocumentPropertyActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     internal async Task ShowDocumentPropertiesAsync()
     {
@@ -22,7 +27,7 @@ internal sealed class DocumentPropertyActions
         var canEdit = _vm.IgnoreDocumentPermissions || document.EffectivePermissions.Allows(DocumentAction.ModifyContents);
         var dialog = new DocumentPropertiesDialogViewModel(
             DocumentDescription.Of(document),
-            DocumentPropertiesDialogViewModel.DescribeFile(document, _vm.DocumentPath, _vm.Security.HasOpenPassword),
+            DocumentPropertiesDialogViewModel.DescribeFile(document, _document.FilePath, _vm.Security.HasOpenPassword),
             canEdit);
         if (!await _vm.ShowAppDialogAsync(dialog) || !dialog.HasChanges)
             return;
@@ -44,8 +49,7 @@ internal sealed class DocumentPropertyActions
         var document = _vm._documentService.GetCurrentDocument()
             ?? throw new InvalidOperationException("No document is open.");
         target.ApplyTo(document, current);
-        _vm.FileState.PageEditsCount = Math.Max(0, _vm.FileState.PageEditsCount + direction);
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
+        _document.FileState.PageEditsCount = Math.Max(0, _document.FileState.PageEditsCount + direction);
+        _document.RaiseEditsChanged();
     }
 }

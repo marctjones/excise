@@ -67,7 +67,7 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
     internal Task<(bool Proceed, FormAnswers? Answers)> ConfirmProceedIfDocumentSignedAsync() =>
         CertificateSigning.ConfirmProceedIfDocumentSignedAsync();
 
-    string ICertificateSigningHost.WorkingFilePath => _currentFilePath;
+    string ICertificateSigningHost.WorkingFilePath => Document.WorkingPath;
 
     string ICertificateSigningHost.SuggestionPath => SuggestionPath;
 
@@ -75,14 +75,14 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
 
     void ICertificateSigningHost.FinishTypingOnPage() => FinishTypingOnPage();
 
-    (FormAnswers? Answers, string? Reason) ICertificateSigningHost.AnswersForSignedFile() => AnswersForSignedFile();
+    (FormAnswers? Answers, string? Reason) ICertificateSigningHost.AnswersForSignedFile() => Document.AnswersForSignedFile();
 
     Task ICertificateSigningHost.SaveFileAsync(SaveOverOriginalDecision? original) => SaveFileAsync(original);
 
     Task ICertificateSigningHost.BeginPlacementAsync(PlacementRequest request, int? pageNumber) =>
         BeginPlacementAsync(request, pageNumber);
 
-    string ISignatureNoticeHost.WorkingFilePath => _currentFilePath;
+    string ISignatureNoticeHost.WorkingFilePath => Document.WorkingPath;
 
     string ISignatureNoticeHost.DocumentPath => DocumentPath;
 

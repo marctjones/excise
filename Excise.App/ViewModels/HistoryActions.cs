@@ -14,8 +14,13 @@ namespace Excise.App.ViewModels;
 internal sealed class HistoryActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
 
-    internal HistoryActions(MainWindowViewModel vm) => _vm = vm;
+    internal HistoryActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     internal Services.EditHistoryService Store { get; } = new();
 
@@ -30,10 +35,9 @@ internal sealed class HistoryActions
             _vm.RaisePropertyChanged(nameof(MainWindowViewModel.UndoLabel));
             _vm.RaisePropertyChanged(nameof(MainWindowViewModel.RedoLabel));
             // #2617: undoing a saved edit changes what is unsaved.
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
+            _document.RaiseEditsChanged();
         };
-        Store.ReplaySavedEdit = _vm.FileState.ReplaySavedEditAsync;
+        Store.ReplaySavedEdit = _document.FileState.ReplaySavedEditAsync;
 
         // Executability is surfaced to the UI through the CanUndo/CanRedo
         // bindings (menu IsEnabled); the commands themselves stay always-
@@ -61,7 +65,7 @@ internal sealed class HistoryActions
     }
 
     /// <summary>Moves with every edit, undo and redo, so that two equal ones mean the document is as it was.</summary>
-    internal (int, int) EditRevision => (_vm.FileState.Revision, Store.Revision);
+    internal (int, int) EditRevision => (_document.FileState.Revision, Store.Revision);
 
     /// <summary>
     /// Drop all undo/redo history: redactions were applied, and what they removed must not come back.
@@ -78,9 +82,9 @@ internal sealed class HistoryActions
         var typedText = _vm.Typewriter.TakeTextBeforeSave();
         // An edit no undo step knows of would be lost by going back to an earlier instance.
         var unrecordedEdit = Store.IsLatestEditSaved
-            && _vm.FileState.RemovedPagesCount + _vm.FileState.PageEditsCount + _vm.FileState.FormFieldEditsCount
-                + _vm.FileState.AnnotationEditsCount + _vm.FileState.FlattenedTypewriterEditsCount > 0;
-        if (typedText == null || unrecordedEdit || _vm.FileState.AppliedRedactionsCount > 0)
+            && _document.FileState.RemovedPagesCount + _document.FileState.PageEditsCount + _document.FileState.FormFieldEditsCount
+                + _document.FileState.AnnotationEditsCount + _document.FileState.FlattenedTypewriterEditsCount > 0;
+        if (typedText == null || unrecordedEdit || _document.FileState.AppliedRedactionsCount > 0)
         {
             ClearEditHistory();
             previous.Dispose();
@@ -109,7 +113,7 @@ internal sealed class HistoryActions
         _vm.Typewriter.ExchangeTextBoxes(typedText);
         _vm.RedactionWorkflow.DocumentSaved(document);
         _vm.BookmarksPane.ShowInstance(document);
-        _vm.PdfCoreDocument = document;
+        _document.Pdf = document;
         _vm.CurrentPageIndex = pageIndex;
     }
 
@@ -145,9 +149,8 @@ internal sealed class HistoryActions
 
     internal void AdjustAnnotationBookkeeping(int delta)
     {
-        _vm.FileState.AnnotationEditsCount = Math.Max(0, _vm.FileState.AnnotationEditsCount + delta);
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
+        _document.FileState.AnnotationEditsCount = Math.Max(0, _document.FileState.AnnotationEditsCount + delta);
+        _document.RaiseEditsChanged();
         _vm.RaiseAnnotationsChanged();
     }
 }

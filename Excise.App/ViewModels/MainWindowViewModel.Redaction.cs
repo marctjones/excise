@@ -139,7 +139,7 @@ internal partial class MainWindowViewModel
             return;
         }
 
-        if (string.IsNullOrEmpty(_currentFilePath))
+        if (string.IsNullOrEmpty(Document.WorkingPath))
         {
             _logger.LogWarning("No document loaded");
             return;

@@ -6,8 +6,13 @@ namespace Excise.App.ViewModels;
 internal sealed class OutlineJumpActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
 
-    internal OutlineJumpActions(MainWindowViewModel vm) => _vm = vm;
+    internal OutlineJumpActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     internal void JumpToOutline(Models.OutlineNode? node)
     {
@@ -23,7 +28,7 @@ internal sealed class OutlineJumpActions
             return;
         }
         var idx = node.PageNumber.Value - 1;
-        if (idx < 0 || idx >= _vm.TotalPages)
+        if (idx < 0 || idx >= _document.PageCount)
         {
             _vm._logger.LogWarning("JumpToOutline: page {Page} out of range", node.PageNumber);
             return;
@@ -37,12 +42,12 @@ internal sealed class OutlineJumpActions
     {
         get
         {
-            if (_vm.PdfCoreDocument == null || _vm.CurrentPageIndex < 0 || _vm.CurrentPageIndex >= _vm.TotalPages)
+            if (_document.Pdf == null || _vm.CurrentPageIndex < 0 || _vm.CurrentPageIndex >= _document.PageCount)
                 return string.Empty;
 
             try
             {
-                var text = _vm.TextExtraction.ExtractTextFromPage(_vm.CurrentFilePath, _vm.CurrentPageIndex);
+                var text = _vm.TextExtraction.ExtractTextFromPage(_document.WorkingPath, _vm.CurrentPageIndex);
                 return text ?? string.Empty;
             }
             catch (System.Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))

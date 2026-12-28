@@ -11,8 +11,13 @@ namespace Excise.App.ViewModels;
 internal sealed class SidebarActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
 
-    internal SidebarActions(MainWindowViewModel vm) => _vm = vm;
+    internal SidebarActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     private bool _isSidebarOpen = true;
     private SidebarPane _chosenSidebarPane = SidebarPane.Thumbnails;
@@ -32,7 +37,7 @@ internal sealed class SidebarActions
         }
     }
 
-    public bool IsSidebarVisible => _isSidebarOpen && _vm.IsDocumentLoaded && !_vm.IsFullScreen;
+    public bool IsSidebarVisible => _isSidebarOpen && _document.IsLoaded && !_vm.IsFullScreen;
 
     public SidebarPane ActiveSidebarPane =>
         IsSidebarPaneAvailable(_chosenSidebarPane) ? _chosenSidebarPane : SidebarPane.Thumbnails;
@@ -175,7 +180,7 @@ internal sealed class SidebarActions
 
     internal void ApplyDocumentPageMode()
     {
-        var requested = _vm.PdfCoreDocument?.Catalog.GetNameOrNull("PageMode") switch
+        var requested = _document.Pdf?.Catalog.GetNameOrNull("PageMode") switch
         {
             "UseOutlines" => SidebarPane.Outline,
             "UseAttachments" => SidebarPane.Attachments,

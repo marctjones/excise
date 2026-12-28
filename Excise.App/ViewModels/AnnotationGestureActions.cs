@@ -13,8 +13,13 @@ namespace Excise.App.ViewModels;
 internal sealed class AnnotationGestureActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
 
-    internal AnnotationGestureActions(MainWindowViewModel vm) => _vm = vm;
+    internal AnnotationGestureActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     /// <summary>
     /// #2494: Image Stamp asks for the image first, so arming it says at once what a drag will
@@ -185,11 +190,10 @@ internal sealed class AnnotationGestureActions
     internal void MarkAnnotationEdited()
     {
         _vm.ClearCurrentTextSelection();
-        _vm.FileState.AnnotationEditsCount++;
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
+        _document.FileState.AnnotationEditsCount++;
+        _document.RaiseEditsChanged();
         _vm.RaiseAnnotationsChanged();
-        _vm.RequestViewerRenderRefresh();
+        _document.RequestRender();
         _vm.RefreshAnnotationInventory();
     }
 

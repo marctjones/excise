@@ -34,9 +34,14 @@ namespace Excise.App.ViewModels;
 internal sealed class BatesActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
     private readonly BatesNumberingService _batesService = new();
 
-    internal BatesActions(MainWindowViewModel vm) => _vm = vm;
+    internal BatesActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     /// <summary>
     /// Document ▸ Bates Numbering… — collect settings, then stamp every page.
@@ -110,9 +115,8 @@ internal sealed class BatesActions
             for (var i = 0; i < target.Length; i++)
                 document.Pages[i].SetContentStreamBytes(target[i]);
 
-            _vm.FileState.PageEditsCount = Math.Max(0, _vm.FileState.PageEditsCount + dirtyDelta);
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
+            _document.FileState.PageEditsCount = Math.Max(0, _document.FileState.PageEditsCount + dirtyDelta);
+            _document.RaiseEditsChanged();
             await _vm.RefreshAfterDocumentMutationAsync();
         }
 
@@ -142,12 +146,11 @@ internal sealed class BatesActions
 
             // Count it as a page edit so the document reads dirty and the
             // close/quit guard and Save-a-Copy routing both engage.
-            _vm.FileState.PageEditsCount++;
+            _document.FileState.PageEditsCount++;
             RecordBatesUndo(original);
 
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
-            _vm.RequestViewerRenderRefresh();
+            _document.RaiseEditsChanged();
+            _document.RequestRender();
 
             var last = options.StartNumber + document.Pages.Count - 1;
             _vm._toastService.ShowSuccess(

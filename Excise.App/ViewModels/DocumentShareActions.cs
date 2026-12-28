@@ -13,9 +13,14 @@ namespace Excise.App.ViewModels;
 internal sealed class DocumentShareActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
     private bool _isSharing;
 
-    internal DocumentShareActions(MainWindowViewModel vm) => _vm = vm;
+    internal DocumentShareActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     /// <summary>Null where the app has nothing to share with.</summary>
     internal SharedCopies? SharedCopies { get; set; }
@@ -37,7 +42,7 @@ internal sealed class DocumentShareActions
             var marked = await _vm.OutgoingCopies.AskAsync();
             if (marked == MarkedAreasDecision.Cancel)
                 return;
-            path = shared.NewPath(Path.GetFileName(_vm._currentFilePath));
+            path = shared.NewPath(Path.GetFileName(_document.WorkingPath));
             if (!await WriteCopyToShareAsync(path, marked))
                 return;
             shared.Share(path);
@@ -61,9 +66,9 @@ internal sealed class DocumentShareActions
     /// <returns>False when the user was asked or told something and there is no copy to share.</returns>
     private async Task<bool> WriteCopyToShareAsync(string path, MarkedAreasDecision marked)
     {
-        var openFile = _vm._currentFilePath;
+        var openFile = _document.WorkingPath;
         // The file's own bytes, because writing it anew would break signatures in it.
-        if (!_vm.FileState.DiffersFromFile)
+        if (!_document.FileState.DiffersFromFile)
         {
             await Task.Run(() => File.Copy(openFile, path));
             return true;
@@ -71,7 +76,7 @@ internal sealed class DocumentShareActions
 
         if (_vm._documentService.HasSignatures)
         {
-            var (answers, reason) = _vm.AnswersForSignedFile();
+            var (answers, reason) = _document.AnswersForSignedFile();
             if (answers != null)
             {
                 var expected = _vm._documentService.GetCurrentDocument()!.SourceFileState;

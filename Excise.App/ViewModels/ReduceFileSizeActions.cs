@@ -15,8 +15,13 @@ namespace Excise.App.ViewModels;
 internal sealed class ReduceFileSizeActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
 
-    internal ReduceFileSizeActions(MainWindowViewModel vm) => _vm = vm;
+    internal ReduceFileSizeActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     internal Func<PdfOptimizationPreset?>? PresetOverride { get; set; }
 
@@ -26,7 +31,7 @@ internal sealed class ReduceFileSizeActions
         if (document == null)
             return;
 
-        if (_vm.FileState.HasUnsavedChanges)
+        if (_document.FileState.HasUnsavedChanges)
         {
             await _vm._dialogService.ShowMessageAsync(
                 "Reduce File Size",
@@ -48,17 +53,17 @@ internal sealed class ReduceFileSizeActions
         {
             Title = "Save Smaller Copy",
             DefaultExtension = "pdf",
-            SuggestedFileName = SuggestReducedFilename(_vm.SuggestionPath),
-            SuggestedStartDirectory = MainWindowViewModel.SuggestedStartDirectoryOf(_vm.SuggestionPath),
+            SuggestedFileName = SuggestReducedFilename(_document.SuggestionPath),
+            SuggestedStartDirectory = MainWindowViewModel.SuggestedStartDirectoryOf(_document.SuggestionPath),
             Filters = new[] { FilePickerFilters.Pdf },
         });
         if (outputPath is not { Length: > 0 })
             return;
 
-        if (!string.IsNullOrWhiteSpace(_vm.CurrentFilePath)
+        if (!string.IsNullOrWhiteSpace(_document.WorkingPath)
             && string.Equals(
                 Path.GetFullPath(outputPath),
-                Path.GetFullPath(_vm.CurrentFilePath),
+                Path.GetFullPath(_document.WorkingPath),
                 OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
                     ? StringComparison.OrdinalIgnoreCase
                     : StringComparison.Ordinal))
@@ -94,8 +99,8 @@ internal sealed class ReduceFileSizeActions
 
         var saved = document.SaveToBytes();
         var encryption = _vm._documentService.GetReEncryptionOptions();
-        var beforeBytes = !string.IsNullOrWhiteSpace(_vm.CurrentFilePath) && File.Exists(_vm.CurrentFilePath)
-            ? new FileInfo(_vm.CurrentFilePath).Length
+        var beforeBytes = !string.IsNullOrWhiteSpace(_document.WorkingPath) && File.Exists(_document.WorkingPath)
+            ? new FileInfo(_document.WorkingPath).Length
             : saved.LongLength;
 
         _vm.OperationStatus = "Reducing file size…";

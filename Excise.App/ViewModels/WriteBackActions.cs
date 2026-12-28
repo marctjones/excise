@@ -10,9 +10,14 @@ namespace Excise.App.ViewModels;
 internal sealed class WriteBackActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
     private int _writeBackTurn;
 
-    internal WriteBackActions(MainWindowViewModel vm) => _vm = vm;
+    internal WriteBackActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     internal OpenedCopies? Copies { get; set; }
 
@@ -22,7 +27,7 @@ internal sealed class WriteBackActions
             return true;
 
         var turn = ++_writeBackTurn;
-        _vm.FileState.IsNotWrittenBack = true;
+        _document.FileState.IsNotWrittenBack = true;
         _vm.RaisePropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
         try
         {
@@ -35,9 +40,9 @@ internal sealed class WriteBackActions
             return false;
         }
 
-        if (turn == _writeBackTurn && _vm.CurrentFilePath == path)
+        if (turn == _writeBackTurn && _document.WorkingPath == path)
         {
-            _vm.FileState.IsNotWrittenBack = false;
+            _document.FileState.IsNotWrittenBack = false;
             _vm.ClearSaveFailure();
             _vm.RaisePropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
         }

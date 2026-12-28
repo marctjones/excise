@@ -8,13 +8,18 @@ namespace Excise.App.ViewModels;
 internal sealed class FormScriptsNoticeActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
 
-    internal FormScriptsNoticeActions(MainWindowViewModel vm) => _vm = vm;
+    internal FormScriptsNoticeActions(MainWindowViewModel vm, OpenDocument document)
+    {
+        _vm = vm;
+        _document = document;
+    }
 
     internal void ShowOnOpen()
     {
         _vm.ClearFormScriptsNotice();
-        if (_vm.PdfCoreDocument is not { } document || !_vm.HasFormFields)
+        if (_document.Pdf is not { } document || !_vm.HasFormFields)
             return;
         try
         {

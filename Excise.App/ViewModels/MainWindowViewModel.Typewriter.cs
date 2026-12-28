@@ -64,7 +64,7 @@ internal partial class MainWindowViewModel : ITypewriterHost
     private void OnTypewriterPropertyChanged(object? sender, PropertyChangedEventArgs e)
         => this.RaisePropertyChanged(e.PropertyName);
 
-    bool ITypewriterHost.HasViewerDocument => _pdfCoreDocument != null;
+    bool ITypewriterHost.HasViewerDocument => PdfCoreDocument != null;
 
     bool ITypewriterHost.RejectEditWhileApplyingRedactions() => RejectEditWhileApplyingRedactions();
 

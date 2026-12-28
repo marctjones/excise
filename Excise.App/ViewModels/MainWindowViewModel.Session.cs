@@ -40,7 +40,7 @@ internal partial class MainWindowViewModel : ISessionActionsHost
     }
 
     /// <summary>The open document's path; empty when none is open.</summary>
-    internal string CurrentFilePath => _currentFilePath;
+    internal string CurrentFilePath => Document.WorkingPath;
 
     /// <inheritdoc cref="SessionActions.DocumentOpenMode"/>
     internal DocumentOpenMode DocumentOpenMode

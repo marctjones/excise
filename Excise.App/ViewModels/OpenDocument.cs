@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
+using Excise.App.Services;
+using Excise.Core.Signatures;
+using Microsoft.Extensions.Logging;
+using ReactiveUI;
+using PdfCoreDocument = Excise.Core.Document.PdfDocument;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>
+/// The document open in a window, or none: the instance on screen, the file behind it, and what is
+/// unsaved in it. The window's features work on this object and need nothing else of the window for it.
+/// </summary>
+/// <remarks>
+/// Opening, saving and closing change several of these in a fixed order, so a member whose change is
+/// not raised by itself says so; the code making the change raises it once the rest fits.
+/// </remarks>
+internal sealed class OpenDocument : ViewModelBase
+{
+    private readonly PdfDocumentService _documentService;
+    private readonly ILogger _logger;
+    private PdfCoreDocument? _pdf;
+    private long _renderVersion;
+
+    public OpenDocument(PdfDocumentService documentService, ILogger logger)
+    {
+        _documentService = documentService;
+        _logger = logger;
+    }
+
+    /// <summary>The file's paths and kind, and the counts of unsaved edits.</summary>
+    public DocumentStateManager FileState { get; } = new();
+
+    /// <summary>
+    /// The instance the viewer shows. It is the document service's own instance (#917), except while an
+    /// open, a save or an undo past a save is replacing it. Raises its change.
+    /// </summary>
+    public PdfCoreDocument? Pdf
+    {
+        get => _pdf;
+        set => this.RaiseAndSetIfChanged(ref _pdf, value);
+    }
+
+    /// <summary>The document service has a document. Whoever opens or closes one raises the change.</summary>
+    public bool IsLoaded => _documentService.IsDocumentLoaded;
+
+    /// <summary>Whoever changes the pages raises the change.</summary>
+    public int PageCount => _documentService.PageCount;
+
+    /// <summary>
+    /// The PDF the app reads and writes; empty when none is open. For an image it is the converted copy.
+    /// Whoever sets it raises <see cref="Name"/>.
+    /// </summary>
+    public string WorkingPath { get; set; } = string.Empty;
+
+    /// <summary>The image opened as a document (#2380): the app works on a converted copy and shows the image's name.</summary>
+    public OpenedImage? Image { get; set; }
+
+    /// <summary>The file the user opened or saved: the image, not its converted copy.</summary>
+    public string FilePath => Image?.ImagePath ?? WorkingPath;
+
+    /// <summary>Where the names and folders of new files come from: the image's own, as a PDF.</summary>
+    public string SuggestionPath => Image is { } image ? Path.ChangeExtension(image.ImagePath, ".pdf") : WorkingPath;
+
+    public string Name => string.IsNullOrEmpty(WorkingPath) ? "No document open" : Path.GetFileName(FilePath);
+
+    /// <inheritdoc cref="DocumentStateManager.GetSaveButtonText"/>
+    public string SaveButtonText => FileState.GetSaveButtonText();
+
+    /// <summary>Moves when the pages have to be drawn again although the instance is the same.</summary>
+    public long RenderVersion
+    {
+        get => _renderVersion;
+        private set => this.RaiseAndSetIfChanged(ref _renderVersion, value);
+    }
+
+    /// <summary>The unsaved edits counted in <see cref="FileState"/> changed.</summary>
+    public event EventHandler? EditsChanged;
+
+    public void RaiseEditsChanged() => EditsChanged?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Draw the pages again: an edit changed what they show.</summary>
+    public void RequestRender() => RenderVersion++;
+
+    /// <summary>The PDF to load for <paramref name="filePath"/>: itself, or an image's converted copy.</summary>
+    public async Task<string> ResolveWorkingPdfAsync(string filePath)
+    {
+        if (!ImagePages.IsImage(filePath))
+            return filePath;
+        var opened = await Task.Run(() => OpenedImage.Create(filePath));
+        Image = opened;
+        WorkingPath = opened.PdfPath;
+        FileState.IsTemporaryCopy = true;
+        this.RaisePropertyChanged(nameof(Name));
+        this.RaisePropertyChanged(nameof(SaveButtonText));
+        return opened.PdfPath;
+    }
+
+    public void ReleaseImage(OpenedImage? image)
+    {
+        if (ReferenceEquals(image, Image))
+            Image = null;
+        image?.Dispose();
+    }
+
+    /// <summary>What a save can add to the signed file on disk, or why it would break the signatures in it.</summary>
+    public (FormAnswers? Answers, string? Reason) AnswersForSignedFile()
+    {
+        var others = new List<string>();
+        if (FileState.RemovedPagesCount + FileState.PageEditsCount > 0)
+            others.Add("pages");
+        if (FileState.AnnotationEditsCount > 0)
+            others.Add("comments");
+        if (FileState.TypewriterEditsCount + FileState.FlattenedTypewriterEditsCount > 0)
+            others.Add("text on the page");
+        if (FileState.PendingRedactionsCount + FileState.AppliedRedactionsCount > 0)
+            others.Add("redactions");
+        if (others.Count > 0)
+            return (null, $"Only answers in a form can be added to a signed file, and you changed {string.Join(" and ", others)}.");
+        if (FileState.UndoneSavedEditsCount > 0) // #2617
+            return (null, "Only answers in a form can be added to a signed file, and you undid a change that was already saved.");
+        try
+        {
+            return _documentService.AnswersForSignedFile();
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogWarning(ex, "Could not read the signed file again");
+            return (null, null);
+        }
+    }
+}
