@@ -1,6 +1,7 @@
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
+using Excise.Rendering.Annotations;
 using SkiaSharp;
 using Xunit;
 
@@ -30,7 +31,7 @@ public class ComplexShapingGateTests
     [InlineData(0x0E01, "Thai (BMP, unchanged)")]
     public void SupplementaryAndBmpComplexScripts_AreDetected(int codePoint, string why)
     {
-        RenderContext.RequiresComplexShaping("ab " + char.ConvertFromUtf32(codePoint) + " cd")
+        AnnotationTextLayout.RequiresComplexShaping("ab " + char.ConvertFromUtf32(codePoint) + " cd")
             .Should().BeTrue(why);
     }
 
@@ -51,14 +52,14 @@ public class ComplexShapingGateTests
     [InlineData(0x4E2D, "CJK")]
     public void NearbyNonComplexCodePoints_AreNotDetected(int codePoint, string why)
     {
-        RenderContext.RequiresComplexShaping("ab " + char.ConvertFromUtf32(codePoint) + " cd")
+        AnnotationTextLayout.RequiresComplexShaping("ab " + char.ConvertFromUtf32(codePoint) + " cd")
             .Should().BeFalse(why);
     }
 
     [Fact]
     public void LoneSurrogate_DoesNotThrow_AndIsNotComplex()
     {
-        RenderContext.RequiresComplexShaping("a\uD83Ab").Should().BeFalse();
+        AnnotationTextLayout.RequiresComplexShaping("a\uD83Ab").Should().BeFalse();
     }
 
     private const string FreeTextDiagnostic = "FreeText /Contents not drawn";
