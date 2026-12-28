@@ -4,7 +4,7 @@
 
 # Read a document
 
-Open a PDF with {key:app.open}, or drop it on the window. **File > Open in New Tab** ({key:app.openInNewTab}) keeps it beside the one you have open. Pictures and scans in JPEG, PNG and TIFF open the same way.
+Open a PDF with {key:app.open}, or drop it on the window. **File > Open in New Tab** ({key:app.openInNewTab}) keeps it beside the one you have open. Pictures and scans in JPEG, PNG and TIFF open the same way, and so do XPS documents (.xps and .oxps).
 
 ## Move around
 

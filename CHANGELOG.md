@@ -13,6 +13,9 @@ semantic versioning.
   - **Before the first question it shows where the text goes and what is kept there, and asks.** The text of the whole document is sent, hidden text included. It asks every time while text is marked for redaction, because that text is still in the document.
   - The default model is Claude Sonnet 5.6. Anthropic keeps nothing by default with it, except that flagged content can be kept for up to 2 years. Other models can differ, and the notice says how.
   - The API key is kept in the system's password store. The conversation is not saved.
+- **XPS and OXPS documents open like PDFs** (#2543), from File > Open, a drop on the window or the command line, and Insert Pages and Combine Files take them too. Windows writes these files when it prints to a file. Text can be searched and copied, and links and bookmarks work. The original is never changed, and Save as PDF writes a new file.
+  - Pictures in the JPEG XR format aren't shown yet; the page says so in their place.
+  - Digital signatures in an XPS document aren't shown or checked.
 
 ### Fixed
 
