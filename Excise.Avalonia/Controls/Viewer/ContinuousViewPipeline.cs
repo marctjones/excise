@@ -27,12 +27,14 @@ internal sealed class ContinuousViewPipeline
     private readonly ContinuousPageView _view;
     private readonly ContinuousSlotLayout _layout;
     private readonly ContinuousScrollPosition _position;
+    private readonly ContinuousPagePlacement _placement;
 
     internal ContinuousViewPipeline(ContinuousPageView view, ContinuousSlotLayout layout, ContinuousScrollPosition position)
     {
         _view = view;
         _layout = layout;
         _position = position;
+        _placement = new ContinuousPagePlacement(view, layout);
         // A navigation's own scroll came while it was still pending. A field or a link gone to has not
         // set CurrentPage itself.
         _position.Landed += OnContinuousScrolled;
@@ -224,7 +226,7 @@ internal sealed class ContinuousViewPipeline
         _layout.Replace(slots, rows, _view.ZoomLevel, LayoutHelper.GetLayoutScale(_view));
         _view.RefreshContinuousByteMirrors();
         _view.ContinuousItems.ItemsSource = rows is null ? slots : rows;
-        _pageListRebuilt = true;
+        _placement.SizeList();
 
         // Re-assert CurrentPage now that the slots exist.
         //
@@ -418,6 +420,7 @@ internal sealed class ContinuousViewPipeline
 
         var reading = _position.CaptureReading();
         _layout.ApplyZoom(_view.ZoomLevel, LayoutHelper.GetLayoutScale(_view));
+        _placement.SizeList();
         if (_view.SelectionEnds() != null)
             _view.DrawContinuousSelectionSpan(); // its rectangles were for the old zoom
 
@@ -597,14 +600,8 @@ internal sealed class ContinuousViewPipeline
     /// </remarks>
     private void OnContinuousItemsLayoutUpdated(object? sender, EventArgs e)
     {
-        // The items panel sizes the pages it has not realized from those it had realized before the pass,
-        // which after opening a document are the previous document's. A scroll to the end then showed the
-        // last page at an offset the slots give to an earlier one: a white page, and the wrong page number.
-        // Measured again, it sizes them from this document's pages.
-        if (_layout.AwaitsMeasure && !_position.ExtentReflectsSlots())
-            _view.ContinuousItems?.ItemsPanelRoot?.InvalidateMeasure();
         _layout.Measured();   // #2393: the new slot sizes are measured
-        PlacePagesOfNewList();
+        _placement.PlaceRowsInView();
         if (_layout.Scale != LayoutHelper.GetLayoutScale(_view))
             Dispatcher.UIThread.Post(ApplyContinuousZoom, DispatcherPriority.Loaded);
         _position.OnLayoutPass();
@@ -625,29 +622,6 @@ internal sealed class ContinuousViewPipeline
             // Layout callback: never throw into the layout manager.
         }
 #pragma warning restore CA1031
-    }
-
-    /// <summary>The page list was given new slots, and no layout pass has placed them yet.</summary>
-    private bool _pageListRebuilt;
-
-    /// <summary>
-    /// The items panel places the first page it realizes from the page height it last knew. After Rotate View
-    /// (#2695) that is the height before the turn, and measuring again keeps the place: the page stood hundreds of
-    /// dips from where its slot says, and the part of it in view was never drawn. Given the list again, the panel
-    /// places it by the height it has now measured.
-    /// </summary>
-    private void PlacePagesOfNewList()
-    {
-        if (!_pageListRebuilt || _view.ContinuousItems?.ItemsSource is not { } pages)
-            return;
-        var first = RealizedSlots().FirstOrDefault();
-        if (first is null || _view.ContinuousItems.ContainerFromItem(first.Row is { } row ? row : (object)first) is not { } container)
-            return;
-        _pageListRebuilt = false;
-        if (Math.Abs(container.Bounds.Y - first.TopDip) < 1)
-            return;
-        _view.ContinuousItems.ItemsSource = null;
-        _view.ContinuousItems.ItemsSource = pages;
     }
 
     /// <summary>Test hook: run what the end of a layout pass runs after a scroll.</summary>

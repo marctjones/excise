@@ -24,6 +24,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Going to a far page no longer shows a white page** in a document whose pages differ in size, such as one with a few landscape pages. The page box, bookmarks, search results and the scroll bar could all stop at the white part of another page in continuous view. This was already so in 3.36.0.
 - **A form answer keeps its non-breaking spaces.** They were stored as a euro sign.
 - **A filled shape no longer shows through its own see-through outline** (#2867). The inner half of the outline had a different color from the outer half; it now has one color, as the PDF standard asks.
 - **Bold text made by outlining the letters no longer shows light lines inside them.** Many programs make bold this way. The outline followed a slightly different letter shape than the fill. Text that is only outlined also follows the exact shape now.
