@@ -15,6 +15,8 @@ public class ShadingDictionaryValueTests
 {
     private const string Function = "/Function << /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >>";
 
+    private static readonly SKColor Green = new(0, 255, 0);
+
     // One triangle for type 4, a 2 x 2 lattice for type 5 and one square patch for types 6 and 7.
     private static readonly byte[] FreeFormTriangle =
         [0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 255, 0, 0, 0, 255, 0, 0, 255];
@@ -73,6 +75,22 @@ public class ShadingDictionaryValueTests
             bitmap.GetPixel(45, 75).Should().Be(SKColors.White, "nothing is painted outside the /BBox");
             bitmap.GetPixel(25, 55).Should().Be(SKColors.White, "nothing is painted outside the /BBox");
         }
+    }
+
+    [Fact]
+    public void Background_FillsAroundAPattern_AndIsLeftOutBySh()
+    {
+        var pdf = CreatePdf(
+            "/ShadingType 2 /Coords [40 0 60 0] /BBox [0 20 100 100] /Background [0 1 0] " + Function,
+            null, indirect: false, []);
+
+        using var pattern = Render(pdf, pattern: true);
+        pattern.GetPixel(10, 50).Should().Be(Green, "the axis is not extended there");
+        pattern.GetPixel(50, 90).Should().Be(Green, "/BBox limits the shading, not its background");
+        pattern.GetPixel(50, 50).Green.Should().Be(0, "the shading covers its background");
+
+        using var sh = Render(pdf, pattern: false);
+        sh.GetPixel(10, 50).Should().Be(SKColors.White);
     }
 
     private static (string Entries, byte[] Data) Mesh(int type)

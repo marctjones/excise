@@ -22,6 +22,7 @@ internal sealed class ShadingPainter
     private readonly PdfDocument _document;
     private readonly RenderOptions _options;
     private readonly ShadingEntries _entries;
+    private readonly ShadingColorSpaces _colorSpaces;
     private readonly FunctionShadingPainter _functions;
     private readonly GradientShadingPainter _gradients;
     private readonly MeshShadingPainter _meshes;
@@ -34,11 +35,11 @@ internal sealed class ShadingPainter
         _document = document;
         _options = options;
         _entries = new ShadingEntries(document);
-        var colorSpaces = new ShadingColorSpaces(document, resources);
-        _functions = new FunctionShadingPainter(canvas, document, options, _entries, colorSpaces, cancellationToken);
+        _colorSpaces = new ShadingColorSpaces(document, resources);
+        _functions = new FunctionShadingPainter(canvas, document, options, _entries, _colorSpaces, cancellationToken);
         _gradients = new GradientShadingPainter(
-            canvas, document, options, _entries, new ShadingRamps(document, resourceScope, _entries, colorSpaces));
-        _meshes = new MeshShadingPainter(canvas, document, options, _entries, colorSpaces);
+            canvas, document, options, _entries, new ShadingRamps(document, resourceScope, _entries, _colorSpaces));
+        _meshes = new MeshShadingPainter(canvas, document, options, _entries, _colorSpaces);
     }
 
     /// <summary>
@@ -100,35 +101,68 @@ internal sealed class ShadingPainter
             return false;
         }
 
-        _canvas.Save();
+        var saved = _canvas.Save();
         try
         {
             _canvas.ClipPath(area, SKClipOperation.Intersect, _options.AntiAlias);
-            if (patternBaseToUser is { } toUser)
-                _canvas.Concat(in toUser);
-            var patternMatrix = _entries.Matrix(pattern);
-            _canvas.Concat(in patternMatrix);
+            if (Background(shading) is not { } background)
+                return PaintPatternShading(pattern, shading, shadingType, patternBaseToUser, state);
 
-            // False only when the mesh decodes to nothing; true once it decoded, also when its
-            // bounds are degenerate and nothing is drawn.
-            if (shadingType >= 4)
-                return PaintMesh(shading, shadingType, state) != MeshPaint.Empty;
-
-            // #1511 gave the other types a bool ("reached the draw call"). It is DELIBERATELY
-            // discarded here: this method's own bool means "this pattern was handled", and it
-            // feeds the caller's fallbacks (a path's solid fill, StencilMask). Returning the
-            // type's answer instead would make one that bailed on a degenerate clip fall back
-            // to painting a solid colour.
-            if (shadingType == 1)
-                _functions.Paint(shading, state);
-            else
-                PaintGradient(shading, shadingType, state);
+            // The pattern is one object: it is blended once, not the background and then the shading.
+            using var layer = new SKPaint
+            {
+                Color = SKColors.White.WithAlpha(state.Alpha),
+                BlendMode = state.BlendMode
+            };
+            using var fill = new SKPaint { Color = background };
+            var bounds = _canvas.LocalClipBounds;
+            _canvas.SaveLayer(bounds, layer);
+            _canvas.DrawRect(bounds, fill);
+            PaintPatternShading(
+                pattern, shading, shadingType, patternBaseToUser, new ShadingPaintState(SKBlendMode.SrcOver, 1));
             return true;
         }
         finally
         {
-            _canvas.Restore();
+            _canvas.RestoreToCount(saved);
         }
+    }
+
+    private bool PaintPatternShading(
+        PdfDictionary pattern, PdfDictionary shading, int shadingType,
+        SKMatrix? patternBaseToUser, ShadingPaintState state)
+    {
+        if (patternBaseToUser is { } toUser)
+            _canvas.Concat(in toUser);
+        var patternMatrix = _entries.Matrix(pattern);
+        _canvas.Concat(in patternMatrix);
+
+        // False only when the mesh decodes to nothing; true once it decoded, also when its
+        // bounds are degenerate and nothing is drawn.
+        if (shadingType >= 4)
+            return PaintMesh(shading, shadingType, state) != MeshPaint.Empty;
+
+        // #1511 gave the other types a bool ("reached the draw call"). It is DELIBERATELY
+        // discarded here: this method's own bool means "this pattern was handled", and it
+        // feeds the caller's fallbacks (a path's solid fill, StencilMask). Returning the
+        // type's answer instead would make one that bailed on a degenerate clip fall back
+        // to painting a solid colour.
+        if (shadingType == 1)
+            _functions.Paint(shading, state);
+        else
+            PaintGradient(shading, shadingType, state);
+        return true;
+    }
+
+    // §8.7.4.3, Table 77: painted over the whole area before the shading, also outside /BBox, and only when
+    // the shading is a pattern. Its components are the colour space's, not the input of the /Function.
+    private SKColor? Background(PdfDictionary shading)
+    {
+        if (_entries.Numbers(shading, "Background") is not { Length: > 0 } components)
+            return null;
+
+        var colorSpace = _colorSpaces.Resolve(shading);
+        return components.Length >= colorSpace.Components ? ShadingColorSpaces.ToColor(components, colorSpace) : null;
     }
 
     private bool PaintGradient(PdfDictionary shading, int shadingType, ShadingPaintState state)

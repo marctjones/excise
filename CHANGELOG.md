@@ -29,6 +29,7 @@ semantic versioning.
 - **Changing the tool while selecting text no longer makes the new tool's first drag select text too.**
 - **Gradients draw when the file keeps their settings as separate objects.** A gradient whose end points were stored that way was left out, and one whose limits or colors were could come out wrong. A gradient mesh used as a fill also stays inside its own limits now.
 - **Marking text for redaction works where the file keeps the text's position as separate objects.** Some PDFs draw part of a page as a reusable form and store its position that way. Excise showed and read that text in the wrong place, and marking it there could leave it in the file without a warning. Searching for it could leave it too, with a warning. Repeating patterns stored that way draw in the right place as well.
+- **The background color of a gradient fill is painted.**
 
 ## [3.37.0] - 2026-12-28
 
