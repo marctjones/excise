@@ -58,6 +58,8 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     internal readonly ContinuousTextSelection _selection;
     private readonly ContinuousRedactionMarks _redactionMarks;
     private readonly ContinuousVisibleTilePass _visibleTiles;
+    private readonly ContinuousSlotLayout _layout = new();
+    internal readonly ContinuousScrollPosition Position;
     internal readonly ContinuousViewPipeline Pipeline;
     internal readonly ContinuousBandCompose BandCompose;
     internal readonly ContinuousCompositeCopy CompositeCopy;
@@ -76,7 +78,9 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
         _selection = new ContinuousTextSelection(this);
         _redactionMarks = new ContinuousRedactionMarks(this);
         _visibleTiles = new ContinuousVisibleTilePass(this);
-        Pipeline = new ContinuousViewPipeline(this);
+        Position = new ContinuousScrollPosition(_layout);
+        Position.KeptReadingRestored += ShowKeptField;
+        Pipeline = new ContinuousViewPipeline(this, _layout, Position);
         BandCompose = new ContinuousBandCompose(this);
         CompositeCopy = new ContinuousCompositeCopy(this);
     }
@@ -88,10 +92,10 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
 
     internal bool RenderAheadEnabled => _renderAheadEnabled;
     internal bool Detached => Pipeline.Detached;
-    internal List<PdfPageSlot>? Slots => Pipeline.Slots;
-    internal int? PendingContinuousPage => Pipeline.PendingContinuousPage;
-    internal int PendingZoomAnchorPage => Pipeline.PendingZoomAnchorPage;
-    internal bool SlotLayoutAwaitingMeasure => Pipeline.SlotLayoutAwaitingMeasure;
+    internal List<PdfPageSlot>? Slots => _layout.Slots;
+    internal int? PendingContinuousPage => Position.PendingPage;
+    internal int PendingZoomAnchorPage => Position.PendingZoomAnchorPage;
+    internal bool SlotLayoutAwaitingMeasure => _layout.AwaitsMeasure;
     internal ContinuousTileStore Tiles => _tiles;
     internal ContinuousRenderSchedule Schedule => _schedule;
     internal ContinuousLookAheadScheduler LookAhead => _lookAhead;
@@ -135,6 +139,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     {
         _viewer = viewer;
         _state = viewer;
+        Position.Attach(ContinuousScrollViewer, viewer);
         Pipeline.SubscribeContinuous();
     }
 
@@ -656,7 +661,7 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     internal int ContinuousInFlightCount => Pipeline.ContinuousInFlightCount;
     internal int ContinuousEffectiveRenderDpi => Pipeline.ContinuousEffectiveRenderDpi;
     internal string ContinuousDiagnostics() => Pipeline.ContinuousDiagnostics();
-    internal double ContinuousIntraPageFraction(bool allowNegative = false) => Pipeline.ContinuousIntraPageFraction(allowNegative);
+    internal double ContinuousIntraPageFraction(bool allowNegative = false) => Position.IntraPageFraction(allowNegative);
     internal void RebuildContinuous() => Pipeline.RebuildContinuous();
     internal void ClearContinuous() => Pipeline.ClearContinuous();
     internal void CancelContinuousCellRenders() => Pipeline.CancelContinuousCellRenders();
@@ -670,24 +675,22 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
     internal DecodedImageSampleRetention ContinuousImageSamplesForTests => Pipeline.ContinuousImageSamplesForTests;
     internal Action<int>? ContinuousBandRenderStartingForTests { get => Pipeline.ContinuousBandRenderStartingForTests; set => Pipeline.ContinuousBandRenderStartingForTests = value; }
     internal void ApplyContinuousZoom() => Pipeline.ApplyContinuousZoom();
-    internal void SetNextZoomFocus(Point from, Point to) => Pipeline.SetNextZoomFocus(from, to);
-    internal bool KeepHeldLeft() => Pipeline.KeepHeldLeft();
-    internal void ScrollWithFinger(Vector moved) => Pipeline.ScrollWithFinger(moved);
+    internal void ScrollWithFinger(Vector moved) => Position.ScrollWithFinger(moved);
     internal bool DeferTileRenders { get => Pipeline.DeferTileRenders; set => Pipeline.DeferTileRenders = value; }
     internal void RefreshContinuousLayout() => Pipeline.RefreshContinuousLayout();
     internal void KeepPagesOnScreenUntilRendered(Excise.Core.Document.PdfDocument reloaded) => Pipeline.KeepPagesOnScreenUntilRendered(reloaded);
     internal bool TakeKeepPagesOnScreenRequest() => Pipeline.TakeKeepPagesOnScreenRequest();
-    internal void PreserveContinuousReadingPositionOnNextRebuild() => Pipeline.PreserveContinuousReadingPositionOnNextRebuild();
+    internal void PreserveContinuousReadingPositionOnNextRebuild() => Position.KeepReadingOnNextRebuild();
     internal static void ApplySpreadLayout(IReadOnlyList<PdfSpreadRow> rows, double zoom, double scale = 1) =>
-        ContinuousViewPipeline.ApplySpreadLayout(rows, zoom, scale);
+        ContinuousSlotLayout.ApplySpreadLayout(rows, zoom, scale);
     internal void OnPageSpreadChanged() => Pipeline.OnPageSpreadChanged();
     internal IEnumerable<PdfPageSlot> RealizedSlots() => Pipeline.RealizedSlots();
     internal bool IsSlotRealized(PdfPageSlot slot) => Pipeline.IsSlotRealized(slot);
     internal double SlotLeftInItems(PdfPageSlot slot) => Pipeline.SlotLeftInItems(slot);
-    internal void ScrollToPageContinuous(int pageNumber) => Pipeline.ScrollToPageContinuous(pageNumber);
-    internal void ScrollToPageContinuous(int pageNumber, double intraPageFraction) => Pipeline.ScrollToPageContinuous(pageNumber, intraPageFraction);
+    internal void ScrollToPageContinuous(int pageNumber) => Position.GoTo(pageNumber);
+    internal void ScrollToPageContinuous(int pageNumber, double intraPageFraction) => Position.GoTo(pageNumber, intraPageFraction);
     internal void RenderVisibleContinuousTiles() => Pipeline.RenderVisibleContinuousTiles();
-    internal int MostVisiblePage => Pipeline.MostVisiblePage;
+    internal int MostVisiblePage => Position.MostVisiblePage;
     internal void RecomposeSlot(PdfPageSlot slot) => Pipeline.RecomposeSlot(slot);
     internal bool RecomposeFromCacheOnLayoutPending => Pipeline.RecomposeFromCacheOnLayoutPending;
     internal static bool SlotShowsAnotherZoom(PdfPageSlot slot, int dpi) => ContinuousViewPipeline.SlotShowsAnotherZoom(slot, dpi);
