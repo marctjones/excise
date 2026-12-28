@@ -8,13 +8,23 @@ semantic versioning.
 
 ### Added
 
+- **Open DjVu files** (#2766). Scanned books and papers in `.djvu` and `.djv` files open like a PDF, with their bookmarks, links and page labels. Search, copying and redaction use the text behind the scan, where the file has it, in any script. The DjVu file is never written to: File > Save as PDF asks for a new file. Black and white pages keep every pixel. Insert Pages and Combine Files into PDF take DjVu files too. The decoder is our own, written from the published format description.
+
+## [3.39.0] - 2026-12-28
+
+There is no 3.38.0. What was planned for it is in this version.
+
+### Added
+
 - **An assistant, as an experimental feature.** View > Sidebar Panes > Assistant answers questions about the open document and summarizes it. Claude answers with your own API key from Anthropic, or a model server such as Ollama, LM Studio or llama.cpp does, also on your own computer. It is new, and has not yet been tested with a real answer from Claude or a local model.
   - **It is off until you set it up** under Assistant in Preferences, and it is the first and only part of Excise that uses the network. While it is off, Excise never goes online. Once it is on, it goes online only when you ask something or check the connection.
   - **Before the first question it shows where the text goes and what is kept there, and asks.** The text of the whole document is sent, hidden text included. It asks every time while text is marked for redaction, because that text is still in the document.
   - The default model is Claude Sonnet 5.6. Anthropic keeps nothing by default with it, except that flagged content can be kept for up to 2 years. Other models can differ, and the notice says how.
   - The API key is kept in the system's password store. The conversation is not saved.
 
-- **Open DjVu files** (#2766). Scanned books and papers in `.djvu` and `.djv` files open like a PDF, with their bookmarks, links and page labels. Search, copying and redaction use the text behind the scan, where the file has it, in any script. The DjVu file is never written to: File > Save as PDF asks for a new file. Black and white pages keep every pixel. Insert Pages and Combine Files into PDF take DjVu files too. The decoder is our own, written from the published format description.
+### Changed
+
+- **Large parts of the code are simpler inside**: the main window, the page viewer, font choice and picture drawing, copying, and redaction of form fields. This is not meant to change how Excise works.
 
 ### Fixed
 
