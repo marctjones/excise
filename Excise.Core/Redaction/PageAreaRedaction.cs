@@ -85,7 +85,7 @@ internal sealed class PageAreaRedaction(
         if (MarkerIsArea && ledger != null)
             RecordMarkedLettersLeft(letters);
 
-        return Counts(images, sharedCarriers, decorations);
+        return new ImageRedactionCounts(0, 0, _originals, sharedCarriers, decorations) + images;
     }
 
     private void RemoveDocumentCarriers()
@@ -269,13 +269,6 @@ internal sealed class PageAreaRedaction(
         }
         ImageRedactor.PruneUnusedImageXObjects(page, _working);
         return counts;
-    }
-
-    private ImageRedactionCounts Counts(ImageRedactionCounts images, List<string> sharedCarriers, int decorations)
-    {
-        var rest = new ImageRedactionCounts(0, 0, _originals, sharedCarriers, decorations);
-        // The report lists the originals in this order, which differs for one area and for several.
-        return _glyphAreas.Count == 1 ? rest + images : images + rest;
     }
 
     /// <summary>
