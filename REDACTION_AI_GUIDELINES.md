@@ -143,6 +143,9 @@ A Form XObject is a stream, so it can never sit inside a compressed object strea
 | `Excise.Core/Redaction/GlyphSelection.cs`, `TextObjectRange.cs`, `LetterFinder.cs` | Choose the glyphs that go |
 | `Excise.Core/Redaction/WidthClosureLedger.cs`, `TextPen.cs` | Plan and place the text that stays when a width policy closes gaps |
 | `Excise.Core/Redaction/TextObjectWriter.cs`, `OperandGlyphSplitter.cs`, `OperationReconstructor.cs` | Write the text operators without the removed glyphs |
+| `Excise.Core/Redaction/InteractiveRedactionScrubber.cs` | Form fields and annotations under a redaction, which are not in the page's content |
+| `Excise.Core/Redaction/FormFieldScrubber.cs`, `TermFieldCut.cs`, `WholeFieldCut.cs` | Select the fields, and cut a term or everything from each by its type |
+| `Excise.Core/Redaction/WidgetAppearanceCut.cs` | Cut a term from what a field's widgets draw |
 | `Excise.Core/Content/ContentStreamParser.cs`, `ContentStreamWriter.cs` | Read operators with bounds and write them back, both on `ContentStreamWalker` |
 | `Excise.Core/Text/TextExtractor.cs` | The letters and positions that matching depends on |
 | `Excise.App/Services/RedactionService.cs` | GUI orchestration only |
