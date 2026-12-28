@@ -55,7 +55,7 @@
         </ScrollViewer>
 
         <TextBlock Grid.Row="2" Classes="help"
-                   Text="Excise works offline, so it cannot look up whether a certificate was cancelled. A date comes from the signer's computer unless a timestamp service is named."/>
+                   Text="Excise does not go online to look up whether a certificate was cancelled. A date comes from the signer's computer unless a timestamp service is named."/>
       </Grid>
 
     <Border Grid.Row="1" Classes="dialog-footer">

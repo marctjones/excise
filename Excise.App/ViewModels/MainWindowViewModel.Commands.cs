@@ -147,6 +147,7 @@ internal partial class MainWindowViewModel
 
     /// <summary>#2540 — View ▸ Copy History.</summary>
     public ReactiveCommand<Unit, Unit> ToggleCopyHistoryCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> ToggleAssistantCommand { get; private set; } = null!;
 
     /// <summary>Show or hide the page's annotations (#1022).</summary>
     public ReactiveCommand<Unit, Unit> ToggleAnnotationsCommand { get; private set; } = null!;
@@ -389,6 +390,7 @@ internal partial class MainWindowViewModel
         ToggleCommentsCommand = ReactiveCommand.Create(ToggleCommentsSidebar);
         ToggleAttachmentsCommand = ReactiveCommand.Create(ToggleAttachmentsSidebar);
         ToggleCopyHistoryCommand = ReactiveCommand.Create(ToggleCopyHistorySidebar);
+        ToggleAssistantCommand = ReactiveCommand.Create(ToggleAssistantSidebar);
         ToggleAnnotationsCommand = ReactiveCommand.Create(ToggleAnnotationsVisible);
         ToggleCommentAnnotationsCommand = ReactiveCommand.Create(ToggleCommentAnnotationsVisible);
         ToggleFieldAndLinkAnnotationsCommand = ReactiveCommand.Create(ToggleFieldAndLinkAnnotationsVisible);

@@ -50,6 +50,13 @@ internal sealed class EnumDisplayConverter : IValueConverter
             Excise.Core.Document.PdfFieldType.Signature => "Signature",
             _ => null,
         },
+        Excise.App.Services.Assistant.AssistantProvider v => v switch
+        {
+            Excise.App.Services.Assistant.AssistantProvider.Off => "Off (default)",
+            Excise.App.Services.Assistant.AssistantProvider.Claude => "Claude",
+            Excise.App.Services.Assistant.AssistantProvider.LocalServer => "A model server",
+            _ => null,
+        },
         AppearanceMode v => v switch
         {
             AppearanceMode.System => "Match system (default)",

@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Excise.App.ViewModels"
+             xmlns:models="using:Excise.App.Models"
+             x:Class="Excise.App.Views.AssistantPaneView"
+             x:DataType="vm:MainWindowViewModel"
+             Focusable="False"
+             AutomationProperties.AccessibilityView="Raw">
+
+    <!-- Questions about the open document. Where they go stays in view under the question box. -->
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border Grid.Row="0" Classes="pane-header">
+            <DockPanel>
+                <TextBlock x:Name="AssistantTitle" Classes="pane-title" Text="Assistant (experimental)" VerticalAlignment="Center"/>
+                <Button x:Name="ClearAssistantButton" Classes="compact" HorizontalAlignment="Right"
+                        Content="Clear"
+                        Command="{Binding Assistant.ClearCommand}"
+                        IsVisible="{Binding Assistant.HasMessages}"
+                        ToolTip.Tip="Forget this conversation and start again"
+                        AutomationProperties.Name="Clear the conversation"/>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer x:Name="AssistantScroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="12,8" Spacing="12">
+                <StackPanel x:Name="AssistantSetUp" Spacing="8" IsVisible="{Binding !Assistant.IsSetUp}">
+                    <TextBlock Classes="pane-text" TextWrapping="Wrap"
+                               Text="Ask questions about a document, or have it summarized, by Claude or by a model on your own computer."/>
+                    <TextBlock Classes="caption" TextWrapping="Wrap"
+                               Text="It is experimental: new, and little tested with real models. It is off until you set it up, and nothing is sent before that."/>
+                    <Button x:Name="SetUpAssistantButton" Classes="compact accent" Content="Set Up…"
+                            Command="{Binding Assistant.SetUpCommand}"/>
+                </StackPanel>
+
+                <TextBlock x:Name="AssistantIntroduction" Classes="caption" TextWrapping="Wrap"
+                           Text="Answers can be wrong, so check them against the pages they name. The conversation is not saved, and goes when you close the document."
+                           IsVisible="{Binding Assistant.ShowsIntroduction}"/>
+
+                <ItemsControl x:Name="AssistantMessages" ItemsSource="{Binding Assistant.Messages}"
+                              IsVisible="{Binding Assistant.HasMessages}"
+                              AutomationProperties.Name="Conversation">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="12"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:AssistantMessage">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="pane-title" Text="{Binding Author}"/>
+                                <SelectableTextBlock Classes="pane-text" Text="{Binding Text}" TextWrapping="Wrap"
+                                                     IsVisible="{Binding HasText}"/>
+                                <TextBlock Classes="caption" Text="{Binding Note}" TextWrapping="Wrap"
+                                           IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                <TextBlock Classes="error" Text="{Binding Error}" TextWrapping="Wrap"
+                                           AutomationProperties.LiveSetting="Polite"
+                                           IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel x:Name="AssistantNotice" Spacing="8" IsVisible="{Binding Assistant.IsAskingToSend}">
+                    <TextBlock Classes="pane-title" TextWrapping="Wrap" Text="Send this document's text?"/>
+                    <TextBlock x:Name="AssistantNoticeWhere" Classes="pane-text" TextWrapping="Wrap" Text="{Binding Assistant.Notice.Where}"/>
+                    <TextBlock x:Name="AssistantNoticeKeeping" Classes="pane-text" TextWrapping="Wrap" Text="{Binding Assistant.Notice.Keeping}"/>
+                    <TextBlock Classes="pane-text" TextWrapping="Wrap"
+                               Text="Hidden text goes along too. Each further question sends the document again."/>
+                    <TextBlock x:Name="AssistantMarkedText" Classes="warning"
+                               Text="Text marked for redaction is still in the document and would be sent. Apply the redactions first to keep it back."
+                               IsVisible="{Binding Assistant.SendsMarkedText}"/>
+                    <WrapPanel ItemSpacing="4" LineSpacing="4">
+                        <Button x:Name="AgreeToSendButton" Classes="compact accent" Content="Send"
+                                Command="{Binding Assistant.AgreeCommand}"/>
+                        <Button x:Name="DeclineToSendButton" Classes="compact" Content="Don't Send"
+                                Command="{Binding Assistant.DeclineCommand}"/>
+                        <Button x:Name="AssistantDetailsButton" Classes="compact" Content="Anthropic's Data Page…"
+                                Command="{Binding Assistant.ShowDetailsCommand}"
+                                IsVisible="{Binding Assistant.Notice.Details, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+                                ToolTip.Tip="{Binding Assistant.Notice.Details}"/>
+                    </WrapPanel>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                Padding="8" IsVisible="{Binding Assistant.IsSetUp}">
+            <StackPanel Spacing="8">
+                <TextBox x:Name="AssistantQuestionBox" Classes="compact"
+                         Text="{Binding Assistant.Question}"
+                         PlaceholderText="Ask about this document"
+                         AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120"
+                         AutomationProperties.Name="Question about this document"
+                         AutomationProperties.HelpText="Enter sends the question. Shift and Enter starts a new line."/>
+                <DockPanel HorizontalSpacing="4">
+                    <Button x:Name="AskAssistantButton" DockPanel.Dock="Right" Classes="compact accent" Content="Ask"
+                            Command="{Binding Assistant.AskCommand}"
+                            IsEnabled="{Binding Assistant.CanAsk}"
+                            IsVisible="{Binding !Assistant.IsBusy}"/>
+                    <Button x:Name="StopAssistantButton" DockPanel.Dock="Right" Classes="compact" Content="Stop"
+                            Command="{Binding Assistant.StopCommand}"
+                            IsVisible="{Binding Assistant.IsBusy}"/>
+                    <Button x:Name="SummarizeButton" Classes="compact" Content="Summarize" HorizontalAlignment="Left"
+                            Command="{Binding Assistant.SummarizeCommand}"
+                            IsEnabled="{Binding Assistant.CanSummarize}"
+                            IsVisible="{Binding !Assistant.IsBusy}"
+                            ToolTip.Tip="Summarize the whole document"/>
+                    <ProgressBar x:Name="AssistantProgress" MinWidth="0" VerticalAlignment="Center"
+                                 IsIndeterminate="{Binding Assistant.IsBusy}"
+                                 IsVisible="{Binding Assistant.IsBusy}"
+                                 AutomationProperties.Name="Waiting for the answer"/>
+                </DockPanel>
+                <DockPanel HorizontalSpacing="4">
+                    <Button x:Name="ChangeAssistantButton" DockPanel.Dock="Right" Classes="compact" Content="Change…"
+                            VerticalAlignment="Center"
+                            Command="{Binding Assistant.SetUpCommand}"
+                            ToolTip.Tip="Choose another model in Preferences"
+                            AutomationProperties.Name="Change the assistant's model"/>
+                    <TextBlock x:Name="AssistantDestination" Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="{Binding Assistant.Notice.Destination, StringFormat='Goes to {0}'}"/>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

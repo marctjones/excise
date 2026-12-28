@@ -6,6 +6,14 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **An assistant, as an experimental feature.** View > Sidebar Panes > Assistant answers questions about the open document and summarizes it. Claude answers with your own API key from Anthropic, or a model server such as Ollama, LM Studio or llama.cpp does, also on your own computer. It is new, and has not yet been tested with a real answer from Claude or a local model.
+  - **It is off until you set it up** under Assistant in Preferences, and it is the first and only part of Excise that uses the network. While it is off, Excise never goes online. Once it is on, it goes online only when you ask something or check the connection.
+  - **Before the first question it shows where the text goes and what is kept there, and asks.** The text of the whole document is sent, hidden text included. It asks every time while text is marked for redaction, because that text is still in the document.
+  - The default model is Claude Sonnet 5.6. Anthropic keeps nothing by default with it, except that flagged content can be kept for up to 2 years. Other models can differ, and the notice says how.
+  - The API key is kept in the system's password store. The conversation is not saved.
+
 ### Fixed
 
 - **A table without tags copies with the columns it has on the page** (#2776). Since 3.36.0, indented and right-aligned cells got columns of their own, away from their headings, and tables of contents and the labels of charts became tables. Where the columns aren't clear, the rows are copied as lines of text.

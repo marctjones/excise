@@ -308,7 +308,31 @@ internal class PreferencesViewModel : ViewModelBase
     internal Func<Task<bool>>? ConfirmReset { get; set; }
 
     /// <summary>Apply now: the window calls this after a change settles, and always on close.</summary>
-    internal void ApplyNow() => ApplyRequested?.Invoke();
+    internal void ApplyNow()
+    {
+        Assistant?.Save();
+        ApplyRequested?.Invoke();
+    }
+
+    /// <summary>The name of the assistant's heading in the window.</summary>
+    internal const string AssistantSection = "SectionAssistant";
+
+    /// <summary>The heading to open at, or null for the top.</summary>
+    internal string? StartSection { get; init; }
+
+    private readonly AssistantPreferencesViewModel? _assistant;
+
+    /// <summary>The assistant's settings, or null where there is no assistant.</summary>
+    public AssistantPreferencesViewModel? Assistant
+    {
+        get => _assistant;
+        init
+        {
+            _assistant = value;
+            if (value != null)
+                value.SettingsChanged += (_, _) => this.RaisePropertyChanged(nameof(Assistant));
+        }
+    }
 
     /// <summary>Properties that report state rather than hold a preference; changing them applies nothing.</summary>
     internal static bool IsReadout(string? propertyName) =>
@@ -349,6 +373,7 @@ internal class PreferencesViewModel : ViewModelBase
         CommentAuthorName = string.Empty;
         EnforceDocumentRestrictions = false;
         FasterPageTurns = true;
+        Assistant?.Reset();
     }
 
     public void LoadFromMainViewModel(MainWindowViewModel mainViewModel)
@@ -387,5 +412,6 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.CommentAuthorName = CommentAuthorName;
         mainViewModel.EnforceDocumentRestrictionsPreference = EnforceDocumentRestrictions;
         mainViewModel.FasterPageTurns = FasterPageTurns;
+        mainViewModel.Assistant.Refresh();
     }
 }

@@ -54,11 +54,13 @@ internal static class ApplicationComposition
         // cache-trim coordinators (OS pressure), so their requests coalesce.
         services.AddSingleton(_ => new ReleasedMemoryReclaimer());
 
-        // The program that starts the app replaces these two with the system's own (Excise.Desktop's
+        // The program that starts the app replaces these with the system's own (Excise.Desktop's
         // DesktopServices). Explicit factories below for the same reason as the host adapters: internal types.
         services.AddSingleton<Excise.App.Services.Printing.IDocumentPrinter>(
             _ => new Excise.App.Services.Printing.UnsupportedDocumentPrinter());
         services.AddSingleton<Workspace.IFileManager>(_ => new Workspace.NoFileManager());
+        services.AddSingleton<Services.Assistant.ISecretStore>(_ => new Services.Assistant.SessionSecretStore());
+        services.AddSingleton<Services.Assistant.ILanguageModels>(_ => new Services.Assistant.NoLanguageModels());
         services.AddSingleton(provider => new Excise.App.Services.Printing.DocumentPrintWorkflowService(
             provider.GetRequiredService<RedactionWorkflowService>(),
             provider.GetRequiredService<Excise.App.Services.Printing.IDocumentPrinter>(),
@@ -178,5 +180,7 @@ internal static class ApplicationComposition
             services.GetRequiredService<IInstalledCertificates>(),
             services.GetRequiredService<KnownCertificates>(),
             services.GetRequiredService<IDialogPresenter>(),
-            services.GetService<Services.Recovery.UnsavedWorkList>());
+            services.GetService<Services.Recovery.UnsavedWorkList>(),
+            services.GetRequiredService<Services.Assistant.ILanguageModels>(),
+            services.GetRequiredService<Services.Assistant.ISecretStore>());
 }

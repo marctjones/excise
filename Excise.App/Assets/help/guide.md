@@ -48,6 +48,19 @@ A scan is a picture of a page, so Find cannot read the words on it. The find bar
 
 The document may be a scan: a picture of text, not text. Excise cannot read the words in a picture.
 
+## Ask about a document
+
+The assistant is experimental: it is new, and little tested with real models.
+
+**View > Sidebar Panes > Assistant** answers questions about the open document, and **Summarize** sums it up. It is off until you choose who answers under **Assistant** in Preferences (Settings on a Mac):
+
+- **Claude** answers over the internet. You need an API key from Anthropic, which charges for each question. Max, Ultra and Team plans include monthly credit.
+- **A model server** is a program such as Ollama, LM Studio or llama.cpp. On your own computer, the document stays there.
+
+The text of the whole document is sent with every question, hidden text included. Before the first one, Excise shows where it goes and what is kept there, and asks. It asks every time while text is marked for redaction, because that text is still in the document.
+
+Answers can be wrong, so check them against the pages they name. The conversation is not saved. A scan has no text to send.
+
 # Fill in a form
 
 Click a field and type. Tab goes to the next field, also on the next page. Totals, dates and amounts work themselves out in most forms; if a form has a total that will not, a message above the page says so.
@@ -112,7 +125,7 @@ Fill it in and choose **File > Save**. When answers are all you changed, they ar
 
 ## Check a signature you received
 
-When you open a file signed with a certificate, a message above the page says who signed, whether the file has changed since, and whether your computer recognises who issued the certificate. **Tools > Check Certificate Signatures** shows the details, and can open the file as it was when each person signed. Excise cannot look up whether a certificate was cancelled, because that needs the internet. Some files carry an answer from the issuer, and then the details show it. They also show the date from a timestamp service if there is one. Without one, the date comes from the signer's own computer.
+When you open a file signed with a certificate, a message above the page says who signed, whether the file has changed since, and whether your computer recognises who issued the certificate. **Tools > Check Certificate Signatures** shows the details, and can open the file as it was when each person signed. Excise does not look up whether a certificate was cancelled, because it would have to go online for that. Some files carry an answer from the issuer, and then the details show it. They also show the date from a timestamp service if there is one. Without one, the date comes from the signer's own computer.
 
 Files from DocuSign and Acrobat Sign usually carry the service's own certificate, so the message says "Sealed by DocuSign" or "Sealed by Acrobat Sign". The seal shows whether the file changed after the service finished it. It does not show who signed. For that, look at DocuSign's Certificate of Completion or Acrobat Sign's Final Audit Report, which can be at the end of the file or a separate one. If the service's certificate has expired since, Excise may accept the service's own date for the seal, and the details then say so.
 
@@ -277,4 +290,4 @@ You see each sheet before it prints. On Linux, choose the paper and the scaling 
 
 ## Excise and the internet
 
-Excise never goes online by itself: no accounts, no updates, nothing sent. A link in a document opens in your web browser only when you click it and agree.
+Excise never goes online by itself: no accounts, no updates, nothing sent. The one part that can is the experimental assistant, which is off until you set it up. After that it goes online only when you ask it something or check its connection in Preferences. A link in a document opens in your web browser only when you click it and agree.

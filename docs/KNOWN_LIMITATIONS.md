@@ -27,6 +27,10 @@ release notes:
   are added and removed in the app's Form rows panel and with
   `excise fill-form --add-instance` / `--remove-instance` (#2032); a row is
   always added after the last one.
+- **Assistant** — experimental. It has been tested with a stand-in server, not yet
+  with a real answer from Claude or a local model. It sends the text of the whole
+  document with every question, so a long document can be too long for a small
+  model, and a scan has no text to send. Answers can be wrong.
 - **Printing — macOS, Windows and Linux** (#1545, superseding #621; #1546; #1710).
   File → Print… (⌘P / Ctrl+P) prints the document **as currently edited**:
   unsaved page changes, filled form fields, pending type-over text, and

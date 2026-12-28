@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Excise.App.ViewModels"
         xmlns:ctl="using:Excise.App.Controls"
+        xmlns:assistant="using:Excise.App.Services.Assistant"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="860" d:DesignHeight="640"
@@ -42,6 +43,8 @@
                     <ListBoxItem Tag="SectionText" Content="Text"/>
                     <ListBoxItem Tag="SectionRedaction" Content="Redaction"/>
                     <ListBoxItem Tag="SectionPrinting" Content="Printing"/>
+                    <ListBoxItem Tag="SectionAssistant" Content="Assistant"
+                                 IsVisible="{Binding Assistant, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                 </ListBox>
         </Border>
 
@@ -471,6 +474,131 @@
                         </Border>
                     </StackPanel>
                 </Border>
+
+                <!-- ── Assistant ───────────────────────────────────────────── -->
+                <TextBlock x:Name="SectionAssistant" Text="Assistant (experimental)" Classes="settings-section"
+                           IsVisible="{Binding Assistant, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                <StackPanel Spacing="8" DataContext="{Binding Assistant}"
+                            IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="Answers questions about the open document in View &gt; Sidebar Panes &gt; Assistant. It is new, and little tested with real models. Off, Excise never goes online. On, it sends a document's text only when you ask a question."
+                               Classes="help"/>
+                    <Border Classes="settings-group">
+                        <StackPanel Classes="settings-group-rows">
+                            <Border Classes="settings-row">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <Label Content="Answered by" Target="{Binding #AssistantProviderComboBox}" Classes="field-label"/>
+                                        <TextBlock Text="Claude over the internet, or a model server such as Ollama, LM Studio or llama.cpp." Classes="help"/>
+                                    </StackPanel>
+                                    <ComboBox x:Name="AssistantProviderComboBox" Grid.Column="1"
+                                              Classes="enum-labels"
+                                              ItemsSource="{Binding ProviderOptions}"
+                                              SelectedItem="{Binding SelectedProvider}"
+                                              AutomationProperties.Name="Assistant Answered By"
+                                              AutomationProperties.HelpText="Off, Claude over the internet, or a model server you run."/>
+                                </Grid>
+                            </Border>
+
+                            <Border Classes="settings-row" IsVisible="{Binding IsClaude}">
+                                <StackPanel>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <Label Content="Claude API key" Target="{Binding #AssistantKeyBox}" Classes="field-label"/>
+                                            <TextBlock x:Name="AssistantKeyHint" Text="{Binding KeyHint}" Classes="help"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <TextBox x:Name="AssistantKeyBox" Width="180" MaxLength="500" PasswordChar="&#x2022;"
+                                                     PlaceholderText="sk-ant-…"
+                                                     Text="{Binding Key}"
+                                                     AutomationProperties.Name="Claude API Key">
+                                                <TextBox.KeyBindings>
+                                                    <KeyBinding Gesture="Enter" Command="{Binding SaveKeyCommand}"/>
+                                                </TextBox.KeyBindings>
+                                            </TextBox>
+                                            <Button x:Name="SaveAssistantKeyButton" Content="Save"
+                                                    Command="{Binding SaveKeyCommand}" IsEnabled="{Binding CanSaveKey}"
+                                                    AutomationProperties.Name="Save API Key"/>
+                                            <Button x:Name="RemoveAssistantKeyButton" Content="Remove"
+                                                    Command="{Binding RemoveKeyCommand}" IsVisible="{Binding HasKey}"
+                                                    AutomationProperties.Name="Remove Saved API Key"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock x:Name="AssistantKeyError" Text="{Binding KeyError}" Classes="error"
+                                               IsVisible="{Binding KeyError, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                    <TextBlock Classes="help"
+                                               Text="Max, Ultra and Team plans include monthly API credit. Claim it in claude.ai under Settings &gt; Billing, then make a key in the organization it is linked to."/>
+                                    <WrapPanel ItemSpacing="8" LineSpacing="4">
+                                        <Button Content="Get a Key…" Command="{Binding ShowKeyPageCommand}"
+                                                ToolTip.Tip="Open platform.claude.com in your browser"/>
+                                        <Button Content="About the Monthly Credit…" Command="{Binding ShowCreditPageCommand}"
+                                                ToolTip.Tip="Open support.claude.com in your browser"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="settings-row" IsVisible="{Binding IsServer}">
+                                <StackPanel>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <Label Content="Server address" Target="{Binding #AssistantAddressBox}" Classes="field-label"/>
+                                            <TextBlock Text="Ollama uses port 11434, LM Studio 1234 and llama.cpp 8080." Classes="help"/>
+                                        </StackPanel>
+                                        <TextBox x:Name="AssistantAddressBox" Grid.Column="1" Width="240" MaxLength="500"
+                                                 VerticalAlignment="Center"
+                                                 Text="{Binding ServerAddress}"
+                                                 AutomationProperties.Name="Model Server Address"/>
+                                    </Grid>
+                                    <TextBlock Classes="error" IsVisible="{Binding HasBadAddress}"
+                                               Text="Start the address with http:// for a server on this computer, or with https:// for any other."/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="settings-row" IsVisible="{Binding IsOn}">
+                                <StackPanel>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <Label Content="Model" Target="{Binding #AssistantModelComboBox}" Classes="field-label"/>
+                                            <TextBlock Text="Check the connection to list the models you can choose. That sends no document." Classes="help"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                                            <ComboBox x:Name="AssistantModelComboBox"
+                                                      ItemsSource="{Binding Models}"
+                                                      SelectedItem="{Binding SelectedModel}"
+                                                      PlaceholderText="None chosen"
+                                                      HorizontalAlignment="Stretch"
+                                                      MaxWidth="280"
+                                                      AutomationProperties.Name="Assistant Model">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="assistant:LanguageModelInfo">
+                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <Button x:Name="CheckAssistantButton" Content="Check Connection"
+                                                    HorizontalAlignment="Right"
+                                                    Command="{Binding CheckCommand}" IsEnabled="{Binding CanCheck}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock x:Name="AssistantStatus" Text="{Binding Status}" Classes="help"
+                                               AutomationProperties.LiveSetting="Polite"
+                                               IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="settings-row"
+                                    IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <StackPanel>
+                                    <TextBlock Text="Where your documents go" Classes="field-label"/>
+                                    <TextBlock Text="{Binding Notice.Where}" Classes="help"/>
+                                    <TextBlock x:Name="AssistantKeeping" Text="{Binding Notice.Keeping}" Classes="help"/>
+                                    <Button Content="Anthropic's Data Page…" Command="{Binding ShowDetailsCommand}"
+                                            IsVisible="{Binding Notice.Details, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+                                            ToolTip.Tip="{Binding Notice.Details}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
 
             </StackPanel>
         </ScrollViewer>

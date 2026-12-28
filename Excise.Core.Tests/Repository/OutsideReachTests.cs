@@ -45,16 +45,20 @@ public class OutsideReachTests
             "Excise.App/Views/AboutWindow.axaml.cs"), // passes its window's launcher to UrlOpener
         new("asks for a link to be opened",
             @"\bUrlOpener\.Open",
+            "Excise.App/ViewModels/AssistantPaneViewModel.cs", // the provider's page about data, from its button
+            "Excise.App/ViewModels/AssistantPreferencesViewModel.cs", // the provider's own pages, from their buttons
             "Excise.App/ViewModels/LinkActions.cs", // after the user agrees
             "Excise.App/Views/AboutWindow.axaml.cs"), // Excise's own links
         new("uses the network",
-            @"\bSystem\.Net\.(Http|Sockets|WebSockets|Mail|NetworkInformation|Security|Quic)\b|\b(HttpClient|WebClient|HttpWebRequest|WebRequest|TcpClient|TcpListener|UdpClient|Socket|Dns|SmtpClient|NSURLSession|NSURLConnection|WebView)\b"),
+            @"\bSystem\.Net\.(Http|Sockets|WebSockets|Mail|NetworkInformation|Security|Quic)\b|\b(HttpClient|WebClient|HttpWebRequest|WebRequest|TcpClient|TcpListener|UdpClient|Socket|Dns|SmtpClient|NSURLSession|NSURLConnection|WebView)\b",
+            "Excise.Desktop/Services/Assistant/MessagesApiModel.cs"), // the assistant, once the user sets it up and asks it something
         new("talks to another process",
             @"\bNamedPipe(Client|Server)Stream\b|\bDBusConnection\b",
             "Excise.Desktop/Workspace/LinuxFileManager.cs", // shows the open document in its folder
             "Excise.Desktop/Services/Printing/LinuxPrintPortal.cs", // the desktop's print dialog
             "Excise.App/Workspace/SingleInstanceChannel.cs", // the running Excise, on this computer
-            "Excise.App/Workspace/ForegroundHandoff.cs"),
+            "Excise.App/Workspace/ForegroundHandoff.cs",
+            "Excise.Desktop/Services/Assistant/LinuxSecretService.cs"), // the desktop's keyring, for the assistant's API key
         new("runs a script or loads code",
             @"\b(Jint|ClearScript|JavaScriptCore|JSContext|CSharpScript|DynamicMethod)\b|\bMicrosoft\.CodeAnalysis\b|\bReflection\.Emit\b|\bAssembly\.Load"),
     ];

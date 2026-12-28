@@ -92,6 +92,7 @@ public class MacNativeMenuTitlesAndGesturesTests
         "View/Sidebar Panes/Comments|",
         "View/Sidebar Panes/Attachments|",
         "View/Sidebar Panes/Copy History|",
+        "View/Sidebar Panes/Assistant|",
         "View/Toolbars|",
         "View/Toolbars/Annotation|",
         "View/Toolbars/Forms|",

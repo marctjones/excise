@@ -478,6 +478,14 @@
                               Command="{Binding ToggleCopyHistoryCommand}"
                               IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="view.toggleCopyHistory"/>
+                    <!-- Off until set up in Preferences. -->
+                    <MenuItem x:Name="ViewAssistantMenuItem"
+                              Header="A_ssistant"
+                              ToggleType="CheckBox"
+                              IsChecked="{Binding IsAssistantSidebarVisible, Mode=OneWay}"
+                              Command="{Binding ToggleAssistantCommand}"
+                              IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="view.toggleAssistant"/>
                 </MenuItem>
                 <!-- #2410: purpose-specific toolbar rows, each off by default. -->
                 <MenuItem Header="Tool_bars">
@@ -1906,6 +1914,16 @@
                                 AutomationProperties.Name="Copy History">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconClipboard}"/>
                         </toolbar:ToolbarToggleButton>
+                        <toolbar:ToolbarToggleButton x:Name="SidebarAssistantButton"
+                                Command="{Binding SelectSidebarPaneCommand}"
+                                CommandParameter="{x:Static vm:SidebarPane.Assistant}"
+                                IsVisible="{Binding IsAssistantOffered}"
+                                Classes="toggle toolbar-button"
+                                IsChecked="{Binding IsAssistantSidebarVisible, Mode=OneWay}"
+                                ToolTip.Tip="Assistant"
+                                AutomationProperties.Name="Assistant">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconAssistant}"/>
+                        </toolbar:ToolbarToggleButton>
                         <toolbar:ToolbarToggleButton x:Name="SidebarHiddenContentButton"
                                 Command="{Binding SelectSidebarPaneCommand}"
                                 CommandParameter="{x:Static vm:SidebarPane.HiddenContent}"
@@ -1937,6 +1955,9 @@
 
                 <views:CopyHistoryPaneView x:Name="CopyHistoryPanel"
                                           IsVisible="{Binding IsCopyHistorySidebarVisible}"/>
+
+                <views:AssistantPaneView x:Name="AssistantPanel"
+                                        IsVisible="{Binding IsAssistantSidebarVisible}"/>
 
                 <views:HiddenContentPaneView x:Name="HiddenContentPanel"
                                             IsVisible="{Binding IsHiddenContentSidebarVisible}"/>
