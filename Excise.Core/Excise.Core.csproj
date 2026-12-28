@@ -106,6 +106,10 @@
          like every other CLI workflow (#1836 F1836a allows Excise.Redaction here). -->
     <InternalsVisibleTo Include="Excise.Redaction" />
     <InternalsVisibleTo Include="Excise.Copy.Tests" />
+    <!-- Writes the fonts, content streams and patterns of a new document from an XPS one:
+         TrueTypeFontFile, CffParser, PdfDocument.AddIndirectObject, PdfStream.CreateCompressed. -->
+    <InternalsVisibleTo Include="Excise.Xps" />
+    <InternalsVisibleTo Include="Excise.Xps.Tests" />
   </ItemGroup>
 
 </Project>
