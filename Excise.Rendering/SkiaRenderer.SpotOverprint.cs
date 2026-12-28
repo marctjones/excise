@@ -52,12 +52,7 @@ internal partial class RenderContext
         public required int Right { get; init; }
         public required int Bottom { get; init; }
         public required SKMatrix Matrix { get; init; }
-        public required SKPaintStyle Style { get; init; }
-        public required float StrokeWidth { get; init; }
-        public required int LineCap { get; init; }
-        public required int LineJoin { get; init; }
-        public required float MiterLimit { get; init; }
-        public SKPathEffect? PathEffect { get; init; }
+        public required StrokeSettings? Stroke { get; init; }
         public float Alpha { get; init; } = 1;
 
         // Record: the shares of the paint and the pixel it draws at full coverage.
@@ -110,22 +105,15 @@ internal partial class RenderContext
     /// Decides, before a fill or stroke draws, whether it records a spot or recomposes
     /// over one. Returns null for every other paint, which then costs nothing more.
     /// </summary>
-    private SpotPaint? BeginSpotOverprintPaint(
-        SKPath path,
-        SKPaintStyle style,
-        float strokeWidth,
-        int lineCap,
-        int lineJoin,
-        float miterLimit,
-        SKPathEffect? pathEffect)
+    private SpotPaint? BeginSpotOverprintPaint(SKPath path, StrokeSettings? stroke)
     {
+        var isStroke = stroke != null;
         if (_canvas.IsCollecting && !_canvas.Page.HasSpotInk)
         {
-            var isStroked = style == SKPaintStyle.Stroke;
             _canvas.Page.HasSpotInk = DescribeSpotOverprintSource(
-                isStroked ? CurrentStrokeColorSpace : CurrentFillColorSpace,
-                isStroked ? CurrentStrokeDeviceCmyk : CurrentFillDeviceCmyk,
-                isStroked).Kind == SourceKind.SpotShares;
+                isStroke ? CurrentStrokeColorSpace : CurrentFillColorSpace,
+                isStroke ? CurrentStrokeDeviceCmyk : CurrentFillDeviceCmyk,
+                isStroke).Kind == SourceKind.SpotShares;
         }
 
         if (_rootBitmap == null ||
@@ -139,7 +127,6 @@ internal partial class RenderContext
             return null;
         }
 
-        var isStroke = style == SKPaintStyle.Stroke;
         var colorSpaceName = isStroke ? CurrentStrokeColorSpace : CurrentFillColorSpace;
         var patternName = isStroke ? CurrentStrokePatternName : CurrentFillPatternName;
         if (patternName != null)
@@ -160,7 +147,7 @@ internal partial class RenderContext
             return null;
 
         var matrix = _canvas.TotalMatrix;
-        var bounds = GetDeviceCmykPaintBounds(path, matrix, style, strokeWidth, lineCap, lineJoin, miterLimit, pathEffect);
+        var bounds = GetDeviceCmykPaintBounds(path, matrix, stroke);
         var left = Math.Clamp((int)Math.Floor(bounds.Left) - 1, 0, _rootBitmap.Width);
         var top = Math.Clamp((int)Math.Floor(bounds.Top) - 1, 0, _rootBitmap.Height);
         var right = Math.Clamp((int)Math.Ceiling(bounds.Right) + 1, 0, _rootBitmap.Width);
@@ -179,12 +166,7 @@ internal partial class RenderContext
                 Right = right,
                 Bottom = bottom,
                 Matrix = matrix,
-                Style = style,
-                StrokeWidth = strokeWidth,
-                LineCap = lineCap,
-                LineJoin = lineJoin,
-                MiterLimit = miterLimit,
-                PathEffect = pathEffect,
+                Stroke = stroke,
                 Process = source.Process,
                 Spot = source.Spot,
                 ExpectedPixel = PackPixel(color.Red, color.Green, color.Blue, 255),
@@ -219,12 +201,7 @@ internal partial class RenderContext
             Right = right,
             Bottom = bottom,
             Matrix = matrix,
-            Style = style,
-            StrokeWidth = strokeWidth,
-            LineCap = lineCap,
-            LineJoin = lineJoin,
-            MiterLimit = miterLimit,
-            PathEffect = pathEffect,
+            Stroke = stroke,
             Alpha = alpha,
             Source = source.Process,
             Marked = source.Marked,
@@ -240,8 +217,7 @@ internal partial class RenderContext
 
         _canvas.Flush();
         var (mask, maskOriginX, maskOriginY) = RasterizeDeviceCmykCoverageMask(
-            path, paint.Matrix, paint.Left, paint.Top, paint.Right, paint.Bottom,
-            paint.Style, paint.StrokeWidth, paint.LineCap, paint.LineJoin, paint.MiterLimit, paint.PathEffect);
+            path, paint.Matrix, paint.Left, paint.Top, paint.Right, paint.Bottom, paint.Stroke);
         var maskPixels = mask.GetPixelSpan();
         var maskRowBytes = mask.RowBytes;
         var pixels = GetRootPixelSpan();

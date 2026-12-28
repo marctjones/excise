@@ -85,7 +85,7 @@ internal static class PrintCopyCleaner
 
         var gone = page.GetAnnotations()
             .Where(a => a.Subtype == PdfAnnotationSubtype.Popup
-                || !AnnotationAppearancePolicy.EvaluateVisibility(a, OnPaper).ShouldRender)
+                || !AnnotationAppearancePolicy.EvaluateVisibility(a, copy, OnPaper).ShouldRender)
             .Select(a => a.RawDictionary)
             .ToHashSet(ReferenceEqualityComparer.Instance);
 

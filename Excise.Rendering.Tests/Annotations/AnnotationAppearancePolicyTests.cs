@@ -16,7 +16,7 @@ public sealed class AnnotationAppearancePolicyTests
         bool showFields,
         bool showComments)
     {
-        var decision = AnnotationAppearancePolicy.EvaluateVisibility(
+        var decision = Evaluate(
             Annotation(subtype),
             new RenderOptions
             {
@@ -36,8 +36,8 @@ public sealed class AnnotationAppearancePolicyTests
     {
         var annotation = Annotation(PdfAnnotationSubtype.Text, flags);
 
-        var normal = AnnotationAppearancePolicy.EvaluateVisibility(annotation, new RenderOptions());
-        var audit = AnnotationAppearancePolicy.EvaluateVisibility(
+        var normal = Evaluate(annotation, new RenderOptions());
+        var audit = Evaluate(
             annotation,
             new RenderOptions { RevealHiddenAnnotations = true });
 
@@ -54,11 +54,11 @@ public sealed class AnnotationAppearancePolicyTests
         var note = document.AddTextAnnotation(1, new PdfRectangle(72, 600, 90, 618), "a note");
         var reply = document.AddReply(1, note, "a reply");
 
-        Assert.True(AnnotationAppearancePolicy.EvaluateVisibility(note, new RenderOptions()).ShouldRender);
+        Assert.True(Evaluate(note, new RenderOptions()).ShouldRender);
         Assert.Equal(
             AnnotationVisibilityDisposition.ThreadedReply,
-            AnnotationAppearancePolicy.EvaluateVisibility(reply, new RenderOptions()).Disposition);
-        Assert.True(AnnotationAppearancePolicy.EvaluateVisibility(
+            Evaluate(reply, new RenderOptions()).Disposition);
+        Assert.True(Evaluate(
             reply, new RenderOptions { RevealHiddenAnnotations = true }).ShouldRender);
     }
 
@@ -78,7 +78,7 @@ public sealed class AnnotationAppearancePolicyTests
         PdfAnnotationFlags flags,
         bool expectedOnPaper)
     {
-        var decision = AnnotationAppearancePolicy.EvaluateVisibility(
+        var decision = Evaluate(
             Annotation(PdfAnnotationSubtype.Square, flags),
             new RenderOptions { PrintIntent = true });
 
@@ -97,7 +97,7 @@ public sealed class AnnotationAppearancePolicyTests
         PdfAnnotationFlags flags,
         bool expectedOnScreen)
     {
-        var decision = AnnotationAppearancePolicy.EvaluateVisibility(
+        var decision = Evaluate(
             Annotation(PdfAnnotationSubtype.Square, flags),
             new RenderOptions());
 
@@ -110,7 +110,7 @@ public sealed class AnnotationAppearancePolicyTests
     [InlineData(PdfAnnotationFlags.Hidden | PdfAnnotationFlags.Print)]
     public void EvaluateVisibility_PrintIntentStillObeysHidden(PdfAnnotationFlags flags)
     {
-        var decision = AnnotationAppearancePolicy.EvaluateVisibility(
+        var decision = Evaluate(
             Annotation(PdfAnnotationSubtype.Square, flags),
             new RenderOptions { PrintIntent = true });
 
@@ -129,9 +129,9 @@ public sealed class AnnotationAppearancePolicyTests
     {
         var options = new RenderOptions { PrintIntent = true, RevealHiddenAnnotations = true };
 
-        Assert.False(AnnotationAppearancePolicy.EvaluateVisibility(
+        Assert.False(Evaluate(
             Annotation(PdfAnnotationSubtype.Square, PdfAnnotationFlags.Hidden), options).ShouldRender);
-        Assert.False(AnnotationAppearancePolicy.EvaluateVisibility(
+        Assert.False(Evaluate(
             Annotation(PdfAnnotationSubtype.Square, PdfAnnotationFlags.None), options).ShouldRender);
     }
 
@@ -142,7 +142,7 @@ public sealed class AnnotationAppearancePolicyTests
     [Fact]
     public void EvaluateVisibility_PrintIntentStillHonoursTheCategorySwitches()
     {
-        var decision = AnnotationAppearancePolicy.EvaluateVisibility(
+        var decision = Evaluate(
             Annotation(PdfAnnotationSubtype.Square, PdfAnnotationFlags.Print),
             new RenderOptions { PrintIntent = true, ShowCommentAnnotations = false });
 
@@ -152,10 +152,10 @@ public sealed class AnnotationAppearancePolicyTests
     [Fact]
     public void EvaluateVisibility_InvisibleOnlySuppressesUnknownSubtypes()
     {
-        var unknown = AnnotationAppearancePolicy.EvaluateVisibility(
+        var unknown = Evaluate(
             Annotation(PdfAnnotationSubtype.Unknown, PdfAnnotationFlags.Invisible),
             new RenderOptions());
-        var standard = AnnotationAppearancePolicy.EvaluateVisibility(
+        var standard = Evaluate(
             Annotation(PdfAnnotationSubtype.Circle, PdfAnnotationFlags.Invisible),
             new RenderOptions());
 
@@ -234,6 +234,7 @@ public sealed class AnnotationAppearancePolicyTests
 
         var selected = AnnotationAppearancePolicy.SelectVisibleAnnotations(
             [widget, invisibleUnknown],
+            PdfDocument.CreateNew(),
             new RenderOptions(),
             diagnostics);
 
@@ -265,6 +266,39 @@ public sealed class AnnotationAppearancePolicyTests
         string expected)
     {
         Assert.Equal(expected, AnnotationAppearancePolicy.SelectSynthesis(subtype).ToString());
+    }
+
+    /// <summary>An annotation in a layer that is off was drawn, though redaction removes it as hidden (#2865).</summary>
+    [Fact]
+    public void EvaluateVisibility_AnAnnotationInAHiddenLayerDrawsOnlyInAuditMode()
+    {
+        using var document = PdfDocument.CreateNew();
+        var off = new PdfDictionary { ["Type"] = new PdfName("OCG"), ["Name"] = new PdfString("Off") };
+        var on = new PdfDictionary { ["Type"] = new PdfName("OCG"), ["Name"] = new PdfString("On") };
+        document.Catalog["OCProperties"] = new PdfDictionary
+        {
+            ["OCGs"] = new PdfArray([off, on]),
+            ["D"] = new PdfDictionary { ["OFF"] = new PdfArray([off]) },
+        };
+        PdfAnnotation InLayer(PdfDictionary layer) => Annotation(
+            PdfAnnotationSubtype.Square, PdfAnnotationFlags.Print, new PdfDictionary { ["OC"] = layer });
+        var print = new RenderOptions { PrintIntent = true, RevealHiddenAnnotations = true };
+        var audit = new RenderOptions { RevealHiddenAnnotations = true };
+
+        AnnotationVisibilityDecision Decide(PdfDictionary layer, RenderOptions options) =>
+            AnnotationAppearancePolicy.EvaluateVisibility(InLayer(layer), document, options);
+
+        Assert.Equal(AnnotationVisibilityDisposition.HiddenByLayer, Decide(off, new RenderOptions()).Disposition);
+        Assert.Equal(AnnotationVisibilityDisposition.HiddenByLayer, Decide(off, print).Disposition);
+        Assert.True(Decide(off, audit).ShouldRender);
+        Assert.True(Decide(on, new RenderOptions()).ShouldRender);
+        Assert.True(Decide(on, print).ShouldRender);
+    }
+
+    private static AnnotationVisibilityDecision Evaluate(PdfAnnotation annotation, RenderOptions options)
+    {
+        using var document = PdfDocument.CreateNew();
+        return AnnotationAppearancePolicy.EvaluateVisibility(annotation, document, options);
     }
 
     private static PdfAnnotation Annotation(

@@ -17,14 +17,25 @@ namespace Excise.Core.Document;
 /// <c>/BaseState</c>), so two OCGs that share a <c>/Name</c> are distinguished.
 ///
 /// This is the single source of truth shared by text extraction (which sets
-/// <see cref="Excise.Core.Graphics.Letter.IsInHiddenOptionalContent"/>) and any other
-/// consumer that must agree with a compliant viewer on which layers are hidden by
-/// default. See issue #336. The SkiaSharp renderer carries an equivalent
-/// resolver (Excise.Rendering/SkiaRenderer.cs); collapsing it onto this one is a
-/// separate render-test-gated refactor.
+/// <see cref="Excise.Core.Graphics.Letter.IsInHiddenOptionalContent"/>), redaction, the
+/// renderer and any other consumer that must agree with a compliant viewer on which layers
+/// are hidden by default (#336, #2865). The renderer differs in two things only, both in
+/// <see cref="IsDrawn"/>.
 /// </summary>
-internal static class OptionalContentVisibility
+internal sealed class OptionalContentVisibility
 {
+    private readonly PdfDocument _document;
+    private readonly bool _isDrawing;
+    private readonly bool _isPrinting;
+    private readonly OptionalContentWalkGuard _guard = new();
+
+    private OptionalContentVisibility(PdfDocument document, bool isDrawing, bool isPrinting)
+    {
+        _document = document;
+        _isDrawing = isDrawing;
+        _isPrinting = isPrinting;
+    }
+
     /// <summary>
     /// Returns <c>true</c> if content marked with the given optional-content
     /// property object is visible in the document's default configuration.
@@ -39,90 +50,145 @@ internal static class OptionalContentVisibility
     /// default configuration's <c>/OFF</c>/<c>/ON</c> arrays works.
     /// </param>
     public static bool IsVisibleByDefault(PdfDocument document, PdfObject? ocPropertyObject)
-        => IsVisibleByDefault(document, ocPropertyObject, new OptionalContentWalkGuard());
+        => new OptionalContentVisibility(document, isDrawing: false, isPrinting: false).IsVisible(ocPropertyObject);
 
-    private static bool IsVisibleByDefault(PdfDocument document, PdfObject? ocPropertyObject, OptionalContentWalkGuard guard)
+    /// <summary>
+    /// The same rule for a page being drawn: a visibility expression that cannot be read counts
+    /// as visible instead of stopping the page, and on paper (<paramref name="isPrinting"/>)
+    /// the usage settings for printing come first.
+    /// </summary>
+    public static bool IsDrawn(PdfDocument document, PdfObject? ocPropertyObject, bool isPrinting)
+        => new OptionalContentVisibility(document, isDrawing: true, isPrinting).IsVisible(ocPropertyObject);
+
+    private bool IsVisible(PdfObject? ocPropertyObject)
     {
         if (ocPropertyObject == null)
             return true;
 
         // A self-referencing OCMD / VE / wrapper is malformed (#2262): treat the
         // cycle like an unresolvable reference, which is visible.
-        if (!guard.TryEnter(ocPropertyObject))
+        if (!_guard.TryEnter(ocPropertyObject))
             return true;
 
         try
         {
-            return EvaluateProperty(document, ocPropertyObject, guard);
+            return EvaluateProperty(ocPropertyObject);
         }
         finally
         {
-            guard.Exit();
+            _guard.Exit();
         }
     }
 
-    private static bool EvaluateProperty(PdfDocument document, PdfObject ocPropertyObject, OptionalContentWalkGuard guard)
+    private bool EvaluateProperty(PdfObject ocPropertyObject)
     {
-
         PdfObject resolved;
-        try { resolved = document.Resolve(ocPropertyObject); }
+        try { resolved = _document.Resolve(ocPropertyObject); }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return true; }
 
         // Rare: a /Properties entry that is a bare name rather than an OCG dict.
         // Preserve the historical name-based lookup for this edge case.
         if (resolved is PdfName directName)
-            return !document.GetOptionalContentGroupConfig().OffByDefault.Contains(directName.Value);
+            return !_document.GetOptionalContentGroupConfig().OffByDefault.Contains(directName.Value);
 
         if (resolved is not PdfDictionary dict)
             return true;
 
         return dict.GetNameOrNull("Type") switch
         {
-            "OCG" => IsOptionalContentGroupVisible(document, ocPropertyObject, dict),
-            "OCMD" => IsMembershipVisible(document, dict, guard),
+            "OCG" => IsOptionalContentGroupVisible(ocPropertyObject, dict),
+            "OCMD" => IsMembershipVisible(dict),
             // Some producers point /OC at a wrapper dict carrying a nested /OC.
             _ => dict.GetOptional("OC") is { } nested
-                ? IsVisibleByDefault(document, nested, guard)
+                ? IsVisible(nested)
                 : true,
         };
     }
 
-    private static bool IsOptionalContentGroupVisible(PdfDocument document, PdfObject ocgObject, PdfDictionary ocg)
+    private bool IsOptionalContentGroupVisible(PdfObject ocgObject, PdfDictionary ocg)
     {
-        var defaultConfig = GetDefaultConfig(document);
+        var defaultConfig = GetDefaultConfig();
         if (defaultConfig == null)
             return true;
 
-        if (IsOcgListed(document, defaultConfig.GetOptional("OFF"), ocgObject, ocg))
+        if (_isPrinting && PrintStateFromUsage(defaultConfig, ocgObject, ocg) is { } prints)
+            return prints;
+
+        if (IsOcgListed(defaultConfig.GetOptional("OFF"), ocgObject, ocg))
             return false;
 
-        if (IsOcgListed(document, defaultConfig.GetOptional("ON"), ocgObject, ocg))
+        if (IsOcgListed(defaultConfig.GetOptional("ON"), ocgObject, ocg))
             return true;
 
         // OCGs not named in ON or OFF follow BaseState (default ON).
         return !string.Equals(defaultConfig.GetNameOrNull("BaseState"), "OFF", StringComparison.Ordinal);
     }
 
-    private static bool IsMembershipVisible(PdfDocument document, PdfDictionary membership, OptionalContentWalkGuard guard)
+    /// <summary>
+    /// Whether a layer prints, from the usage settings the configuration applies when printing
+    /// (<c>/AS</c>, §8.11.4.4 and §8.11.4.5). Null when they say nothing about this layer, whose normal
+    /// state then holds. One OFF outweighs any ON.
+    /// </summary>
+    private bool? PrintStateFromUsage(PdfDictionary config, PdfObject ocgObject, PdfDictionary ocg)
+    {
+        if (Resolved(config, "AS") is not PdfArray applications ||
+            Resolved(ocg, "Usage") is not PdfDictionary usage)
+        {
+            return null;
+        }
+
+        bool? prints = null;
+        foreach (var item in applications)
+        {
+            if (_document.Resolve(item) is not PdfDictionary application ||
+                application.GetNameOrNull("Event") != "Print" ||
+                !IsOcgListed(application.GetOptional("OCGs"), ocgObject, ocg) ||
+                Resolved(application, "Category") is not PdfArray categories)
+            {
+                continue;
+            }
+
+            foreach (var category in categories)
+            {
+                var state = (category as PdfName)?.Value switch
+                {
+                    "Print" => (Resolved(usage, "Print") as PdfDictionary)?.GetNameOrNull("PrintState"),
+                    "View" => (Resolved(usage, "View") as PdfDictionary)?.GetNameOrNull("ViewState"),
+                    "Export" => (Resolved(usage, "Export") as PdfDictionary)?.GetNameOrNull("ExportState"),
+                    _ => null,
+                };
+                if (state == "OFF")
+                    return false;
+                if (state == "ON")
+                    prints = true;
+            }
+        }
+        return prints;
+
+        PdfObject Resolved(PdfDictionary owner, string key) =>
+            _document.Resolve(owner.GetOptional(key) ?? PdfNull.Instance);
+    }
+
+    private bool IsMembershipVisible(PdfDictionary membership)
     {
         // A visibility expression, when present, takes precedence over /P (§8.11.2.3).
         if (membership.GetOptional("VE") is { } visibilityExpression)
-            return EvaluateVisibilityExpression(document, visibilityExpression, guard);
+            return EvaluateVisibilityExpression(visibilityExpression);
 
         var ocgsObj = membership.GetOptional("OCGs");
         if (ocgsObj == null)
             return true;
 
         var visibilities = new List<bool>();
-        var resolvedOcgs = document.Resolve(ocgsObj);
+        var resolvedOcgs = _document.Resolve(ocgsObj);
         if (resolvedOcgs is PdfArray ocgArray)
         {
             foreach (var ocg in ocgArray)
-                visibilities.Add(IsVisibleByDefault(document, ocg, guard));
+                visibilities.Add(IsVisible(ocg));
         }
         else
         {
-            visibilities.Add(IsVisibleByDefault(document, ocgsObj, guard));
+            visibilities.Add(IsVisible(ocgsObj));
         }
 
         if (visibilities.Count == 0)
@@ -138,15 +204,17 @@ internal static class OptionalContentVisibility
         };
     }
 
-    private static bool EvaluateVisibilityExpression(PdfDocument document, PdfObject expressionObject, OptionalContentWalkGuard guard)
+    private bool EvaluateVisibilityExpression(PdfObject expressionObject)
     {
-        var resolved = document.Resolve(expressionObject);
+        PdfObject resolved;
+        try { resolved = _document.Resolve(expressionObject); }
+        catch (Exception ex) when (_isDrawing && ExceptionPolicy.IsRecoverable(ex)) { return true; }
 
         // A leaf of the expression tree is an OCG (or OCMD) dictionary. Pass the
         // reference, not the resolved dictionary, so OCG identity and the cycle
         // guard both see the object the file named.
         if (resolved is PdfDictionary)
-            return IsVisibleByDefault(document, expressionObject, guard);
+            return IsVisible(expressionObject);
 
         if (resolved is not PdfArray expression || expression.Count == 0)
             return true;
@@ -154,55 +222,55 @@ internal static class OptionalContentVisibility
         if (expression[0] is not PdfName op)
             return true;
 
-        if (!guard.TryEnter(expressionObject))
+        if (!_guard.TryEnter(expressionObject))
             return true;
 
         try
         {
             return op.Value switch
             {
-                "And" => VisibilityOperands(document, expression, guard).All(v => v),
-                "Or" => VisibilityOperands(document, expression, guard).Any(v => v),
-                "Not" => expression.Count < 2 || !EvaluateVisibilityExpression(document, expression[1], guard),
+                "And" => VisibilityOperands(expression).All(v => v),
+                "Or" => VisibilityOperands(expression).Any(v => v),
+                "Not" => expression.Count < 2 || !EvaluateVisibilityExpression(expression[1]),
                 _ => true,
             };
         }
         finally
         {
-            guard.Exit();
+            _guard.Exit();
         }
     }
 
-    private static IEnumerable<bool> VisibilityOperands(PdfDocument document, PdfArray expression, OptionalContentWalkGuard guard)
+    private IEnumerable<bool> VisibilityOperands(PdfArray expression)
     {
         for (var i = 1; i < expression.Count; i++)
-            yield return EvaluateVisibilityExpression(document, expression[i], guard);
+            yield return EvaluateVisibilityExpression(expression[i]);
     }
 
-    private static PdfDictionary? GetDefaultConfig(PdfDocument document)
+    private PdfDictionary? GetDefaultConfig()
     {
-        var ocPropsObj = document.Catalog.GetOptional("OCProperties");
-        if (document.Resolve(ocPropsObj ?? PdfNull.Instance) is not PdfDictionary ocProps)
+        var ocPropsObj = _document.Catalog.GetOptional("OCProperties");
+        if (_document.Resolve(ocPropsObj ?? PdfNull.Instance) is not PdfDictionary ocProps)
             return null;
 
-        return document.Resolve(ocProps.GetOptional("D") ?? PdfNull.Instance) as PdfDictionary;
+        return _document.Resolve(ocProps.GetOptional("D") ?? PdfNull.Instance) as PdfDictionary;
     }
 
-    private static bool IsOcgListed(PdfDocument document, PdfObject? listObject, PdfObject ocgObject, PdfDictionary ocg)
+    private bool IsOcgListed(PdfObject? listObject, PdfObject ocgObject, PdfDictionary ocg)
     {
-        if (document.Resolve(listObject ?? PdfNull.Instance) is not PdfArray list)
+        if (_document.Resolve(listObject ?? PdfNull.Instance) is not PdfArray list)
             return false;
 
         foreach (var item in list)
         {
-            if (ReferencesSameObject(document, item, ocgObject, ocg))
+            if (ReferencesSameObject(item, ocgObject, ocg))
                 return true;
         }
 
         return false;
     }
 
-    private static bool ReferencesSameObject(PdfDocument document, PdfObject item, PdfObject ocgObject, PdfDictionary ocg)
+    private bool ReferencesSameObject(PdfObject item, PdfObject ocgObject, PdfDictionary ocg)
     {
         if (item is PdfReference itemRef && ocgObject is PdfReference ocgRef)
             return itemRef == ocgRef;
@@ -212,7 +280,7 @@ internal static class OptionalContentVisibility
             ocg.GenerationNumber == refItem.Generation)
             return true;
 
-        var resolvedItem = document.Resolve(item);
+        var resolvedItem = _document.Resolve(item);
         if (resolvedItem is PdfDictionary itemDict)
         {
             if (itemDict.ObjectNumber.HasValue && ocg.ObjectNumber.HasValue)

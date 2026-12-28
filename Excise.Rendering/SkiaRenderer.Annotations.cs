@@ -37,6 +37,7 @@ internal partial class RenderContext
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex)) { return; }
         var selections = AnnotationAppearancePolicy.SelectVisibleAnnotations(
             annots,
+            _page.Document,
             _options,
             _options.Diagnostics);
         foreach (var selection in selections)

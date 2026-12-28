@@ -75,6 +75,49 @@ public sealed class DeviceCmykBlendPathRenderTests
         AssertPixel(bitmap, 20, 20, new SKColor(225, 224, 239), "page-level CMYK wash backdrop");
     }
 
+    /// <summary>
+    /// #2867: the stroke of B blended with the page in RGB while S blended in the group's CMYK.
+    /// The colors are Ghostscript's for the same page (outer half of the stroke, over the cyan).
+    /// </summary>
+    [Theory]
+    [InlineData("/BM /Multiply", 114, 74, 148)]
+    [InlineData("/BM /Screen", 255, 255, 255)]
+    [InlineData("/CA 0.5", 169, 147, 192)]
+    public void RenderPage_StrokeOfFillAndStroke_BlendsInCmykAsStrokeAloneDoes(string state, byte r, byte g, byte b)
+    {
+        const string shape = "/GX gs 14 w 0 0.8 0 0.1 K 0 0 0.9 0 k 60 60 120 120 re ";
+        using var strokeOnly = RenderInCmykGroup("0.6 0 0 0 k 0 0 300 300 re f " + shape + "S", state);
+        using var fillAndStroke = RenderInCmykGroup("0.6 0 0 0 k 0 0 300 300 re f " + shape + "B", state);
+
+        // x = 56 pt, in the outer half of the left edge's stroke.
+        AssertPixel(strokeOnly, 75, 240, new SKColor(r, g, b), "S");
+        AssertPixel(fillAndStroke, 75, 240, new SKColor(r, g, b), "B");
+    }
+
+    /// <summary>
+    /// #2595's faint thin lines and rules were drawn at full strength in a CMYK group, so a
+    /// thumbnail of such a page filled up with lines.
+    /// </summary>
+    [Theory]
+    [InlineData("0 0 0 1 K 0.04 w 150 20 m 150 280 l S")]
+    [InlineData("0 0 0 1 k 150 20 0.1 260 re f")]
+    public void RenderPage_LineFarThinnerThanAPixel_StaysFaint(string line)
+    {
+        using var bitmap = RenderInCmykGroup(line, state: "/ca 1");
+
+        var darkest = Enumerable.Range(195, 11).Min(x => bitmap.GetPixel(x, 200).Red);
+        darkest.Should().BeInRange((byte)150, (byte)240);
+    }
+
+    private static SKBitmap RenderInCmykGroup(string content, string state)
+    {
+        using var doc = PdfDocument.Open(
+            BuildSinglePagePdf(content + "\n", $"/ExtGState << /GX << {state} >> >>", extraObjects: null));
+        return new SkiaRenderer().RenderPage(
+            doc.GetPage(1),
+            new RenderOptions { Dpi = 96, BackgroundColor = SKColors.White });
+    }
+
     private static void AssertPixel(SKBitmap bitmap, int x, int y, SKColor expected, string because)
     {
         var actual = bitmap.GetPixel(x, y);

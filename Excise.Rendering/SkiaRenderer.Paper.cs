@@ -72,17 +72,18 @@ internal partial class RenderContext
     }
 
     /// <summary>Overprint keeps the inks underneath, which shapes in RGB cannot (§11.7.4).</summary>
-    private bool OverprintsOnPaper(SKPath path, DeviceCmykColor? sourceCmyk, SKPaintStyle style, float strokeWidth, float miterLimit)
+    private bool OverprintsOnPaper(SKPath path, DeviceCmykColor? sourceCmyk, StrokeSettings? stroke)
     {
         if (!_canvas.IsCollecting || sourceCmyk is not { } source || CurrentSoftMask != null)
             return false;
-        var mixesInk = IsOverprintActive(style) && HasZeroCmykComponent(source);
+        var mixesInk = IsOverprintActive(StyleOf(stroke)) && HasZeroCmykComponent(source);
         var keepsSpots = _canvas.Page.HasSpotInk &&
-            (style == SKPaintStyle.Stroke ? CurrentStrokeOverprint : CurrentFillOverprint);
+            (stroke != null ? CurrentStrokeOverprint : CurrentFillOverprint);
         if (!mixesInk && !keepsSpots)
             return false;
 
-        using var paint = new SKPaint { Style = style, StrokeWidth = strokeWidth, StrokeMiter = miterLimit };
+        // The join stays a miter whatever the line's is: its reach is the safe bound.
+        using var paint = new SKPaint { Style = StyleOf(stroke), StrokeWidth = stroke?.Width ?? 1, StrokeMiter = stroke?.MiterLimit ?? 10 };
         var bounds = PageCanvas.PaintBounds(path, paint);
         var onPage = _canvas.TotalMatrix.MapRect(bounds);
         onPage.Inflate(0.5f, 0.5f);
