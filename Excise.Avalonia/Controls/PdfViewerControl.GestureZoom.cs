@@ -30,8 +30,8 @@ public partial class PdfViewerControl
     /// </summary>
     public double? HeldLeft
     {
-        get => _gestureZoom.HeldLeft;
-        set => _gestureZoom.HeldLeft = value;
+        get => ContinuousPart.Position.HeldLeft;
+        set => ContinuousPart.Position.HeldLeft = value;
     }
 
 

@@ -4,8 +4,13 @@ namespace Excise.Avalonia.Controls;
 internal sealed class ViewerViewModeSwitch
 {
     private readonly PdfViewerControl _viewer;
+    private readonly ViewerDocumentReactions _reactions;
 
-    internal ViewerViewModeSwitch(PdfViewerControl viewer) => _viewer = viewer;
+    internal ViewerViewModeSwitch(PdfViewerControl viewer, ViewerDocumentReactions reactions)
+    {
+        _viewer = viewer;
+        _reactions = reactions;
+    }
 
     internal void WireSinglePageView()
     {
@@ -19,14 +24,14 @@ internal sealed class ViewerViewModeSwitch
 
     internal void WireContinuousView()
     {
-        _viewer.ContinuousPart.AnchorPageChanged += OnContinuousAnchorPageChanged;
+        _viewer.ContinuousPart.AnchorPageChanged += _reactions.FollowScroll;
         _viewer.ContinuousPart.ViewportChanged += _viewer.OnScrollViewerViewportChanged;
         _viewer.ContinuousPart.TextSelected += (_, e) => _viewer.RaiseTextSelected(e);
         _viewer.ContinuousPart.CachesInvalidated += () =>
         {
             _viewer.PageCaches.Clear();
             _viewer.Photos.PagesChanged();
-            _viewer.Pointer.ForgetHoveredAnnotation();
+            _viewer.Pointer.Annotations.ForgetHoveredAnnotation();
         };
         _viewer.ContinuousPart.Attach(_viewer);
     }
@@ -64,12 +69,5 @@ internal sealed class ViewerViewModeSwitch
         }
 
         _viewer.UpdateViewerAutomationProperties();
-    }
-
-    private void OnContinuousAnchorPageChanged(int page)
-    {
-        _viewer.SyncingPageFromScroll = true;
-        try { _viewer.CurrentPage = page; }
-        finally { _viewer.SyncingPageFromScroll = false; }
     }
 }

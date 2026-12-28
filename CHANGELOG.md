@@ -26,6 +26,7 @@ semantic versioning.
 - **The Invoice Data window closes with its document** (#2762). It stayed open, with the old file's data, after the document was closed, replaced or no longer the shown tab. Looking for an invoice no longer holds up the window when a file opens.
 - **One mark over straight and sideways text is redacted** (#2863). With the fixed-size marker or the rounded gap, the redaction could stop with an error and write nothing, or the marker could cover the start of the text after it. The default width was not affected.
 - **The question about unsaved changes names typed text after a save that failed.** It left that text out, or said only "changes". The text itself was kept, and still counted as unsaved.
+- **Changing the tool while selecting text no longer makes the new tool's first drag select text too.**
 
 ## [3.37.0] - 2026-12-28
 

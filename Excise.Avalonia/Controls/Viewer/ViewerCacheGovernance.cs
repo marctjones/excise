@@ -1,12 +1,10 @@
 using System;
-using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Threading;
 
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// Cache limits, trims, viewport diagnostics and viewport scroll for the viewer.
+/// Cache limits, trims and render diagnostics for the viewer.
 /// </summary>
 internal sealed class ViewerCacheGovernance
 {
@@ -134,19 +132,6 @@ internal sealed class ViewerCacheGovernance
             PdfViewerControl.Trace($"TrimCaches {result}");
     }
 
-    internal PdfViewerViewportDiagnostics GetViewportDiagnostics()
-    {
-        var viewport = ActiveViewportScrollViewer();
-        return viewport == null
-            ? new PdfViewerViewportDiagnostics(_viewer.ViewMode, default, default, default, false)
-            : new PdfViewerViewportDiagnostics(
-                _viewer.ViewMode,
-                viewport.Extent,
-                viewport.Viewport,
-                viewport.Offset,
-                true);
-    }
-
     internal PdfViewerRenderDiagnostics GetRenderDiagnostics()
     {
         var single = _viewer.SinglePagePart.CacheDiagnostics();
@@ -163,46 +148,5 @@ internal sealed class ViewerCacheGovernance
             _viewer.ContinuousPart.ContinuousCacheByteBudgetSetting,
             _viewer.ContinuousPart.ContinuousRenderCacheHitCount,
             _viewer.ContinuousPart.ContinuousInFlightCount);
-    }
-
-    internal bool TryScrollViewportBy(double deltaY)
-    {
-        if (!double.IsFinite(deltaY))
-            throw new ArgumentOutOfRangeException(nameof(deltaY), "Scroll delta must be finite.");
-
-        var viewport = ActiveViewportScrollViewer();
-        if (viewport == null)
-            return false;
-
-        SetVerticalOffset(viewport, viewport.Offset.Y + deltaY);
-        return true;
-    }
-
-    internal bool TrySetViewportVerticalFraction(double fraction)
-    {
-        if (!double.IsFinite(fraction) || fraction < 0 || fraction > 1)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(fraction),
-                "Viewport fraction must be finite and between 0 and 1.");
-        }
-
-        var viewport = ActiveViewportScrollViewer();
-        if (viewport == null)
-            return false;
-
-        var maximum = Math.Max(0, viewport.Extent.Height - viewport.Viewport.Height);
-        SetVerticalOffset(viewport, maximum * fraction);
-        return true;
-    }
-
-    internal ScrollViewer? ActiveViewportScrollViewer() =>
-        _viewer.ViewMode == PdfViewMode.Continuous ? _viewer.ContinuousPart.ContinuousScrollViewer : _viewer.SinglePagePart.PdfScrollViewer;
-
-    private static void SetVerticalOffset(ScrollViewer viewport, double requestedY)
-    {
-        var maximum = Math.Max(0, viewport.Extent.Height - viewport.Viewport.Height);
-        var target = Math.Clamp(requestedY, 0, maximum);
-        viewport.Offset = new Vector(viewport.Offset.X, target);
     }
 }

@@ -82,6 +82,17 @@ internal sealed class ViewerDocumentReactions
         _viewer.UpdateViewerAutomationProperties();
     }
 
+    // Guards the scroll -> CurrentPage -> scroll feedback loop.
+    private bool _pageFollowsScroll;
+
+    /// <summary>The reader scrolled the continuous view to <paramref name="page"/>: name it, without scrolling to it.</summary>
+    internal void FollowScroll(int page)
+    {
+        _pageFollowsScroll = true;
+        try { _viewer.CurrentPage = page; }
+        finally { _pageFollowsScroll = false; }
+    }
+
     internal async void OnCurrentPageChanged() => await RunGuardedAsync(OnCurrentPageChangedCoreAsync);
 
     private async Task OnCurrentPageChangedCoreAsync()
@@ -91,7 +102,7 @@ internal sealed class ViewerDocumentReactions
         {
             if (_viewer.ViewMode == PdfViewMode.Continuous)
             {
-                if (!_viewer.SyncingPageFromScroll)
+                if (!_pageFollowsScroll)
                 {
                     _viewer.ContinuousPart.ScrollToPageContinuous(_viewer.CurrentPage);
                 }

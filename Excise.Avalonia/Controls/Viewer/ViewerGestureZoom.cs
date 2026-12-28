@@ -11,7 +11,12 @@ namespace Excise.Avalonia.Controls;
 internal sealed class ViewerGestureZoom
 {
     private readonly PdfViewerControl _viewer;
-    internal ViewerGestureZoom(PdfViewerControl viewer) => _viewer = viewer;
+    private readonly ViewerViewport _viewport;
+    internal ViewerGestureZoom(PdfViewerControl viewer, ViewerViewport viewport)
+    {
+        _viewer = viewer;
+        _viewport = viewport;
+    }
 
 
 
@@ -30,25 +35,6 @@ internal sealed class ViewerGestureZoom
     private DispatcherTimer? _pinchIdleTimer;
     internal void StopPinchIdleTimer() => _pinchIdleTimer?.Stop();
     internal void StartPinchIdleTimer() => _pinchIdleTimer?.Start();
-
-
-    /// <summary>
-    /// What stays at the left edge of the view in continuous scrolling, so that a page wider than the view
-    /// scrolls up and down only (#2695): its distance from the middle of the pages, in DIPs at 100 %, negative to
-    /// the left. Null, which a zoom around a point also sets, lets the pages scroll sideways.
-    /// </summary>
-    public double? HeldLeft
-    {
-        get => _heldLeft;
-        set
-        {
-            _heldLeft = value;
-            _viewer.ContinuousPart.KeepHeldLeft();
-        }
-    }
-
-
-    private double? _heldLeft;
 
 
     // The two-finger double-tap toggles: the zoom it left, and the zoom it set.
@@ -72,20 +58,18 @@ internal sealed class ViewerGestureZoom
             return;
         zoom = Math.Clamp(zoom, PdfViewerControl.GestureMinimumZoom, PdfViewerControl.GestureMaximumZoom);
         var oldZoom = _viewer.ZoomLevel;
-        var scroller = _viewer.ActiveViewportScrollViewer();
         if (Math.Abs(zoom - oldZoom) < 1e-6)
         {
-            if (point == to || scroller == null)
+            if (point == to || _viewport.Offset is not { } offset)
                 return;
             if (_viewer.ViewMode == PdfViewMode.Continuous)
                 _viewer.ContinuousPart.ScrollWithFinger(to - point);
             else
-                scroller.Offset -= to - point;
+                _viewport.ScrollTo(offset - (to - point));
             return;
         }
 
-        var inViewport = scroller == null ? null : _viewer.TranslatePoint(point, scroller);
-        if (scroller == null || inViewport is not { } p || oldZoom <= 0)
+        if (_viewport.PointInView(point) is not { } p || oldZoom <= 0)
         {
             _viewer.SetCurrentValue(PdfViewerControl.ZoomLevelProperty, zoom);
             _viewer.UpdateViewerAutomationProperties();
@@ -96,21 +80,16 @@ internal sealed class ViewerGestureZoom
         {
             // The continuous view re-lays its slots and restores the anchor once the new
             // extent is measured, the same path every other zoom takes (#700).
-            HeldLeft = null;
-            _viewer.ContinuousPart.SetNextZoomFocus(p, p + (to - point));
+            _viewer.ContinuousPart.Position.ZoomNextAround(p, p + (to - point));
             _viewer.SetCurrentValue(PdfViewerControl.ZoomLevelProperty, zoom);
         }
         else
         {
-            // Single page: the page is centred in the scrolled content, so a point's distance
-            // from the content centre scales with the zoom.
-            var fromCentre = scroller.Offset + (Vector)p - (new Vector(scroller.Extent.Width, scroller.Extent.Height) / 2);
-            _viewer.SetCurrentValue(PdfViewerControl.ZoomLevelProperty, zoom);
-            scroller.UpdateLayout();
-            var target = (new Vector(scroller.Extent.Width, scroller.Extent.Height) / 2) + (fromCentre * (_viewer.ZoomLevel / oldZoom)) - (Vector)p - (to - point);
-            scroller.Offset = new Vector(
-                Math.Clamp(target.X, 0, Math.Max(0, scroller.Extent.Width - scroller.Viewport.Width)),
-                Math.Clamp(target.Y, 0, Math.Max(0, scroller.Extent.Height - scroller.Viewport.Height)));
+            _viewport.ZoomCentredAround(p, p + (to - point), () =>
+            {
+                _viewer.SetCurrentValue(PdfViewerControl.ZoomLevelProperty, zoom);
+                return _viewer.ZoomLevel / oldZoom;
+            });
         }
 
         _viewer.UpdateViewerAutomationProperties();

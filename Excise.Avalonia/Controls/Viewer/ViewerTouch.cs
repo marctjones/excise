@@ -120,7 +120,7 @@ internal sealed class ViewerTouch
     internal PdfLink? LinkNear(int page, double x, double y)
     {
         var links = _viewer.PageCaches.Links(page);
-        if (ViewerPointerInteraction.FindLinkAt(links, x, y) is { } exact)
+        if (ViewerLinkPointer.FindLinkAt(links, x, y) is { } exact)
             return exact;
         var slack = TapSlack / (PdfViewerControl.PointsToDip * Math.Max(_viewer.ZoomLevel, PdfViewerControl.GestureMinimumZoom));
         double Distance(PdfLink link)

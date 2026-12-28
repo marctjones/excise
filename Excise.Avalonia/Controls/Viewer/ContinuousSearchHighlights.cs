@@ -109,7 +109,7 @@ internal sealed class ContinuousSearchHighlights
         // Horizontally only when zoomed in past the window: the page is otherwise centred.
         var left = _view.SlotLeftInItems(slot) + r.X;
         if (settled && viewport.Width > 0 && (left < offset.X || left + r.Width > offset.X + viewport.Width))
-            scroller.Offset = new Vector(Math.Max(0, left - (viewport.Width / 3)), offset.Y);
+            _view.Position.ScrollSideways(Math.Max(0, left - (viewport.Width / 3)));
 
         var top = slot.TopDip + r.Y;
         if (settled && top >= offset.Y + coveredTop && top + r.Height <= offset.Y + viewport.Height)

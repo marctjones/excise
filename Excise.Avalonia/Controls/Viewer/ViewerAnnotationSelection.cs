@@ -125,7 +125,7 @@ internal sealed class ViewerAnnotationSelection
             return false;
         }
         var way = e.GetPosition(_viewer) - drag.Press;
-        if (!drag.Started && Math.Abs(way.X) <= ViewerPointerInteraction.StickyNoteDragThreshold && Math.Abs(way.Y) <= ViewerPointerInteraction.StickyNoteDragThreshold)
+        if (!drag.Started && Math.Abs(way.X) <= ViewerNoteDrag.StickyNoteDragThreshold && Math.Abs(way.Y) <= ViewerNoteDrag.StickyNoteDragThreshold)
             return true;
         _viewer.Cursor = MoveCursor;
         // Off the page it stays where the pointer left it; a release there puts it back.
@@ -309,7 +309,7 @@ internal sealed class ViewerAnnotationSelection
         var box = selected.Annotation.DisplayBox(_viewer.ShownPage(document, selected.PageNumber).Rotation, _viewer.ZoomLevel).Normalize();
         // A locked one shows that it stays.
         if (_annotationDrag is { Started: true } drag && !selected.Annotation.IsLocked)
-            box = ViewerPointerInteraction.Translate(box, drag.Moved.X, drag.Moved.Y);
+            box = ViewerNoteDrag.Translate(box, drag.Moved.X, drag.Moved.Y);
         if (_viewer.ViewerPositionOf(selected.PageNumber, box, exact: true) is not { } place)
         {
             _viewer.AnnotationOutline.IsVisible = false;

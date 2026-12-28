@@ -26,7 +26,7 @@ internal sealed class ViewerKeyboard
         if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right && e.Source is Control { Tag: Excise.Core.Document.PdfField })
             return;
 
-        if (_viewer.HandlePathInProgressKey(e.Key) || _viewer.HandleAnnotationEscape(e.Key))
+        if (_viewer.Pointer.Tool.HandlePathInProgressKey(e.Key) || _viewer.HandleAnnotationEscape(e.Key))
         {
             e.Handled = true;
             return;

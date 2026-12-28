@@ -14,15 +14,15 @@ using Excise.Core.Text;
 
 namespace Excise.Avalonia.Controls;
 
-/// <summary>Annotation and sticky-note hit-testing, hover and drag on the viewer.</summary>
+/// <summary>Annotation and sticky-note hit-testing and hover on the viewer.</summary>
 internal sealed class ViewerAnnotationPointer
 {
     private readonly PdfViewerControl _viewer;
-    private readonly ViewerPointerInteraction _pointer;
-    internal ViewerAnnotationPointer(PdfViewerControl viewer, ViewerPointerInteraction pointer)
+    private readonly ViewerPointerMapping _mapping;
+    internal ViewerAnnotationPointer(PdfViewerControl viewer, ViewerPointerMapping mapping)
     {
         _viewer = viewer;
-        _pointer = pointer;
+        _mapping = mapping;
     }
 
 
@@ -39,7 +39,7 @@ internal sealed class ViewerAnnotationPointer
     /// </summary>
     internal PdfAnnotation? HitTestAnnotationForEvent(PointerEventArgs e)
     {
-        if (!_pointer.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY))
+        if (!_mapping.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY))
             return null;
 
         var annots = _viewer.PageCaches.Annotations(pageNumber);
@@ -72,7 +72,7 @@ internal sealed class ViewerAnnotationPointer
     /// annotations.
     /// </summary>
     internal PdfAnnotation? HitTestAnnotationForContextMenu(PointerEventArgs e) =>
-        _pointer.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY)
+        _mapping.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY)
             ? ContextMenuAnnotationAt(pageNumber, pdfX, pdfY)
             : null;
 
@@ -107,7 +107,7 @@ internal sealed class ViewerAnnotationPointer
     internal PdfAnnotation? HitTestStickyNoteForEvent(PointerEventArgs e, out int pageNumber)
     {
         pageNumber = 0;
-        if (!_pointer.TryMapPointerToContent(e, out var mappedPage, out var pdfX, out var pdfY))
+        if (!_mapping.TryMapPointerToContent(e, out var mappedPage, out var pdfX, out var pdfY))
             return null;
         pageNumber = mappedPage;
         return StickyNoteAt(mappedPage, pdfX, pdfY);
@@ -129,88 +129,6 @@ internal sealed class ViewerAnnotationPointer
             if (ContainsPoint(a, pageNumber, pdfX, pdfY)) return a;
         }
         return null;
-    }
-
-    /// past it, a drag (move the note). Matches the "4-6 DIPs" a plain click
-    /// with an unsteady hand still produces, without so wide a deadzone that a
-    /// real short drag reads as a click.
-    /// </summary>
-    internal const double StickyNoteDragThreshold = 5.0;
-
-
-
-    /// <summary>
-    /// Resolve the sticky-note candidate <see cref="OnInteractionLayerPointerPressed"/>
-    /// staged: a plain click re-fires the existing #1788 <see cref="StickyNoteClicked"/>
-    /// behavior; a drag past <see cref="StickyNoteDragThreshold"/> fires
-    /// <see cref="StickyNoteMoved"/> instead (#1794).
-    /// </summary>
-    /// <remarks>
-    /// Maps BOTH the press and release points through <see cref="_pointer.TryMapPointerToContent"/>
-    /// rather than scaling a DIPs delta — that one call already carries the
-    /// y-flip and zoom the "convert once at the boundary" rule exists for, so
-    /// subtracting its two outputs handles both for free. If the release maps
-    /// to no page, or a DIFFERENT page than the press, the move is cancelled
-    /// (treated as neither a click nor a move) rather than silently
-    /// relocating the note across pages or off the document entirely.
-    /// </remarks>
-    internal void ResolveStickyNoteDragOrClick(PdfViewerControl.StickyNoteDragCandidate candidate, PointerEventArgs e)
-    {
-        var releaseDips = _viewer.GetPressPoint(e);
-        var movedPastThreshold =
-            Math.Abs(releaseDips.X - candidate.PressDips.X) > StickyNoteDragThreshold ||
-            Math.Abs(releaseDips.Y - candidate.PressDips.Y) > StickyNoteDragThreshold;
-
-        if (!movedPastThreshold)
-        {
-            _viewer.RaiseStickyNoteClicked( new StickyNoteClickedEventArgs(candidate.PageNumber, candidate.IconRect));
-            return;
-        }
-
-        if (!_pointer.TryMapPointerToContent(e, out var releasePageNumber, out var releasePdfX, out var releasePdfY) ||
-            releasePageNumber != candidate.PageNumber ||
-            _viewer.Document == null)
-        {
-            return;
-        }
-
-        // #2455: at rest a note is its icon, so a drag moves the note: its own /Rect, kept on the
-        // page, and its card by the same distance, so the card still opens beside the icon.
-        var page = _viewer.Document.GetPage(candidate.PageNumber);
-        var dx = releasePdfX - candidate.PressPdfX;
-        var dy = releasePdfY - candidate.PressPdfY;
-        var newIconRect = ClampRectToPage(Translate(candidate.IconRect, dx, dy), page);
-        dx = newIconRect.Left - candidate.IconRect.Left;
-        dy = newIconRect.Bottom - candidate.IconRect.Bottom;
-        var newCardRect = ClampRectToPage(Translate(candidate.CardRect, dx, dy), page);
-
-        _viewer.RaiseStickyNoteMoved( new StickyNoteMovedEventArgs(candidate.PageNumber, candidate.IconRect, newIconRect, newCardRect));
-    }
-
-
-
-    /// <summary>
-    /// Keep a moved note's rect inside its page's /MediaBox by translating it
-    /// (never resizing) — the drag counterpart of
-    /// <c>MainWindowViewModel.ClampRectToPage</c>, which does the same for a
-    /// freshly-placed note. Not shared code: the two live on opposite sides of
-    /// the ViewModel/Control boundary and each is a few lines.
-    /// </summary>
-    internal static PdfRectangle Translate(PdfRectangle rect, double dx, double dy) =>
-        new(rect.Left + dx, rect.Bottom + dy, rect.Right + dx, rect.Top + dy);
-
-
-
-    internal static PdfRectangle ClampRectToPage(PdfRectangle rect, PdfPage page)
-    {
-        var box = page.MediaBox.Normalize();
-        var width = rect.Right - rect.Left;
-        var height = rect.Top - rect.Bottom;
-
-        var left = Math.Clamp(rect.Left, box.Left, Math.Max(box.Left, box.Right - width));
-        var bottom = Math.Clamp(rect.Bottom, box.Bottom, Math.Max(box.Bottom, box.Top - height));
-
-        return new PdfRectangle(left, bottom, left + width, bottom + height);
     }
 
 
@@ -244,7 +162,7 @@ internal sealed class ViewerAnnotationPointer
 
 
 
-    internal PdfAnnotation? _lastHoveredAnnotation;
+    private PdfAnnotation? _lastHoveredAnnotation;
 
 
     internal void ForgetHoveredAnnotation() => _lastHoveredAnnotation = null;
@@ -253,7 +171,7 @@ internal sealed class ViewerAnnotationPointer
 
     /// <summary>
     /// Raise <see cref="AnnotationHovered"/> on genuine enter/exit, mirroring
-    /// <see cref="_pointer.UpdateLinkHoverState"/>'s reference-compare so it is a no-op
+    /// <see cref="ViewerLinkPointer.UpdateLinkHoverState"/>'s reference-compare so it is a no-op
     /// while the pointer sits inside the same annotation.
     /// </summary>
     internal void UpdateAnnotationHoverState(PdfAnnotation? annot, int pageNumber = 0)
