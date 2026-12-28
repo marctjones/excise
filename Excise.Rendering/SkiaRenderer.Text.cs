@@ -47,7 +47,7 @@ internal partial class RenderContext
         // Try to get the font from the active resources (innermost Form
         // XObject's /Resources, falling back to the page) to determine the
         // base font and encoding.
-        var fontDict = ResolveFontFromActiveResources(fontName);
+        var fontDict = _resources.Font(fontName);
         _currentFont = ResolveKeptRenderFont(fontName, fontDict);
     }
 
@@ -182,22 +182,7 @@ internal partial class RenderContext
     private double ArrayNumberOrDefault(PdfArray? array, int index, double defaultValue = 0)
         => TryGetArrayNumber(array, index, out var value) ? value : defaultValue;
 
-    private SKMatrix GetMatrix(PdfArray? array)
-    {
-        if (array == null || array.Count < 6)
-            return new SKMatrix(1, 0, 0, 0, 1, 0, 0, 0, 1);
-
-        return new SKMatrix(
-            (float)ArrayNumberOrDefault(array, 0, 1),
-            (float)ArrayNumberOrDefault(array, 2),
-            (float)ArrayNumberOrDefault(array, 4),
-            (float)ArrayNumberOrDefault(array, 1),
-            (float)ArrayNumberOrDefault(array, 3, 1),
-            (float)ArrayNumberOrDefault(array, 5),
-            0,
-            0,
-            1);
-    }
+    private SKMatrix GetMatrix(PdfArray? array) => PdfMatrix.Read(array, _page.Document);
 
     // Effective font size applied to glyph drawing: raw Tf size scaled by the
     // text matrix's Y-scale (handles the common `1 Tf` + `s 0 0 s ... Tm` idiom).

@@ -138,7 +138,7 @@ partial class ContentStreamWalker
     {
         var font = _currentFont;
         var fontMatrix = font?.GetOptional("FontMatrix") is { } fm
-            ? ContentTransform.FromArray(Resolve(fm) as PdfArray)
+            ? ContentTransform.FromArray(Resolve(fm) as PdfArray, _page?.Document)
             : new ContentTransform(0.001, 0, 0, 0.001, 0, 0);
         var resources = Resolve(font?.GetOptional("Resources")) as PdfDictionary;
 
@@ -225,7 +225,7 @@ partial class ContentStreamWalker
     public TilingCells PrepareTilingPatternCells(PdfDictionary pattern, bool stroking)
     {
         var entry = (stroking ? _state.StrokePatternEntry : _state.FillPatternEntry) ?? _state.Entry!;
-        var patternMatrix = ContentTransform.FromArray(Resolve(pattern.GetOptional("Matrix")) as PdfArray);
+        var patternMatrix = ContentTransform.FromArray(Resolve(pattern.GetOptional("Matrix")) as PdfArray, _page?.Document);
         var resources = Resolve(pattern.GetOptional("Resources")) as PdfDictionary;
 
         var state = entry.State.Clone();

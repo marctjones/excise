@@ -207,7 +207,7 @@ internal static class RedactionMarkDetector
         if (depth >= MaxFormDepth) return;
 
         // #1050: resolved, as FormXObjectFlattener reads it; unresolved read as identity.
-        var matrix = ContentTransform.FromArray(form.ResolveArray(page.Document, "Matrix"));
+        var matrix = ContentTransform.FromArray(form.ResolveArray(page.Document, "Matrix"), page.Document);
 
         try { CollectFills(page, form, matrix.Multiply(ctm), found, depth + 1); }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { /* a form whose content will not parse contributes no marks */ }

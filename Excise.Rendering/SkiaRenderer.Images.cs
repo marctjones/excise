@@ -179,7 +179,7 @@ internal partial class RenderContext : IDeviceCmykImageTarget
 
         // A name that resolves to no pattern (an unknown name, or a Pattern space before
         // any scn, #2428) paints nothing, as a path fill does.
-        if (ResolvePatternFromActiveResources(CurrentFillPatternName) == null)
+        if (_resources.Pattern(CurrentFillPatternName) == null)
             return true;
 
         return _images.TryDrawImageMaskWithPattern(

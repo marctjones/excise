@@ -514,10 +514,12 @@ public class TextExtractor
             if (resourcesObj != null)
                 resources = _page.Document.Resolve(resourcesObj) as PdfDictionary;
 
-            var matrix = matrixOverride
-                ?? (TryReadMatrix(stream.GetOptional("Matrix"), out var m)
-                    ? new[] { m.a, m.b, m.c, m.d, m.e, m.f }
-                    : null);
+            var matrix = matrixOverride;
+            if (matrix == null && stream.ResolveArray(_page.Document, "Matrix") is { Count: >= 6 } array)
+            {
+                var m = ContentTransform.FromArray(array, _page.Document);
+                matrix = [m.A, m.B, m.C, m.D, m.E, m.F];
+            }
 
             var sink = new LetterSink(this, walker);
             walker.RunNested(stream.DecodedData, resources, matrix, fromIdentityCtm, ref sink);
@@ -637,35 +639,4 @@ public class TextExtractor
 
         return false;
     }
-
-    private static bool TryReadMatrix(PdfObject? matrixObj, out (double a, double b, double c, double d, double e, double f) matrix)
-    {
-        matrix = (1, 0, 0, 1, 0, 0);
-        if (matrixObj is not PdfArray array || array.Count < 6)
-            return false;
-
-        if (!TryNumber(array[0], out var a) ||
-            !TryNumber(array[1], out var b) ||
-            !TryNumber(array[2], out var c) ||
-            !TryNumber(array[3], out var d) ||
-            !TryNumber(array[4], out var e) ||
-            !TryNumber(array[5], out var f))
-        {
-            return false;
-        }
-
-        matrix = (a, b, c, d, e, f);
-        return true;
-    }
-
-    private static bool TryNumber(PdfObject? obj, out double v)
-    {
-        switch (obj)
-        {
-            case PdfInteger i: v = i.Value; return true;
-            case PdfReal r: v = r.Value; return true;
-            default: v = 0; return false;
-        }
-    }
-
 }

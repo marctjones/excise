@@ -40,7 +40,7 @@ public class FunctionShadingGridTests
     [InlineData(100_000, 256)]
     public void GridSegments_AreThePowerOfTwoAtOrAboveTheDeviceSpan_CappedAtMuPdfs(double devicePixels, int expected)
     {
-        RenderContext.FunctionShadingGridSegments(devicePixels).Should().Be(expected);
+        FunctionShadingPainter.GridSegments(devicePixels).Should().Be(expected);
     }
 
     [Theory]

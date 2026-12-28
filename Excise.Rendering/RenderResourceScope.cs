@@ -329,7 +329,7 @@ internal sealed class RenderResourceScope : IDisposable
     }
 
     /// <summary>
-    /// Memoised <c>ResolveGradientColors</c> result (#1404), keyed by the
+    /// Memoised <c>ShadingRamps</c> colours (#1404), keyed by the
     /// shading dictionary's REFERENCE identity plus the resource object its
     /// <c>/ColorSpace</c> name resolved through (null when the colour space
     /// does not depend on the resource stack). Reference identity, not

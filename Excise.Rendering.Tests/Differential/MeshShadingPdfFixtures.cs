@@ -194,7 +194,7 @@ internal static class MeshShadingPdfFixtures
     /// <summary>
     /// A single flag=0 tensor patch: 1 flag byte + 16 points (32 bytes) +
     /// 4 colors (12 bytes) = 45 bytes, all byte-aligned. Points form a 4x4
-    /// grid spanning [0,100]x[0,100] — DecodeType6MeshPatches' canonical
+    /// grid spanning [0,100]x[0,100] — MeshShadingPainter's canonical
     /// reordering permutes these 16 finite values, so the exact PDF-spec
     /// point-traversal order doesn't matter for proving "ink gets drawn":
     /// any permutation of 16 in-bounds points still yields a bounded,

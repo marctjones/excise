@@ -163,10 +163,10 @@ internal static class MarkedContentTextRecovery
         if (xobject.GetNameOrNull("Subtype") == "Image") return ctm.UnitSquareBounds();
         if (xobject.GetNameOrNull("Subtype") != "Form"
             || xobject.ResolveArray(document, "BBox") is not { Count: 4 } b
-            || !b[0].TryGetNumber(out var x0) || !b[1].TryGetNumber(out var y0)
-            || !b[2].TryGetNumber(out var x1) || !b[3].TryGetNumber(out var y1))
+            || !document.Resolve(b[0]).TryGetNumber(out var x0) || !document.Resolve(b[1]).TryGetNumber(out var y0)
+            || !document.Resolve(b[2]).TryGetNumber(out var x1) || !document.Resolve(b[3]).TryGetNumber(out var y1))
             return null;
-        return ContentTransform.FromArray(xobject.ResolveArray(document, "Matrix")).Multiply(ctm)
+        return ContentTransform.FromArray(xobject.ResolveArray(document, "Matrix"), document).Multiply(ctm)
             .TransformBounds(new PdfRectangle(x0, y0, x1, y1));
     }
 

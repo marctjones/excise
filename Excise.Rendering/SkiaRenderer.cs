@@ -447,67 +447,12 @@ internal partial class RenderContext : IDisposable
     // mutool / Poppler use; cycle detection via ActiveContent
     // catches genuine self-reference loops independently.
     private const int MaxFormXObjectDepth = 64;
-    private const int ComplexGradientSampleCount = 384;
-
-    private sealed class MeshBitReader
-    {
-        private readonly byte[] _data;
-        private int _bitOffset;
-
-        public MeshBitReader(byte[] data)
-        {
-            _data = data;
-        }
-
-        public int RemainingBits => (_data.Length * 8) - _bitOffset;
-
-        public uint Read(int bitCount)
-        {
-            uint value = 0;
-            for (var i = 0; i < bitCount; i++)
-            {
-                if (_bitOffset >= _data.Length * 8)
-                    throw new InvalidOperationException("Mesh stream ended mid-field.");
-
-                var b = _data[_bitOffset / 8];
-                var shift = 7 - (_bitOffset % 8);
-                value = (value << 1) | (uint)((b >> shift) & 1);
-                _bitOffset++;
-            }
-
-            return value;
-        }
-    }
-
-    private readonly record struct MeshVertex(int Flag, SKPoint Point, SKColor Color);
-
-    private sealed class MeshTriangle
-    {
-        public MeshTriangle(MeshVertex a, MeshVertex b, MeshVertex c)
-        {
-            A = a;
-            B = b;
-            C = c;
-            MinX = Math.Min(a.Point.X, Math.Min(b.Point.X, c.Point.X));
-            MaxX = Math.Max(a.Point.X, Math.Max(b.Point.X, c.Point.X));
-            MinY = Math.Min(a.Point.Y, Math.Min(b.Point.Y, c.Point.Y));
-            MaxY = Math.Max(a.Point.Y, Math.Max(b.Point.Y, c.Point.Y));
-        }
-
-        public MeshVertex A { get; }
-        public MeshVertex B { get; }
-        public MeshVertex C { get; }
-        public double MinX { get; }
-        public double MaxX { get; }
-        public double MinY { get; }
-        public double MaxY { get; }
-    }
 
     // Fonts loaded from the PDF's own embedded font streams
     // (/FontFile = Type 1, /FontFile2 = TrueType, /FontFile3 = OpenType/CFF).
     // Keyed by the
     // resolved /Font dictionary's reference identity (PdfDocument.Resolve
-    // caches by object number, so two ResolveFontFromActiveResources calls
+    // caches by object number, so two lookups
     // for the same indirect ref return the same C# instance). Keying by
     // the dict instead of the resource name correctly distinguishes two
     // different physical fonts that share the same logical name (e.g.
@@ -530,6 +475,8 @@ internal partial class RenderContext : IDisposable
     // images defined in their own /Resources, so text in /AP /N streams
     // either rendered with wrong fonts or not at all.
     private readonly Stack<Excise.Core.Primitives.PdfDictionary?> _resourcesStack = new();
+    private readonly ActiveResources _resources;
+    private readonly Shadings.ShadingPainter _shadings;
     private readonly Stack<bool> _optionalContentVisibilityStack = new();
     private int _hiddenOptionalContentDepth;
     // Depth of _optionalContentVisibilityStack at the start of the content stream now
@@ -627,6 +574,9 @@ internal partial class RenderContext : IDisposable
             PdfColorSpace.Parse(PdfName.DeviceCMYK, page.Document),
             rootBitmap,
             startsInDeviceCmykTransparencyGroup);
+        _resources = new ActiveResources(page, _resourcesStack);
+        _shadings = new Shadings.ShadingPainter(
+            _canvas, page.Document, options, resourceScope, _resources, cancellationToken);
         _imageColorSpaces = new ImageColorSpaces(page.Document, ResolveColorSpace);
         _jpxImages = new JpxImages(page.Document, options, resourceScope, _imageColorSpaces, cancellationToken);
         _softMasks = new SoftMaskDecoder(options, resourceScope, cancellationToken);
@@ -1446,7 +1396,7 @@ internal partial class RenderContext : IDisposable
     {
         // Remove leading / if present
         var name = nameOperand.TrimStart('/');
-        var extGState = ResolveExtGStateFromActiveResources(name);
+        var extGState = _resources.ExtGState(name);
         if (extGState == null)
             return;
 

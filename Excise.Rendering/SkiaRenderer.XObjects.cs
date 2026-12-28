@@ -88,7 +88,7 @@ internal partial class RenderContext
     {
         // Remove leading / if present
         var name = nameOperand.TrimStart('/');
-        var xobj = ResolveXObjectFromActiveResources(name);
+        var xobj = _resources.XObject(name);
         if (xobj == null)
             return;
 
@@ -121,7 +121,7 @@ internal partial class RenderContext
     /// </summary>
     private void WalkFormXObjectInHiddenContent(string nameOperand)
     {
-        if (ResolveXObjectFromActiveResources(nameOperand.TrimStart('/')) is not Excise.Core.Primitives.PdfStream stream
+        if (_resources.XObject(nameOperand.TrimStart('/')) is not Excise.Core.Primitives.PdfStream stream
             || stream.GetNameOrNull("Subtype") != "Form")
             return;
         if (stream.GetOptional("OC") is { } ocObject && !IsOptionalContentObjectVisible(ocObject))
@@ -531,7 +531,7 @@ internal partial class RenderContext
         if (bounds.Width <= 0 || bounds.Height <= 0)
             return null;
 
-        var matrix = GetMatrix(formStream.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray);
+        var matrix = GetMatrix(ResolveArray(formStream, "Matrix"));
         return MapRect(matrix, bounds);
     }
 
@@ -1570,7 +1570,7 @@ internal partial class RenderContext
         try
         {
             // Apply the form's transformation matrix if present
-            var matrixArray = formStream.GetOptional("Matrix") as Excise.Core.Primitives.PdfArray;
+            var matrixArray = ResolveArray(formStream, "Matrix");
             if (matrixArray != null && matrixArray.Count >= 6)
             {
                 var matrix = GetMatrix(matrixArray);
@@ -1606,7 +1606,7 @@ internal partial class RenderContext
             // content the walker brackets the form as §8.10.1 says and owns its
             // text layout (#2386 step 5), as it does for the page.
             double[]? formMatrix = matrixArray is { Count: >= 6 }
-                ? [.. Enumerable.Range(0, 6).Select(i => ArrayNumberOrDefault(matrixArray, i))]
+                ? [.. Enumerable.Range(0, 6).Select(i => ArrayNumberOrDefault(matrixArray, i, i is 0 or 3 ? 1 : 0))]
                 : null;
             var entry = _walkedFormEntry;
             _walkedFormEntry = WalkedFormEntry.Form;

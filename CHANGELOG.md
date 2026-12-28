@@ -21,6 +21,9 @@ semantic versioning.
 - **Annotations in a layer that is turned off are no longer shown or printed** (#2865), as other text and graphics in that layer already were not. Redaction already treated them as hidden.
 - **Very thin lines stay faint on pages that mix colors in CMYK**, as they are on other pages. They were drawn at full strength, so small views of such a page filled up with lines.
 - **The outline of a filled shape gets the right color on pages that mix colors in CMYK** (#2867). A see-through or blended outline was mixed in RGB when the shape was drawn with one fill-and-stroke command, so it came out darker or lighter than the same outline drawn alone.
+- **Gradients draw when the file keeps their settings as separate objects.** A gradient whose end points were stored that way was left out, and one whose limits or colors were could come out wrong. A gradient mesh used as a fill also stays inside its own limits now.
+- **Marking text for redaction works where the file keeps the text's position as separate objects.** Some PDFs draw part of a page as a reusable form and store its position that way. Excise showed and read that text in the wrong place, and marking it there could leave it in the file without a warning. Searching for it could leave it too, with a warning. Repeating patterns stored that way draw in the right place as well.
+- **The background color of a gradient fill is painted.**
 
 ## [3.39.0] - 2026-12-28
 

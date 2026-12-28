@@ -134,12 +134,12 @@ public class SharedGeometryHelperTests
     [Fact]
     public void FromArray_ReadsTheFirstSixNumbers_AndIsIdentityWhenAbsentOrShort()
     {
-        ContentTransform.FromArray(null).Should().Be(ContentTransform.Identity);
-        ContentTransform.FromArray(new PdfArray(new PdfInteger(1), new PdfInteger(0)))
+        ContentTransform.FromArray(null, null).Should().Be(ContentTransform.Identity);
+        ContentTransform.FromArray(new PdfArray(new PdfInteger(1), new PdfInteger(0)), null)
             .Should().Be(ContentTransform.Identity);
         ContentTransform.FromArray(new PdfArray(
                 new PdfInteger(2), new PdfReal(0.5), new PdfName("x"), new PdfInteger(4),
-                new PdfInteger(5), new PdfInteger(6), new PdfInteger(7)))
+                new PdfInteger(5), new PdfInteger(6), new PdfInteger(7)), null)
             .Should().Be(new ContentTransform(2, 0.5, 0, 4, 5, 6));
     }
 
