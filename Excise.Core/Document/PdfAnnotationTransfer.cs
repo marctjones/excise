@@ -12,7 +12,7 @@ internal static class PdfAnnotationTransfer
     /// What a copy keeps (ISO 32000-2 §12.5.2 and §12.5.6). A list of what to keep, not of what to
     /// drop, because the rest may name pages, actions, layers or form fields of the document it came from.
     /// </summary>
-    private static readonly string[] Kept =
+    internal static readonly string[] Kept =
     [
         "Type", "Subtype", "Rect", "Contents", "F", "C", "CA", "ca", "BM", "Border", "BS", "BE", "AS", "Lang",
         "T", "Subj", "CreationDate", "RC", "Name", "DA", "DS", "Q", "IT", "CL", "RD",
@@ -21,9 +21,9 @@ internal static class PdfAnnotationTransfer
     ];
 
     /// <summary>Entries of an appearance that belong to the document it came from.</summary>
-    private static readonly string[] AppearanceTies = ["OC", "StructParent", "StructParents", "PieceInfo", "LastModified", "Metadata"];
+    internal static readonly string[] AppearanceTies = ["OC", "StructParent", "StructParents", "PieceInfo", "LastModified", "Metadata"];
 
-    private const PdfAnnotationFlags Cleared =
+    internal const PdfAnnotationFlags Cleared =
         PdfAnnotationFlags.Locked | PdfAnnotationFlags.LockedContents | PdfAnnotationFlags.ReadOnly
         | PdfAnnotationFlags.Hidden | PdfAnnotationFlags.Invisible | PdfAnnotationFlags.NoView;
 

@@ -239,7 +239,13 @@
                               access:CommandAccessibility.CommandId="document.exportCurrentPage"/>
                     <MenuItem Header="_All Pages as Images..." Command="{Binding ExportPagesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                               access:CommandAccessibility.CommandId="document.exportAllPages"/>
+                    <MenuItem Header="_Comments..." Command="{Binding ExportCommentsCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="document.exportComments"/>
+                    <MenuItem Header="_Form Data..." Command="{Binding ExportFormDataCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                              access:CommandAccessibility.CommandId="document.exportFormData"/>
                 </MenuItem>
+                <MenuItem Header="I_mport Comments or Form Data..." Command="{Binding ImportFormsDataCommand}" IsEnabled="{Binding IsDocumentLoaded}"
+                          access:CommandAccessibility.CommandId="document.importFormsData"/>
                 <Separator/>
                 <MenuItem Header="Document Propert_ies..." Command="{Binding DocumentPropertiesCommand}" IsEnabled="{Binding IsDocumentLoaded}"
                           access:CommandAccessibility.CommandId="document.properties"/>

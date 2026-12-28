@@ -17,6 +17,8 @@ internal sealed class PdfObjectCloner
 {
     private readonly PdfDocument _target;
 
+    internal PdfDocument Target => _target;
+
     public PdfObjectCloner(PdfDocument target)
     {
         _target = target;

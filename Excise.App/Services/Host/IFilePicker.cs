@@ -41,9 +41,19 @@ internal static class FilePickerFilters
     internal static FilePickerFilter PdfsAndImages { get; } =
         new("PDFs and Images", ["*.pdf", .. ImagePages.Extensions.Select(e => "*" + e)]);
 
-    /// <summary>Files that open as a document: those, and a signed file with one of them inside.</summary>
-    internal static FilePickerFilter Documents { get; } =
-        PdfsAndImages with { Patterns = [.. PdfsAndImages.Patterns, "*" + Excise.Core.Signatures.SignedEnvelope.Extension] };
+    /// <summary>What File &gt; Open takes: those, signed files with one of them inside, and comments or form data that open with their PDF.</summary>
+    internal static FilePickerFilter Openable { get; } =
+        new("All Supported Files", [.. PdfsAndImages.Patterns, "*" + Excise.Core.Signatures.SignedEnvelope.Extension, "*.fdf", "*.xfdf"]);
+
+    /// <summary>Comments or form data without their PDF.</summary>
+    internal static FilePickerFilter FormsData { get; } =
+        new("FDF and XFDF Files", new[] { "*.fdf", "*.xfdf" });
+
+    internal static FilePickerFilter Fdf { get; } =
+        new("FDF", new[] { "*.fdf" });
+
+    internal static FilePickerFilter Xfdf { get; } =
+        new("XFDF", new[] { "*.xfdf" });
 
     internal static FilePickerFilter Images { get; } =
         new("Images", new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.webp" });

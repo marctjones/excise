@@ -44,6 +44,7 @@ What excise does, by area. For the short version see the [README](../README.md).
 - **Save writes to the file you opened**, as in other readers. The first time, it asks whether to replace the original or save a copy; later saves do not ask until you open the document again. Redactions still go to a new file unless you choose the original yourself, and a picture opened as a PDF is never written over
 - Bates numbering
 - **Reduce File Size** — Document ▸ Reduce File Size… writes a smaller copy to a location you choose and shows the size before and after. *Lossless* recompresses and deduplicates data and drops page thumbnails and other applications' private data, so pages look exactly the same; *High* (300 dpi), *Standard* (150 dpi) and *Screen* (96 dpi) also downsample images well above that resolution. The original file is never changed, and a redacted document stays redacted
+- **Comments and form data as FDF and XFDF files** — File ▸ Export ▸ Comments… and Form Data… write them without the PDF, and File ▸ Import Comments or Form Data… adds them to the open PDF as one undo step, saying what it could not use. Scripts and web addresses in such a file are never used
 - CLI-first automation with stable JSON, batch workflows, progress NDJSON, and
   AppleScript/Shortcuts, PowerShell/Power Automate, and Linux/GNOME examples
 - Roslyn-based GUI scripting for developer/test automation (test project only; the product ships no script engine)

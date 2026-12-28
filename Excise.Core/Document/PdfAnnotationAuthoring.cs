@@ -897,10 +897,32 @@ public static class PdfAnnotationAuthoring
         PdfDocument document, IReadOnlyList<(PdfRectangle Rect, int DirX, int DirY)> lines, string subtype,
         string? contents, string? author, (double R, double G, double B) color)
     {
+        var path = TextMarkupPath(lines, subtype, out var apRect, out var lineWidth, out var quads);
+        var stream = TextMarkupForm(apRect, path, lineWidth, color);
+
+        var annot = NewAnnotationDict(subtype, apRect);
+        if (!string.IsNullOrWhiteSpace(contents))
+            annot.SetString("Contents", contents);
+        if (!string.IsNullOrWhiteSpace(author))
+            annot.SetString("T", author);
+        annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
+        annot["C"] = new PdfArray(new PdfReal(color.R), new PdfReal(color.G), new PdfReal(color.B));
+        annot["QuadPoints"] = new PdfArray(quads.ToArray());
+
+        var ap = new PdfDictionary();
+        ap["N"] = document.AddIndirectObject(stream);
+        annot["AP"] = ap;
+        return annot;
+    }
+
+    private static string TextMarkupPath(
+        IReadOnlyList<(PdfRectangle Rect, int DirX, int DirY)> lines, string subtype,
+        out PdfRectangle apRect, out double lineWidthMax, out List<PdfObject> quads)
+    {
         var path = new StringBuilder();
-        var quads = new List<PdfObject>();
+        quads = new List<PdfObject>();
         double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
-        double lineWidthMax = 0.5;
+        lineWidthMax = 0.5;
 
         foreach (var (rect, dirX, dirY) in lines)
         {
@@ -967,11 +989,17 @@ public static class PdfAnnotationAuthoring
             }
         }
 
-        var apRect = new PdfRectangle(minX, minY, maxX, maxY);
+        apRect = new PdfRectangle(minX, minY, maxX, maxY);
+        return path.ToString();
+    }
+
+    private static PdfStream TextMarkupForm(
+        PdfRectangle apRect, string path, double lineWidth, (double R, double G, double B) color)
+    {
         var sb = new StringBuilder();
         sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
         // A single line keeps its own width; several share the widest, so the lines match.
-        sb.Append(CultureInfo.InvariantCulture, $"{Num(lineWidthMax)} w\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(lineWidth)} w\n");
         sb.Append(path);
 
         var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
@@ -980,20 +1008,20 @@ public static class PdfAnnotationAuthoring
         stream.SetInt("FormType", 1);
         stream["BBox"] = PdfArray.FromRectangle(apRect.Left, apRect.Bottom, apRect.Right, apRect.Top);
         stream["Resources"] = new PdfDictionary();
+        return stream;
+    }
 
-        var annot = NewAnnotationDict(subtype, apRect);
-        if (!string.IsNullOrWhiteSpace(contents))
-            annot.SetString("Contents", contents);
-        if (!string.IsNullOrWhiteSpace(author))
-            annot.SetString("T", author);
-        annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
-        annot["C"] = new PdfArray(new PdfReal(color.R), new PdfReal(color.G), new PdfReal(color.B));
-        annot["QuadPoints"] = new PdfArray(quads.ToArray());
-
-        var ap = new PdfDictionary();
-        ap["N"] = document.AddIndirectObject(stream);
-        annot["AP"] = ap;
-        return annot;
+    /// <summary>The <c>/Rect</c> and appearance of an Underline, StrikeOut or Squiggly over these lines of text.</summary>
+    internal static (PdfRectangle Rect, PdfStream Appearance) TextMarkupLook(
+        PdfDocument document, int pageNumber, IReadOnlyList<PdfRectangle> lines, string subtype, (double R, double G, double B) color)
+    {
+        var turned = lines.Select(line =>
+        {
+            var (x, y) = TextDirectionIn(document, pageNumber, line);
+            return (line, x, y);
+        }).ToList();
+        var path = TextMarkupPath(turned, subtype, out var rect, out var lineWidth, out _);
+        return (rect, TextMarkupForm(rect, path, lineWidth, color));
     }
 
     // ── Line / Arrow (#626, ISO 32000-2 §12.5.6.7) ───────────────────────────
@@ -1635,8 +1663,7 @@ public static class PdfAnnotationAuthoring
     private static PdfDictionary NewReplyDict(
         PdfDocument document, int pageNumber, PdfAnnotation parent, string contents, string? author)
     {
-        var parentRef = document.GetReferenceTo(parent.RawDictionary)
-            ?? MakeIndirect(document, pageNumber, parent.RawDictionary);
+        var parentRef = ReferenceTo(document, pageNumber, parent.RawDictionary);
 
         // A Text annotation may have an empty /Rect (§12.5.6.4); the reply's covers the icon it draws.
         var rect = parent.Rect.Normalize();
@@ -1652,17 +1679,25 @@ public static class PdfAnnotationAuthoring
         annot["IRT"] = parentRef;
         annot.SetName("RT", "R");
 
+        annot["AP"] = EmptyLook(document, rect);
+        return annot;
+    }
+
+    /// <summary>An appearance that draws nothing, for a comment read in its thread only.</summary>
+    internal static PdfDictionary EmptyLook(PdfDocument document, PdfRectangle rect)
+    {
         var nothing = new PdfStream(Array.Empty<byte>());
         nothing.SetName("Type", "XObject");
         nothing.SetName("Subtype", "Form");
         nothing.SetInt("FormType", 1);
         nothing["BBox"] = PdfArray.FromRectangle(0, 0, rect.Width, rect.Height);
         nothing["Resources"] = new PdfDictionary();
-        var ap = new PdfDictionary();
-        ap["N"] = document.AddIndirectObject(nothing);
-        annot["AP"] = ap;
-        return annot;
+        return new PdfDictionary { ["N"] = document.AddIndirectObject(nothing) };
     }
+
+    /// <summary>The reference an <c>/IRT</c> to <paramref name="annotation"/> needs; one is made when there is none yet.</summary>
+    internal static PdfReference ReferenceTo(PdfDocument document, int pageNumber, PdfDictionary annotation) =>
+        document.GetReferenceTo(annotation) ?? MakeIndirect(document, pageNumber, annotation);
 
     /// <summary>Give an annotation written directly in <c>/Annots</c> the object number an <c>/IRT</c> needs.</summary>
     private static PdfReference MakeIndirect(PdfDocument document, int pageNumber, PdfDictionary annotation)
@@ -1810,17 +1845,8 @@ public static class PdfAnnotationAuthoring
 
     internal static PdfAnnotation AttachAnnotation(PdfDocument document, int pageNumber, PdfDictionary annot)
     {
-        var page = document.GetPage(pageNumber);
-        var pageRef = document.GetPageReference(pageNumber);
-        if (pageRef != null)
-            annot["P"] = pageRef;
-
-        PdfAUpkeep.AnnotationAdded(document, annot);
-        var annotRef = document.AddIndirectObject(annot);
-        var annots = GetOrCreateAnnotsArray(document, page.Dictionary);
-        annots.Add(annotRef);
-
-        var annotations = page.GetAnnotations();
+        ListOnPage(document, pageNumber, annot);
+        var annotations = document.GetPage(pageNumber).GetAnnotations();
         return annotations.LastOrDefault(a => ReferenceEquals(a.RawDictionary, annot)) ?? annotations[^1];
     }
 
@@ -1835,28 +1861,37 @@ public static class PdfAnnotationAuthoring
         PdfDocument document, int pageNumber, PdfDictionary textAnnot, bool open,
         PdfRectangle popupRect)
     {
-        var page = document.GetPage(pageNumber);
+        ListOnPage(document, pageNumber, textAnnot, popupRect, open);
+        return document.GetPage(pageNumber).GetAnnotations().Last(a => ReferenceEquals(a.RawDictionary, textAnnot));
+    }
+
+    /// <summary>
+    /// Put an annotation in the page's <c>/Annots</c>, with a <c>/Popup</c> when <paramref name="popupRect"/>
+    /// says where. Reads no annotation back, which for each of many on one page would take the square of the time.
+    /// </summary>
+    internal static PdfReference ListOnPage(
+        PdfDocument document, int pageNumber, PdfDictionary annot, PdfRectangle? popupRect = null, bool open = false)
+    {
         var pageRef = document.GetPageReference(pageNumber);
         if (pageRef != null)
-            textAnnot["P"] = pageRef;
+            annot["P"] = pageRef;
 
-        PdfAUpkeep.AnnotationAdded(document, textAnnot);
-        var textRef = document.AddIndirectObject(textAnnot);
+        PdfAUpkeep.AnnotationAdded(document, annot);
+        var annotRef = document.AddIndirectObject(annot);
 
         // #1797: the popup's position is independent of the note's own /Rect
         // by spec design (§12.5.6.14) — excise's OWN viewer now reads it
         // (SkiaRenderer.RenderDefaultAppearance) to draw the resting card
-        // wherever it was last dragged to, while textRect (the note's TRUE
-        // anchor) never moves. A caller with no opinion passes textRect back
-        // as popupRect — the popup starts exactly where the note is placed.
-        var popupRef = AddPopup(document, textAnnot, textRef, popupRect, open, pageRef);
+        // wherever it was last dragged to, while the note's TRUE anchor never
+        // moves. A caller with no opinion passes the note's rect back as
+        // popupRect — the popup starts exactly where the note is placed.
+        var popupRef = popupRect is { } card ? AddPopup(document, annot, annotRef, card, open, pageRef) : null;
 
-        var annots = GetOrCreateAnnotsArray(document, page.Dictionary);
-        annots.Add(textRef);
-        annots.Add(popupRef);
-
-        return page.GetAnnotations().LastOrDefault(a => ReferenceEquals(a.RawDictionary, textAnnot))
-            ?? page.GetAnnotations().First(a => ReferenceEquals(a.RawDictionary, textAnnot));
+        var annots = GetOrCreateAnnotsArray(document, document.GetPage(pageNumber).Dictionary);
+        annots.Add(annotRef);
+        if (popupRef != null)
+            annots.Add(popupRef);
+        return annotRef;
     }
 
     /// <summary>A new /Popup linked with its note both ways; the caller lists it in the page's /Annots.</summary>

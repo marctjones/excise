@@ -12,6 +12,11 @@ semantic versioning.
   - It reads binary and base64 files, several signers, and signed files inside each other. Signatures in the PDF itself are listed too.
   - The .p7m file is never changed. Save makes a PDF without the signature around it, and says so.
   - When something else than a PDF is inside, such as an invoice in XML, Excise says what it is and offers to save it. An encrypted message is explained; Excise can't open it.
+- **Comments and form data go in and out as FDF and XFDF files**, which Acrobat uses to exchange them without the PDF. File > Export has Comments and Form Data, and File > Import Comments or Form Data adds what such a file holds to the open PDF, as one undo step. Excise lists what it could not use, such as fields the PDF doesn't have. Opening such a file opens its PDF first: the one it names, if that is in the same folder, or one you choose. Scripts and web addresses in these files are never used.
+
+### Fixed
+
+- **A form answer keeps its non-breaking spaces.** They were stored as a euro sign.
 
 ## [3.39.0] - 2026-12-28
 

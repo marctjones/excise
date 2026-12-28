@@ -36,7 +36,7 @@ internal sealed class DocumentFilePicker
         {
             Title = "Open",
             AllowMultiple = allowMultiple,
-            Filters = [FilePickerFilters.Documents],
+            Filters = [FilePickerFilters.Openable],
         });
 
     /// <summary>

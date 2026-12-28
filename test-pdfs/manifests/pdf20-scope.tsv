@@ -5,16 +5,11 @@
 # A table that is out takes with it every object key whose cited tables are all out.
 # scripts/build-pdf20-conformance.py fails on a selector that matches no row.
 selector	scope	reason	issue
-table:244	out	FDF: excise has no FDF code	#1741
-table:245	out	FDF: excise has no FDF code	#1741
-table:246	out	FDF: excise has no FDF code	#1741
-table:247	out	FDF: excise has no FDF code	#1741
-table:248	out	FDF: excise has no FDF code	#1741
-table:249	out	FDF: excise has no FDF code	#1741
-table:251	out	FDF: excise has no FDF code	#1741
-table:252	out	FDF: excise has no FDF code	#1741
-table:253	out	FDF: excise has no FDF code	#1741
-table:254	out	FDF: excise has no FDF code	#1741
+table:247	out	FDF: excise refuses an encrypted FDF file	#1741
+table:248	out	FDF: excise never runs a script from an FDF file	#1741
+table:251	out	FDF: excise reads no page templates	#1741
+table:252	out	FDF: excise reads no page templates	#1741
+table:253	out	FDF: excise reads no page templates	#1741
 table:F.2	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
 table:F.3	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741
 table:F.4	out	linearization hint table: a reader may ignore it (Annex F), excise does not write it	#1741

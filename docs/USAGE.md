@@ -192,6 +192,24 @@ document is already open.
 3. Use **Save** or **Save As** to preserve interactive form fields and values.
 4. Use **Flatten Form** to create a copy where form values are baked into static page content and widget annotations are removed.
 
+## Comments and form data as separate files (FDF and XFDF)
+
+FDF and XFDF files hold what was added to a PDF, without the PDF: comments, or the answers in a
+form. Acrobat and other PDF programs exchange them.
+
+- `File → Export → Comments...` and `File → Export → Form Data...` write one. The ending you
+  choose, `.fdf` or `.xfdf`, decides the format. If areas are marked for redaction, Excise asks
+  first, as for every new file, and can leave out what they cover. Attached files, pictures of
+  signatures and password fields are left out, and Excise says so.
+- `File → Import Comments or Form Data...` adds what such a file holds to the open PDF. It is one
+  undo step, and only Save changes the PDF. Excise lists what it could not use, such as fields the
+  PDF doesn't have, and asks first when the comments were made on a different PDF.
+
+Opening such a file opens its PDF and imports into it. Excise takes the PDF the file names when it
+is in the same folder, or one that is already open, and otherwise asks you for it.
+
+Excise never runs a script in such a file, opens an address in it or sends anything.
+
 ## Form authoring (create new fields)
 
 1. Choose **Edit → Form Authoring Mode**, or turn on **View → Toolbars → Forms** and click **Form Authoring** (or call `doc.AddTextField(...)` etc. from code).

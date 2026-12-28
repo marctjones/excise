@@ -159,6 +159,9 @@ internal static class PdfCommandIds
     public const string Rotate180 = "document.rotate180";
     public const string ExportCurrentPage = "document.exportCurrentPage";
     public const string ExportAllPages = "document.exportAllPages";
+    public const string ExportComments = "document.exportComments";
+    public const string ExportFormData = "document.exportFormData";
+    public const string ImportFormsData = "document.importFormsData";
     public const string Print = "document.print";
     public const string PrintToPdf = "document.printToPdf";
     public const string Security = "document.security";

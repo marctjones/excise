@@ -78,7 +78,7 @@ internal sealed class MainWindowDropSurface
                 return;
             }
 
-            await viewModel.OpenDroppedFilesAsync(Services.DroppedPdfResolver.ResolveDocuments(files), files.Count);
+            await viewModel.OpenDroppedFilesAsync(Services.DroppedPdfResolver.ResolveFilesToOpen(files), files.Count);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)

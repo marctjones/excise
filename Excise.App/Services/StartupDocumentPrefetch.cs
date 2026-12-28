@@ -24,8 +24,8 @@ internal static class StartupDocumentPrefetch
 
     internal static void Start(string path)
     {
-        if (OpenedImage.IsNeededFor(path))
-            return; // #2380: converted first
+        if (OpenedImage.IsNeededFor(path) || Excise.Core.Interchange.FormsDataFile.IsDataFileName(path))
+            return; // #2380: converted first; and a data file is not a PDF
         var fullPath = Path.GetFullPath(path);
         var open = Task.Run(() =>
         {

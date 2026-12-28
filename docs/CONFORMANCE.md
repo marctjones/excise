@@ -69,7 +69,7 @@ An out-of-scope row stays in the table with its reason in `scope_reason`, and th
 header counts it apart; status counts are over in-scope rows. A table that is out
 takes with it every key whose cited tables are all out. The build fails on a
 selector that matches no row. Today it holds only the #1741 decisions: the FDF
-tables (244–249, 251–254) and the linearization hint tables (F.2–F.12). Opting
+tables for encryption, scripts and page templates (247, 248, 251–253) and the linearization hint tables (F.2–F.12). Opting
 out of anything else is a decision for an issue, then a row here; never a row
 added to move a number.
 
@@ -231,7 +231,7 @@ obligations, leaving 400, all of which are in the table below (331 + 6 + 21 +
 | Text extraction | — | mutool, pdftotext | `scripts/check-extraction-parity.sh` | — |
 | Profiles (PDF/A, UA, X) | — | veraPDF; Matterhorn | verapdf 2,694, pdfua 428, ghent | — |
 | Encryption | — | qpdf | iText fixtures 29 | — |
-| Structure elements, linearization, FDF | 35 | Arlington marks these TBD | structure elements are partly covered in practice by veraPDF's PDF/UA validation and the 428 `pdfua` tagged PDFs; nothing for linearization or FDF | no Arlington-based check. Annex L is a machine-readable XLSX inside the ISO PDF, which we pin by hash and do not hold. FDF is out of scope for excise. |
+| Structure elements, linearization, FDF | 35 | Arlington marks these TBD | structure elements are partly covered in practice by veraPDF's PDF/UA validation and the 428 `pdfua` tagged PDFs; nothing for linearization or FDF | no Arlington-based check. Annex L is a machine-readable XLSX inside the ISO PDF, which we pin by hash and do not hold. Excise reads and writes form data and comments in FDF; encrypted FDF, scripts and page templates are out of scope. |
 | Name/number-tree primitives | 3 | Arlington built-ins (`name-tree`, `number-tree`) | exercised by the object-model layer | — |
 | ICC profile data, and "any object can have Metadata" | 4 | no oracle chosen | nothing | unrouted in the checklist; decide whether they are obligations (open question 1 of the #1709 handoff) |
 | Robustness | — | crash/hang is its own oracle | isartor, pdfium, safedocs (planned, absent) | deterministic corpus mutation |
@@ -441,7 +441,7 @@ starts until a decision in §8 is made. Tracked in milestone **P3.2**.
    and #1732's verdicts fill the `write` column.
 6. **Hand-authored syntax fixtures** for the six lexical and xref tables (#1740).
 
-Not planned: FDF; Annex L until the XLSX is in hand (decision: #1741).
+Not planned: encryption, scripts and page templates in FDF; Annex L until the XLSX is in hand (decision: #1741).
 
 Also tracked: the `pdf20/` fixtures are not valid 2.0 (#1730); the tracked third-party report (#1731). Umbrella: #1709, milestone **P3.2**. What is already done is recorded and closed in #1743 to #1748.
 

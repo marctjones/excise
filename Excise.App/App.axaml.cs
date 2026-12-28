@@ -561,7 +561,7 @@ internal partial class App : Application
 
     // #1463: every PDF in the activation, same per-item rule.
     internal static IReadOnlyList<string> ResolveActivatedPdfPaths(IReadOnlyList<IStorageItem> files) =>
-        Excise.App.Services.DroppedPdfResolver.ResolveDocuments(files);
+        Excise.App.Services.DroppedPdfResolver.ResolveFilesToOpen(files);
 
     /// <summary>Show an error on the active document window, or the main one (#2385).</summary>
     private void NotifyActiveWindow(string title, string message)
