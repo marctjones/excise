@@ -69,21 +69,19 @@ internal static class ImagePages
     /// <exception cref="InvalidDataException">The file is not an image Excise can read, or is too large.</exception>
     public static PdfPicture ToPicture(string path)
     {
-        var bytes = File.ReadAllBytes(path);
-        PdfImage image;
-        SKEncodedOrigin origin;
-        (double X, double Y)? dpi;
-        if (TiffFile.IsTiff(bytes))
-        {
-            var tiff = new TiffFile(bytes);
-            (image, origin, dpi) = (tiff.Image(0), tiff.Orientation(0), tiff.Density(0));
-        }
-        else
-        {
-            (image, origin, dpi) = Read(bytes, path);
-        }
+        var (image, origin, dpi) = ReadFirst(File.ReadAllBytes(path), path);
         var (width, height) = ShownSize(image, origin, dpi);
         return new PdfPicture(image, Placement(origin, 1, 1), width, height);
+    }
+
+    /// <summary>The picture as it is stored, which way it is shown and its stated resolution: the first page of a TIFF.</summary>
+    /// <exception cref="InvalidDataException">The bytes are not an image Excise can read, or one that is too large.</exception>
+    internal static (PdfImage Image, SKEncodedOrigin Origin, (double X, double Y)? Dpi) ReadFirst(byte[] bytes, string path)
+    {
+        if (!TiffFile.IsTiff(bytes))
+            return Read(bytes, path);
+        var tiff = new TiffFile(bytes);
+        return (tiff.Image(0), tiff.Orientation(0), tiff.Density(0));
     }
 
     private static (PdfImage Image, SKEncodedOrigin Origin, (double X, double Y)? Dpi) Read(byte[] bytes, string path)
