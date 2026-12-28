@@ -319,6 +319,48 @@ public class CopiedFormattingTests
     }
 
     [Fact]
+    public void AnUntaggedTable_HasOneColumn_ForIndentedAndRightAlignedCells()
+    {
+        // Each left edge used to start a column of its own, away from its heading.
+        var (html, _, text) = Copy(Lines(
+            (72, 700, "Variable"), (200, 700, "Index size"), (330, 700, "Seconds"),
+            (72, 686, "pressure"), (236, 686, "7.59"), (345, 686, "7.47"),
+            (90, 672, "density"), (223, 672, "1,128.70"), (338, 672, "118.56"),
+            (90, 658, "heat"), (230, 658, "124.93"), (345, 658, "8.76")));
+
+        text.Should().Be("Variable\tIndex size\tSeconds\npressure\t7.59\t7.47\ndensity\t1,128.70\t118.56\nheat\t124.93\t8.76");
+        Regex.Matches(html, "<td").Should().HaveCount(12);
+    }
+
+    [Fact]
+    public void AHeadingOverTwoColumnsOfAnUntaggedTable_SpansThem() =>
+        Copy(Lines(
+            (72, 714, "Region"), (205, 714, "Sales in both halves"),
+            (72, 700, "North"), (200, 700, "1,200"), (300, 700, "1,310"),
+            (72, 686, "South"), (200, 686, "2,150"), (300, 686, "2,240"),
+            (72, 672, "West"), (200, 672, "3,050"), (300, 672, "3,190"))).Html
+            .Should().MatchRegex("<td[^>]*colspan=\"2\"[^>]*>(<[^>]+>)*Sales in both halves");
+
+    [Fact]
+    public void ATableOfContents_IsNoTable()
+    {
+        var (html, _, text) = Copy(Lines(
+            (72, 700, "Introduction"), (400, 700, "1"), (90, 686, "Copyright"), (400, 686, "3"),
+            (90, 672, "Licenses"), (400, 672, "4"), (72, 658, "Trademarks"), (394, 658, "12")));
+
+        html.Should().NotContain("<table");
+        text.Should().Be("Introduction 1\nCopyright 3\nLicenses 4\nTrademarks 12");
+    }
+
+    [Fact]
+    public void TheLabelsOfAChart_AreNoTable() =>
+        Copy(Lines(
+            (72, 700, "1.2"), (400, 700, "65"), (72, 680, "1.0"), (400, 680, "60"), (72, 660, "0.8"), (400, 660, "55"),
+            (72, 640, "0.6"), (400, 640, "50"),
+            (80, 626, "1960"), (150, 626, "1970"), (220, 626, "1980"), (290, 626, "1990"), (360, 626, "2000"))).Html
+            .Should().NotContain("<table");
+
+    [Fact]
     public void AnUntaggedTable_KeepsTheLastColumnLast()
     {
         // The copying benchmark's untagged budget: Q4 used to arrive after the other cells (#2776).

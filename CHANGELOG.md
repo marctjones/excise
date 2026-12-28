@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A table without tags copies with the columns it has on the page** (#2776). Since 3.36.0, indented and right-aligned cells got columns of their own, away from their headings, and tables of contents and the labels of charts became tables. Where the columns aren't clear, the rows are copied as lines of text.
+
 ## [3.37.0] - 2026-12-28
 
 **This release fixes redactions that left text in the file.** If you redacted PDFs with an earlier version, the first list says which files to check. Search the redacted copy for the word in another PDF reader, or redact the original again.

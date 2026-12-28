@@ -285,42 +285,49 @@ internal static partial class CopiedFormatting
             }
             rows.Add(cells);
         }
-        if (rows.Count == 0) return null;
-
-        var lefts = ClusterLefts(rows.SelectMany(row => row.Select(cell => cell.Left)));
-        if (lefts.Count < 2 && rows.All(row => row.Count < 2)) return null;
-        var columns = Math.Max(lefts.Count, rows.Max(row => row.Count));
-        if (columns < 2) return null;
+        if (FindColumns(rows) is not { } columns || lines.Exists(line => Leader().IsMatch(text[line.Start..line.End]))
+            || IsContents(rows, text)) return null;
 
         var places = new List<List<Cell>>();
         var characters = new Dictionary<GridCell, List<int>>();
         var grid = new TableGrid();
-        for (var r = 0; r < rows.Count; r++)
+        var filled = 0;
+        foreach (var row in rows)
         {
-            var place = Enumerable.Range(0, columns).Select(c => new Cell(c, 1, 1, Covered: false, [])).ToList();
-            foreach (var cell in rows[r])
+            var place = new List<Cell>();
+            var next = 0; // the first column that is still free
+            foreach (var cell in row)
             {
-                var column = Nearest(lefts, cell.Left);
-                if (column < 0) column = 0;
-                if (column >= columns) column = columns - 1;
-                if (place[column].Runs.Count > 0)
-                {
-                    var empty = place.FindIndex(c => c.Runs.Count == 0);
-                    if (empty >= 0) column = empty;
-                }
-                var runs = cell.Characters.Count == 0 ? [] : CellRuns(cell.Characters, text, owners, styles);
-                place[column] = new Cell(column, 1, 1, Covered: false, runs);
-                var gridCell = new GridCell(grid, r, column, 1, 1);
+                var (first, last) = ColumnsUnder(cell.Left, cell.Right);
+                if (first < next) return null; // two cells in one place
+                for (; next < first; next++) place.Add(new Cell(next, 1, 1, Covered: false, []));
+                var span = last - first + 1;
+                place.Add(new Cell(first, 1, span, Covered: false, CellRuns(cell.Characters, text, owners, styles)));
+                var gridCell = new GridCell(grid, places.Count, first, 1, span);
                 grid.Cells.Add(gridCell);
                 characters[gridCell] = cell.Characters;
+                next = last + 1;
+                filled += span;
             }
+            for (; next < columns.Count; next++) place.Add(new Cell(next, 1, 1, Covered: false, []));
             places.Add(place);
         }
-        if (places.SelectMany(row => row).Count(cell => cell.Runs.Count > 0) < 2) return null;
-        var (ends, rightToLeft) = characters.Count == 0
-            ? (Enumerable.Range(1, columns).Select(i => 40.0 * i).ToArray(), false)
-            : Columns(characters, owners, 0, columns);
+        // Chart labels and addresses beside each other leave most places empty.
+        if (filled < 0.6 * rows.Count * columns.Count) return null;
+        var (ends, rightToLeft) = Columns(characters, owners, 0, columns.Count);
         return new Table(places, ends, rightToLeft, lines[0].AfterGap);
+
+        // The columns a cell stands over: more than one for a heading, the nearest for one beside them all.
+        (int First, int Last) ColumnsUnder(double left, double right)
+        {
+            var first = columns.FindIndex(column => column.Right > left);
+            if (first < 0) return (columns.Count - 1, columns.Count - 1);
+            var last = columns.FindLastIndex(column => column.Left < right);
+            if (last >= first) return (first, last);
+            if (last < 0) return (0, 0);
+            var nearest = columns[first].Left - right < left - columns[last].Right ? first : last;
+            return (nearest, nearest);
+        }
 
         static bool Continues(List<(double Left, double Right, List<int> Characters)> row,
             (double Left, double Right, List<int> Characters) cell, Line line, List<Line> all)
@@ -358,22 +365,38 @@ internal static partial class CopiedFormatting
         return cells;
     }
 
-    private static List<double> ClusterLefts(IEnumerable<double> lefts)
+    /// <summary>
+    /// Where the columns stand, from the rows that have a cell in each. Such rows must agree, however
+    /// their cells are aligned or indented, so that no two columns share a place. Null when they
+    /// don't, or when too few rows are whole to be sure: a wrong table is worse than lines of text.
+    /// </summary>
+    private static List<(double Left, double Right)>? FindColumns(List<List<(double Left, double Right, List<int> Characters)>> rows)
     {
-        var sorted = lefts.OrderBy(x => x).ToList();
-        var clusters = new List<double>();
-        foreach (var left in sorted)
-        {
-            if (clusters.Count == 0 || left - clusters[^1] > 8) clusters.Add(left);
-        }
-        return clusters;
+        const int enough = 3;
+        var count = rows.Where(row => row.Count > 1).GroupBy(row => row.Count)
+            .OrderByDescending(group => group.Count()).ThenByDescending(group => group.Key).FirstOrDefault()?.Key ?? 0;
+        if (count < 2 || rows.Exists(row => row.Count > count)) return null;
+        var whole = rows.Where(row => row.Count == count).ToList();
+        // A selection can take one or two rows of a table.
+        if (whole.Count < enough && whole.Count < rows.Count) return null;
+
+        var columns = Enumerable.Range(0, count).Select(c => (Left: whole.Min(row => row[c].Left), Right: whole.Max(row => row[c].Right))).ToList();
+        // Text set in columns, such as a list of references, can stand on shared lines too.
+        const int prose = 30;
+        var isText = Enumerable.Range(0, count).All(c => whole.Select(row => row[c].Characters.Count).Order().ElementAt(whole.Count / 2) >= prose);
+        return !isText && columns.Zip(columns.Skip(1)).All(pair => pair.First.Right < pair.Second.Left) ? columns : null;
     }
 
-    private static int Nearest(List<double> lefts, double left)
+    /// <summary>A table of contents: titles, and page numbers that never go down.</summary>
+    private static bool IsContents(List<List<(double Left, double Right, List<int> Characters)>> rows, string text)
     {
-        var best = 0;
-        for (var i = 1; i < lefts.Count; i++)
-            if (Math.Abs(lefts[i] - left) < Math.Abs(lefts[best] - left)) best = i;
-        return lefts.Count == 0 ? -1 : best;
+        var pages = new List<int>();
+        foreach (var row in rows.Where(row => row.Count > 1))
+        {
+            if (row.Count > 2 || !int.TryParse(string.Concat(row[1].Characters.Select(c => text[c])),
+                    System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var page)) return false;
+            pages.Add(page);
+        }
+        return pages.Count > 2 && pages.Zip(pages.Skip(1)).All(pair => pair.First <= pair.Second);
     }
 }
