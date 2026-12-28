@@ -41,7 +41,7 @@ internal sealed class PerformancePreferenceActions
     {
         ArgumentNullException.ThrowIfNull(settings);
         _vm.ApplyContinuousScrollPreference(settings.ContinuousScrollEnabled);
-        _vm.ApplyPageSpreadPreference(settings.TwoPageView, settings.CoverPageAlone);
+        _vm.PageLayout.ApplyPageSpreadPreference(settings.TwoPageView, settings.CoverPageAlone);
         _vm.IsDarkPages = settings.DarkPages;
         _vm.ApplySidebarPreference(settings.SidebarOpen, settings.SidebarPane);
         if (Enum.TryParse<Excise.Core.Text.ReadingOrderStrategy>(

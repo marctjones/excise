@@ -397,9 +397,9 @@ internal partial class MainWindowViewModel
         ToggleFormFieldHighlightingCommand = ReactiveCommand.Create(ToggleFormFieldHighlighting);
         ToggleAnnotationToolbarCommand = ReactiveCommand.Create(ToggleAnnotationToolbar);
         ToggleFormsToolbarCommand = ReactiveCommand.Create(ToggleFormsToolbar);
-        ToggleContinuousViewCommand = ReactiveCommand.Create(ToggleContinuousView);
-        ToggleTwoPageViewCommand = ReactiveCommand.Create(ToggleTwoPageView);
-        ToggleCoverPageCommand = ReactiveCommand.Create(ToggleCoverPage);
+        ToggleContinuousViewCommand = ReactiveCommand.Create(PageLayout.ToggleContinuousView);
+        ToggleTwoPageViewCommand = ReactiveCommand.Create(PageLayout.ToggleTwoPageView);
+        ToggleCoverPageCommand = ReactiveCommand.Create(PageLayout.ToggleCoverPage);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
         ReviewHiddenContentCommand = ReactiveCommand.Create(ReviewHiddenContent);
         ShowInvoiceDataCommand = ReactiveCommand.CreateFromTask(AttachedInvoice.ShowAsync);

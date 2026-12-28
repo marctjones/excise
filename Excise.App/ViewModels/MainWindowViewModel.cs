@@ -140,7 +140,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PerformancePrefs = new PerformancePreferenceActions(this);
         Preferences = new PreferencesActions(this);
         FileDrop = new FileDropActions(this);
-        PageLayout = new PageSpreadActions(this);
         ConstructSearchAndReview(
             redactedCopyDialogFormatter, redactionWorkflowService, textExtractionService,
             searchSession, textIndexSession, filenameSuggestionService, toastService, dialogService);
@@ -285,7 +284,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         nameof(Certificates), nameof(SignatureNotice), nameof(CertificateSigning), nameof(_recentFilesList),
         nameof(Printing), nameof(PageImageExport), nameof(PageImageCopy), nameof(Links), nameof(Help),
         nameof(CopyHistory), nameof(TextCopy), nameof(CommentsPane), nameof(HiddenContent),
-        nameof(AnnotationInventory), nameof(Navigation), nameof(BookmarksPane), nameof(PageOrganization),
+        nameof(AnnotationInventory), nameof(Navigation), nameof(PageLayout), nameof(BookmarksPane), nameof(PageOrganization),
         nameof(PageCrop), nameof(PictureDrop), nameof(FocusPageBoxCommand), nameof(AttachedInvoice))]
     private void ConstructHostOwners(
         IWindowHost windowHost,
@@ -358,6 +357,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         });
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
+        PageLayout = new PageLayoutActions(_viewportSession, PageTool, AnnotationTools, Navigation);
+        PageLayout.PropertyChanged += OnPageLayoutPropertyChanged;
         BookmarksPane = new BookmarksPaneViewModel(bookmarkStore, _toastService, this, Lifecycle);
         BookmarksPane.PropertyChanged += OnBookmarksPanePropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
@@ -419,7 +420,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ReduceSize = new ReduceFileSizeActions(
             _logger, Document, _documentService, _filePicker, _dialogs, _dialogService, status => OperationStatus = status);
         WindowMode = new WindowModeActions(
-            PageTool, AnnotationTools, Placing, Annotations, PageLayout, _viewportSession);
+            PageTool, AnnotationTools, Placing, Annotations, PageLayout);
         AreaTools = new AreaToolActions(Document, PageTool, PageImageCopy, PageCrop);
         Bates = new BatesActions(_logger, Document, _documentService, DocumentReload, _dialogs, _history, _toastService);
     }
@@ -572,36 +573,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         }
     }
 
-    public PdfViewMode ViewMode
-    {
-        get => _viewportSession.ViewMode;
-        set
-        {
-            if (ViewMode == value)
-                return;
-
-            this.RaisePropertyChanging(nameof(ViewMode));
-            _viewportSession.SetViewMode(value);
-            this.RaisePropertyChanged(nameof(ViewMode));
-            if (value == PdfViewMode.Continuous)
-            {
-                // Text selection survives the switch to continuous (#815): it now
-                // works in the reading view. The draw/edit tools, and an armed
-                // markup, still do not.
-                if (PageTool.IsEditing()) PageTool.Activate(ActiveTool.None);
-                if (IsMarkupAnnotationMode) IsMarkupAnnotationMode = false;
-            }
-
-            this.RaisePropertyChanged(nameof(IsContinuousView));
-            this.RaisePropertyChanged(nameof(CurrentModeText));
-            // #2313: leaving or entering the continuous view changes how many pages a fit must hold.
-            if (IsTwoPageView)
-                Navigation?.ReapplyFitModeIfNeeded();
-        }
-    }
-
-    public bool IsContinuousView => ViewMode == PdfViewMode.Continuous;
-
     /// <summary>
     /// Reading-order strategy for text selection/copy (#774), bound two-way to
     /// the viewer control's <c>ReadingOrderStrategy</c>. Persisted with the
@@ -647,44 +618,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         get => _redactionPreferences;
         set => this.RaiseAndSetIfChanged(ref _redactionPreferences, value);
-    }
-
-    public bool ContinuousScrollPreference => _viewportSession.ContinuousScrollPreference;
-
-    public void ApplyContinuousScrollPreference(bool enabled)
-    {
-        if (ContinuousScrollPreference != enabled)
-        {
-            this.RaisePropertyChanging(nameof(ContinuousScrollPreference));
-            _viewportSession.SetContinuousScrollPreference(enabled);
-            this.RaisePropertyChanged(nameof(ContinuousScrollPreference));
-        }
-
-        ViewMode = enabled ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
-    }
-
-    /// <summary>
-    /// True while a draw/edit mode owns the viewport. These modes are single-page
-    /// only, so each one forces <see cref="PdfViewMode.SinglePage"/> on entry.
-    /// Text selection is excluded (#815): it now works in the continuous reading
-    /// view, so it neither forces single-page nor blocks restoring continuous.
-    /// </summary>
-    private bool IsEditingModeActive => PageTool.IsEditing();
-
-    /// <summary>
-    /// Re-applies the saved continuous-scroll preference once the last editing mode
-    /// turns off. Without this the preference is a one-way valve: entering redaction
-    /// (or select-text / forms / typewriter) forces single-page, and leaving it would
-    /// strand the session in single-page for the rest of its life even though the
-    /// user's saved preference — and the state we persist on close — still says
-    /// continuous. Every editing-mode setter calls this on exit.
-    /// </summary>
-    internal void RestoreViewModeFromPreference()
-    {
-        if (!ContinuousScrollPreference || IsEditingModeActive)
-            return;
-
-        ViewMode = PdfViewMode.Continuous;
     }
 
     public int CurrentPage => Navigation.CurrentPage; // 1-based for PdfViewerControl
@@ -1333,11 +1266,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal DocumentReloadActions DocumentReload { get; private set; } = null!;
     internal void RaisePerformanceSettingsApplied(PerformanceSettings settings) =>
         PerformanceSettingsApplied?.Invoke(this, settings);
-
-    private void ToggleContinuousView()
-    {
-        ApplyContinuousScrollPreference(!IsContinuousView);
-    }
 
     /// <summary>
     /// Clamp a viewer-originated zoom to the supported range. Both this method

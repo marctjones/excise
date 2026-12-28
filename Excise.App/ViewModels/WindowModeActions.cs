@@ -10,26 +10,21 @@ internal sealed class WindowModeActions
     private readonly AnnotationToolModes _annotationTools;
     private readonly PlacementActions _placing;
     private readonly AnnotationActions _annotations;
-    private readonly PageSpreadActions _pageLayout;
-    private readonly DocumentViewportSession _viewport;
+    private readonly PageLayoutActions _pageLayout;
 
     internal WindowModeActions(
         PageTool tool,
         AnnotationToolModes annotationTools,
         PlacementActions placing,
         AnnotationActions annotations,
-        PageSpreadActions pageLayout,
-        DocumentViewportSession viewport)
+        PageLayoutActions pageLayout)
     {
         _tool = tool;
         _annotationTools = annotationTools;
         _placing = placing;
         _annotations = annotations;
         _pageLayout = pageLayout;
-        _viewport = viewport;
     }
-
-    private bool IsContinuousView => _viewport.ViewMode == PdfViewMode.Continuous;
 
     internal string CurrentModeText
     {
@@ -66,7 +61,7 @@ internal sealed class WindowModeActions
                     _ => "✒ Draw Mode",
                 };
             }
-            if (!IsContinuousView) return "Single Page";
+            if (!_pageLayout.IsContinuousView) return "Single Page";
             return _pageLayout.IsTwoPageView ? "Two Pages" : "Continuous";
         }
     }
@@ -75,7 +70,7 @@ internal sealed class WindowModeActions
         !(_placing.Placement != null || _tool.Is(ActiveTool.Redaction) || _tool.Is(ActiveTool.Typewriter) || _annotationTools.IsStickyNoteToolActive || _tool.Is(ActiveTool.FormAuthoring)
           || _tool.Is(ActiveTool.Crop) || _tool.Is(ActiveTool.CopyArea) || _annotationTools.IsShapeAnnotationMode || _annotationTools.IsMarkupAnnotationMode || _annotationTools.IsPathAnnotationMode);
 
-    internal string ViewModeToolTip => IsContinuousView
+    internal string ViewModeToolTip => _pageLayout.IsContinuousView
         ? "Continuous scrolling is on. Click to show one page at a time (View > Page Layout > Continuous Scroll)."
         : "One page at a time. Click to scroll through all pages (View > Page Layout > Continuous Scroll).";
 
