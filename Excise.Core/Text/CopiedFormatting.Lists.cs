@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
@@ -66,7 +67,7 @@ internal static partial class CopiedFormatting
             previous = candidate;
         }
 
-        MarkTaggedListItems(page, lines, text, owners, styles);
+        new TaggedListItems(page, text, owners, styles).Mark(lines);
 
         // The nearest marker of the same kind at the same indent, in one direction.
         Candidate? Beside(int index, int step)
@@ -95,59 +96,76 @@ internal static partial class CopiedFormatting
     /// line where the item starts gets a bullet, and only when the page has no label of its own there:
     /// a second line is the same item (#2861).
     /// </summary>
-    private static void MarkTaggedListItems(PdfPage page, List<Line> lines, string text, Letter?[] owners, Style[] styles)
+    private sealed class TaggedListItems
     {
-        var tagged = FromTags(() => PdfStructTreeParser.ListItemsOn(page), []);
-        if (tagged.Count == 0) return;
+        private readonly PdfPage _page;
+        private readonly string _text;
+        private readonly Letter?[] _owners;
+        private readonly Style[] _styles;
+        private readonly Dictionary<int, PdfStructTreeParser.TaggedListItem> _tagged;
+        /// <summary>Where each item starts on the page, whatever part of it is selected.</summary>
+        private readonly Dictionary<PdfDictionary, (double X, double Y)> _starts = new(ReferenceEqualityComparer.Instance);
+        private readonly PdfDictionary? _topItem;
 
-        // Where each item starts on the page, whatever part of it is selected.
-        var starts = new Dictionary<PdfDictionary, (double X, double Y)>(ReferenceEqualityComparer.Instance);
-        PdfDictionary? topItem = null;
-        foreach (var letter in page.Letters)
+        public TaggedListItems(PdfPage page, string text, Letter?[] owners, Style[] styles)
         {
-            if (letter.MarkedContentId is not { } id || string.IsNullOrWhiteSpace(letter.Value) || !tagged.TryGetValue(id, out var owner)) continue;
-            starts.TryAdd(owner.Item, (letter.StartX, letter.StartY));
-            topItem ??= owner.Item;
-        }
-
-        var isFirst = true;
-        foreach (var line in lines)
-        {
-            if (line.Item == null && TextAfterUnreadableBullet(line, tagged) is { } after)
+            (_page, _text, _owners, _styles) = (page, text, owners, styles);
+            _tagged = FromTags(() => PdfStructTreeParser.ListItemsOn(page), []);
+            if (_tagged.Count == 0) return;
+            foreach (var letter in page.Letters)
             {
-                line.Item = new ListItem(Numbering.Bullet, "•", 0, after, styles[line.Start]) { Level = LevelOf(line), StartsList = isFirst };
-                isFirst = false;
-                continue;
+                if (string.IsNullOrWhiteSpace(letter.Value) || TagOf(letter) is not { } tag) continue;
+                _starts.TryAdd(tag.Item, (letter.StartX, letter.StartY));
+                _topItem ??= tag.Item;
             }
-            if (line.Item != null || line.IsMidWord || line.Start >= line.End || owners[line.Start] is not { MarkedContentId: { } mcid } first
-                || !tagged.TryGetValue(mcid, out var item) || item.IsLabel || item.StartsOnOtherPage
-                || !starts.TryGetValue(item.Item, out var start) || start != (first.StartX, first.StartY)
-                || WrittenLabel().IsMatch(text[line.Start..line.End])) continue;
-            // Word tags the rest of an item on the next page as an item of a new list. Only a header is above it.
-            const int header = 80;
-            if (topItem == item.Item && char.IsLower(text[line.Start])
-                && page.Letters.Count(l => l.StartY > first.StartY + line.Size && !string.IsNullOrWhiteSpace(l.Value)) <= header) continue;
-
-            var marker = item.Number is { } number ? number.ToString(System.Globalization.CultureInfo.InvariantCulture) + "." : "•";
-            line.Item = new ListItem(item.Number == null ? Numbering.Bullet : Numbering.Decimal, marker, item.Number ?? 0, line.Start, styles[line.Start])
-            {
-                Level = Math.Min(item.Level, MaxListLevel),
-                StartsList = isFirst,
-            };
-            isFirst = false;
         }
 
-        // A symbol font without a meaning for its bullet gives a control character.
-        int? TextAfterUnreadableBullet(Line line, Dictionary<int, PdfStructTreeParser.TaggedListItem> items)
+        /// <summary>Marks the lines that start an item and have no marker yet.</summary>
+        public void Mark(List<Line> lines)
         {
-            if (line.Start >= line.End || !char.IsControl(text[line.Start])
-                || owners[line.Start]?.MarkedContentId is not { } id || !items.TryGetValue(id, out var item) || !item.IsLabel) return null;
-            var at = line.Start + 1;
-            while (at < line.End && char.IsWhiteSpace(text[at])) at++;
-            return at < line.End ? at : null;
+            if (_tagged.Count == 0) return;
+            var isFirst = true;
+            foreach (var line in lines)
+            {
+                if (line.Item != null || line.Start >= line.End || _owners[line.Start] is not { } first || TagOf(first) is not { } tag) continue;
+                if ((WithUnreadableBullet(line, tag) ?? WithoutLabel(line, first, tag)) is not { } item) continue;
+                line.Item = item with { Level = Math.Min(tag.Level, MaxListLevel), StartsList = isFirst };
+                isFirst = false;
+            }
         }
 
-        int LevelOf(Line line) => Math.Min(tagged[owners[line.Start]!.MarkedContentId!.Value].Level, MaxListLevel);
+        private PdfStructTreeParser.TaggedListItem? TagOf(Letter letter) =>
+            letter.MarkedContentId is { } id ? _tagged.GetValueOrDefault(id) : null;
+
+        /// <summary>A symbol font without a meaning for its bullet gives a control character.</summary>
+        private ListItem? WithUnreadableBullet(Line line, PdfStructTreeParser.TaggedListItem tag)
+        {
+            if (!tag.IsLabel || !char.IsControl(_text[line.Start])) return null;
+            var words = line.Start + 1;
+            while (words < line.End && char.IsWhiteSpace(_text[words])) words++;
+            return words < line.End ? new ListItem(Numbering.Bullet, "•", 0, words, _styles[line.Start]) : null;
+        }
+
+        /// <summary>The page shows no bullet or number that could be copied, so the tags give it.</summary>
+        private ListItem? WithoutLabel(Line line, Letter first, PdfStructTreeParser.TaggedListItem tag)
+        {
+            if (tag.IsLabel || line.IsMidWord || !StartsItem(first, tag) || WrittenLabel().IsMatch(_text[line.Start..line.End])
+                || IsRestOfItemBefore(line, first, tag)) return null;
+            return tag.Number is { } number
+                ? new ListItem(Numbering.Decimal, number.ToString(CultureInfo.InvariantCulture) + ".", number, line.Start, _styles[line.Start])
+                : new ListItem(Numbering.Bullet, "•", 0, line.Start, _styles[line.Start]);
+        }
+
+        private bool StartsItem(Letter first, PdfStructTreeParser.TaggedListItem tag) =>
+            !tag.StartsOnOtherPage && _starts.TryGetValue(tag.Item, out var start) && start == (first.StartX, first.StartY);
+
+        /// <summary>Word tags the rest of an item on the next page as an item of a new list. Only a header is above it.</summary>
+        private bool IsRestOfItemBefore(Line line, Letter first, PdfStructTreeParser.TaggedListItem tag)
+        {
+            const int header = 80; // letters
+            return _topItem == tag.Item && char.IsLower(_text[line.Start])
+                && _page.Letters.Count(l => l.StartY > first.StartY + line.Size && !string.IsNullOrWhiteSpace(l.Value)) <= header;
+        }
     }
 
     /// <summary>What a marker can mean; "i." is a letter in one list and a Roman number in another.</summary>
@@ -159,7 +177,7 @@ internal static partial class CopiedFormatting
             if (char.IsDigit(number[0]))
             {
                 // A list never writes "01."
-                if (number[0] != '0') Add(Numbering.Decimal, int.Parse(number, System.Globalization.CultureInfo.InvariantCulture));
+                if (number[0] != '0') Add(Numbering.Decimal, int.Parse(number, CultureInfo.InvariantCulture));
                 return readings;
             }
             var upper = char.IsUpper(number[0]);
