@@ -13,6 +13,10 @@ semantic versioning.
   - **Before the first question it shows where the text goes and what is kept there, and asks.** The text of the whole document is sent, hidden text included. It asks every time while text is marked for redaction, because that text is still in the document.
   - The default model is Claude Sonnet 5.6. Anthropic keeps nothing by default with it, except that flagged content can be kept for up to 2 years. Other models can differ, and the notice says how.
   - The API key is kept in the system's password store. The conversation is not saved.
+- **Signed .p7m files open.** They are common in Italy: a signature wrapped around a document, usually a PDF. Excise shows the PDF, and says who signed it and whether it has changed, as for a signed PDF.
+  - It reads binary and base64 files, several signers, and signed files inside each other. Signatures in the PDF itself are listed too.
+  - The .p7m file is never changed. Save makes a PDF without the signature around it, and says so.
+  - When something else than a PDF is inside, such as an invoice in XML, Excise says what it is and offers to save it. An encrypted message is explained; Excise can't open it.
 
 ### Fixed
 

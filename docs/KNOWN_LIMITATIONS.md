@@ -121,6 +121,9 @@ release notes:
   keeps private keys without a password. Excise does not delete installed
   certificates; the system's own tool does. Only an issuer's root certificate
   can be trusted, not one issued by another issuer.
+  A signed `.p7m` file is checked the same way, and opens up to 256 MB, 10
+  envelopes and 50 signatures. Most computers do not list the Italian issuers,
+  so their signers show as not confirmed until the user trusts one.
 - **Rendering fidelity** — contracted pages retain their raw differential
   observations. Remaining non-exact rows are issue-linked
   accepted-reference matches, malformed-input/refusal classifications, or named
