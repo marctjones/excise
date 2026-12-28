@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -35,6 +36,8 @@ namespace Excise.App.Tests.UI;
 [Collection("AvaloniaTests")]
 public sealed class WindowCloseReleaseTests : IDisposable
 {
+    private static readonly TimeSpan ReleaseLimit = TimeSpan.FromSeconds(10);
+
     private readonly string _tempDir = Path.Combine(
         Path.GetTempPath(), $"excise-close-release-{Guid.NewGuid():N}");
 
@@ -70,6 +73,23 @@ public sealed class WindowCloseReleaseTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// A thumbnail or page still being drawn when the window closes holds the document until it
+    /// ends, and its last step runs on this thread. So give that work time to finish; what is
+    /// still reachable at the limit is a leak.
+    /// </summary>
+    private static async Task CollectUntilReleasedAsync(params WeakReference[] references)
+    {
+        var waited = Stopwatch.StartNew();
+        Collect();
+        while (references.Any(reference => reference.IsAlive) && waited.Elapsed < ReleaseLimit)
+        {
+            await Task.Delay(50);
+            await DrainAsync();
+            Collect();
+        }
+    }
+
     [FixedAvaloniaFact(Timeout = 120_000)]
     public async Task ClosingOneOfTwoWindows_ReleasesThatWindowsDocument_ViewerAndViewModel()
     {
@@ -81,7 +101,7 @@ public sealed class WindowCloseReleaseTests : IDisposable
 
         var (windowRef, viewModelRef, documentRef, viewerRef) = await OpenAndCloseSecondWindowAsync(harness);
 
-        Collect();
+        await CollectUntilReleasedAsync(windowRef, viewModelRef, documentRef, viewerRef);
 
         harness.Workspace.Windows.Should().HaveCount(1, "only the kept window is left");
         kept.ViewModel.IsDocumentLoaded.Should().BeTrue("the other document is untouched");
