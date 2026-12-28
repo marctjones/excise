@@ -116,7 +116,6 @@ internal static class KnownOffenders
         ["function:Excise.Cli.Commands.SplitCommand.Create"] = 132,
         ["function:Excise.Core.ColorSpaces.PdfCalculatorFunction.Execute"] = 163,
         ["function:Excise.Core.Content.ContentStreamWalker.ParseInlineImage"] = 186,
-        ["function:Excise.Core.Document.FieldAppearanceRegenerator.TryRegenerate"] = 208,
         ["function:Excise.Core.Document.PdfDocumentAuthoringCache.PdfDocumentAuthoringCache.ctor"] = 187,
         ["function:Excise.Core.Document.PdfDocumentNavigation.PdfDocumentNavigation.ctor"] = 134,
         ["function:Excise.Core.Document.RemovedPageReferenceScrubber.ScrubStructureTree"] = 293,
