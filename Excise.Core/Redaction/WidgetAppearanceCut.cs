@@ -35,8 +35,8 @@ internal sealed class WidgetAppearanceCut
     /// <summary>
     /// #1098 — rewrite the holder's <c>/AP</c> to remove the term's glyphs, or
     /// drop it (leak-safe) if the rewrite can't be done. Each holder is
-    /// touched at most once: a field that
-    /// is its own widget is reached as field and as widget.
+    /// touched at most once: a field that is its own widget is reached as field
+    /// and as widget.
     ///
     /// <para><b>#2041: copy on write.</b> The rewritten content goes into a NEW
     /// stream, and the holder gets its own <c>/AP</c> dictionary pointing at

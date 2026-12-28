@@ -18,6 +18,12 @@ internal readonly record struct TermQuery(
     /// <summary><paramref name="text"/> under the rules <paramref name="options"/> asks for.</summary>
     public static TermQuery From(string text, RedactionOptions options) =>
         new(text, options.CaseSensitive, options.WholeWord, options.Separators);
+
+    /// <summary>Whether <paramref name="value"/> holds the term.</summary>
+    public bool IsIn(string value) => TermMatch.Holds(value, [Text], CaseSensitive, WholeWord, Separators);
+
+    /// <summary><paramref name="value"/> without the term, or null when it does not hold it.</summary>
+    public string? CutFrom(string value) => TermMatch.Mask(value, [Text], CaseSensitive, WholeWord, Separators);
 }
 
 /// <summary>One occurrence of a term: the letters that spell it, and the same letters line by line (#1791).</summary>
