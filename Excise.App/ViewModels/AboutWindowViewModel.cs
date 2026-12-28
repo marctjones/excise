@@ -111,9 +111,12 @@ internal sealed class AboutWindowViewModel
         return stream == null ? null : JsonSerializer.Deserialize(stream, ExciseJsonContext.Default.LicenseManifest);
     }
 
+    /// <summary>The program that has the list of what ships. Android ships other libraries, so it has its own list.</summary>
+    internal static Assembly LicenseSource { get; set; } = typeof(AboutWindowViewModel).Assembly;
+
     /// <summary>A file from Assets/licenses, embedded under the name the csproj gives it.</summary>
     internal static Stream? OpenLicenseResource(string file) =>
-        typeof(AboutWindowViewModel).Assembly.GetManifestResourceStream("licenses/" + file);
+        LicenseSource.GetManifestResourceStream("licenses/" + file);
 }
 
 internal sealed class LicenseManifest

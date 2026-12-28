@@ -8,6 +8,10 @@ semantic versioning.
 
 ### Added
 
+- **Excise for Android comes with each release** (#2826), as an app file to download and install on phones and tablets with Android 12 or later. It reads, searches, copies, fills in forms, signs with a picture of your signature, shares and prints. It cannot go online at all, because it does not ask Android for the network. The assistant, page tools, redaction and certificates are not in it.
+- **A PDF that another app shares can be sent to Excise on Android.** Before, only apps that offer to open a PDF could.
+- **Help > About on Android lists the libraries that the Android app is made with,** with their licenses. It showed the desktop's list. The app also has an icon in Android's own shape.
+
 - **An assistant, as an experimental feature.** View > Sidebar Panes > Assistant answers questions about the open document and summarizes it. Claude answers with your own API key from Anthropic, or a model server such as Ollama, LM Studio or llama.cpp does, also on your own computer. It is new, and has not yet been tested with a real answer from Claude or a local model.
   - **It is off until you set it up** under Assistant in Preferences, and it is the first and only part of Excise that uses the network. While it is off, Excise never goes online. Once it is on, it goes online only when you ask something or check the connection.
   - **Before the first question it shows where the text goes and what is kept there, and asks.** The text of the whole document is sent, hidden text included. It asks every time while text is marked for redaction, because that text is still in the document.
