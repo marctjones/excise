@@ -1133,9 +1133,9 @@ internal partial class RenderContext
 
     private void DisposeOwnedResources()
     {
-        foreach (var typeface in _embeddedTypefaces.Values)
-            typeface.Dispose();
-        _embeddedTypefaces.Clear();
+        foreach (var font in _embeddedFonts.Values)
+            font.Typeface.Dispose();
+        _embeddedFonts.Clear();
         _deviceCmyk.Dispose();
     }
 

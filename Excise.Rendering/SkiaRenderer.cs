@@ -27,7 +27,7 @@ public partial class SkiaRenderer
     /// Call once at start-up; safe to skip.
     /// </summary>
     public static void WarmInstalledFontFamiliesInBackground()
-        => RenderContext.WarmInstalledFontFamiliesInBackground();
+        => Fonts.SubstituteTypefaces.WarmInstalledFontFamiliesInBackground();
 
     /// <summary>
     /// Render a PDF page to a bitmap with default options (150 DPI).
@@ -363,7 +363,7 @@ internal partial class RenderContext : IDisposable
     // native font manager whose cache can corrupt or deadlock when two managed threads
     // call them simultaneously. Visual tests previously failed under xUnit parallelism
     // because of this; we serialize all typeface acquisition with a process-wide lock.
-    private static readonly object _typefaceLoadLock = new();
+    internal static readonly object _typefaceLoadLock = new();
 
     private readonly PageCanvas _canvas;
     private readonly SKBitmap? _rootBitmap;
@@ -502,7 +502,7 @@ internal partial class RenderContext : IDisposable
         public double MaxY { get; }
     }
 
-    // Typefaces loaded from the PDF's own embedded font streams
+    // Fonts loaded from the PDF's own embedded font streams
     // (/FontFile = Type 1, /FontFile2 = TrueType, /FontFile3 = OpenType/CFF).
     // Keyed by the
     // resolved /Font dictionary's reference identity (PdfDocument.Resolve
@@ -512,33 +512,13 @@ internal partial class RenderContext : IDisposable
     // different physical fonts that share the same logical name (e.g.
     // /F0) in different /Resources scopes — common in widget annotation
     // appearances where each appearance dict's /Resources defines its
-    // own /F0. Disposed at the end of Render().
-    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, SKTypeface> _embeddedTypefaces = new();
+    // own /F0. The typefaces are disposed at the end of Render().
+    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, Fonts.EmbeddedFont> _embeddedFonts = new();
 
     // The fonts this render has resolved or taken from the kept fonts (#2519),
     // so a font is checked against the cache once per render, not at every Tf.
     private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, Fonts.ResolvedRenderFont> _fontsThisRender =
         new(ReferenceEqualityComparer.Instance);
-
-    // Per-font byte→glyphId map extracted from a format-0 cmap subtable when
-    // the typeface has no Unicode-mapped subtable Skia's shaper can use
-    // (Mac Roman / format-0 subsets from veraPDF Test Builder, LibreOffice
-    // and Office). When non-null for the active font, RenderText draws via
-    // SKTextEncoding.GlyphId with explicit glyph IDs. Otherwise text would
-    // shape to all-.notdef and the page would render blank, even though the
-    // parser correctly extracts the Unicode text via /ToUnicode.
-    // Cache value of null = "checked, not needed" so we don't re-probe.
-    // Keyed by the same fontDict reference as _embeddedTypefaces so two
-    // appearance-scoped /F0 entries that point to different fonts get
-    // independent byte-cmap probes.
-    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, ushort[]?> _embeddedTypefaceByteToGlyph = new();
-
-    // Font dicts whose embedded program is a raw Type 1 /FontFile (PFA/PFB),
-    // as opposed to /FontFile2 TrueType or /FontFile3 CFF/OpenType. Fill-mode
-    // text for these faces must keep the pre-#710 DrawText (glyph mask) path:
-    // scoping check for FillTextUsingGlyphPath — see the comment there.
-    // Keyed by the same fontDict reference as _embeddedTypefaces.
-    private readonly HashSet<Excise.Core.Primitives.PdfDictionary> _embeddedRawType1FontDicts = new();
 
     // Stack of /Resources dictionaries currently active. The page's own
     // /Resources is the bottom; entering a Form XObject pushes its own
@@ -569,11 +549,6 @@ internal partial class RenderContext : IDisposable
     private (double R, double G, double B) _lastCmykRgb;
     private bool _lastCmykMemoValid;
 
-    // Per-fontDict cache for CFF CID→glyph maps, keyed the same way as
-    // _embeddedTypefaces so two different /Font dicts with the same
-    // resource name but different physical fonts don't collide.
-    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, Dictionary<int, int>?> _embeddedCffCidToGlyph = new();
-    private readonly Dictionary<Excise.Core.Primitives.PdfDictionary, (CidCMap? CMap, bool Vertical)> _type0EncodingCMaps = new();
     private readonly HashSet<Excise.Core.Primitives.PdfStream> _type3GlyphStack = new();
     // wx metric declared by each CharProc's leading d0/d1 operator, peeked
     // once per stream (see PeekType3CharProcWx). Reference-keyed like the

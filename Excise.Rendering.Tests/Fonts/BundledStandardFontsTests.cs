@@ -31,7 +31,7 @@ public sealed partial class BundledStandardFontsTests
         var family = Enum.Parse<BundledStandardFonts.Family>(familyName);
         // Whatever this machine has installed, the result is the standard font, a known
         // equivalent, or the bundled fallback; never a generic sans.
-        RenderContext.GetTypeface(baseFont).FamilyName.Should()
+        SubstituteTypefaces.GetTypeface(baseFont).FamilyName.Should()
             .Match(name => BundledStandardFonts.IsAcceptedSystemMatch(family, name));
     }
 
@@ -64,7 +64,7 @@ public sealed partial class BundledStandardFontsTests
         using var classicFace = FreshLiberation("LiberationMono-Regular");
         var asked = new List<string>();
 
-        var chosen = RenderContext.PreferClassicFace(family, newFace, SKFontStyle.Normal, (name, _) =>
+        var chosen = SubstituteTypefaces.PreferClassicFace(family, newFace, SKFontStyle.Normal, (name, _) =>
         {
             asked.Add(name);
             return (classicFace, classic);
@@ -81,7 +81,7 @@ public sealed partial class BundledStandardFontsTests
         using var newFace = FreshLiberation("LiberationSerif-Regular");
         using var other = FreshLiberation("LiberationMono-Regular");
 
-        RenderContext.PreferClassicFace("Times New Roman", newFace, SKFontStyle.Normal, (_, _) => (other, "Liberation Mono"))
+        SubstituteTypefaces.PreferClassicFace("Times New Roman", newFace, SKFontStyle.Normal, (_, _) => (other, "Liberation Mono"))
             .Should().BeSameAs(newFace);
     }
 
@@ -89,7 +89,7 @@ public sealed partial class BundledStandardFontsTests
     public void ClassicFamily_NotAskedForOtherFamilies()
     {
         using var system = FreshLiberation("LiberationSerif-Regular");
-        RenderContext.PreferClassicFace("Helvetica", system, SKFontStyle.Normal,
+        SubstituteTypefaces.PreferClassicFace("Helvetica", system, SKFontStyle.Normal,
             (_, _) => throw new InvalidOperationException("must not look up"))
             .Should().BeSameAs(system);
     }
@@ -99,7 +99,7 @@ public sealed partial class BundledStandardFontsTests
     {
         using var system = FreshLiberation("LiberationSerif-Regular");
 
-        RenderContext.ChooseStandardFace(BundledStandardFonts.Family.Times, system, SKFontStyle.Normal, null)
+        SubstituteTypefaces.ChooseStandardFace(BundledStandardFonts.Family.Times, system, SKFontStyle.Normal, null)
             .Should().BeSameAs(system);
     }
 
@@ -122,7 +122,7 @@ public sealed partial class BundledStandardFontsTests
             SKFontStyleWidth.Normal,
             italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright);
 
-        var chosen = RenderContext.ChooseStandardFace(family, system, style, null);
+        var chosen = SubstituteTypefaces.ChooseStandardFace(family, system, style, null);
 
         chosen.FamilyName.Should().Be(bundledFamily);
         (chosen.FontStyle.Weight >= (int)SKFontStyleWeight.Bold).Should().Be(bold);
@@ -137,7 +137,7 @@ public sealed partial class BundledStandardFontsTests
         // from Liberation; the system font cascade can draw it.
         using var system = FreshLiberation("LiberationSerif-Regular");
 
-        RenderContext.ChooseStandardFace(BundledStandardFonts.Family.Helvetica, system, SKFontStyle.Normal, ['A', 0x4E2D])
+        SubstituteTypefaces.ChooseStandardFace(BundledStandardFonts.Family.Helvetica, system, SKFontStyle.Normal, ['A', 0x4E2D])
             .Should().BeSameAs(system);
     }
 
@@ -148,7 +148,7 @@ public sealed partial class BundledStandardFontsTests
         // Helvetica both lack; it must not decide which face draws the rest of the text.
         using var system = FreshLiberation("LiberationSerif-Regular");
 
-        RenderContext.ChooseStandardFace(BundledStandardFonts.Family.Helvetica, system, SKFontStyle.Normal, ['A', 0xE9, 0xF8FF])
+        SubstituteTypefaces.ChooseStandardFace(BundledStandardFonts.Family.Helvetica, system, SKFontStyle.Normal, ['A', 0xE9, 0xF8FF])
             .FamilyName.Should().Be("Liberation Sans");
     }
 
@@ -157,7 +157,7 @@ public sealed partial class BundledStandardFontsTests
     [InlineData("ZapfDingbats")]
     public void SymbolAndDingbats_AreNotBundled(string baseFont)
     {
-        var typeface = RenderContext.GetTypeface(baseFont);
+        var typeface = SubstituteTypefaces.GetTypeface(baseFont);
 
         AllBundledFaces().Should().NotContain(typeface);
     }
@@ -165,7 +165,7 @@ public sealed partial class BundledStandardFontsTests
     [Fact]
     public void MissingType0Font_IsNotRoutedToTheBundledFace()
     {
-        var typeface = RenderContext.GetTypeface("Helvetica", suppressSyntheticStyleForMissingType0: true);
+        var typeface = SubstituteTypefaces.GetTypeface("Helvetica", suppressSyntheticStyleForMissingType0: true);
 
         AllBundledFaces().Should().NotContain(typeface);
     }
