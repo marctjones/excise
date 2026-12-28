@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Excise.App.Services;
 using Excise.App.SingleView;
@@ -93,6 +94,7 @@ internal sealed class DocumentWriteActions
 
             var sourcePath = _document.FileState.OriginalFilePath;
             var previousPath = _document.WorkingPath;
+            var signedFile = _document.Image is { IsSignedFile: true } signed ? signed.ImagePath : null;
             if (filePath != null)
             {
                 _document.WorkingPath = filePath;
@@ -113,6 +115,10 @@ internal sealed class DocumentWriteActions
             _logger.LogInformation("Document saved to: {FilePath}", target);
             if (filePath == null && _writeBack.Copies == null)
                 _toastService.ShowSuccess("Document saved");
+            if (filePath != null && signedFile != null)
+                _toastService.ShowInfo(
+                    "Saved without the signature around it",
+                    $"The signature stays in {Path.GetFileName(signedFile)}, which was not changed.");
             _xfaNotice.ReportCertificationRemovals(_documentService.LastSaveCertificationRemovals);
             _xfaNotice.ReportStaleAnswers(_documentService.LastSaveStaleXfaAnswers);
             if (!await _writeBack.WriteBackAsync(target))

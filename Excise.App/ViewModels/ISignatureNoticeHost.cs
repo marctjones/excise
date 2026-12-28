@@ -8,7 +8,10 @@ internal interface ISignatureNoticeHost
     /// <summary>The PDF on disk that is checked: for an opened image, its converted copy.</summary>
     string WorkingFilePath { get; }
 
-    /// <summary>The file the user opened or saved, for the name of a signed version.</summary>
+    /// <summary>The <c>.p7m</c> file the open PDF was taken out of; null for none.</summary>
+    string? SignedFilePath { get; }
+
+    /// <summary>The file the user opened or saved, as a PDF, for the name of a signed version.</summary>
     string DocumentPath { get; }
 
     /// <summary>Go to a 0-based page as a jump, so Go Back returns (#2314).</summary>

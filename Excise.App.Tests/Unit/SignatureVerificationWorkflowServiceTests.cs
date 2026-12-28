@@ -17,7 +17,7 @@ public class SignatureVerificationWorkflowServiceTests
     [Fact]
     public async Task CheckAsync_OnAFileItCannotRead_ReportsThatItCouldNotCheck()
     {
-        var report = await Workflow.CheckAsync("/definitely/not/a/document.pdf", null, TestContext.Current.CancellationToken);
+        var report = await Workflow.CheckAsync("/definitely/not/a/document.pdf", null, null, TestContext.Current.CancellationToken);
 
         report.Severity.Should().Be(NoticeSeverity.Warning);
         report.Title.Should().Be("Signature could not be checked");
@@ -32,7 +32,7 @@ public class SignatureVerificationWorkflowServiceTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        var check = () => Workflow.CheckAsync("/definitely/not/a/document.pdf", null, cancelled.Token);
+        var check = () => Workflow.CheckAsync("/definitely/not/a/document.pdf", null, null, cancelled.Token);
 
         await check.Should().ThrowAsync<OperationCanceledException>();
     }

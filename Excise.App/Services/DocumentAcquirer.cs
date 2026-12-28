@@ -140,7 +140,7 @@ internal sealed class DocumentAcquirer
     internal static string DescribeFailure(Exception exception, bool isImage = false)
     {
         // The converter's own refusals are written for the user.
-        if (isImage && exception is InvalidDataException)
+        if ((isImage && exception is InvalidDataException) || exception is Excise.Core.Signatures.SignedEnvelopeException)
             return exception.Message;
 
         // Plain words, no PDF internals (#2480); the exception itself is logged.

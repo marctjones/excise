@@ -243,6 +243,8 @@ public sealed class CertificateSigningActionsTests : IDisposable
 
     private sealed class FakeHost(PdfDocumentService documents) : ICertificateSigningHost, ISignatureNoticeHost
     {
+        public string? SignedFilePath => null;
+
         public PlacementActions Placing { get; } = new(documents, new DocumentLifecycle());
         public List<string> Opened { get; } = [];
         public int Saves { get; private set; }

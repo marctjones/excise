@@ -57,7 +57,7 @@ internal sealed class DocumentShareActions
             var marked = await _outgoingCopies.AskAsync();
             if (marked == MarkedAreasDecision.Cancel)
                 return;
-            path = shared.NewPath(Path.GetFileName(_document.WorkingPath));
+            path = shared.NewPath(Path.GetFileName(_document.FileState.DiffersFromFile ? _document.WorkingPath : UnchangedFile));
             if (!await WriteCopyToShareAsync(path, marked))
                 return;
             shared.Share(path);
@@ -78,6 +78,10 @@ internal sealed class DocumentShareActions
         }
     }
 
+    /// <summary>What to share when nothing was edited: a signed file whole, because its signature is around the PDF.</summary>
+    private string UnchangedFile =>
+        _document.Image is { IsSignedFile: true } signed && File.Exists(signed.ImagePath) ? signed.ImagePath : _document.WorkingPath;
+
     /// <returns>False when the user was asked or told something and there is no copy to share.</returns>
     private async Task<bool> WriteCopyToShareAsync(string path, MarkedAreasDecision marked)
     {
@@ -85,7 +89,8 @@ internal sealed class DocumentShareActions
         // The file's own bytes, because writing it anew would break signatures in it.
         if (!_document.FileState.DiffersFromFile)
         {
-            await Task.Run(() => File.Copy(openFile, path));
+            var unchanged = UnchangedFile;
+            await Task.Run(() => File.Copy(unchanged, path));
             return true;
         }
 

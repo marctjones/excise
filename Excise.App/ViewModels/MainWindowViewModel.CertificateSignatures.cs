@@ -24,6 +24,9 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
     /// <summary>The notice over a signed file (#2558). Raises the same property names as the forwarding members below.</summary>
     internal SignatureNoticeViewModel SignatureNotice { get; private set; }
 
+    /// <summary>A signed file that holds no PDF.</summary>
+    internal SignedFileContentActions SignedFileContents { get; private set; }
+
     /// <inheritdoc cref="CertificateSigningActions.SignAsync"/>
     public Task SignDocumentAsync(string? fieldName = null) => CertificateSigning.SignAsync(fieldName);
 
@@ -80,7 +83,9 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
 
     string ISignatureNoticeHost.WorkingFilePath => Document.WorkingPath;
 
-    string ISignatureNoticeHost.DocumentPath => DocumentPath;
+    string? ISignatureNoticeHost.SignedFilePath => Document.Image is { IsSignedFile: true } signed ? signed.ImagePath : null;
+
+    string ISignatureNoticeHost.DocumentPath => SuggestionPath;
 
     void ISignatureNoticeHost.JumpToPage(int pageIndex) => Navigation.JumpTo(pageIndex);
 
