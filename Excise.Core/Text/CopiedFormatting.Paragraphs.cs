@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 
 namespace Excise.Core.Text;
 
@@ -27,22 +28,8 @@ internal static partial class CopiedFormatting
     [GeneratedRegex(@"^(?:(?<note>\d{1,3})\s?|\((?<note>\d{1,3})\s?\)\s?)(?=[^\d\s.,:;)%])")]
     private static partial Regex NoteNumber();
 
-    // "twenty-four", which contracts write out, keeps its hyphen.
-    [GeneratedRegex(@"(?i)\b(twen|thir|for|fif|six|seven|eigh|nine)ty-\n(one|two|three|four|five|six|seven|eight|nine)\b")]
-    private static partial Regex BrokenNumber();
-
-    // "non-exclusive" and "nonexclusive" are both in use, so what the page writes elsewhere decides.
-    [GeneratedRegex(@"\bnon-\p{Ll}", RegexOptions.IgnoreCase)]
-    private static partial Regex HyphenatedNon();
-
-    [GeneratedRegex(@"\bnon(?!etheless)\p{Ll}{4,}", RegexOptions.IgnoreCase)]
-    private static partial Regex SolidNon();
-
     [GeneratedRegex(@"-\n[0-9]{1,2} ")]
     private static partial Regex NumberAfterBreak();
-
-    [GeneratedRegex(@"\p{L}+-\n\p{Ll}+")]
-    private static partial Regex BrokenWord();
 
     [GeneratedRegex(@"\p{L}\u00AD\p{L}")]
     private static partial Regex SoftHyphenInLine();
@@ -59,6 +46,8 @@ internal static partial class CopiedFormatting
         // Beside the text, as a note in the margin is. A selection can start with the end of a line.
         if (line.Upright && previous.Upright && ((at > 1 && line.Right < previous.Left) || line.Left > previous.Right)) return true;
         if (line.AfterTable || line.InTable != previous.InTable || line.Item != null || line.StartsWithNote || IsTopOfColumn(previous, line)) return true;
+        if (GoesOnInTag(text, lines, at - 1, line)) return false;
+        if (EndsWithTag(text, previous, line, text[line.Start])) return true;
         // Three digits are a page or section number that a wrapped line happens to start with ("at / 708. Because"),
         // and a letter that is not part of a list is a name ("Smith / v. Jones", "by / J. Smith").
         if (TextSelectionEngine.TryGetListMarker(text[line.Start..line.End], out var marker)
@@ -140,8 +129,10 @@ internal static partial class CopiedFormatting
 
     /// <summary>A footnote below text that ends with <paramref name="body"/>.</summary>
     private static bool IsNote(string text, Line line, Line body) =>
-        line.Upright && line.Tallest < 0.95 * body.Tallest && line.Baseline < body.Baseline
-        && (line.StartsWithNote || NoteOf(text, line) != null);
+        IsSmallerBelow(line, body) && (line.StartsWithNote || NoteOf(text, line) != null);
+
+    private static bool IsSmallerBelow(Line line, Line body) =>
+        line.Upright && line.Tallest < 0.95 * body.Tallest && line.Baseline < body.Baseline;
 
     private static bool SameSize(Line a, Line b) =>
         Math.Max(a.Size, b.Size) <= 1.15 * Math.Min(a.Size, b.Size) || Math.Max(a.Tallest, b.Tallest) <= 1.15 * Math.Min(a.Tallest, b.Tallest);
@@ -183,6 +174,14 @@ internal static partial class CopiedFormatting
     /// </summary>
     private static bool[]? WrappedLines(string text, List<Line> page, int first, int count)
     {
+        var tagged = Enumerable.Range(first, count - 1).Select(i => GoesOnInTag(text, page, i, page[i + 1])).ToArray();
+        var wrapped = WrappedByLayout(text, page, first, count);
+        if (wrapped == null) return tagged.Contains(true) ? tagged : null;
+        return wrapped.Zip(tagged, (byLayout, byTag) => byLayout || byTag).ToArray();
+    }
+
+    private static bool[]? WrappedByLayout(string text, List<Line> page, int first, int count)
+    {
         var block = page.GetRange(first, count);
         var (left, right) = (block.Min(l => l.Left), block.Max(l => l.Right));
         if (count < 2 || block.Any(l => !l.Upright)) return null;
@@ -208,13 +207,14 @@ internal static partial class CopiedFormatting
     /// Whether the last line of a column or page was wrapped into the next one. In justified text only a
     /// wrapped line ends exactly at the margin.
     /// </summary>
-    private static bool IsFullAtEnd(List<Line> page, int first, int count, Line next)
+    private static bool IsFullAtEnd(List<Line> page, int first, int count, Line next, bool runsOn = false)
     {
         var last = page[first + count - 1];
         if (!last.Upright || last.EndsHere || last.InTable) return false;
         var block = page.GetRange(first, count);
         var right = block.Max(l => l.Right);
-        if (count >= 4 && block.SkipLast(1).Count(l => right - l.Right < 0.2 * l.Size) >= count - 2)
+        // A few lines with ragged ends can look justified, but words that go on show that they are not.
+        if (!runsOn && count >= 4 && block.SkipLast(1).Count(l => right - l.Right < 0.2 * l.Size) >= count - 2)
             return right - last.Right < 0.3 * last.Size;
         return right - last.Right < Room(last, next) && ReachesMargin(page, first + count - 1, next);
     }
@@ -228,8 +228,12 @@ internal static partial class CopiedFormatting
         // The next column is to the right. To the left there is a note in the margin.
         if (ReferenceEquals(end.Lines, lines) && line.Right < end.Last.Left) return false;
         if (!line.Upright || line.InTable || line.Item != null || line.StartsWithNote || !SameSize(end.Last, line)) return false;
-        if (!IsFullAtEnd(end.Lines, end.First, end.Count, line)) return false;
-        if (RunsOn(end.Text, end.Last, text[line.Start])) return true;
+        if (GoesOnInTag(end.Text, end.Lines, end.First + end.Count - 1, line, text)) return true;
+        var runsOn = RunsOn(end.Text, end.Last, text[line.Start]);
+        // Word tags the rest of a paragraph on the next page as a new one, so this says nothing across pages.
+        if (ReferenceEquals(end.Lines, lines) && EndsWithTag(text, end.Last, line, text[line.Start])) return false;
+        if (!IsFullAtEnd(end.Lines, end.First, end.Count, line, runsOn)) return false;
+        if (runsOn) return true;
         if (styles[line.Start].Font?.Bold != end.Styles[end.Last.End - 1].Font?.Bold) return false;
         // A few words alone can be a heading.
         if (end.Last.Right - end.Last.Left < 0.6 * MinimumWidthInEms * end.Last.Size) return false;
@@ -241,20 +245,70 @@ internal static partial class CopiedFormatting
             && !TextSelectionEngine.TryGetListMarker(text[line.Start..line.End], out _);
     }
 
+    /// <summary>
+    /// Finds the paragraph tag of each line. Some producers tag every line, or break a paragraph anywhere,
+    /// so the tags count only where most lines that end in the middle of a sentence share one with the next line.
+    /// </summary>
+    private static void FindParagraphTags(PdfPage page, List<Line> lines, string text, Letter?[] owners)
+    {
+        var paragraphs = FromTags(() => PdfStructTreeParser.ParagraphsOn(page), []);
+        if (paragraphs.Count == 0) return;
+        foreach (var line in lines)
+        {
+            var tags = owners[line.Start..line.End].Where(l => l != null).Select(l => l!.MarkedContentId is { } id ? paragraphs.GetValueOrDefault(id) : null).ToList();
+            if (tags.Count > 0) line.Tags = (tags[0], tags[^1]);
+        }
+        var (same, broken) = (0, 0);
+        for (var i = 1; i < lines.Count; i++)
+        {
+            var (before, after) = (lines[i - 1], lines[i]);
+            if (before.IsRunning || after.IsRunning || before.InTable || after.InTable || IsTopOfColumn(before, after)
+                || before.Tags.Last == null || after.Tags.First == null || !RunsOn(text, before, text[after.Start])) continue;
+            if (before.Tags.Last == after.Tags.First) same++;
+            else broken++;
+        }
+        if (same > 0 && same >= 4 * broken) return;
+        foreach (var line in lines) line.Tags = default;
+    }
+
+    /// <summary>
+    /// The PDF tags <paramref name="next"/> as the same paragraph, and its words go on from the line before
+    /// it (#2862). A line break inside a tagged paragraph can be meant, as in an address, so the words have to agree.
+    /// </summary>
+    private static bool GoesOnInTag(string text, List<Line> lines, int at, Line next, string? nextText = null)
+    {
+        var line = lines[at];
+        if (line.Tags.Last is not { } tag || tag != next.Tags.First || line.InTable || next.InTable || next.Item != null || line.End - line.Start < 2) return false;
+        var start = (nextText ?? text)[next.Start];
+        if (RunsOn(text, line, start)) return true;
+        // A line of a list in the running text ("nausea; / and"), not one entry below the other.
+        var last = text[line.End - 1];
+        var own = lines.Where(l => l.Tags.First == tag && l.Tags.Last == tag).ToList();
+        if (own.Count == 0) return false;
+        if (last is ';' or ',') return char.IsLower(start) && line.Right - line.Left > 0.6 * own.Max(l => l.Right - l.Left);
+        // Sentences: the paragraph ends as one, and this line in the middle of it.
+        const int sentence = 60;
+        return char.IsLower(last) && EndsSentence(text, own[^1]) && own.Sum(l => l.End - l.Start) >= sentence;
+    }
+
+    /// <summary>The PDF tags <paramref name="next"/> as another paragraph, after the end of a sentence.</summary>
+    private static bool EndsWithTag(string text, Line line, Line next, char start) =>
+        line.Tags.Last is { } tag && next.Tags.First is { } other && tag != other && EndsSentence(text, line) && !char.IsLower(start);
+
     private readonly record struct PlacedLine(string Text, Style[] Styles, Line Line)
     {
         public string Words => Text[Line.Start..Line.End];
     }
 
     /// <summary>Puts what belongs between two lines of a paragraph after the first one's runs: a space, or nothing in a broken word.</summary>
-    private static void JoinLines(List<Run> runs, PlacedLine before, PlacedLine after)
+    private static void JoinLines(List<Run> runs, PlacedLine before, PlacedLine after, Hyphens hyphens)
     {
         if (after.Line.IsMidWord)
         {
             if (after.Line.AfterLostHyphen) Append(runs, '-', before.Styles[before.Line.End - 1]);
             return;
         }
-        if (EndsWithAddedHyphen(before, after))
+        if (EndsWithAddedHyphen(before, after, hyphens))
         {
             runs[^1].Text.Length--;
             return;
@@ -267,7 +321,7 @@ internal static partial class CopiedFormatting
     /// The selected text has no added hyphens left inside a page, except in capitals. The other words of
     /// the pages decide whether a hyphen belongs to the word.
     /// </summary>
-    private static bool EndsWithAddedHyphen(PlacedLine before, PlacedLine after)
+    private static bool EndsWithAddedHyphen(PlacedLine before, PlacedLine after, Hyphens hyphens)
     {
         if (before.Words.Length < 2) return false;
         if (before.Words[^1] == SoftHyphen) return IsAddedSoftHyphen(before.Words, after.Words, before.Text);
@@ -275,7 +329,7 @@ internal static partial class CopiedFormatting
         var (last, first) = (before.Words[^2], after.Words[0]);
         if (!char.IsLetter(last) || char.IsUpper(last) != char.IsUpper(first)) return false;
         var broken = (before.Words + "\n" + after.Words).ToLowerInvariant();
-        return !BelongsToWord(broken, before.Words.Length - 1, PageText)
+        return !hyphens.BelongsToWord(before.Words + "\n" + after.Words, before.Words.Length - 1)
             && LineEndHyphens.Join(broken, () => PageText().ToLowerInvariant()).Length == broken.Length - 2;
 
         // The number of the next line would hide that a word is broken there.
@@ -296,36 +350,16 @@ internal static partial class CopiedFormatting
     /// Marks the lines before which the selected text dropped a hyphen of the word itself. Search and
     /// redaction read that text and find the word either way, so only the copy puts the hyphen back.
     /// </summary>
-    private static void FindLostHyphens(PdfPage page, string text, List<Line> lines)
+    private static void FindLostHyphens(Hyphens hyphens, string text, List<Line> lines)
     {
-        string? pageText = null;
         foreach (var line in lines)
         {
             if (!line.IsMidWord || !char.IsLetter(text[line.Start - 1])) continue;
             var start = line.Start;
             while (start > 0 && !char.IsWhiteSpace(text[start - 1])) start--;
             var broken = text[start..line.Start] + "-\n" + text[line.Start..line.End];
-            line.AfterLostHyphen = BelongsToWord(broken, line.Start - start, () => pageText ??= TextSelectionEngine.JoinLineFaithful(page.Letters));
+            line.AfterLostHyphen = hyphens.BelongsToWord(broken, line.Start - start);
         }
-    }
-
-    /// <summary>
-    /// Whether the hyphen at <paramref name="hyphen"/>, before a line end, is one that <see cref="LineEndHyphens"/>
-    /// takes for the typesetter's although the word has it: "twenty-four", and "non-exclusive" where the page
-    /// writes such words with a hyphen, or breaks no other word.
-    /// </summary>
-    private static bool BelongsToWord(string text, int hyphen, Func<string> pageText)
-    {
-        if (BrokenNumber().Matches(text).Any(m => m.Index < hyphen && hyphen < m.Index + m.Length)) return true;
-        if (hyphen < 3 || !text.AsSpan(hyphen - 3, 3).Equals("non", StringComparison.OrdinalIgnoreCase)
-            || (hyphen > 3 && char.IsLetter(text[hyphen - 4]))) return false;
-        var rest = hyphen + 2;
-        while (rest < text.Length && char.IsLetter(text[rest])) rest++;
-        var page = pageText();
-        if (page.Contains(string.Concat(text.AsSpan(hyphen - 3, 3), text.AsSpan(hyphen + 2, rest - hyphen - 2)), StringComparison.OrdinalIgnoreCase)) return false;
-        if (HyphenatedNon().IsMatch(page)) return true;
-        return !SolidNon().IsMatch(page) && !BrokenWord().Matches(page).Any(m =>
-            !m.Value.StartsWith("non-", StringComparison.OrdinalIgnoreCase) && !LineEndHyphens.Join(m.Value, () => page).Contains('-', StringComparison.Ordinal));
     }
 
     /// <summary>

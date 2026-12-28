@@ -6,6 +6,13 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A table without tags copies with the columns it has on the page** (#2776). Since 3.36.0, indented and right-aligned cells got columns of their own, away from their headings, and tables of contents and the labels of charts became tables. Where the columns aren't clear, the rows are copied as lines of text.
+- **Paragraphs of tagged PDFs copy whole where their lines end early** (#2862), as in leaflets and fact sheets. The tags also keep two paragraphs apart when the first one ends at the end of a full line. Addresses and other lines that are meant to stand alone stay lines.
+- **A word keeps its own hyphen when a line ends there** (#2790): "context-specific", "case-by-case", "EU-wide". The spelling elsewhere in the copied pages decides first. Search and redaction find the word either way, as before.
+- **A footnote with several paragraphs no longer splits the sentence that goes on after it.**
+
 ## [3.37.0] - 2026-12-28
 
 **This release fixes redactions that left text in the file.** If you redacted PDFs with an earlier version, the first list says which files to check. Search the redacted copy for the word in another PDF reader, or redact the original again.
@@ -24,7 +31,6 @@ semantic versioning.
 
 ### Fixed
 
-- **A table without tags copies with the columns it has on the page** (#2776). Since 3.36.0, indented and right-aligned cells got columns of their own, away from their headings, and tables of contents and the labels of charts became tables. Where the columns aren't clear, the rows are copied as lines of text.
 - **Words no longer come out as single letters in the wrong order when copying** (#2860). In 3.36.0, tight lines in two sizes were read as one, as in scans, fact sheets and pages with notes. A subscript as in H₂O still stays on its line.
 - **Copying a tagged PDF with deeply nested lists works again** (#2861). An EU report copied nothing. When a page's structure can't be read, its lines are copied as they stand.
 - **Copied lists have no false bullets.** In 3.36.0, the second line of a tagged list item could get a bullet, and so could an item with a number or dash of its own.

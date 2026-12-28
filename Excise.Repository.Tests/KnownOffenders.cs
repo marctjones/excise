@@ -164,7 +164,7 @@ internal static class KnownOffenders
         "function:Excise.Core/Redaction/RedactionCarrierAudit.cs:Excise.Core.Redaction.RedactionCarrierAudit.RedactionCarrierAudit.ctor:39",
         "function:Excise.Core/Redaction/TextSegmenter.cs:Excise.Core.Redaction.TextSegmenter.BuildSegments:53",
         "function:Excise.Core/Signatures/SignatureVerificationService.cs:Excise.Core.Signatures.SignatureVerificationService.CheckSignatureField:312",
-        "function:Excise.Core/Text/CopiedFormatting.cs:Excise.Core.Text.CopiedFormatting.Blocks:142",
+        "function:Excise.Core/Text/CopiedFormatting.cs:Excise.Core.Text.CopiedFormatting.Blocks:146",
         "function:Excise.Core/Text/FormAnnotationLetters.cs:Excise.Core.Text.FormAnnotationLetters.FormAnnotationLetters.ctor:18",
         "function:Excise.Core/Text/NestedCarrierReach.cs:Excise.Core.Text.NestedCarrierReach.NestedCarrierReach.ctor:28",
         "function:Excise.Core/Xfa/FormCalc/FormCalcBuiltins.cs:Excise.Core.Xfa.FormCalc.FormCalcBuiltins.RegisterCore:124",

@@ -75,13 +75,8 @@ internal sealed class PdfStructTreeParser
     {
         var doc = page.Document;
         var tables = new List<PdfStructElement>();
-        if (doc.Resolve(doc.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is not PdfDictionary root
-            || doc.Resolve(page.Dictionary.GetOptional("StructParents") ?? PdfNull.Instance) is not PdfInteger { Value: var key }
-            || doc.Resolve(PdfNumberTree.Enumerate(doc, root.GetOptional("ParentTree"))
-                .FirstOrDefault(entry => doc.Resolve(entry.Key) is PdfInteger number && number.Value == key).Value ?? PdfNull.Instance) is not PdfArray owners)
-            return tables;
+        if (OwnersOn(page) is not var (parser, owners)) return tables;
 
-        var parser = new PdfStructTreeParser(doc, root);
         var seen = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         foreach (var owner in owners)
         {
@@ -106,13 +101,8 @@ internal sealed class PdfStructTreeParser
     {
         var doc = page.Document;
         var items = new Dictionary<int, TaggedListItem>();
-        if (doc.Resolve(doc.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is not PdfDictionary root
-            || doc.Resolve(page.Dictionary.GetOptional("StructParents") ?? PdfNull.Instance) is not PdfInteger { Value: var key }
-            || doc.Resolve(PdfNumberTree.Enumerate(doc, root.GetOptional("ParentTree"))
-                .FirstOrDefault(entry => doc.Resolve(entry.Key) is PdfInteger number && number.Value == key).Value ?? PdfNull.Instance) is not PdfArray owners)
-            return items;
+        if (OwnersOn(page) is not var (parser, owners)) return items;
 
-        var parser = new PdfStructTreeParser(doc, root);
         for (var mcid = 0; mcid < owners.Count; mcid++)
         {
             PdfDictionary? item = null;
@@ -168,6 +158,46 @@ internal sealed class PdfStructTreeParser
             PdfDictionary kid => [kid],
             _ => [],
         };
+    }
+
+    /// <summary>
+    /// The paragraph, heading, list item or cell that each marked-content sequence on <paramref name="page"/>
+    /// belongs to. The same element on two pages is the same object.
+    /// </summary>
+    public static Dictionary<int, PdfDictionary> ParagraphsOn(PdfPage page)
+    {
+        var doc = page.Document;
+        var paragraphs = new Dictionary<int, PdfDictionary>();
+        if (OwnersOn(page) is not var (parser, owners)) return paragraphs;
+
+        for (var mcid = 0; mcid < owners.Count; mcid++)
+        {
+            var element = doc.Resolve(owners[mcid]) as PdfDictionary;
+            for (var depth = 0; element != null && depth <= MaxDepth; depth++)
+            {
+                if (doc.Resolve(element.GetOptional("S") ?? PdfNull.Instance) is PdfName type && ParagraphTypes.Contains(parser.RoleMapped(type.Value)))
+                {
+                    paragraphs[mcid] = element;
+                    break;
+                }
+                element = doc.Resolve(element.GetOptional("P") ?? PdfNull.Instance) as PdfDictionary;
+            }
+        }
+        return paragraphs;
+    }
+
+    private static readonly HashSet<string> ParagraphTypes =
+        ["P", "H", "H1", "H2", "H3", "H4", "H5", "H6", "Lbl", "LBody", "LI", "TH", "TD", "Caption", "Note", "TOCI", "BibEntry"];
+
+    /// <summary>The element that owns each marked-content sequence of the page, from the /ParentTree; null without tags.</summary>
+    private static (PdfStructTreeParser Parser, PdfArray Owners)? OwnersOn(PdfPage page)
+    {
+        var doc = page.Document;
+        return doc.Resolve(doc.Catalog.GetOptional("StructTreeRoot") ?? PdfNull.Instance) is PdfDictionary root
+            && doc.Resolve(page.Dictionary.GetOptional("StructParents") ?? PdfNull.Instance) is PdfInteger { Value: var key }
+            && doc.Resolve(PdfNumberTree.Enumerate(doc, root.GetOptional("ParentTree"))
+                .FirstOrDefault(entry => doc.Resolve(entry.Key) is PdfInteger number && number.Value == key).Value ?? PdfNull.Instance) is PdfArray owners
+            ? (new PdfStructTreeParser(doc, root), owners) : null;
     }
 
     /// <summary>A list item that text on a page belongs to.</summary>

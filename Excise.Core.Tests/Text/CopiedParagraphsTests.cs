@@ -167,6 +167,14 @@ public class CopiedParagraphsTests
             Page((72, 700, "to the tenant and to the bank."))))
             .Should().Be($"{One} {Two} to the tenant and to the bank.\n1 The rent was set in 2024.");
 
+    [Fact]
+    public void AFootnoteWithTwoParagraphs_DoesNotSplitTheSentence() =>
+        Copy(ReviewedTermRedactionTests.Pages(null,
+            Page((72, 120, One), (72, 106, Two)).Replace("ET",
+                "/F1 9 Tf 1 0 0 1 72 60 Tm (1 The rent was set in 2024.) Tj 1 0 0 1 72 40 Tm (It can change every year.) Tj ET", StringComparison.Ordinal),
+            Page((72, 700, "to the tenant and to the bank."))))
+            .Should().StartWith($"{One} {Two} to the tenant and to the bank.\n").And.EndWith("1 The rent was set in 2024.\nIt can change every year.");
+
     [Theory]
     [InlineData("Item    Amount", "Item    Amount", 686)] // the first row of a table that goes on
     [InlineData("Lease of the mill", "Lease of the barn", 650)] // other words
