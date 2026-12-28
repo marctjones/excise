@@ -127,7 +127,6 @@ internal partial class MainWindowViewModel : ISessionActionsHost
 
     private void InitializeSession()
     {
-        Session = new SessionActions(_documentService, _recentFilesList, this);
         Session.PropertyChanged += OnSessionPropertyChanged;
         Session.Initialize();
     }
@@ -159,7 +158,7 @@ internal partial class MainWindowViewModel : ISessionActionsHost
 
         try
         {
-            CloseDocument();
+            DocumentClose.CloseDocument();
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {

@@ -146,9 +146,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Sidebar = new SidebarActions(this, Document);
         WindowShortcuts = new WindowShortcutActions(this);
         PerformancePrefs = new PerformancePreferenceActions(this);
-        WriteBack = new WriteBackActions(this, Document);
-        DocumentReload = new DocumentReloadActions(this, Document);
-        DocumentSave = new DocumentSaveActions(this, Document, PageTool, Outline);
         Preferences = new PreferencesActions(this);
         FileDrop = new FileDropActions(this);
         PageLayout = new PageSpreadActions(this);
@@ -384,6 +381,26 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         RepairNotice = new RepairNoticeViewModel(Document);
         FormScriptsNotice = new FormScriptsNoticeViewModel(_logger, Document, FormFields);
+        FilePicker = new DocumentFilePicker(_filePicker);
+        Thumbnails = new DocumentThumbnails(_thumbnailSession, PageSelection, Navigation);
+        WriteBack = new WriteBackActions(_logger, Document, EditingState, _dialogService, _toastService);
+        ReadingPlace = new ReadingPlaceActions(_logger, Document, Navigation, _settingsStore, WriteBack);
+        DocumentReload = new DocumentReloadActions(
+            Document, _documentService, Navigation, Thumbnails, _textIndexSession, AnnotationInventory,
+            RedactionWorkflow, SignatureNotice, this);
+        var undoPastSave = new UndoPastSaveActions(
+            Document, _documentService, _history, Typewriter, RedactionWorkflow, BookmarksPane, Navigation, DocumentReload);
+        var writer = new DocumentWriteActions(
+            _logger, Document, _documentService, _saver, WriteBack, EditingState, undoPastSave, DocumentReload,
+            BookmarksPane, XfaNotice, _recentFilesList, _dialogService, _toastService);
+        DocumentSave = new DocumentSaveActions(
+            _logger, Document, writer, WriteBack, OutgoingCopies, CertificateSigning, FilePicker,
+            _filenameSuggestionService, _dialogService, _toastService, this);
+        Session = new SessionActions(_documentService, _recentFilesList, this);
+        DocumentClose = new DocumentCloseActions(
+            _logger, Document, _documentService, PageTool, Outline, ReadingPlace, Thumbnails, _textIndexSession,
+            Search, HiddenText, AttachmentsPane, RepairNotice, FormScriptsNotice, AnnotationInventory, Navigation,
+            Lifecycle, Session, _windowHost, this, this);
         OutlineJump = new OutlineJumpActions(_logger, Document, Navigation, _textExtractionService);
         HiddenReview = new HiddenContentActions(Document, Sidebar, HiddenContent);
         DocumentProperties = new DocumentPropertyActions(
@@ -1238,40 +1255,18 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     internal DocumentSaveActions DocumentSave { get; private set; } = null!;
 
-    internal Task ApplyAllRedactionsFromSaveAsync() => ApplyAllRedactionsAsync();
+    internal DocumentCloseActions DocumentClose { get; private set; } = null!;
 
-    internal void RaiseKeepPagesOnScreen(PdfCoreDocument saved) =>
-        KeepPagesOnScreenRequested?.Invoke(this, saved);
+    /// <summary>The pickers behind the document commands, with the overrides tests set.</summary>
+    internal DocumentFilePicker FilePicker { get; private set; } = null!;
 
-    private Task<bool> SaveFileAsync(
-        SaveOverOriginalDecision? original = null, MarkedAreasDecision? marks = null) =>
-        DocumentSave.SaveFileAsync(original, marks);
+    internal DocumentThumbnails Thumbnails { get; private set; } = null!;
 
-    private Task SaveAsAsync() => DocumentSave.SaveAsAsync();
+    internal ReadingPlaceActions ReadingPlace { get; private set; } = null!;
 
     public Task SaveFileAsAsync(string filePath) => DocumentSave.SaveFileAsAsync(filePath);
 
-    private Task CloseDocumentAsync() => DocumentSave.CloseDocumentAsync();
-
-    private void CloseDocument() => DocumentSave.CloseDocument();
-
-    private Task ExitAsync() => DocumentSave.ExitAsync();
-
-    private Task LoadRecentFileAsync(string filePath) => DocumentSave.LoadRecentFileAsync(filePath);
-
-    public Task OpenSavedFileAsync(string path) => DocumentSave.OpenSavedFileAsync(path);
-
-    private Task OpenPathAsync(string filePath) => DocumentSave.OpenPathAsync(filePath);
-
-    private Task<IReadOnlyList<string>> PickPageFilesAsync(string title, bool allowMultiple) =>
-        DocumentSave.PickPageFilesAsync(title, allowMultiple);
-
-    private Task<string?> PickSavePdfPathAsync(string title, string suggestedName, bool isSaveAs = false) =>
-        DocumentSave.PickSavePdfPathAsync(title, suggestedName, isSaveAs);
-
-    private Task<string?> PickFolderAsync(string title) => DocumentSave.PickFolderAsync(title);
-
-    internal Task RestoreDocumentStateAsync(string filePath) => DocumentSave.RestoreDocumentStateAsync(filePath);
+    public Task OpenSavedFileAsync(string path) => DocumentOpen.OpenSavedFileAsync(path);
 
     /// <summary>Point every pending redaction mark at where its page is now.</summary>
     private void SyncPendingRedactionPages()
@@ -1344,7 +1339,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     public RepairNoticeViewModel RepairNotice { get; private set; } = null!;
 
     internal DocumentReloadActions DocumentReload { get; private set; } = null!;
-    internal void RaiseDocumentStructureChanged() => DocumentStructureChanged?.Invoke(this, EventArgs.Empty);
     internal void RaisePerformanceSettingsApplied(PerformanceSettings settings) =>
         PerformanceSettingsApplied?.Invoke(this, settings);
 
@@ -1518,17 +1512,26 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>The dialog presenter this view-model opens its modal windows through.</summary>
     internal IDialogPresenter Dialogs => _dialogs;
 
-    // ── Test seams for the file/folder-picker page-organization commands (#816).
-    //    Headless tests have no desktop ApplicationLifetime (GetMainWindow →
-    //    null) AND Avalonia's IStorageProvider/IStorageFile are sealed against
-    //    user implementation, so a fake provider is impossible. Instead these
-    //    delegates intercept at the picked-PATH boundary: when set, the picker
-    //    helpers below return the injected paths and skip the real dialog,
-    //    letting a test drive the actual COMMAND end-to-end. All null in
-    //    production — the real storage provider is always used. ────────────────
-    internal Func<bool, Task<IReadOnlyList<string>>>? PickPdfFilesOverride { get; set; }
-    internal Func<Task<string?>>? PickSavePdfPathOverride { get; set; }
-    internal Func<Task<string?>>? PickFolderOverride { get; set; }
+    /// <inheritdoc cref="DocumentFilePicker.PickPdfFilesOverride"/>
+    internal Func<bool, Task<IReadOnlyList<string>>>? PickPdfFilesOverride
+    {
+        get => FilePicker.PickPdfFilesOverride;
+        set => FilePicker.PickPdfFilesOverride = value;
+    }
+
+    /// <inheritdoc cref="DocumentFilePicker.PickSavePdfPathOverride"/>
+    internal Func<Task<string?>>? PickSavePdfPathOverride
+    {
+        get => FilePicker.PickSavePdfPathOverride;
+        set => FilePicker.PickSavePdfPathOverride = value;
+    }
+
+    /// <inheritdoc cref="DocumentFilePicker.PickFolderOverride"/>
+    internal Func<Task<string?>>? PickFolderOverride
+    {
+        get => FilePicker.PickFolderOverride;
+        set => FilePicker.PickFolderOverride = value;
+    }
 
     /// <summary>
     /// The redacted-copy save picker. Its title states the pending count, and

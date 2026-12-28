@@ -104,7 +104,7 @@ internal partial class MainWindowViewModel : IDocumentAttachmentsHost
     bool IDocumentAttachmentsHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         EnsureDocumentPermission(action, actionDescription);
 
-    Task<string?> IDocumentAttachmentsHost.PickFolderAsync(string title) => PickFolderAsync(title);
+    Task<string?> IDocumentAttachmentsHost.PickFolderAsync(string title) => FilePicker.PickFolderAsync(title);
 
     bool IDocumentAttachmentsHost.IsAttachmentsPaneShown => IsAttachmentsSidebarVisible;
 

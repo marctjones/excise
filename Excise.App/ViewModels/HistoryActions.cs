@@ -73,51 +73,6 @@ internal sealed class HistoryActions
     internal void ClearEditHistory() => Store.Clear();
 
     /// <summary>
-    /// After a save reopened the file (#2617): keep <paramref name="previous"/>, the instance that was
-    /// written, so Undo can still take back the edits made on it. Call it before the unsaved-edit
-    /// counts are cleared.
-    /// </summary>
-    internal void KeepUndoPastSave(Services.HeldDocument previous)
-    {
-        var typedText = _vm.Typewriter.TakeTextBeforeSave();
-        // An edit no undo step knows of would be lost by going back to an earlier instance.
-        var unrecordedEdit = Store.IsLatestEditSaved
-            && _document.FileState.RemovedPagesCount + _document.FileState.PageEditsCount + _document.FileState.FormFieldEditsCount
-                + _document.FileState.AnnotationEditsCount + _document.FileState.FlattenedTypewriterEditsCount > 0;
-        if (typedText == null || unrecordedEdit || _document.FileState.AppliedRedactionsCount > 0)
-        {
-            ClearEditHistory();
-            previous.Dispose();
-            return;
-        }
-
-        var save = new Services.SavePoint(
-            exchange: () => ExchangeDocument(previous, typedText),
-            show: _vm.RefreshAfterDocumentMutationAsync,
-            release: previous.Dispose);
-        if (Store.DocumentSaved(save))
-            typedText.RestorePages(previous.Document);
-        else
-            previous.Dispose();
-    }
-
-    /// <summary>
-    /// Undo or redo past a save: the instance on its other side becomes the open document. Both have
-    /// the same pages in the same order, so everything tied to a page follows by its number.
-    /// </summary>
-    private void ExchangeDocument(Services.HeldDocument held, TypedTextBeforeSave typedText)
-    {
-        var pageIndex = _vm.CurrentPageIndex;
-        _vm._documentService.Exchange(held);
-        var document = _vm._documentService.GetCurrentDocument()!;
-        _vm.Typewriter.ExchangeTextBoxes(typedText);
-        _vm.RedactionWorkflow.DocumentSaved(document);
-        _vm.BookmarksPane.ShowInstance(document);
-        _document.Pdf = document;
-        _vm.CurrentPageIndex = pageIndex;
-    }
-
-    /// <summary>
     /// Record a just-added annotation so it can be reverted. Undo removes it
     /// from the authoritative save document and rebuilds the viewer through the
     /// standard reload path; redo re-adds it (a new annotation object, tracked

@@ -1,0 +1,50 @@
+using System.Threading.Tasks;
+using Excise.App.Models;
+using ReactiveUI;
+using PdfCoreDocument = Excise.Core.Document.PdfDocument;
+
+namespace Excise.App.ViewModels;
+
+/// <summary>The window's own part in opening, saving and closing a document.</summary>
+internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveHost, IDocumentCloseHost
+{
+    void IDocumentViewHost.RaiseStatusBarText() => this.RaisePropertyChanged(nameof(StatusBarText));
+
+    void IDocumentViewHost.RefreshCurrentPageBindings() => RefreshCurrentPageBindings();
+
+    void IDocumentReloadHost.RaiseDocumentStructureChanged() => DocumentStructureChanged?.Invoke(this, EventArgs.Empty);
+
+    void IDocumentReloadHost.RaiseKeepPagesOnScreen(PdfCoreDocument saved) =>
+        KeepPagesOnScreenRequested?.Invoke(this, saved);
+
+    void IDocumentSaveHost.FinishTypingOnPage() => FinishTypingOnPage();
+
+    Task IDocumentSaveHost.ApplyAllRedactionsAsync() => ApplyAllRedactionsAsync();
+
+    void IDocumentCloseHost.ClearAreaAndTextSelection()
+    {
+        CurrentRedactionArea = default;
+        ClearCurrentTextSelection();
+    }
+
+    void IDocumentCloseHost.ClearSearch()
+    {
+        SearchText = string.Empty;
+        // #1562: ClearSearch (not SearchMatches.Clear()) so the per-page match
+        // index is emptied too, and drop the current page's highlight rects —
+        // nothing else clears them when the page index is already 0.
+        Search.ClearSearch();
+        CurrentPageSearchHighlights.Clear();
+        IsSearchVisible = false;
+    }
+
+    void IDocumentCloseHost.RaiseClosedDocumentState()
+    {
+        this.RaisePropertyChanged(nameof(CurrentRedactionArea));
+        this.RaisePropertyChanged(nameof(CurrentTextSelectionPageArea));
+        this.RaisePropertyChanged(nameof(IsRedactionMode));
+        this.RaisePropertyChanged(nameof(ShowsExtendedOptionalContent));
+        this.RaisePropertyChanged(nameof(ShowsDarkPages));
+        this.RaisePropertyChanged(nameof(IsTypewriterMode));
+    }
+}

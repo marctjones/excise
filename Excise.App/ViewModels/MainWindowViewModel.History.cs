@@ -51,13 +51,6 @@ internal partial class MainWindowViewModel
     /// </summary>
     private void ClearEditHistory() => History.ClearEditHistory();
 
-    /// <summary>
-    /// After a save reopened the file (#2617): keep <paramref name="previous"/>, the instance that was
-    /// written, so Undo can still take back the edits made on it. Call it before the unsaved-edit
-    /// counts are cleared.
-    /// </summary>
-    internal void KeepUndoPastSave(Services.HeldDocument previous) => History.KeepUndoPastSave(previous);
-
     private void RecordAnnotationAdd(
         string description,
         int pageNumber,

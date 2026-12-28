@@ -11,7 +11,7 @@ namespace Excise.App.ViewModels;
 /// <summary>
 /// #1233: the window's dirty state and title. The prompt itself is <see cref="UnsavedChangesGuard"/> (#2381).
 /// </summary>
-internal partial class MainWindowViewModel : IUnsavedChangesHost
+internal partial class MainWindowViewModel : IUnsavedChangesHost, IUnsavedChangesPrompt
 {
     internal UnsavedChangesGuard UnsavedChanges { get; private set; }
 
@@ -72,7 +72,7 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost
     }
 
     /// <inheritdoc cref="UnsavedChangesGuard.AskAsync"/>
-    internal async Task<UnsavedChangesDecision> AskAboutUnsavedChangesAsync(string actionDescription)
+    public async Task<UnsavedChangesDecision> AskAboutUnsavedChangesAsync(string actionDescription)
     {
         await CommitTypingAsync();
         return await UnsavedChanges.AskAsync(actionDescription);
@@ -86,7 +86,7 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost
     }
 
     Task<bool> IUnsavedChangesHost.SaveFileAsync(SaveOverOriginalDecision? original, MarkedAreasDecision? marks) =>
-        SaveFileAsync(original, marks);
+        DocumentSave.SaveFileAsync(original, marks);
 
     int IUnsavedChangesHost.CountMarkedAreas() => OutgoingCopies.CountMarks();
 }

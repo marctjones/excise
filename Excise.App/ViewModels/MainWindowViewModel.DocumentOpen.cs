@@ -21,14 +21,12 @@ internal partial class MainWindowViewModel
 {
     internal DocumentOpenActions DocumentOpen { get; private set; } = null!;
 
-    private Task OpenFileAsync() => DocumentOpen.OpenFileAsync();
-
     /// <summary>
     /// The Open picker, shared by File &gt; Open and by the tab strip's "+"
     /// button (#1628) so both offer the same filters and the same title.
     /// </summary>
     internal Task<IReadOnlyList<string>> PickPdfFilesAsync(bool allowMultiple) =>
-        DocumentOpen.PickPdfFilesAsync(allowMultiple);
+        FilePicker.PickDocumentsToOpenAsync(allowMultiple);
 
     public Task LoadDocumentAsync(string filePath) => LoadDocumentAsync(filePath, recovered: null);
 

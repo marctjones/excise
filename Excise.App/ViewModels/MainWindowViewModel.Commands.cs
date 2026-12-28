@@ -299,8 +299,8 @@ internal partial class MainWindowViewModel
 
     private void InitializeFileAndPageCommands()
     {
-        OpenFileCommand = ReactiveCommand.CreateFromTask(OpenFileAsync);
-        SaveFileCommand = ReactiveCommand.CreateFromTask(async () => { await SaveFileAsync(); });
+        OpenFileCommand = ReactiveCommand.CreateFromTask(DocumentOpen.OpenFileAsync);
+        SaveFileCommand = ReactiveCommand.CreateFromTask(async () => { await DocumentSave.SaveFileAsync(); });
 
         ClearSelectedPagesCommand = ReactiveCommand.Create(ClearSelectedPages);
         ToggleCropModeCommand = ReactiveCommand.Create(ToggleCropMode);
@@ -468,12 +468,12 @@ internal partial class MainWindowViewModel
         ShowXfaRowCommand = ReactiveCommand.Create<Excise.App.Models.XfaRow>(row => FormFields.ShowXfaRow(row));
         SignDocumentCommand = ReactiveCommand.CreateFromTask(() => SignDocumentAsync());
 
-        SaveAsCommand = ReactiveCommand.CreateFromTask(SaveAsAsync);
+        SaveAsCommand = ReactiveCommand.CreateFromTask(DocumentSave.SaveAsAsync);
         // #1233: both of these destroy unsaved edits, so both are async now —
         // they have to await the unsaved-changes prompt before proceeding.
-        CloseDocumentCommand = ReactiveCommand.CreateFromTask(CloseDocumentAsync);
-        ExitCommand = ReactiveCommand.CreateFromTask(ExitAsync);
-        LoadRecentFileCommand = ReactiveCommand.CreateFromTask<string>(LoadRecentFileAsync);
+        CloseDocumentCommand = ReactiveCommand.CreateFromTask(DocumentClose.CloseDocumentAsync);
+        ExitCommand = ReactiveCommand.CreateFromTask(DocumentClose.ExitAsync);
+        LoadRecentFileCommand = ReactiveCommand.CreateFromTask<string>(DocumentOpen.LoadRecentFileAsync);
 
         ExportCurrentPageCommand = ReactiveCommand.CreateFromTask(PageImageExport.ExportCurrentPageAsync);
         ExportPagesCommand = ReactiveCommand.CreateFromTask(PageImageExport.ExportPagesAsync);

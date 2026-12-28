@@ -59,7 +59,7 @@ internal sealed class DocumentOpenActions
             await _vm.AskAboutUnsavedChangesAsync("open a different document") == UnsavedChangesDecision.Cancel)
             return;
 
-        var files = await PickPdfFilesAsync(allowMultiple: opensElsewhere);
+        var files = await _vm.FilePicker.PickDocumentsToOpenAsync(allowMultiple: opensElsewhere);
 
         if (files.Count == 0)
         {
@@ -78,17 +78,73 @@ internal sealed class DocumentOpenActions
         await LoadDocumentAsync(filePath);
     }
 
-    /// <summary>
-    /// The Open picker, shared by File &gt; Open and by the tab strip's "+"
-    /// button (#1628) so both offer the same filters and the same title.
-    /// </summary>
-    internal Task<IReadOnlyList<string>> PickPdfFilesAsync(bool allowMultiple) =>
-        _vm._filePicker.OpenFilesAsync(new OpenFilesRequest
+    internal async Task LoadRecentFileAsync(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
         {
-            Title = "Open",
-            AllowMultiple = allowMultiple,
-            Filters = [FilePickerFilters.PdfsAndImages],
-        });
+            _vm._logger.LogWarning("Recent file path is empty");
+            return;
+        }
+
+        if (_vm.WriteBack.Copies is { } copies && SingleView.OpenedCopies.Owns(filePath))
+        {
+            // #2679: only its address was kept.
+            if (!await copies.RefreshAsync(filePath))
+            {
+                _vm._toastService.ShowError("The file could not be opened", "It may have been moved or deleted.");
+                _vm._recentFilesList.Remove(filePath);
+                return;
+            }
+        }
+        else if (!File.Exists(filePath))
+        {
+            _vm._logger.LogWarning("Recent file not found: {FilePath}", filePath);
+            // Issue #25: Remove deleted file from recent files list
+            _vm._recentFilesList.Remove(filePath);
+            return;
+        }
+
+        await OpenPathAsync(filePath);
+    }
+
+    /// <summary>The Open button on the message after a command wrote a new file (#2603).</summary>
+    internal async Task OpenSavedFileAsync(string path)
+    {
+        if (!File.Exists(path))
+        {
+            _vm._toastService.ShowError("The file is no longer there", path);
+            return;
+        }
+
+        try
+        {
+            await OpenPathAsync(path);
+        }
+#pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
+        catch (Exception ex)
+        {
+            _vm._logger.LogError(ex, "Error opening a file just saved");
+            _vm._toastService.ShowError("Failed to open the file", ex.Message);
+        }
+#pragma warning restore CA1031
+    }
+
+    internal async Task OpenPathAsync(string filePath)
+    {
+        // #1463: the workspace decides where the file goes, and asks about
+        // unsaved changes only when it replaces this session's document.
+        if (_vm.SessionHost is { } host)
+        {
+            await host.OpenDocumentsAsync([filePath], replaceConfirmed: false);
+            return;
+        }
+
+        // #1233: same document-replacement hazard as File ▸ Open.
+        if (!await _vm.ConfirmDiscardUnsavedChangesAsync("open a different document"))
+            return;
+
+        await LoadDocumentAsync(filePath);
+    }
 
     public Task LoadDocumentAsync(string filePath) => LoadDocumentAsync(filePath, recovered: null);
 
@@ -141,7 +197,7 @@ internal sealed class DocumentOpenActions
         // marks, undo history, typewriter boxes, attachments, the XFA notice (#2381).
         _vm.Lifecycle.RaiseClosing();
 
-        _vm.ResetThumbnailSession();
+        _vm.Thumbnails.Reset();
         _outline.Clear();
         _vm.RepairNotice.Clear(); // #2276
         _vm.FormScriptsNotice.Clear(); // #2369
@@ -156,7 +212,7 @@ internal sealed class DocumentOpenActions
         _vm._logger.LogInformation(">>> STEP 3: Setting current file and document state");
         _document.WorkingPath = filePath;
         _document.FileState.SetDocument(filePath);
-        _document.FileState.IsTemporaryCopy = PrivateTempFile.Owns(filePath) || _vm.Copies?.IsReadOnly(filePath) == true;
+        _document.FileState.IsTemporaryCopy = PrivateTempFile.Owns(filePath) || _vm.WriteBack.Copies?.IsReadOnly(filePath) == true;
         _document.FileState.IsNotWrittenBack = SingleView.OpenedCopies.IsUnfinished(filePath);
         _vm.EditingState.Reset(); // #1989
         _document.RaisePropertyChanged(nameof(OpenDocument.Name));
@@ -190,7 +246,7 @@ internal sealed class DocumentOpenActions
         _vm._logger.LogInformation(">>> STEP 8: Creating thumbnail placeholders (lazy load)");
         // #1547: a laid-out XFA form's pages are not the pages in the file, so
         // they must not share (or reuse) the file's cached thumbnails.
-        _vm.StartThumbnailSession(
+        _vm.Thumbnails.Start(
             filePath,
             _document.Pdf!,
             cacheSalt: Services.XfaThumbnailCacheSalt.For(_document.Pdf!, _vm._documentService.XfaLayout));
@@ -220,7 +276,7 @@ internal sealed class DocumentOpenActions
 
             // #1565: indexing is work on this document, so the thumbnail
             // pre-warm's quiet period starts again and the two never overlap.
-            _vm._thumbnailSession.NotifyActivity();
+            _vm.Thumbnails.NotifyActivity();
 
             var isFinal = progress.Done >= progress.Total;
             if (!isFinal && !firstReport && lastReport.Elapsed < TextIndexProgressInterval)
@@ -280,7 +336,7 @@ internal sealed class DocumentOpenActions
         // #2558: what the certificate signatures in the file come to, once the page is on screen.
         _vm.SignatureNotice.StartCheck();
 
-        await _vm.RestoreDocumentStateAsync(filePath);
+        _vm.ReadingPlace.Restore(filePath);
         await redactCountTask;
 
         if (_vm.OperationStatus == "Opening PDF…")
@@ -331,7 +387,7 @@ internal sealed class DocumentOpenActions
         _vm._textIndexSession.Cancel();
         _vm._documentService.CloseDocument();
         _document.Pdf = null;
-        _vm.ResetThumbnailSession();
+        _vm.Thumbnails.Reset();
         _outline.Nodes.Clear();
         // #1563: a failed open used to leave the previous list on screen. The
         // document service is closed above, so this empties it.

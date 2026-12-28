@@ -77,7 +77,7 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
 
     (FormAnswers? Answers, string? Reason) ICertificateSigningHost.AnswersForSignedFile() => Document.AnswersForSignedFile();
 
-    Task ICertificateSigningHost.SaveFileAsync(SaveOverOriginalDecision? original) => SaveFileAsync(original);
+    Task ICertificateSigningHost.SaveFileAsync(SaveOverOriginalDecision? original) => DocumentSave.SaveFileAsync(original);
 
     Task ICertificateSigningHost.BeginPlacementAsync(PlacementRequest request, int? pageNumber) =>
         BeginPlacementAsync(request, pageNumber);
@@ -88,5 +88,5 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
 
     void ISignatureNoticeHost.JumpToPage(int pageIndex) => Navigation.JumpTo(pageIndex);
 
-    Task ISignatureNoticeHost.OpenPathAsync(string path) => OpenPathAsync(path);
+    Task ISignatureNoticeHost.OpenPathAsync(string path) => DocumentOpen.OpenPathAsync(path);
 }
