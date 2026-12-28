@@ -4,7 +4,8 @@
 
 - Plain git. Commit locally, and push only when Marc asks. No pull requests.
 - Run tests, benchmarks, scripts and CI only when Marc asks.
-- The app never touches the network: no update checks, cloud features or telemetry.
+- The app never touches the network, except the assistant: it is off until the user sets it up, and sends
+  document text only when the user asks it something. No update checks, cloud features or telemetry.
 
 ## What it is
 
