@@ -14,14 +14,16 @@ internal sealed class AnnotationGestureActions
 {
     private readonly MainWindowViewModel _vm;
     private readonly OpenDocument _document;
+    private readonly PageTextSelection _selection;
     private readonly PageTool _tool;
     private readonly AnnotationToolModes _annotationTools;
 
     internal AnnotationGestureActions(
-        MainWindowViewModel vm, OpenDocument document, PageTool tool, AnnotationToolModes annotationTools)
+        MainWindowViewModel vm, OpenDocument document, PageTextSelection selection, PageTool tool, AnnotationToolModes annotationTools)
     {
         _vm = vm;
         _document = document;
+        _selection = selection;
         _tool = tool;
         _annotationTools = annotationTools;
     }
@@ -71,7 +73,7 @@ internal sealed class AnnotationGestureActions
     /// </summary>
     internal async Task ChooseMarkupToolAsync(MarkupAnnotationKind kind)
     {
-        var applyNow = !_annotationTools.IsMarkupAnnotationMode && _vm.HasTextSelection;
+        var applyNow = !_annotationTools.IsMarkupAnnotationMode && _selection.HasText;
         _annotationTools.ToggleMarkupMode(kind);
         if (!applyNow || !_annotationTools.IsMarkupAnnotationMode)
             return;
@@ -96,10 +98,7 @@ internal sealed class AnnotationGestureActions
         // it here as single-page DIPs at the default DPI on CurrentPage put every
         // continuous-view markup off by the zoom factor, and on the wrong page
         // when the selection was not on the viewport's current page (#1796).
-        _vm.CurrentTextSelectionPageArea = pageArea;
-        // #2009: after the area, which resets them; markup writes one quad per line.
-        _vm.CurrentTextSelectionLineRectangles = lineRectangles;
-        _vm._selectionSpansPages = pageArea is null; // #2618; empty text below still means no selection
+        //
         // #1645: selecting text does NOT copy it. This used to call
         // SetSelectedTextAndCopyAsync, which put every selection on the OS
         // clipboard and into the in-app copy history — so an ordinary click, which is
@@ -108,8 +107,7 @@ internal sealed class AnnotationGestureActions
         // a clipboard every other app can read, with no action from the user.
         // The selection still powers highlight annotations and search; text
         // reaches the clipboard only from an explicit Copy.
-        _vm.SelectedText = string.IsNullOrEmpty(text) ? string.Empty : text;
-        _vm._formatSelection = format; // #2621: after the text, which resets it
+        _selection.Set(pageArea, lineRectangles, text, format);
 
         // #2391: Linux PRIMARY, so a middle-click in another app pastes this selection.
         // The OS clipboard still waits for Copy (#1645).
@@ -123,7 +121,7 @@ internal sealed class AnnotationGestureActions
 
     /// <summary>
     /// Called by <see cref="OnTextSelectedAsync"/>, right after it updates
-    /// SelectedText/CurrentTextSelectionPageArea from a finished selection —
+    /// the text selection from a finished one —
     /// dispatches to whichever Add*FromSelection method
     /// <see cref="MainWindowViewModel.MarkupAnnotationKind"/> currently selects, if the mode is
     /// armed and the selection is non-empty. Mode stays armed afterward
@@ -132,7 +130,7 @@ internal sealed class AnnotationGestureActions
     /// </summary>
     internal async Task HandleTextSelectionFinishedForMarkupAsync()
     {
-        if (!_annotationTools.IsMarkupAnnotationMode || string.IsNullOrEmpty(_vm.SelectedText))
+        if (!_annotationTools.IsMarkupAnnotationMode || string.IsNullOrEmpty(_selection.Text))
             return;
 
         switch (_annotationTools.MarkupAnnotationKind)
@@ -154,7 +152,7 @@ internal sealed class AnnotationGestureActions
 
     internal Task ToggleStickyNoteToolAsync()
     {
-        if (!_annotationTools.IsStickyNoteToolActive && _vm.HasTextSelection)
+        if (!_annotationTools.IsStickyNoteToolActive && _selection.HasText)
             return _vm.AddStickyNoteAnnotationAsync();
         _annotationTools.IsStickyNoteToolActive = !_annotationTools.IsStickyNoteToolActive;
         return Task.CompletedTask;
@@ -194,7 +192,7 @@ internal sealed class AnnotationGestureActions
 
     internal void MarkAnnotationEdited()
     {
-        _vm.ClearCurrentTextSelection();
+        _selection.Clear();
         _document.FileState.AnnotationEditsCount++;
         _document.RaiseEditsChanged();
         _vm.RaiseAnnotationsChanged();

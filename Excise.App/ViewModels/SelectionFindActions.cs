@@ -3,9 +3,14 @@ namespace Excise.App.ViewModels;
 /// <summary>Find from the current text selection (#2456).</summary>
 internal sealed class SelectionFindActions
 {
-    private readonly MainWindowViewModel _vm;
+    private readonly PageTextSelection _selection;
+    private readonly DocumentSearchViewModel _search;
 
-    internal SelectionFindActions(MainWindowViewModel vm) => _vm = vm;
+    internal SelectionFindActions(PageTextSelection selection, DocumentSearchViewModel search)
+    {
+        _selection = selection;
+        _search = search;
+    }
 
     /// <summary>
     /// Opens the find bar on the selected text and searches for it. With nothing
@@ -13,10 +18,10 @@ internal sealed class SelectionFindActions
     /// </summary>
     internal void UseSelectionForFind()
     {
-        if (!_vm.HasTextSelection)
+        if (!_selection.HasText)
             return;
-        _vm.Search.SearchText = _vm.SelectedText.Trim();
-        _vm.IsSearchVisible = true;
-        _vm.Search.FindNow();
+        _search.SearchText = _selection.Text.Trim();
+        _search.IsSearchVisible = true;
+        _search.FindNow();
     }
 }

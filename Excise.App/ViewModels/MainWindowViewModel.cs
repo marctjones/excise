@@ -79,8 +79,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     // Tracked by MainWindow's window-level GotFocus handler (#1888): the ViewModel
     // owns no reference to the focused control, only whether cutting from it is possible.
     private bool _canCutFocusedText;
-    private PdfPageRect? _currentTextSelectionPageArea;
-    private string _selectedText = string.Empty;
     private ObservableCollection<PdfPageRect> _currentPageSearchHighlights = new();
     private string _operationStatus = string.Empty;
     private readonly DocumentViewportSession _viewportSession = new();
@@ -133,6 +131,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Document = new OpenDocument(_documentService, _logger);
         Document.PropertyChanged += OnDocumentPropertyChanged;
         Document.EditsChanged += OnDocumentEditsChanged;
+        TextSelection.PropertyChanged += OnTextSelectionPropertyChanged;
         Outline = new DocumentOutline(_logger);
         Outline.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(HasOutline));
         PageTool.Choosing += OnToolChoosing;
@@ -187,7 +186,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _redactionWorkflowService = redactionWorkflowService;
         _textExtractionService = textExtractionService;
         Search = new DocumentSearchViewModel(searchSession, _logger, this, _uiThread);
-        SelectionFind = new SelectionFindActions(this);
+        SelectionFind = new SelectionFindActions(TextSelection, Search);
         Search.PropertyChanged += OnSearchPropertyChanged;
         HiddenText = new HiddenTextRevealViewModel(_logger, this, _uiThread);
         HiddenText.PropertyChanged += OnHiddenTextPropertyChanged;
@@ -260,7 +259,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         AnnotationTools = new AnnotationToolModes(PageTool, this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
-        ClipboardEdit = new ClipboardEditActions(this, PageTool, AnnotationTools);
+        ClipboardEdit = new ClipboardEditActions(this, TextSelection, PageTool, AnnotationTools);
         StickyNotes = new StickyNoteActions(
             _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
         StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
@@ -269,7 +268,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _saver.Register(StickyNotes);
         Annotations = new AnnotationActions(
             _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
-        AnnotationGestures = new AnnotationGestureActions(this, Document, PageTool, AnnotationTools);
+        AnnotationGestures = new AnnotationGestureActions(this, Document, TextSelection, PageTool, AnnotationTools);
         Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
         // #2455: a text box still being typed is written before the typed text is flattened.
         _saver.Register(Annotations);
@@ -344,7 +343,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         CopyHistory = new CopyHistoryViewModel(Lifecycle, entry => TextCopy!.CopyAgainAsync(entry));
         TextCopy = new TextCopyActions(
             _logger, _documentService, _textExtractionService,
-            clipboard, _toastService, Permissions, CopyHistory, this);
+            clipboard, _toastService, Permissions, CopyHistory, TextSelection, this);
         CommentsPane = new CommentsPaneViewModel(
             _logger, _documentService, _annotationWorkflow, clipboard, _toastService, this, Lifecycle);
         CommentsPane.PropertyChanged += OnCommentsPanePropertyChanged;
@@ -728,7 +727,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         UpdateThumbnailSelection();
         UpdateSearchHighlights(); // Update highlights when page changes (fixes #310)
         HiddenText.RefreshHiddenTextHighlights();
-        ClearCurrentTextSelection();
+        TextSelection.Clear();
     }
 
     /// <summary>The open document's unapplied <c>/Redact</c> marks (#1021) and its comments (#2372).</summary>
@@ -1022,59 +1021,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         set => PageTool.Set(ActiveTool.TextSelection, value);
     }
 
-    public PdfPageRect? CurrentTextSelectionPageArea
-    {
-        get => _currentTextSelectionPageArea;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _currentTextSelectionPageArea, value);
-            // The line rectangles describe the area they arrived with (#2009); a new area
-            // starts without them until the viewer supplies its own.
-            CurrentTextSelectionLineRectangles = Array.Empty<PdfRectangle>();
-            _selectionSpansPages = false;
-            this.RaisePropertyChanged(nameof(HasTextSelection));
-            this.RaisePropertyChanged(nameof(HasCopyableSelection));
-        }
-    }
-
-    /// <summary>
-    /// The current text selection as one content-space rectangle per line run (#2009), set by
-    /// the viewer after <see cref="CurrentTextSelectionPageArea"/>. Empty when the viewer gave
-    /// none, in which case markup falls back to the area's single rectangle.
-    /// </summary>
-    public IReadOnlyList<PdfRectangle> CurrentTextSelectionLineRectangles { get; set; } = Array.Empty<PdfRectangle>();
-
-    public string SelectedText
-    {
-        get => _selectedText;
-        set
-        {
-            if (value != _selectedText) _formatSelection = null;
-            this.RaiseAndSetIfChanged(ref _selectedText, value);
-            this.RaisePropertyChanged(nameof(HasTextSelection));
-            this.RaisePropertyChanged(nameof(HasCopyableSelection));
-        }
-    }
-
-    /// <summary>Makes the formatted version of <see cref="SelectedText"/> (#2621); null when it has none.</summary>
-    internal Func<FormattedSelection>? _formatSelection;
-
-    Func<FormattedSelection>? ITextCopyHost.FormatSelection => _formatSelection;
-
-    /// <summary>
-    /// The viewer's selection runs over more than one page (#2618), so it has text but no area:
-    /// Copy works on it, and markup and redaction, which need one page's area, do not.
-    /// </summary>
-    internal bool _selectionSpansPages;
-
-    public bool HasTextSelection =>
-        CurrentTextSelectionPageArea is { Width: > 0, Height: > 0 } &&
-        !string.IsNullOrWhiteSpace(SelectedText);
-
-    /// <summary>Selected text that Copy can take: on one page, or across several (#2618).</summary>
-    public bool HasCopyableSelection =>
-        HasTextSelection || (_selectionSpansPages && !string.IsNullOrWhiteSpace(SelectedText));
-
     /// <summary>
     /// Copy is available when text is selected, whichever tool selected it (#2320: a drag over
     /// text selects it with no tool active), or in the text-selection tool, where Copy with
@@ -1135,12 +1081,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>The Copy History pane (#2540); XAML binds to it directly.</summary>
     public CopyHistoryViewModel CopyHistory { get; private set; }
-
-    string ITextCopyHost.SelectedText
-    {
-        get => SelectedText;
-        set => SelectedText = value;
-    }
 
     string ITextCopyHost.CurrentFilePath => Document.WorkingPath;
 

@@ -24,7 +24,7 @@ internal partial class MainWindowViewModel : IDocumentReloadHost, IDocumentSaveH
     void IDocumentReplaceHost.ClearAreaAndTextSelection()
     {
         CurrentRedactionArea = default;
-        ClearCurrentTextSelection();
+        TextSelection.Clear();
     }
 
     Task IDocumentLoadHost.RestoreUnsavedWorkAsync(RecoveredWork work) => RestoreUnsavedWorkAsync(work);

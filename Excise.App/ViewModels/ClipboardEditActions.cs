@@ -11,12 +11,14 @@ namespace Excise.App.ViewModels;
 internal sealed class ClipboardEditActions
 {
     private readonly MainWindowViewModel _vm;
+    private readonly PageTextSelection _selection;
     private readonly PageTool _tool;
     private readonly AnnotationToolModes _annotationTools;
 
-    internal ClipboardEditActions(MainWindowViewModel vm, PageTool tool, AnnotationToolModes annotationTools)
+    internal ClipboardEditActions(MainWindowViewModel vm, PageTextSelection selection, PageTool tool, AnnotationToolModes annotationTools)
     {
         _vm = vm;
+        _selection = selection;
         _tool = tool;
         _annotationTools = annotationTools;
     }
@@ -90,7 +92,7 @@ internal sealed class ClipboardEditActions
         if (!_tool.Is(ActiveTool.TextSelection))
         {
             // Clear selection when exiting mode
-            _vm.ClearCurrentTextSelection();
+            _selection.Clear();
         }
     }
 }

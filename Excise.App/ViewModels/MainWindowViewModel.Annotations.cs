@@ -278,12 +278,6 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
 
     internal void RaiseAnnotationsChanged() => AnnotationsChanged?.Invoke(this, EventArgs.Empty);
 
-    internal void ClearCurrentTextSelection()
-    {
-        CurrentTextSelectionPageArea = null;
-        SelectedText = string.Empty;
-    }
-
     // ── Sticky notes edited in place: StickyNoteActions (#2150). These members forward to it
     //    under their original names, so XAML bindings and tests are unchanged. ──────────────
 
