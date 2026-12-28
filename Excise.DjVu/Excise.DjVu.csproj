@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- #2766: reads DjVu files. Written from the published format description; see README.md. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Excise.DjVu</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.DjVu.Tests" />
+  </ItemGroup>
+
+</Project>

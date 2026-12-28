@@ -30,6 +30,8 @@
 *.gz    binary
 *.zip   binary
 *.jar   binary
+*.djvu  binary
+*.iff   binary
 *.ttf   binary
 *.otf   binary
 *.woff  binary
