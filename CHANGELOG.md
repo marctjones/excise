@@ -24,6 +24,7 @@ semantic versioning.
 - **Gradients draw when the file keeps their settings as separate objects.** A gradient whose end points were stored that way was left out, and one whose limits or colors were could come out wrong. A gradient mesh used as a fill also stays inside its own limits now.
 - **The background color of a gradient fill is painted.**
 - **Answers of some filled forms are drawn, and printed.** Where a file has no drawing of a filled text field and keeps the answer apart from the place where it shows, as for a field that shows in several places, the page stayed empty there. The check mark of such a box was missing too. Font, color and alignment that the file sets for the whole field, or the alignment it sets for the whole form, are followed as well.
+- **A shape or text filled with a gradient fades where the file says so.** Excise ignored a soft mask on it and painted the gradient at full strength.
 
 ## [3.39.0] - 2026-12-28
 
