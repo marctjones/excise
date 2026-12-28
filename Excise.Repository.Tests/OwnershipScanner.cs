@@ -206,7 +206,7 @@ internal static class OwnershipScanner
     private static OwnershipFinding FunctionFinding(string path, string owner, string name, int start, int lines) =>
         new(
             FindingKind.FunctionLines,
-            $"function:{path}:{owner}.{name}:{start}",
+            $"function:{owner}.{name}",
             $"{owner}.{name}",
             lines,
             OwnershipThresholds.FunctionLines,

@@ -17,11 +17,11 @@ are changing.
 | Distinct recorded feature areas on one type | 4 or more |
 
 A long file that is still one job is reported. Crossing a limit is not an automatic split.
-Current known offenders are listed in `KnownOffenders.cs` and do not fail the suite.
-A new finding that is not on that list fails.
+The suite advises. It writes what is new or larger than the measures in `KnownOffenders.cs` to the test
+output, and no finding fails it. `--output Detailed` shows the output of a test that passed.
 
 ```bash
-dotnet test --project Excise.Repository.Tests
+dotnet test --project Excise.Repository.Tests --output Detailed
 ```
 
 ## Code metrics
