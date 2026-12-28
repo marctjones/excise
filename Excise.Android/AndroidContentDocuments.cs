@@ -95,6 +95,8 @@ internal sealed class AndroidContentDocuments(Context context) : IContentDocumen
         send.ClipData = ClipData.NewRawUri((string?)null, uri);
         send.AddFlags(Read);
         using var choose = Intent.CreateChooser(send, (string?)null)!;
+        using var self = new ComponentName(context, Java.Lang.Class.FromType(typeof(MainActivity)));
+        choose.PutExtra(Intent.ExtraExcludeComponents, [self]); // Excise takes shared documents too, and has this one
         choose.AddFlags(ActivityFlags.NewTask); // this context is the application, not its screen
         context.StartActivity(choose);
     }

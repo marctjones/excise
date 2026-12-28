@@ -134,6 +134,43 @@ public class SingleMainViewTests
         window.Close();
     }
 
+    /// <summary>The first lines of a document would be under the upper bar, with nothing above them to scroll to.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task TheFirstPage_BeginsBelowTheTopBar_AndABarBroughtLaterDoesNotMoveThePage()
+    {
+        var (window, view, _) = await OpenAsync(path => TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 4));
+        view.TopBar.Bounds.Height.Should().BeGreaterThan(40);
+        view.Viewer.Margin.Top.Should().Be(view.TopBar.Bounds.Height);
+
+        view.Bars.IsVisible = false;
+        window.UpdateLayout();
+        view.Viewer.Margin.Top.Should().Be(0);
+
+        view.Viewer.ContinuousPart.ContinuousScrollViewer.Offset = new Vector(0, 300);
+        window.UpdateLayout();
+        view.Bars.IsVisible = true;
+        view.Viewer.Margin.Top.Should().Be(0);
+        window.Close();
+    }
+
+    /// <summary>A document that opens is not the one an earlier error was about.</summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task AnError_GoesWhenADocumentOpens()
+    {
+        var path = Path.Combine(Directory.CreateTempSubdirectory("excise-single-").FullName, "document.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 1);
+        var vm = MainWindowViewModelTestFactory.Create();
+        var view = new SingleMainView { DataContext = vm };
+        var window = new Window { Content = view, Width = 412, Height = 860 };
+        window.Show();
+        vm.ToastService.ShowError("The file could not be read");
+        view.Toast.IsOpen.Should().BeTrue();
+
+        await vm.LoadDocumentAsync(path);
+        view.Toast.IsOpen.Should().BeFalse();
+        window.Close();
+    }
+
     /// <summary>
     /// #2680: a double tap on a page whose picture arrives between the two taps, which then hit different controls.
     /// </summary>
@@ -187,8 +224,6 @@ public class SingleMainViewTests
         SaveShows(view).Should().BeFalse();
         var at = view.Viewer.TranslatePoint(
             view.Viewer.GetViewerPositionForPageRect(1, new PdfRectangle(72, 740, 300, 760))!.Value.Center, window)!.Value;
-        // The first page starts under the top bar, so the field is tapped with the bars away.
-        view.Bars.IsVisible = false;
         window.TouchEnd(window.TouchBegin(at), at);
         (await UiWait.UntilAsync(() => view.FormBar.IsVisible && vm.ZoomLevel == 1 && Field() == "first", window)).Should().BeTrue();
         OnScreen();

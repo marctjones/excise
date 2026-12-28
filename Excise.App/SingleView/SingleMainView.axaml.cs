@@ -49,6 +49,7 @@ internal partial class SingleMainView : UserControl
     private (IShownDialog Sheet, PagesSheet Pages)? _pagesSheet;
     private bool _sideways; // a phone
     private bool _tablet;
+    private bool _startsBelowTopBar;
     private bool _pagesBeside; // the Pages panel stays open beside the page, on a tablet or a phone held sideways
     /// <summary>The least width that has room for a panel, the page and the buttons side by side.</summary>
     private const double LeastSideways = 560;
@@ -85,8 +86,9 @@ internal partial class SingleMainView : UserControl
         Bars.PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty)
-                ShowPageNumber();
+                ArrangeForBars();
         };
+        TopBar.SizeChanged += (_, _) => Arrange();
         Viewer.AddHandler(GotFocusEvent, (_, _) => _formFill.UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
         Viewer.AddHandler(LostFocusEvent, (_, _) => _formFill.UpdateFormBarSoon(), RoutingStrategies.Bubble, handledEventsToo: true);
         Viewer.AddHandler(PointerPressedEvent, OnPagePressed, RoutingStrategies.Tunnel);
@@ -174,6 +176,7 @@ internal partial class SingleMainView : UserControl
             : Find.IsVisible ? Find.Covered
             : PlacementBar.IsVisible ? new Thickness(0, top, 0, PlacementBar.Bounds.Height)
             : FormBar.IsVisible ? new Thickness(0, top, 0, FormBar.Bounds.Height)
+            : loaded && _startsBelowTopBar ? new Thickness(0, top, 0, 0)
             : default;
         if (_tablet)
         {
@@ -187,6 +190,16 @@ internal partial class SingleMainView : UserControl
         PageNumber.Margin = new Thickness(16 + Viewer.Margin.Left, 16, 16 + Viewer.Margin.Right, 16);
         Toast.Margin = PageNumber.Margin + new Thickness(0, _tablet ? beside.Top : 0, 0, 0);
         ShowPageNumber();
+    }
+
+    /// <summary>
+    /// The bars lie over the page, so that it does not move when a tap brings them. At the very top of a document
+    /// nothing could be scrolled out from under the upper one, so there the page begins below it.
+    /// </summary>
+    private void ArrangeForBars()
+    {
+        _startsBelowTopBar = Bars.IsVisible && Viewer.GetViewportDiagnostics().Offset.Y < 1;
+        Arrange();
     }
 
     /// <summary>
@@ -294,7 +307,9 @@ internal partial class SingleMainView : UserControl
             {
                 Bars.IsVisible = true; // a new document starts with its bars on show
                 _pagesBeside = false;
-                Arrange();
+                ArrangeForBars();
+                if (viewModel.IsDocumentLoaded && _shownToast?.Severity == ToastService.ToastSeverity.Error)
+                    CloseToast(); // it was about a document that did not open
                 _pagesTab = 0;
             }
             else if (e.PropertyName == nameof(MainWindowViewModel.Placement))
@@ -337,7 +352,7 @@ internal partial class SingleMainView : UserControl
         _signing.ConnectPlacement(viewModel);
         ConnectMargins(viewModel);
         _find.ShowFind(viewModel.IsSearchVisible);
-        Arrange();
+        ArrangeForBars();
     }
 
     private void OnSignClicked(object? sender, RoutedEventArgs e) => _signing.OnSignClicked(sender, e);
