@@ -500,7 +500,7 @@ public static partial class PdfDocumentRedactionExtensions
 
         private void RemovePageContent(PdfPage page, PassAreas areas)
         {
-            // scrubDocumentCarriers: false — RedactText owns its own
+            // ScrubDocumentCarriers stays off: RedactText owns its own
             // carrier policy and applies it once, at the end, BY TERM
             // (#896). RedactArea's default is the WHOLESALE strip,
             // which exists for callers who have only a rectangle
@@ -515,14 +515,18 @@ public static partial class PdfDocumentRedactionExtensions
             // drawn on top of it, states the width the box was widened
             // to blur. Matched against areas.Images (the word's own
             // extent), never the widened marker.
-            var markerShifts = new Dictionary<int, (double Dx, double Dy)>();
-            _imageCounts += page.RedactAreasInternal(areas.Content, areas.Images, options.Strategy, scrubDocumentCarriers: false, width: options.Width, removeAttachments: false,
-                removeWordDecorations: true, markerShifts: markerShifts);
+            var redaction = new PageAreaRedaction(page, areas.Content, areas.Images)
+            {
+                Strategy = options.Strategy,
+                Width = options.Width,
+                RemoveWordDecorations = true,
+            };
+            _imageCounts += redaction.Run();
             // #1904: a centred, right-aligned or justified line was
             // re-anchored around its kept gap; its marker moves with it.
             if (options.FixedMarker)
                 for (var m = 0; m < areas.Markers.Count; m++)
-                    if (areas.MarkerContent[m] >= 0 && markerShifts.TryGetValue(areas.MarkerContent[m], out var shift))
+                    if (areas.MarkerContent[m] >= 0 && redaction.MarkerShifts.TryGetValue(areas.MarkerContent[m], out var shift))
                         areas.Markers[m] = RedactionBoxes.Shifted(areas.Markers[m], shift.Dx, shift.Dy);
         }
 

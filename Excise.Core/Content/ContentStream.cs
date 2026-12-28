@@ -52,6 +52,13 @@ public class ContentStream
     internal IReadOnlyList<int>? SourceArrayBoundaries { get; init; }
 
     /// <summary>
+    /// <paramref name="operators"/> in place of these, still over the same source bytes, so the operators that
+    /// were not touched are written back with their original bytes (#1093).
+    /// </summary>
+    internal ContentStream With(IEnumerable<ContentOperator> operators) =>
+        new(operators) { SourceBytes = SourceBytes, SourceArrayBoundaries = SourceArrayBoundaries };
+
+    /// <summary>
     /// Operands left at the end of the stream with no operator after them
     /// (#2256); null when there are none. Not written back: a writer that
     /// re-serializes the stream drops them, and the whole-stream copy keeps

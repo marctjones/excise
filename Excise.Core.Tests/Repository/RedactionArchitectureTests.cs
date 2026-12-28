@@ -18,6 +18,7 @@ public class RedactionArchitectureTests
     private const string Service = "Excise.App/Services/RedactionService.cs";          // GUI orchestrator
     private const string DocumentApi = "Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs"; // doc.RedactText (#928)
     private const string PageApi = "Excise.Core/Redaction/PdfPageRedactionExtensions.cs";     // page.RedactArea
+    private const string PagePass = "Excise.Core/Redaction/PageAreaRedaction.cs";             // the steps both go through
     private const string Glyph = "Excise.Core/Redaction/GlyphRemover.cs";
     private const string Selection = "Excise.Core/Redaction/GlyphSelection.cs";           // which glyphs go
     private const string BlockWriter = "Excise.Core/Redaction/TextObjectWriter.cs";        // the operators without them
@@ -27,20 +28,21 @@ public class RedactionArchitectureTests
     private const string Writer = "Excise.Core/Content/ContentStreamWriter.cs";
     private const string EndToEnd = "Excise.Core.Tests/Text/Segmentation/PdfPageRedactionEndToEndTests.cs";
 
-    private static readonly string[] Pipeline = { DocumentApi, PageApi, Glyph, Selection, BlockWriter, Image, Reconstructor, Parser, Writer, Service, EndToEnd };
+    private static readonly string[] Pipeline = { DocumentApi, PageApi, PagePass, Glyph, Selection, BlockWriter, Image, Reconstructor, Parser, Writer, Service, EndToEnd };
 
     // (file, pattern over code, what a miss means)
     private static readonly (string File, string Pattern, string Meaning)[] Delegations =
     {
-        (DocumentApi, @"page\.Redact(Areas?|AreasInternal)\(", "doc.RedactText no longer routes through the glyph-level RedactArea path"),
+        (DocumentApi, @"new PageAreaRedaction\(page,", "doc.RedactText no longer routes through the glyph-level page redaction"),
+        (PageApi, @"new PageAreaRedaction\(page,", "page.RedactArea no longer routes through the glyph-level page redaction"),
         // The GUI applies its marks as one engine batch (#2066); the batch applies each through the report-returning
         // entry point of the same glyph-level path (#2037). Two links, two checks.
         (Service, @"AreaRedactionBatch\.Apply\(", "RedactionService no longer calls AreaRedactionBatch.Apply: redaction may be visual-only"),
         (PageApi, @"mark\.Page\.RedactAreaWithReport\(", "AreaRedactionBatch.Apply no longer calls page.RedactAreaWithReport: redaction may be visual-only"),
-        (PageApi, "GlyphRemover", "RedactArea no longer invokes GlyphRemover: glyphs would stay in the content stream"),
+        (PagePass, "new GlyphRemover", "PageAreaRedaction no longer invokes GlyphRemover: glyphs would stay in the content stream"),
         (Glyph, @"new GlyphSelection\(", "GlyphRemover no longer chooses glyphs from the page's letters"),
         (Glyph, @"new TextObjectWriter\(", "GlyphRemover no longer rewrites the text operators"),
-        (PageApi, "ImageRedactor", "RedactArea no longer invokes ImageRedactor: overlapping images would stay"),
+        (PagePass, @"ImageRedactor\.ProcessOperations\(", "PageAreaRedaction no longer invokes ImageRedactor: overlapping images would stay"),
         // The assertion FORM, not the word: `.Should().NotContain(` is an executed assertion or nothing.
         (EndToEnd, @"\.Should\(\)\.NotContain\(", "the end-to-end test no longer asserts the redacted text is gone from the content stream"),
     };
@@ -62,10 +64,10 @@ public class RedactionArchitectureTests
         foreach (var (file, pattern, meaning) in Delegations)
             if (files.TryGetValue(file, out var text) && !Regex.IsMatch(CodeOnly(text), pattern))
                 failures.Add($"SECURITY: {meaning} ({file})");
-        foreach (var file in new[] { Service, Glyph, Selection, BlockWriter, PageApi })
+        foreach (var file in new[] { Service, Glyph, Selection, BlockWriter, PageApi, PagePass })
             if (files.TryGetValue(file, out var text) && Suspicious.IsMatch(text))
                 failures.Add($"a comment in {file} suggests a planned visual-only downgrade");
-        foreach (var file in new[] { PageApi, Glyph, Selection, BlockWriter, DocumentApi })
+        foreach (var file in new[] { PageApi, PagePass, Glyph, Selection, BlockWriter, DocumentApi })
             if (files.TryGetValue(file, out var text) && WholeOperator.IsMatch(text))
                 failures.Add($"a whole-operator removal path is back in {file} (#1090, #1038)");
         return failures;
@@ -80,10 +82,11 @@ public class RedactionArchitectureTests
 
     [Theory]
     // #941's two measured downgrades: the delegation replaced by a box, with doc comments still naming RedactArea.
-    [InlineData(DocumentApi, @"page\.Redact(Areas?|AreasInternal)\(", "AppendBlackRectangle(", "doc.RedactText no longer routes")]
+    [InlineData(DocumentApi, @"new PageAreaRedaction\(page,", "AppendBlackRectangle(page,", "doc.RedactText no longer routes")]
+    [InlineData(PageApi, @"new PageAreaRedaction\(page,", "AppendBlackRectangle(page,", "page.RedactArea no longer routes")]
     [InlineData(Service, @"AreaRedactionBatch\.Apply\(", "AppendBlackRectangle(", "RedactionService no longer calls")]
     [InlineData(PageApi, @"mark\.Page\.RedactAreaWithReport\(", "mark.Page.AppendBlackRectangle(", "no longer calls page.RedactAreaWithReport")]
-    [InlineData(PageApi, @"GlyphRemover", "Removed", "no longer invokes GlyphRemover")]
+    [InlineData(PagePass, @"GlyphRemover", "Removed", "no longer invokes GlyphRemover")]
     [InlineData(EndToEnd, @"\.Should\(\)\.NotContain\(", ".Should().Contain(", "no longer asserts the redacted text is gone")]
     [InlineData(Glyph, @"^", "// TODO: visual only for now\n", "planned visual-only downgrade")]
     [InlineData(PageApi, @"^", "static void RemoveIntersectingOperators() { }\n", "whole-operator removal path is back")]
@@ -100,7 +103,7 @@ public class RedactionArchitectureTests
     public void AMentionInAComment_DoesNotSatisfyTheCheck()
     {
         var files = RealFiles();
-        files[DocumentApi] = "/// Delegates to page.RedactAreas(...).\n// page.RedactAreas(areas)\nclass X { void F() { AppendBlackRectangle(); } }";
+        files[DocumentApi] = "/// Delegates to new PageAreaRedaction(page, ...).\n// new PageAreaRedaction(page, areas)\nclass X { void F() { AppendBlackRectangle(); } }";
         Check(files).Should().ContainSingle().Which.Should().Contain("doc.RedactText no longer routes");
     }
 

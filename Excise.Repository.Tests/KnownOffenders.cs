@@ -135,7 +135,6 @@ internal static class KnownOffenders
         ["function:Excise.Core.Redaction.ImageRegionRedactor.TryRegionRedact"] = 149,
         ["function:Excise.Core.Redaction.OperationReconstructor.ReconstructWithPositioning"] = 136,
         ["function:Excise.Core.Redaction.PdfDocumentRedactionExtensions.TermRedaction.TermRedaction.ctor"] = 693,
-        ["function:Excise.Core.Redaction.PdfPageRedactionExtensions.RedactAreaInternal"] = 137,
         ["function:Excise.Core.Redaction.RedactionActionRemover.RemoveActions"] = 129,
         ["function:Excise.Core.Redaction.RedactionCarrierAudit.RedactionCarrierAudit.ctor"] = 367,
         ["function:Excise.Core.Redaction.TextSegmenter.BuildSegments"] = 142,

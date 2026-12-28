@@ -138,7 +138,8 @@ A Form XObject is a stream, so it can never sit inside a compressed object strea
 | `Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs` | `RedactText`, the document entry point |
 | `Excise.Core/Redaction/PageTermSearch.cs`, `PageLines.cs`, `PageSearchText.cs` | Find a term in a page's letters, over its line model |
 | `Excise.Core/Redaction/RedactionBoxes.cs` | The area that removes a line of a match, and the box drawn over it |
-| `Excise.Core/Redaction/PdfPageRedactionExtensions.cs` | `RedactArea*`, the page entry points; `RedactAreasInternal` runs the pipeline |
+| `Excise.Core/Redaction/PdfPageRedactionExtensions.cs` | `RedactArea*`, the page entry points, and their report |
+| `Excise.Core/Redaction/PageAreaRedaction.cs` | The steps that remove a list of areas from a page, for marks and for terms |
 | `Excise.Core/Redaction/GlyphRemover.cs` | The glyph pass, in the three steps below |
 | `Excise.Core/Redaction/GlyphSelection.cs`, `TextObjectRange.cs`, `LetterFinder.cs` | Choose the glyphs that go |
 | `Excise.Core/Redaction/WidthClosureLedger.cs`, `TextPen.cs` | Plan and place the text that stays when a width policy closes gaps |
