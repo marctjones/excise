@@ -1,6 +1,4 @@
 using Excise.App.Models;
-using Excise.Core.Forms;
-using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
@@ -45,26 +43,13 @@ internal partial class MainWindowViewModel
     }
 
     /// <summary>Show the banner when the document just opened has scripts excise does not run.</summary>
-    internal void ShowFormScriptsNoticeOnOpen()
+    internal void ShowFormScriptsNoticeOnOpen() => FormScriptsNotice.ShowOnOpen();
+
+    internal void SetFormScriptsNotice(NoticeSeverity severity, string message)
     {
-        ClearFormScriptsNotice();
-        // HasFormFields has already looked for a form; most documents have none and stop here.
-        if (PdfCoreDocument is not { } document || !HasFormFields)
-            return;
-        try
-        {
-            var (calculated, others) = FormFieldScripts.FindNotRun(document);
-            if (FormFieldScripts.DescribeNotRun(calculated, others) is not { } message)
-                return;
-            FormScriptsNoticeSeverity = calculated.Count > 0 ? NoticeSeverity.Warning : NoticeSeverity.Informational;
-            FormScriptsNoticeMessage = message;
-            IsFormScriptsNoticeOpen = true;
-        }
-        catch (System.Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            // A notice must never stop a document opening.
-            _logger.LogWarning(ex, "Reading the form's scripts failed");
-        }
+        FormScriptsNoticeSeverity = severity;
+        FormScriptsNoticeMessage = message;
+        IsFormScriptsNoticeOpen = true;
     }
 
     /// <summary>Hide the banner; the document it described is gone or replaced.</summary>

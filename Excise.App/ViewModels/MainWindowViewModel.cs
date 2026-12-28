@@ -100,7 +100,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private bool _areFormFieldsHighlighted;
     private DocumentOpenTiming? _lastDocumentOpenTiming;
     private long _renderVersion;
-    private long _documentMutationVersion;
+    internal long _documentMutationVersion;
 
     internal MainWindowViewModel(
         ILogger<MainWindowViewModel> logger,
@@ -141,9 +141,24 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         Bates = new BatesActions(this);
         Sidebar = new SidebarActions(this);
         WindowShortcuts = new WindowShortcutActions(this);
+        WindowMode = new WindowModeActions(this);
+        OutlineJump = new OutlineJumpActions(this);
+        PerformancePrefs = new PerformancePreferenceActions(this);
+        DocumentProperties = new DocumentPropertyActions(this);
+        WriteBack = new WriteBackActions(this);
+        ReduceSize = new ReduceFileSizeActions(this);
+        FormScriptsNotice = new FormScriptsNoticeActions(this);
+        RepairNotice = new RepairNoticeActions(this);
+        OpenedImageOwner = new OpenedImageActions(this);
+        DocumentReload = new DocumentReloadActions(this);
         DocumentSave = new DocumentSaveActions(this);
         ClipboardEdit = new ClipboardEditActions(this);
         Preferences = new PreferencesActions(this);
+        FileDrop = new FileDropActions(this);
+        ShareOut = new DocumentShareActions(this);
+        PageLayout = new PageSpreadActions(this);
+        ViewTurn = new ViewRotationActions(this);
+        HiddenReview = new HiddenContentActions(this);
         ConstructSearchAndReview(
             redactedCopyDialogFormatter, redactionWorkflowService, textExtractionService,
             searchSession, textIndexSession, filenameSuggestionService, toastService, dialogService);
@@ -185,6 +200,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _redactionWorkflowService = redactionWorkflowService;
         _textExtractionService = textExtractionService;
         Search = new DocumentSearchViewModel(searchSession, _logger, this, _uiThread);
+        SelectionFind = new SelectionFindActions(this);
         Search.PropertyChanged += OnSearchPropertyChanged;
         HiddenText = new HiddenTextRevealViewModel(_logger, this, _uiThread);
         HiddenText.PropertyChanged += OnHiddenTextPropertyChanged;
@@ -257,6 +273,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
         AnnotationTools = new AnnotationToolModes(this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
+        ToolSwitch = new ToolSwitchActions(this);
         StickyNotes = new StickyNoteActions(
             _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
         StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
@@ -265,6 +282,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _saver.Register(StickyNotes);
         Annotations = new AnnotationActions(
             _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
+        AnnotationGestures = new AnnotationGestureActions(this);
         Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
         // #2455: a text box still being typed is written before the typed text is flattened.
         _saver.Register(Annotations);
@@ -579,7 +597,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// user's saved preference — and the state we persist on close — still says
     /// continuous. Every editing-mode setter calls this on exit.
     /// </summary>
-    private void RestoreViewModeFromPreference()
+    internal void RestoreViewModeFromPreference()
     {
         if (!ContinuousScrollPreference || IsEditingModeActive)
             return;
@@ -832,31 +850,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// (1-based) if the destination resolved during parse; no-op otherwise.
     /// Called when <see cref="SelectedOutlineNode"/> changes.
     /// </summary>
-    public void JumpToOutline(Models.OutlineNode? node)
-    {
-        if (node == null)
-        {
-            _logger.LogDebug("JumpToOutline: null node");
-            return;
-        }
-        if (node.PageNumber == null)
-        {
-            // #1205: log lines are read in terminals and log viewers, which
-            // honour bidi controls exactly as a UI label does.
-            _logger.LogInformation("JumpToOutline: '{Title}' has no resolvable page",
-                UnicodeTextSafety.EscapeForDisplay(node.Title));
-            return;
-        }
-        var idx = node.PageNumber.Value - 1;
-        if (idx < 0 || idx >= TotalPages)
-        {
-            _logger.LogWarning("JumpToOutline: page {Page} out of range", node.PageNumber);
-            return;
-        }
-        _logger.LogInformation("JumpToOutline: '{Title}' → page {Page}",
-            UnicodeTextSafety.EscapeForDisplay(node.Title), node.PageNumber);
-        Navigation.JumpTo(idx); // #2314: an outline entry is a jump Go Back returns from
-    }
+    public void JumpToOutline(Models.OutlineNode? node) => OutlineJump.JumpToOutline(node);
 
     public string DocumentName => string.IsNullOrEmpty(_currentFilePath)
         ? "No document open"
@@ -867,25 +861,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// Returns empty string if no document is loaded or extraction fails.
     /// Used for testing: verifies that redacted text has been removed from the PDF structure.
     /// </summary>
-    public string CurrentPageText
-    {
-        get
-        {
-            if (_pdfCoreDocument == null || CurrentPageIndex < 0 || CurrentPageIndex >= TotalPages)
-                return string.Empty;
-
-            try
-            {
-                var text = _textExtractionService.ExtractTextFromPage(_currentFilePath, CurrentPageIndex);
-                return text ?? string.Empty;
-            }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-            {
-                _logger.LogWarning(ex, "Failed to extract text from page {PageIndex}", CurrentPageIndex);
-                return string.Empty;
-            }
-        }
-    }
+    public string CurrentPageText => OutlineJump.CurrentPageText;
 
     public bool IsRedactionMode
     {
@@ -1016,7 +992,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     }
 
     /// <summary>Makes the formatted version of <see cref="SelectedText"/> (#2621); null when it has none.</summary>
-    private Func<FormattedSelection>? _formatSelection;
+    internal Func<FormattedSelection>? _formatSelection;
 
     Func<FormattedSelection>? ITextCopyHost.FormatSelection => _formatSelection;
 
@@ -1024,7 +1000,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// The viewer's selection runs over more than one page (#2618), so it has text but no area:
     /// Copy works on it, and markup and redaction, which need one page's area, do not.
     /// </summary>
-    private bool _selectionSpansPages;
+    internal bool _selectionSpansPages;
 
     public bool HasTextSelection =>
         CurrentTextSelectionPageArea is { Width: > 0, Height: > 0 } &&
@@ -1299,7 +1275,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal Task RestoreDocumentStateAsync(string filePath) => DocumentSave.RestoreDocumentStateAsync(filePath);
 
     /// <summary>What a save can add to the signed file on disk, or why it would break the signatures in it.</summary>
-    private (FormAnswers? Answers, string? Reason) AnswersForSignedFile()
+    internal (FormAnswers? Answers, string? Reason) AnswersForSignedFile()
     {
         var others = new System.Collections.Generic.List<string>();
         if (FileState.RemovedPagesCount + FileState.PageEditsCount > 0)
@@ -1359,20 +1335,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         this.RaisePropertyChanged(nameof(StatusBarText));
     }
 
-    internal async Task RefreshAfterDocumentMutationAsync()
-    {
-        await ReloadPdfCoreDocumentFromCurrentDocumentAsync();
-        // #846: a rotate can change which page is WIDEST (portrait->landscape),
-        // so a latched fit is now stale — the rotated page overflows the viewport,
-        // a horizontal scrollbar appears, and mixed-width pages (each centered
-        // within the now-wider stack) shift horizontally as the reader scrolls
-        // past them ("the center of the content shifts on the visible page").
-        // Re-fit against the new widest page (#847) so every page fits and centres.
-        Navigation.ReapplyFitModeIfNeeded();
-        this.RaisePropertyChanged(nameof(TotalPages));
-        RefreshAnnotationInventory();
-        this.RaisePropertyChanged(nameof(StatusBarText));
-    }
+    internal Task RefreshAfterDocumentMutationAsync() => DocumentReload.RefreshAfterDocumentMutationAsync();
 
     /// <summary>
     /// Re-point the viewer at the current document and invalidate everything
@@ -1388,59 +1351,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// to happen is the invalidation below — rendered pages, thumbnails and
     /// the search index are all derived state and are still stale.
     /// </summary>
-    private Task ReloadPdfCoreDocumentFromCurrentDocumentAsync()
-    {
-        var current = _documentService.GetCurrentDocument();
-        if (current == null)
-            return Task.CompletedTask;
-
-        // Normally a no-op (they are the same instance). Kept as a defensive
-        // resync for any future path that mutates the service's document
-        // without also pointing this property at it (the headless scripting
-        // load used to be exactly that gap; #1878 fixed it at the source).
-        if (!ReferenceEquals(current, _pdfCoreDocument))
-            PdfCoreDocument = current;
-
-        // THE SIGNAL, which used to be a side effect of the reparse.
-        //
-        // The viewer rebuilds its continuous page layout from
-        // `DocumentProperty.Changed`, and an Avalonia styled property only
-        // raises that when the VALUE changes. The old serialize-and-reparse
-        // handed it a NEW PdfDocument instance on every mutation, so the
-        // rebuild came for free — the 1401ms round trip was load-bearing, just
-        // not for the reason it looked like. With one document the reference
-        // never changes and the continuous view would keep the pre-mutation
-        // page order (caught by ContinuousRotateReadingAnchorTests, the single
-        // failure in a 1326-test run).
-        //
-        // A RenderVersion bump is the wrong instrument here: it also disposes
-        // the page bitmap the viewer is currently showing and re-renders
-        // asynchronously, which leaves layout touching a disposed bitmap. Page
-        // CONTENT did not change — only the page order — so ask for the layout
-        // rebuild alone. In single-page view the same signal re-renders the
-        // displayed page, which a rotation needs (#1983).
-        DocumentStructureChanged?.Invoke(this, EventArgs.Empty);
-
-        CurrentPageIndex = Math.Clamp(CurrentPageIndex, 0, Math.Max(0, _documentService.PageCount - 1));
-        var mutationVersion = System.Threading.Interlocked.Increment(ref _documentMutationVersion);
-        if (!string.IsNullOrWhiteSpace(_currentFilePath))
-        {
-            StartThumbnailSession(
-                _currentFilePath,
-                PdfCoreDocument!,
-                cacheSalt: $"memory-version-{mutationVersion}");
-        }
-        else
-        {
-            ResetThumbnailSession();
-        }
-
-        _textIndexSession.Start(PdfCoreDocument!);
-
-        RefreshCurrentPageBindings();
-        return Task.CompletedTask;
-    }
-
     internal void RequestViewerRenderRefresh()
     {
         RenderVersion++;
@@ -1449,6 +1359,19 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal ClipboardEditActions ClipboardEdit { get; private set; } = null!;
 
     internal PreferencesActions Preferences { get; private set; } = null!;
+    internal OutlineJumpActions OutlineJump { get; private set; } = null!;
+    internal PerformancePreferenceActions PerformancePrefs { get; private set; } = null!;
+    internal DocumentPropertyActions DocumentProperties { get; private set; } = null!;
+    internal WriteBackActions WriteBack { get; private set; } = null!;
+    internal ReduceFileSizeActions ReduceSize { get; private set; } = null!;
+    internal FormScriptsNoticeActions FormScriptsNotice { get; private set; } = null!;
+    internal RepairNoticeActions RepairNotice { get; private set; } = null!;
+    internal OpenedImageActions OpenedImageOwner { get; private set; } = null!;
+    internal DocumentReloadActions DocumentReload { get; private set; } = null!;
+    internal PdfTextExtractionService TextExtraction => _textExtractionService;
+    internal void RaiseDocumentStructureChanged() => DocumentStructureChanged?.Invoke(this, EventArgs.Empty);
+    internal void RaisePerformanceSettingsApplied(PerformanceSettings settings) =>
+        PerformanceSettingsApplied?.Invoke(this, settings);
 
     private void ToggleTextSelectionMode() => ClipboardEdit.ToggleTextSelectionMode();
 

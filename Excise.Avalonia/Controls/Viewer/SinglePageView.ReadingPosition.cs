@@ -14,7 +14,7 @@ namespace Excise.Avalonia.Controls;
 internal sealed partial class SinglePageView
 {
     // Intra-page position carried across a view-mode switch (#693).
-    private double _pendingSingleFraction = -1;
+    internal double _pendingSingleFraction = -1;
     private IDisposable? _pendingSingleFractionSub;
 
     /// <summary>Fraction of the page above the viewport top in single-page view.</summary>
@@ -36,7 +36,7 @@ internal sealed partial class SinglePageView
     /// </summary>
     private bool _applyingSingleFraction;
 
-    private void ApplyPendingSingleFraction()
+    internal void ApplyPendingSingleFraction()
     {
         // Same re-entrancy guard as ApplyPendingZoomAnchor: GetObservable
         // emits the current value synchronously on subscribe, which would

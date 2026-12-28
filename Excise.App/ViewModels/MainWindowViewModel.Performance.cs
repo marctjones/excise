@@ -2,7 +2,6 @@ using System;
 using Excise.App.Models;
 using Excise.Core.Document;
 using ReactiveUI;
-using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;
 
@@ -14,10 +13,8 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal partial class MainWindowViewModel
 {
-    private PerformanceSettings _performanceSettings = PerformanceSettings.Balanced;
-
     /// <summary>The performance settings in force.</summary>
-    internal PerformanceSettings PerformanceSettings => _performanceSettings;
+    internal PerformanceSettings PerformanceSettings => PerformancePrefs.Settings;
 
     /// <summary>
     /// Raised on the UI thread after <see cref="ApplyPerformanceSettings"/>, so
@@ -105,38 +102,16 @@ internal partial class MainWindowViewModel
     /// on is already the session default and a restore must not re-enable
     /// work that the host (or a test) disabled before the window existed.
     /// </summary>
-    internal void ApplyPerformanceSettings(PerformanceSettings settings, bool fromPersistedStartup = false)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        settings = settings.Clamped();
-        _performanceSettings = settings;
-
-        _thumbnailSession.KeepMarginPages = settings.ThumbnailKeepMargin;
-        // #1565: the idle delay is the app's ONE definition of idle. It gates
-        // the background thumbnail pre-render as well as the cache trim, so
-        // lowering it makes thumbnails warm sooner. Applied whether or not soft
-        // trims are on: it is a duration, not a trim trigger.
-        _thumbnailSession.PrewarmIdleDelay = TimeSpan.FromSeconds(settings.IdleTrimSeconds);
-        if (!fromPersistedStartup || !settings.ThumbnailPrewarm)
-            _thumbnailSession.PrewarmEnabled = settings.ThumbnailPrewarm;
-
-        PerformanceSettingsApplied?.Invoke(this, settings);
-    }
+    internal void ApplyPerformanceSettings(PerformanceSettings settings, bool fromPersistedStartup = false) =>
+        PerformancePrefs.ApplyPerformanceSettings(settings, fromPersistedStartup);
 
     /// <summary>
     /// The Preferences dialog's Save: copy its values here, apply them, and
     /// write window.json immediately rather than when the main window closes.
     /// Runs on the UI thread (called from the dialog's Save command).
     /// </summary>
-    internal void ApplySavedPreferences(PreferencesViewModel preferences)
-    {
-        ArgumentNullException.ThrowIfNull(preferences);
-        preferences.SaveToMainViewModel(this);
-        // #1551: preferences are app-wide; every other open document gets them.
-        SessionHost?.ApplyPreferencesToOtherSessions(preferences);
-        _settingsStore.Update(WritePreferencesTo);
-        _logger.LogInformation("Preferences saved: performance preset {Preset}", _performanceSettings.DetectPreset());
-    }
+    internal void ApplySavedPreferences(PreferencesViewModel preferences) =>
+        PerformancePrefs.ApplySavedPreferences(preferences);
 
     /// <summary>
     /// The first window to show this session restores window.json's preferences into it: view
@@ -145,88 +120,27 @@ internal partial class MainWindowViewModel
     /// <see cref="ApplyPersistedPerformanceSettings"/>; that order is what lets the performance
     /// restore reach the viewer through the path a Preferences save takes.
     /// </summary>
-    internal void ApplyPersistedPreferences(WindowSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        ApplyContinuousScrollPreference(settings.ContinuousScrollEnabled);
-        ApplyPageSpreadPreference(settings.TwoPageView, settings.CoverPageAlone);
-        IsDarkPages = settings.DarkPages; // #2316
-        ApplySidebarPreference(settings.SidebarOpen, settings.SidebarPane);
-        if (Enum.TryParse<Excise.Core.Text.ReadingOrderStrategy>(
-                settings.ReadingOrderStrategy, out var strategy))
-            ApplyReadingOrderStrategyPreference(strategy);
-        if (Enum.TryParse<Excise.Core.Text.WhitespaceMode>(
-                settings.WhitespaceMode, out var whitespaceMode))
-            ApplyWhitespaceModePreference(whitespaceMode);
-        RedactionPreferences = settings.Redaction;
-        ApplyPrintScalingPreference(settings.PrintScaling);
-        ApplyDocumentOpenModePreference(settings.DocumentOpenMode);
-        ApplyAppearancePreference(settings.Appearance); // #2002
-        RunFormCalc = settings.RunFormCalc;
-        KeepUnsavedWork = settings.KeepUnsavedWork; // #2664
-        OpenNotesOnHover = settings.OpenNotesOnHover; // #2455
-        ReduceMotion = settings.ReduceMotion; // #2546
-        TranslucentSidebar = settings.TranslucentSidebar; // #2545
-        CommentAuthorName = settings.CommentAuthorName; // #2509
-        EnforceDocumentRestrictionsPreference = settings.EnforceDocumentRestrictions; // #2409
-        FasterPageTurns = settings.FasterPageTurns; // #2526
-        ApplyAnnotationToolbarPreference(settings.AnnotationToolbarVisible);
-        IsFormsToolbarVisible = settings.FormsToolbarVisible;
-    }
+    internal void ApplyPersistedPreferences(WindowSettings settings) =>
+        PerformancePrefs.ApplyPersistedPreferences(settings);
 
     /// <summary>
     /// The last step of restoring window.json: the performance settings, then
     /// <see cref="WindowPreferencesApplied"/>.
     /// </summary>
-    internal void ApplyPersistedPerformanceSettings(WindowSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        ApplyPerformanceSettings(PerformanceSettings.FromWindowSettings(settings), fromPersistedStartup: true);
-        WindowPreferencesApplied = true;
-    }
+    internal void ApplyPersistedPerformanceSettings(WindowSettings settings) =>
+        PerformancePrefs.ApplyPersistedPerformanceSettings(settings);
 
     /// <summary>
     /// What a closing window writes for the session it shows: the view modes and panes it
     /// restores next launch, and every preference.
     /// </summary>
-    internal void WriteWindowStateTo(WindowSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        settings.ContinuousScrollEnabled = ContinuousScrollPreference;
-        settings.TwoPageView = IsTwoPageView;
-        settings.CoverPageAlone = ShowCoverPageAlone;
-        settings.DarkPages = IsDarkPages; // #2316
-        settings.SidebarOpen = IsSidebarOpen;
-        settings.SidebarPane = ChosenSidebarPaneName;
-        settings.AnnotationToolbarVisible = IsAnnotationToolbarVisible;
-        settings.FormsToolbarVisible = IsFormsToolbarVisible;
-        WritePreferencesTo(settings);
-    }
+    internal void WriteWindowStateTo(WindowSettings settings) =>
+        PerformancePrefs.WriteWindowStateTo(settings);
 
     /// <summary>
     /// Copy every Preferences-owned value into <paramref name="settings"/>.
     /// Window geometry and document state are not touched; their writers own them.
     /// </summary>
-    internal void WritePreferencesTo(WindowSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        settings.ReadingOrderStrategy = ReadingOrderStrategy.ToString();
-        settings.WhitespaceMode = WhitespaceMode.ToString();
-        // #1052/#1169/#1189: redaction policy is a preference like any
-        // other. A security choice that silently resets to the less-safe
-        // default on every launch is worse than no choice at all.
-        settings.Redaction = RedactionPreferences;
-        settings.PrintScaling = PrintScaling.ToString();
-        settings.DocumentOpenMode = DocumentOpenMode.ToString(); // #1463
-        settings.Appearance = Appearance.ToString(); // #2002
-        settings.RunFormCalc = RunFormCalc; // #1570
-        settings.KeepUnsavedWork = KeepUnsavedWork; // #2664
-        settings.OpenNotesOnHover = OpenNotesOnHover; // #2455
-        settings.ReduceMotion = ReduceMotion; // #2546
-        settings.TranslucentSidebar = TranslucentSidebar; // #2545
-        settings.CommentAuthorName = CommentAuthorName; // #2509
-        settings.EnforceDocumentRestrictions = EnforceDocumentRestrictionsPreference; // #2409
-        settings.FasterPageTurns = FasterPageTurns; // #2526
-        _performanceSettings.WriteTo(settings);
-    }
+    internal void WritePreferencesTo(WindowSettings settings) =>
+        PerformancePrefs.WritePreferencesTo(settings);
 }

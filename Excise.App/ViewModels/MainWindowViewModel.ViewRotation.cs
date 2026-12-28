@@ -4,13 +4,11 @@ using ReactiveUI;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// View ▸ Rotate View (#2324): every page is shown turned, for reading a sideways scan. Nothing is written
-/// to the document, so there is nothing to save or undo; opening a document starts the right way up. The
-/// Document menu's Rotate Page is the command that changes the file.
+/// View ▸ Rotate View (#2324). The job lives on <see cref="ViewRotationActions"/>.
 /// </summary>
 internal partial class MainWindowViewModel
 {
-    private int _viewRotation;
+    internal ViewRotationActions ViewTurn { get; private set; } = null!;
 
     public ReactiveCommand<Unit, Unit> RotateViewLeftCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> RotateViewRightCommand { get; private set; } = null!;
@@ -19,42 +17,19 @@ internal partial class MainWindowViewModel
     /// <summary>The reader's choice, in degrees clockwise.</summary>
     public int ViewRotation
     {
-        get => _viewRotation;
-        internal set
-        {
-            value = ((value % 360) + 360) % 360;
-            if (_viewRotation == value)
-                return;
-            _viewRotation = value;
-            this.RaisePropertyChanged();
-            this.RaisePropertyChanged(nameof(IsViewRotated));
-            RefreshShownViewRotation();
-        }
+        get => ViewTurn.ViewRotation;
+        internal set => ViewTurn.ViewRotation = value;
     }
 
-    public bool IsViewRotated => _viewRotation != 0;
+    public bool IsViewRotated => ViewTurn.IsViewRotated;
 
     /// <summary>
     /// What the viewer shows. Marking redactions, designing a form, typing on the page and placing a
     /// signature show the page the way up it is saved, because what they place is saved that way up.
     /// </summary>
-    public int ShownViewRotation { get; private set; }
+    public int ShownViewRotation => ViewTurn.ShownViewRotation;
 
-    private void RefreshShownViewRotation()
-    {
-        var shown = Placement != null || _activeTool is ActiveTool.Redaction or ActiveTool.FormAuthoring or ActiveTool.Typewriter
-            ? 0
-            : _viewRotation;
-        if (ShownViewRotation == shown)
-            return;
-        ShownViewRotation = shown;
-        this.RaisePropertyChanged(nameof(ShownViewRotation));
-        Navigation?.ReapplyFitModeIfNeeded();
-    }
+    internal void RefreshShownViewRotation() => ViewTurn.RefreshShownViewRotation();
 
-    private void RotateView(int degrees)
-    {
-        if (IsDocumentLoaded)
-            ViewRotation += degrees;
-    }
+    private void RotateView(int degrees) => ViewTurn.RotateView(degrees);
 }

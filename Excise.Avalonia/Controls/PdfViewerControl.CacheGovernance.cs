@@ -1,9 +1,4 @@
-using System;
-using System.Collections.Generic;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media.Imaging;
-using Avalonia.Threading;
 
 namespace Excise.Avalonia.Controls;
 
@@ -56,14 +51,8 @@ public partial class PdfViewerControl
     /// <exception cref="ArgumentOutOfRangeException">The value is not positive.</exception>
     public long ContinuousTileCacheByteBudget
     {
-        get => ContinuousPart.ContinuousCacheByteBudgetSetting;
-        set
-        {
-            Dispatcher.UIThread.VerifyAccess();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
-            ContinuousPart.ContinuousCacheByteBudgetSetting = value;
-            ContinuousPart.EnforceContinuousCacheBudget();
-        }
+        get => _cacheGovernance.ContinuousTileCacheByteBudget;
+        set => _cacheGovernance.ContinuousTileCacheByteBudget = value;
     }
 
     /// <summary>
@@ -77,20 +66,9 @@ public partial class PdfViewerControl
     /// </summary>
     public PdfViewerTileBudget? SharedTileBudget
     {
-        get => _sharedTileBudget;
-        set
-        {
-            Dispatcher.UIThread.VerifyAccess();
-            if (ReferenceEquals(value, _sharedTileBudget))
-                return;
-            _sharedTileBudget?.Detach(this);
-            _sharedTileBudget = value;
-            value?.Attach(this);
-            ContinuousPart.EnforceContinuousCacheBudget();
-        }
+        get => _cacheGovernance.SharedTileBudget;
+        set => _cacheGovernance.SharedTileBudget = value;
     }
-
-    private PdfViewerTileBudget? _sharedTileBudget;
 
     /// <summary>
     /// A shared budget needs <paramref name="bytesWanted"/> for another viewer: the
@@ -108,14 +86,7 @@ public partial class PdfViewerControl
     /// pixel). UI thread only. Computed on read, so it does not depend on a
     /// metrics listener being enabled.
     /// </summary>
-    public long ContinuousTileCacheResidentBytes
-    {
-        get
-        {
-            Dispatcher.UIThread.VerifyAccess();
-            return ContinuousPart.ContinuousCacheResidentBytes();
-        }
-    }
+    public long ContinuousTileCacheResidentBytes => _cacheGovernance.ContinuousTileCacheResidentBytes;
 
     /// <summary>
     /// How many rendered pages the single-page view keeps for instant
@@ -125,13 +96,8 @@ public partial class PdfViewerControl
     /// <exception cref="ArgumentOutOfRangeException">The value is not positive.</exception>
     public int SinglePageCacheCapacity
     {
-        get => SinglePagePart.CacheCapacity;
-        set
-        {
-            Dispatcher.UIThread.VerifyAccess();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
-            SinglePagePart.CacheCapacity = value;
-        }
+        get => _cacheGovernance.SinglePageCacheCapacity;
+        set => _cacheGovernance.SinglePageCacheCapacity = value;
     }
 
     /// <summary>
@@ -144,13 +110,8 @@ public partial class PdfViewerControl
     /// <exception cref="ArgumentOutOfRangeException">The value is not positive.</exception>
     public long SinglePageCacheByteBudget
     {
-        get => SinglePagePart.CacheByteBudget;
-        set
-        {
-            Dispatcher.UIThread.VerifyAccess();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
-            SinglePagePart.CacheByteBudget = value;
-        }
+        get => _cacheGovernance.SinglePageCacheByteBudget;
+        set => _cacheGovernance.SinglePageCacheByteBudget = value;
     }
 
     /// <summary>
@@ -162,13 +123,8 @@ public partial class PdfViewerControl
     /// <exception cref="ArgumentOutOfRangeException">The value is not positive.</exception>
     public int ContinuousRenderConcurrency
     {
-        get => ContinuousPart.ContinuousRenderConcurrency;
-        set
-        {
-            Dispatcher.UIThread.VerifyAccess();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
-            ContinuousPart.ContinuousRenderConcurrency = value;
-        }
+        get => _cacheGovernance.ContinuousRenderConcurrency;
+        set => _cacheGovernance.ContinuousRenderConcurrency = value;
     }
 
     /// <summary>
@@ -179,92 +135,24 @@ public partial class PdfViewerControl
     /// </summary>
     internal bool RenderAheadEnabled
     {
-        get => SinglePagePart.RenderAheadEnabled;
-        set
-        {
-            ContinuousPart.SetRenderAheadEnabled(value);
-            SinglePagePart.SetRenderAheadEnabled(value);
-        }
+        get => _cacheGovernance.RenderAheadEnabled;
+        set => _cacheGovernance.RenderAheadEnabled = value;
     }
 
     // ── trims ────────────────────────────────────────────────────────────────
 
     /// <summary>How many times <see cref="TrimCaches"/> has run on this viewer.</summary>
-    internal int CacheTrimCount { get; private set; }
+    internal int CacheTrimCount => _cacheGovernance.CacheTrimCount;
 
     /// <summary>What the most recent <see cref="TrimCaches"/> released.</summary>
-    internal CacheTrimResult LastCacheTrim { get; private set; }
+    internal CacheTrimResult LastCacheTrim => _cacheGovernance.LastCacheTrim;
 
     /// <summary>
     /// Release cached page bitmaps down to <paramref name="level"/> (#1478).
     /// Must be called on the UI thread. Whatever is on screen stays on screen;
     /// what was dropped is re-rendered when it is needed again.
     /// </summary>
-    public void TrimCaches(PdfViewerCacheTrimLevel level)
-    {
-        Dispatcher.UIThread.VerifyAccess();
-        if (!Enum.IsDefined(level))
-            throw new ArgumentOutOfRangeException(nameof(level), level, "unknown cache trim level");
-
-        // #1564: render-ahead goes first. A look-ahead render the current bands
-        // do not need is cancelled, and none is planned again until the reader
-        // moves: a trim must not cause a render (#1478), and re-rendering what
-        // was just released would undo the trim.
-        ContinuousPart.SuppressContinuousLookAheadAfterTrim();
-        SinglePagePart.SuppressSinglePageLookAheadAfterTrim();
-
-        // Background and Warn keep the current bands' tiles; Critical keeps
-        // only those of a band still being rendered (#2304), which the landing
-        // render needs to complete it. _continuousRequiredKeys is the set the
-        // last render pass computed, and the one a queued render checks, so it
-        // is the band the pipeline itself considers current.
-        var (tiles, tileBytes, lookAheadTiles) = ContinuousPart.TrimContinuousTiles(
-            level == PdfViewerCacheTrimLevel.Critical
-                ? ContinuousPart.ContinuousBandKeysWithRenderInFlight()
-                : ContinuousPart.ContinuousRequiredKeysForTests);
-
-        int composites = 0;
-        long compositeBytes = 0;
-        if (level == PdfViewerCacheTrimLevel.Critical)
-            (composites, compositeBytes) = ContinuousPart.ClearCompositesOutsideViewport();
-
-        // Every single-page bitmap except the one on screen (the view's TrimCache).
-        var (singlePage, singlePageBytes) = SinglePagePart.TrimCache();
-
-        // #1492: decoded image samples of pages outside the current bands, at
-        // every level. Stricter than the render pass, which keeps every
-        // REALIZED page: a realized page scrolled out of its band keeps its
-        // samples there, but a trim lets them go (a later band render of that
-        // page decodes again). Pages with a render in flight are always kept.
-        //
-        // #2071: a band page keeps its samples only while one of its band
-        // tiles is still missing, i.e. while a band render is still to come
-        // and would decode them again. Measured after the tile trim above, so
-        // Critical (which drops every band tile) keeps every band page, as
-        // before. A band page whose tiles are all cached has finished drawing,
-        // and Background and Warn keep those tiles, so nothing reads its
-        // samples until the zoom or the bands change. Keeping them anyway held
-        // ~120 MB of Altona's page-1 samples after soft-trim-cycle's idle
-        // reclaim (211 MB live heap, against 93 MB for the same scroll-back
-        // without trims, where page 1 was a tile hit and never re-decoded).
-        // The cost: the next zoom or resize of that same band decodes again
-        // (Altona page 1: band renders 34/51 -> 132/157 ms, ~190 ms CPU). The
-        // App also sends Background on window deactivate and minimize, so that
-        // cost follows a window switch as well as the idle trim.
-        var bandPages = ContinuousPart.ContinuousBandPagesAwaitingTiles();
-        var (sampleStreams, sampleBytes) = ContinuousPart.ReleaseContinuousImageSamples(
-            bandPages, ViewerMetrics.DecodedSampleReleaseTrim);
-
-        ContinuousPart.RefreshContinuousByteMirrors();
-
-        var result = new CacheTrimResult(level, tiles, tileBytes, composites, compositeBytes, singlePage, singlePageBytes,
-            sampleStreams, sampleBytes, lookAheadTiles);
-        LastCacheTrim = result;
-        CacheTrimCount++;
-        ViewerMetrics.RecordCacheTrim(level, tileBytes, compositeBytes, singlePageBytes);
-        if (TraceEnabled)
-            Trace($"TrimCaches {result}");
-    }
+    public void TrimCaches(PdfViewerCacheTrimLevel level) => _cacheGovernance.TrimCaches(level);
 
     /// <summary>
     /// What one <see cref="TrimCaches"/> call released, by cache, plus the
@@ -291,18 +179,7 @@ public partial class PdfViewerControl
     /// Capture the active single-page or continuous viewport without exposing
     /// template implementation details.
     /// </summary>
-    public PdfViewerViewportDiagnostics GetViewportDiagnostics()
-    {
-        var viewport = ActiveViewportScrollViewer();
-        return viewport == null
-            ? new PdfViewerViewportDiagnostics(ViewMode, default, default, default, false)
-            : new PdfViewerViewportDiagnostics(
-                ViewMode,
-                viewport.Extent,
-                viewport.Viewport,
-                viewport.Offset,
-                true);
-    }
+    public PdfViewerViewportDiagnostics GetViewportDiagnostics() => _cacheGovernance.GetViewportDiagnostics();
 
     /// <summary>
     /// True while single-page work that the viewer started on its own is still
@@ -315,63 +192,20 @@ public partial class PdfViewerControl
     /// continuous render caches. The two caches remain separate because their
     /// keys, retention budgets, and invalidation lifetimes differ.
     /// </summary>
-    public PdfViewerRenderDiagnostics GetRenderDiagnostics()
-    {
-        var single = SinglePagePart.CacheDiagnostics();
-        return new PdfViewerRenderDiagnostics(
-            ViewMode,
-            single.EntryCount,
-            single.Capacity,
-            single.Hits,
-            single.Misses,
-            SinglePagePart.SinglePageCacheResidentBytes(),
-            single.ByteBudget,
-            ContinuousPart.ContinuousCacheCount,
-            ContinuousPart.ContinuousCacheResidentBytes(),
-            ContinuousPart.ContinuousCacheByteBudgetSetting,
-            ContinuousPart.ContinuousRenderCacheHitCount,
-            ContinuousPart.ContinuousInFlightCount);
-    }
+    public PdfViewerRenderDiagnostics GetRenderDiagnostics() => _cacheGovernance.GetRenderDiagnostics();
 
     /// <summary>
     /// Request a vertical scroll by <paramref name="deltaY"/> DIPs in the
     /// active viewport. Returns false when the viewer template is unavailable.
     /// </summary>
-    public bool TryScrollViewportBy(double deltaY)
-    {
-        if (!double.IsFinite(deltaY))
-            throw new ArgumentOutOfRangeException(nameof(deltaY), "Scroll delta must be finite.");
-
-        var viewport = ActiveViewportScrollViewer();
-        if (viewport == null)
-            return false;
-
-        SetVerticalOffset(viewport, viewport.Offset.Y + deltaY);
-        return true;
-    }
+    public bool TryScrollViewportBy(double deltaY) => _cacheGovernance.TryScrollViewportBy(deltaY);
 
     /// <summary>
     /// Request a vertical position as a fraction of the active viewport's
     /// scrollable range: 0 is the top and 1 is the bottom. Returns false when
     /// the viewer template is unavailable.
     /// </summary>
-    public bool TrySetViewportVerticalFraction(double fraction)
-    {
-        if (!double.IsFinite(fraction) || fraction < 0 || fraction > 1)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(fraction),
-                "Viewport fraction must be finite and between 0 and 1.");
-        }
-
-        var viewport = ActiveViewportScrollViewer();
-        if (viewport == null)
-            return false;
-
-        var maximum = Math.Max(0, viewport.Extent.Height - viewport.Viewport.Height);
-        SetVerticalOffset(viewport, maximum * fraction);
-        return true;
-    }
+    public bool TrySetViewportVerticalFraction(double fraction) => _cacheGovernance.TrySetViewportVerticalFraction(fraction);
 
     /// <summary>#1479 snapshot; see <see cref="MeasureContinuousBitmapOverlap"/>.</summary>
     internal readonly record struct ContinuousBitmapOverlap(
@@ -398,13 +232,5 @@ public partial class PdfViewerControl
     /// stack in Continuous mode, otherwise the single-page scroller. The
     /// wheel/pan handlers and the viewport diagnostics share it.
     /// </summary>
-    internal ScrollViewer? ActiveViewportScrollViewer() =>
-        ViewMode == PdfViewMode.Continuous ? ContinuousPart.ContinuousScrollViewer : SinglePagePart.PdfScrollViewer;
-
-    private static void SetVerticalOffset(ScrollViewer viewport, double requestedY)
-    {
-        var maximum = Math.Max(0, viewport.Extent.Height - viewport.Viewport.Height);
-        var target = Math.Clamp(requestedY, 0, maximum);
-        viewport.Offset = new Vector(viewport.Offset.X, target);
-    }
+    internal ScrollViewer? ActiveViewportScrollViewer() => _cacheGovernance.ActiveViewportScrollViewer();
 }

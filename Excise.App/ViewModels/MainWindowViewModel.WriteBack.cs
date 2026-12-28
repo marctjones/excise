@@ -1,62 +1,26 @@
-using System;
 using System.Threading.Tasks;
 using Excise.App.SingleView;
-using Microsoft.Extensions.Logging;
-using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>Saving where the open file is the app's copy of a document kept elsewhere (#2679).</summary>
 internal partial class MainWindowViewModel
 {
-    private int _writeBackTurn;
-
     /// <summary>The app's copies of documents without paths; null where documents have paths.</summary>
-    internal OpenedCopies? Copies { get; set; }
+    internal OpenedCopies? Copies
+    {
+        get => WriteBack.Copies;
+        set => WriteBack.Copies = value;
+    }
 
     /// <summary>
     /// The copy at <paramref name="path"/> is saved: put it where the document came from. Until that
     /// is done the document counts as unsaved, so nothing closes it without asking.
     /// </summary>
     /// <returns>True when it is there, or belongs nowhere else.</returns>
-    internal async Task<bool> WriteBackAsync(string path)
-    {
-        if (Copies is not { } copies || !OpenedCopies.Owns(path))
-            return true;
+    internal Task<bool> WriteBackAsync(string path) => WriteBack.WriteBackAsync(path);
 
-        var turn = ++_writeBackTurn;
-        FileState.IsNotWrittenBack = true;
-        this.RaisePropertyChanged(nameof(SaveButtonText));
-        try
-        {
-            await copies.WriteBackAsync(path);
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            _logger.LogError(ex, "Could not write the saved document back");
-            RecordSaveFailure(path, ex);
-            return false;
-        }
+    internal Task<bool> ConfirmSaveCopyOfReadOnlyAsync() => WriteBack.ConfirmSaveCopyOfReadOnlyAsync();
 
-        // Another document may be open by now, or a later save under way.
-        if (turn == _writeBackTurn && _currentFilePath == path)
-        {
-            FileState.IsNotWrittenBack = false;
-            ClearSaveFailure();
-            this.RaisePropertyChanged(nameof(SaveButtonText));
-        }
-        _toastService.ShowSuccess("Document saved");
-        return true;
-    }
-
-    internal Task<bool> ConfirmSaveCopyOfReadOnlyAsync() => _dialogService.ShowConfirmAsync(
-        "Save a Copy?",
-        "Excise can't change this document where it is kept. "
-        + "You can save it with your changes as a new file.");
-
-    internal async Task AbandonSaveAsAsync(string path)
-    {
-        if (Copies is { } copies)
-            await copies.AbandonAsync(path);
-    }
+    internal Task AbandonSaveAsAsync(string path) => WriteBack.AbandonSaveAsAsync(path);
 }

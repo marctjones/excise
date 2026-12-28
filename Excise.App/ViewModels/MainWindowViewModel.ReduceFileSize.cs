@@ -1,13 +1,6 @@
 using System;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
-using Excise.App.Services.Host;
 using Excise.Core.Writing;
-using Excise.Rendering;
-using Microsoft.Extensions.Logging;
 
 namespace Excise.App.ViewModels;
 
@@ -32,161 +25,27 @@ internal partial class MainWindowViewModel
     /// Test seam: supply the preset directly instead of showing the dialog.
     /// Returns <c>null</c> to simulate the user cancelling.
     /// </summary>
-    internal Func<PdfOptimizationPreset?>? ReduceFileSizePresetOverride { get; set; }
-
-    private async Task ReduceFileSizeAsync()
+    internal Func<PdfOptimizationPreset?>? ReduceFileSizePresetOverride
     {
-        var document = _documentService.GetCurrentDocument();
-        if (document == null)
-            return;
-
-        if (FileState.HasUnsavedChanges)
-        {
-            await _dialogService.ShowMessageAsync(
-                "Reduce File Size",
-                "Save your changes first. Reduce File Size makes a smaller copy of the saved file, " +
-                "so the edits on screen would not be in it.");
-            return;
-        }
-
-        var preset = ReduceFileSizePresetOverride != null
-            ? ReduceFileSizePresetOverride()
-            : await PromptForReduceFileSizePresetAsync();
-        if (preset is not { } chosen)
-        {
-            _logger.LogInformation("Reduce File Size cancelled");
-            return;
-        }
-
-        var outputPath = await _filePicker.SaveFileAsync(new SaveFileRequest
-        {
-            Title = "Save Smaller Copy",
-            DefaultExtension = "pdf",
-            SuggestedFileName = SuggestReducedFilename(SuggestionPath),
-            SuggestedStartDirectory = SuggestedStartDirectoryOf(SuggestionPath),
-            Filters = new[] { FilePickerFilters.Pdf },
-        });
-        if (outputPath is not { Length: > 0 })
-            return;
-
-        if (!string.IsNullOrWhiteSpace(_currentFilePath)
-            && string.Equals(
-                Path.GetFullPath(outputPath),
-                Path.GetFullPath(_currentFilePath),
-                OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
-                    ? StringComparison.OrdinalIgnoreCase
-                    : StringComparison.Ordinal))
-        {
-            await _dialogService.ShowMessageAsync(
-                "Reduce File Size",
-                "Choose a different file name. Reduce File Size never replaces the original.");
-            return;
-        }
-
-        await ReduceFileSizeToAsync(outputPath, chosen);
+        get => ReduceSize.PresetOverride;
+        set => ReduceSize.PresetOverride = value;
     }
 
-    private async Task<PdfOptimizationPreset?> PromptForReduceFileSizePresetAsync()
-    {
-        if (!_dialogs.HasOwner)
-        {
-            _logger.LogWarning("Could not get main window for the Reduce File Size dialog");
-            return null;
-        }
-
-        var dialogViewModel = new ReduceFileSizeDialogViewModel();
-        await _dialogs.ShowDialogAsync(dialogViewModel);
-        return dialogViewModel.Confirmed ? dialogViewModel.Selected.Preset : null;
-    }
+    private Task ReduceFileSizeAsync() => ReduceSize.ReduceFileSizeAsync();
 
     /// <summary>
     /// Write a smaller copy of the open, saved document to
     /// <paramref name="outputPath"/> and tell the user the before/after size.
     /// Returns null when it failed (the user has been told why).
     /// </summary>
-    internal async Task<PdfOptimizationResult?> ReduceFileSizeToAsync(string outputPath, PdfOptimizationPreset preset)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        var document = _documentService.GetCurrentDocument();
-        if (document == null)
-            return null;
+    internal Task<PdfOptimizationResult?> ReduceFileSizeToAsync(string outputPath, PdfOptimizationPreset preset) =>
+        ReduceSize.ReduceFileSizeToAsync(outputPath, preset);
 
-        // The in-memory save happens here, on the UI thread, like every other
-        // save of the live document; only the copy is optimized off-thread.
-        var saved = document.SaveToBytes();
-        var encryption = _documentService.GetReEncryptionOptions();
-        var beforeBytes = !string.IsNullOrWhiteSpace(_currentFilePath) && File.Exists(_currentFilePath)
-            ? new FileInfo(_currentFilePath).Length
-            : saved.LongLength;
+    internal static string DescribeReduceFileSizeResult(string outputPath, long beforeBytes, PdfOptimizationResult result) =>
+        ReduceFileSizeActions.DescribeReduceFileSizeResult(outputPath, beforeBytes, result);
 
-        OperationStatus = "Reducing file size…";
-        PdfOptimizationResult result;
-        try
-        {
-            var options = PdfOptimizationOptions.ForPreset(preset, PdfImageCodecs.CreateJpegCodec());
-            result = await Task.Run(() =>
-                PdfDocumentOptimizer.SaveOptimizedCopy(saved, outputPath, options, encryption));
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _logger.LogError(ex, "Reduce File Size failed");
-            OperationStatus = string.Empty;
-            await _dialogService.ShowMessageAsync("Reduce File Size", $"Could not write the smaller copy: {ex.Message}");
-            return null;
-        }
+    internal static string FormatFileSize(long bytes) => ReduceFileSizeActions.FormatFileSize(bytes);
 
-        OperationStatus = string.Empty;
-        _logger.LogInformation(
-            "Reduce File Size ({Preset}): {Before} -> {After} bytes",
-            preset, beforeBytes, result.OutputSizeBytes);
-        var summary = DescribeReduceFileSizeResult(outputPath, beforeBytes, result);
-        // #2024: the in-memory save above strips a laid-out form's certification; say so here too.
-        var certification = Excise.Core.Signatures.CertificationStripper.Describe(document.CertificationRemovals).ToList();
-        if (document.DescribeUnreadableObjects() is { } lost)
-            certification.Add(lost);
-        if (certification.Count > 0)
-            summary += Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, certification);
-        await _dialogService.ShowMessageAsync("Reduce File Size", summary);
-        return result;
-    }
-
-    internal static string DescribeReduceFileSizeResult(string outputPath, long beforeBytes, PdfOptimizationResult result)
-    {
-        var text = new StringBuilder();
-        var ratio = beforeBytes > 0 ? (double)result.OutputSizeBytes / beforeBytes : 1.0;
-        text.Append(CultureInfo.CurrentCulture,
-            $"{FormatFileSize(beforeBytes)} → {FormatFileSize(result.OutputSizeBytes)}");
-        text.Append(ratio < 1.0
-            ? string.Format(CultureInfo.CurrentCulture, " ({0:0}% smaller)", (1.0 - ratio) * 100.0)
-            : " (not smaller)");
-        text.AppendLine();
-        text.AppendLine();
-        text.AppendLine(CultureInfo.CurrentCulture, $"Saved to {outputPath}");
-        if (result.ImagesDownsampled > 0)
-            text.AppendLine(CultureInfo.CurrentCulture, $"{result.ImagesDownsampled} image(s) downsampled.");
-        var skipped = result.ImagesSkipped.Values.Sum();
-        if (skipped > 0)
-            text.AppendLine(CultureInfo.CurrentCulture, $"{skipped} high-resolution image(s) left unchanged.");
-        if (ratio >= 1.0)
-            text.AppendLine("This document is already stored compactly.");
-        foreach (var warning in result.Warnings)
-            text.AppendLine(warning);
-        return text.ToString().TrimEnd();
-    }
-
-    internal static string FormatFileSize(long bytes) => bytes switch
-    {
-        >= 1024 * 1024 => string.Format(CultureInfo.CurrentCulture, "{0:0.0} MB", bytes / (1024.0 * 1024.0)),
-        >= 1024 => string.Format(CultureInfo.CurrentCulture, "{0:0} KB", bytes / 1024.0),
-        _ => string.Format(CultureInfo.CurrentCulture, "{0} bytes", bytes),
-    };
-
-    // #1973: bare name only; the folder goes in SuggestedStartDirectory.
-    internal static string SuggestReducedFilename(string currentFilePath)
-    {
-        if (string.IsNullOrWhiteSpace(currentFilePath))
-            return "document_reduced.pdf";
-
-        return $"{Path.GetFileNameWithoutExtension(currentFilePath)}_reduced.pdf";
-    }
+    internal static string SuggestReducedFilename(string currentFilePath) =>
+        ReduceFileSizeActions.SuggestReducedFilename(currentFilePath);
 }

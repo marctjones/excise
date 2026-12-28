@@ -27,7 +27,7 @@ internal sealed partial class SinglePageView
 {
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
         Justification = "Released by ReleaseSinglePagePlaceholder once the Image binding has moved off it; disposing it while still bound would hand the renderer a dead bitmap.")]
-    private WriteableBitmap? _singlePagePlaceholder;
+    internal WriteableBitmap? _singlePagePlaceholder;
 
     internal long SinglePagePlaceholderShownCount { get; private set; }
     internal long SinglePagePlaceholderSizedOnlyCount { get; private set; }
@@ -40,7 +40,7 @@ internal sealed partial class SinglePageView
     /// Show a placeholder for <paramref name="pageNumber"/> if the Image is
     /// empty or already showing a placeholder. Never replaces a real render.
     /// </summary>
-    private void ShowSinglePagePlaceholder(int pageNumber, double widthPt, double heightPt, int logicalDpi)
+    internal void ShowSinglePagePlaceholder(int pageNumber, double widthPt, double heightPt, int logicalDpi)
     {
         if (PdfImage == null)
             return;
@@ -81,7 +81,7 @@ internal sealed partial class SinglePageView
     /// Release the placeholder once the Image binding has moved off it. Call
     /// after the final bitmap (or null) has been assigned to the Image.
     /// </summary>
-    private void ReleaseSinglePagePlaceholder()
+    internal void ReleaseSinglePagePlaceholder()
     {
         var placeholder = _singlePagePlaceholder;
         if (placeholder == null)

@@ -53,7 +53,7 @@ internal partial class MainWindowViewModel
         _ => string.Empty,
     };
 
-    private void RaiseToolSelection()
+    internal void RaiseToolSelection()
     {
         this.RaisePropertyChanged(nameof(IsSelectTextToolSelected));
         this.RaisePropertyChanged(nameof(IsHighlightToolSelected));

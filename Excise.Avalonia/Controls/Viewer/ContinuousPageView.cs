@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Excise.Core.Document;
 using Excise.Core.Graphics;
@@ -37,24 +39,28 @@ namespace Excise.Avalonia.Controls;
 /// </remarks>
 [TemplatePart(nameof(ContinuousScrollViewer), typeof(ScrollViewer), IsRequired = true)]
 [TemplatePart(nameof(ContinuousItems), typeof(ItemsControl), IsRequired = true)]
-internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSurface, IReadingPositionSource
+internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IReadingPositionSource, IPagePreviewSource, IDisposable
 {
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2213:Disposable fields should be disposed",
         Justification = "Back-reference to the owning viewer, which disposes this view.")]
-    private PdfViewerControl _viewer = null!;
-    private IViewerState _state = null!;
-    private IDisposable? _continuousOffsetSubscription;
-    private IDisposable? _continuousViewportSubscription;
-    private IDisposable? _continuousExtentSubscription;
+    internal PdfViewerControl _viewer = null!;
+    internal IViewerState _state = null!;
+    internal IDisposable? _continuousOffsetSubscription;
+    internal IDisposable? _continuousViewportSubscription;
+    internal IDisposable? _continuousExtentSubscription;
     private bool _renderAheadEnabled = true;
-    private readonly ContinuousRenderSchedule _schedule;
-    private readonly ContinuousTileStore _tiles;
-    private readonly ContinuousLookAheadScheduler _lookAhead;
-    private readonly ContinuousCellBatchRenderer _cells;
+    internal readonly ContinuousRenderSchedule _schedule;
+    internal readonly ContinuousTileStore _tiles;
+    internal readonly ContinuousLookAheadScheduler _lookAhead;
+    internal readonly ContinuousCellBatchRenderer _cells;
     private readonly ContinuousSearchHighlights _searchHighlights;
-    private readonly ContinuousFormFieldOverlay _formFields;
-    private readonly ContinuousTextSelection _selection;
+    internal readonly ContinuousFormFieldOverlay _formFields;
+    internal readonly ContinuousTextSelection _selection;
+    private readonly ContinuousRedactionMarks _redactionMarks;
     private readonly ContinuousVisibleTilePass _visibleTiles;
+    internal readonly ContinuousViewPipeline Pipeline;
+    internal readonly ContinuousBandCompose BandCompose;
+    internal readonly ContinuousCompositeCopy CompositeCopy;
 
     internal const string ContinuousFormFieldClass = "continuous-form-field";
 
@@ -68,7 +74,11 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
         _searchHighlights = new ContinuousSearchHighlights(this);
         _formFields = new ContinuousFormFieldOverlay(this);
         _selection = new ContinuousTextSelection(this);
+        _redactionMarks = new ContinuousRedactionMarks(this);
         _visibleTiles = new ContinuousVisibleTilePass(this);
+        Pipeline = new ContinuousViewPipeline(this);
+        BandCompose = new ContinuousBandCompose(this);
+        CompositeCopy = new ContinuousCompositeCopy(this);
     }
 
     /// <summary>The owning viewer, for the pipeline owners that read its public cache budget and photos.</summary>
@@ -77,16 +87,16 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     internal IViewerState State => _state;
 
     internal bool RenderAheadEnabled => _renderAheadEnabled;
-    internal bool Detached => _continuousDetached;
-    internal List<PdfPageSlot>? Slots => _continuousSlots;
-    internal int? PendingContinuousPage => _pendingContinuousPage;
-    internal int PendingZoomAnchorPage => _pendingZoomAnchorPage;
-    internal bool SlotLayoutAwaitingMeasure => _slotLayoutAwaitingMeasure;
+    internal bool Detached => Pipeline.Detached;
+    internal List<PdfPageSlot>? Slots => Pipeline.Slots;
+    internal int? PendingContinuousPage => Pipeline.PendingContinuousPage;
+    internal int PendingZoomAnchorPage => Pipeline.PendingZoomAnchorPage;
+    internal bool SlotLayoutAwaitingMeasure => Pipeline.SlotLayoutAwaitingMeasure;
     internal ContinuousTileStore Tiles => _tiles;
     internal ContinuousRenderSchedule Schedule => _schedule;
     internal ContinuousLookAheadScheduler LookAhead => _lookAhead;
     internal ContinuousCellBatchRenderer Cells => _cells;
-    internal bool ContinuousImageSamplesEmpty => _continuousImageSamples.IsEmpty;
+    internal bool ContinuousImageSamplesEmpty => Pipeline.ContinuousImageSamplesEmpty;
     internal Func<int, IReadOnlyList<PdfField>>? PageFormFieldsProvider => _state.PageFormFieldsProvider;
     internal ReadingOrderStrategy ReadingOrderStrategy => _state.ReadingOrderStrategy;
     internal WhitespaceMode WhitespaceMode => _state.WhitespaceMode;
@@ -125,7 +135,7 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     {
         _viewer = viewer;
         _state = viewer;
-        SubscribeContinuous();
+        Pipeline.SubscribeContinuous();
     }
 
     /// <summary>The page at the viewport top changed because the reader scrolled (#1650).</summary>
@@ -148,9 +158,9 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     internal int CurrentPage => _state.CurrentPage;
     internal double ZoomLevel => _state.ZoomLevel;
     internal PdfViewMode ViewMode => _state.ViewMode;
-    private PdfPageSpread PageSpread => _state.PageSpread;
+    internal PdfPageSpread PageSpread => _state.PageSpread;
     private InteractionMode InteractionMode => _state.InteractionMode;
-    private double EffectiveRenderScaling => _state.RenderScaling;
+    internal double EffectiveRenderScaling => _state.RenderScaling;
     internal bool ShowAnnotations => _state.ShowAnnotations;
     internal bool ShowCommentAnnotations => _state.ShowCommentAnnotations;
     internal bool ShowFieldAndLinkAnnotations => _state.ShowFieldAndLinkAnnotations;
@@ -158,7 +168,7 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     internal bool HighlightFormFields => _state.HighlightFormFields;
     internal bool ShowExtendedOptionalContent => _state.ShowExtendedOptionalContent;
 
-    private void OnScrollViewerViewportChanged(Size viewport) => ViewportChanged?.Invoke(viewport);
+    internal void OnScrollViewerViewportChanged(Size viewport) => ViewportChanged?.Invoke(viewport);
 
     /// <summary>
     /// Turn render-ahead in this view on or off (#1564); the viewer owns the switch.
@@ -191,9 +201,9 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     /// </summary>
     internal void Detach()
     {
-        _continuousDetached = true;
+        Pipeline.Detached = true;
         DropPreComposedBand();
-        UnsubscribeContinuous();
+        Pipeline.UnsubscribeContinuous();
 
         // Cancel in-flight grid-cell renders for the now-detached control and
         // start a fresh generation, so a re-attach renders cleanly (#848).
@@ -208,8 +218,8 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     /// </summary>
     internal void OnAttached()
     {
-        _continuousDetached = false;
-        SubscribeContinuous();
+        Pipeline.Detached = false;
+        Pipeline.SubscribeContinuous();
     }
 
     // ── IReadingPositionSource (#693) ────────────────────────────────────────
@@ -264,7 +274,7 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
         pageNumber = 0;
         point = default;
         var items = ContinuousItems;
-        var slots = _continuousSlots;
+        var slots = Slots;
         if (Document is not { } doc || items == null || slots == null || itemsPosition is not { } itemsPoint) return false;
         var zoom = ZoomLevel;
         if (zoom <= 0) return false;
@@ -286,7 +296,7 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     internal Rect? PdfRectToViewerDips(Excise.Core.Primitives.PdfRectangle rect, int pageNumber)
     {
         var items = ContinuousItems;
-        var slots = _continuousSlots;
+        var slots = Slots;
         if (Document is not { } doc || items == null || slots == null) return null;
         if (pageNumber < 1 || pageNumber > doc.PageCount || pageNumber > slots.Count) return null;
         var zoom = ZoomLevel;
@@ -321,7 +331,7 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     internal void LetFieldsTakePresses(bool take) =>
         _formFields.LetFieldsTakePresses(take);
 
-    private void KeepPageOfFocusedField(object? sender, FocusChangedEventArgs e) =>
+    internal void KeepPageOfFocusedField(object? sender, FocusChangedEventArgs e) =>
         _formFields.KeepPageOfFocusedField(sender, e);
 
     internal static void ClearContinuousFormFields(PdfPageSlot slot) =>
@@ -341,7 +351,9 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     internal void KeepFieldInView(FormFieldInputFactory.FocusedInput field) =>
         _formFields.KeepFieldInView(field);
 
-    private void ShowKeptField() => _formFields.ShowKeptField();
+    internal void ShowKeptField() => _formFields.ShowKeptField();
+    internal void RaiseCachesInvalidated() => CachesInvalidated?.Invoke();
+    internal void RaiseAnchorPageChanged(int page) => AnchorPageChanged?.Invoke(page);
 
     internal bool RevealField(string name, int pageNumber) =>
         _formFields.RevealField(name, pageNumber);
@@ -403,6 +415,12 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
         _selection.DrawContinuousSelectionSpan();
 
     /// <summary>Form fields, search highlights and redaction marks for one realized slot.</summary>
+    internal void SetRedactionMarks(Func<int, IReadOnlyList<PdfPageRect>>? pageMarks) =>
+        _redactionMarks.SetRedactionMarks(pageMarks);
+
+    internal void SyncContinuousSlotRedactionMarks(PdfPageSlot slot) =>
+        _redactionMarks.SyncContinuousSlotRedactionMarks(slot);
+
     internal void SyncRealizedSlotOverlays(PdfPageSlot slot)
     {
         SyncContinuousSlotFormFields(slot);
@@ -411,4 +429,289 @@ internal sealed partial class ContinuousPageView : TemplatedControl, IPageHitSur
     }
 
     internal void RunVisibleTilePass() => _visibleTiles.Run();
+
+    /// <summary>The pages whose decoded samples render-ahead keeps (tests).</summary>
+    internal IReadOnlyCollection<int> ContinuousLookAheadSamplePagesForTests => _lookAhead.SamplePagesForTests;
+
+    internal int ContinuousLookAheadStartCount => _lookAhead.StartCount;
+    internal int ContinuousLookAheadCompletedCount => _lookAhead.CompletedCount;
+    internal int ContinuousLookAheadCancellationCount => _lookAhead.CancellationCount;
+
+    /// <summary>True while a look-ahead band render is queued or running (tests).</summary>
+    internal bool ContinuousLookAheadInFlight => _lookAhead.InFlight;
+
+    /// <summary>True when the in-flight look-ahead render has been told to stop (tests).</summary>
+    internal bool ContinuousLookAheadCancellationRequested => _lookAhead.CancellationRequested;
+
+    /// <summary>The cached tiles no visible pass has used yet (tests).</summary>
+    internal IReadOnlyCollection<ContinuousTileKey> ContinuousLookAheadTilesForTests => _lookAhead.TilesForTests;
+
+    internal void MaybeScheduleContinuousLookAhead() => _lookAhead.MaybeSchedule();
+
+    /// <summary>
+    /// The offset <see cref="ScrollToPageContinuous(int)"/> lands on for
+    /// <paramref name="targetPage"/>: the slot's top, clamped the way the
+    /// ScrollViewer clamps it. Pure; unit-tested.
+    /// </summary>
+    internal static Vector PredictedContinuousOffset(
+        IReadOnlyList<PdfPageSlot> slots, int targetPage, Vector offset, Size viewport, double extentHeight) =>
+        ContinuousLookAheadScheduler.PredictedContinuousOffset(slots, targetPage, offset, viewport, extentHeight);
+
+    /// <summary>
+    /// Cancel the look-ahead render whatever it holds (document change,
+    /// detach, disable). Its in-flight claims end in its own finally.
+    /// </summary>
+    internal void CancelContinuousLookAhead() => _lookAhead.CancelContinuousLookAhead();
+
+    /// <summary>
+    /// A trim released the look-ahead tiles: cancel a look-ahead render that
+    /// the current bands do not need, and do not plan again at this position.
+    /// </summary>
+    internal void SuppressContinuousLookAheadAfterTrim() => _lookAhead.SuppressContinuousLookAheadAfterTrim();
+
+
+    /// <summary>The host-configured tile budget, behind the viewer's <c>ContinuousTileCacheByteBudget</c>.</summary>
+    internal long ContinuousCacheByteBudgetSetting
+    {
+        get => _tiles.ByteBudgetSetting;
+        set => _tiles.ByteBudgetSetting = value;
+    }
+
+    /// <summary>How many band renders may run at once, behind the viewer's <c>ContinuousRenderConcurrency</c>.</summary>
+    internal int ContinuousRenderConcurrency
+    {
+        get => _schedule.Concurrency;
+        set => _schedule.Concurrency = value;
+    }
+
+    /// <summary>Tiles in the LRU now.</summary>
+    internal int ContinuousCacheCount => _tiles.Count;
+
+    /// <summary>The page slots, for the single-page placeholder's composite copy (#1473).</summary>
+    internal List<PdfPageSlot>? ContinuousSlots => Slots;
+
+    /// <summary>
+    /// A shared budget needs <paramref name="bytesWanted"/> for another
+    /// viewer: evict render-ahead tiles, then other tiles outside the current
+    /// bands, least recently used first, and with
+    /// <paramref name="includeBands"/> the band tiles last.
+    /// </summary>
+    internal (int Tiles, long Bytes) EvictTilesForSharedBudget(long bytesWanted, bool includeBands) =>
+        _tiles.EvictForSharedBudget(bytesWanted, includeBands);
+
+    /// <summary>
+    /// Evict tiles until the cache fits the current budget, skipping every tile
+    /// of the current bands. Returns how many tiles were disposed.
+    /// </summary>
+    internal int EnforceContinuousCacheBudget() => _tiles.EnforceBudget();
+
+    /// <summary>
+    /// Unlink and dispose every tile whose key is not in <paramref name="keep"/>
+    /// (all of them when it is null).
+    /// </summary>
+    internal (int Count, long Bytes, int LookAhead) TrimContinuousTiles(IReadOnlySet<ContinuousTileKey>? keep) =>
+        _tiles.Trim(keep);
+
+    /// <summary>
+    /// Clear the composite of every page whose band no longer intersects the
+    /// viewport — the realized slot outside the #1466 bound, which keeps its
+    /// last composite until its container is recycled. Visible pages keep
+    /// theirs. Released via <see cref="PdfPageSlot.ClearComposite"/>, never
+    /// disposed directly.
+    /// </summary>
+    internal (int Count, long Bytes) ClearCompositesOutsideViewport()
+    {
+        if (Slots == null)
+            return default;
+
+        var viewport = ContinuousScrollViewer?.Viewport ?? default;
+        var offset = ContinuousScrollViewer?.Offset ?? default;
+        int count = 0;
+        long bytes = 0;
+        foreach (var slot in Slots)
+        {
+            if (slot.Bitmap is not { } composite || SlotIntersectsViewport(slot, offset, viewport))
+                continue;
+            bytes += ContinuousTileByteSize(composite.PixelSize.Width, composite.PixelSize.Height);
+            slot.ClearComposite();
+            count++;
+        }
+        return (count, bytes);
+    }
+
+    /// <summary>
+    /// Every band tile of the pages that have a band render in flight. A Critical
+    /// trim keeps these (#2304): the render completes its band from them when it
+    /// lands, and nothing asks for them again if they are gone, because a trim
+    /// must not cause a render (#1478). At most the visible bands' tiles.
+    /// </summary>
+    internal HashSet<ContinuousTileKey> ContinuousBandKeysWithRenderInFlight()
+    {
+        var pages = new HashSet<int>();
+        foreach (var key in _schedule.InFlight)
+        {
+            if (_schedule.RequiredKeys.Contains(key))
+                pages.Add(key.Page);
+        }
+        var keys = new HashSet<ContinuousTileKey>();
+        if (pages.Count == 0) return keys;
+        foreach (var key in _schedule.RequiredKeys)
+        {
+            if (pages.Contains(key.Page))
+                keys.Add(key);
+        }
+        return keys;
+    }
+
+    /// <summary>Snapshot of the tile LRU, most recent first (tests only).</summary>
+    internal IReadOnlyList<(ContinuousTileKey Key, WriteableBitmap Bitmap)> ContinuousCacheEntriesForTests() =>
+        _tiles.EntriesForTests();
+
+    /// <summary>
+    /// The pages of the current bands with at least one required tile not in
+    /// the cache: a band render of each is still to come (#2071).
+    /// </summary>
+    internal HashSet<int> ContinuousBandPagesAwaitingTiles()
+    {
+        var pages = new HashSet<int>();
+        foreach (var key in _schedule.RequiredKeys)
+        {
+            if (!pages.Contains(key.Page) && _tiles.Peek(key) == null)
+                pages.Add(key.Page);
+        }
+        return pages;
+    }
+
+    /// <summary>The band keys the last continuous render pass required (tests only).</summary>
+    internal IReadOnlySet<ContinuousTileKey> ContinuousRequiredKeysForTests => _schedule.RequiredKeys;
+
+    /// <summary>
+    /// #1479 measurement: how many continuous-view tile bytes are also baked into
+    /// a live page composite.
+    /// </summary>
+    internal ContinuousBitmapOverlap MeasureContinuousBitmapOverlap()
+    {
+        long tileBytes = 0, bakedBytes = 0;
+        int baked = 0;
+        int q = ContinuousTileQuantumDip;
+        foreach (var (key, bitmap) in _tiles.Entries)
+        {
+            long bytes = ContinuousTileByteSize(bitmap.PixelSize.Width, bitmap.PixelSize.Height);
+            tileBytes += bytes;
+            if (Slots == null || key.Page < 1 || key.Page > Slots.Count) continue;
+            var slot = Slots[key.Page - 1];
+            var composite = slot.CompositeKey;
+            if (slot.Bitmap == null || composite.Dpi != key.Dpi ||
+                composite.PageWidthDip != key.PageWidthDip || composite.PageHeightDip != key.PageHeightDip)
+                continue;
+            int lastCol = (int)Math.Floor((slot.TileDisplayX + slot.TileDisplayWidth - 0.5) / q);
+            int lastRow = (int)Math.Floor((slot.TileDisplayY + slot.TileDisplayHeight - 0.5) / q);
+            if (key.Col < composite.Col || key.Col > lastCol || key.Row < composite.Row || key.Row > lastRow)
+                continue;
+            bakedBytes += bytes;
+            baked++;
+        }
+        return new ContinuousBitmapOverlap(
+            _tiles.Count, tileBytes, baked, bakedBytes, Pipeline.ContinuousCompositeResidentBytes());
+    }
+
+    // #1491 gauge sources. ViewerMetrics reads these from the listener's thread,
+    // so the byte totals (which walk UI-thread collections) are mirrors refreshed
+    // on the UI thread; the counts are single int reads.
+    private long _metricsContinuousTileBytes;
+    private long _metricsContinuousCompositeBytes;
+    internal long MetricsContinuousTileBytes => Volatile.Read(ref _metricsContinuousTileBytes);
+    internal long MetricsContinuousCompositeBytes => Volatile.Read(ref _metricsContinuousCompositeBytes);
+    internal int MetricsContinuousTileCount => _tiles.Count;
+    internal int MetricsContinuousInFlightCount => _schedule.InFlightCount;
+    internal int MetricsContinuousCacheHits => Pipeline.ContinuousRenderCacheHitCount;
+
+    /// <summary>
+    /// Refresh the continuous byte mirrors after the tile cache or the slot
+    /// composites change. UI thread only; a no-op unless a byte gauge is enabled.
+    /// </summary>
+    internal void RefreshContinuousByteMirrors()
+    {
+        if (!ViewerMetrics.ByteGaugesEnabled) return;
+        Volatile.Write(ref _metricsContinuousTileBytes, Pipeline.ContinuousCacheResidentBytes());
+        Volatile.Write(ref _metricsContinuousCompositeBytes, Pipeline.ContinuousCompositeResidentBytes());
+    }
+
+
+    // ── pipeline, cache, look-ahead, compose and preview: jobs live on owners ──
+
+    internal int ContinuousRenderDpi => Pipeline.ContinuousRenderDpi;
+    internal double ContinuousExactDpi => Pipeline.ContinuousExactDpi;
+    internal double ContinuousPxPerDip => Pipeline.ContinuousPxPerDip;
+    internal long? ContinuousCacheByteBudgetOverride { get => Pipeline.ContinuousCacheByteBudgetOverride; set => Pipeline.ContinuousCacheByteBudgetOverride = value; }
+    internal long? ContinuousCompositeByteBoundOverride { get => Pipeline.ContinuousCompositeByteBoundOverride; set => Pipeline.ContinuousCompositeByteBoundOverride = value; }
+    internal int ContinuousCompositeOverBoundCount => Pipeline.ContinuousCompositeOverBoundCount;
+    internal int ContinuousRenderCacheHitCount => Pipeline.ContinuousRenderCacheHitCount;
+    internal int ContinuousRenderStartCount => Pipeline.ContinuousRenderStartCount;
+    internal int ContinuousRenderCancellationCount => Pipeline.ContinuousRenderCancellationCount;
+    internal int ContinuousRenderCoalescedRequestCount => Pipeline.ContinuousRenderCoalescedRequestCount;
+    internal int ContinuousRenderCompletedCount => Pipeline.ContinuousRenderCompletedCount;
+    internal long ContinuousRenderWallMs => Pipeline.ContinuousRenderWallMs;
+    internal int ContinuousRequiredCellCount => Pipeline.ContinuousRequiredCellCount;
+    internal int ContinuousInFlightCount => Pipeline.ContinuousInFlightCount;
+    internal int ContinuousEffectiveRenderDpi => Pipeline.ContinuousEffectiveRenderDpi;
+    internal string ContinuousDiagnostics() => Pipeline.ContinuousDiagnostics();
+    internal double ContinuousIntraPageFraction(bool allowNegative = false) => Pipeline.ContinuousIntraPageFraction(allowNegative);
+    internal void RebuildContinuous() => Pipeline.RebuildContinuous();
+    internal void ClearContinuous() => Pipeline.ClearContinuous();
+    internal void CancelContinuousCellRenders() => Pipeline.CancelContinuousCellRenders();
+    internal void InvalidateContinuousCache(bool keepComposites = false) => Pipeline.InvalidateContinuousCache(keepComposites);
+    internal void RecordContinuousImageSamples(Excise.Core.Document.PdfDocument renderedDocument, int pageNumber, IReadOnlyCollection<Excise.Core.Primitives.PdfStream> streams) =>
+        Pipeline.RecordContinuousImageSamples(renderedDocument, pageNumber, streams);
+    internal void ReleaseImageSamplesOfUnrealizedPages(IReadOnlySet<int>? realizedPages = null) =>
+        Pipeline.ReleaseImageSamplesOfUnrealizedPages(realizedPages);
+    internal (int Streams, long Bytes) ReleaseContinuousImageSamples(IReadOnlySet<int> keepPages, string reason) =>
+        Pipeline.ReleaseContinuousImageSamples(keepPages, reason);
+    internal DecodedImageSampleRetention ContinuousImageSamplesForTests => Pipeline.ContinuousImageSamplesForTests;
+    internal Action<int>? ContinuousBandRenderStartingForTests { get => Pipeline.ContinuousBandRenderStartingForTests; set => Pipeline.ContinuousBandRenderStartingForTests = value; }
+    internal void ApplyContinuousZoom() => Pipeline.ApplyContinuousZoom();
+    internal void SetNextZoomFocus(Point from, Point to) => Pipeline.SetNextZoomFocus(from, to);
+    internal bool KeepHeldLeft() => Pipeline.KeepHeldLeft();
+    internal void ScrollWithFinger(Vector moved) => Pipeline.ScrollWithFinger(moved);
+    internal bool DeferTileRenders { get => Pipeline.DeferTileRenders; set => Pipeline.DeferTileRenders = value; }
+    internal void RefreshContinuousLayout() => Pipeline.RefreshContinuousLayout();
+    internal void KeepPagesOnScreenUntilRendered(Excise.Core.Document.PdfDocument reloaded) => Pipeline.KeepPagesOnScreenUntilRendered(reloaded);
+    internal bool TakeKeepPagesOnScreenRequest() => Pipeline.TakeKeepPagesOnScreenRequest();
+    internal void PreserveContinuousReadingPositionOnNextRebuild() => Pipeline.PreserveContinuousReadingPositionOnNextRebuild();
+    internal static void ApplySpreadLayout(IReadOnlyList<PdfSpreadRow> rows, double zoom, double scale = 1) =>
+        ContinuousViewPipeline.ApplySpreadLayout(rows, zoom, scale);
+    internal void OnPageSpreadChanged() => Pipeline.OnPageSpreadChanged();
+    internal IEnumerable<PdfPageSlot> RealizedSlots() => Pipeline.RealizedSlots();
+    internal bool IsSlotRealized(PdfPageSlot slot) => Pipeline.IsSlotRealized(slot);
+    internal double SlotLeftInItems(PdfPageSlot slot) => Pipeline.SlotLeftInItems(slot);
+    internal void ScrollToPageContinuous(int pageNumber) => Pipeline.ScrollToPageContinuous(pageNumber);
+    internal void ScrollToPageContinuous(int pageNumber, double intraPageFraction) => Pipeline.ScrollToPageContinuous(pageNumber, intraPageFraction);
+    internal void RenderVisibleContinuousTiles() => Pipeline.RenderVisibleContinuousTiles();
+    internal int MostVisiblePage => Pipeline.MostVisiblePage;
+    internal void RecomposeSlot(PdfPageSlot slot) => Pipeline.RecomposeSlot(slot);
+    internal bool RecomposeFromCacheOnLayoutPending => Pipeline.RecomposeFromCacheOnLayoutPending;
+    internal static bool SlotShowsAnotherZoom(PdfPageSlot slot, int dpi) => ContinuousViewPipeline.SlotShowsAnotherZoom(slot, dpi);
+    internal HashSet<ContinuousTileKey> VisibleCellKeys(PdfPageSlot slot, Vector offset, Size viewport, int dpi) =>
+        Pipeline.VisibleCellKeys(slot, offset, viewport, dpi);
+    internal bool AddToContinuousCache(ContinuousTileKey key, WriteableBitmap bmp, bool lookAhead = false) =>
+        Pipeline.AddToContinuousCache(key, bmp, lookAhead);
+    internal long ContinuousCacheResidentBytes() => Pipeline.ContinuousCacheResidentBytes();
+    internal long ContinuousCompositeResidentBytes() => Pipeline.ContinuousCompositeResidentBytes();
+
+    internal int PreComposedTakenCount => BandCompose.PreComposedTakenCount;
+    internal int PreComposedBuiltCount => BandCompose.PreComposedBuiltCount;
+    internal long PreComposedBytes => BandCompose.PreComposedBytes;
+    internal void PreComposeNextPage(Vector offset, Size viewport, int dpi) => BandCompose.PreComposeNextPage(offset, viewport, dpi);
+    internal void DropPreComposedBand() => BandCompose.DropPreComposedBand();
+    internal ContinuousBandCompose.BandParts? GatherBand(PdfPageSlot slot, IReadOnlyList<GridCell> cells, int dpi, double pxPerDip, Func<ContinuousTileKey, bool>? mayBeMissing) =>
+        BandCompose.GatherBand(slot, cells, dpi, pxPerDip, mayBeMissing);
+    internal static WriteableBitmap? ComposeBand(ContinuousBandCompose.BandParts band) => ContinuousBandCompose.ComposeBand(band);
+    internal WriteableBitmap? TakePreComposedBand(ContinuousBandCompose.BandParts band) => BandCompose.TakePreComposedBand(band);
+
+    public WriteableBitmap? TryCopyCompositeForPage(int pageNumber, double widthPt, double heightPt) =>
+        CompositeCopy.TryCopyCompositeForPage(pageNumber, widthPt, heightPt);
+    public PixelSize? CompositeCopySize(int pageNumber, double widthPt, double heightPt) =>
+        CompositeCopy.CompositeCopySize(pageNumber, widthPt, heightPt);
+    public bool TryCopyCompositeInto(int pageNumber, double widthPt, double heightPt, IntPtr destination, int rowBytes, PixelSize destinationSize) =>
+        CompositeCopy.TryCopyCompositeInto(pageNumber, widthPt, heightPt, destination, rowBytes, destinationSize);
 }
