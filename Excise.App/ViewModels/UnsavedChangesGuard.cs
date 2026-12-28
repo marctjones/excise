@@ -215,7 +215,8 @@ internal sealed class UnsavedChangesGuard
         Add(_fileState.RemovedPagesCount, "removed page", "removed pages");
         Add(_fileState.PageEditsCount, "page edit", "page edits");
         Add(_fileState.FormFieldEditsCount, "form field edit", "form field edits");
-        Add(_fileState.TypewriterEditsCount, "typewriter edit", "typewriter edits");
+        // #1989: after a failed save, typed text is counted as drawn into the pages. It is still not in the file.
+        Add(_fileState.TypewriterEditsCount + _fileState.FlattenedTypewriterEditsCount, "typewriter edit", "typewriter edits");
         Add(_fileState.AnnotationEditsCount, "annotation edit", "annotation edits");
         Add(_fileState.UndoneSavedEditsCount + _fileState.UndoneSavedAnswersCount, "undone change", "undone changes");
 
