@@ -108,13 +108,15 @@ internal static class ContentStreamFixture
     /// carries a Table 58 <c>/Font</c> entry.</param>
     /// <param name="extraPageEntries">Additional entries for the page
     /// dictionary itself, e.g. <c>/Annots [6 0 R]</c>.</param>
+    /// <param name="catalogEntries">Additional entries for the catalog, e.g. <c>/AcroForm</c>.</param>
     public static byte[] Build(
         string content,
         string fontObject = "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
         string extraObjects = "",
         string extraFontResources = "",
         string extraResources = "",
-        string extraPageEntries = "")
+        string extraPageEntries = "",
+        string catalogEntries = "")
     {
         var body = Encoding.Latin1.GetBytes(content);
         using var ms = new MemoryStream();
@@ -128,7 +130,7 @@ internal static class ContentStreamFixture
         var offsets = new long[6];
 
         offsets[1] = ms.Position;
-        W("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+        W("1 0 obj\n<< /Type /Catalog /Pages 2 0 R " + catalogEntries + " >>\nendobj\n");
         offsets[2] = ms.Position;
         W("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
         offsets[3] = ms.Position;
