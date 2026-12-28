@@ -77,9 +77,12 @@ internal static class CidTextRunPaint
         else if (strokeText && ctx.DrawCanvas.IsCollecting)
             ctx.StrokeGlyphsOnPaper(ctx.Placed(gids, positions, fallbackGlyphScales, font), font, strokePaint);
         else if (strokeText)
-            ctx.RenderWithCurrentSoftMask(
-                () => ctx.DrawPositionedGlyphIds(gids, positions, fallbackGlyphScales, font, strokePaint),
-                strokePaint);
+        {
+            using var strokeGlyphPath = ctx.BuildGlyphIdTextPath(gids, positions, fallbackGlyphScales, currentFont.Typeface!, font);
+            ctx.StrokeTextUsingGlyphPath(
+                strokeGlyphPath, strokePaint,
+                () => ctx.DrawPositionedGlyphIds(gids, positions, fallbackGlyphScales, font, strokePaint));
+        }
     }
 
     private static void PaintBlob(
@@ -114,8 +117,10 @@ internal static class CidTextRunPaint
         else if (strokeText && ctx.DrawCanvas.IsCollecting)
             ctx.StrokeGlyphsOnPaper(ctx.Placed(gids, positions, null, font), font, strokePaint);
         else if (strokeText)
-            ctx.RenderWithCurrentSoftMask(
-                () => ctx.DrawCanvas.DrawText(blob, 0, 0, strokePaint),
-                strokePaint);
+        {
+            using var strokeGlyphPath = ctx.BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font);
+            ctx.StrokeTextUsingGlyphPath(
+                strokeGlyphPath, strokePaint, () => ctx.DrawCanvas.DrawText(blob, 0, 0, strokePaint));
+        }
     }
 }
