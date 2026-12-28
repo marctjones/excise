@@ -144,6 +144,7 @@ internal sealed class ViewerToolDrag
     internal void Cancel()
     {
         _running = false;
+        _selectsWithNoTool = false; // or the next tool's first drag would select text as well
         _paths.CancelPathInProgress();
     }
 
