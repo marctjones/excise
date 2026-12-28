@@ -66,9 +66,6 @@ internal sealed class WidthClosureLedger
     /// <summary>#1751: lines within this many ems share a margin with a line whose neighbours are all indented.</summary>
     private const double MarginEms = 8;
 
-    /// <summary>A text-showing operator with glyphs to remove, in stream order.</summary>
-    internal sealed record Removal(int Index, ContentOperator Op, string Text, List<LetterMatch> Matches, List<LetterMatch> ToRemove);
-
     /// <summary>One contiguous removed run inside one operator.</summary>
     private sealed class Run
     {
@@ -207,7 +204,7 @@ internal sealed class WidthClosureLedger
     internal static WidthClosureLedger Build(
         IReadOnlyList<ContentOperator> operations,
         IReadOnlyList<Letter> letters,
-        IReadOnlyList<Removal> removals,
+        IReadOnlyList<GlyphRemoval> removals,
         IReadOnlyList<GlyphArea> areas,
         GlyphRemovalStrategy strategy,
         Func<PdfRectangle, IReadOnlyList<Letter>, double, double, double>? keep,
@@ -545,7 +542,7 @@ internal sealed class WidthClosureLedger
     }
 
     private void AddRuns(
-        Removal removal, IReadOnlyList<Letter> letters,
+        GlyphRemoval removal, IReadOnlyList<Letter> letters,
         IReadOnlyList<GlyphArea> areas, GlyphRemovalStrategy strategy, PdfRectangle? page)
     {
         if (UnitOf(removal.Op) is not double unit)
@@ -577,7 +574,7 @@ internal sealed class WidthClosureLedger
     /// counted once.
     /// </summary>
     private static IEnumerable<Run> ContiguousRuns(
-        Removal removal, IReadOnlyList<GlyphArea> areas, GlyphRemovalStrategy strategy, double unit, bool isTurned)
+        GlyphRemoval removal, IReadOnlyList<GlyphArea> areas, GlyphRemovalStrategy strategy, double unit, bool isTurned)
     {
         var removed = new HashSet<LetterMatch>(removal.ToRemove, ReferenceEqualityComparer.Instance);
         var i = 0;

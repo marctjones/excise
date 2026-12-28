@@ -183,18 +183,11 @@ internal class GlyphRemover
         IReadOnlyList<GlyphArea> redactionAreas,
         GlyphRemovalStrategy strategy = GlyphRemovalStrategy.AnyOverlap)
     {
-        var blocks = IdentifyTextBlocks(operations);
-
-        // Every text-showing operator with glyphs to remove, found before any
-        // is rewritten: a width-closing policy needs the whole page's removals
-        // to know how far each line's remaining runs move (#1751).
-        var removals = new Dictionary<int, WidthClosureLedger.Removal>();
-        var pageText = new LetterFinder.PageText(letters);
-        foreach (var block in blocks)
-            FindRemovals(operations, block, pageText, redactionAreas, strategy, removals);
+        var blocks = TextObjectRange.FindAll(operations);
+        var selection = new GlyphSelection(operations, blocks, letters, redactionAreas, strategy, _letterFinder);
 
         WidthClosureLedger? ledger = null;
-        if (ClosesWidth && removals.Count > 0)
+        if (ClosesWidth && selection.Removals.Count > 0)
         {
             var markerRight = MarkerRight ?? FixedMarkerRight;
             Func<PdfRectangle, IReadOnlyList<Letter>, double, double, double>? keep = Width switch
@@ -214,10 +207,9 @@ internal class GlyphRemover
                 _ => null,
             };
             ledger = WidthClosureLedger.Build(
-                operations, letters, removals.Values.ToList(), redactionAreas, strategy,
+                operations, letters, selection.Removals, redactionAreas, strategy,
                 keep, Width, PageBox,
-                op => _letterFinder.FindOperationLetters(
-                    op.TextContent ?? op.RawTextOperand ?? "", pageText, op.BoundingBox).Select(m => m.Letter),
+                op => selection.MatchesOf(op).Select(m => m.Letter),
                 MarkerFollowsText, keepTurned);
             WidthNotes.AddRange(ledger.Notes);
             MarkerShifts = ledger.MarkerShifts();
@@ -227,22 +219,16 @@ internal class GlyphRemover
         var result = new List<ContentOperator>(operations.Count);
 
         int i = 0;
-        while (i < operations.Count)
+        foreach (var block in blocks)
         {
-            var block = FindBlockStartingAt(blocks, i);
-            if (block == null)
-            {
-                // Not the start of a BT — copy through and advance. Operators
-                // inside a BT we've already processed are skipped via the
-                // jump at the end of the block branch.
+            // Outside every block: copied through.
+            for (; i < block.BtIndex; i++)
                 result.Add(RewriteWordSpacing(ledger, i, operations[i]));
-                i++;
-                continue;
-            }
-
-            ProcessBlock(operations, block, removals, ledger, redactionAreas, strategy, result);
+            ProcessBlock(operations, block, selection, ledger, result);
             i = block.EtIndex + 1;
         }
+        for (; i < operations.Count; i++)
+            result.Add(RewriteWordSpacing(ledger, i, operations[i]));
 
         return result;
     }
@@ -277,54 +263,11 @@ internal class GlyphRemover
             ? new ContentOperator("Tw", new PdfObject[] { new PdfReal(value) })
             : op;
 
-    private static BlockInfo? FindBlockStartingAt(List<BlockInfo> blocks, int index)
-    {
-        foreach (var b in blocks)
-            if (b.BtIndex == index) return b;
-        return null;
-    }
-
-    /// <summary>
-    /// Classify each text-showing operator in the block: its letters intersect
-    /// a redaction area (→ a <see cref="WidthClosureLedger.Removal"/>) or they
-    /// don't (→ kept as-is).
-    /// </summary>
-    private void FindRemovals(
-        IReadOnlyList<ContentOperator> operations,
-        BlockInfo block,
-        LetterFinder.PageText pageText,
-        IReadOnlyList<GlyphArea> redactionAreas,
-        GlyphRemovalStrategy strategy,
-        Dictionary<int, WidthClosureLedger.Removal> removals)
-    {
-        for (int idx = block.BtIndex; idx <= block.EtIndex; idx++)
-        {
-            var op = operations[idx];
-            if (op.Category != OperatorCategory.TextShowing)
-                continue;
-
-            var text = op.TextContent ?? op.RawTextOperand;
-            if (string.IsNullOrEmpty(text)) continue;
-
-            var matches = _letterFinder.FindOperationLetters(text, pageText, op.BoundingBox);
-            if (matches.Count == 0) continue;
-
-            var matchesToRemove = matches
-                .Where(m => redactionAreas.Any(area => strategy.Selects(m.Letter, area)))
-                .ToList();
-            if (matchesToRemove.Count == 0) continue;
-
-            removals[idx] = new WidthClosureLedger.Removal(idx, op, text, matches, matchesToRemove);
-        }
-    }
-
     private void ProcessBlock(
         IReadOnlyList<ContentOperator> operations,
-        BlockInfo block,
-        Dictionary<int, WidthClosureLedger.Removal> removals,
+        TextObjectRange block,
+        GlyphSelection selection,
         WidthClosureLedger? ledger,
-        IReadOnlyList<GlyphArea> redactionAreas,
-        GlyphRemovalStrategy strategy,
         List<ContentOperator> output)
     {
         // State operators (Tf/Tc/Tm/etc.) always pass through; the
@@ -333,7 +276,7 @@ internal class GlyphRemover
         if (block.Orphan)
         {
             var orphan = operations[block.BtIndex];
-            if (!removals.TryGetValue(block.BtIndex, out var orphanRemoval))
+            if (selection.At(block.BtIndex) is not { } orphanRemoval)
                 output.Add(orphan);
             else if (orphan.Name is "'" or "\"")
                 // #2249: written out as T* (Tw Tc) + split Tj, which is exact (§9.4.3).
@@ -353,7 +296,7 @@ internal class GlyphRemover
 
         for (int idx = block.BtIndex; idx <= block.EtIndex; idx++)
         {
-            if (!removals.TryGetValue(idx, out var removal)) continue;
+            if (selection.At(idx) is not { } removal) continue;
             var op = removal.Op;
 
             // #1091: operand-level TJ-split — the PRIMARY removal path. It
@@ -436,7 +379,7 @@ internal class GlyphRemover
 
         // Build the reconstructed BT…ET block(s) that will go AFTER the
         // (possibly trimmed) original block.
-        var reconstructed = BuildReconstructedOps(reconstructionJobs, redactionAreas, strategy, ledger);
+        var reconstructed = BuildReconstructedOps(reconstructionJobs, selection.Areas, selection.Strategy, ledger);
 
         // Keep the original block minus intersecting text. Even when every text
         // op was removed, its Tf/Tc/Tw/Tz state operators must survive: text
@@ -659,7 +602,7 @@ internal class GlyphRemover
     /// </remarks>
     private void EmitRemovedOperatorCompensation(
         IReadOnlyList<ContentOperator> operations,
-        BlockInfo block,
+        TextObjectRange block,
         int removedIndex,
         List<ContentOperator> output,
         WidthClosureLedger? ledger,
@@ -719,7 +662,7 @@ internal class GlyphRemover
     /// (Td/TD/Tm/T*, or the implicit T* of '/").
     /// </summary>
     private static bool PenPositionMattersAfter(
-        IReadOnlyList<ContentOperator> operations, BlockInfo block, int removedIndex)
+        IReadOnlyList<ContentOperator> operations, TextObjectRange block, int removedIndex)
     {
         for (int i = removedIndex + 1; i <= block.EtIndex; i++)
         {
@@ -811,81 +754,6 @@ internal class GlyphRemover
                              .OrderBy(h => h)
                              .ToList();
         return heights.Count == 0 ? 0 : heights[heights.Count / 2];
-    }
-
-    private static List<BlockInfo> IdentifyTextBlocks(IReadOnlyList<ContentOperator> ops)
-    {
-        var blocks = new List<BlockInfo>();
-        int? openBt = null;
-        for (int i = 0; i < ops.Count; i++)
-        {
-            if (ops[i].Name == "BT")
-            {
-                // #2166: a BT while one is still open. Text objects cannot nest
-                // (§9.4); the walker treats the second BT as a fresh text object,
-                // so its letters still describe the first one's glyphs. Recording
-                // no block for the first object copied its text through verbatim:
-                // located, boxed, never removed. Close it here as an implicit end.
-                if (openBt.HasValue && openBt.Value < i - 1)
-                    blocks.Add(new BlockInfo { BtIndex = openBt.Value, EtIndex = i - 1, ImplicitEnd = true });
-                openBt = i;
-            }
-            else if (!openBt.HasValue && ops[i].Category == OperatorCategory.TextShowing)
-            {
-                // #2166: a text-showing operator outside every BT…ET (none yet,
-                // or after ET). Readers draw it and extract it, so it must be
-                // judged like any other; see BlockInfo.Orphan for what may be done to it.
-                blocks.Add(new BlockInfo { BtIndex = i, EtIndex = i, Orphan = true });
-            }
-            else if (ops[i].Name == "ET" && openBt.HasValue)
-            {
-                blocks.Add(new BlockInfo { BtIndex = openBt.Value, EtIndex = i });
-                openBt = null;
-            }
-        }
-
-        // #1039: a BT that is never closed used to record NO block at all, so
-        // every glyph it drew was invisible to reconstruction — the match was
-        // found, removal did nothing, and the resulting stall handed the page
-        // to the whole-operator fallback, which destroyed the line (#1038).
-        // Every real viewer treats end-of-content as an implicit ET (§9.4), so
-        // the last operator closes the block here too.
-        if (openBt.HasValue && openBt.Value < ops.Count - 1)
-            blocks.Add(new BlockInfo
-            {
-                BtIndex = openBt.Value,
-                EtIndex = ops.Count - 1,
-                ImplicitEnd = true,
-            });
-
-        return blocks;
-    }
-
-    /// <summary>Closed index range of a BT…ET block in the operator list.</summary>
-    private sealed class BlockInfo
-    {
-        public required int BtIndex { get; init; }
-        public required int EtIndex { get; init; }
-
-        /// <summary>
-        /// True when the block was closed by end-of-content rather than by an
-        /// <c>ET</c> operator (#1039). The block's operators are copied
-        /// unchanged either way, but a reconstructed block appended after this
-        /// one must be preceded by an explicit <c>ET</c> — text objects cannot
-        /// nest (§9.4), and emitting <c>BT</c> while one is still open would
-        /// leave the output less valid than the input.
-        /// </summary>
-        public bool ImplicitEnd { get; init; }
-
-        /// <summary>
-        /// #2166: one text-showing operator outside every <c>BT…ET</c>. It is
-        /// only ever split in place: a reconstructed <c>BT…ET</c> here would reset
-        /// the text matrix that later operators outside a text object draw from,
-        /// moving text nobody asked to move. A removal the split refuses is left
-        /// in place and reported by verification as still present. <c>'</c> and
-        /// <c>"</c> split as their §9.4.3 equivalent sequence (#2249).
-        /// </summary>
-        public bool Orphan { get; init; }
     }
 
     /// <summary>A text-op classified as needing reconstruction.</summary>
