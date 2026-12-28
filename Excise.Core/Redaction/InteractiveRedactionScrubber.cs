@@ -14,13 +14,13 @@ internal static class InteractiveRedactionScrubber
     {
         area = area.Normalize();
         var changed = false;
-        var pruneCandidates = new HashSet<int>();
+        var orphans = new OrphanCandidates(page.Document);
         var removedAnnots = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
 
-        changed |= ScrubFormFields(page, IntersectsAny([area]), pruneCandidates);
-        changed |= RemoveIntersectingAnnotations(page, area, pruneCandidates, removedAnnots);
+        changed |= ScrubFormFields(page, IntersectsAny([area]), orphans);
+        changed |= RemoveIntersectingAnnotations(page, area, orphans, removedAnnots);
 
-        FinishRemoval(page.Document, pruneCandidates, removedAnnots);
+        FinishRemoval(page.Document, orphans, removedAnnots);
 
         if (changed)
             page.InvalidateTextExtractionCache();
@@ -36,47 +36,6 @@ internal static class InteractiveRedactionScrubber
         IReadOnlyList<PdfRectangle> areas)
         => (page, _, widgets) => areas.Count > 0 && widgets.Any(w =>
             w.PageNumber == page.PageNumber && areas.Any(a => w.Rect.IntersectsWith(a)));
-
-    /// <summary>
-    /// #2041 — state one <c>RedactText</c> call carries across its page passes:
-    /// which appearance streams it has already rewritten. An appearance can be
-    /// reached more than once (a field matched on two passes, a stream shared by
-    /// two widgets, a field's widgets on two pages), and a second rewrite of a
-    /// stream that no longer holds the term finds nothing and would drop the
-    /// appearance the first one just fixed.
-    /// </summary>
-    internal sealed class TermScrubState
-    {
-        /// <summary>Original appearance stream to its rewritten copy; null when it could not be
-        /// rewritten (every holder then drops its appearance).</summary>
-        public Dictionary<PdfStream, PdfReference?> Rewritten { get; } = new(ReferenceEqualityComparer.Instance);
-
-        /// <summary>The copies this redaction wrote: already free of the term.</summary>
-        public HashSet<PdfStream> Clean { get; } = new(ReferenceEqualityComparer.Instance);
-
-        /// <summary>#2043: down (<c>/D</c>) and rollover (<c>/R</c>) appearances dropped from a
-        /// scrubbed widget because they could not be rewritten free of the term, one per widget
-        /// and state. <c>RedactText</c> reports them as a removal.</summary>
-        public int DroppedStateAppearances { get; set; }
-
-        /// <summary>#2059: normal appearances shown not to draw the term
-        /// (<see cref="AppearanceStreamRedactor.ProvablyFree"/>), kept as they are by every widget
-        /// that holds them.</summary>
-        public HashSet<PdfStream> Free { get; } = new(ReferenceEqualityComparer.Instance);
-
-        /// <summary>#2059: normal appearances that neither read the term nor could be shown free
-        /// of it (an unreadable font, a nested form), so they could not be rewritten.</summary>
-        public HashSet<PdfStream> Undecided { get; } = new(ReferenceEqualityComparer.Instance);
-
-        /// <summary>#2059: widgets of a scrubbed field whose normal appearance (an
-        /// <see cref="Undecided"/> stream) was dropped, one per widget. <c>RedactText</c> reports
-        /// them as a removal.</summary>
-        public int DroppedUndecidedAppearances { get; set; }
-
-        /// <summary>#2369: fields whose stored value was dropped because the field formats it: the page
-        /// showed the term, and the value restates it in another form. <c>RedactText</c> reports them.</summary>
-        public int DroppedFormattedValues { get; set; }
-    }
 
     /// <summary>
     /// #1038 — the TERM-AWARE scrub. Removes the matched term from a form
@@ -156,7 +115,7 @@ internal static class InteractiveRedactionScrubber
         SeparatorMatching separators = default)
     {
         var changed = false;
-        var pruneCandidates = new HashSet<int>();
+        var orphans = new OrphanCandidates(page.Document);
         var removedAnnots = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
 
         var drawn = new HashSet<PdfDictionary>(drawingWidgets, ReferenceEqualityComparer.Instance);
@@ -166,11 +125,11 @@ internal static class InteractiveRedactionScrubber
             (p, field, widgets) => drawn.Contains(field.RawDictionary)
                                    || field.WidgetDictionaries.Any(drawn.Contains)
                                    || byRect(p, field, widgets),
-            pruneCandidates, term, caseSensitive, wholeWord, state, separators, drawn);
+            orphans, term, caseSensitive, wholeWord, state, separators, drawn);
         foreach (var area in matchAreas)
-            changed |= RemoveIntersectingAnnotations(page, area.Normalize(), pruneCandidates, removedAnnots);
+            changed |= RemoveIntersectingAnnotations(page, area.Normalize(), orphans, removedAnnots);
 
-        FinishRemoval(page.Document, pruneCandidates, removedAnnots);
+        FinishRemoval(page.Document, orphans, removedAnnots);
 
         if (changed)
             page.InvalidateTextExtractionCache();
@@ -189,7 +148,7 @@ internal static class InteractiveRedactionScrubber
         string key,
         string term,
         bool caseSensitive,
-        HashSet<int> pruneCandidates,
+        OrphanCandidates orphans,
         bool wholeWord = false,
         SeparatorMatching separators = default)
     {
@@ -201,7 +160,7 @@ internal static class InteractiveRedactionScrubber
             var cuts = values.Select(v => MarkupText.StringOrStream(document, v, out _) is { } text
                 ? TermMatch.Mask(text, [term], caseSensitive, wholeWord, separators) : null).ToList();
             if (cuts.TrueForAll(c => c == null)) return false;
-            CaptureObjectGraph(document, raw, pruneCandidates);
+            orphans.Watch(raw);
             dictionary[key] = new PdfArray(values.Select((v, i) => cuts[i] is { } cut ? new PdfString(cut) : v).ToArray());
             return true;
         }
@@ -213,7 +172,7 @@ internal static class InteractiveRedactionScrubber
         // The old value may be its own indirect object still holding the term.
         // Capturing it here lets the unreachability prune drop it once the
         // field points at the direct replacement instead.
-        CaptureObjectGraph(document, raw, pruneCandidates);
+        orphans.Watch(raw);
         dictionary.SetString(key, redacted);
         return true;
     }
@@ -228,7 +187,7 @@ internal static class InteractiveRedactionScrubber
         PdfDictionary field,
         string term,
         bool caseSensitive,
-        HashSet<int> pruneCandidates,
+        OrphanCandidates orphans,
         bool wholeWord = false,
         SeparatorMatching separators = default)
     {
@@ -264,7 +223,7 @@ internal static class InteractiveRedactionScrubber
         }
 
         if (changed)
-            CaptureObjectGraph(document, raw, pruneCandidates);
+            orphans.Watch(raw);
         return changed;
     }
 
@@ -284,7 +243,7 @@ internal static class InteractiveRedactionScrubber
         PdfDictionary field,
         string term,
         bool caseSensitive,
-        HashSet<int> pruneCandidates,
+        OrphanCandidates orphans,
         bool wholeWord,
         SeparatorMatching separators)
     {
@@ -304,7 +263,7 @@ internal static class InteractiveRedactionScrubber
         }
         if (saves.Count == 0)
             return false;
-        CaptureObjectGraph(document, field.GetOptional("Opt"), pruneCandidates);
+        orphans.Watch(field.GetOptional("Opt"));
 
         var selectionChanged = false;
         foreach (var key in new[] { "V", "DV" })
@@ -313,7 +272,7 @@ internal static class InteractiveRedactionScrubber
             switch (raw == null ? null : document.Resolve(raw))
             {
                 case PdfString s when saves.Contains(s.Value):
-                    CaptureObjectGraph(document, raw, pruneCandidates);
+                    orphans.Watch(raw);
                     field.Remove(key);
                     selectionChanged = true;
                     break;
@@ -328,7 +287,7 @@ internal static class InteractiveRedactionScrubber
                     }
                     if (kept.Count != values.Count)
                     {
-                        CaptureObjectGraph(document, raw, pruneCandidates);
+                        orphans.Watch(raw);
                         field[key] = kept;
                         selectionChanged = true;
                     }
@@ -343,7 +302,7 @@ internal static class InteractiveRedactionScrubber
     private static bool ScrubFormFields(
         PdfPage page,
         Func<PdfPage, PdfField, IReadOnlyList<PdfFieldWidget>, bool> selected,
-        HashSet<int> pruneCandidates,
+        OrphanCandidates orphans,
         string? term = null,
         bool caseSensitive = false,
         bool wholeWord = false,
@@ -367,11 +326,8 @@ internal static class InteractiveRedactionScrubber
         }
 
         var changed = false;
-        // #1098: a single-widget field often merges the field and widget into
-        // ONE dictionary, so its /AP is reached twice (as field, as widget).
-        // Rewriting removes the term the first time; the second pass would find
-        // no match and drop the appearance we just fixed. Process each /AP once.
-        var processedAp = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        var appearances = term == null ? null
+            : new WidgetAppearanceCut(page, new TermQuery(term, caseSensitive, wholeWord, separators), state);
         // #1499: every widget this scrub ran over, so its appearance can be
         // accounted for ONCE at the end (see SettleWidgetAppearances). A
         // HashSet<PdfDictionary> is reference-keyed — PdfDictionary does not
@@ -416,9 +372,8 @@ internal static class InteractiveRedactionScrubber
             // needed for it specifically.
             var isButton = field.FieldType == PdfFieldType.Button;
 
-            CaptureObjectGraph(page.Document, field.RawDictionary.GetOptional("AP"), pruneCandidates);
+            orphans.Watch(field.RawDictionary.GetOptional("AP"));
 
-            var defaultResources = GetAcroFormDefaultResources(page.Document);
             // #2059: a widget whose appearance does not draw the term keeps it,
             // unless the cut value may be shown in a form the term search cannot
             // see: a format or keystroke action (§12.6.3) shows /V as "$1,234.50"
@@ -432,9 +387,9 @@ internal static class InteractiveRedactionScrubber
                     // #1038: cut the term out, keep the rest of the value. See
                     // ScrubTerm for what deleting it instead cost on a real file.
                     var valueCut = RedactStringEntry(
-                        page.Document, field.RawDictionary, "V", term, caseSensitive, pruneCandidates, wholeWord, separators);
+                        page.Document, field.RawDictionary, "V", term, caseSensitive, orphans, wholeWord, separators);
                     changed |= RedactStringEntry(
-                        page.Document, field.RawDictionary, "DV", term, caseSensitive, pruneCandidates, wholeWord, separators);
+                        page.Document, field.RawDictionary, "DV", term, caseSensitive, orphans, wholeWord, separators);
                     // #1581: /RV, the rich-text value (§12.7.4.3). It is an
                     // independent carrier — a field can have /RV and NO /V at
                     // all — and mutool DRAWS it, so the term stayed both in
@@ -445,7 +400,7 @@ internal static class InteractiveRedactionScrubber
                         && (valueCut || (MarkupText.StringOrStream(page.Document, rich, out _) is { } richText
                             && MarkupText.Readings(richText).Any(r => TermMatch.Holds(r, [term], caseSensitive, wholeWord, separators)))))
                     {
-                        CaptureObjectGraph(page.Document, rich, pruneCandidates);
+                        orphans.Watch(rich);
                         valueCut |= field.RawDictionary.Remove("RV");
                     }
                     changed |= valueCut;
@@ -465,7 +420,7 @@ internal static class InteractiveRedactionScrubber
                         var dropped = false;
                         foreach (var key in new[] { "V", "DV", "RV" })
                         {
-                            CaptureObjectGraph(page.Document, field.RawDictionary.GetOptional(key), pruneCandidates);
+                            orphans.Watch(field.RawDictionary.GetOptional(key));
                             dropped |= field.RawDictionary.Remove(key);
                         }
                         if (dropped)
@@ -484,9 +439,7 @@ internal static class InteractiveRedactionScrubber
                 // rewrite it (no readable stream), so this falls back to
                 // dropping /AP: the same fail-closed policy every other field
                 // type already gets when its widget rect intersects the match.
-                changed |= RewriteOrDropAppearance(
-                    page, field.RawDictionary, defaultResources, term, caseSensitive, processedAp, state, wholeWord, separators,
-                    valueMayBeRestated);
+                changed |= appearances!.Cut(field.RawDictionary, valueMayBeRestated);
             }
             else
             {
@@ -516,19 +469,18 @@ internal static class InteractiveRedactionScrubber
                 // whose display holds the term can still be told apart.
                 if (term != null)
                     changed |= RedactChoiceSelection(
-                        page.Document, field.RawDictionary, term, caseSensitive, pruneCandidates, wholeWord, separators);
+                        page.Document, field.RawDictionary, term, caseSensitive, orphans, wholeWord, separators);
                 changed |= term != null
                     ? RedactOptionList(
-                        page.Document, field.RawDictionary, term, caseSensitive, pruneCandidates, wholeWord, separators)
+                        page.Document, field.RawDictionary, term, caseSensitive, orphans, wholeWord, separators)
                     : field.RawDictionary.Remove("Opt");
             }
 
             foreach (var widget in field.WidgetDictionaries)
             {
-                CaptureObjectGraph(page.Document, widget.GetOptional("AP"), pruneCandidates);
+                orphans.Watch(widget.GetOptional("AP"));
                 changed |= term != null
-                    ? RewriteOrDropAppearance(
-                        page, widget, defaultResources, term, caseSensitive, processedAp, state, wholeWord, separators, valueMayBeRestated)
+                    ? appearances!.Cut(widget, valueMayBeRestated)
                     : widget.Remove("AP");
             }
 
@@ -662,176 +614,6 @@ internal static class InteractiveRedactionScrubber
         return false;
     }
 
-    /// <summary>The AcroForm default resources (/DR) — the fonts a producer may
-    /// share across fields rather than duplicate in each appearance stream.</summary>
-    private static PdfDictionary? GetAcroFormDefaultResources(PdfDocument doc)
-    {
-        if (doc.Resolve(doc.Catalog?.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary acro)
-            return doc.Resolve(acro.GetOptional("DR") ?? PdfNull.Instance) as PdfDictionary;
-        return null;
-    }
-
-    /// <summary>
-    /// #1098 — rewrite the holder's <c>/AP</c> to remove the term's glyphs, or
-    /// drop it (leak-safe) if the rewrite can't be done. Each holder is
-    /// touched at most once (<paramref name="processedHolders"/>): a field that
-    /// is its own widget is reached as field and as widget.
-    ///
-    /// <para><b>#2041: copy on write.</b> The rewritten content goes into a NEW
-    /// stream, and the holder gets its own <c>/AP</c> dictionary pointing at
-    /// it. The original stream and dictionary are left to whoever else holds
-    /// them: an appearance shared with a widget this scrub did not select is
-    /// never edited for one field (a sharer that draws the term is selected
-    /// on its own page and gets the same copy, through
-    /// <paramref name="state"/>). Whatever is left unreachable is pruned. A
-    /// stream this redaction already wrote is clean and kept, not rewritten
-    /// again (finding nothing, a second rewrite used to drop the appearance the
-    /// first had just fixed).</para>
-    ///
-    /// <para><b>#2059: a normal appearance that does not draw the term is
-    /// kept.</b> A field's widgets can each draw their own text (a case number on
-    /// page 1, another line on page 3); the scrub runs over all of them, and one
-    /// that never drew the term used to lose its appearance with the one that
-    /// did (the rewrite found nothing, which read as a failure). Kept only when
-    /// <see cref="AppearanceStreamRedactor.ProvablyFree"/> shows it, and never
-    /// when <paramref name="valueMayBeRestated"/>. A stream that cannot be shown
-    /// free and does not read the term (#2043's lying font) is dropped and
-    /// counted for the report. A widget that drew the old <c>/V</c> reads the
-    /// term, so it is rewritten, never left stale.</para>
-    /// </summary>
-    private static bool RewriteOrDropAppearance(
-        PdfPage page, PdfDictionary holder, PdfDictionary? defaultResources,
-        string term, bool caseSensitive, HashSet<PdfDictionary> processedHolders, TermScrubState state,
-        bool wholeWord = false, SeparatorMatching separators = default, bool valueMayBeRestated = false)
-    {
-        var document = page.Document;
-        if (document.Resolve(holder.GetOptional("AP") ?? PdfNull.Instance) is not PdfDictionary ap)
-            return false;   // nothing to touch
-        if (!processedHolders.Add(holder))
-            return false;   // already handled via the merged field/widget dict
-
-        // A /N that is a dictionary of states (§12.5.5) has no single readable
-        // stream: dropped, as any appearance that cannot be rewritten is.
-        if (document.Resolve(ap.GetOptional("N") ?? PdfNull.Instance) is not PdfStream normal)
-            return holder.Remove("AP");
-
-        var replaced = new Dictionary<string, PdfReference>();
-        // Clean: written by this redaction, already free of the term.
-        if (!state.Clean.Contains(normal)
-            && (valueMayBeRestated || !IsFree(page, normal, defaultResources, term, caseSensitive, separators, state)))
-        {
-            if (!state.Rewritten.TryGetValue(normal, out var replacement))
-            {
-                replacement = RewriteIntoCopy(page, normal, defaultResources, term, caseSensitive, wholeWord, separators, state);
-                state.Rewritten[normal] = replacement;
-                if (replacement == null
-                    && !AppearanceStreamRedactor.Holds(page, normal, defaultResources, term, caseSensitive, wholeWord, separators))
-                    state.Undecided.Add(normal);
-            }
-            if (replacement == null)
-            {
-                if (state.Undecided.Contains(normal))
-                    state.DroppedUndecidedAppearances++;
-                return holder.Remove("AP");   // couldn't rewrite -> drop
-            }
-            replaced["N"] = replacement;
-        }
-
-        // #2041: the down (/D) and rollover (/R) appearances are drawn while the
-        // widget is pressed or hovered, and are in the file regardless. They
-        // used to be left as they were: a redaction reported the term removed
-        // while /D still drew it. One that reads the term is rewritten the same
-        // way.
-        //
-        // #2043: one that does NOT read the term is dropped and reported, never
-        // left. "Does not read the term" cannot be told apart from "cannot be
-        // read": a font whose /ToUnicode maps every code to U+FFFD, or to another
-        // letter, reads as something else while the stream still holds the
-        // term's codes, and a viewer painting them shows it. Such a state was
-        // left in place and the term counted as removed. The states are optional
-        // (§12.5.5: the viewer falls back to /N), and once the field's value is
-        // cut they show the old one anyway. A state that is not a stream (a
-        // dictionary of states) goes the same way. The rewritten /N is kept:
-        // only the state that could not be rewritten goes.
-        var dropped = new List<string>();
-        foreach (var key in new[] { "D", "R" })
-        {
-            var resolved = document.Resolve(ap.GetOptional(key) ?? PdfNull.Instance);
-            if (resolved is not PdfStream other)
-            {
-                if (resolved is PdfDictionary)
-                    dropped.Add(key);
-                continue;
-            }
-            if (state.Clean.Contains(other))
-                continue;
-            if (!state.Rewritten.TryGetValue(other, out var otherReplacement))
-            {
-                otherReplacement = AppearanceStreamRedactor.Holds(page, other, defaultResources, term, caseSensitive, wholeWord, separators)
-                    ? RewriteIntoCopy(page, other, defaultResources, term, caseSensitive, wholeWord, separators, state)
-                    : null;
-                state.Rewritten[other] = otherReplacement;
-            }
-            if (otherReplacement == null)
-                dropped.Add(key);
-            else
-                replaced[key] = otherReplacement;
-        }
-
-        if (replaced.Count == 0 && dropped.Count == 0)
-            return false;
-        var own = new PdfDictionary();
-        foreach (var entry in ap)
-            own[entry.Key] = entry.Value;
-        foreach (var (key, value) in replaced)
-            own[key] = value;
-        foreach (var key in dropped)
-            own.Remove(key);
-        state.DroppedStateAppearances += dropped.Count;
-        holder["AP"] = own;
-        return true;
-    }
-
-    /// <summary>#2059: <paramref name="normal"/> shown not to draw the term, decided once per stream.</summary>
-    private static bool IsFree(
-        PdfPage page, PdfStream normal, PdfDictionary? defaultResources, string term, bool caseSensitive,
-        SeparatorMatching separators, TermScrubState state)
-    {
-        if (state.Free.Contains(normal)) return true;
-        if (state.Rewritten.ContainsKey(normal)) return false;
-        if (!AppearanceStreamRedactor.ProvablyFree(page, normal, defaultResources, term, caseSensitive, separators)) return false;
-        state.Free.Add(normal);
-        return true;
-    }
-
-    private static PdfReference? RewriteIntoCopy(
-        PdfPage page, PdfStream original, PdfDictionary? defaultResources, string term, bool caseSensitive,
-        bool wholeWord, SeparatorMatching separators, TermScrubState state)
-        => AppearanceStreamRedactor.RewrittenContent(page, original, defaultResources, term, caseSensitive, wholeWord, separators)
-            is { } content
-            ? AddRewrittenCopy(page.Document, original, content, state)
-            : null;
-
-    /// <summary>
-    /// A new indirect stream with <paramref name="original"/>'s dictionary
-    /// (<c>/BBox</c>, <c>/Matrix</c>, <c>/Resources</c>, ...) and
-    /// <paramref name="content"/> as its data, encoded afresh.
-    /// </summary>
-    private static PdfReference AddRewrittenCopy(
-        PdfDocument document, PdfStream original, byte[] content, TermScrubState state)
-    {
-        var copy = new PdfStream();
-        foreach (var entry in original)
-        {
-            if (entry.Key.Value is "Length" or "Filter" or "DecodeParms" or "DL" or "F" or "FFilter" or "FDecodeParms")
-                continue;
-            copy[entry.Key] = entry.Value;
-        }
-        copy.DecodedData = content;
-        state.Clean.Add(copy);
-        return document.AddIndirectObject(copy);
-    }
-
     /// <summary>
     /// #1753 — remove every non-widget annotation whose <c>/Rect</c> is sized
     /// to one of <paramref name="words"/> (<see cref="WordDecorationRemover.IsSizedTo"/>):
@@ -843,11 +625,11 @@ internal static class InteractiveRedactionScrubber
     /// </summary>
     public static int RemoveWordSizedAnnotations(PdfPage page, IReadOnlyList<PdfRectangle> words)
     {
-        var pruneCandidates = new HashSet<int>();
+        var orphans = new OrphanCandidates(page.Document);
         var removedAnnots = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         var removed = RemoveAnnotations(page, rect => words.Any(word => WordDecorationRemover.IsSizedTo(rect, word)),
-            pruneCandidates, removedAnnots);
-        FinishRemoval(page.Document, pruneCandidates, removedAnnots);
+            orphans, removedAnnots);
+        FinishRemoval(page.Document, orphans, removedAnnots);
         if (removed > 0)
             page.InvalidateTextExtractionCache();
         return removed;
@@ -856,9 +638,9 @@ internal static class InteractiveRedactionScrubber
     private static bool RemoveIntersectingAnnotations(
         PdfPage page,
         PdfRectangle area,
-        HashSet<int> pruneCandidates,
+        OrphanCandidates orphans,
         HashSet<PdfDictionary> removedAnnots)
-        => RemoveAnnotations(page, rect => rect.IntersectsWith(area), pruneCandidates, removedAnnots) > 0;
+        => RemoveAnnotations(page, rect => rect.IntersectsWith(area), orphans, removedAnnots) > 0;
 
     /// <summary>
     /// Remove every non-widget annotation whose <c>/Rect</c> <paramref name="matches"/>,
@@ -871,7 +653,7 @@ internal static class InteractiveRedactionScrubber
     private static int RemoveAnnotations(
         PdfPage page,
         Func<PdfRectangle, bool> matches,
-        HashSet<int> pruneCandidates,
+        OrphanCandidates orphans,
         HashSet<PdfDictionary> removedAnnots)
     {
         var annotsObj = page.Dictionary.GetOptional("Annots");
@@ -906,7 +688,7 @@ internal static class InteractiveRedactionScrubber
                 continue;
             }
 
-            CaptureObjectGraph(page.Document, annotObj, pruneCandidates);
+            orphans.Watch(annotObj);
             annots.RemoveAt(i);
             removedAnnots.Add(annot);
             removed++;
@@ -921,7 +703,7 @@ internal static class InteractiveRedactionScrubber
                     && page.Document.Resolve(popup.GetOptional("Parent") ?? PdfNull.Instance) is PdfDictionary parent
                     && removedAnnots.Contains(parent))
                 {
-                    CaptureObjectGraph(page.Document, annots[i], pruneCandidates);
+                    orphans.Watch(annots[i]);
                     annots.RemoveAt(i);
                     removedAnnots.Add(popup);
                 }
@@ -939,7 +721,7 @@ internal static class InteractiveRedactionScrubber
     /// never silent). Then what nothing reaches any more is freed.
     /// </summary>
     private static void FinishRemoval(
-        PdfDocument document, HashSet<int> pruneCandidates, HashSet<PdfDictionary> removedAnnots)
+        PdfDocument document, OrphanCandidates orphans, HashSet<PdfDictionary> removedAnnots)
     {
         if (removedAnnots.Count > 0)
         {
@@ -947,8 +729,7 @@ internal static class InteractiveRedactionScrubber
             var cut = RedactionFeatureStripper.CutRemovedAnnotations(document, removedAnnots, refusals);
             document.RedactionLedger.RecordAnnotationCut(cut, refusals);
         }
-        if (pruneCandidates.Count > 0)
-            PruneUnreachableCandidates(document, pruneCandidates);
+        orphans.FreeUnreachable();
     }
 
     private static void RecordUnreadableFormFields(PdfPage page, Exception ex)
@@ -982,74 +763,5 @@ internal static class InteractiveRedactionScrubber
 
         rect = new PdfRectangle(left, bottom, right, top).Normalize();
         return true;
-    }
-
-    private static void CaptureObjectGraph(PdfDocument document, PdfObject? obj, HashSet<int> objectNumbers)
-    {
-        if (obj == null)
-            return;
-
-        CaptureObjectGraph(document, obj, objectNumbers, new HashSet<int>());
-    }
-
-    private static void CaptureObjectGraph(
-        PdfDocument document,
-        PdfObject obj,
-        HashSet<int> objectNumbers,
-        HashSet<int> visited)
-    {
-        switch (obj)
-        {
-            case PdfReference reference:
-                if (!visited.Add(reference.ObjectNum))
-                    return;
-
-                objectNumbers.Add(reference.ObjectNum);
-                try
-                {
-                    CaptureObjectGraph(document, document.GetObject(reference), objectNumbers, visited);
-                }
-                catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-                {
-                    // An object that will not load cannot be walked further. The
-                    // candidates only decide what the in-memory store drops
-                    // early: the writer ships what is reachable from the trailer,
-                    // so a candidate missed here is still unreachable in the file.
-                }
-                break;
-
-            case PdfStream stream:
-                foreach (var value in stream.Values)
-                    CaptureObjectGraph(document, value, objectNumbers, visited);
-                break;
-
-            case PdfDictionary dictionary:
-                foreach (var value in dictionary.Values)
-                    CaptureObjectGraph(document, value, objectNumbers, visited);
-                break;
-
-            case PdfArray array:
-                foreach (var value in array)
-                    CaptureObjectGraph(document, value, objectNumbers, visited);
-                break;
-        }
-    }
-
-    private static void PruneUnreachableCandidates(PdfDocument document, HashSet<int> candidates)
-    {
-        HashSet<int> reachable;
-        try { reachable = document.ComputeReachableObjects(); }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-        {
-            // Pruning is a tidy-up of the in-memory store; the save path computes
-            // its own reachability, so an orphan left here is not written.
-            return;
-        }
-
-        foreach (var objectNumber in candidates)
-        {
-            if (!reachable.Contains(objectNumber))
-                document.RemoveObject(objectNumber);
-        }
     }
 }

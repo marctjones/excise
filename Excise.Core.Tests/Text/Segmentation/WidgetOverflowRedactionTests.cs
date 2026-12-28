@@ -103,7 +103,7 @@ public class WidgetOverflowRedactionTests
 
         InteractiveRedactionScrubber.ScrubTerm(
             page, [new PdfRectangle(100, 700, 300, 720)], [alpha], Array.Empty<PdfRectangle>(),
-            F.Term, caseSensitive: false, wholeWord: false, new InteractiveRedactionScrubber.TermScrubState())
+            F.Term, caseSensitive: false, wholeWord: false, new TermScrubState())
             .Should().BeTrue();
 
         AppearanceStream(document, beta).Should().BeSameAs(original);

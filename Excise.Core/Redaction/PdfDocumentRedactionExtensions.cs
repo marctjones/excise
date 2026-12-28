@@ -142,7 +142,7 @@ public static partial class PdfDocumentRedactionExtensions
         private readonly List<(Excise.Core.Primitives.PdfStream Form, int Page)> _undecodableForms = new();   // #1863
         private readonly List<(Excise.Core.Text.NestedTextCarrier Carrier, int Page)> _nestedTextCarriers = new();
         // #2041: which appearance streams this redaction has rewritten, across pages and passes.
-        private readonly InteractiveRedactionScrubber.TermScrubState _termScrubState = new();
+        private readonly TermScrubState _termScrubState = new();
 
         private readonly UnreadTextAudit.Search _unreadText = new([text], options.CaseSensitive, options.WholeWord, options.Separators);
 
