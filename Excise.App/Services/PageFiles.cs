@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using Excise.Core.Document;
+using Excise.Xps;
 
 namespace Excise.App.Services;
 
@@ -35,6 +36,7 @@ internal static class PageFiles
     [
         new("Image", "an image", ImagePages.Extensions, static (path, _) => ImagePages.ToDocument(path), ImagePages.CountPages),
         new("DjVu File", "a DjVu file", DjVuPages.Extensions, DjVuPages.ToDocument, DjVuPages.CountPages),
+        new("XPS Document", "an XPS document", XpsPages.Extensions, XpsPages.ToDocument, XpsConverter.CountPages),
     ];
 
     /// <summary>Extensions offered in the file pickers beside .pdf.</summary>

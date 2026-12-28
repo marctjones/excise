@@ -27,6 +27,7 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 | `Excise.Native` | A C ABI over `Excise.Core` for other languages. See `docs/native-api.md` |
 | `Excise.DjVu` | Reads DjVu files, from the published format description. Read its `README.md` before changing it |
 | `Excise.XfaJavaScript` | A small stage 1 JavaScript interpreter for XFA forms only. Nothing else in Excise depends on it. See its `README.md` |
+| `Excise.Xps` | Turns an XPS or OXPS document into a PDF when it is opened. See its `README.md` |
 | `Excise.ReferenceTools` | Other PDF tools to compare against, for development only |
 | `Excise.Benchmarks` | Performance benchmarks. Not in `excise.sln`; run it from `bench/README.md` |
 | `tools/Excise.ImageTools` | Image inspection for development. Not in `excise.sln` |

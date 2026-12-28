@@ -100,6 +100,7 @@
     <ProjectReference Include="..\Excise.Avalonia\Excise.Avalonia.csproj" />
     <ProjectReference Include="..\Excise.Redaction\Excise.Redaction.csproj" />
     <ProjectReference Include="..\Excise.DjVu\Excise.DjVu.csproj" />
+    <ProjectReference Include="..\Excise.Xps\Excise.Xps.csproj" />
   </ItemGroup>
 
 </Project>

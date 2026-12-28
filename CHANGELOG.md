@@ -14,6 +14,9 @@ semantic versioning.
   - When something else than a PDF is inside, such as an invoice in XML, Excise says what it is and offers to save it. An encrypted message is explained; Excise can't open it.
 - **Comments and form data go in and out as FDF and XFDF files**, which Acrobat uses to exchange them without the PDF. File > Export has Comments and Form Data, and File > Import Comments or Form Data adds what such a file holds to the open PDF, as one undo step. Excise lists what it could not use, such as fields the PDF doesn't have. Opening such a file opens its PDF first: the one it names, if that is in the same folder, or one you choose. Scripts and web addresses in these files are never used.
 - **Open DjVu files** (#2766). Scanned books and papers in `.djvu` and `.djv` files open like a PDF, with their bookmarks, links and page labels. Search, copying and redaction use the text behind the scan, where the file has it, in any script. The DjVu file is never written to: File > Save as PDF asks for a new file. Black and white pages keep every pixel. Insert Pages and Combine Files into PDF take DjVu files too. The decoder is our own, written from the published format description.
+- **XPS and OXPS documents open like PDFs** (#2543), from File > Open, a drop on the window or the command line, and Insert Pages and Combine Files take them too. Windows writes these files when it prints to a file. Text can be searched and copied, and links and bookmarks work. The original is never changed, and Save as PDF writes a new file.
+  - Pictures in the JPEG XR format aren't shown yet; the page says so in their place.
+  - Digital signatures in an XPS document aren't shown or checked.
 
 ### Fixed
 
