@@ -1,11 +1,10 @@
-using Excise.App.ViewModels;
 using Excise.Core.Primitives;
 using ReactiveUI;
 
 namespace Excise.App.Models;
 
 /// <summary>One question or answer in the Assistant pane. An answer grows while it is written.</summary>
-internal sealed class AssistantMessage(bool isQuestion, string text = "") : ViewModelBase
+internal sealed class AssistantMessage(bool isQuestion, string text = "") : ReactiveObject
 {
     private string _text = UnicodeTextSafety.EscapeForDisplay(text);
     private string? _note;

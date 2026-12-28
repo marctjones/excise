@@ -150,6 +150,7 @@ view.toggleBookmarks	NotMutating	-
 view.toggleComments	NotMutating	-
 view.toggleAttachments	NotMutating	-
 view.toggleCopyHistory	NotMutating	-
+view.toggleAssistant	NotMutating	-
 view.toggleAnnotations	NotMutating	-
 view.toggleCommentAnnotations	NotMutating	-
 view.toggleFieldAndLinkAnnotations	NotMutating	-
