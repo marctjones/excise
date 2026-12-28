@@ -10,4 +10,15 @@
   <ItemGroup>
     <TestingPlatformBuilderHook Remove="98058041-B5B6-4A75-9834-58E6DF796A22" />
   </ItemGroup>
+
+  <!-- The SDK's code-metrics rules (CodeMetrics.globalconfig, limits in CodeMetricsConfig.txt), only when
+       asked for with -p:CodeMetrics=true and only for the code that ships. Directory.Build.props keeps a finding
+       from failing the build. -->
+  <PropertyGroup Condition="'$(CodeMetrics)' == 'true'">
+    <ListsCodeMetrics Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(MSBuildProjectName)', '^Excise\.(Core|Rendering|Redaction|Avalonia|App|Desktop|Android|Cli|Native|Pages|XfaJavaScript)$'))">true</ListsCodeMetrics>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ListsCodeMetrics)' == 'true'">
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory)CodeMetrics.globalconfig" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)CodeMetricsConfig.txt" Visible="false" />
+  </ItemGroup>
 </Project>

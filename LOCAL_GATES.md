@@ -26,6 +26,9 @@ parameter count, outside types, Halstead measures, maintainability index) come f
 prints every function and type. The repository suite lists the same worst rows.
 Current findings do not fail the build. Agents: `skills/excise-code-metrics/SKILL.md`.
 
+The .NET SDK's own code-metrics rules (CA1502, CA1505, CA1506) list what is past their limits with
+`dotnet build excise.sln --no-incremental -p:CodeMetrics=true`. See `docs/code-metrics.md`.
+
 Tests run on Microsoft.Testing.Platform, opted in by `global.json`; each test project is an
 executable. `dotnet test` shows live progress and ends with the failures and a summary.
 Select tests with `--filter-class`, `--filter-method` or `--filter-namespace` (wildcard `*`,

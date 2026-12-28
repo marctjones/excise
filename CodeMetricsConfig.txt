@@ -1,0 +1,8 @@
+# Limits for the .NET SDK's code-metrics rules. A member or type past one is listed, never an error.
+# List them: dotnet build excise.sln --no-incremental -p:CodeMetrics=true
+# Cyclomatic complexity of a method, and maintainability index (0 to 100, higher is better).
+CA1502: 25
+CA1505: 20
+# How many other types a type or a method uses.
+CA1506(Type): 95
+CA1506(Method): 40

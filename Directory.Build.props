@@ -33,6 +33,8 @@
     <!-- #2364: the IDE rules .editorconfig turns on (unused private members) run in
          the build, not only in an editor. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- The code-metrics rules (Directory.Build.targets) list what to review and never fail a build. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CA1502;CA1505;CA1506</WarningsNotAsErrors>
   </PropertyGroup>
 
   <!-- Test projects are Microsoft.Testing.Platform executables (global.json opts dotnet test in). -->
