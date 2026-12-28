@@ -187,6 +187,30 @@ public sealed class TransparencyOpacityRegressionTests
             "CMYK backdrop the later fill blends with (mutool draws (146,144,145) here)");
     }
 
+    /// <summary>
+    /// ISO 32000-2 §11.7.4.4: fill and stroke are one knockout group, so the fill does not show
+    /// through the inner half of a transparent or blended stroke (#2867). Ghostscript and mutool
+    /// give the stroke one color over its whole width.
+    /// </summary>
+    [Theory]
+    [InlineData("/CA 0.5", "", 35, 55, 128, 128, 255)]
+    [InlineData("/BM /Multiply", "", 35, 55, 0, 0, 255)]
+    // A gap in the dashes shows the fill, as does the middle of the shape.
+    [InlineData("/CA 0.5", "[20 20] 0 d", 35, 45, 255, 255, 0)]
+    [InlineData("/CA 0.5", "", 50, 50, 255, 255, 0)]
+    // An opaque stroke covers its fill, as ever.
+    [InlineData("/CA 1", "", 35, 55, 0, 0, 255)]
+    public void FillAndStroke_FillDoesNotShowThroughTheStroke(
+        string state, string dash, int x, int y, byte r, byte g, byte b)
+    {
+        // The left edge's stroke covers x 20 to 40, and the fill starts at 30.
+        var content = $"/GX gs 1 1 0 rg 0 0 1 RG 20 w {dash} 30 30 40 40 re B";
+        using var bitmap = Render(Pdf(content, $"/ExtGState << /GX << {state} >> >>", pageExtra: ""));
+
+        var pixel = bitmap.GetPixel(x, PageSize - y);
+        MaxChannelDelta(pixel, new SKColor(r, g, b)).Should().BeLessThanOrEqualTo(2, $"pixel is {pixel}");
+    }
+
     // ── fixture ──────────────────────────────────────────────────────────────
 
     private static byte[] Pdf(string content, string resources, string pageExtra,

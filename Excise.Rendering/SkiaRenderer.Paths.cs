@@ -302,7 +302,12 @@ internal partial class RenderContext
         if (!_type3ClipOnlyPass)
         {
             if (fillRule != null)
-                PaintFill(_currentPath, isAlsoStroked: stroke);
+            {
+                if (stroke && StrokeShowsWhatIsUnder())
+                    PaintFillBesideStroke(_currentPath);
+                else
+                    PaintFill(_currentPath, isAlsoStroked: stroke);
+            }
             if (stroke)
                 PaintStroke(_currentPath);
         }
@@ -339,6 +344,50 @@ internal partial class RenderContext
         }
 
         EndSpotOverprintPaint(path, spotPaint);
+    }
+
+    /// <summary>
+    /// Whether the fill of a fill-and-stroke would show through its stroke. ISO 32000-2
+    /// §11.7.4.4 makes the two one knockout group, so it must not. An opaque stroke hides the
+    /// fill anyway, which is nearly every page and needs nothing more. Not the exception, equal
+    /// alphas with overprint on, where the fill's inks stay under the stroke. Not a pattern
+    /// either: the gaps between a tiling's marks show the fill.
+    /// </summary>
+    private bool StrokeShowsWhatIsUnder()
+        => (CurrentStrokeAlpha < 1 || CurrentBlendMode != SKBlendMode.SrcOver || CurrentSoftMask != null) &&
+           CurrentStrokePatternName == null &&
+           !(CurrentStrokeOverprint && CurrentFillOverprint && CurrentStrokeAlpha == CurrentFillAlpha);
+
+    /// <summary>
+    /// Fills <paramref name="path"/> except where its stroke goes, which leaves the stroke to
+    /// blend with what was under the shape: the knockout group's result without a layer.
+    /// </summary>
+    private void PaintFillBesideStroke(SKPath path)
+    {
+        // Half of a line thinner than a pixel hides nothing that could be seen.
+        var width = ResolvePathStrokeWidth();
+        var matrix = _canvas.TotalMatrix;
+        var isThin = width * width * Math.Abs((matrix.ScaleX * matrix.ScaleY) - (matrix.SkewX * matrix.SkewY)) < 1;
+        using var outline = isThin ? null : CreateStrokeOutline(path);
+        if (outline == null)
+        {
+            PaintFill(path, isAlsoStroked: true);
+            return;
+        }
+
+        // Paper takes shapes and has no clip that cuts out. On screen the clip is the surer way:
+        // path operations can fail or be slow on a path with many lines.
+        if (_canvas.IsCollecting)
+        {
+            using var beside = path.Op(outline, SKPathOp.Difference);
+            PaintFill(beside ?? path, isAlsoStroked: true);
+            return;
+        }
+
+        _canvas.Save();
+        _canvas.ClipPath(outline, SKClipOperation.Difference, _options.AntiAlias);
+        PaintFill(path, isAlsoStroked: true);
+        _canvas.Restore();
     }
 
     private void PaintStroke(SKPath path)
