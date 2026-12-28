@@ -133,7 +133,7 @@ public sealed class XpsDocumentTests
         ShouldGoTo(((PdfDictionary)document.Resolve(rent.GetReference("Next"))).GetArray("Dest"), 2, null);
         var nowhere = (PdfDictionary)document.Resolve(root.GetReference("Last"));
         nowhere.GetString("Title").Should().Be("Nowhere");
-        nowhere.ContainsKey("Dest").Should().BeFalse();
+        ShouldGoTo(nowhere.GetArray("Dest"), 1, null);
 
         void ShouldGoTo(PdfArray destination, int page, double? top)
         {
@@ -141,6 +141,17 @@ public sealed class XpsDocumentTests
             number.Should().Be(page);
             (destination[3].TryGetNumber(out var at) ? at : (double?)null).Should().Be(top);
         }
+    }
+
+    /// <summary>Viewers follow the last link at a place, so that has to be the inner one.</summary>
+    [Fact]
+    public void ALinkInsideALinkedCanvas_ComesOnTopOfIt()
+    {
+        using var file = new XpsFile().Page("<Canvas FixedPage.NavigateUri=\"https://example.com/canvas\">"
+            + "<Path Data=\"M 0,0 H 200 V 50 H 0 z\" Fill=\"#0000FF\"/><Path Data=\"M 0,0 H 20 V 20 H 0 z\" Fill=\"#FF0000\" FixedPage.NavigateUri=\"https://example.com/inner\"/></Canvas>");
+        using var document = file.ToPdf();
+        document.GetPage(1).Dictionary.GetArray("Annots").Select(a => ((PdfDictionary)document.Resolve(a)).GetDictionary("A").GetString("URI"))
+            .Should().Equal("https://example.com/canvas", "https://example.com/inner");
     }
 
     [Fact]

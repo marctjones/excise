@@ -58,6 +58,7 @@ internal sealed class XpsPainter
         _budget.CountElement();
         _budget.Enter();
         scope = XpsMarkup.Enter(element, scope, _package);
+        var linksBefore = Links.Count;
         var transform = XpsNumbers.Transform(XpsMarkup.Property(element, "RenderTransform", scope));
         var bounds = XpsBounds.Empty;
         // A transform that flattens everything to a line shows nothing.
@@ -74,7 +75,7 @@ internal sealed class XpsPainter
                 bounds = DrawInside(element, scope, canvas);
             if (clip != null)
                 bounds = bounds.Intersect(clip.Bounds);
-            Register(element, bounds, canvas);
+            Register(element, bounds, canvas, linksBefore);
             canvas.Restore();
         }
         _budget.Leave();
@@ -113,7 +114,11 @@ internal sealed class XpsPainter
         _ => _text.Draw(element, scope, canvas, opacity),
     };
 
-    private void Register(XElement element, XpsBounds bounds, XpsCanvas canvas)
+    /// <param name="element">What was drawn.</param>
+    /// <param name="bounds">Where, in the canvas's coordinates.</param>
+    /// <param name="canvas">What it was drawn on.</param>
+    /// <param name="linkIndex">Below the links inside the element, which win over its own.</param>
+    private void Register(XElement element, XpsBounds bounds, XpsCanvas canvas, int linkIndex)
     {
         if (bounds.IsEmpty || canvas.ToPage is not { } toPage)
             return;
@@ -121,7 +126,7 @@ internal sealed class XpsPainter
         if ((string?)element.Attribute("Name") is { Length: > 0 } name)
             Names.Add(new XpsPlace(name, place));
         if ((string?)element.Attribute("FixedPage.NavigateUri") is { Length: > 0 } uri)
-            Links.Add(new XpsPlace(uri, place));
+            Links.Insert(linkIndex, new XpsPlace(uri, place));
     }
 
     // ── Paths ───────────────────────────────────────────────────────────────
@@ -217,6 +222,22 @@ internal sealed class XpsPainter
                 SetMask(fading, canvas);
                 canvas.SetOpacity(opacity);
                 canvas.WriteRaw(canvas.Name("XObject", group.ToGroup()) + " Do");
+            }
+        }
+        else if (brush is XpsGradientBrush { LeavesArea: true } cone)
+        {
+            // A PDF gradient paints nothing where no ring reaches, and XPS one colour (ECMA-388, 18.3.3).
+            var alpha = opacity * cone.Stops[0].Color.Alpha;
+            var target = alpha < 1 ? canvas.NewGroup() : canvas;
+            Paint(new XpsSolidBrush(cone.Beyond with { Alpha = 1 }), target, area, 1, fills, strokes, draw);
+            target.Save();
+            if (SetPaint(cone.Opaque(), target, area, 1, fills, strokes))
+                draw(target);
+            target.Restore();
+            if (target != canvas && !target.VisibleArea.IsEmpty)
+            {
+                canvas.SetOpacity(alpha);
+                canvas.WriteRaw(canvas.Name("XObject", target.ToGroup()) + " Do");
             }
         }
         else if (SetPaint(brush, canvas, area, opacity, fills, strokes))
@@ -358,6 +379,12 @@ internal sealed class XpsPainter
         var shades = mask is XpsGradientBrush;
         if (mask is XpsGradientBrush gradient)
         {
+            if (gradient.LeavesArea)
+            {
+                group.Write("g", gradient.Beyond.Alpha);
+                group.Path(XpsGeometry.Rectangle(area).Filled);
+                group.Write("f");
+            }
             var (shading, transform) = XpsShading.Build(gradient, area, opacity: true);
             group.Concatenate(transform);
             group.WriteRaw(group.Name("Shading", _document.AddIndirectObject(shading)) + " sh");

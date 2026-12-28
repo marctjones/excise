@@ -40,6 +40,12 @@ internal sealed record XpsGradientBrush(
 {
     public bool HasOneOpacity => Stops.All(s => s.Color.Alpha == Stops[0].Color.Alpha);
 
+    /// <summary>Whether its origin is on or outside the ellipse, so that its rings leave part of the page out.</summary>
+    public bool LeavesArea => IsRadial && Math.Pow((Start.X - End.X) / RadiusX, 2) + Math.Pow((Start.Y - End.Y) / RadiusY, 2) >= 1;
+
+    /// <summary>The colour of what the rings leave out.</summary>
+    public XpsColor Beyond => Stops[Spread == XpsSpread.Reflect ? 0 : ^1].Color;
+
     /// <summary>The same colours without their opacity.</summary>
     public XpsGradientBrush Opaque() => this with { Stops = [.. Stops.Select(s => (s.Offset, s.Color with { Alpha = 1 }))] };
 
@@ -90,6 +96,18 @@ internal sealed record XpsGradientBrush(
             inside.Insert(0, (0, At(0)));
         if (inside[^1].Offset < 1)
             inside.Add((1, At(1)));
+        // Of two colours at one end the outer one goes on beyond it, so it gets a sliver of its own.
+        const double Sliver = 1e-4;
+        if (inside[1].Offset <= 0)
+        {
+            var inner = inside.FindLast(s => s.Offset <= 0).Color;
+            inside = [inside[0], (Sliver, inside[0].Color), (Sliver, inner), .. inside.Where(s => s.Offset > Sliver)];
+        }
+        if (inside[^2].Offset >= 1)
+        {
+            var inner = inside.Find(s => s.Offset >= 1).Color;
+            inside = [.. inside.Where(s => s.Offset < 1 - Sliver), (1 - Sliver, inner), (1 - Sliver, inside[^1].Color), inside[^1]];
+        }
         if (!linear)
             return inside;
 

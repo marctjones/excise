@@ -153,6 +153,58 @@ public sealed class XpsDrawingTests
         ShouldBe(drawn.GetPixel(190 + 74, 150), 241, 0, 14);
     }
 
+    /// <summary>The first and last colour go on beyond the ends, also where two stops share an end (ECMA-388, 18.3.2).</summary>
+    [Fact]
+    public void AColourChangeAtTheEndOfAGradient_ShowsBeyondIt()
+    {
+        using var file = new XpsFile().Page(Filled(Linear("StartPoint=\"100,0\" EndPoint=\"300,0\"",
+            "<GradientStop Offset=\"0\" Color=\"#00FF00\"/><GradientStop Offset=\"0\" Color=\"#FF0000\"/><GradientStop Offset=\"1\" Color=\"#0000FF\"/><GradientStop Offset=\"1\" Color=\"#FFFF00\"/>")));
+        using var document = file.ToPdf();
+        using var drawn = new SkiaRenderer().RenderPage(document.GetPage(1), new RenderOptions { Dpi = 96 });
+
+        ShouldBe(drawn.GetPixel(80, 150), 0, 255, 0);
+        ShouldBe(drawn.GetPixel(103, 150), 251, 0, 4);
+        ShouldBe(drawn.GetPixel(200, 150), 128, 0, 128);
+        ShouldBe(drawn.GetPixel(297, 150), 4, 0, 251);
+        ShouldBe(drawn.GetPixel(320, 150), 255, 255, 0);
+    }
+
+    /// <summary>With its origin outside the ellipse, a radial gradient is a cone. The rest has the last colour, or the first when it reflects.</summary>
+    [Theory]
+    [InlineData("Pad", "FF", 0, 0, 255)]
+    [InlineData("Pad", "80", 127, 127, 255)]
+    [InlineData("Reflect", "FF", 255, 0, 0)]
+    public void WhereNoRingOfARadialGradientReaches_ItHasOneColour(string spread, string alpha, int red, int green, int blue)
+    {
+        using var file = new XpsFile().Page(Filled(Radial($"Center=\"250,150\" GradientOrigin=\"150,150\" RadiusX=\"50\" RadiusY=\"50\" SpreadMethod=\"{spread}\"",
+            $"<GradientStop Offset=\"0\" Color=\"#{alpha}FF0000\"/><GradientStop Offset=\"1\" Color=\"#{alpha}0000FF\"/>")));
+        using var document = file.ToPdf();
+        using var drawn = new SkiaRenderer().RenderPage(document.GetPage(1), new RenderOptions { Dpi = 96 });
+        ShouldBe(drawn.GetPixel(100, 150), red, green, blue);
+    }
+
+    /// <summary>Simulated bold is 2% of an em wider for each glyph, and stays on its left edge and baseline (ECMA-388, 12.1.5).</summary>
+    [Fact]
+    public void SimulatedBold_TakesMoreRoom()
+    {
+        const string Letters = "IIIIIIIIII";
+        using var file = new XpsFile().WithFont().Page(Glyphs(Letters, 20, 150, 100) + Glyphs(Letters, 20, 280, 100, "StyleSimulations=\"BoldSimulation\""));
+        using var document = file.ToPdf();
+        using var drawn = new SkiaRenderer().RenderPage(document.GetPage(1), new RenderOptions { Dpi = 96 });
+
+        var (plainLeft, plainRight) = Ink(110);
+        var (boldLeft, boldRight) = Ink(240);
+        boldLeft.Should().BeCloseTo(plainLeft, 1);
+        // Nine advances of 2 units, and 2 for the last glyph's own strokes.
+        (boldRight - plainRight).Should().BeCloseTo(20, 1);
+
+        (int Left, int Right) Ink(int y)
+        {
+            var dark = Enumerable.Range(0, drawn.Width).Where(x => drawn.GetPixel(x, y).Red < 128).ToList();
+            return (dark[0], dark[^1]);
+        }
+    }
+
     private static void ShouldBe(SKColor color, int red, int green, int blue)
     {
         ((int)color.Red).Should().BeCloseTo(red, 8);
