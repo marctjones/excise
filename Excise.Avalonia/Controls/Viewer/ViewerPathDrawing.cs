@@ -18,17 +18,15 @@ namespace Excise.Avalonia.Controls;
 internal sealed class ViewerPathDrawing
 {
     private readonly PdfViewerControl _viewer;
-    private readonly ViewerPointerInteraction _pointer;
-    internal ViewerPathDrawing(PdfViewerControl viewer, ViewerPointerInteraction pointer)
+    private readonly ViewerModeDrawing _drawing;
+    internal ViewerPathDrawing(PdfViewerControl viewer, ViewerModeDrawing drawing)
     {
         _viewer = viewer;
-        _pointer = pointer;
+        _drawing = drawing;
     }
 
 
-    internal readonly System.Collections.Generic.List<Point> _freehandDips = new();
-
-    internal Polyline? _tempFreehandPath;
+    private readonly List<Point> _freehandDips = new();
 
 
 
@@ -45,12 +43,12 @@ internal sealed class ViewerPathDrawing
     /// <summary>A line's first click is down and its second has not come yet.</summary>
     internal bool SegmentAwaitsEnd => _segmentAwaitsEnd;
 
-    internal bool _segmentAwaitsEnd;
+    private bool _segmentAwaitsEnd;
 
 
 
     /// <summary>The page a path drawn by clicks was begun on: the user can turn the page before finishing it.</summary>
-    internal int _pathPage;
+    private int _pathPage;
 
 
 
@@ -59,7 +57,82 @@ internal sealed class ViewerPathDrawing
 
 
 
-    internal bool IsSameSpot(Point a, Point b)
+    /// <summary>A drag of the draw tool begins, or the second click of a line drawn by two clicks.</summary>
+    internal void Press(Point point)
+    {
+        // The second click of a line drawn by two clicks ends it on release.
+        if (_segmentAwaitsEnd) ExtendFreehandStroke(point);
+        else BeginFreehandStroke(point);
+    }
+
+
+
+    /// <summary>The pointer moved during a drag of the draw tool.</summary>
+    internal void Drag(Point point) => ExtendFreehandStroke(point);
+
+
+
+    /// <summary>The drag of the draw tool ended here: the stroke is done, or a click began a line.</summary>
+    internal void Release(Point endPoint)
+    {
+        ExtendFreehandStroke(endPoint);
+        if (_viewer.PathCaptureKind == PathCaptureKind.Segment && _freehandDips.Count > 0 &&
+            IsSameSpot(_freehandDips[0], endPoint))
+        {
+            if (_segmentAwaitsEnd) CancelPathInProgress();
+            else _segmentAwaitsEnd = true;
+        }
+        else
+        {
+            EndFreehandStroke();
+        }
+    }
+
+
+
+    /// <summary>One click of a polygon or polyline.</summary>
+    internal void PressVertex(Point point, int clickCount)
+    {
+        if (clickCount >= 2 || (_vertexDips.Count >= 2 && IsSameSpot(point, _vertexDips[^1])))
+            FinishVertexPath();
+        else if (_vertexDips.Count >= 3 && IsSameSpot(point, _vertexDips[0]))
+        {
+            AppendVertex(_vertexDips[0]);
+            FinishVertexPath();
+        }
+        else
+            AppendVertex(point);
+    }
+
+
+
+    /// <summary>
+    /// Draw the rubber band from the last planted vertex, or from a line's first click, to the pointer.
+    /// False when no path is waiting for its next click. This is the only preview that runs OUTSIDE a
+    /// drag, because these gestures are the only ones where the pointer is up between their own samples.
+    /// </summary>
+    /// <param name="dragging">A drag is running, which draws a line's second point itself.</param>
+    internal bool MoveBetweenClicks(PointerEventArgs e, bool dragging)
+    {
+        if (_viewer.InteractionMode == InteractionMode.PathAnnotation &&
+            _viewer.PathCaptureKind == PathCaptureKind.Vertices &&
+            _vertexDips.Count > 0)
+        {
+            DrawTemporaryVertexPath(_viewer.GetPressPoint(e));
+            return true;
+        }
+
+        if (_segmentAwaitsEnd && !dragging)
+        {
+            ExtendFreehandStroke(_viewer.GetPressPoint(e));
+            return true;
+        }
+        return false;
+    }
+
+
+
+    private bool IsSameSpot(Point a, Point b)
     {
         // Press points are before the zoom; the hand's precision is not.
         var scale = _viewer.ZoomLevel > 0 ? _viewer.ZoomLevel : 1;
@@ -69,17 +142,17 @@ internal sealed class ViewerPathDrawing
 
 
 
-    internal void BeginFreehandStroke(Point start)
+    private void BeginFreehandStroke(Point start)
     {
         _freehandDips.Clear();
         _pathPage = _viewer.CurrentPage;
         _freehandDips.Add(start);
-        DrawTemporaryFreehandPath();
+        _drawing.DrawFreehandPath(_freehandDips);
     }
 
 
 
-    internal void ExtendFreehandStroke(Point point)
+    private void ExtendFreehandStroke(Point point)
     {
         if (_freehandDips.Count == 0)
         {
@@ -94,7 +167,7 @@ internal sealed class ViewerPathDrawing
         {
             if (_freehandDips.Count == 1) _freehandDips.Add(point);
             else _freehandDips[1] = point;
-            DrawTemporaryFreehandPath();
+            _drawing.DrawFreehandPath(_freehandDips);
             return;
         }
 
@@ -105,12 +178,12 @@ internal sealed class ViewerPathDrawing
             return;
 
         _freehandDips.Add(point);
-        DrawTemporaryFreehandPath();
+        _drawing.DrawFreehandPath(_freehandDips);
     }
 
 
 
-    internal void EndFreehandStroke()
+    private void EndFreehandStroke()
     {
         var dips = _freehandDips.ToList();
         CancelPathInProgress();
@@ -152,35 +225,11 @@ internal sealed class ViewerPathDrawing
         return (r.Left, r.Bottom);
     }
 
-    internal void DrawTemporaryFreehandPath()
-    {
-        if (_viewer.SinglePagePart.InteractionLayer == null) return;
-
-        if (_tempFreehandPath == null)
-        {
-            _tempFreehandPath = new Polyline
-            {
-                Stroke = Brushes.Red,
-                StrokeThickness = 2,
-                StrokeJoin = PenLineJoin.Round,
-                StrokeLineCap = PenLineCap.Round,
-                IsHitTestVisible = false,
-            };
-            _viewer.SinglePagePart.InteractionLayer.Children.Add(_tempFreehandPath);
-        }
-
-        _tempFreehandPath.Points = new Points(_freehandDips);
-        _tempFreehandPath.IsVisible = true;
-    }
-
-
-    internal readonly System.Collections.Generic.List<Point> _vertexDips = new();
-
-    internal Polyline? _tempVertexPath;
+    private readonly List<Point> _vertexDips = new();
 
 
 
-    internal void AppendVertex(Point point)
+    private void AppendVertex(Point point)
     {
         if (_vertexDips.Count == 0) _pathPage = _viewer.CurrentPage;
         _vertexDips.Add(point);
@@ -190,24 +239,26 @@ internal sealed class ViewerPathDrawing
 
 
     /// <summary>Drop the most recent vertex (Backspace) — an undo for a misclick.</summary>
-    internal void RemoveLastVertex()
+    private void RemoveLastVertex()
     {
         if (_vertexDips.Count == 0) return;
         _vertexDips.RemoveAt(_vertexDips.Count - 1);
-        if (_vertexDips.Count == 0) _pointer.ClearTemporaryDrawings();
+        if (_vertexDips.Count == 0) _drawing.ClearTemporaryDrawings();
         else DrawTemporaryVertexPath(_vertexDips[^1]);
     }
 
 
 
-    /// <summary>Abandon the path in progress (Escape), planting nothing.</summary>
+    /// <summary>
+    /// Abandon the path in progress, planting nothing. A drag that is drawing it is the caller's to
+    /// stop: <see cref="ViewerToolDrag.Cancel"/>.
+    /// </summary>
     internal void CancelPathInProgress()
     {
         _vertexDips.Clear();
         _freehandDips.Clear();
         _segmentAwaitsEnd = false;
-        _viewer._isDragging = false;
-        _pointer.ClearTemporaryDrawings();
+        _drawing.ClearTemporaryDrawings();
     }
 
 
@@ -235,7 +286,7 @@ internal sealed class ViewerPathDrawing
     /// no shape, so the path is dropped rather than sent to Core to be rejected
     /// as an exception the user sees.
     /// </summary>
-    internal void FinishVertexPath()
+    private void FinishVertexPath()
     {
         var dips = _vertexDips.ToList();
         CancelPathInProgress();
@@ -260,27 +311,7 @@ internal sealed class ViewerPathDrawing
     /// The planted vertices plus a rubber band to <paramref name="cursor"/>, so
     /// the user can see the edge they are about to commit before clicking.
     /// </summary>
-    internal void DrawTemporaryVertexPath(Point cursor)
-    {
-        if (_viewer.SinglePagePart.InteractionLayer == null) return;
-
-        if (_tempVertexPath == null)
-        {
-            _tempVertexPath = new Polyline
-            {
-                Stroke = Brushes.Red,
-                StrokeThickness = 2,
-                StrokeJoin = PenLineJoin.Round,
-                StrokeLineCap = PenLineCap.Round,
-                IsHitTestVisible = false,
-            };
-            _viewer.SinglePagePart.InteractionLayer.Children.Add(_tempVertexPath);
-        }
-
-        var points = new List<Point>(_vertexDips) { cursor };
-        _tempVertexPath.Points = new Points(points);
-        _tempVertexPath.IsVisible = true;
-    }
+    private void DrawTemporaryVertexPath(Point cursor) => _drawing.DrawVertexPath([.. _vertexDips, cursor]);
 
 
 

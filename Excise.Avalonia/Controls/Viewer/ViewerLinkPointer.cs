@@ -18,11 +18,11 @@ namespace Excise.Avalonia.Controls;
 internal sealed class ViewerLinkPointer
 {
     private readonly PdfViewerControl _viewer;
-    private readonly ViewerPointerInteraction _pointer;
-    internal ViewerLinkPointer(PdfViewerControl viewer, ViewerPointerInteraction pointer)
+    private readonly ViewerPointerMapping _mapping;
+    internal ViewerLinkPointer(PdfViewerControl viewer, ViewerPointerMapping mapping)
     {
         _viewer = viewer;
-        _pointer = pointer;
+        _mapping = mapping;
     }
 
     internal void ActivateLink(PdfLink link)
@@ -47,7 +47,7 @@ internal sealed class ViewerLinkPointer
     /// </summary>
     internal PdfLink? HitTestLinkForEvent(PointerEventArgs e)
     {
-        if (!_pointer.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY))
+        if (!_mapping.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY))
             return null;
         var links = _viewer.PageCaches.Links(pageNumber);
         return links.Count == 0 ? null : FindLinkAt(links, pdfX, pdfY);
@@ -70,12 +70,15 @@ internal sealed class ViewerLinkPointer
 
 
 
+    /// <summary>Last link the pointer hovered, for hover enter/exit edge detection (#625).</summary>
+    private PdfLink? _lastHoveredLink;
+
     internal void UpdateLinkHoverState(PdfLink? link)
     {
         // The LinkHovered STATUS event only fires on a genuine enter/exit.
-        if (ReferenceEquals(link, _viewer._lastHoveredLink))
+        if (ReferenceEquals(link, _lastHoveredLink))
             return;
-        _viewer._lastHoveredLink = link;
+        _lastHoveredLink = link;
 
         if (link == null)
         {

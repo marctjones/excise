@@ -18,26 +18,12 @@ namespace Excise.Avalonia.Controls;
 internal sealed class ViewerSelectionPointer
 {
     private readonly PdfViewerControl _viewer;
-    private readonly ViewerPointerInteraction _pointer;
-    internal ViewerSelectionPointer(PdfViewerControl viewer, ViewerPointerInteraction pointer)
+    private readonly ViewerPointerMapping _mapping;
+    internal ViewerSelectionPointer(PdfViewerControl viewer, ViewerPointerMapping mapping)
     {
         _viewer = viewer;
-        _pointer = pointer;
+        _mapping = mapping;
     }
-
-
-
-    /// <summary>
-    /// True while a drag selects text: in the text-selection tool, or with no tool active when the
-    /// press landed on text (#2320).
-    /// </summary>
-    internal bool IsSelectingText =>
-        _viewer.InteractionMode == InteractionMode.TextSelection || _ambientTextSelection;
-
-
-
-    /// <summary>Where the press that began selecting text was.</summary>
-    internal Point _textSelectionPress;
 
 
 
@@ -45,13 +31,56 @@ internal sealed class ViewerSelectionPointer
 
 
 
-    /// <summary>A no-tool press landed on text and is selecting it (#2320).</summary>
-    internal bool _ambientTextSelection;
-
-
-
     /// <summary>A left press on selected text that has not yet moved far enough to drag it (#2462).</summary>
-    internal PointerPressedEventArgs? _selectionDragPress;
+    private PointerPressedEventArgs? _selectionDragPress;
+
+
+
+    /// <summary>#2462: a press on selected text may be a drag of it; the move or the release decides.</summary>
+    internal bool TryBeginDrag(PointerPressedEventArgs e)
+    {
+        _selectionDragPress = null;
+        if (!MayDragSelection(e))
+            return false;
+        _selectionDragPress = e;
+        e.Handled = true;
+        return true;
+    }
+
+
+
+    /// <summary>True while selected text is pressed, so nothing else takes the move.</summary>
+    internal bool TryContinueDrag(PointerEventArgs e)
+    {
+        if (_selectionDragPress is not { } dragPress)
+            return false;
+        if (!e.GetCurrentPoint(_viewer).Properties.IsLeftButtonPressed)
+        {
+            _selectionDragPress = null; // the release went elsewhere
+            return false;
+        }
+
+        e.Handled = true;
+        var moved = e.GetPosition(_viewer) - dragPress.GetPosition(_viewer);
+        if (Math.Abs(moved.X) + Math.Abs(moved.Y) < ViewerWheelPan.LeftPanStartDistance)
+            return true;
+        _selectionDragPress = null;
+        _viewer.RaiseSelectionDragRequested( dragPress);
+        return true;
+    }
+
+
+
+    /// <summary>A click on the selection, not a drag of it: clear it, as in other readers.</summary>
+    internal bool TryEndDrag(PointerReleasedEventArgs e)
+    {
+        if (_selectionDragPress == null)
+            return false;
+        _selectionDragPress = null;
+        ClearTextSelectionAfterClick();
+        e.Handled = true;
+        return true;
+    }
 
 
 
@@ -74,7 +103,7 @@ internal sealed class ViewerSelectionPointer
     /// <summary>Whether the pointer is on the highlight of the selected text, in either view.</summary>
     internal bool IsPointerOverSelection(PointerEventArgs e) =>
         _viewer.ViewMode == PdfViewMode.Continuous
-            ? _pointer.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY) &&
+            ? _mapping.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY) &&
               _viewer.ContinuousPart.IsOverSelection(pageNumber, pdfX, pdfY)
             : _viewer.SinglePagePart.IsOverSelection(e);
 
@@ -100,7 +129,24 @@ internal sealed class ViewerSelectionPointer
 
 
     /// <summary>Where a no-tool press off text went down; a release near it is a click (#2387).</summary>
-    internal Point? _noToolClickStart;
+    private Point? _noToolClickStart;
+
+
+
+    /// <summary>#2387: a click (not a pan) off text clears the selection; decided on release.</summary>
+    internal void PressOffText(PointerPressedEventArgs e) => _noToolClickStart = e.GetPosition(_viewer);
+
+
+
+    /// <summary>The release of a press that <see cref="PressOffText"/> was told of, if there was one.</summary>
+    internal void ReleaseOffText(PointerReleasedEventArgs e)
+    {
+        if (_noToolClickStart is not { } clickStart)
+            return;
+        _noToolClickStart = null;
+        if (IsWithinClick(e.GetPosition(_viewer) - clickStart))
+            ClearTextSelectionAfterClick();
+    }
 
 
 
@@ -134,7 +180,7 @@ internal sealed class ViewerSelectionPointer
     {
         try
         {
-            return _pointer.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY) &&
+            return _mapping.TryMapPointerToContent(e, out var pageNumber, out var pdfX, out var pdfY) &&
                    IsOverText(pageNumber, pdfX, pdfY, cachedLettersOnly);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))

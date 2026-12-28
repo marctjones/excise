@@ -14,20 +14,15 @@ using Excise.Core.Text;
 
 namespace Excise.Avalonia.Controls;
 
-/// <summary>Rubber-band drawings for redaction, form authoring, crop and typewriter.</summary>
+/// <summary>What a drag draws while it runs, for every tool: rubber bands, the crop shade and unfinished paths.</summary>
 internal sealed class ViewerModeDrawing
 {
     private readonly PdfViewerControl _viewer;
-    private readonly ViewerPointerInteraction _pointer;
-    internal ViewerModeDrawing(PdfViewerControl viewer, ViewerPointerInteraction pointer)
-    {
-        _viewer = viewer;
-        _pointer = pointer;
-    }
+    internal ViewerModeDrawing(PdfViewerControl viewer) => _viewer = viewer;
 
 
 
-    internal Rectangle? _tempRedactionRect;
+    private Rectangle? _tempRedactionRect;
 
 
 
@@ -35,7 +30,7 @@ internal sealed class ViewerModeDrawing
     {
         if (_viewer.SinglePagePart.InteractionLayer == null) return;
 
-        var rect = ViewerPointerInteraction.CreateRect(start, end);
+        var rect = ViewerPointerMapping.CreateRect(start, end);
 
         if (_tempRedactionRect == null)
         {
@@ -58,7 +53,7 @@ internal sealed class ViewerModeDrawing
 
 
 
-    internal Rectangle? _tempTypewriterRect;
+    private Rectangle? _tempTypewriterRect;
 
 
 
@@ -67,7 +62,7 @@ internal sealed class ViewerModeDrawing
         if (_viewer.SinglePagePart.InteractionLayer == null)
             return;
 
-        var rect = ViewerPointerInteraction.CreateRect(start, end);
+        var rect = ViewerPointerMapping.CreateRect(start, end);
 
         if (_tempTypewriterRect == null)
         {
@@ -90,7 +85,7 @@ internal sealed class ViewerModeDrawing
 
 
 
-    internal global::Avalonia.Controls.Shapes.Path? _tempCropShade;
+    private global::Avalonia.Controls.Shapes.Path? _tempCropShade;
 
 
 
@@ -119,10 +114,49 @@ internal sealed class ViewerModeDrawing
             Children =
             {
                 new RectangleGeometry(page),
-                new RectangleGeometry(ViewerPointerInteraction.CreateRect(start, end).Intersect(page)),
+                new RectangleGeometry(ViewerPointerMapping.CreateRect(start, end).Intersect(page)),
             },
         };
         _tempCropShade.IsVisible = true;
+    }
+
+
+
+    private Polyline? _tempFreehandPath;
+
+
+
+    internal void DrawFreehandPath(IReadOnlyList<Point> points) => DrawPath(ref _tempFreehandPath, points);
+
+
+
+    private Polyline? _tempVertexPath;
+
+
+
+    internal void DrawVertexPath(IReadOnlyList<Point> points) => DrawPath(ref _tempVertexPath, points);
+
+
+
+    private void DrawPath(ref Polyline? path, IReadOnlyList<Point> points)
+    {
+        if (_viewer.SinglePagePart.InteractionLayer == null) return;
+
+        if (path == null)
+        {
+            path = new Polyline
+            {
+                Stroke = Brushes.Red,
+                StrokeThickness = 2,
+                StrokeJoin = PenLineJoin.Round,
+                StrokeLineCap = PenLineCap.Round,
+                IsHitTestVisible = false,
+            };
+            _viewer.SinglePagePart.InteractionLayer.Children.Add(path);
+        }
+
+        path.Points = new Points(points);
+        path.IsVisible = true;
     }
 
 
@@ -145,14 +179,14 @@ internal sealed class ViewerModeDrawing
             _tempTypewriterRect.IsVisible = false;
         }
 
-        if (_pointer._tempFreehandPath != null)
+        if (_tempFreehandPath != null)
         {
-            _pointer._tempFreehandPath.IsVisible = false;
+            _tempFreehandPath.IsVisible = false;
         }
 
-        if (_pointer._tempVertexPath != null)
+        if (_tempVertexPath != null)
         {
-            _pointer._tempVertexPath.IsVisible = false;
+            _tempVertexPath.IsVisible = false;
         }
     }
 }

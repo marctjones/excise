@@ -18,11 +18,7 @@ namespace Excise.Avalonia.Controls;
 internal sealed class ViewerHoverCursor
 {
     private readonly PdfViewerControl _viewer;
-    internal ViewerHoverCursor(PdfViewerControl viewer, ViewerPointerInteraction pointer)
-    {
-        _viewer = viewer;
-        _ = pointer;
-    }
+    internal ViewerHoverCursor(PdfViewerControl viewer) => _viewer = viewer;
 
 
 
@@ -54,7 +50,7 @@ internal sealed class ViewerHoverCursor
     /// over a link or a sticky note (#1797 — hovering a note gave no visual
     /// hint it was clickable), I-beam when text selection is active (#831),
     /// else the default arrow. Called every move regardless of whether the
-    /// hover target CHANGED — <see cref="_pointer.UpdateAnnotationHoverState"/>'s own
+    /// hover target CHANGED — <see cref="ViewerAnnotationPointer.UpdateAnnotationHoverState"/>'s own
     /// change-gate exists for firing its STATUS event once, not for the
     /// cursor, which must keep reasserting Hand while the pointer sits still
     /// over an unchanging note. Cursor instances are cached; setting the same

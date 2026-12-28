@@ -18,11 +18,7 @@ namespace Excise.Avalonia.Controls;
 internal sealed class ViewerPointerMapping
 {
     private readonly PdfViewerControl _viewer;
-    internal ViewerPointerMapping(PdfViewerControl viewer, ViewerPointerInteraction pointer)
-    {
-        _viewer = viewer;
-        _ = pointer;
-    }
+    internal ViewerPointerMapping(PdfViewerControl viewer) => _viewer = viewer;
 
 
 

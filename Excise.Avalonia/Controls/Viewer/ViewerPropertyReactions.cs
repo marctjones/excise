@@ -42,15 +42,12 @@ internal sealed class ViewerPropertyReactions
             change.Property == PdfViewerControl.InteractionModeProperty ||
             change.Property == PdfViewerControl.PathCaptureKindProperty)
         {
-            _viewer.CancelPathInProgress();
+            _viewer.Pointer.Tool.Cancel();
         }
 
         // Turning the page ends a path being clicked out, on the page it was drawn on.
         if (change.Property == PdfViewerControl.CurrentPageProperty)
-        {
-            _viewer.FinishPathInProgress();
-            if (_viewer.Pointer.SegmentAwaitsEnd) _viewer.CancelPathInProgress();
-        }
+            _viewer.Pointer.Tool.OnPageTurned();
 
         // Toggling annotations changes the PIXELS, so cached page bands are
         // stale. Without this the setting appears to do nothing until something

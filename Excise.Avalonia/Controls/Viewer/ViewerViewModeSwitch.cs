@@ -26,7 +26,7 @@ internal sealed class ViewerViewModeSwitch
         {
             _viewer.PageCaches.Clear();
             _viewer.Photos.PagesChanged();
-            _viewer.Pointer.ForgetHoveredAnnotation();
+            _viewer.Pointer.Annotations.ForgetHoveredAnnotation();
         };
         _viewer.ContinuousPart.Attach(_viewer);
     }
