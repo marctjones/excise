@@ -27,6 +27,7 @@ semantic versioning.
 - **One mark over straight and sideways text is redacted** (#2863). With the fixed-size marker or the rounded gap, the redaction could stop with an error and write nothing, or the marker could cover the start of the text after it. The default width was not affected.
 - **The question about unsaved changes names typed text after a save that failed.** It left that text out, or said only "changes". The text itself was kept, and still counted as unsaved.
 - **Changing the tool while selecting text no longer makes the new tool's first drag select text too.**
+- **Answers of some filled forms are drawn, and printed.** Where a file has no drawing of a filled text field and keeps the answer apart from the place where it shows, as for a field that shows in several places, the page stayed empty there. The check mark of such a box was missing too. Font, color and alignment that the file sets for the whole field, or the alignment it sets for the whole form, are followed as well.
 
 ## [3.37.0] - 2026-12-28
 

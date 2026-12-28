@@ -222,13 +222,15 @@ internal partial class RenderContext : IAnnotationText
 
     SKColor? IAnnotationText.DefaultAppearanceColor(string da) => DefaultAppearanceColor(da);
 
-    void IAnnotationText.DrawFieldValue(PdfAnnotation widget, SKRect rect, string value)
-        => RenderTextFieldValue(widget, rect, value);
+    void IAnnotationText.DrawFieldValue(SKRect rect, string value, string? defaultAppearance, int? quadding)
+        => RenderTextFieldValue(
+            rect, value, defaultAppearance ?? AcroFormDefaults.DefaultAppearance, quadding ?? AcroFormDefaults.Quadding);
 
     void IAnnotationText.DrawListBox(SKRect rect, ListBoxRows rows) => RenderListBoxDefault(rect, rows);
 
     void IAnnotationText.DrawNoteLine(PdfAnnotation note, SKRect rect, string line)
-        => RenderTextFieldValue(note, rect, line, useAcroFormDaFallback: false, topAlign: true);
+        => RenderTextFieldValue(
+            rect, line, note.RawDictionary.GetStringOrNull("DA"), note.RawDictionary.GetInt("Q", 0), topAlign: true);
 
     void IAnnotationText.DrawShapedNote(PdfAnnotation note, SKRect rect, string contents)
         => TypesetFreeTextContents(note, rect, contents);
@@ -579,7 +581,7 @@ internal partial class RenderContext : IAnnotationText
     /// algorithm from PDF 32000-2 §12.7.4.3:
     ///
     /// <list type="number">
-    /// <item>Pick a default-appearance string — widget's <c>/DA</c> if
+    /// <item>Take the default-appearance string — the field's <c>/DA</c> if
     ///   set, else the AcroForm-level <c>/DA</c>.</item>
     /// <item>Push the AcroForm <c>/DR</c> resources so font names in
     ///   <c>/DA</c> resolve (the widget's own /Resources are usually
@@ -593,15 +595,14 @@ internal partial class RenderContext : IAnnotationText
     ///   substitution / cmap / CID handling all share the same code.</item>
     /// </list>
     /// </summary>
-    /// <param name="useAcroFormDaFallback">
+    /// <param name="defaultAppearance">
     /// Widgets inherit the AcroForm-level <c>/DA</c> when they state none
     /// (§12.7.3.3). A FreeText does NOT — §12.5.6.6 puts <c>/DA</c> on the
     /// annotation, and borrowing the form's would invent styling from an
-    /// unrelated dictionary. So the fallback is a parameter, not a constant.
+    /// unrelated dictionary. So the caller says which one applies.
     /// </param>
     private void RenderTextFieldValue(
-        PdfAnnotation annot, SKRect rect, string value,
-        bool useAcroFormDaFallback = true, bool topAlign = false)
+        SKRect rect, string value, string? defaultAppearance, int quadding, bool topAlign = false)
     {
         var acroFormDefaults = AcroFormDefaults;
 
@@ -626,9 +627,7 @@ internal partial class RenderContext : IAnnotationText
         // Empty string rather than null: running it as /DA is a no-op,
         // so the auto-size and Helvetica fallback paths run exactly as they do
         // for a /DA that sets no font.
-        var da = annot.RawDictionary.GetStringOrNull("DA")
-                 ?? (useAcroFormDaFallback ? acroFormDefaults.DefaultAppearance : null)
-                 ?? "";
+        var da = defaultAppearance ?? "";
 
         _resourcesStack.Push(acroFormDefaults.Resources);
         _canvas.Save();
@@ -718,9 +717,8 @@ internal partial class RenderContext : IAnnotationText
                 float textWidth = measureFont.MeasureText(value, measurePaint)
                                   * (fontSize < 0 ? -1f : 1f);
 
-                int q = annot.RawDictionary.GetInt("Q", 0);
                 float textX;
-                if (q == 1) textX = rect.Left + (rect.Width - textWidth) * 0.5f;
+                if (quadding == 1) textX = rect.Left + (rect.Width - textWidth) * 0.5f;
                 // Keep a negative-size, right-aligned run one padding unit
                 // inside its clip.  Its glyphs advance leftward, and rounding
                 // the substituted platform font's measured advance to the
@@ -728,7 +726,7 @@ internal partial class RenderContext : IAnnotationText
                 // disappear on FreeType while CoreText happened to retain one
                 // antialiased pixel.  This is placement/clip geometry, not a
                 // platform-font rendering decision (#970, #991).
-                else if (q == 2) textX = rect.Right - textWidth - padX - (fontSize < 0 ? padX : 0f);
+                else if (quadding == 2) textX = rect.Right - textWidth - padX - (fontSize < 0 ? padX : 0f);
                 else textX = rect.Left + padX;
 
                 // Vertical baseline: centre the font's OWN line box inside the

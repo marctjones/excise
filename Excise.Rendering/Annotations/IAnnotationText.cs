@@ -16,8 +16,8 @@ internal interface IAnnotationText
     /// <summary>The fill colour a <c>/DA</c> string sets, or null when it can't be run.</summary>
     SKColor? DefaultAppearanceColor(string da);
 
-    /// <summary>A form field's value, in the field's <c>/DA</c> or the form's, centred in its height.</summary>
-    void DrawFieldValue(PdfAnnotation widget, SKRect rect, string value);
+    /// <summary>A form field's value, centred in its height. What the field doesn't say, the form does.</summary>
+    void DrawFieldValue(SKRect rect, string value, string? defaultAppearance, int? quadding);
 
     /// <summary>The rows of a list box from its first visible one down, the chosen ones reversed.</summary>
     void DrawListBox(SKRect rect, ListBoxRows rows);

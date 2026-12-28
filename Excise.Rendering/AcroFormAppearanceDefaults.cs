@@ -14,6 +14,7 @@ internal sealed class AcroFormAppearanceDefaults
     private bool _resolved;
     private PdfDictionary? _resources;
     private string? _defaultAppearance;
+    private int _quadding;
 
     public AcroFormAppearanceDefaults(PdfDocument document)
     {
@@ -38,6 +39,16 @@ internal sealed class AcroFormAppearanceDefaults
         }
     }
 
+    /// <summary>The <c>/Q</c> of fields that have none (§12.7.3): 0 left, 1 centred, 2 right.</summary>
+    public int Quadding
+    {
+        get
+        {
+            EnsureResolved();
+            return _quadding;
+        }
+    }
+
     private void EnsureResolved()
     {
         if (_resolved)
@@ -52,6 +63,7 @@ internal sealed class AcroFormAppearanceDefaults
         }
 
         _defaultAppearance = acroForm.GetStringOrNull("DA");
+        _quadding = acroForm.GetInt("Q", 0);
         var resourcesObject = acroForm.GetOptional("DR");
         if (resourcesObject != null)
             _resources = _document.Resolve(resourcesObject) as PdfDictionary;

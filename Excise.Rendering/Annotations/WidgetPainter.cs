@@ -180,7 +180,7 @@ internal sealed class WidgetPainter
         // without /AP — common in unflattened filled forms (Acrobat,
         // Foxit and mutool all do this). It is drawn after the background.
         if (field.TextValue is { Length: > 0 } value)
-            _text.DrawFieldValue(annot, rect, value);
+            _text.DrawFieldValue(rect, value, field.DefaultAppearance, field.Quadding);
 
         // A list box with no appearance shows its options (#2801). A combo box
         // shows only its value, which the text-field path already draws when it can.

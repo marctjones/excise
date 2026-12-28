@@ -19,7 +19,7 @@ internal sealed class WidgetField(PdfDocument document, PdfDictionary widget)
     /// <summary>
     /// A button that is neither a push button (field flag bit 17) nor a radio button (bit 16), §12.7.5.2.
     /// </summary>
-    internal bool IsCheckBox => widget.GetNameOrNull("FT") == "Btn" && (Flags & 0x10000) == 0 && (Flags & 0x8000) == 0;
+    internal bool IsCheckBox => InheritedName("FT") == "Btn" && (Flags & 0x10000) == 0 && (Flags & 0x8000) == 0;
 
     /// <summary>
     /// True when the widget's <c>/AS</c> names an ON state — present and not
@@ -30,11 +30,16 @@ internal sealed class WidgetField(PdfDocument document, PdfDictionary widget)
     /// </summary>
     internal bool IsOn => widget.GetNameOrNull("AS") is { } state && state != "Off";
 
-    /// <summary>The value a text field widget holds itself, or null.</summary>
-    internal string? TextValue
-        => widget.GetNameOrNull("FT") == "Tx" && widget.GetOptional("V") is { } value
-            ? TextOf(document.Resolve(value))
-            : null;
+    /// <summary>
+    /// A text field's value, or null. A widget apart from its field, as each has when a field shows in
+    /// several places, says neither /FT nor /V: both come from the field.
+    /// </summary>
+    internal string? TextValue => InheritedName("FT") == "Tx" ? TextOf(Inherited("V")) : null;
+
+    internal string? DefaultAppearance => TextOf(Inherited("DA"));
+
+    /// <summary><c>/Q</c>: 0 left, 1 centred, 2 right; null when the field leaves it to the form.</summary>
+    internal int? Quadding => Inherited("Q") is { } q && q.TryGetNumber(out var number) ? (int)number : null;
 
     /// <summary>
     /// <c>/Ff</c> from the widget, or from the nearest ancestor field that
@@ -55,7 +60,7 @@ internal sealed class WidgetField(PdfDocument document, PdfDictionary widget)
                 options.ConvertAll(o => o.Shown),
                 ListBoxSelection(options),
                 Math.Max(0, Inherited("TI") is PdfInteger first ? (int)first.Value : 0),
-                TextOf(Inherited("DA")));
+                DefaultAppearance);
     }
 
     // An option is a string, or an [export shown] pair.
