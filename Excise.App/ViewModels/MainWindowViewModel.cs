@@ -135,11 +135,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PageTool.Choosing += OnToolChoosing;
         PageTool.Changed += OnToolChanged;
         History = new HistoryActions(_logger, Document, toastService);
-        Sidebar = new SidebarActions(this, Document);
         WindowShortcuts = new WindowShortcutActions(this);
         PerformancePrefs = new PerformancePreferenceActions(this);
         Preferences = new PreferencesActions(this);
-        FileDrop = new FileDropActions(this);
         ConstructSearchAndReview(
             redactedCopyDialogFormatter, redactionWorkflowService, textExtractionService,
             searchSession, textIndexSession, filenameSuggestionService, toastService, dialogService);
@@ -152,8 +150,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             windowHost, clipboard, imageClipboard, settingsStore, recentFilesList, bookmarkStore,
             signatureStore, installedCertificates, knownCertificates, dialogPresenter,
             signatureWorkflowService, pageOrganizationWorkflow, imageExportWorkflow, printWorkflow);
-        ConstructDocumentAndToolOwners();
         ConstructAssistant(languageModels, secretStore);
+        ConstructDocumentAndToolOwners();
         WireDocumentReactions();
         InitializeSession(); // #2814: session state before recovery, which asks the host
         InitializeCommands();
@@ -411,7 +409,14 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         DocumentLoad.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(LastDocumentOpenTiming));
         DocumentOpen = new DocumentOpenActions(
             _logger, DocumentLoad, FilePicker, Session, WriteBack, _recentFilesList, _toastService, this);
+        FileDrop = new FileDropActions(
+            _logger, Session, this, DocumentLoad, PageOrganization, status => OperationStatus = status);
         OutlineJump = new OutlineJumpActions(_logger, Document, Navigation, _textExtractionService);
+        FullScreen = new FullScreenMode(Document, _toastService);
+        FullScreen.PropertyChanged += OnFullScreenPropertyChanged;
+        Sidebar = new SidebarActions(
+            Document, FullScreen, Outline, BookmarksPane, CommentsPane, AttachmentsPane, Assistant);
+        Sidebar.PropertyChanged += OnSidebarPropertyChanged;
         HiddenReview = new HiddenContentActions(Document, Sidebar, HiddenContent);
         DocumentProperties = new DocumentPropertyActions(
             _logger, Document, _documentService, Permissions, Security, _history, ShowAppDialogAsync);
@@ -429,7 +434,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         Lifecycle.Closing += (_, _) =>
         {
-            WithdrawHiddenContentPane();
+            Sidebar.WithdrawHiddenContentPane();
             RepairNotice.Clear(); // #2276
             FormScriptsNotice.Clear(); // #2369
             CertificateSigning.ResetSignedDocumentWarning();

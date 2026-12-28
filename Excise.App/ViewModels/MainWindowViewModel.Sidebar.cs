@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
@@ -145,19 +146,29 @@ internal partial class MainWindowViewModel
     /// </summary>
     internal string ChosenSidebarPaneName => Sidebar.ChosenSidebarPaneName;
 
-    /// <summary>The document closes: the pane goes, and the one the user had before it comes back.</summary>
-    private void WithdrawHiddenContentPane() => Sidebar.WithdrawHiddenContentPane();
+    private void RaiseSidebarWithDocumentState(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(IsDocumentLoaded) or nameof(HasOutline) or nameof(HasBookmarks) or nameof(HasComments) or nameof(HasAttachments))
+            Sidebar.RaiseSidebarChanged();
+        if (e.PropertyName is nameof(IsDocumentLoaded))
+        {
+            this.RaisePropertyChanged(nameof(IsSelectTextToolSelected));
+            this.RaisePropertyChanged(nameof(HasSignatures));
+        }
+    }
 
-    /// <summary>
-    /// ISO 32000-2 §7.7.2 /PageMode: a document can ask to open on its outline, its attachments or
-    /// its thumbnails. That request wins over the remembered pane when the document can fill it.
-    /// UseNone (the default) and the full-screen and layer modes leave the user's choice alone:
-    /// many producers write UseNone without meaning "close the reader's sidebar".
-    /// </summary>
-    private void RaiseSidebarWithDocumentState(object? sender, PropertyChangedEventArgs e) =>
-        Sidebar.RaiseSidebarWithDocumentState(sender, e);
-
-    private void RaiseSidebarChanged() => Sidebar.RaiseSidebarChanged();
+    /// <summary>Re-raises the sidebar's property changes under the same names, and what depends on the pane shown.</summary>
+    private void OnSidebarPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        this.RaisePropertyChanged(e.PropertyName);
+        if (e.PropertyName == nameof(IsCommentsSidebarVisible))
+            this.RaisePropertyChanged(nameof(MarkedCommentArea));
+        else if (e.PropertyName == nameof(IsHiddenContentSidebarVisible))
+        {
+            this.RaisePropertyChanged(nameof(MarkedHiddenContentArea));
+            this.RaisePropertyChanged(nameof(AttachmentsNoticeMessage));
+        }
+    }
 
     internal void SetSidebarPaneShown(SidebarPane pane, bool shown) => Sidebar.SetSidebarPaneShown(pane, shown);
 }

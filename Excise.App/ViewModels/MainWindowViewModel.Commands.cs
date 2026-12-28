@@ -375,7 +375,7 @@ internal partial class MainWindowViewModel
 
     private void InitializeViewAndNavigationCommands()
     {
-        ToggleFullScreenCommand = ReactiveCommand.Create(ToggleFullScreen);
+        ToggleFullScreenCommand = ReactiveCommand.Create(FullScreen.Toggle);
         ToggleDarkPagesCommand = ReactiveCommand.Create(() => { IsDarkPages = !IsDarkPages; });
         RotateViewLeftCommand = ReactiveCommand.Create(() => RotateView(-90));
         RotateViewRightCommand = ReactiveCommand.Create(() => RotateView(90));
