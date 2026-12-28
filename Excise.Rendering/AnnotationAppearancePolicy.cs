@@ -11,6 +11,7 @@ internal static class AnnotationAppearancePolicy
 {
     public static IReadOnlyList<AnnotationRenderSelection> SelectVisibleAnnotations(
         IReadOnlyList<PdfAnnotation> annotations,
+        PdfDocument document,
         RenderOptions options,
         ICollection<string>? diagnostics)
     {
@@ -20,7 +21,7 @@ internal static class AnnotationAppearancePolicy
         var selected = new List<AnnotationRenderSelection>(annotations.Count);
         foreach (var annotation in annotations)
         {
-            var visibility = EvaluateVisibility(annotation, options);
+            var visibility = EvaluateVisibility(annotation, document, options);
             if (visibility.ShouldRender)
             {
                 selected.Add(new AnnotationRenderSelection(annotation, visibility.IsFieldOrLink));
@@ -40,6 +41,7 @@ internal static class AnnotationAppearancePolicy
 
     public static AnnotationVisibilityDecision EvaluateVisibility(
         PdfAnnotation annotation,
+        PdfDocument document,
         RenderOptions options)
     {
         var isFieldOrLink = annotation.Subtype is
@@ -68,6 +70,15 @@ internal static class AnnotationAppearancePolicy
             && !options.RevealHiddenAnnotations)
         {
             return new(AnnotationVisibilityDisposition.HiddenByFlags, isFieldOrLink);
+        }
+
+        // §12.5.2 /OC: an annotation in a layer that is off is not drawn, as page content in it is
+        // not (#2865). The audit mode has no say on paper, as above.
+        if (annotation.RawDictionary.GetOptional("OC") is { } layer
+            && (options.PrintIntent || !options.RevealHiddenAnnotations)
+            && !OptionalContentVisibility.IsDrawn(document, layer, options.PrintIntent))
+        {
+            return new(AnnotationVisibilityDisposition.HiddenByLayer, isFieldOrLink);
         }
 
         // Table 172: replies are shown together as a thread, never individually, so a note that
@@ -185,6 +196,9 @@ internal enum AnnotationVisibilityDisposition
     /// </summary>
     NotPrintable,
     UnsupportedInvisible,
+
+    /// <summary>In a layer (<c>/OC</c>) that is off, on screen or on paper.</summary>
+    HiddenByLayer,
 
     /// <summary>A reply shown in its thread in the comments pane, not on the page (§12.5.6.2 Table 172).</summary>
     ThreadedReply,

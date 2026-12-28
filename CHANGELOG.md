@@ -27,6 +27,7 @@ semantic versioning.
 - **One mark over straight and sideways text is redacted** (#2863). With the fixed-size marker or the rounded gap, the redaction could stop with an error and write nothing, or the marker could cover the start of the text after it. The default width was not affected.
 - **The question about unsaved changes names typed text after a save that failed.** It left that text out, or said only "changes". The text itself was kept, and still counted as unsaved.
 - **Changing the tool while selecting text no longer makes the new tool's first drag select text too.**
+- **Annotations in a layer that is turned off are no longer shown or printed** (#2865), as other text and graphics in that layer already were not. Redaction already treated them as hidden.
 - **Very thin lines stay faint on pages that mix colors in CMYK**, as they are on other pages. They were drawn at full strength, so small views of such a page filled up with lines.
 - **The outline of a filled shape gets the right color on pages that mix colors in CMYK** (#2867). A see-through or blended outline was mixed in RGB when the shape was drawn with one fill-and-stroke command, so it came out darker or lighter than the same outline drawn alone.
 
