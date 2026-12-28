@@ -285,7 +285,7 @@ public class RenderAllocationTests
     ///
     /// <para><b>Measured 2026-09-15</b> (Debug, M5 MacBook, a 3-hour full suite
     /// running in another checkout): current code allocates 865 MiB on this
-    /// thread (13.0 s wall); with the batched <c>RedactAreasInternal</c> call
+    /// thread (13.0 s wall); with the batched <c>PageAreaRedaction</c> call
     /// reverted to one call per match — the #919 shape — it allocates
     /// 5,915 MiB (49.3 s wall). The 2 GiB ceiling is 2.4x above the current
     /// code and 2.9x below the regression. The redaction path starts no
