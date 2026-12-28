@@ -85,16 +85,21 @@ public partial class SaveLosesNothingTests
         {
             var original = Path.Combine(directory, "original.pdf");
             File.WriteAllBytes(original, fixture.Bytes);
-            var before = PagesAsDrawn(original, null);
+            var allPages = PagesAsDrawn(original, null);
             var drawnDifferently = new List<string>();
 
             var differences = SaveRoutes.Run(route, original, null, directory, written =>
             {
                 var after = PagesAsDrawn(written.Path, written.Password);
-                var pages = written.Pages ?? Enumerable.Range(0, before.Count).Select(page => (page, page)).ToList();
-                foreach (var (from, to) in pages.Where(pair => !route.PagesDrawnDifferently.Contains(pair.Item1)))
+                var pages = (written.Pages ?? Enumerable.Range(0, allPages.Count).Select(page => (page, page))).OrderBy(pair => pair.Item2).ToList();
+                // MuPDF can draw a shading a little differently after another page than alone, so the
+                // original's pages are drawn in the order they have in the written file.
+                var before = written.Pages == null ? allPages : PagesAsDrawn(original, null, pages.Select(pair => pair.Item1));
+                before.Should().HaveCount(pages.Count);
+                foreach (var ((from, to), expected) in pages.Zip(before))
                 {
-                    if (to >= after.Count || after[to] != before[from])
+                    if (route.PagesDrawnDifferently.Contains(from)) continue;
+                    if (to >= after.Count || after[to] != expected)
                         drawnDifferently.Add($"page {from + 1}, {fixture.PageNames[from]}");
                 }
             });
@@ -129,10 +134,11 @@ public partial class SaveLosesNothingTests
         return 255 - (pixel.Red + pixel.Green + pixel.Blue) / 3;
     }
 
-    /// <summary>A checksum of each page as MuPDF draws it.</summary>
-    private static List<string> PagesAsDrawn(string pdf, string? password)
+    /// <summary>A checksum of each page as MuPDF draws it: every page, or those given (from 0) in that order.</summary>
+    private static List<string> PagesAsDrawn(string pdf, string? password, IEnumerable<int>? pages = null)
     {
-        string[] arguments = ["draw", "-q", "-s", "5", "-r", "72", .. password == null ? Array.Empty<string>() : ["-p", password], pdf];
+        string[] arguments = ["draw", "-q", "-s", "5", "-r", "72", .. password == null ? Array.Empty<string>() : ["-p", password], pdf,
+            .. pages == null ? Array.Empty<string>() : [string.Join(',', pages.Select(page => page + 1))]];
         var run = ReferenceProcess.Run("mutool", arguments, 60_000);
         run.ExitCode.Should().Be(0, "MuPDF must draw every page: {0}", run.Stderr);
         return Checksum().Matches(run.Stdout + run.Stderr).Select(match => match.Groups[1].Value).ToList();
