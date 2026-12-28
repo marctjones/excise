@@ -43,7 +43,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <VersionPrefix>3.36.0</VersionPrefix>
+    <VersionPrefix>3.37.0</VersionPrefix>
   </PropertyGroup>
 
   <!--

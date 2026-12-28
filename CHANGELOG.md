@@ -6,6 +6,18 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.37.0] - 2026-12-28
+
+**This release fixes redactions that left text in the file.** If you redacted PDFs with an earlier version, the first list says which files to check. Search the redacted copy for the word in another PDF reader, or redact the original again.
+
+### Fixed: redaction
+
+- **A double-clicked word is redacted whole.** In 3.36.0 only, the box could cover part of the word on pages with tight lines, and the other letters stayed in the file without a warning. A selection dragged over two lines could miss text too. Words marked by search were not affected.
+- **Text under a hand-marked area is also removed from the attachments you keep.** In 3.33.0 to 3.36.0 it stayed there when one Apply had both search matches and hand-marked areas and "Keep attachments" was ticked, which it is not by default. The report said the text was removed.
+- **Hebrew and Arabic phrases no longer stay in part** (#2611). In 3.34.0 to 3.36.0 many Hebrew and some Arabic phrases stayed in part, mostly with a warning. In all earlier versions some Arabic phrases that run over a line break stayed, most of them without a warning.
+- **Removing a hidden layer also removes its labels and names from the document's list of layers** (#2747). In all earlier versions some of them stayed, without a warning.
+- **The check for hidden text finds text under a slightly see-through black box.** In 3.30.0 to 3.36.0 it missed that text, which can still be copied from the file.
+
 ### Added
 
 - **A small XFA JavaScript library, on its own** (#2754). `Excise.XfaJavaScript` runs the simple scripts XFA forms use: `var`, `if`, `switch`, `try`, expressions, host calls, and the string, array and number methods that need no function. Loops, functions, patterns and dates are refused and named before anything runs. A script that stops part-way says so. Time, memory and nesting are limited. Nothing else in Excise uses it yet, and forms still do not run JavaScript. The results are checked against Node.
@@ -15,10 +27,7 @@ semantic versioning.
 - **Words no longer come out as single letters in the wrong order when copying** (#2860). In 3.36.0, tight lines in two sizes were read as one, as in scans, fact sheets and pages with notes. A subscript as in H₂O still stays on its line.
 - **Copying a tagged PDF with deeply nested lists works again** (#2861). An EU report copied nothing. When a page's structure can't be read, its lines are copied as they stand.
 - **Copied lists have no false bullets.** In 3.36.0, the second line of a tagged list item could get a bullet, and so could an item with a number or dash of its own.
-- **Search and redaction are more reliable on Hebrew and Arabic pages** (#2611). They now agree on the order of the letters on a line, and a word drawn after the rest of its line is read where it stands.
-- **Removing a hidden layer also cleans up its entries in the document's list of layers** (#2747).
-- **The check for hidden text looks at more kinds of boxes and frames.**
-- **The redaction report on the attachments you keep comes from the final check** (#2758), together with what earlier steps removed from them.
+- **The redaction report names what was cut out of the attachments you keep** (#2758). It could say "term not found" for one that was cleaned.
 - **`excise unredact` raises fewer false alarms** (#1669). Text in a black frame and the ruled line under a signature are no longer reported. The invisible text of a searchable scan is listed apart, with the new class `ScanText`, unless a black box lies over it. The printed report is shorter for files with thousands of drawn shapes. The exit codes stay the same.
 - **`excise unredact --mode residue` finds the gap of a removed word more reliably** (#2753). It reads every page, not only the first, and uses the size the letters are drawn at, which most files keep elsewhere than Excise looked. A wide space counts when nothing in the layout explains it, also without a box. The others keep the status `no-box`, and the printed report counts them by reason.
 - **`excise unredact --mode residue` follows `--tolerance`, and counts every word that fits** (#1726), also when `--max-candidates` cuts the list. The tolerance had no effect, and the bits came out too low for long word lists.
@@ -34,6 +43,10 @@ semantic versioning.
 - **Editing a PDF/A file keeps it valid** (#2757). Text boxes, typed text, marks, Bates numbers and redaction boxes use a font that is stored in the file and an output intent. Where that cannot be done, the file no longer says it is PDF/A.
 - **Hidden Content names pages with text in patterns and masks** (#2740), and no longer those with drawn letters only.
 - **Tools > Invoice Data reads amounts, dates and bank accounts as values** (#2762), so 1469.13 in the data matches 1.469,13 on the page. It finds the invoice by its content and also reads XRechnung.
+
+### Known faults
+
+- **Tables without tags can be copied with extra empty columns or with values under the wrong header, and tables of contents or chart labels can be copied as tables** (#2776). Tables in tagged PDFs are not affected.
 
 ## [3.36.0] - 2026-12-26
 
