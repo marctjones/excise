@@ -62,7 +62,7 @@ internal static class KnownOffenders
         ["file:Excise.Rendering/RawSampleImageDecoder.Levels.cs"] = 853,
         ["file:Excise.Rendering/RawSampleImageDecoder.cs"] = 1966,
         ["file:Excise.Rendering/SkiaRenderer.Annotations.cs"] = 2405,
-        ["file:Excise.Rendering/SkiaRenderer.Paths.cs"] = 1396,
+        ["file:Excise.Rendering/SkiaRenderer.Paths.cs"] = 1394,
         ["file:Excise.Rendering/SkiaRenderer.Patterns.cs"] = 2318,
         ["file:Excise.Rendering/SkiaRenderer.Text.cs"] = 1357,
         ["file:Excise.Rendering/SkiaRenderer.XObjects.cs"] = 1656,

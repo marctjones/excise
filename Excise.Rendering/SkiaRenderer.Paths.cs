@@ -304,7 +304,7 @@ internal partial class RenderContext
             if (fillRule != null)
                 PaintFill(_currentPath, isAlsoStroked: stroke);
             if (stroke)
-                PaintStroke(_currentPath, isAlsoFilled: fillRule != null);
+                PaintStroke(_currentPath);
         }
 
         _currentPath.Dispose();
@@ -341,7 +341,7 @@ internal partial class RenderContext
         EndSpotOverprintPaint(path, spotPaint);
     }
 
-    private void PaintStroke(SKPath path, bool isAlsoFilled)
+    private void PaintStroke(SKPath path)
     {
         if (CurrentStrokePatternName != null && RenderStrokePattern(path))
             return;
@@ -358,9 +358,7 @@ internal partial class RenderContext
 
         // #2271: a spot paint records its shares; a process overprint over one recomposes.
         var spotPaint = BeginSpotOverprintPaint(path, stroke);
-        // B, b and their variants have never tried the CMYK blend for their stroke.
-        var blendsInCmyk = !isAlsoFilled && !_deviceCmyk.IsInKnockoutGroup;
-        if (!(blendsInCmyk && TryPaintDeviceCmykBlendPath(path, CurrentStrokeDeviceCmyk, CurrentStrokeAlpha, stroke)) &&
+        if ((_deviceCmyk.IsInKnockoutGroup || !TryPaintDeviceCmykBlendPath(path, CurrentStrokeDeviceCmyk, CurrentStrokeAlpha, stroke)) &&
             !TryPaintDeviceCmykOverprintPath(path, CurrentStrokeDeviceCmyk, CurrentStrokeAlpha, stroke))
         {
             RenderWithCurrentSoftMask(() => _canvas.DrawPath(path, paint), paint);
