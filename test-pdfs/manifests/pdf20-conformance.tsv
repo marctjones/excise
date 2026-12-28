@@ -4,12 +4,12 @@
 # the key, type-compatible, in a real document (parse level, self-reported, not proof of handling).
 # Arlington fe4a1a8897ec; clauses from excise.wiki 7ffe24a; tests run on excise 701aa1af; key observations: test-pdfs/pdf20 (25 docs, arlington-observation-pdf20.json), test-pdfs/smoke (10 docs, arlington-observation.json).
 # Rows: 4154 = 3973 object keys + 73 operators + 57 operator variants + 51 uncovered tables.
-# Scope: 4133 in; 21 out by decision (21 table), from pdf20-scope.tsv. Status counts below are in-scope rows only.
+# Scope: 4138 in; 16 out by decision (16 table), from pdf20-scope.tsv. Status counts below are in-scope rows only.
 # Citations: 382 rows cite no ISO table (Arlington helper objects such as ArrayOf*); 504 have no clause (those, plus tables the wiki text lacks, e.g. 13.2 Multimedia).
 # object-key: read exposed 135, unknown 3838; write unknown 3973
 # operator: read recognised 73; render matches-reference 61, partial 3, unknown 9; write unknown 73
 # variant: render matches-reference 52, unknown 5; write unknown 57
-# table: read unknown 30; write unknown 30
+# table: read unknown 35; write unknown 35
 kind	feature	clause	iso_table	since	new_in_2_0	read	read_evidence	render	render_evidence	write	scope	scope_reason
 object-key	3DActivation.A	13.6.2	310	1.6	no	unknown	-	-	-	unknown	in	-
 object-key	3DActivation.AIS	13.6.2	310	1.6	no	unknown	-	-	-	unknown	in	-
@@ -4130,16 +4130,16 @@ table	Table 88 - Default decode arrays	8.9.5.2	88	-	-	unknown	route: arlington-g
 table	Table 91 - Entries in an inline image object	8.9.7	91	-	-	unknown	route: annex-a-operators	-	-	unknown	in	-
 table	Table 92 - Additional abbreviations in an inline image object	8.9.7	92	-	-	unknown	route: annex-a-operators	-	-	unknown	in	-
 table	Table 123 - Glyph classes in CJK fonts	9.8.3.3	123	-	-	unknown	route: arlington-gap	-	-	unknown	in	-
-table	Table 244 - Entry in the FDF trailer dictionary	12.7.8.2.4	244	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise has no FDF code (#1741)
-table	Table 245 - Entries in the FDF catalog dictionary	12.7.8.3.1	245	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise has no FDF code (#1741)
-table	Table 246 - Entries in the FDF dictionary	12.7.8.3.1	246	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise has no FDF code (#1741)
-table	Table 247 - Additional entry in an embedded file stream dictionary for an encrypted FDF file	12.7.8.3.1	247	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise has no FDF code (#1741)
-table	Table 248 - Entries in the ECMAScript dictionary	12.7.8.3.1	248	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise has no FDF code (#1741)
-table	Table 249 - Entries in an FDF field dictionary	12.7.8.3.2	249	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise has no FDF code (#1741)
-table	Table 251 - Entries in an FDF page dictionary	12.7.8.3.3	251	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise has no FDF code (#1741)
-table	Table 252 - Entries in an FDF template dictionary	12.7.8.3.3	252	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise has no FDF code (#1741)
-table	Table 253 - Entries in an FDF named page reference dictionary	12.7.8.3.3	253	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise has no FDF code (#1741)
-table	Table 254 - Additional entry for annotation dictionaries in an FDF file	12.7.8.3.4	254	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise has no FDF code (#1741)
+table	Table 244 - Entry in the FDF trailer dictionary	12.7.8.2.4	244	-	-	unknown	route: arlington-gap	-	-	unknown	in	-
+table	Table 245 - Entries in the FDF catalog dictionary	12.7.8.3.1	245	-	-	unknown	route: arlington-gap	-	-	unknown	in	-
+table	Table 246 - Entries in the FDF dictionary	12.7.8.3.1	246	-	-	unknown	route: arlington-gap	-	-	unknown	in	-
+table	Table 247 - Additional entry in an embedded file stream dictionary for an encrypted FDF file	12.7.8.3.1	247	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise refuses an encrypted FDF file (#1741)
+table	Table 248 - Entries in the ECMAScript dictionary	12.7.8.3.1	248	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise never runs a script from an FDF file (#1741)
+table	Table 249 - Entries in an FDF field dictionary	12.7.8.3.2	249	-	-	unknown	route: arlington-gap	-	-	unknown	in	-
+table	Table 251 - Entries in an FDF page dictionary	12.7.8.3.3	251	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise reads no page templates (#1741)
+table	Table 252 - Entries in an FDF template dictionary	12.7.8.3.3	252	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise reads no page templates (#1741)
+table	Table 253 - Entries in an FDF named page reference dictionary	12.7.8.3.3	253	-	-	unknown	route: arlington-gap	-	-	unknown	out	FDF: excise reads no page templates (#1741)
+table	Table 254 - Additional entry for annotation dictionaries in an FDF file	12.7.8.3.4	254	-	-	unknown	route: arlington-gap	-	-	unknown	in	-
 table	Table 348 - Additional entry for components having metadata	14.3.2	348	-	-	unknown	route: unrouted	-	-	unknown	in	-
 table	Table 364 - Document level structure types	14.8.4.3	364	-	-	unknown	route: arlington-gap	-	-	unknown	in	-
 table	Table 365 - Grouping level structure types	14.8.4.4	365	-	-	unknown	route: arlington-gap	-	-	unknown	in	-

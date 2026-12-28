@@ -237,6 +237,9 @@ internal partial class MainWindowViewModel
 
     public ReactiveCommand<Unit, Unit> ExportCurrentPageCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> ExportPagesCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> ExportCommentsCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> ExportFormDataCommand { get; private set; } = null!;
+    public ReactiveCommand<Unit, Unit> ImportFormsDataCommand { get; private set; } = null!;
     public ReactiveCommand<string, Unit> OpenExternalLinkCommand { get; private set; } = null!;
     public ReactiveCommand<string, Unit> ShowDangerousLinkRefusalCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> VerifySignaturesCommand { get; private set; } = null!;
@@ -475,6 +478,9 @@ internal partial class MainWindowViewModel
 
         ExportCurrentPageCommand = ReactiveCommand.CreateFromTask(PageImageExport.ExportCurrentPageAsync);
         ExportPagesCommand = ReactiveCommand.CreateFromTask(PageImageExport.ExportPagesAsync);
+        ExportCommentsCommand = ReactiveCommand.CreateFromTask(() => FormsData.ExportCommentsAsync());
+        ExportFormDataCommand = ReactiveCommand.CreateFromTask(() => FormsData.ExportFormDataAsync());
+        ImportFormsDataCommand = ReactiveCommand.CreateFromTask(() => FormsData.ImportAsync());
         OpenExternalLinkCommand = ReactiveCommand.CreateFromTask<string>(Links.OpenExternalLinkAsync);
         ShowDangerousLinkRefusalCommand = ReactiveCommand.CreateFromTask<string>(Links.ShowDangerousLinkRefusalAsync);
         VerifySignaturesCommand = ReactiveCommand.CreateFromTask(SignatureNotice.CheckAgainAsync);

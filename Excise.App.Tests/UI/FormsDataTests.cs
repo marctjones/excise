@@ -1,0 +1,173 @@
+using System.Reactive.Linq;
+using AwesomeAssertions;
+using Excise.App.Services;
+using Excise.App.Tests.Utilities;
+using Excise.App.Tests.Utilities.Fakes;
+using Excise.App.ViewModels;
+using Excise.Core.Document;
+using Excise.Core.Primitives;
+using Xunit;
+
+namespace Excise.App.Tests.UI;
+
+/// <summary>Comments and form data in and out of the open PDF, as FDF and XFDF files.</summary>
+[Collection("AvaloniaTests")]
+public sealed class FormsDataTests : IDisposable
+{
+    private const string Secret = "Whistleblower";
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"excise-formsdata-{Guid.NewGuid():N}");
+    private readonly Dialogs _dialogs = new();
+    private readonly RecordingFilePicker _picker = new();
+
+    public FormsDataTests() => Directory.CreateDirectory(_dir);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, recursive: true); }
+        catch (IOException) { }
+    }
+
+    private sealed class Dialogs : IUserDialogService
+    {
+        public MarkedAreasDecision Marked { get; set; } = MarkedAreasDecision.Cancel;
+        public bool Confirm { get; set; } = true;
+        public List<string> Messages { get; } = [];
+        public List<string> Questions { get; } = [];
+
+        public Task ShowMessageAsync(string title, string message)
+        {
+            Messages.Add(message);
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> ShowConfirmAsync(string title, string message)
+        {
+            Questions.Add(message);
+            return Task.FromResult(Confirm);
+        }
+
+        public Task<MarkedAreasDecision> AskAboutMarkedAreasAsync(string title, string message)
+        {
+            Questions.Add(message);
+            return Task.FromResult(Marked);
+        }
+    }
+
+    private string Target(string name) => Path.Combine(_dir, name);
+
+    /// <summary>One page with a field and, when <paramref name="filled"/>, an answer in it and a comment.</summary>
+    private string Pdf(string name, bool filled)
+    {
+        using var document = PdfDocument.CreateNew();
+        document.Pages.AddBlank();
+        document.AddTextField(1, new PdfRectangle(100, 600, 300, 620), "person.name");
+        if (filled)
+        {
+            document.GetAcroForm()!.FindField("person.name")!.SetValue("Ada");
+            document.AddTextAnnotation(1, new PdfRectangle(100, 300, 120, 320), Secret + " said so");
+        }
+        document.Save(Target(name));
+        return Target(name);
+    }
+
+    private async Task<MainWindowViewModel> OpenAsync(string path)
+    {
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: _dialogs, filePicker: _picker);
+        await vm.LoadDocumentAsync(path);
+        return vm;
+    }
+
+    private static string? Name(MainWindowViewModel vm) =>
+        vm.PdfCoreDocument!.GetAcroForm()!.FindField("person.name")!.Value;
+
+    private static int Comments(MainWindowViewModel vm) =>
+        vm.PdfCoreDocument!.GetPage(1).GetAnnotations().Count(a => a.Subtype == PdfAnnotationSubtype.Text);
+
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData("fdf")]
+    [InlineData("xfdf")]
+    public async Task WhatOneCopyExports_AnotherImports_AsOneUndoStepEach(string extension)
+    {
+        var source = await OpenAsync(Pdf("filled.pdf", filled: true));
+        _picker.WillSave(Target("data." + extension)).WillSave(Target("comments." + extension));
+        await source.ExportFormDataCommand.Execute();
+        await source.ExportCommentsCommand.Execute();
+
+        var path = Pdf("blank.pdf", filled: false);
+        var before = File.ReadAllBytes(path);
+        var vm = await OpenAsync(path);
+        _picker.WillOpen(Target("data." + extension)).WillOpen(Target("comments." + extension));
+        await vm.ImportFormsDataCommand.Execute();
+        await vm.ImportFormsDataCommand.Execute();
+
+        Name(vm).Should().Be("Ada");
+        Comments(vm).Should().Be(1);
+        vm.FileState.HasUnsavedChanges.Should().BeTrue();
+        File.ReadAllBytes(path).Should().Equal(before, "only Save writes the PDF");
+        vm.UndoMenuHeader.Should().StartWith("_Undo Import Comments");
+
+        await vm.UndoCommand.Execute();
+        Comments(vm).Should().Be(0);
+        Name(vm).Should().Be("Ada");
+        await vm.UndoCommand.Execute();
+        Name(vm).Should().BeNullOrEmpty();
+        vm.FileState.HasUnsavedChanges.Should().BeFalse();
+
+        await vm.RedoCommand.Execute();
+        await vm.RedoCommand.Execute();
+        Name(vm).Should().Be("Ada");
+        Comments(vm).Should().Be(1);
+        await vm.UndoCommand.Execute();
+        Comments(vm).Should().Be(0, "undo finds the comment that redo added again");
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Import_SaysWhichFieldsThePdfDoesNotHave()
+    {
+        File.WriteAllText(Target("other.fdf"),
+            "%FDF-1.2\n1 0 obj\n<< /FDF << /Fields [<< /T (person.name) /V (Grace) >> << /T (shoe size) /V (39) >>] >> >>\nendobj\n"
+            + "trailer\n<< /Root 1 0 R >>\n%%EOF\n");
+        var vm = await OpenAsync(Pdf("blank.pdf", filled: false));
+
+        await vm.FormsData.ImportFileAsync(Target("other.fdf"));
+
+        Name(vm).Should().Be("Grace");
+        _dialogs.Messages.Should().ContainSingle().Which.Should().Contain("Imported 1 field").And.Contain("shoe size");
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task Import_OfABrokenFile_SaysSo_AndChangesNothing()
+    {
+        File.WriteAllText(Target("broken.xfdf"), "<!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><xfdf>&e;</xfdf>");
+        var vm = await OpenAsync(Pdf("blank.pdf", filled: false));
+
+        await vm.FormsData.ImportFileAsync(Target("broken.xfdf"));
+
+        _dialogs.Messages.Should().ContainSingle().Which.Should().Contain("was not imported").And.NotContain("root:");
+        vm.FileState.HasUnsavedChanges.Should().BeFalse();
+    }
+
+    [FixedAvaloniaTheory(Timeout = 60000)]
+    [InlineData("fdf")]
+    [InlineData("xfdf")]
+    public async Task ExportedComments_LeaveOutWhatAMarkCovers(string extension)
+    {
+        var vm = await OpenAsync(Pdf("filled.pdf", filled: true));
+        vm.PdfCoreDocument!.AddTextAnnotation(1, new PdfRectangle(100, 100, 120, 120), "Harmless");
+        vm.RedactionWorkflow.MarkArea(PdfPageRect.FromContentPoints(1, new PdfRectangle(80, 280, 200, 340)), "");
+        vm.FileState.PendingRedactionsCount = vm.RedactionWorkflow.PendingCount;
+        var target = Target("comments." + extension);
+
+        await vm.ExportCommentsCommand.Execute();
+        _dialogs.Questions.Should().ContainSingle();
+        _picker.SaveRequests.Should().BeEmpty("Cancel ends it");
+
+        _dialogs.Marked = MarkedAreasDecision.Redact;
+        _picker.WillSave(target);
+        await vm.ExportCommentsCommand.Execute();
+
+        var written = File.ReadAllText(target);
+        written.Should().Contain("Harmless").And.NotContain(Secret);
+        Comments(vm).Should().Be(2, "the open document keeps its comments");
+    }
+}

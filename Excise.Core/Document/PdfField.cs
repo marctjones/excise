@@ -567,12 +567,12 @@ public sealed class PdfField
                         $"Value '{value}' is not one of the choice field options for '{FullName}'. " +
                         $"Allowed: {string.Join(", ", Options)}",
                         nameof(value));
-                RawDictionary.Set("V", new PdfString(value));
+                RawDictionary.Set("V", PdfString.FromUnicode(value));
                 break;
 
             case PdfFieldType.Text:
             default:
-                RawDictionary.Set("V", new PdfString(value));
+                RawDictionary.Set("V", PdfString.FromUnicode(value));
                 break;
         }
 

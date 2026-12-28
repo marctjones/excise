@@ -41,6 +41,16 @@ internal static class FilePickerFilters
     internal static FilePickerFilter PdfsAndImages { get; } =
         new("PDFs and Images", ["*.pdf", .. ImagePages.Extensions.Select(e => "*" + e)]);
 
+    /// <summary>Comments or form data without their PDF.</summary>
+    internal static FilePickerFilter FormsData { get; } =
+        new("FDF and XFDF Files", new[] { "*.fdf", "*.xfdf" });
+
+    internal static FilePickerFilter Fdf { get; } =
+        new("FDF", new[] { "*.fdf" });
+
+    internal static FilePickerFilter Xfdf { get; } =
+        new("XFDF", new[] { "*.xfdf" });
+
     internal static FilePickerFilter Images { get; } =
         new("Images", new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.webp" });
 

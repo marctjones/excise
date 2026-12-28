@@ -111,6 +111,9 @@ document.rotateRight	Recorded	UI/UndoRedoWorkflowTests.cs
 document.rotate180	Recorded	UI/UndoRedoWorkflowTests.cs
 document.exportCurrentPage	WritesCopy	-
 document.exportAllPages	WritesCopy	-
+document.exportComments	WritesCopy	-
+document.exportFormData	WritesCopy	-
+document.importFormsData	Recorded	UI/FormsDataTests.cs
 document.properties	Recorded	UI/DocumentPropertiesTests.cs
 document.print	NotMutating	-
 document.printToPdf	WritesCopy	-

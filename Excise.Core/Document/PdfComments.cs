@@ -187,7 +187,7 @@ public sealed class PdfCommentInventory
         };
     }
 
-    private static bool IsStateCarrier(PdfAnnotation annotation) =>
+    internal static bool IsStateCarrier(PdfAnnotation annotation) =>
         annotation.Subtype == PdfAnnotationSubtype.Text
         && annotation.RawDictionary.GetOptional("State") != null;
 

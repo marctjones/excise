@@ -64,6 +64,16 @@ public sealed class PdfString : PdfObject, IEquatable<PdfString>
         IsHex = isHex;
     }
 
+    /// <summary>
+    /// A text string (ISO 32000-2 §7.9.2.2) that reads back as <paramref name="text"/>. The constructor stores
+    /// U+0080 to U+00A0 as bytes that PDFDocEncoding gives other meanings: a no-break space came back as €.
+    /// </summary>
+    internal static PdfString FromUnicode(string text) =>
+        TryEncodePdfDocEncoding(text, out var bytes)
+            && bytes is not ([0xFE, 0xFF, ..] or [0xEF, 0xBB, 0xBF, ..])
+            ? new PdfString(bytes)
+            : new PdfString([0xFE, 0xFF, .. Encoding.BigEndianUnicode.GetBytes(text)]);
+
     /// <inheritdoc />
     public override PdfObjectType ObjectType => PdfObjectType.String;
 

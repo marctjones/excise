@@ -387,6 +387,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         ClipboardEdit.PropertyChanged += OnClipboardEditPropertyChanged;
         AnnotationEdits = new AnnotationEdits(
             Document, _documentService, _history, TextSelection, AnnotationInventory, DocumentReload);
+        FormsData = new FormsDataActions(
+            _logger, _documentService, _filePicker, OutgoingCopies, _history, FileState, AnnotationEdits,
+            _dialogService, _toastService, this);
         var undoPastSave = new UndoPastSaveActions(
             Document, _documentService, _history, Typewriter, RedactionWorkflow, BookmarksPane, Navigation, DocumentReload);
         var writer = new DocumentWriteActions(
@@ -1366,6 +1369,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     /// <summary>File ▸ Export of the current page or every page as images.</summary>
     internal PageImageExportActions PageImageExport { get; private set; }
+
+    /// <summary>Comments and form data in FDF and XFDF files.</summary>
+    internal FormsDataActions FormsData { get; private set; } = null!;
 
     int IPageImageExportHost.CommandTargetPageIndex => CommandTargetPageIndex;
 
