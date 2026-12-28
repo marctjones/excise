@@ -15,7 +15,8 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     internal const double DefaultStickyNoteCardWidth = StickyNoteActions.DefaultStickyNoteCardWidth;
     internal const double DefaultStickyNoteCardHeight = StickyNoteActions.DefaultStickyNoteCardHeight;
 
-    public event EventHandler? AnnotationsChanged;
+    /// <summary>Counting annotation edits, and undoing an added annotation.</summary>
+    internal AnnotationEdits AnnotationEdits { get; private set; } = null!;
 
     // ── Annotation tools: AnnotationToolModes (#2150). These members forward to it under their
     //    original names, so XAML bindings, the macOS menu and tests are unchanged. ─────────────
@@ -72,7 +73,11 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// #2494: Image Stamp asks for the image first, so arming it says at once what a drag will
     /// place. Cancelling the picker leaves the tool unarmed; toggling an armed tool disarms it.
     /// </summary>
-    private Task ToggleImageStampModeAsync() => AnnotationGestures.ToggleImageStampModeAsync();
+    private async Task ToggleImageStampModeAsync()
+    {
+        if (await AnnotationGestures.ToggleImageStampModeAsync())
+            this.RaisePropertyChanged(nameof(CurrentModeText)); // it names the image
+    }
 
     /// <summary>#2494: Escape puts down the armed annotation tool, as in other editors, and the Crop tool.</summary>
     internal void DisarmAnnotationTool() => AnnotationGestures.DisarmAnnotationTool();
@@ -195,40 +200,14 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// <inheritdoc cref="AnnotationActions.CommitOpenFreeTextEditorAsync"/>
     public Task CommitOpenFreeTextEditorAsync() => Annotations.CommitOpenFreeTextEditorAsync();
 
-    /// <summary>
-    /// Finish whatever is being typed on the page — a text box or a note card — so it is in the
-    /// document before something that would otherwise lose it (#2455).
-    /// </summary>
-    internal Task CommitOpenOnPageEditorsAsync() => AnnotationGestures.CommitOpenOnPageEditorsAsync();
+    /// <summary>What is being typed or drawn on the page and not yet in the document.</summary>
+    internal PageTyping PageTyping { get; private set; } = null!;
 
-    /// <summary>
-    /// Raised when text being typed in a form field must be stored now (#2284); the window hands
-    /// it to its viewer, which owns the field inputs.
-    /// </summary>
-    internal event EventHandler? CommitFormFieldTypingRequested;
+    /// <inheritdoc cref="PageTyping.FinishDrawing"/>
+    public void FinishDrawing() => PageTyping.FinishDrawing();
 
-    /// <summary>
-    /// Raised when a polygon or polyline still being clicked out must be kept now; the window hands
-    /// it to its viewer, which owns the points. The argument is the fewest points the armed kind needs.
-    /// </summary>
-    internal event EventHandler<int>? FinishDrawingRequested;
-
-    /// <summary>Keep the polygon or polyline being clicked out on the page, if there is one.</summary>
-    public void FinishDrawing() => AnnotationGestures.FinishDrawing();
-
-    internal void RaiseFinishDrawingRequested(int minimumPoints) =>
-        FinishDrawingRequested?.Invoke(this, minimumPoints);
-
-    internal void RaiseCommitFormFieldTypingRequested() =>
-        CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
-
-    /// <summary>
-    /// Put whatever is being typed on the page (a form field, a text box or a note) into the
-    /// document and its unsaved-changes count (#2284). Synchronous, for the checks that decide
-    /// whether to ask before closing and where a save writes: both read the count first, so text
-    /// still being typed was missing from the question, or lost without one.
-    /// </summary>
-    internal void FinishTypingOnPage() => AnnotationGestures.FinishTypingOnPage();
+    /// <inheritdoc cref="PageTyping.Finish"/>
+    internal void FinishTypingOnPage() => PageTyping.Finish();
 
     /// <summary>Re-raises the annotation commands' property changes (the text box being typed) under the same names.</summary>
     private void OnAnnotationsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -260,29 +239,6 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// <inheritdoc cref="AnnotationActions.DeleteAnnotationAsync"/>
     public Task DeleteAnnotationAsync(int pageNumber, PdfAnnotation annotation) =>
         Annotations.DeleteAnnotationAsync(pageNumber, annotation);
-
-    /// <summary>
-    /// One more annotation edit: count it, tell the Save button and status bar, raise
-    /// <see cref="AnnotationsChanged"/> and redraw the viewer.
-    /// </summary>
-    /// <remarks>
-    /// #1794: unlike the old ~17pt icon (whose look never depended on
-    /// /Contents or /Rect), the post-it card renders the note's text and
-    /// is sized/positioned FROM /Rect — so a sticky-note text edit or a move
-    /// changes what's on screen, and needs the same re-render request a
-    /// freshly-placed note sends. That redraw drops the viewer's highlight of the
-    /// selected text, so the selection goes too: a markup tool chosen next must not
-    /// act on text that no longer looks selected (#2601).
-    /// </remarks>
-    private void MarkAnnotationEdited() => AnnotationGestures.MarkAnnotationEdited();
-
-    internal void RaiseAnnotationsChanged() => AnnotationsChanged?.Invoke(this, EventArgs.Empty);
-
-    internal void ClearCurrentTextSelection()
-    {
-        CurrentTextSelectionPageArea = null;
-        SelectedText = string.Empty;
-    }
 
     // ── Sticky notes edited in place: StickyNoteActions (#2150). These members forward to it
     //    under their original names, so XAML bindings and tests are unchanged. ──────────────
@@ -322,12 +278,12 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     bool IAnnotationHost.EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         EnsureDocumentPermission(action, actionDescription);
 
-    void IAnnotationHost.MarkAnnotationEdited() => MarkAnnotationEdited();
+    void IAnnotationHost.MarkAnnotationEdited() => AnnotationEdits.MarkEdited();
 
     void IAnnotationHost.RecordAnnotationAdd(string description, int pageNumber, PdfAnnotation added, Func<PdfAnnotation> reAdd) =>
-        RecordAnnotationAdd(description, pageNumber, added, reAdd);
+        AnnotationEdits.RecordAdd(description, pageNumber, added, reAdd);
 
-    void IAnnotationHost.AdjustAnnotationBookkeeping(int delta) => AdjustAnnotationBookkeeping(delta);
+    void IAnnotationHost.AdjustAnnotationBookkeeping(int delta) => AnnotationEdits.Adjust(delta);
 
     Task IAnnotationHost.RefreshAfterDocumentMutationAsync() => RefreshAfterDocumentMutationAsync();
 
@@ -363,13 +319,6 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     /// <summary>The selected annotation, moving it, and cut, copy and paste.</summary>
     public AnnotationSelectionActions AnnotationSelection { get; private set; }
 
-    /// <summary>
-    /// Whether Cut and Copy mean the selected annotation: from its right-click menu always, else unless
-    /// the keyboard is in a text box.
-    /// </summary>
-    internal bool ActsOnSelectedAnnotation =>
-        AnnotationSelection.Selected != null && (ContextMenuPageNumber > 0 || !CanCutFocusedText);
-
     /// <summary>Whether Edit > Cut has something to act on: a focused text box or a selected annotation.</summary>
     public bool CanCut => CanCutFocusedText || AnnotationSelection.Selected != null;
 
@@ -397,16 +346,7 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
 
     bool IAnnotationSelectionHost.CanCopyContent => Permissions.CanCopyContent;
 
-    Task IAnnotationSelectionHost.CommitOpenOnPageEditorsAsync() => CommitOpenOnPageEditorsAsync();
+    Task IAnnotationSelectionHost.CommitOpenOnPageEditorsAsync() => PageTyping.CommitOpenEditorsAsync();
 
     void IAnnotationSelectionHost.RevealOnPage(PdfPageRect area) => PageAreaRevealRequested?.Invoke(this, area);
-
-    // ── Right-click on an annotation (#1815) ────────────────────────────────
-
-    /// <summary>Reopen the right-clicked sticky note's card for editing.</summary>
-    private void EditContextStickyNote() => AnnotationGestures.EditContextStickyNote();
-
-    private Task ToggleContextAnnotationLockAsync() => AnnotationGestures.ToggleContextAnnotationLockAsync();
-
-    private Task DeleteContextAnnotationAsync() => AnnotationGestures.DeleteContextAnnotationAsync();
 }

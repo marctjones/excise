@@ -1,18 +1,39 @@
 using System;
-using System.ComponentModel;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// The left sidebar (#2452, #2814): one sidebar, one pane at a time. The view-model keeps
-/// the bound property names and forwards.
+/// The left sidebar (#2452, #2814): one sidebar, one pane at a time. The view-model repeats
+/// the property names bindings use.
 /// </summary>
-internal sealed class SidebarActions
+internal sealed class SidebarActions : ViewModelBase
 {
-    private readonly MainWindowViewModel _vm;
+    private readonly OpenDocument _document;
+    private readonly FullScreenMode _fullScreen;
+    private readonly DocumentOutline _outline;
+    private readonly BookmarksPaneViewModel _bookmarks;
+    private readonly CommentsPaneViewModel _comments;
+    private readonly DocumentAttachmentsViewModel _attachments;
+    private readonly AssistantPaneViewModel _assistant;
 
-    internal SidebarActions(MainWindowViewModel vm) => _vm = vm;
+    internal SidebarActions(
+        OpenDocument document,
+        FullScreenMode fullScreen,
+        DocumentOutline outline,
+        BookmarksPaneViewModel bookmarks,
+        CommentsPaneViewModel comments,
+        DocumentAttachmentsViewModel attachments,
+        AssistantPaneViewModel assistant)
+    {
+        _document = document;
+        _fullScreen = fullScreen;
+        _outline = outline;
+        _bookmarks = bookmarks;
+        _comments = comments;
+        _attachments = attachments;
+        _assistant = assistant;
+    }
 
     private bool _isSidebarOpen = true;
     private SidebarPane _chosenSidebarPane = SidebarPane.Thumbnails;
@@ -32,24 +53,24 @@ internal sealed class SidebarActions
         }
     }
 
-    public bool IsSidebarVisible => _isSidebarOpen && _vm.IsDocumentLoaded && !_vm.IsFullScreen;
+    public bool IsSidebarVisible => _isSidebarOpen && _document.IsLoaded && !_fullScreen.IsOn;
 
     public SidebarPane ActiveSidebarPane =>
         IsSidebarPaneAvailable(_chosenSidebarPane) ? _chosenSidebarPane : SidebarPane.Thumbnails;
 
     public bool IsSidebarPaneAvailable(SidebarPane pane) => pane switch
     {
-        SidebarPane.Outline => _vm.HasOutline,
-        SidebarPane.Bookmarks => _vm.HasBookmarks,
-        SidebarPane.Comments => _vm.HasComments,
-        SidebarPane.Attachments => _vm.HasAttachments,
+        SidebarPane.Outline => _outline.HasNodes,
+        SidebarPane.Bookmarks => _bookmarks.HasBookmarks,
+        SidebarPane.Comments => _comments.HasComments,
+        SidebarPane.Attachments => _attachments.HasAttachments,
         SidebarPane.CopyHistory => IsCopyHistoryOffered,
         SidebarPane.Assistant => IsAssistantOffered,
         SidebarPane.HiddenContent => IsHiddenContentOffered,
         _ => true,
     };
 
-    public bool HasSidebarPaneChoice => _vm.HasOutline || _vm.HasBookmarks || _vm.HasComments || _vm.HasAttachments || IsCopyHistoryOffered || IsAssistantOffered || IsHiddenContentOffered;
+    public bool HasSidebarPaneChoice => _outline.HasNodes || _bookmarks.HasBookmarks || _comments.HasComments || _attachments.HasAttachments || IsCopyHistoryOffered || IsAssistantOffered || IsHiddenContentOffered;
 
     public bool IsCopyHistoryOffered => _isCopyHistoryOffered;
 
@@ -119,25 +140,25 @@ internal sealed class SidebarActions
 
     public void ToggleOutlineSidebar()
     {
-        if (_vm.HasOutline)
+        if (_outline.HasNodes)
             IsOutlineSidebarVisible = !IsOutlineSidebarVisible;
     }
 
     public void ToggleBookmarksSidebar()
     {
-        if (_vm.HasBookmarks)
+        if (_bookmarks.HasBookmarks)
             IsBookmarksSidebarVisible = !IsBookmarksSidebarVisible;
     }
 
     public void ToggleCommentsSidebar()
     {
-        if (_vm.HasComments)
+        if (_comments.HasComments)
             IsCommentsSidebarVisible = !IsCommentsSidebarVisible;
     }
 
     public void ToggleAttachmentsSidebar()
     {
-        if (_vm.HasAttachments)
+        if (_attachments.HasAttachments)
             IsAttachmentsSidebarVisible = !IsAttachmentsSidebarVisible;
     }
 
@@ -155,7 +176,7 @@ internal sealed class SidebarActions
         _isCopyHistoryOffered = _chosenSidebarPane == SidebarPane.CopyHistory;
         _isAssistantOffered = _chosenSidebarPane == SidebarPane.Assistant;
         if (_isAssistantOffered)
-            _vm.Assistant.Refresh();
+            _assistant.Refresh();
         RaiseSidebarChanged();
     }
 
@@ -163,6 +184,7 @@ internal sealed class SidebarActions
         (_chosenSidebarPane == SidebarPane.HiddenContent ? _paneBeforeHiddenContent ?? SidebarPane.Thumbnails : _chosenSidebarPane)
         .ToString();
 
+    /// <summary>The document closes: the pane goes, and the one the user had before it comes back.</summary>
     internal void WithdrawHiddenContentPane()
     {
         if (_paneBeforeHiddenContent == null)
@@ -173,9 +195,15 @@ internal sealed class SidebarActions
         RaiseSidebarChanged();
     }
 
+    /// <summary>
+    /// ISO 32000-2 §7.7.2 /PageMode: a document can ask to open on its outline, its attachments or
+    /// its thumbnails. That request wins over the remembered pane when the document can fill it.
+    /// UseNone (the default) and the full-screen and layer modes leave the user's choice alone:
+    /// many producers write UseNone without meaning "close the reader's sidebar".
+    /// </summary>
     internal void ApplyDocumentPageMode()
     {
-        var requested = _vm.PdfCoreDocument?.Catalog.GetNameOrNull("PageMode") switch
+        var requested = _document.Pdf?.Catalog.GetNameOrNull("PageMode") switch
         {
             "UseOutlines" => SidebarPane.Outline,
             "UseAttachments" => SidebarPane.Attachments,
@@ -198,7 +226,7 @@ internal sealed class SidebarActions
             _isCopyHistoryOffered |= pane == SidebarPane.CopyHistory;
             _isAssistantOffered |= pane == SidebarPane.Assistant;
             if (pane == SidebarPane.Assistant)
-                _vm.Assistant.Refresh();
+                _assistant.Refresh();
             _isSidebarOpen = true;
         }
         else if (IsSidebarShowing(pane))
@@ -208,37 +236,24 @@ internal sealed class SidebarActions
         RaiseSidebarChanged();
     }
 
-    internal void RaiseSidebarWithDocumentState(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(MainWindowViewModel.IsDocumentLoaded) or nameof(MainWindowViewModel.HasOutline) or nameof(MainWindowViewModel.HasBookmarks) or nameof(MainWindowViewModel.HasComments) or nameof(MainWindowViewModel.HasAttachments))
-            RaiseSidebarChanged();
-        if (e.PropertyName is nameof(MainWindowViewModel.IsDocumentLoaded))
-        {
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsSelectTextToolSelected));
-            _vm.RaisePropertyChanged(nameof(MainWindowViewModel.HasSignatures));
-        }
-    }
-
+    /// <summary>What the panes can show, or whether the sidebar shows, may have changed.</summary>
     internal void RaiseSidebarChanged()
     {
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsSidebarOpen));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsSidebarVisible));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.ActiveSidebarPane));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.HasSidebarPaneChoice));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.SidebarTitle));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsThumbnailsSidebarVisible));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsOutlineSidebarVisible));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsBookmarksSidebarVisible));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsCommentsSidebarVisible));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.MarkedCommentArea));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsAttachmentsSidebarVisible));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsCopyHistoryOffered));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsCopyHistorySidebarVisible));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsAssistantOffered));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsAssistantSidebarVisible));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsHiddenContentOffered));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.IsHiddenContentSidebarVisible));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.MarkedHiddenContentArea));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.AttachmentsNoticeMessage));
+        this.RaisePropertyChanged(nameof(IsSidebarOpen));
+        this.RaisePropertyChanged(nameof(IsSidebarVisible));
+        this.RaisePropertyChanged(nameof(ActiveSidebarPane));
+        this.RaisePropertyChanged(nameof(HasSidebarPaneChoice));
+        this.RaisePropertyChanged(nameof(SidebarTitle));
+        this.RaisePropertyChanged(nameof(IsThumbnailsSidebarVisible));
+        this.RaisePropertyChanged(nameof(IsOutlineSidebarVisible));
+        this.RaisePropertyChanged(nameof(IsBookmarksSidebarVisible));
+        this.RaisePropertyChanged(nameof(IsCommentsSidebarVisible));
+        this.RaisePropertyChanged(nameof(IsAttachmentsSidebarVisible));
+        this.RaisePropertyChanged(nameof(IsCopyHistoryOffered));
+        this.RaisePropertyChanged(nameof(IsCopyHistorySidebarVisible));
+        this.RaisePropertyChanged(nameof(IsAssistantOffered));
+        this.RaisePropertyChanged(nameof(IsAssistantSidebarVisible));
+        this.RaisePropertyChanged(nameof(IsHiddenContentOffered));
+        this.RaisePropertyChanged(nameof(IsHiddenContentSidebarVisible));
     }
 }

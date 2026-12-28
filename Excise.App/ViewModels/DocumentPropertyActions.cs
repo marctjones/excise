@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Excise.App.Services;
 using Excise.Core.Encryption;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
@@ -9,43 +10,64 @@ namespace Excise.App.ViewModels;
 /// <summary>Document Properties (#2498).</summary>
 internal sealed class DocumentPropertyActions
 {
-    private readonly MainWindowViewModel _vm;
+    private readonly ILogger _logger;
+    private readonly OpenDocument _document;
+    private readonly PdfDocumentService _documentService;
+    private readonly DocumentPermissionGate _permissions;
+    private readonly DocumentSecurityActions _security;
+    private readonly EditHistoryService _history;
+    private readonly Func<object, Task<bool>> _showDialog;
 
-    internal DocumentPropertyActions(MainWindowViewModel vm) => _vm = vm;
+    internal DocumentPropertyActions(
+        ILogger logger,
+        OpenDocument document,
+        PdfDocumentService documentService,
+        DocumentPermissionGate permissions,
+        DocumentSecurityActions security,
+        EditHistoryService history,
+        Func<object, Task<bool>> showDialog)
+    {
+        _logger = logger;
+        _document = document;
+        _documentService = documentService;
+        _permissions = permissions;
+        _security = security;
+        _history = history;
+        _showDialog = showDialog;
+    }
 
     internal async Task ShowDocumentPropertiesAsync()
     {
-        var document = _vm._documentService.GetCurrentDocument();
+        var document = _documentService.GetCurrentDocument();
         if (document == null)
             return;
 
-        var canEdit = _vm.IgnoreDocumentPermissions || document.EffectivePermissions.Allows(DocumentAction.ModifyContents);
+        var canEdit = _permissions.IgnoreDocumentPermissions || document.EffectivePermissions.Allows(DocumentAction.ModifyContents);
         var dialog = new DocumentPropertiesDialogViewModel(
             DocumentDescription.Of(document),
-            DocumentPropertiesDialogViewModel.DescribeFile(document, _vm.DocumentPath, _vm.Security.HasOpenPassword),
+            DocumentPropertiesDialogViewModel.DescribeFile(document, _document.FilePath, _security.HasOpenPassword),
             canEdit);
-        if (!await _vm.ShowAppDialogAsync(dialog) || !dialog.HasChanges)
+        if (!await _showDialog(dialog) || !dialog.HasChanges)
             return;
 
-        if (!ReferenceEquals(document, _vm._documentService.GetCurrentDocument()))
+        if (!ReferenceEquals(document, _documentService.GetCurrentDocument()))
             return;
 
         ApplyDocumentDescription(dialog.Edited, dialog.Original, +1);
         var before = dialog.Original;
         var after = dialog.Edited;
-        _vm._history.Push("Document properties",
+        _history.Push("Document properties",
             undo: () => ApplyDocumentDescription(before, after, -1),
             redo: () => ApplyDocumentDescription(after, before, +1));
-        _vm._logger.LogInformation("Document properties changed");
+        _logger.LogInformation("Document properties changed");
     }
 
     private void ApplyDocumentDescription(DocumentDescription target, DocumentDescription current, int direction)
     {
-        var document = _vm._documentService.GetCurrentDocument()
+        var document = _documentService.GetCurrentDocument()
             ?? throw new InvalidOperationException("No document is open.");
         target.ApplyTo(document, current);
-        _vm.FileState.PageEditsCount = Math.Max(0, _vm.FileState.PageEditsCount + direction);
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.SaveButtonText));
-        _vm.RaisePropertyChanged(nameof(MainWindowViewModel.StatusBarText));
+        _document.FileState.PageEditsCount = Math.Max(0, _document.FileState.PageEditsCount + direction);
+        _document.RaiseEditsChanged();
     }
 }

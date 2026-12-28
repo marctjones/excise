@@ -16,5 +16,21 @@ internal sealed class DocumentLifecycle
     /// </summary>
     public event EventHandler? Closing;
 
+    /// <summary>
+    /// A document was opened and is on screen: each feature looks at what it holds. Raised before the
+    /// reader's place is restored. Handlers run synchronously, in subscription order.
+    /// </summary>
+    public event EventHandler? Opened;
+
+    /// <summary>
+    /// A file could not be opened, so no document is open. The features may already have looked at it,
+    /// if it was only later that opening failed.
+    /// </summary>
+    public event EventHandler? OpenFailed;
+
     internal void RaiseClosing() => Closing?.Invoke(this, EventArgs.Empty);
+
+    internal void RaiseOpened() => Opened?.Invoke(this, EventArgs.Empty);
+
+    internal void RaiseOpenFailed() => OpenFailed?.Invoke(this, EventArgs.Empty);
 }

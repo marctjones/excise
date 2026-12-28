@@ -7,6 +7,7 @@ using Excise.App.Tests.Utilities;
 using Excise.App.Tests.Utilities.Fakes;
 using Excise.App.ViewModels;
 using Excise.App.Views;
+using Excise.Core.Primitives;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -156,6 +157,34 @@ public class UnsavedChangesOnCloseTests : IDisposable
         (await PromptMessageForAsync(f => f.AppliedRedactionsCount = 1))
             .Should().Contain("has changes not yet saved.")
             .And.NotContain("unsaved changes");
+    }
+
+    /// <summary>
+    /// A failed save has already drawn typed text into the pages, so it is counted apart from text not yet
+    /// drawn (#1989). It is still not in the file, and the prompt must name it.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 30000)]
+    public async Task PromptWording_AfterAFailedSave_StillNamesTheTypedText()
+    {
+        var (vm, dialog) = CreateViewModel();
+        await vm.LoadDocumentAsync(NewPdf("typed-then-failed.pdf"));
+        TypeOnThePage(vm, "First");
+        TypeOnThePage(vm, "Second");
+
+        await vm.SaveFileAsAsync(Path.Combine(_tempDir, "no-such-dir", "out.pdf"));
+        vm.TypewriterTextOperations.Should().BeEmpty("the failed save must have drawn the text, or this proves nothing");
+        await vm.ConfirmDiscardUnsavedChangesAsync("close this document");
+        dialog.LastMessage.Should().Contain("has 2 typewriter edits not yet saved.");
+
+        TypeOnThePage(vm, "Third");
+        await vm.ConfirmDiscardUnsavedChangesAsync("close this document");
+        dialog.LastMessage.Should().Contain("has 3 typewriter edits not yet saved.");
+    }
+
+    private static void TypeOnThePage(MainWindowViewModel vm, string text)
+    {
+        vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
+        vm.OnTypewriterTextEdited(vm.TypewriterTextOperations[^1].Id, text, 1);
     }
 
     // ---------------------------------------------------------------- window close

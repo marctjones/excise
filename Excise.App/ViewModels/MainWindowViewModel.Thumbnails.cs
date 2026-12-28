@@ -1,4 +1,3 @@
-using Excise.Core.Document;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -57,23 +56,6 @@ internal partial class MainWindowViewModel
         int pageIndex,
         CancellationToken cancellationToken = default) =>
         _thumbnailSession.EnsureLoadedAsync(pageIndex, cancellationToken);
-
-    internal void StartThumbnailSession(
-        string filePath,
-        PdfDocument document,
-        string? cacheSalt = null)
-    {
-        _thumbnailSession.Start(
-            filePath,
-            document,
-            document.PageCount,
-            PageSelection.Track,
-            cacheSalt);
-        UpdateThumbnailSelection();
-        RaiseSelectedPagePropertiesChanged();
-    }
-
-    internal void ResetThumbnailSession() => _thumbnailSession.Reset();
 
     /// <summary>
     /// #1478: the thumbnail in-memory tier under OS memory pressure. Warn keeps

@@ -12,17 +12,18 @@ namespace Excise.App.ViewModels;
 /// <remarks>
 /// Split out of <c>MainWindowViewModel</c> (#2150): the window's view-model keeps forwarding
 /// members with the same names, so XAML bindings, the macOS menu and tests are unchanged. Which
-/// tool is active is still the window's one <c>ActiveTool</c> value: this class reads it and asks
-/// for changes through <see cref="IAnnotationToolHost"/>, and the window raises the
-/// <c>Is…Mode</c> notifications when the tool changes. What a finished gesture becomes is
+/// tool is active is still the window's one <see cref="PageTool"/>: this class reads and changes it,
+/// and the window raises the <c>Is…Mode</c> notifications when the tool changes. What a finished gesture becomes is
 /// <c>AnnotationActions</c>' job, not this class's.
 /// </remarks>
 internal sealed class AnnotationToolModes : ViewModelBase
 {
+    private readonly PageTool _tool;
     private readonly IAnnotationToolHost _host;
 
-    public AnnotationToolModes(IAnnotationToolHost host)
+    public AnnotationToolModes(PageTool tool, IAnnotationToolHost host)
     {
+        _tool = tool;
         _host = host;
     }
 
@@ -35,17 +36,17 @@ internal sealed class AnnotationToolModes : ViewModelBase
     /// </summary>
     public bool IsStickyNoteToolActive
     {
-        get => _host.ActiveTool == ActiveTool.StickyNote;
+        get => _tool.Active == ActiveTool.StickyNote;
         set
         {
             // #642: placing a sticky note is annotating — /P bit 6.
-            if (value && _host.ActiveTool != ActiveTool.StickyNote &&
+            if (value && _tool.Active != ActiveTool.StickyNote &&
                 !_host.EnsureDocumentPermission(DocumentAction.Annotate, "Adding a sticky note"))
             {
                 return;
             }
 
-            _host.SetTool(ActiveTool.StickyNote, value);
+            _tool.Set(ActiveTool.StickyNote, value);
         }
     }
 
@@ -58,8 +59,8 @@ internal sealed class AnnotationToolModes : ViewModelBase
     /// </summary>
     public bool IsPathAnnotationMode
     {
-        get => _host.ActiveTool == ActiveTool.PathAnnotation;
-        set => _host.SetTool(ActiveTool.PathAnnotation, value);
+        get => _tool.Active == ActiveTool.PathAnnotation;
+        set => _tool.Set(ActiveTool.PathAnnotation, value);
     }
 
     private PathAnnotationKind _pathAnnotationKind = PathAnnotationKind.Ink;
@@ -131,8 +132,8 @@ internal sealed class AnnotationToolModes : ViewModelBase
     /// </summary>
     public bool IsShapeAnnotationMode
     {
-        get => _host.ActiveTool == ActiveTool.ShapeAnnotation;
-        set => _host.SetTool(ActiveTool.ShapeAnnotation, value);
+        get => _tool.Active == ActiveTool.ShapeAnnotation;
+        set => _tool.Set(ActiveTool.ShapeAnnotation, value);
     }
 
     private ShapeAnnotationKind _shapeAnnotationKind = ShapeAnnotationKind.Square;
@@ -223,10 +224,10 @@ internal sealed class AnnotationToolModes : ViewModelBase
 
             // Markup is the plain text-selection gesture with a kind armed, so
             // arming it first makes text selection the active tool. Switching
-            // tools away from text selection disarms it (the window's
-            // SetActiveTool calls DropMarkupArming).
+            // tools away from text selection disarms it (the window calls
+            // DropMarkupArming when the tool changes).
             if (value)
-                _host.SetActiveTool(ActiveTool.TextSelection);
+                _tool.Activate(ActiveTool.TextSelection);
 
             this.RaiseAndSetIfChanged(ref _isMarkupAnnotationMode, value);
             _host.RaiseArmedToolChanged();

@@ -271,11 +271,11 @@ internal partial class MainWindow : Window
         // #1888: Cut is a request to whatever text box has focus; the ViewModel owns
         // no reference to it, only whether CanCutFocusedText makes the menu item live.
         EventHandler cutFocusedTextRequested = (_, _) => CutFocusedText(FocusManager?.GetFocusedElement());
-        viewModel.CutFocusedTextRequested += cutFocusedTextRequested;
-        _sessionBinding.Remember(() => viewModel.CutFocusedTextRequested -= cutFocusedTextRequested);
+        viewModel.ClipboardEdit.CutFocusedTextRequested += cutFocusedTextRequested;
+        _sessionBinding.Remember(() => viewModel.ClipboardEdit.CutFocusedTextRequested -= cutFocusedTextRequested);
         EventHandler pasteFocusedTextRequested = (_, _) => PasteFocusedText(FocusManager?.GetFocusedElement());
-        viewModel.PasteFocusedTextRequested += pasteFocusedTextRequested;
-        _sessionBinding.Remember(() => viewModel.PasteFocusedTextRequested -= pasteFocusedTextRequested);
+        viewModel.ClipboardEdit.PasteFocusedTextRequested += pasteFocusedTextRequested;
+        _sessionBinding.Remember(() => viewModel.ClipboardEdit.PasteFocusedTextRequested -= pasteFocusedTextRequested);
 
         // Subscribe to page changes to update redaction overlays
         System.ComponentModel.PropertyChangedEventHandler pageChanged = (_, args) =>

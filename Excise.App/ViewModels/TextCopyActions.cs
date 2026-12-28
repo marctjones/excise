@@ -23,6 +23,7 @@ internal sealed class TextCopyActions
     private readonly ToastService _toastService;
     private readonly DocumentPermissionGate _permissions;
     private readonly CopyHistoryViewModel _history;
+    private readonly PageTextSelection _selection;
     private readonly ITextCopyHost _host;
 
     public TextCopyActions(
@@ -33,6 +34,7 @@ internal sealed class TextCopyActions
         ToastService toastService,
         DocumentPermissionGate permissions,
         CopyHistoryViewModel history,
+        PageTextSelection selection,
         ITextCopyHost host)
     {
         _logger = logger;
@@ -42,6 +44,7 @@ internal sealed class TextCopyActions
         _toastService = toastService;
         _permissions = permissions;
         _history = history;
+        _selection = selection;
         _host = host;
     }
 
@@ -58,7 +61,7 @@ internal sealed class TextCopyActions
         // The in-app selection itself stays available (it powers highlight
         // annotations and search); what /P bit 5 gates is putting the text
         // on the OS clipboard (#642).
-        _host.SelectedText = text;
+        _selection.Text = text;
         if (!_permissions.EnsureDocumentPermission(DocumentAction.Extract, "Copying selected text"))
         {
             return;
@@ -73,9 +76,9 @@ internal sealed class TextCopyActions
     /// </summary>
     internal Task PublishPrimarySelectionAsync()
     {
-        if (string.IsNullOrEmpty(_host.SelectedText) || !_permissions.CanCopyContent)
+        if (string.IsNullOrEmpty(_selection.Text) || !_permissions.CanCopyContent)
             return Task.CompletedTask;
-        return _clipboard.PublishPrimaryTextAsync(() => _host.SelectedText);
+        return _clipboard.PublishPrimaryTextAsync(() => _selection.Text);
     }
 
     /// <summary>
@@ -83,9 +86,9 @@ internal sealed class TextCopyActions
     /// null when there is none or it may not leave the document.
     /// </summary>
     internal CopiedText? TextToDrag() =>
-        !string.IsNullOrEmpty(_host.SelectedText) &&
+        !string.IsNullOrEmpty(_selection.Text) &&
         _permissions.EnsureDocumentPermission(DocumentAction.Extract, "Dragging text to another app")
-            ? Copied(_host.SelectedText)
+            ? Copied(_selection.Text)
             : null;
 
     /// <summary>The selection as it leaves the app: with its formatting, or as plain text when that cannot be read.</summary>
@@ -93,7 +96,7 @@ internal sealed class TextCopyActions
     {
         try
         {
-            return _host.FormatSelection?.Invoke() is { } formatted
+            return _selection.Format?.Invoke() is { } formatted
                 ? new CopiedText(formatted.Text, formatted)
                 : new CopiedText(selectedText, null);
         }
@@ -145,9 +148,9 @@ internal sealed class TextCopyActions
             // grabbed extra glyphs from neighbouring lines/columns when
             // the bbox extended past the actual selection — the user's
             // "Ctrl+C copies wrong text" bug.
-            if (!string.IsNullOrEmpty(_host.SelectedText))
+            if (!string.IsNullOrEmpty(_selection.Text))
             {
-                textToCopy = _host.SelectedText;
+                textToCopy = _selection.Text;
             }
             else
             {
@@ -163,7 +166,7 @@ internal sealed class TextCopyActions
             }
 
             // Another text than the selected one drops the selection's formatting.
-            _host.SelectedText = textToCopy;
+            _selection.Text = textToCopy;
             await PublishToClipboardAsync(Copied(textToCopy), _host.CurrentPageIndex + 1);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)

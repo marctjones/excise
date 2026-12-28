@@ -11,7 +11,7 @@ namespace Excise.App.ViewModels;
 /// <summary>
 /// #1233: the window's dirty state and title. The prompt itself is <see cref="UnsavedChangesGuard"/> (#2381).
 /// </summary>
-internal partial class MainWindowViewModel : IUnsavedChangesHost
+internal partial class MainWindowViewModel : IUnsavedChangesHost, IUnsavedChangesPrompt
 {
     internal UnsavedChangesGuard UnsavedChanges { get; private set; }
 
@@ -67,26 +67,19 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost
     /// </remarks>
     public async Task<bool> ConfirmDiscardUnsavedChangesAsync(string actionDescription)
     {
-        await CommitTypingAsync();
+        await PageTyping.FinishAsync();
         return await UnsavedChanges.ConfirmDiscardUnsavedChangesAsync(actionDescription);
     }
 
     /// <inheritdoc cref="UnsavedChangesGuard.AskAsync"/>
-    internal async Task<UnsavedChangesDecision> AskAboutUnsavedChangesAsync(string actionDescription)
+    public async Task<UnsavedChangesDecision> AskAboutUnsavedChangesAsync(string actionDescription)
     {
-        await CommitTypingAsync();
+        await PageTyping.FinishAsync();
         return await UnsavedChanges.AskAsync(actionDescription);
     }
 
-    private Task CommitTypingAsync()
-    {
-        CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
-        FinishDrawing();
-        return CommitOpenOnPageEditorsAsync();
-    }
-
     Task<bool> IUnsavedChangesHost.SaveFileAsync(SaveOverOriginalDecision? original, MarkedAreasDecision? marks) =>
-        SaveFileAsync(original, marks);
+        DocumentSave.SaveFileAsync(original, marks);
 
     int IUnsavedChangesHost.CountMarkedAreas() => OutgoingCopies.CountMarks();
 }

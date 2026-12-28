@@ -18,25 +18,11 @@ namespace Excise.App.Tests.Unit;
 [Collection("AvaloniaTests")]
 public sealed class AnnotationToolModesTests
 {
-    private sealed class FakeHost(List<string> log) : IAnnotationToolHost
+    private sealed class FakeHost(PageTool tool, List<string> log) : IAnnotationToolHost
     {
-        public ActiveTool ActiveTool { get; private set; }
+        public ActiveTool ActiveTool => tool.Active;
         public bool Permit { get; set; } = true;
         public List<DocumentAction> PermissionAsks { get; } = new();
-
-        public void SetTool(ActiveTool tool, bool on)
-        {
-            if (on)
-                SetActiveTool(tool);
-            else if (ActiveTool == tool)
-                SetActiveTool(ActiveTool.None);
-        }
-
-        public void SetActiveTool(ActiveTool tool)
-        {
-            log.Add($"tool:{tool}");
-            ActiveTool = tool;
-        }
 
         public bool EnsureDocumentPermission(DocumentAction action, string actionDescription)
         {
@@ -52,8 +38,10 @@ public sealed class AnnotationToolModesTests
     private static (AnnotationToolModes Tools, FakeHost Host, List<string> Log) Create()
     {
         var log = new List<string>();
-        var host = new FakeHost(log);
-        var tools = new AnnotationToolModes(host);
+        var tool = new PageTool();
+        tool.Changed += (_, _) => log.Add($"tool:{tool.Active}");
+        var host = new FakeHost(tool, log);
+        var tools = new AnnotationToolModes(tool, host);
         tools.PropertyChanged += (_, e) => log.Add(e.PropertyName!);
         return (tools, host, log);
     }

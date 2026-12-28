@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Reactive;
 using ReactiveUI;
 
@@ -30,6 +31,10 @@ internal partial class MainWindowViewModel
     public int ShownViewRotation => ViewTurn.ShownViewRotation;
 
     internal void RefreshShownViewRotation() => ViewTurn.RefreshShownViewRotation();
+
+    /// <summary>Re-raises the rotation's property changes under the same names.</summary>
+    private void OnViewTurnPropertyChanged(object? sender, PropertyChangedEventArgs e) =>
+        this.RaisePropertyChanged(e.PropertyName);
 
     private void RotateView(int degrees) => ViewTurn.RotateView(degrees);
 }

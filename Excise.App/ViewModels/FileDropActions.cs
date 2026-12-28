@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -10,9 +11,28 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal sealed class FileDropActions
 {
-    private readonly MainWindowViewModel _vm;
+    private readonly ILogger _logger;
+    private readonly SessionActions _session;
+    private readonly IUnsavedChangesPrompt _unsavedChanges;
+    private readonly DocumentLoadActions _load;
+    private readonly PageOrganizationViewModel _pages;
+    private readonly Action<string> _showStatus;
 
-    internal FileDropActions(MainWindowViewModel vm) => _vm = vm;
+    internal FileDropActions(
+        ILogger logger,
+        SessionActions session,
+        IUnsavedChangesPrompt unsavedChanges,
+        DocumentLoadActions load,
+        PageOrganizationViewModel pages,
+        Action<string> showStatus)
+    {
+        _logger = logger;
+        _session = session;
+        _unsavedChanges = unsavedChanges;
+        _load = load;
+        _pages = pages;
+        _showStatus = showStatus;
+    }
 
     /// <summary>
     /// Open the PDFs of an OS drag-and-drop payload: every one in a workspace, else the first.
@@ -21,22 +41,22 @@ internal sealed class FileDropActions
     {
         if (pdfPaths.Any(Services.DraggedPages.IsOne))
         {
-            _vm.OperationStatus = "Drop pages on the thumbnails to add them.";
+            _showStatus("Drop pages on the thumbnails to add them.");
             return false;
         }
 
         // #1463: in a workspace a drop may open every PDF it carries, each in
         // its own window or tab; replacing still takes only the first.
-        if (_vm.SessionHost is { } host)
+        if (_session.SessionHost is { } host)
         {
             if (pdfPaths.Count == 0)
             {
-                _vm._logger.LogInformation("Drop ignored: no local, existing PDF or picture among {Count} dropped item(s)", droppedItemCount);
-                _vm.OperationStatus = "Dropped item is not a PDF or a picture.";
+                _logger.LogInformation("Drop ignored: no local, existing PDF or picture among {Count} dropped item(s)", droppedItemCount);
+                _showStatus("Dropped item is not a PDF or a picture.");
                 return false;
             }
 
-            _vm._logger.LogInformation("Opening {Count} dropped PDF(s)", pdfPaths.Count);
+            _logger.LogInformation("Opening {Count} dropped PDF(s)", pdfPaths.Count);
             await host.OpenDocumentsAsync(pdfPaths, replaceConfirmed: false);
             return true;
         }
@@ -47,21 +67,21 @@ internal sealed class FileDropActions
             // Silently ignoring a drop the user meant as an open is worse than
             // saying nothing happened, but a dialog for every stray drag would
             // be noise — a status line is the proportionate signal.
-            _vm._logger.LogInformation("Drop ignored: no local, existing PDF or picture among {Count} dropped item(s)", droppedItemCount);
-            _vm.OperationStatus = "Dropped item is not a PDF or a picture.";
+            _logger.LogInformation("Drop ignored: no local, existing PDF or picture among {Count} dropped item(s)", droppedItemCount);
+            _showStatus("Dropped item is not a PDF or a picture.");
             return false;
         }
 
         // #1233: a drop REPLACES the open document, so it destroys unsaved
         // edits exactly as File ▸ Open does and must ask the same question.
-        if (!await _vm.ConfirmDiscardUnsavedChangesAsync("open the dropped document"))
+        if (!await _unsavedChanges.ConfirmDiscardUnsavedChangesAsync("open the dropped document"))
         {
-            _vm._logger.LogInformation("Drop of {Path} cancelled at the unsaved-changes prompt", path);
+            _logger.LogInformation("Drop of {Path} cancelled at the unsaved-changes prompt", path);
             return false;
         }
 
-        _vm._logger.LogInformation("Opening dropped PDF: {Path}", path);
-        await _vm.LoadDocumentAsync(path);
+        _logger.LogInformation("Opening dropped PDF: {Path}", path);
+        await _load.LoadDocumentAsync(path, recovered: null);
         return true;
     }
 
@@ -73,10 +93,10 @@ internal sealed class FileDropActions
     {
         if (paths.Count == 0)
         {
-            _vm.OperationStatus = "Only PDFs and pictures can be added as pages.";
+            _showStatus("Only PDFs and pictures can be added as pages.");
             return;
         }
 
-        await _vm.PageOrganization.InsertPagesFromFilesAsync(paths, insertAtIndex);
+        await _pages.InsertPagesFromFilesAsync(paths, insertAtIndex);
     }
 }

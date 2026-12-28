@@ -53,7 +53,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private readonly Services.Recovery.UnsavedWorkList? _unsavedWork;
 
     // State managers
-    public DocumentStateManager FileState { get; } = new();
+    public DocumentStateManager FileState => Document.FileState;
 
     /// <summary>The open document's lifecycle; features clear their state on <see cref="DocumentLifecycle.Closing"/> (#2381).</summary>
     internal DocumentLifecycle Lifecycle { get; } = new();
@@ -67,25 +67,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// </summary>
     public ToastService ToastService => _toastService;
 
-    public DocumentOpenTiming? LastDocumentOpenTiming
-    {
-        get => _lastDocumentOpenTiming;
-        internal set => this.RaiseAndSetIfChanged(ref _lastDocumentOpenTiming, value);
-    }
+    /// <inheritdoc cref="DocumentLoadActions.LastTiming"/>
+    public DocumentOpenTiming? LastDocumentOpenTiming => DocumentLoad.LastTiming;
 
-    internal string _currentFilePath = string.Empty;
-    private PdfCoreDocument? _pdfCoreDocument;
     private Excise.Core.Text.ReadingOrderStrategy _readingOrderStrategy =
         Excise.Core.Text.ReadingOrderStrategy.ColumnAware;
     private Excise.Core.Text.WhitespaceMode _whitespaceMode =
         Excise.Core.Text.WhitespaceMode.Smart;
     private RedactionPreferences _redactionPreferences = new();
     private PdfPageRect? _currentRedactionPageArea;
-    // Tracked by MainWindow's window-level GotFocus handler (#1888): the ViewModel
-    // owns no reference to the focused control, only whether cutting from it is possible.
-    private bool _canCutFocusedText;
-    private PdfPageRect? _currentTextSelectionPageArea;
-    private string _selectedText = string.Empty;
     private ObservableCollection<PdfPageRect> _currentPageSearchHighlights = new();
     private string _operationStatus = string.Empty;
     private readonly DocumentViewportSession _viewportSession = new();
@@ -98,9 +88,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     private bool _isAnnotationAuditModeEnabled;
     private bool _isExtendedContentViewEnabled;
     private bool _areFormFieldsHighlighted;
-    private DocumentOpenTiming? _lastDocumentOpenTiming;
-    private long _renderVersion;
-    internal long _documentMutationVersion;
 
     internal MainWindowViewModel(
         ILogger<MainWindowViewModel> logger,
@@ -138,29 +125,19 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _logger = logger;
         _unsavedWork = unsavedWork;
         _documentService = documentService;
-        History = new HistoryActions(this);
-        DocumentOpen = new DocumentOpenActions(this);
-        Bates = new BatesActions(this);
-        Sidebar = new SidebarActions(this);
+        Document = new OpenDocument(_documentService, _logger);
+        Document.PropertyChanged += OnDocumentPropertyChanged;
+        Document.EditsChanged += OnDocumentEditsChanged;
+        TextSelection.PropertyChanged += OnTextSelectionPropertyChanged;
+        ContextMenu.PropertyChanged += OnContextMenuPropertyChanged;
+        Outline = new DocumentOutline(_logger);
+        Outline.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(HasOutline));
+        PageTool.Choosing += OnToolChoosing;
+        PageTool.Changed += OnToolChanged;
+        History = new HistoryActions(_logger, Document, toastService);
         WindowShortcuts = new WindowShortcutActions(this);
-        WindowMode = new WindowModeActions(this);
-        OutlineJump = new OutlineJumpActions(this);
         PerformancePrefs = new PerformancePreferenceActions(this);
-        DocumentProperties = new DocumentPropertyActions(this);
-        WriteBack = new WriteBackActions(this);
-        ReduceSize = new ReduceFileSizeActions(this);
-        FormScriptsNotice = new FormScriptsNoticeActions(this);
-        RepairNotice = new RepairNoticeActions(this);
-        OpenedImageOwner = new OpenedImageActions(this);
-        DocumentReload = new DocumentReloadActions(this);
-        DocumentSave = new DocumentSaveActions(this);
-        ClipboardEdit = new ClipboardEditActions(this);
         Preferences = new PreferencesActions(this);
-        FileDrop = new FileDropActions(this);
-        ShareOut = new DocumentShareActions(this);
-        PageLayout = new PageSpreadActions(this);
-        ViewTurn = new ViewRotationActions(this);
-        HiddenReview = new HiddenContentActions(this);
         ConstructSearchAndReview(
             redactedCopyDialogFormatter, redactionWorkflowService, textExtractionService,
             searchSession, textIndexSession, filenameSuggestionService, toastService, dialogService);
@@ -174,9 +151,11 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             signatureStore, installedCertificates, knownCertificates, dialogPresenter,
             signatureWorkflowService, pageOrganizationWorkflow, imageExportWorkflow, printWorkflow);
         ConstructAssistant(languageModels, secretStore);
+        ConstructDocumentAndToolOwners();
         WireDocumentReactions();
         InitializeSession(); // #2814: session state before recovery, which asks the host
         InitializeCommands();
+        _history.Changed += OnHistoryChanged;
         InitializeRecovery(); // #2664
         _logger.LogInformation("MainWindowViewModel initialized");
         Navigation.LoadZoomPreference(); // Issue #32: Persist zoom level
@@ -203,7 +182,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _redactionWorkflowService = redactionWorkflowService;
         _textExtractionService = textExtractionService;
         Search = new DocumentSearchViewModel(searchSession, _logger, this, _uiThread);
-        SelectionFind = new SelectionFindActions(this);
+        SelectionFind = new SelectionFindActions(TextSelection, Search);
         Search.PropertyChanged += OnSearchPropertyChanged;
         HiddenText = new HiddenTextRevealViewModel(_logger, this, _uiThread);
         HiddenText.PropertyChanged += OnHiddenTextPropertyChanged;
@@ -255,7 +234,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _annotationWorkflow = annotationWorkflow;
         _thumbnailSession = new ThumbnailSidebarSession(_logger, _uiThread);
         PageSelection = new PageSelection(_thumbnailSession.Items);
-        EditingState = new EditingStateIndicators(RedactionWorkflow, FileState, () => IsDocumentLoaded);
+        EditingState = new EditingStateIndicators(RedactionWorkflow, FileState, () => IsDocumentLoaded, _toastService);
         EditingState.PropertyChanged += OnEditingStatePropertyChanged;
         PageSelection.Changed += (_, _) => RaiseSelectedPagePropertiesChanged();
         _memoryReclaimer = memoryReclaimer ?? throw new ArgumentNullException(nameof(memoryReclaimer));
@@ -274,9 +253,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FormFields = new FormFieldActions(
             _logger, _documentService, _filePicker, _toastService, FileState, _history, OutgoingCopies, this, Lifecycle);
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
-        AnnotationTools = new AnnotationToolModes(this);
+        AnnotationTools = new AnnotationToolModes(PageTool, this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
-        ToolSwitch = new ToolSwitchActions(this);
         StickyNotes = new StickyNoteActions(
             _logger, _documentService, _annotationWorkflow, _toastService, _history, this);
         StickyNotes.PropertyChanged += OnStickyNotesPropertyChanged;
@@ -285,7 +263,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _saver.Register(StickyNotes);
         Annotations = new AnnotationActions(
             _logger, _documentService, _annotationWorkflow, _filePicker, _dialogService, _toastService, _history, this);
-        AnnotationGestures = new AnnotationGestureActions(this);
         Annotations.PropertyChanged += OnAnnotationsPropertyChanged;
         // #2455: a text box still being typed is written before the typed text is flattened.
         _saver.Register(Annotations);
@@ -305,7 +282,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         nameof(Certificates), nameof(SignatureNotice), nameof(CertificateSigning), nameof(_recentFilesList),
         nameof(Printing), nameof(PageImageExport), nameof(PageImageCopy), nameof(Links), nameof(Help),
         nameof(CopyHistory), nameof(TextCopy), nameof(CommentsPane), nameof(HiddenContent),
-        nameof(AnnotationInventory), nameof(Navigation), nameof(BookmarksPane), nameof(PageOrganization),
+        nameof(AnnotationInventory), nameof(Navigation), nameof(PageLayout), nameof(BookmarksPane), nameof(PageOrganization),
         nameof(PageCrop), nameof(PictureDrop), nameof(FocusPageBoxCommand), nameof(AttachedInvoice))]
     private void ConstructHostOwners(
         IWindowHost windowHost,
@@ -327,7 +304,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         _dialogs = dialogPresenter ?? throw new ArgumentNullException(nameof(dialogPresenter));
         ArgumentNullException.ThrowIfNull(signatureStore);
         Signatures = new SignatureActions(
-            _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, this, this);
+            _logger, _documentService, signatureStore, _filePicker, _dialogs, _toastService, _history, this, this, ContextMenu);
         QuickMarks = new QuickMarkActions(_logger, _documentService, _toastService, this, this);
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         Certificates = new CertificateActions(
@@ -360,7 +337,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         CopyHistory = new CopyHistoryViewModel(Lifecycle, entry => TextCopy!.CopyAgainAsync(entry));
         TextCopy = new TextCopyActions(
             _logger, _documentService, _textExtractionService,
-            clipboard, _toastService, Permissions, CopyHistory, this);
+            clipboard, _toastService, Permissions, CopyHistory, TextSelection, this);
         CommentsPane = new CommentsPaneViewModel(
             _logger, _documentService, _annotationWorkflow, clipboard, _toastService, this, Lifecycle);
         CommentsPane.PropertyChanged += OnCommentsPanePropertyChanged;
@@ -378,6 +355,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         });
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
+        PageLayout = new PageLayoutActions(_viewportSession, PageTool, AnnotationTools, Navigation);
+        PageLayout.PropertyChanged += OnPageLayoutPropertyChanged;
         BookmarksPane = new BookmarksPaneViewModel(bookmarkStore, _toastService, this, Lifecycle);
         BookmarksPane.PropertyChanged += OnBookmarksPanePropertyChanged;
         PageOrganization = new PageOrganizationViewModel(
@@ -387,9 +366,90 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FocusPageBoxCommand = ReactiveCommand.Create(FocusPageBox);
     }
 
+    /// <summary>The helpers that work on the open document, the active tool and other owners, not on this view-model.</summary>
+    private void ConstructDocumentAndToolOwners()
+    {
+        RepairNotice = new RepairNoticeViewModel(Document);
+        FormScriptsNotice = new FormScriptsNoticeViewModel(_logger, Document, FormFields);
+        FilePicker = new DocumentFilePicker(_filePicker);
+        Thumbnails = new DocumentThumbnails(_thumbnailSession, PageSelection, Navigation);
+        WriteBack = new WriteBackActions(_logger, Document, EditingState, _dialogService, _toastService);
+        ReadingPlace = new ReadingPlaceActions(_logger, Document, Navigation, _settingsStore, WriteBack);
+        DocumentReload = new DocumentReloadActions(
+            Document, _documentService, Navigation, Thumbnails, _textIndexSession, AnnotationInventory,
+            RedactionWorkflow, SignatureNotice, this);
+        PageTyping = new PageTyping(AnnotationTools, Annotations, Placing, StickyNotes);
+        AnnotationGestures = new AnnotationGestureActions(
+            TextSelection, PageTool, AnnotationTools, Annotations, StickyNotes, Placing, TextCopy, Permissions);
+        ContextAnnotation = new ContextAnnotationActions(ContextMenu, Annotations, StickyNotes);
+        ClipboardEdit = new ClipboardEditActions(
+            _logger, Document, TextSelection, AnnotationSelection, TextCopy, ContextMenu, PageTool, AnnotationTools);
+        ClipboardEdit.PropertyChanged += OnClipboardEditPropertyChanged;
+        AnnotationEdits = new AnnotationEdits(
+            Document, _documentService, _history, TextSelection, AnnotationInventory, DocumentReload);
+        var undoPastSave = new UndoPastSaveActions(
+            Document, _documentService, _history, Typewriter, RedactionWorkflow, BookmarksPane, Navigation, DocumentReload);
+        var writer = new DocumentWriteActions(
+            _logger, Document, _documentService, _saver, WriteBack, EditingState, undoPastSave, DocumentReload,
+            BookmarksPane, XfaNotice, _recentFilesList, _dialogService, _toastService);
+        DocumentSave = new DocumentSaveActions(
+            _logger, Document, writer, WriteBack, OutgoingCopies, CertificateSigning, FilePicker,
+            _filenameSuggestionService, _dialogService, _toastService, PageTyping, this);
+        Session = new SessionActions(_documentService, _recentFilesList, this);
+        DocumentClose = new DocumentCloseActions(
+            _logger, Document, _documentService, PageTool, Outline, ReadingPlace, Thumbnails, _textIndexSession,
+            Search, HiddenText, AttachmentsPane, AnnotationInventory, Navigation, Lifecycle, Session, _windowHost,
+            this, this);
+        ViewTurn = new ViewRotationActions(Document, PageTool, Placing, Navigation);
+        ViewTurn.PropertyChanged += OnViewTurnPropertyChanged;
+        DocumentLoad = new DocumentLoadActions(
+            _logger, Document, _documentService, _documentAcquirer, PageTool, Outline, Thumbnails, _textIndexSession,
+            AnnotationInventory, Navigation, ViewTurn, ReadingPlace, EditingState, WriteBack, _recentFilesList,
+            Lifecycle, this);
+        DocumentLoad.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(LastDocumentOpenTiming));
+        DocumentOpen = new DocumentOpenActions(
+            _logger, DocumentLoad, FilePicker, Session, WriteBack, _recentFilesList, _toastService, this);
+        FileDrop = new FileDropActions(
+            _logger, Session, this, DocumentLoad, PageOrganization, status => OperationStatus = status);
+        OutlineJump = new OutlineJumpActions(_logger, Document, Navigation, _textExtractionService);
+        FullScreen = new FullScreenMode(Document, _toastService);
+        FullScreen.PropertyChanged += OnFullScreenPropertyChanged;
+        Sidebar = new SidebarActions(
+            Document, FullScreen, Outline, BookmarksPane, CommentsPane, AttachmentsPane, Assistant);
+        Sidebar.PropertyChanged += OnSidebarPropertyChanged;
+        HiddenReview = new HiddenContentActions(Document, Sidebar, HiddenContent);
+        DocumentProperties = new DocumentPropertyActions(
+            _logger, Document, _documentService, Permissions, Security, _history, ShowAppDialogAsync);
+        ShareOut = new DocumentShareActions(
+            _logger, Document, _documentService, OutgoingCopies, _dialogService, _toastService);
+        ReduceSize = new ReduceFileSizeActions(
+            _logger, Document, _documentService, _filePicker, _dialogs, _dialogService, status => OperationStatus = status);
+        WindowMode = new WindowModeActions(
+            PageTool, AnnotationTools, Placing, Annotations, PageLayout);
+        AreaTools = new AreaToolActions(Document, PageTool, PageImageCopy, PageCrop);
+        Bates = new BatesActions(_logger, Document, _documentService, DocumentReload, _dialogs, _history, _toastService);
+    }
+
     private void WireDocumentReactions()
     {
-        Lifecycle.Closing += (_, _) => WithdrawHiddenContentPane();
+        Lifecycle.Closing += (_, _) =>
+        {
+            Sidebar.WithdrawHiddenContentPane();
+            RepairNotice.Clear(); // #2276
+            FormScriptsNotice.Clear(); // #2369
+            CertificateSigning.ResetSignedDocumentWarning();
+        };
+        Lifecycle.Opened += (_, _) => LookAtOpenedDocument();
+        Lifecycle.OpenFailed += (_, _) =>
+        {
+            // #1563: a failed open used to leave the previous list on screen. The
+            // document service is closed by now, so this empties it.
+            AttachmentsPane.RefreshAttachments();
+            AttachmentsPane.ClearAttachmentsNotice();
+            ClearXfaNotice();
+            RepairNotice.Clear();
+            FormScriptsNotice.Clear();
+        };
         // An edit makes the list out of date.
         FileState.PropertyChanged += (_, _) => HiddenContent.DocumentMayHaveChanged();
         _history.Changed += (_, _) => HiddenContent.DocumentMayHaveChanged();
@@ -406,6 +466,33 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         PropertyChanged += RaiseWindowTitleWithDocumentState;
         PropertyChanged += RaiseEditingStateWithDocumentState; // #1989
         RedactionWorkflow.PropertyChanged += OnRedactionWorkflowCountChanged; // #1989
+    }
+
+    /// <summary>What each feature reads from a document just opened, in the order the window shows it.</summary>
+    private void LookAtOpenedDocument()
+    {
+        // #1414: attachments are invisible in the page view, so a document can
+        // carry a full XML copy of itself (ZUGFeRD/Factur-X) with nothing on
+        // screen to say so. List them on open and WARN, per the capability's
+        // "warn when their presence is not otherwise obvious".
+        AttachmentsPane.RefreshAttachments();
+        _ = AttachedInvoice.SearchAsync(); // not awaited: the menu item turns on when it is found
+        BookmarksPane.LoadForOpenDocument(); // #2379
+        // #2452: the document's /PageMode can ask for its outline or attachments.
+        Sidebar.ApplyDocumentPageMode();
+        AttachmentsPane.ShowAttachmentsNoticeOnOpen();
+
+        // #1547: a dynamic XFA form shows only a placeholder page here; say why.
+        RefreshXfaNotice();
+
+        // #2276: the parser repaired a damaged file; what is on screen is its reconstruction.
+        RepairNotice.ShowOnOpen();
+
+        // #2369: totals and formats only a script would work out.
+        FormScriptsNotice.ShowOnOpen();
+
+        // #2558: what the certificate signatures in the file come to, once the page is on screen.
+        SignatureNotice.StartCheck();
     }
 
     // Properties
@@ -468,10 +555,12 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// document has no /Outlines entry. Each node carries its own children
     /// for nested chapters/sections; the View binds via TreeView.
     /// </summary>
-    public ObservableCollection<Models.OutlineNode> OutlineNodes { get; } = new();
+    public ObservableCollection<Models.OutlineNode> OutlineNodes => Outline.Nodes;
+
+    internal DocumentOutline Outline { get; }
 
     /// <summary>True when the loaded document has at least one outline entry.</summary>
-    public bool HasOutline => OutlineNodes.Count > 0;
+    public bool HasOutline => Outline.HasNodes;
 
     private Models.OutlineNode? _selectedOutlineNode;
     /// <summary>
@@ -488,42 +577,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             if (value != null) JumpToOutline(value);
         }
     }
-
-    public PdfCoreDocument? PdfCoreDocument
-    {
-        get => _pdfCoreDocument;
-        set => this.RaiseAndSetIfChanged(ref _pdfCoreDocument, value);
-    }
-
-    public PdfViewMode ViewMode
-    {
-        get => _viewportSession.ViewMode;
-        set
-        {
-            if (ViewMode == value)
-                return;
-
-            this.RaisePropertyChanging(nameof(ViewMode));
-            _viewportSession.SetViewMode(value);
-            this.RaisePropertyChanged(nameof(ViewMode));
-            if (value == PdfViewMode.Continuous)
-            {
-                // Text selection survives the switch to continuous (#815): it now
-                // works in the reading view. The draw/edit tools, and an armed
-                // markup, still do not.
-                if (IsEditingTool(_activeTool)) SetActiveTool(ActiveTool.None);
-                if (IsMarkupAnnotationMode) IsMarkupAnnotationMode = false;
-            }
-
-            this.RaisePropertyChanged(nameof(IsContinuousView));
-            this.RaisePropertyChanged(nameof(CurrentModeText));
-            // #2313: leaving or entering the continuous view changes how many pages a fit must hold.
-            if (IsTwoPageView)
-                Navigation?.ReapplyFitModeIfNeeded();
-        }
-    }
-
-    public bool IsContinuousView => ViewMode == PdfViewMode.Continuous;
 
     /// <summary>
     /// Reading-order strategy for text selection/copy (#774), bound two-way to
@@ -572,50 +625,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         set => this.RaiseAndSetIfChanged(ref _redactionPreferences, value);
     }
 
-    public bool ContinuousScrollPreference => _viewportSession.ContinuousScrollPreference;
-
-    public void ApplyContinuousScrollPreference(bool enabled)
-    {
-        if (ContinuousScrollPreference != enabled)
-        {
-            this.RaisePropertyChanging(nameof(ContinuousScrollPreference));
-            _viewportSession.SetContinuousScrollPreference(enabled);
-            this.RaisePropertyChanged(nameof(ContinuousScrollPreference));
-        }
-
-        ViewMode = enabled ? PdfViewMode.Continuous : PdfViewMode.SinglePage;
-    }
-
-    /// <summary>
-    /// True while a draw/edit mode owns the viewport. These modes are single-page
-    /// only, so each one forces <see cref="PdfViewMode.SinglePage"/> on entry.
-    /// Text selection is excluded (#815): it now works in the continuous reading
-    /// view, so it neither forces single-page nor blocks restoring continuous.
-    /// </summary>
-    private bool IsEditingModeActive => IsEditingTool(_activeTool);
-
-    /// <summary>
-    /// Re-applies the saved continuous-scroll preference once the last editing mode
-    /// turns off. Without this the preference is a one-way valve: entering redaction
-    /// (or select-text / forms / typewriter) forces single-page, and leaving it would
-    /// strand the session in single-page for the rest of its life even though the
-    /// user's saved preference — and the state we persist on close — still says
-    /// continuous. Every editing-mode setter calls this on exit.
-    /// </summary>
-    internal void RestoreViewModeFromPreference()
-    {
-        if (!ContinuousScrollPreference || IsEditingModeActive)
-            return;
-
-        ViewMode = PdfViewMode.Continuous;
-    }
-
-    public long RenderVersion
-    {
-        get => _renderVersion;
-        private set => this.RaiseAndSetIfChanged(ref _renderVersion, value);
-    }
-
     public int CurrentPage => Navigation.CurrentPage; // 1-based for PdfViewerControl
 
     public int CurrentPageIndex
@@ -662,10 +671,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         UpdateThumbnailSelection();
         UpdateSearchHighlights(); // Update highlights when page changes (fixes #310)
         HiddenText.RefreshHiddenTextHighlights();
-        ClearCurrentTextSelection();
+        TextSelection.Clear();
     }
-
-    public int TotalPages => _documentService.PageCount;
 
     /// <summary>The open document's unapplied <c>/Redact</c> marks (#1021) and its comments (#2372).</summary>
     internal AnnotationInventory AnnotationInventory { get; private set; }
@@ -686,7 +693,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// Shows "Save Redacted Version" when working on original file with changes.
     /// Shows "Save" otherwise.
     /// </summary>
-    public string SaveButtonText => FileState.GetSaveButtonText();
+    public string SaveButtonText => Document.SaveButtonText;
 
     /// <summary>
     /// Status bar text showing pending redaction count and file type.
@@ -857,10 +864,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// </summary>
     public void JumpToOutline(Models.OutlineNode? node) => OutlineJump.JumpToOutline(node);
 
-    public string DocumentName => string.IsNullOrEmpty(_currentFilePath)
-        ? "No document open"
-        : System.IO.Path.GetFileName(DocumentPath);
-
     /// <summary>
     /// Gets the text content of the currently displayed page via the text extraction service.
     /// Returns empty string if no document is loaded or extraction fails.
@@ -870,8 +873,8 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     public bool IsRedactionMode
     {
-        get => _activeTool == ActiveTool.Redaction;
-        set => SetTool(ActiveTool.Redaction, value);
+        get => PageTool.Is(ActiveTool.Redaction);
+        set => PageTool.Set(ActiveTool.Redaction, value);
     }
 
     public ViewerRect CurrentRedactionArea
@@ -940,15 +943,15 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             return area;
         }
 
-        if (_pdfCoreDocument == null ||
+        if (PdfCoreDocument == null ||
             area.PageNumber < 1 ||
-            area.PageNumber > _pdfCoreDocument.PageCount)
+            area.PageNumber > PdfCoreDocument.PageCount)
         {
             return area;
         }
 
         return PdfCoordinateMapper.ToViewerDips(
-            _pdfCoreDocument.GetPage(area.PageNumber),
+            PdfCoreDocument.GetPage(area.PageNumber),
             area,
             DefaultViewerRenderDpi);
     }
@@ -958,62 +961,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     public bool IsTextSelectionMode
     {
-        get => _activeTool == ActiveTool.TextSelection;
-        set => SetTool(ActiveTool.TextSelection, value);
+        get => PageTool.Is(ActiveTool.TextSelection);
+        set => PageTool.Set(ActiveTool.TextSelection, value);
     }
-
-    public PdfPageRect? CurrentTextSelectionPageArea
-    {
-        get => _currentTextSelectionPageArea;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref _currentTextSelectionPageArea, value);
-            // The line rectangles describe the area they arrived with (#2009); a new area
-            // starts without them until the viewer supplies its own.
-            CurrentTextSelectionLineRectangles = Array.Empty<PdfRectangle>();
-            _selectionSpansPages = false;
-            this.RaisePropertyChanged(nameof(HasTextSelection));
-            this.RaisePropertyChanged(nameof(HasCopyableSelection));
-        }
-    }
-
-    /// <summary>
-    /// The current text selection as one content-space rectangle per line run (#2009), set by
-    /// the viewer after <see cref="CurrentTextSelectionPageArea"/>. Empty when the viewer gave
-    /// none, in which case markup falls back to the area's single rectangle.
-    /// </summary>
-    public IReadOnlyList<PdfRectangle> CurrentTextSelectionLineRectangles { get; set; } = Array.Empty<PdfRectangle>();
-
-    public string SelectedText
-    {
-        get => _selectedText;
-        set
-        {
-            if (value != _selectedText) _formatSelection = null;
-            this.RaiseAndSetIfChanged(ref _selectedText, value);
-            this.RaisePropertyChanged(nameof(HasTextSelection));
-            this.RaisePropertyChanged(nameof(HasCopyableSelection));
-        }
-    }
-
-    /// <summary>Makes the formatted version of <see cref="SelectedText"/> (#2621); null when it has none.</summary>
-    internal Func<FormattedSelection>? _formatSelection;
-
-    Func<FormattedSelection>? ITextCopyHost.FormatSelection => _formatSelection;
-
-    /// <summary>
-    /// The viewer's selection runs over more than one page (#2618), so it has text but no area:
-    /// Copy works on it, and markup and redaction, which need one page's area, do not.
-    /// </summary>
-    internal bool _selectionSpansPages;
-
-    public bool HasTextSelection =>
-        CurrentTextSelectionPageArea is { Width: > 0, Height: > 0 } &&
-        !string.IsNullOrWhiteSpace(SelectedText);
-
-    /// <summary>Selected text that Copy can take: on one page, or across several (#2618).</summary>
-    public bool HasCopyableSelection =>
-        HasTextSelection || (_selectionSpansPages && !string.IsNullOrWhiteSpace(SelectedText));
 
     /// <summary>
     /// Copy is available when text is selected, whichever tool selected it (#2320: a drag over
@@ -1022,7 +972,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// unless the keyboard is in a text box, whose own text Copy then takes.
     /// </summary>
     public bool CanCopyText =>
-        IsDocumentLoaded && (IsTextSelectionMode || HasCopyableSelection || ActsOnSelectedAnnotation);
+        IsDocumentLoaded && (IsTextSelectionMode || HasCopyableSelection || ClipboardEdit.ActsOnSelectedAnnotation);
 
     private void RaisePageCommandStateWithItsInputs(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -1076,13 +1026,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>The Copy History pane (#2540); XAML binds to it directly.</summary>
     public CopyHistoryViewModel CopyHistory { get; private set; }
 
-    string ITextCopyHost.SelectedText
-    {
-        get => SelectedText;
-        set => SelectedText = value;
-    }
-
-    string ITextCopyHost.CurrentFilePath => _currentFilePath;
+    string ITextCopyHost.CurrentFilePath => Document.WorkingPath;
 
     int ITextCopyHost.CurrentPageIndex => CurrentPageIndex;
 
@@ -1137,7 +1081,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// launching with a PDF never spends time building a screen the page would replace.
     /// </summary>
     public bool IsStartScreenVisible =>
-        _isStartScreenAllowed && !IsDocumentLoaded && string.IsNullOrEmpty(_currentFilePath);
+        _isStartScreenAllowed && !IsDocumentLoaded && string.IsNullOrEmpty(Document.WorkingPath);
 
     internal void AllowStartScreen()
     {
@@ -1172,9 +1116,6 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         get => _currentPageSearchHighlights;
         set => this.RaiseAndSetIfChanged(ref _currentPageSearchHighlights, value);
     }
-
-    // Document status property
-    public bool IsDocumentLoaded => _documentService.IsDocumentLoaded;
 
     /// <summary>#2762: the open file holds Factur-X, ZUGFeRD or XRechnung invoice data.</summary>
     public bool CanShowInvoiceData => AttachedInvoice.CanShow;
@@ -1244,67 +1185,18 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
 
     internal DocumentSaveActions DocumentSave { get; private set; } = null!;
 
-    internal Task ApplyAllRedactionsFromSaveAsync() => ApplyAllRedactionsAsync();
+    internal DocumentCloseActions DocumentClose { get; private set; } = null!;
 
-    internal void RaiseKeepPagesOnScreen(PdfCoreDocument saved) =>
-        KeepPagesOnScreenRequested?.Invoke(this, saved);
+    /// <summary>The pickers behind the document commands, with the overrides tests set.</summary>
+    internal DocumentFilePicker FilePicker { get; private set; } = null!;
 
-    private Task<bool> SaveFileAsync(
-        SaveOverOriginalDecision? original = null, MarkedAreasDecision? marks = null) =>
-        DocumentSave.SaveFileAsync(original, marks);
+    internal DocumentThumbnails Thumbnails { get; private set; } = null!;
 
-    private Task SaveAsAsync() => DocumentSave.SaveAsAsync();
+    internal ReadingPlaceActions ReadingPlace { get; private set; } = null!;
 
     public Task SaveFileAsAsync(string filePath) => DocumentSave.SaveFileAsAsync(filePath);
 
-    private Task CloseDocumentAsync() => DocumentSave.CloseDocumentAsync();
-
-    private void CloseDocument() => DocumentSave.CloseDocument();
-
-    private Task ExitAsync() => DocumentSave.ExitAsync();
-
-    private Task LoadRecentFileAsync(string filePath) => DocumentSave.LoadRecentFileAsync(filePath);
-
-    public Task OpenSavedFileAsync(string path) => DocumentSave.OpenSavedFileAsync(path);
-
-    private Task OpenPathAsync(string filePath) => DocumentSave.OpenPathAsync(filePath);
-
-    private Task<IReadOnlyList<string>> PickPageFilesAsync(string title, bool allowMultiple) =>
-        DocumentSave.PickPageFilesAsync(title, allowMultiple);
-
-    private Task<string?> PickSavePdfPathAsync(string title, string suggestedName, bool isSaveAs = false) =>
-        DocumentSave.PickSavePdfPathAsync(title, suggestedName, isSaveAs);
-
-    private Task<string?> PickFolderAsync(string title) => DocumentSave.PickFolderAsync(title);
-
-    internal Task RestoreDocumentStateAsync(string filePath) => DocumentSave.RestoreDocumentStateAsync(filePath);
-
-    /// <summary>What a save can add to the signed file on disk, or why it would break the signatures in it.</summary>
-    internal (FormAnswers? Answers, string? Reason) AnswersForSignedFile()
-    {
-        var others = new System.Collections.Generic.List<string>();
-        if (FileState.RemovedPagesCount + FileState.PageEditsCount > 0)
-            others.Add("pages");
-        if (FileState.AnnotationEditsCount > 0)
-            others.Add("comments");
-        if (FileState.TypewriterEditsCount + FileState.FlattenedTypewriterEditsCount > 0)
-            others.Add("text on the page");
-        if (FileState.PendingRedactionsCount + FileState.AppliedRedactionsCount > 0)
-            others.Add("redactions");
-        if (others.Count > 0)
-            return (null, $"Only answers in a form can be added to a signed file, and you changed {string.Join(" and ", others)}.");
-        if (FileState.UndoneSavedEditsCount > 0) // #2617
-            return (null, "Only answers in a form can be added to a signed file, and you undid a change that was already saved.");
-        try
-        {
-            return _documentService.AnswersForSignedFile();
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            _logger.LogWarning(ex, "Could not read the signed file again");
-            return (null, null);
-        }
-    }
+    public Task OpenSavedFileAsync(string path) => DocumentOpen.OpenSavedFileAsync(path);
 
     /// <summary>Point every pending redaction mark at where its page is now.</summary>
     private void SyncPendingRedactionPages()
@@ -1358,7 +1250,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// </summary>
     internal void RequestViewerRenderRefresh()
     {
-        RenderVersion++;
+        Document.RequestRender();
     }
 
     internal ClipboardEditActions ClipboardEdit { get; private set; } = null!;
@@ -1369,21 +1261,16 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     internal DocumentPropertyActions DocumentProperties { get; private set; } = null!;
     internal WriteBackActions WriteBack { get; private set; } = null!;
     internal ReduceFileSizeActions ReduceSize { get; private set; } = null!;
-    internal FormScriptsNoticeActions FormScriptsNotice { get; private set; } = null!;
-    internal RepairNoticeActions RepairNotice { get; private set; } = null!;
-    internal OpenedImageActions OpenedImageOwner { get; private set; } = null!;
+
+    /// <summary>The banner for scripts excise does not run (#2369); XAML binds to it directly.</summary>
+    public FormScriptsNoticeViewModel FormScriptsNotice { get; private set; } = null!;
+
+    /// <summary>The banner for a document repaired to open (#2276); XAML binds to it directly.</summary>
+    public RepairNoticeViewModel RepairNotice { get; private set; } = null!;
+
     internal DocumentReloadActions DocumentReload { get; private set; } = null!;
-    internal PdfTextExtractionService TextExtraction => _textExtractionService;
-    internal void RaiseDocumentStructureChanged() => DocumentStructureChanged?.Invoke(this, EventArgs.Empty);
     internal void RaisePerformanceSettingsApplied(PerformanceSettings settings) =>
         PerformanceSettingsApplied?.Invoke(this, settings);
-
-    private void ToggleTextSelectionMode() => ClipboardEdit.ToggleTextSelectionMode();
-
-    private void ToggleContinuousView()
-    {
-        ApplyContinuousScrollPreference(!IsContinuousView);
-    }
 
     /// <summary>
     /// Clamp a viewer-originated zoom to the supported range. Both this method
@@ -1417,66 +1304,31 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// </summary>
     public event EventHandler? DocumentStructureChanged;
 
-    /// <summary>Asks the viewer to select all text on the target page (#1814).</summary>
-    public event EventHandler? SelectAllTextRequested;
-
     /// <summary>
     /// Whether the currently focused control is an editable text box that Cut can
-    /// act on. Set by MainWindow's window-level GotFocus handler; the ViewModel
-    /// never holds a reference to the control itself (#1888).
+    /// act on. Set by MainWindow's window-level GotFocus handler (#1888).
     /// </summary>
     public bool CanCutFocusedText
     {
-        get => _canCutFocusedText;
-        set
-        {
-            if (_canCutFocusedText == value) return;
-            this.RaiseAndSetIfChanged(ref _canCutFocusedText, value);
-            RaiseAnnotationSelection();
-        }
+        get => ClipboardEdit.CanCutFocusedText;
+        set => ClipboardEdit.CanCutFocusedText = value;
     }
 
-    /// <summary>Asks the view to cut the focused text box's selection (#1888). Always
-    /// invocable, like Undo/Redo: it no-ops if nothing is focused to cut from, and
-    /// the Edit menu binds IsEnabled to <see cref="CanCut"/> separately.</summary>
-    public event EventHandler? CutFocusedTextRequested;
-
-    internal void RaiseCutFocusedTextRequested() => CutFocusedTextRequested?.Invoke(this, EventArgs.Empty);
-
-    private Task CutAsync() => ClipboardEdit.CutAsync();
-
-    private Task CopyAsync() => ClipboardEdit.CopyAsync();
-
-    private Task PasteAsync() => ClipboardEdit.PasteAsync();
-
-    private bool _canPasteFocusedText;
-
-    /// <summary>
-    /// Whether an editable text box or form field has focus, so Paste has somewhere to put
-    /// text. Set by MainWindow's window-level GotFocus handler, as <see cref="CanCutFocusedText"/>.
-    /// </summary>
+    /// <summary>Whether an editable text box or form field has focus, so Paste has somewhere to put text.</summary>
     public bool CanPasteFocusedText
     {
-        get => _canPasteFocusedText;
-        set
-        {
-            if (_canPasteFocusedText == value) return;
-            this.RaiseAndSetIfChanged(ref _canPasteFocusedText, value);
-            this.RaisePropertyChanged(nameof(CanPaste));
-        }
+        get => ClipboardEdit.CanPasteFocusedText;
+        set => ClipboardEdit.CanPasteFocusedText = value;
     }
 
-    /// <summary>Asks the view to paste the clipboard into the focused text box. The Edit menu
-    /// binds IsEnabled to <see cref="CanPaste"/>.</summary>
-    public event EventHandler? PasteFocusedTextRequested;
-
-    internal void RaisePasteFocusedTextRequested() => PasteFocusedTextRequested?.Invoke(this, EventArgs.Empty);
-
-    internal void RaiseSelectAllTextRequested() => SelectAllTextRequested?.Invoke(this, EventArgs.Empty);
-
-    private void SelectAllText() => ClipboardEdit.SelectAllText();
-
-    internal void SelectAllPageText(Action select) => ClipboardEdit.SelectAllPageText(select);
+    private void OnClipboardEditPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        this.RaisePropertyChanged(e.PropertyName);
+        if (e.PropertyName == nameof(CanCutFocusedText))
+            RaiseAnnotationSelection();
+        else if (e.PropertyName == nameof(CanPasteFocusedText))
+            this.RaisePropertyChanged(nameof(CanPaste));
+    }
 
     /// <summary>
     /// A save wrote the document on screen unchanged and reopened it: the viewer
@@ -1548,17 +1400,26 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     /// <summary>The dialog presenter this view-model opens its modal windows through.</summary>
     internal IDialogPresenter Dialogs => _dialogs;
 
-    // ── Test seams for the file/folder-picker page-organization commands (#816).
-    //    Headless tests have no desktop ApplicationLifetime (GetMainWindow →
-    //    null) AND Avalonia's IStorageProvider/IStorageFile are sealed against
-    //    user implementation, so a fake provider is impossible. Instead these
-    //    delegates intercept at the picked-PATH boundary: when set, the picker
-    //    helpers below return the injected paths and skip the real dialog,
-    //    letting a test drive the actual COMMAND end-to-end. All null in
-    //    production — the real storage provider is always used. ────────────────
-    internal Func<bool, Task<IReadOnlyList<string>>>? PickPdfFilesOverride { get; set; }
-    internal Func<Task<string?>>? PickSavePdfPathOverride { get; set; }
-    internal Func<Task<string?>>? PickFolderOverride { get; set; }
+    /// <inheritdoc cref="DocumentFilePicker.PickPdfFilesOverride"/>
+    internal Func<bool, Task<IReadOnlyList<string>>>? PickPdfFilesOverride
+    {
+        get => FilePicker.PickPdfFilesOverride;
+        set => FilePicker.PickPdfFilesOverride = value;
+    }
+
+    /// <inheritdoc cref="DocumentFilePicker.PickSavePdfPathOverride"/>
+    internal Func<Task<string?>>? PickSavePdfPathOverride
+    {
+        get => FilePicker.PickSavePdfPathOverride;
+        set => FilePicker.PickSavePdfPathOverride = value;
+    }
+
+    /// <inheritdoc cref="DocumentFilePicker.PickFolderOverride"/>
+    internal Func<Task<string?>>? PickFolderOverride
+    {
+        get => FilePicker.PickFolderOverride;
+        set => FilePicker.PickFolderOverride = value;
+    }
 
     /// <summary>
     /// The redacted-copy save picker. Its title states the pending count, and

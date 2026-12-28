@@ -1,4 +1,3 @@
-using System.Threading.Tasks;
 using Excise.App.SingleView;
 
 namespace Excise.App.ViewModels;
@@ -12,15 +11,4 @@ internal partial class MainWindowViewModel
         get => WriteBack.Copies;
         set => WriteBack.Copies = value;
     }
-
-    /// <summary>
-    /// The copy at <paramref name="path"/> is saved: put it where the document came from. Until that
-    /// is done the document counts as unsaved, so nothing closes it without asking.
-    /// </summary>
-    /// <returns>True when it is there, or belongs nowhere else.</returns>
-    internal Task<bool> WriteBackAsync(string path) => WriteBack.WriteBackAsync(path);
-
-    internal Task<bool> ConfirmSaveCopyOfReadOnlyAsync() => WriteBack.ConfirmSaveCopyOfReadOnlyAsync();
-
-    internal Task AbandonSaveAsAsync(string path) => WriteBack.AbandonSaveAsAsync(path);
 }

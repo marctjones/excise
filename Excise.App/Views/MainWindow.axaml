@@ -2477,10 +2477,10 @@
                 <!-- #2369: the form computes or formats fields with scripts excise
                      does not run, for as long as it is open. -->
                 <toolbar:NoticeBar x:Name="FormScriptsInfoBar" Classes="fade-in"
-                                   IsOpen="{Binding IsFormScriptsNoticeOpen, Mode=TwoWay}"
-                                   Severity="{Binding FormScriptsNoticeSeverity}"
-                                   Title="{Binding FormScriptsNoticeTitle}"
-                                   Message="{Binding FormScriptsNoticeMessage}"/>
+                                   IsOpen="{Binding FormScriptsNotice.IsOpen, Mode=TwoWay}"
+                                   Severity="{Binding FormScriptsNotice.Severity}"
+                                   Title="{Binding FormScriptsNotice.Title}"
+                                   Message="{Binding FormScriptsNotice.Message}"/>
 
                 <!-- #1619: persistent attachments notice. Was a 5 s
                      auto-dismissing toast, and because the notices used to take
@@ -2510,10 +2510,10 @@
                      shown is its reconstruction for as long as the document is
                      open, so the notice stays until closed or the document changes. -->
                 <toolbar:NoticeBar x:Name="RepairInfoBar" Classes="fade-in"
-                                   IsOpen="{Binding IsRepairNoticeOpen, Mode=TwoWay}"
+                                   IsOpen="{Binding RepairNotice.IsOpen, Mode=TwoWay}"
                                    Severity="Warning"
-                                   Title="{Binding RepairNoticeTitle}"
-                                   Message="{Binding RepairNoticeMessage}"/>
+                                   Title="{Binding RepairNotice.Title}"
+                                   Message="{Binding RepairNotice.Message}"/>
 
                 <!-- Toast Notification InfoBar. Last, so a passing toast never moves the lasting
                      notices above it. -->

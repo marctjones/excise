@@ -14,9 +14,9 @@ internal partial class MainWindowViewModel
     /// <summary>Finish anything being typed on the page, then open the frame on the page shown.</summary>
     internal async System.Threading.Tasks.Task BeginPlacementAsync(PlacementRequest request, int? pageNumber = null)
     {
-        await CommitOpenOnPageEditorsAsync();
+        await PageTyping.CommitOpenEditorsAsync();
         // The frame takes every click on the page, so no other tool is armed while it is open.
-        SetActiveTool(ActiveTool.None);
+        PageTool.Activate(ActiveTool.None);
         Placing.Begin(request, pageNumber ?? CommandTargetPageIndex + 1);
     }
 

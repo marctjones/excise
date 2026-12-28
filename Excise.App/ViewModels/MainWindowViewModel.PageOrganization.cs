@@ -55,13 +55,13 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
     void IPageOrganizationHost.RaiseTotalPagesChanged() => this.RaisePropertyChanged(nameof(TotalPages));
 
     Task<IReadOnlyList<string>> IPageOrganizationHost.PickPageFilesAsync(string title, bool allowMultiple) =>
-        PickPageFilesAsync(title, allowMultiple);
+        FilePicker.PickPageFilesAsync(title, allowMultiple);
 
     Task<string?> IPageOrganizationHost.PickSavePdfPathAsync(
         string title, string suggestedName, IReadOnlyList<string>? sources) =>
-        OutgoingCopies.PickNewFileAsync(() => PickSavePdfPathAsync(title, suggestedName), sources);
+        OutgoingCopies.PickNewFileAsync(() => FilePicker.PickSavePdfPathAsync(title, suggestedName), sources);
 
-    Task<string?> IPageOrganizationHost.PickFolderAsync(string title) => PickFolderAsync(title);
+    Task<string?> IPageOrganizationHost.PickFolderAsync(string title) => FilePicker.PickFolderAsync(title);
 
     /// <summary>
     /// Test seam for the app's own dialogs (Insert Pages, Combine Files, Document Properties),
@@ -83,7 +83,7 @@ internal partial class MainWindowViewModel : IPageOrganizationHost
 
     Task<bool> IPageOrganizationHost.ShowDialogAsync(object dialogViewModel) => ShowAppDialogAsync(dialogViewModel);
 
-    string IPageOrganizationHost.CurrentFilePath => _currentFilePath;
+    string IPageOrganizationHost.CurrentFilePath => Document.WorkingPath;
 
     bool IPageOrganizationHost.HasUnsavedChanges => FileState.HasUnsavedChanges;
 

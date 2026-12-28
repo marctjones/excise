@@ -32,6 +32,6 @@ internal partial class MainWindowViewModel : IHiddenTextHost
         => this.RaisePropertyChanged(e.PropertyName);
 
     bool IHiddenTextHost.IsDocumentLoaded => _documentService.IsDocumentLoaded;
-    string IHiddenTextHost.CurrentFilePath => _currentFilePath;
+    string IHiddenTextHost.CurrentFilePath => Document.WorkingPath;
     int IHiddenTextHost.CurrentPageIndex => CurrentPageIndex;
 }

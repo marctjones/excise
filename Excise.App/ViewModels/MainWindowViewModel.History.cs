@@ -15,8 +15,8 @@ internal partial class MainWindowViewModel
 
     internal Services.EditHistoryService _history => History.Store;
 
-    public ReactiveCommand<Unit, Unit> UndoCommand { get; internal set; } = null!;
-    public ReactiveCommand<Unit, Unit> RedoCommand { get; internal set; } = null!;
+    public ReactiveCommand<Unit, Unit> UndoCommand => History.UndoCommand;
+    public ReactiveCommand<Unit, Unit> RedoCommand => History.RedoCommand;
 
     public bool CanUndo => _history.CanUndo;
     public bool CanRedo => _history.CanRedo;
@@ -41,7 +41,17 @@ internal partial class MainWindowViewModel
     /// <summary>The Redo counterpart of <see cref="UndoLabel"/>.</summary>
     public string RedoLabel => EditingStateText.HistoryLabel("Redo", _history.CanRedo, _history.RedoDescription);
 
-    private void InitializeHistory() => History.InitializeHistory();
+    private void OnHistoryChanged(object? sender, EventArgs e)
+    {
+        this.RaisePropertyChanged(nameof(CanUndo));
+        this.RaisePropertyChanged(nameof(CanRedo));
+        this.RaisePropertyChanged(nameof(UndoMenuHeader));
+        this.RaisePropertyChanged(nameof(RedoMenuHeader));
+        this.RaisePropertyChanged(nameof(UndoLabel));
+        this.RaisePropertyChanged(nameof(RedoLabel));
+        // #2617: undoing a saved edit changes what is unsaved.
+        Document.RaiseEditsChanged();
+    }
 
     /// <summary>Moves with every edit, undo and redo, so that two equal ones mean the document is as it was.</summary>
     private (int, int) EditRevision => History.EditRevision;
@@ -50,20 +60,4 @@ internal partial class MainWindowViewModel
     /// Drop all undo/redo history: redactions were applied, and what they removed must not come back.
     /// </summary>
     private void ClearEditHistory() => History.ClearEditHistory();
-
-    /// <summary>
-    /// After a save reopened the file (#2617): keep <paramref name="previous"/>, the instance that was
-    /// written, so Undo can still take back the edits made on it. Call it before the unsaved-edit
-    /// counts are cleared.
-    /// </summary>
-    internal void KeepUndoPastSave(Services.HeldDocument previous) => History.KeepUndoPastSave(previous);
-
-    private void RecordAnnotationAdd(
-        string description,
-        int pageNumber,
-        PdfAnnotation added,
-        Func<PdfAnnotation> reAdd) =>
-        History.RecordAnnotationAdd(description, pageNumber, added, reAdd);
-
-    private void AdjustAnnotationBookkeeping(int delta) => History.AdjustAnnotationBookkeeping(delta);
 }

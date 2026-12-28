@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Excise.App.Models;
+using Excise.App.Services.Host;
 using Excise.App.Services;
 using Excise.App.SingleView;
 using Excise.Core.Signatures;
@@ -12,10 +13,29 @@ namespace Excise.App.ViewModels;
 /// <summary>Giving another app the document as it is on screen (#2695).</summary>
 internal sealed class DocumentShareActions
 {
-    private readonly MainWindowViewModel _vm;
+    private readonly ILogger _logger;
+    private readonly OpenDocument _document;
+    private readonly PdfDocumentService _documentService;
+    private readonly OutgoingCopyActions _outgoingCopies;
+    private readonly IUserDialogService _dialogService;
+    private readonly ToastService _toastService;
     private bool _isSharing;
 
-    internal DocumentShareActions(MainWindowViewModel vm) => _vm = vm;
+    internal DocumentShareActions(
+        ILogger logger,
+        OpenDocument document,
+        PdfDocumentService documentService,
+        OutgoingCopyActions outgoingCopies,
+        IUserDialogService dialogService,
+        ToastService toastService)
+    {
+        _logger = logger;
+        _document = document;
+        _documentService = documentService;
+        _outgoingCopies = outgoingCopies;
+        _dialogService = dialogService;
+        _toastService = toastService;
+    }
 
     /// <summary>Null where the app has nothing to share with.</summary>
     internal SharedCopies? SharedCopies { get; set; }
@@ -26,7 +46,7 @@ internal sealed class DocumentShareActions
     /// </summary>
     internal async Task ShareAsync()
     {
-        if (_isSharing || SharedCopies is not { } shared || !_vm._documentService.IsDocumentLoaded)
+        if (_isSharing || SharedCopies is not { } shared || !_documentService.IsDocumentLoaded)
             return;
 
         _isSharing = true;
@@ -34,10 +54,10 @@ internal sealed class DocumentShareActions
         var isShared = false;
         try
         {
-            var marked = await _vm.OutgoingCopies.AskAsync();
+            var marked = await _outgoingCopies.AskAsync();
             if (marked == MarkedAreasDecision.Cancel)
                 return;
-            path = shared.NewPath(Path.GetFileName(_vm._currentFilePath));
+            path = shared.NewPath(Path.GetFileName(_document.WorkingPath));
             if (!await WriteCopyToShareAsync(path, marked))
                 return;
             shared.Share(path);
@@ -46,8 +66,8 @@ internal sealed class DocumentShareActions
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
         {
-            _vm._logger.LogError(ex, "Could not share the document");
-            _vm._toastService.ShowError("The document could not be shared", ex.Message);
+            _logger.LogError(ex, "Could not share the document");
+            _toastService.ShowError("The document could not be shared", ex.Message);
         }
 #pragma warning restore CA1031
         finally
@@ -61,35 +81,35 @@ internal sealed class DocumentShareActions
     /// <returns>False when the user was asked or told something and there is no copy to share.</returns>
     private async Task<bool> WriteCopyToShareAsync(string path, MarkedAreasDecision marked)
     {
-        var openFile = _vm._currentFilePath;
+        var openFile = _document.WorkingPath;
         // The file's own bytes, because writing it anew would break signatures in it.
-        if (!_vm.FileState.DiffersFromFile)
+        if (!_document.FileState.DiffersFromFile)
         {
             await Task.Run(() => File.Copy(openFile, path));
             return true;
         }
 
-        if (_vm._documentService.HasSignatures)
+        if (_documentService.HasSignatures)
         {
-            var (answers, reason) = _vm.AnswersForSignedFile();
+            var (answers, reason) = _document.AnswersForSignedFile();
             if (answers != null)
             {
-                var expected = _vm._documentService.GetCurrentDocument()!.SourceFileState;
+                var expected = _documentService.GetCurrentDocument()!.SourceFileState;
                 await Task.Run(() => answers.Save(openFile, path, expected));
                 return true;
             }
-            var signers = SigningRules.For(_vm._documentService.GetCurrentDocument()!).Signers;
-            if (!await _vm._dialogService.ShowConfirmAsync(
+            var signers = SigningRules.For(_documentService.GetCurrentDocument()!).Signers;
+            if (!await _dialogService.ShowConfirmAsync(
                     "Document Is Digitally Signed",
                     $"{reason} The copy you share will have your changes, which breaks {SignatureText.SignatureOf(signers)} in it. Share it anyway?".TrimStart()))
                 return false;
         }
 
-        using var copy = await _vm.OutgoingCopies.PrepareAsync(marked, alwaysCopy: true);
+        using var copy = await _outgoingCopies.PrepareAsync(marked, alwaysCopy: true);
         if (copy == null)
             return false;
         await Task.Run(() => copy.Document.Save(path, copy.Encryption));
-        await _vm.OutgoingCopies.ReportAsync(copy, Path.GetFileName(path));
+        await _outgoingCopies.ReportAsync(copy, Path.GetFileName(path));
         return true;
     }
 }

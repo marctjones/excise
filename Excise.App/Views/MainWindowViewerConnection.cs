@@ -87,8 +87,8 @@ internal sealed class MainWindowViewerConnection
             applied.CollectionChanged -= OnRedactionsChanged;
         });
 
-        viewModel.AnnotationsChanged += OnAnnotationsChanged;
-        _window.SessionBinding.Remember(() => viewModel.AnnotationsChanged -= OnAnnotationsChanged);
+        viewModel.AnnotationEdits.Changed += OnAnnotationsChanged;
+        _window.SessionBinding.Remember(() => viewModel.AnnotationEdits.Changed -= OnAnnotationsChanged);
 
         EventHandler preserveReadingPosition = (_, _) =>
             _window.Viewer?.PreserveContinuousReadingPositionOnNextRebuild();
@@ -101,14 +101,14 @@ internal sealed class MainWindowViewerConnection
         _window.SessionBinding.Remember(() => viewModel.KeepPagesOnScreenRequested -= keepPagesOnScreen);
 
         EventHandler commitFormFieldTyping = (_, _) => _window.Viewer?.CommitFormFieldTyping();
-        viewModel.CommitFormFieldTypingRequested += commitFormFieldTyping;
-        _window.SessionBinding.Remember(() => viewModel.CommitFormFieldTypingRequested -= commitFormFieldTyping);
+        viewModel.PageTyping.CommitFormFieldTypingRequested += commitFormFieldTyping;
+        _window.SessionBinding.Remember(() => viewModel.PageTyping.CommitFormFieldTypingRequested -= commitFormFieldTyping);
         viewModel.ReadUncommittedFormFieldText = () => _window.Viewer?.UncommittedFormFieldText() ?? [];
         _window.SessionBinding.Remember(() => viewModel.ReadUncommittedFormFieldText = null);
 
         EventHandler<int> finishDrawing = (_, minimumPoints) => _window.Viewer?.FinishPathInProgress(minimumPoints);
-        viewModel.FinishDrawingRequested += finishDrawing;
-        _window.SessionBinding.Remember(() => viewModel.FinishDrawingRequested -= finishDrawing);
+        viewModel.PageTyping.FinishDrawingRequested += finishDrawing;
+        _window.SessionBinding.Remember(() => viewModel.PageTyping.FinishDrawingRequested -= finishDrawing);
 
         EventHandler structureChanged = (_, _) => _window.Viewer?.RefreshAfterStructureChange();
         viewModel.DocumentStructureChanged += structureChanged;
@@ -119,10 +119,10 @@ internal sealed class MainWindowViewerConnection
             if (_window.FocusManager?.GetFocusedElement() is TextBox box)
                 box.SelectAll();
             else
-                viewModel.SelectAllPageText(() => _window.Viewer?.SelectAllText());
+                viewModel.ClipboardEdit.SelectAllPageText(() => _window.Viewer?.SelectAllText());
         };
-        viewModel.SelectAllTextRequested += selectAllRequested;
-        _window.SessionBinding.Remember(() => viewModel.SelectAllTextRequested -= selectAllRequested);
+        viewModel.ClipboardEdit.SelectAllTextRequested += selectAllRequested;
+        _window.SessionBinding.Remember(() => viewModel.ClipboardEdit.SelectAllTextRequested -= selectAllRequested);
 
         viewModel.PageAreaRevealRequested += OnSearchMatchRevealRequested;
         _window.SessionBinding.Remember(() => viewModel.PageAreaRevealRequested -= OnSearchMatchRevealRequested);

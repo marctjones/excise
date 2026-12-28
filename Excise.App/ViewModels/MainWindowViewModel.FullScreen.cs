@@ -1,45 +1,27 @@
-using System;
+using System.ComponentModel;
 using System.Reactive;
 using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
-/// <summary>
-/// View ▸ Full Screen (#2316): the page and nothing else. The window hides its menu, toolbars, tabs,
-/// sidebar and status bar and fills the screen; the reader's zoom and page layout stay theirs, and a
-/// Fit Width or Fit Page fits the larger area. It belongs to the window, so it is not persisted and a
-/// tab switch keeps it.
-/// </summary>
+/// <summary>View ▸ Full Screen. The job lives on <see cref="FullScreenMode"/>.</summary>
 internal partial class MainWindowViewModel
 {
-    private bool _isFullScreen;
+    internal FullScreenMode FullScreen { get; private set; } = null!;
 
     /// <summary>F11, ⌃⌘F on macOS.</summary>
     public ReactiveCommand<Unit, Unit> ToggleFullScreenCommand { get; private set; } = null!;
 
-    /// <summary>The window shows only the page.</summary>
+    /// <inheritdoc cref="FullScreenMode.IsOn"/>
     public bool IsFullScreen
     {
-        get => _isFullScreen;
-        internal set
-        {
-            if (_isFullScreen == value)
-                return;
-            this.RaiseAndSetIfChanged(ref _isFullScreen, value);
-            RaiseSidebarChanged();
-        }
+        get => FullScreen.IsOn;
+        internal set => FullScreen.IsOn = value;
     }
 
-    private void ToggleFullScreen()
+    private void OnFullScreenPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (!IsFullScreen && !IsDocumentLoaded)
-            return;
-        IsFullScreen = !IsFullScreen;
-        if (IsFullScreen)
-            _toastService.ShowInfo($"Press Esc or {FullScreenKey} to leave full screen");
+        this.RaisePropertyChanged(nameof(IsFullScreen));
+        Sidebar.RaiseSidebarChanged();
     }
-
-    private static string FullScreenKey => Services.Input.CommandShortcutPolicy.GetDisplayText(
-        Excise.Core.Automation.PdfCommandRegistry.Get(Excise.Core.Automation.PdfCommandIds.ToggleFullScreen),
-        OperatingSystem.IsMacOS())!;
 }

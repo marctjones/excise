@@ -23,6 +23,9 @@ internal sealed class PageSelection
     /// <summary>Raised whenever a page is marked or unmarked, and after a clear or restore.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>The thumbnails were replaced, and any marks went with them.</summary>
+    public void RaiseChanged() => Changed?.Invoke(this, EventArgs.Empty);
+
     private int _currentPageIndex = -1;
 
     // #2444: Cmd/Ctrl-click on the page on screen, when nothing is marked, takes the highlight

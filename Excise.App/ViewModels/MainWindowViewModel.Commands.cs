@@ -259,8 +259,6 @@ internal partial class MainWindowViewModel
         InitializeDocumentUtilityCommands();
         InitializeHelpCommands();
         InitializeViewerEventCommands();
-
-        InitializeHistory();
     }
 
     // The viewer's events, bound in MainWindow.axaml rather than forwarded from code-behind
@@ -299,8 +297,8 @@ internal partial class MainWindowViewModel
 
     private void InitializeFileAndPageCommands()
     {
-        OpenFileCommand = ReactiveCommand.CreateFromTask(OpenFileAsync);
-        SaveFileCommand = ReactiveCommand.CreateFromTask(async () => { await SaveFileAsync(); });
+        OpenFileCommand = ReactiveCommand.CreateFromTask(DocumentOpen.OpenFileAsync);
+        SaveFileCommand = ReactiveCommand.CreateFromTask(async () => { await DocumentSave.SaveFileAsync(); });
 
         ClearSelectedPagesCommand = ReactiveCommand.Create(ClearSelectedPages);
         ToggleCropModeCommand = ReactiveCommand.Create(ToggleCropMode);
@@ -323,7 +321,7 @@ internal partial class MainWindowViewModel
 
     private void InitializeEditingModeCommands()
     {
-        ToggleTextSelectionModeCommand = ReactiveCommand.Create(ToggleTextSelectionMode);
+        ToggleTextSelectionModeCommand = ReactiveCommand.Create(ClipboardEdit.ToggleTextSelectionMode);
         ToggleFormAuthoringModeCommand = ReactiveCommand.Create(() =>
         {
             // #642, #1829: creating or modifying form fields needs /P bits 4 and 6 (Table 22).
@@ -377,7 +375,7 @@ internal partial class MainWindowViewModel
 
     private void InitializeViewAndNavigationCommands()
     {
-        ToggleFullScreenCommand = ReactiveCommand.Create(ToggleFullScreen);
+        ToggleFullScreenCommand = ReactiveCommand.Create(FullScreen.Toggle);
         ToggleDarkPagesCommand = ReactiveCommand.Create(() => { IsDarkPages = !IsDarkPages; });
         RotateViewLeftCommand = ReactiveCommand.Create(() => RotateView(-90));
         RotateViewRightCommand = ReactiveCommand.Create(() => RotateView(90));
@@ -399,21 +397,21 @@ internal partial class MainWindowViewModel
         ToggleFormFieldHighlightingCommand = ReactiveCommand.Create(ToggleFormFieldHighlighting);
         ToggleAnnotationToolbarCommand = ReactiveCommand.Create(ToggleAnnotationToolbar);
         ToggleFormsToolbarCommand = ReactiveCommand.Create(ToggleFormsToolbar);
-        ToggleContinuousViewCommand = ReactiveCommand.Create(ToggleContinuousView);
-        ToggleTwoPageViewCommand = ReactiveCommand.Create(ToggleTwoPageView);
-        ToggleCoverPageCommand = ReactiveCommand.Create(ToggleCoverPage);
+        ToggleContinuousViewCommand = ReactiveCommand.Create(PageLayout.ToggleContinuousView);
+        ToggleTwoPageViewCommand = ReactiveCommand.Create(PageLayout.ToggleTwoPageView);
+        ToggleCoverPageCommand = ReactiveCommand.Create(PageLayout.ToggleCoverPage);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
         ReviewHiddenContentCommand = ReactiveCommand.Create(ReviewHiddenContent);
         ShowInvoiceDataCommand = ReactiveCommand.CreateFromTask(AttachedInvoice.ShowAsync);
-        CopyTextCommand = ReactiveCommand.CreateFromTask(CopyAsync);
-        SelectAllTextCommand = ReactiveCommand.Create(SelectAllText);
-        CutFocusedTextCommand = ReactiveCommand.CreateFromTask(CutAsync);
-        PasteFocusedTextCommand = ReactiveCommand.CreateFromTask(PasteAsync);
+        CopyTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CopyAsync);
+        SelectAllTextCommand = ReactiveCommand.Create(ClipboardEdit.SelectAllText);
+        CutFocusedTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CutAsync);
+        PasteFocusedTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.PasteAsync);
         UseSelectionForFindCommand = ReactiveCommand.Create(UseSelectionForFind);
         RedactSelectionCommand = ReactiveCommand.CreateFromTask(RedactSelectionAsync);
-        DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(DeleteContextAnnotationAsync);
-        EditContextStickyNoteCommand = ReactiveCommand.Create(EditContextStickyNote);
-        ToggleContextAnnotationLockCommand = ReactiveCommand.CreateFromTask(ToggleContextAnnotationLockAsync);
+        DeleteContextAnnotationCommand = ReactiveCommand.CreateFromTask(ContextAnnotation.DeleteAsync);
+        EditContextStickyNoteCommand = ReactiveCommand.Create(ContextAnnotation.EditStickyNote);
+        ToggleContextAnnotationLockCommand = ReactiveCommand.CreateFromTask(ContextAnnotation.ToggleLockAsync);
         AnnotationLockToggleRequestedCommand = ReactiveCommand.CreateFromTask<AnnotationLockToggleRequestedEventArgs>(
             e => Annotations.ToggleAnnotationLockAsync(e.PageNumber, e.Annotation));
 
@@ -468,12 +466,12 @@ internal partial class MainWindowViewModel
         ShowXfaRowCommand = ReactiveCommand.Create<Excise.App.Models.XfaRow>(row => FormFields.ShowXfaRow(row));
         SignDocumentCommand = ReactiveCommand.CreateFromTask(() => SignDocumentAsync());
 
-        SaveAsCommand = ReactiveCommand.CreateFromTask(SaveAsAsync);
+        SaveAsCommand = ReactiveCommand.CreateFromTask(DocumentSave.SaveAsAsync);
         // #1233: both of these destroy unsaved edits, so both are async now —
         // they have to await the unsaved-changes prompt before proceeding.
-        CloseDocumentCommand = ReactiveCommand.CreateFromTask(CloseDocumentAsync);
-        ExitCommand = ReactiveCommand.CreateFromTask(ExitAsync);
-        LoadRecentFileCommand = ReactiveCommand.CreateFromTask<string>(LoadRecentFileAsync);
+        CloseDocumentCommand = ReactiveCommand.CreateFromTask(DocumentClose.CloseDocumentAsync);
+        ExitCommand = ReactiveCommand.CreateFromTask(DocumentClose.ExitAsync);
+        LoadRecentFileCommand = ReactiveCommand.CreateFromTask<string>(DocumentOpen.LoadRecentFileAsync);
 
         ExportCurrentPageCommand = ReactiveCommand.CreateFromTask(PageImageExport.ExportCurrentPageAsync);
         ExportPagesCommand = ReactiveCommand.CreateFromTask(PageImageExport.ExportPagesAsync);

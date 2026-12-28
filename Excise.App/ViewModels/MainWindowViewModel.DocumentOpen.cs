@@ -15,24 +15,24 @@ internal sealed record DocumentOpenTiming(
     long TotalLoadElapsedMs);
 
 /// <summary>
-/// Opening a document. The job lives on <see cref="DocumentOpenActions"/>; these members forward.
+/// Opening a document: <see cref="DocumentOpenActions"/> and <see cref="DocumentLoadActions"/>. These members forward.
 /// </summary>
 internal partial class MainWindowViewModel
 {
     internal DocumentOpenActions DocumentOpen { get; private set; } = null!;
 
-    private Task OpenFileAsync() => DocumentOpen.OpenFileAsync();
+    internal DocumentLoadActions DocumentLoad { get; private set; } = null!;
 
     /// <summary>
     /// The Open picker, shared by File &gt; Open and by the tab strip's "+"
     /// button (#1628) so both offer the same filters and the same title.
     /// </summary>
     internal Task<IReadOnlyList<string>> PickPdfFilesAsync(bool allowMultiple) =>
-        DocumentOpen.PickPdfFilesAsync(allowMultiple);
+        FilePicker.PickDocumentsToOpenAsync(allowMultiple);
 
     public Task LoadDocumentAsync(string filePath) => LoadDocumentAsync(filePath, recovered: null);
 
     /// <param name="recovered">The unsaved work a crash left behind, to put back over the file (#2664).</param>
     private Task LoadDocumentAsync(string filePath, RecoveredWork? recovered) =>
-        DocumentOpen.LoadDocumentAsync(filePath, recovered);
+        DocumentLoad.LoadDocumentAsync(filePath, recovered);
 }

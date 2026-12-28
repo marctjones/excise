@@ -1,7 +1,5 @@
 using System;
 using Excise.App.Models;
-using Excise.Core.Document;
-using ReactiveUI;
 
 namespace Excise.App.ViewModels;
 
@@ -39,43 +37,6 @@ internal partial class MainWindowViewModel
     /// available without a viewport.</para>
     /// </remarks>
     internal Func<int?>? ViewerMostVisiblePageProvider { get; set; }
-
-    /// <summary>
-    /// 1-based page the document context menu was opened on, 0 when none. Bound one-way-to-source
-    /// from <c>PdfViewerControl.ContextMenuPageNumber</c> (#1817).
-    /// </summary>
-    public int ContextMenuPageNumber { get; set; }
-
-    private PdfAnnotation? _contextMenuAnnotation;
-
-    /// <summary>
-    /// The annotation that was right-clicked, or null (#1815). Bound one-way-to-source from
-    /// <c>PdfViewerControl.ContextMenuAnnotation</c>; reactive so the menu's Edit/Delete items show and hide with it.
-    /// </summary>
-    public PdfAnnotation? ContextMenuAnnotation
-    {
-        get => _contextMenuAnnotation;
-        set
-        {
-            if (ReferenceEquals(_contextMenuAnnotation, value)) return;
-            this.RaiseAndSetIfChanged(ref _contextMenuAnnotation, value);
-            this.RaisePropertyChanged(nameof(HasContextMenuAnnotation));
-            this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsSelected));
-            this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsStickyNote));
-            this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsSignature));
-            this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsLocked));
-            this.RaisePropertyChanged(nameof(ContextMenuAnnotationIsUnlocked));
-        }
-    }
-
-    /// <summary>Whether the right-clicked annotation is locked (Locked or LockedContents, #2508): the menu offers Unlock.</summary>
-    public bool ContextMenuAnnotationIsLocked => _contextMenuAnnotation is { } a && (a.IsLocked || a.IsContentsLocked);
-
-    /// <summary>Whether the right-clicked annotation is unlocked: the menu offers Lock.</summary>
-    public bool ContextMenuAnnotationIsUnlocked => _contextMenuAnnotation != null && !ContextMenuAnnotationIsLocked;
-
-    public bool HasContextMenuAnnotation => _contextMenuAnnotation != null;
-    public bool ContextMenuAnnotationIsStickyNote => _contextMenuAnnotation?.Subtype == PdfAnnotationSubtype.Text;
 
     /// <summary>
     /// The 0-based page every "current page" command must operate on (#1650).
