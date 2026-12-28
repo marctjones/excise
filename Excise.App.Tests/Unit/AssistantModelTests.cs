@@ -63,7 +63,7 @@ public sealed class AssistantModelTests : IDisposable
 
         using var body = JsonDocument.Parse(_server.LastBody);
         var root = body.RootElement;
-        root.GetProperty("model").GetString().Should().Be("claude-opus-5-6");
+        root.GetProperty("model").GetString().Should().Be("claude-sonnet-5-6");
         root.GetProperty("stream").GetBoolean().Should().BeTrue();
         root.GetProperty("system").GetString().Should().Be(Question.Instructions);
         root.GetProperty("fallbacks").GetString().Should().Be("default");

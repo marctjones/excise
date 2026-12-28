@@ -15,7 +15,7 @@ namespace Excise.App.Services.Assistant;
 /// <param name="Details">The provider's own page, or null.</param>
 internal sealed record DataNotice(string Key, string Destination, string Where, string Keeping, string? Details)
 {
-    /// <summary>Anthropic's page about what the API keeps. The wording below follows it as of 26 December 2026.</summary>
+    /// <summary>Anthropic's page about what the API keeps. The wording below follows it as of 28 December 2026.</summary>
     internal const string AnthropicRetentionPage = "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention";
 
     private const string AnthropicAlways =

@@ -49,7 +49,8 @@ public sealed class AssistantPaneTests : IDisposable
 
         await vm.Assistant.AskAsync(vm.Assistant.Question);
         vm.Assistant.IsAskingToSend.Should().BeTrue();
-        vm.Assistant.Notice!.Keeping.Should().Contain("30 days");
+        vm.Assistant.Notice!.Destination.Should().Contain("Claude Sonnet 5.6");
+        vm.Assistant.Notice.Keeping.Should().Contain("does not keep").And.NotContain("30 days");
         _models.Asked.Should().BeEmpty();
 
         await vm.Assistant.AgreeAsync();
@@ -69,10 +70,11 @@ public sealed class AssistantPaneTests : IDisposable
         await vm.Assistant.AskAsync("One?");
         await vm.Assistant.AgreeAsync();
 
-        _settings.Update(s => s.Assistant.ClaudeModel = "claude-sonnet-5-6");
+        _settings.Update(s => s.Assistant.ClaudeModel = "claude-opus-5-6");
         await vm.Assistant.AskAsync("Two?");
 
         vm.Assistant.IsAskingToSend.Should().BeTrue();
+        vm.Assistant.Notice!.Keeping.Should().Contain("30 days");
         _models.Asked.Should().ContainSingle();
     }
 
@@ -178,13 +180,14 @@ public sealed class AssistantPaneTests : IDisposable
 
         await preferences.CheckAsync();
         preferences.Models.Select(m => m.Id).Should().Equal("claude-opus-5-6", "claude-sonnet-5-6");
-        preferences.SelectedModel!.Id.Should().Be("claude-opus-5-6");
-        preferences.SelectedModel = preferences.Models[1];
+        preferences.SelectedModel!.Id.Should().Be("claude-sonnet-5-6");
         preferences.Notice!.Keeping.Should().Contain("does not keep");
+        preferences.SelectedModel = preferences.Models[0];
+        preferences.Notice!.Keeping.Should().Contain("30 days");
         preferences.Save();
 
         var saved = _settings.Load();
-        saved.Assistant.ClaudeModel.Should().Be("claude-sonnet-5-6");
+        saved.Assistant.ClaudeModel.Should().Be("claude-opus-5-6");
         System.Text.Json.JsonSerializer.Serialize(saved.Assistant).Should().NotContain("sk-ant");
     }
 
@@ -212,6 +215,7 @@ public sealed class AssistantPaneTests : IDisposable
     [Theory]
     [InlineData("claude-opus-5-6", "says that it keeps")]
     [InlineData("claude-fable-5-2", "says that it keeps")]
+    [InlineData("claude-sonnet-5-6", "does not keep")]
     [InlineData("claude-opus-5-5", "does not keep")]
     [InlineData("claude-opus-5", "does not keep")]
     [InlineData("claude-haiku-4-5-20251001", "does not keep")]

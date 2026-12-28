@@ -18,7 +18,8 @@ internal enum AssistantProvider
 /// <summary>What <c>window.json</c> holds about the assistant. Never the API key, which is in <see cref="ISecretStore"/>.</summary>
 internal sealed class AssistantSettings
 {
-    public const string DefaultClaudeModel = "claude-opus-5-6";
+    /// <summary>Marc's choice, 2026-12-28: Anthropic keeps nothing by default with it, and keeps 30 days with Claude Opus 5.6.</summary>
+    public const string DefaultClaudeModel = "claude-sonnet-5-6";
 
     /// <summary>Ollama's own address.</summary>
     public const string DefaultLocalAddress = "http://localhost:11434";
