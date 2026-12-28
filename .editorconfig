@@ -35,8 +35,7 @@ dotnet_diagnostic.CA2208.severity = warning
 # that is a defect rather than a style (CA1822 on private members, CA1825, CA1851
 # multiple enumeration), and security (CA3075 XML, CA5350/CA5351/CA5358/CA5401 crypto,
 # CA5392 native-library search path). The crypto the PDF standard security handler
-# requires carries a justified suppression. Micro-optimisation suggestions (CA1845,
-# CA1846, CA1854, CA1859, CA1861, CA1865, CA1868, CA1870), sync calls in async code
+# requires carries a justified suppression. CA1859 (concrete types), sync calls in async code
 # (CA1849) and logging style (CA1848, CA1873, CA2007) stay off.
 dotnet_diagnostic.CA1822.severity = warning
 # Private members only: a public or internal member made static breaks its callers and the
@@ -91,6 +90,97 @@ dotnet_diagnostic.CA1870.severity = warning
 dotnet_diagnostic.CA2249.severity = warning
 # CA1861: constant array arguments become static readonly fields (no per-call allocation).
 dotnet_diagnostic.CA1861.severity = warning
+# Measured with AnalysisMode=All on 2026-12-28, then enabled by name. Left off: CA1508 (SkiaSharp does
+# not say that Create returns null, so it calls the needed checks dead code), CA1307 and CA1308 (char
+# and ordinal overloads already compare ordinally), CA2007, CA1848 and CA1873 (see above), and the
+# taint rules CA3001 to CA3012 (they only follow web requests). CA2101 reports UTF-8 marshalling too.
+# Correctness (tests too). Weak locks, tasks without a scheduler, self-conversion and recursion; visible
+# static fields, virtual calls in constructors, Dispose without the base call, exceptions thrown in
+# finally or from Equals, operators without their pair, NaN compared with ==, a property assigned to
+# itself, HasFlag with another enum, cancellation, preview APIs, log templates; ordinal comparison.
+dotnet_diagnostic.CA2008.severity = warning
+dotnet_diagnostic.CA2009.severity = warning
+dotnet_diagnostic.CA2011.severity = warning
+dotnet_diagnostic.CA1065.severity = warning
+dotnet_diagnostic.CA1069.severity = warning
+dotnet_diagnostic.CA1309.severity = warning
+dotnet_diagnostic.CA2214.severity = warning
+dotnet_diagnostic.CA2215.severity = warning
+dotnet_diagnostic.CA2218.severity = warning
+dotnet_diagnostic.CA2219.severity = warning
+dotnet_diagnostic.CA2224.severity = warning
+dotnet_diagnostic.CA2226.severity = warning
+dotnet_diagnostic.CA2231.severity = warning
+dotnet_diagnostic.CA2242.severity = warning
+dotnet_diagnostic.CA2245.severity = warning
+dotnet_diagnostic.CA2246.severity = warning
+dotnet_diagnostic.CA2248.severity = warning
+dotnet_diagnostic.CA2250.severity = warning
+dotnet_diagnostic.CA2251.severity = warning
+dotnet_diagnostic.CA2252.severity = warning
+dotnet_diagnostic.CA2253.severity = warning
+dotnet_diagnostic.CA2254.severity = warning
+# Correctness, product code only.
+dotnet_diagnostic.CA2002.severity = warning
+dotnet_diagnostic.CA2020.severity = warning
+dotnet_diagnostic.CA2211.severity = warning
+# Security (tests too). Certificate checks and trust stores, TLS versions, a ZIP entry that names its
+# own path, XML read with a resolver, key derivation, weak or fixed keys, unsafe library search paths,
+# visible P/Invokes.
+dotnet_diagnostic.CA1401.severity = warning
+dotnet_diagnostic.CA3061.severity = warning
+dotnet_diagnostic.CA3076.severity = warning
+dotnet_diagnostic.CA3077.severity = warning
+dotnet_diagnostic.CA5359.severity = warning
+dotnet_diagnostic.CA5364.severity = warning
+dotnet_diagnostic.CA5369.severity = warning
+dotnet_diagnostic.CA5371.severity = warning
+dotnet_diagnostic.CA5372.severity = warning
+dotnet_diagnostic.CA5373.severity = warning
+dotnet_diagnostic.CA5379.severity = warning
+dotnet_diagnostic.CA5380.severity = warning
+dotnet_diagnostic.CA5381.severity = warning
+dotnet_diagnostic.CA5384.severity = warning
+dotnet_diagnostic.CA5385.severity = warning
+dotnet_diagnostic.CA5387.severity = warning
+dotnet_diagnostic.CA5388.severity = warning
+dotnet_diagnostic.CA5389.severity = warning
+dotnet_diagnostic.CA5393.severity = warning
+dotnet_diagnostic.CA5397.severity = warning
+dotnet_diagnostic.CA5399.severity = warning
+dotnet_diagnostic.CA5400.severity = warning
+dotnet_diagnostic.CA5403.severity = warning
+# Security, product code only: predictable random numbers, a key written in the source.
+dotnet_diagnostic.CA5390.severity = warning
+dotnet_diagnostic.CA5394.severity = warning
+# Performance, product code only: LINQ or a copy where the collection or a span answers directly, two
+# lookups where one does, and objects rebuilt on every call.
+dotnet_diagnostic.CA1827.severity = warning
+dotnet_diagnostic.CA1829.severity = warning
+dotnet_diagnostic.CA1832.severity = warning
+dotnet_diagnostic.CA1833.severity = warning
+dotnet_diagnostic.CA1834.severity = warning
+dotnet_diagnostic.CA1835.severity = warning
+dotnet_diagnostic.CA1836.severity = warning
+dotnet_diagnostic.CA1838.severity = warning
+dotnet_diagnostic.CA1841.severity = warning
+dotnet_diagnostic.CA1846.severity = warning
+dotnet_diagnostic.CA1847.severity = warning
+dotnet_diagnostic.CA1850.severity = warning
+dotnet_diagnostic.CA1852.severity = warning
+dotnet_diagnostic.CA1853.severity = warning
+dotnet_diagnostic.CA1855.severity = warning
+dotnet_diagnostic.CA1858.severity = warning
+dotnet_diagnostic.CA1860.severity = warning
+dotnet_diagnostic.CA1862.severity = warning
+dotnet_diagnostic.CA1864.severity = warning
+dotnet_diagnostic.CA1866.severity = warning
+dotnet_diagnostic.CA1867.severity = warning
+dotnet_diagnostic.CA1868.severity = warning
+dotnet_diagnostic.CA1869.severity = warning
+dotnet_diagnostic.CA1872.severity = warning
+dotnet_diagnostic.CA1874.severity = warning
+dotnet_diagnostic.CA1875.severity = warning
 
 # Test code, shared fixtures and developer tools are outside the product's guarantees.
 [{Excise.*Tests,Excise.TestSupport,Excise.ReferenceTools,tools,Excise.Avalonia.Sample,Excise.Fuzz}/**.cs]
@@ -130,3 +220,34 @@ dotnet_diagnostic.CA1865.severity = none
 dotnet_diagnostic.CA1870.severity = none
 dotnet_diagnostic.CA2249.severity = none
 dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA2002.severity = none
+dotnet_diagnostic.CA2020.severity = none
+dotnet_diagnostic.CA2211.severity = none
+dotnet_diagnostic.CA5390.severity = none
+dotnet_diagnostic.CA5394.severity = none
+dotnet_diagnostic.CA1827.severity = none
+dotnet_diagnostic.CA1829.severity = none
+dotnet_diagnostic.CA1832.severity = none
+dotnet_diagnostic.CA1833.severity = none
+dotnet_diagnostic.CA1834.severity = none
+dotnet_diagnostic.CA1835.severity = none
+dotnet_diagnostic.CA1836.severity = none
+dotnet_diagnostic.CA1838.severity = none
+dotnet_diagnostic.CA1841.severity = none
+dotnet_diagnostic.CA1846.severity = none
+dotnet_diagnostic.CA1847.severity = none
+dotnet_diagnostic.CA1850.severity = none
+dotnet_diagnostic.CA1852.severity = none
+dotnet_diagnostic.CA1853.severity = none
+dotnet_diagnostic.CA1855.severity = none
+dotnet_diagnostic.CA1858.severity = none
+dotnet_diagnostic.CA1860.severity = none
+dotnet_diagnostic.CA1862.severity = none
+dotnet_diagnostic.CA1864.severity = none
+dotnet_diagnostic.CA1866.severity = none
+dotnet_diagnostic.CA1867.severity = none
+dotnet_diagnostic.CA1868.severity = none
+dotnet_diagnostic.CA1869.severity = none
+dotnet_diagnostic.CA1872.severity = none
+dotnet_diagnostic.CA1874.severity = none
+dotnet_diagnostic.CA1875.severity = none

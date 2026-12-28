@@ -37,7 +37,7 @@ internal static class AdobeGlyphList
         // Uniform naming convention (AGL §D.1): /uniXXXX for BMP codepoints.
         if (glyphName.Length == 7 && glyphName.StartsWith("uni", StringComparison.Ordinal))
         {
-            if (int.TryParse(glyphName.Substring(3), NumberStyles.HexNumber,
+            if (int.TryParse(glyphName.AsSpan(3), NumberStyles.HexNumber,
                 CultureInfo.InvariantCulture, out var code))
             {
                 unicode = (char)code;
@@ -46,7 +46,7 @@ internal static class AdobeGlyphList
         }
         // /uXXXX or /uXXXXXX (non-BMP truncates to BMP — adequate for Skia rendering).
         if (glyphName.Length >= 5 && glyphName[0] == 'u' &&
-            int.TryParse(glyphName.Substring(1), NumberStyles.HexNumber,
+            int.TryParse(glyphName.AsSpan(1), NumberStyles.HexNumber,
                 CultureInfo.InvariantCulture, out var code2) &&
             code2 < 0x10000)
         {
