@@ -54,6 +54,22 @@ Population change, 2026-12-18 (#1936): from this commit excise opens the encrypt
 runs recorded as `open:` errors. The oracles read a qpdf-decrypted copy; the competitor adapters take no password and
 record "password-protected; adapter takes no password". History lines before and after this commit are not like for like.
 
+## The code itself
+
+| Run | Measures |
+|---|---|
+| `run-benchmarks.sh code-metrics` | complexity and coupling of the shipping code, from the .NET SDK's own rules, against the last recorded version |
+
+A plain `run-benchmarks.sh` does this too, after the timings, and adds it to its report. It says which methods and types
+got better or worse, matched by name, and never fails on a number. The records are in `bench/code-metrics/`, one for each
+version. Add one after a release:
+
+```bash
+bench/run-benchmarks.sh code-metrics --record 3.38.0
+```
+
+`docs/code-metrics.md` says what the numbers mean.
+
 ## Inputs and helpers
 
 | File | Does |

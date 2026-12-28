@@ -18,6 +18,9 @@ because the format is.
 
 CA1501, inheritance depth, is off: it counts Avalonia's own base classes, so it reports every window and control.
 
+`bench/run-benchmarks.sh code-metrics` compares complexity and coupling with the last recorded version, below the limits
+too, and every plain benchmark run adds the same comparison to its report.
+
 `tools/Excise.Metrics` prints more measures for every function and type, below the limits too.
 
 ## Findings on 2026-12-28

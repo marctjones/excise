@@ -23,8 +23,8 @@ Run excise performance/hotspot benchmark reports.
 Usage:
   bench/run-benchmarks.sh
       Run the speed/quality benchmark suite with deterministic regression
-      gates, then aggregate any available corpus/GUI hotspot reports and
-      write latest-performance-baseline.{json,md}.
+      gates, then aggregate any available corpus/GUI hotspot reports, measure
+      the code (see code-metrics) and write latest-performance-baseline.{json,md}.
 
   bench/run-benchmarks.sh suite <benchmark-suite args...>
       Run Excise.RenderTools benchmark-suite directly.
@@ -36,6 +36,10 @@ Usage:
 
   bench/run-benchmarks.sh benchmarkdotnet <BenchmarkDotNet args...>
       Run the isolated Excise.Benchmarks project for excise-vs-excise microbenchmarks.
+
+  bench/run-benchmarks.sh code-metrics [--record VERSION] [--against VERSION]
+      Only measure the code with the .NET SDK's code-metrics rules and list what
+      got better or worse since the last recorded version. Never fails on a number.
 
   bench/run-benchmarks.sh render-tools <Excise.RenderTools args...>
       Run any Excise.RenderTools command directly.
@@ -113,7 +117,8 @@ write_performance_baseline_summary() {
         artifact_json "benchmark-markdown" "$suite_output/benchmark-report.md" "#596 #597"; printf ',\n'
         artifact_json "corpus-codepath-hotspots" "$corpus_output" "#597 #598 #599"; printf ',\n'
         artifact_json "gui-codepath-hotspots" "$gui_output" "#597 #601"; printf ',\n'
-        artifact_json "gui-workflow-hotspots" "$gui_workflow_output" "#601"; printf '\n'
+        artifact_json "gui-workflow-hotspots" "$gui_workflow_output" "#601"; printf ',\n'
+        artifact_json "code-metrics" "$OUTPUT_DIR/latest-code-metrics.json" ""; printf '\n'
         printf '  ]\n'
         printf '}\n'
     } > "$baseline_json"
@@ -131,16 +136,29 @@ write_performance_baseline_summary() {
             "benchmark-markdown|$suite_output/benchmark-report.md|#596 #597" \
             "corpus-codepath-hotspots|$corpus_output|#597 #598 #599" \
             "gui-codepath-hotspots|$gui_output|#597 #601" \
-            "gui-workflow-hotspots|$gui_workflow_output|#601"; do
+            "gui-workflow-hotspots|$gui_workflow_output|#601" \
+            "code-metrics|$OUTPUT_DIR/latest-code-metrics.json|"; do
             IFS='|' read -r name path issues <<< "$row"
             local exists="no"
             [ -f "$path" ] && exists="yes"
             printf '| %s | %s | `%s` | %s |\n' "$name" "$exists" "$path" "$issues"
         done
+        if [ -f "$OUTPUT_DIR/latest-code-metrics.md" ]; then
+            printf '\n'
+            sed 's/^#/##/' "$OUTPUT_DIR/latest-code-metrics.md"
+        fi
     } > "$baseline_md"
 
     echo
     echo "Performance baseline summary: $baseline_md"
+}
+
+# After the timings, because it builds. A failed measurement leaves the benchmark's own result as it is.
+measure_code() {
+    echo
+    echo "Code metrics"
+    rm -f "$OUTPUT_DIR/latest-code-metrics.json" "$OUTPUT_DIR/latest-code-metrics.md"
+    python3 bench/code-metrics.py --output-dir "$OUTPUT_DIR" || echo "The code was not measured." >&2
 }
 
 default_benchmarks() {
@@ -170,7 +188,12 @@ default_benchmarks() {
     fi
 
     echo "Speed + quality benchmark suite"
-    run_render_tools "${suite_args[@]}"
+    local suite_status=0
+    run_render_tools "${suite_args[@]}" || suite_status=$?
+    if [ "$suite_status" -ne 0 ]; then
+        measure_code
+        return "$suite_status"
+    fi
 
     local ran=0
     local corpus_report
@@ -224,6 +247,8 @@ default_benchmarks() {
         echo "No hotspot inputs were available. The speed + quality benchmark report was still written." >&2
     fi
 
+    measure_code
+
     write_performance_baseline_summary \
         "$suite_output" \
         "$OUTPUT_DIR/latest-corpus-codepath-hotspots.json" \
@@ -250,6 +275,10 @@ case "$1" in
     benchmarkdotnet|benchmark-dotnet)
         shift
         dotnet run --project "$BENCHMARK_DOTNET_PROJECT" -c "$CONFIG" -- "$@"
+        ;;
+    code-metrics)
+        shift
+        python3 bench/code-metrics.py --output-dir "$OUTPUT_DIR" "$@"
         ;;
     render-tools)
         shift

@@ -1,0 +1,5 @@
+# See measure.targets. "suggestion" writes the numbers to the SARIF file and keeps the build output quiet.
+is_global = true
+global_level = 200
+dotnet_diagnostic.CA1502.severity = suggestion
+dotnet_diagnostic.CA1506.severity = suggestion
