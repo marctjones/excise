@@ -30,7 +30,8 @@ internal static class SignaturePictures
     {
         using var stream = typeof(SignaturePictures).Assembly.GetManifestResourceStream(FontResource)
             ?? throw new InvalidOperationException($"{FontResource} is not in the application.");
-        return SKTypeface.FromStream(stream) ?? throw new InvalidOperationException($"{FontResource} is not a font.");
+        lock (Excise.Rendering.Fonts.FontManagerLock.Instance)
+            return SKTypeface.FromStream(stream) ?? throw new InvalidOperationException($"{FontResource} is not a font.");
     });
 
     /// <summary>A drawn signature. Null when there is no stroke.</summary>

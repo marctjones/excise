@@ -121,10 +121,12 @@ internal partial class RenderContext
         // without one, RenderFontBuilder picks a substitute.
         var diagnostics = new List<string>();
         var embedded = LoadEmbeddedFont(font, encoding, diagnostics);
+        var resolved = RenderFontBuilder.Build(document, font, encoding, embedded, diagnostics);
+
+        // After the build, which adds notes of its own.
         reported = diagnostics.ToArray();
         ReportFontDiagnostics(fontName, font.BaseFont, reported);
-
-        return RenderFontBuilder.Build(document, font, encoding, embedded, diagnostics);
+        return resolved;
     }
 
     private EmbeddedFont? LoadEmbeddedFont(ResolvedPdfFont font, FontEncodingMaps encoding, List<string> diagnostics)

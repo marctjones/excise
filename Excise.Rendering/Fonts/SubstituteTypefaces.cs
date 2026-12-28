@@ -239,7 +239,7 @@ internal static class SubstituteTypefaces
             {
                 try
                 {
-                    lock (RenderContext._typefaceLoadLock)
+                    lock (FontManagerLock.Instance)
                         LoadInstalledFamiliesLocked();
                 }
                 catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
@@ -249,7 +249,7 @@ internal static class SubstituteTypefaces
             },
             state: null);
 
-    /// <summary>The installed-family table; the caller holds <c>RenderContext._typefaceLoadLock</c>.</summary>
+    /// <summary>The installed-family table; the caller holds <c>FontManagerLock.Instance</c>.</summary>
     private static Dictionary<string, string> LoadInstalledFamiliesLocked()
     {
         if (_installedFamilies != null)
@@ -278,7 +278,7 @@ internal static class SubstituteTypefaces
             return null;
 
         SKTypeface? typeface;
-        lock (RenderContext._typefaceLoadLock)
+        lock (FontManagerLock.Instance)
         {
             if (!LoadInstalledFamiliesLocked().TryGetValue(wanted, out var installedName))
                 return null;
@@ -292,7 +292,7 @@ internal static class SubstituteTypefaces
                 return null;
         }
 
-        // Outside the lock: Covers takes the font-manager lock itself.
+        // Covers takes the same lock itself.
         return requiredCodePoints == null || BundledStandardFonts.Covers(typeface, requiredCodePoints) ? typeface : null;
     }
 
@@ -332,7 +332,7 @@ internal static class SubstituteTypefaces
 
     private static SKTypeface GetTypefaceFromFamily(string family, SKFontStyle style)
     {
-        lock (RenderContext._typefaceLoadLock)
+        lock (FontManagerLock.Instance)
         {
             return SKTypeface.FromFamilyName(family, style) ?? SKTypeface.Default;
         }
@@ -343,7 +343,7 @@ internal static class SubstituteTypefaces
         char[] requiredGlyphs,
         params string[] familyNames)
     {
-        lock (RenderContext._typefaceLoadLock)
+        lock (FontManagerLock.Instance)
         {
             foreach (var familyName in familyNames)
             {

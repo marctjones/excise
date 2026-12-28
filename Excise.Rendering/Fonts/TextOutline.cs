@@ -45,7 +45,10 @@ internal sealed record TextOutline(string Operators, double Width)
     }
 
     private static readonly Lazy<SKTypeface> SystemFont = new(() =>
-        SKTypeface.FromFamilyName("Helvetica") ?? SKTypeface.Default);
+    {
+        lock (FontManagerLock.Instance)
+            return SKTypeface.FromFamilyName("Helvetica") ?? SKTypeface.Default;
+    });
 
     private static void Append(StringBuilder operators, SKPath glyph, SKPoint at)
     {

@@ -358,13 +358,6 @@ internal partial class RenderContext : IDisposable
     /// </summary>
     public void Dispose() => DisposeOwnedResources();
 
-    // SkiaSharp's font subsystem is not safe under concurrent typeface creation:
-    // SKTypeface.FromData and SKTypeface.FromFamilyName both reach into a process-wide
-    // native font manager whose cache can corrupt or deadlock when two managed threads
-    // call them simultaneously. Visual tests previously failed under xUnit parallelism
-    // because of this; we serialize all typeface acquisition with a process-wide lock.
-    internal static readonly object _typefaceLoadLock = new();
-
     private readonly PageCanvas _canvas;
     private readonly SKBitmap? _rootBitmap;
     private readonly PdfPage _page;

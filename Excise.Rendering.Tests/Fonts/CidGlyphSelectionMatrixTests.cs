@@ -98,6 +98,26 @@ public class CidGlyphSelectionMatrixTests
         bounds.Bottom.Should().BeInRange(170, 205);
     }
 
+    [Fact]
+    public void UnreadableMapStream_DrawsAsIdentity_AndSaysSo()
+    {
+        var ttf = LoadFixtureFont("DejaVuSans.ttf");
+        Assert.SkipWhen(ttf == null, "DejaVuSans.ttf fixture missing.");
+
+        var pdf = CidType2Pdf(ttf!, new byte[] { 0xFF, 0xFF, 0xFF, 0xFF }, codesHex: "00240025", wEntry: "36 [684 686]",
+            mapDictionary: "<< /Filter /FlateDecode >>");
+        using var doc = PdfDocument.Open(pdf);
+        // The second render takes the font from the kept fonts, and reports it too.
+        for (var render = 1; render <= 2; render++)
+        {
+            var notes = new List<string>();
+            using var bmp = new SkiaRenderer().RenderPage(
+                doc.GetPage(1), new RenderOptions { Dpi = Dpi, BackgroundColor = SKColors.White, Diagnostics = notes });
+            InkFraction(bmp).Should().BeGreaterThan(0.02, "the CIDs are drawn as glyph ids");
+            notes.Should().ContainSingle(n => n.Contains("CIDToGIDMap stream unreadable"), $"render {render} must say why");
+        }
+    }
+
     // ==== CIDFontType2: /Identity name and ABSENT map =========================
 
     [Fact]
@@ -691,7 +711,8 @@ public class CidGlyphSelectionMatrixTests
     /// string → name (e.g. "/Identity"), null → entry absent.
     /// </summary>
     private static byte[] CidType2Pdf(
-        byte[] ttf, object? cidToGidMap, string codesHex, string wEntry, string? content = null)
+        byte[] ttf, object? cidToGidMap, string codesHex, string wEntry, string? content = null,
+        string mapDictionary = "<< >>")
     {
         content ??= $"BT /F1 72 Tf 20 30 Td <{codesHex}> Tj ET";
         var mapEntry = cidToGidMap switch
@@ -717,7 +738,7 @@ public class CidGlyphSelectionMatrixTests
               + "/CapHeight 700 /StemV 90 /FontFile2 8 0 R >>");                             // 7
         pdf.Add("<< >>", ttf);                                                               // 8
         if (cidToGidMap is byte[] mapBytes)
-            pdf.Add("<< >>", mapBytes);                                                      // 9
+            pdf.Add(mapDictionary, mapBytes);                                                // 9
         return pdf.Build(1);
     }
 

@@ -204,7 +204,8 @@ internal static class RenderFontBuilder
             "Japan1" => ("ja", 0x3042),
             _ => ("ko", 0xD55C),
         };
-        return SKFontManager.Default.MatchCharacter(null, SKFontStyle.Normal, [language], sample);
+        lock (FontManagerLock.Instance)
+            return SKFontManager.Default.MatchCharacter(null, SKFontStyle.Normal, [language], sample);
     });
 
     private static (CidCMap? CMap, bool Vertical) EncodingCMap(PdfDocument document, PdfDictionary fontDict)

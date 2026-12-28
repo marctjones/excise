@@ -159,7 +159,7 @@ internal sealed record EmbeddedFont(
     /// <summary>The typeface of a font program, or null when the backend refuses it.</summary>
     private static SKTypeface? LoadTypeface(byte[] program)
     {
-        lock (RenderContext._typefaceLoadLock)
+        lock (FontManagerLock.Instance)
         {
             try
             {
@@ -172,7 +172,7 @@ internal sealed record EmbeddedFont(
 
     private static bool ProducesGlyphOutlines(SKTypeface typeface)
     {
-        lock (RenderContext._typefaceLoadLock)
+        lock (FontManagerLock.Instance)
         {
             // Sample up to 16 evenly-distributed glyph indices; if none have an
             // outline, the CFF program is unreadable for our purposes.

@@ -13,7 +13,8 @@ namespace Excise.Rendering.Fonts;
 /// <para>It lives here, rather than as a private field of the renderer, because
 /// <see cref="AnnotationTypesetter"/> needs the SAME lock: it opens font data
 /// through the shaper and queries the font manager for fallbacks (#1363). One
-/// object, one lock, reachable from production code.</para>
+/// object, one lock, reachable from production code. Code that holds it takes
+/// no other lock, so it cannot deadlock.</para>
 /// </summary>
 internal static class FontManagerLock
 {
