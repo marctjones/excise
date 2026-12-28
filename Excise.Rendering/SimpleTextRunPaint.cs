@@ -142,9 +142,12 @@ internal static class SimpleTextRunPaint
         else if (strokeText && ctx.DrawCanvas.IsCollecting)
             ctx.StrokeGlyphsOnPaper(oneGlyph(), font, strokePaint);
         else if (strokeText)
-            ctx.RenderWithCurrentSoftMask(
-                () => ctx.DrawFallbackGlyph(glyphText, cursor, fallbackGlyphScale, font, strokePaint),
-                strokePaint);
+        {
+            using var strokeGlyphPath = ctx.BuildScaledGlyphPath(font, currentFont.Typeface!, glyphText, cursor, fallbackGlyphScale);
+            ctx.StrokeTextUsingGlyphPath(
+                strokeGlyphPath, strokePaint,
+                () => ctx.DrawFallbackGlyph(glyphText, cursor, fallbackGlyphScale, font, strokePaint));
+        }
         if (localClipPath != null)
         {
             var glyphPath = ctx.GetCachedGlyphOutline(font, currentFont.Typeface!, glyphText);
@@ -212,9 +215,13 @@ internal static class SimpleTextRunPaint
             else if (strokeText && ctx.DrawCanvas.IsCollecting)
                 ctx.StrokeGlyphsOnPaper(ctx.Placed(gids, positions, null, font), font, strokePaint);
             else if (strokeText)
-                ctx.RenderWithCurrentSoftMask(
-                    () => ctx.DrawCanvas.DrawText(blob, 0, 0, strokePaint),
-                    strokePaint);
+            {
+                using var strokeGlyphPath = positions != null
+                    ? ctx.BuildGlyphIdTextPath(gids, positions, currentFont.Typeface!, font)
+                    : ctx.BuildGlyphIdTextPath(gids, currentFont.Typeface!, font, measurePaint);
+                ctx.StrokeTextUsingGlyphPath(
+                    strokeGlyphPath, strokePaint, () => ctx.DrawCanvas.DrawText(blob, 0, 0, strokePaint));
+            }
         }
 
         if (clipText)
@@ -259,9 +266,9 @@ internal static class SimpleTextRunPaint
         else if (strokeText && ctx.DrawCanvas.IsCollecting)
             ctx.StrokeGlyphsOnPaper(PageCanvas.Place(text, font), font, strokePaint);
         else if (strokeText)
-            ctx.RenderWithCurrentSoftMask(
-                () => ctx.DrawCanvas.DrawText(text, 0, 0, font, strokePaint),
-                strokePaint);
+            ctx.StrokeTextUsingGlyphPath(
+                ctx.GetCachedGlyphOutline(font, currentFont.Typeface!, text), strokePaint,
+                () => ctx.DrawCanvas.DrawText(text, 0, 0, font, strokePaint));
         if (clipText)
         {
             var localClipPath = ctx.GetCachedGlyphOutline(font, currentFont.Typeface!, text);

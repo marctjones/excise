@@ -26,6 +26,7 @@ semantic versioning.
 
 - **A form answer keeps its non-breaking spaces.** They were stored as a euro sign.
 - **A filled shape no longer shows through its own see-through outline** (#2867). The inner half of the outline had a different color from the outer half; it now has one color, as the PDF standard asks.
+- **Bold text made by outlining the letters no longer shows light lines inside them.** Many programs make bold this way. The outline followed a slightly different letter shape than the fill. Text that is only outlined also follows the exact shape now.
 - **Annotations in a layer that is turned off are no longer shown or printed** (#2865), as other text and graphics in that layer already were not. Redaction already treated them as hidden.
 - **Very thin lines stay faint on pages that mix colors in CMYK**, as they are on other pages. They were drawn at full strength, so small views of such a page filled up with lines.
 - **The outline of a filled shape gets the right color on pages that mix colors in CMYK** (#2867). A see-through or blended outline was mixed in RGB when the shape was drawn with one fill-and-stroke command, so it came out darker or lighter than the same outline drawn alone.

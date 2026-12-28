@@ -584,6 +584,24 @@ internal partial class RenderContext
     }
 
     /// <summary>
+    /// Stroke a text run along the same glyph outlines that
+    /// <see cref="FillTextUsingGlyphPath"/> fills. DrawText strokes the platform
+    /// scaler's hinted outline, which can lie a fraction of a pixel away from the
+    /// filled one, so text that is filled and stroked (Tr 2, how simulated bold is
+    /// written) showed light arcs between the two inside curved letters.
+    ///
+    /// <paramref name="fallbackDraw"/> runs in the same cases as for a fill, so raw
+    /// Type 1 faces and faces without outlines fill and stroke through one scaler too.
+    /// </summary>
+    internal void StrokeTextUsingGlyphPath(SKPath? glyphRunPath, SKPaint strokePaint, Action fallbackDraw)
+    {
+        var strokesOutline = _currentFont?.HasRawType1Program != true && glyphRunPath is { IsEmpty: false };
+        RenderWithCurrentSoftMask(
+            strokesOutline ? () => _canvas.DrawPath(glyphRunPath!, strokePaint) : fallbackDraw,
+            strokePaint);
+    }
+
+    /// <summary>
     /// Outline-path equivalent of <see cref="DrawFallbackGlyph"/> for fill
     /// mode (see <see cref="FillTextUsingGlyphPath"/> for why fills avoid
     /// DrawText). Returns the glyph positioned at <paramref name="cursor"/>
