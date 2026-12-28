@@ -227,7 +227,7 @@ internal static class AppearanceStreamRedactor
 
         // One box per line of a match that wraps (#1791).
         var areas = matches.SelectMany(m => m.Lines)
-            .Select(PdfDocumentRedactionExtensions.BoundingBoxOf).ToList();
+            .Select(RedactionBoxes.BoundingBoxOf).ToList();
 
         byte[] newBytes;
         try

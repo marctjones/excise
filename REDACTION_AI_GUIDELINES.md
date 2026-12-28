@@ -136,6 +136,7 @@ A Form XObject is a stream, so it can never sit inside a compressed object strea
 | File | Role |
 |---|---|
 | `Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs` | `RedactText`, the document entry point |
+| `Excise.Core/Redaction/RedactionBoxes.cs` | The area that removes a line of a match, and the box drawn over it |
 | `Excise.Core/Redaction/PdfPageRedactionExtensions.cs` | `RedactArea*`, the page entry points; `RedactAreasInternal` runs the pipeline |
 | `Excise.Core/Redaction/GlyphRemover.cs` | The glyph pass, in the three steps below |
 | `Excise.Core/Redaction/GlyphSelection.cs`, `TextObjectRange.cs`, `LetterFinder.cs` | Choose the glyphs that go |

@@ -268,7 +268,7 @@ public sealed class RedactionFontGlyphScrubTests : IDisposable
     {
         var match = PdfDocumentRedactionExtensions.FindTextMatches(doc.GetPage(page).Letters, text, caseSensitive: true);
         match.Should().ContainSingle($"anti-vacuity: '{text}' is drawn once on page {page}");
-        return PdfDocumentRedactionExtensions.BoundingBoxOf(match[0]);
+        return RedactionBoxes.BoundingBoxOf(match[0]);
     }
 
     private static IReadOnlyList<FontCarrierHit> Measure(string path, string chars) => FontCarrierProbe.Measure(path, chars);

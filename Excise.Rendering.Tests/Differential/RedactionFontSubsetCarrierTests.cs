@@ -296,7 +296,7 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
             var page = doc.GetPage(1);
             var match = PdfDocumentRedactionExtensions.FindTextMatches(page.Letters, term, caseSensitive: true);
             match.Should().ContainSingle("anti-vacuity: the term is drawn once, on page 1");
-            report = page.RedactAreaWithReport(PdfDocumentRedactionExtensions.BoundingBoxOf(match[0]), options);
+            report = page.RedactAreaWithReport(RedactionBoxes.BoundingBoxOf(match[0]), options);
             PdfDocumentRedactionExtensions.FindTextMatches(doc.GetPage(1).Letters, term, caseSensitive: true)
                 .Should().BeEmpty("the area must remove the term");
         }

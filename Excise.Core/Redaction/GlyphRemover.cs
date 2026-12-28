@@ -88,7 +88,7 @@ internal class GlyphRemover
     /// which the marker drawn for one redaction area ends, given that area and
     /// the glyphs removed in it. The line keeps exactly that much room so the
     /// marker covers nothing that follows. Null: the RedactText marker,
-    /// <see cref="PdfDocumentRedactionExtensions.FixedMarkerBoxFor"/>.
+    /// <see cref="RedactionBoxes.FixedMarkerBoxFor"/>.
     /// </summary>
     internal Func<PdfRectangle, IReadOnlyList<Letter>, double>? MarkerRight { get; set; }
 
@@ -215,8 +215,8 @@ internal class GlyphRemover
         Func<PdfRectangle, IReadOnlyList<Letter>, double, double>? keepTurned = Width switch
         {
             WidthPolicy.FixedMarker => (area, removed, _) => MarkerRight == null
-                ? PdfDocumentRedactionExtensions.FixedMarkerLength(removed)
-                : PdfDocumentRedactionExtensions.ExtentAlongLine(area, removed),
+                ? RedactionBoxes.FixedMarkerLength(removed)
+                : RedactionBoxes.ExtentAlongLine(area, removed),
             WidthPolicy.QuantizeGap => (_, removed, width) => QuantizedGap(removed, width),
             _ => null,
         };
@@ -241,14 +241,14 @@ internal class GlyphRemover
     /// </summary>
     private static double QuantizedGap(IReadOnlyList<Letter> removed, double width)
     {
-        var heights = removed.Select(PdfDocumentRedactionExtensions.CellHeight).Where(h => h > 0).OrderBy(h => h).ToList();
+        var heights = removed.Select(RedactionBoxes.CellHeight).Where(h => h > 0).OrderBy(h => h).ToList();
         if (heights.Count == 0 || !(width > 0)) return 0;
         var em = heights[heights.Count / 2];
         return Math.Ceiling(width / em - 1e-9) * em;
     }
 
     private static double FixedMarkerRight(PdfRectangle area, IReadOnlyList<Letter> removed) =>
-        PdfDocumentRedactionExtensions.FixedMarkerBoxFor(
+        RedactionBoxes.FixedMarkerBoxFor(
             BoundsOf(removed), removed).Normalize().Right;
 
     /// <summary>The rectangle around <paramref name="glyphs"/>; empty for none.</summary>

@@ -94,7 +94,7 @@ public class SelectionRedactionApplyTests : IDisposable
     {
         var match = PdfDocumentRedactionExtensions.FindTextMatches(page.Letters, text, caseSensitive: true);
         match.Should().ContainSingle($"fixture sanity: '{text}' is drawn once on page {page.PageNumber}");
-        return PdfDocumentRedactionExtensions.BoundingBoxOf(match[0]);
+        return RedactionBoxes.BoundingBoxOf(match[0]);
     }
 
     [FixedAvaloniaFact(Timeout = 120000)]

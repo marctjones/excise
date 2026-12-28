@@ -77,7 +77,7 @@ public static partial class PdfDocumentRedactionExtensions
                             (before, text, after) = read.Around(occurrence);
                         found.Add(new FoundTextMatch(
                             pageNumber, order, before, text, after,
-                            occurrence.Lines.Select(line => BoundingBoxOf(line).Normalize()).ToList(),
+                            occurrence.Lines.Select(line => RedactionBoxes.BoundingBoxOf(line).Normalize()).ToList(),
                             occurrence.Owner == null ? TextMatchPlace.Page
                                 : occurrence.Owner.IsField ? TextMatchPlace.FormField : TextMatchPlace.Comment,
                             occurrence.Owner == null && visibility.IsHidden(occurrence.Letters)));
@@ -145,7 +145,7 @@ public static partial class PdfDocumentRedactionExtensions
         return occurrences;
     }
 
-    internal static (double X, double Y) CentreOf(IReadOnlyList<Letter> letters) => CentreOf(BoundingBoxOf(letters));
+    internal static (double X, double Y) CentreOf(IReadOnlyList<Letter> letters) => CentreOf(RedactionBoxes.BoundingBoxOf(letters));
 
     internal static (double X, double Y) CentreOf(PdfRectangle box) =>
         ((box.Left + box.Right) / 2, (box.Bottom + box.Top) / 2);

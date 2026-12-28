@@ -454,7 +454,7 @@ public static class PdfPageRedactionExtensions
         if (options.DrawBox && (options.FixedMarker || !options.CloseWidth))
             RedactionMarkOverlay.AppendBlackRectangles(page,
                 list.Select((area, i) => markerShifts.TryGetValue(i, out var shift)
-                    ? PdfDocumentRedactionExtensions.Shifted(area, shift.Dx, shift.Dy) : area).ToList(),
+                    ? RedactionBoxes.Shifted(area, shift.Dx, shift.Dy) : area).ToList(),
                 options.BoxColor);
         // #1863, from the walk before the profile pass: not a form that pass freed (#1868).
         var reachable = page.UndecodableForms.Count == 0 ? null : page.Document.ComputeReachableObjects();
@@ -791,7 +791,7 @@ public static class PdfPageRedactionExtensions
             .SelectMany(area => TextSelectionEngine.GroupIntoLines(letters.Where(l =>
                 !string.IsNullOrWhiteSpace(l.Value) && strategy.Selects(l, area))))
             .Where(line => line.Count > 0)
-            .Select(PdfDocumentRedactionExtensions.BoundingBoxOf)
+            .Select(RedactionBoxes.BoundingBoxOf)
             .ToList();
 
     /// <summary>

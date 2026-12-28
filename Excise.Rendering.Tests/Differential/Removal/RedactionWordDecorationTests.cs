@@ -508,7 +508,7 @@ public class RedactionWordDecorationTests : IDisposable
         using var doc = PdfDocument.Open(source);
         var page = doc.GetPage(1);
         var area = PdfDocumentRedactionExtensions.FindTextMatches(page.Letters, Secret, caseSensitive: true)
-            .Select(PdfDocumentRedactionExtensions.BoundingBoxOf)
+            .Select(RedactionBoxes.BoundingBoxOf)
             .OrderBy(box => box.Bottom)
             .First();
         report = textSelection
