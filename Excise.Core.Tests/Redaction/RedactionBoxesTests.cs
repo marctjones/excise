@@ -28,6 +28,21 @@ public class RedactionBoxesTests
     private static PdfRectangle BoxOf(List<Letter> line) => RedactionBoxes.BoundingBoxOf(line);
 
     [Fact]
+    public void TheBoxOfAMatch_ReachesItsLowestAndHighestGlyph_WhicheverTheyAre()
+    {
+        // A drop and a raised, larger glyph in the middle: neither end of the match sets the height.
+        List<Letter> match =
+        [
+            .. Line("a"),
+            new Letter("g", new PdfRectangle(110, 694, 120, 708), Size, "F", 110, 700, 10, 'g'),
+            new Letter("H", new PdfRectangle(120, 702, 130, 726), Size * 2, "F", 120, 702, 10, 'H'),
+            .. Line("b", x: 130),
+        ];
+
+        BoxOf(match).Should().Be(new PdfRectangle(100, 694, 140, 726));
+    }
+
+    [Fact]
     public void TheRemovalArea_IsTheCentreline_SoTightLeadingDoesNotTakeTheNextLine()
     {
         var line = Line("abc");
