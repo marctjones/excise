@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Excise.Core.Primitives;
 
@@ -46,12 +47,30 @@ internal static class MailtoLink
     /// </summary>
     internal static string RecipientsForDisplay(string mailto)
     {
+        var (to, cc, bcc) = Read(mailto);
+        var text = new StringBuilder();
+        AppendLine(text, "To", to);
+        AppendLine(text, "Cc", cc);
+        AppendLine(text, "Bcc", bcc);
+        return text.Length == 0 ? string.Empty : text.Append('\n').ToString();
+    }
+
+    /// <summary>Every address the email goes to, one by one. Empty for other links.</summary>
+    internal static IReadOnlyList<string> AddressesOf(string mailto)
+    {
+        var (to, cc, bcc) = Read(mailto);
+        return [.. to.Concat(cc).Concat(bcc)
+            .SelectMany(l => l.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))];
+    }
+
+    private static (List<string> To, List<string> Cc, List<string> Bcc) Read(string mailto)
+    {
+        List<string> to = [], cc = [], bcc = [];
         if (!mailto.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
-            return string.Empty;
+            return (to, cc, bcc);
 
         var rest = mailto["mailto:".Length..];
         var queryAt = rest.IndexOf('?');
-        List<string> to = [], cc = [], bcc = [];
         Add(to, queryAt < 0 ? rest : rest[..queryAt]);
         if (queryAt >= 0)
         {
@@ -71,12 +90,7 @@ internal static class MailtoLink
                     Add(kind, field[(eq + 1)..]);
             }
         }
-
-        var text = new StringBuilder();
-        AppendLine(text, "To", to);
-        AppendLine(text, "Cc", cc);
-        AppendLine(text, "Bcc", bcc);
-        return text.Length == 0 ? string.Empty : text.Append('\n').ToString();
+        return (to, cc, bcc);
     }
 
     private static void Add(List<string> recipients, string encoded)

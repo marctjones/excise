@@ -600,6 +600,8 @@ public class PdfLinkTests
 
     [Theory]
     [InlineData("https://example.com/", PdfLinkKind.ExternalUri)]
+    [InlineData("mailto:a@example.com,b@example.com?subject=Hello", PdfLinkKind.ExternalUri)]
+    [InlineData("mailto:a@example.com,b@", PdfLinkKind.Dangerous)]
     [InlineData("file:///etc/passwd", PdfLinkKind.Dangerous)]
     [InlineData("javascript:alert", PdfLinkKind.Dangerous)]
     [InlineData("page.html#here", PdfLinkKind.Dangerous)]

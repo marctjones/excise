@@ -94,6 +94,8 @@ public class ExternalLinkClickTests
     [InlineData("https://www.mybank.com@evil.example/x", "Site: evil.example\n", false, true)]
     [InlineData("mailto:help@\u0430pple.com", "Email goes to: xn--pple-43d.com\n", true, false)]
     [InlineData("mailto:someone@example.com", "To: someone@example.com\n", false, false)]
+    [InlineData("mailto:someone@example.com,help@\u0430pple.com", "Email goes to: xn--pple-43d.com\n", true, false)]
+    [InlineData("mailto:someone@example.com?bcc=help@\u0430pple.com", "Email goes to: xn--pple-43d.com\n", true, false)]
     public async Task OpenExternalLinkCommand_NamesTheSite_AndSaysWhenTheAddressCanMislead(
         string uri, string? site, bool otherLetters, bool userName)
     {
@@ -181,6 +183,8 @@ public class ExternalLinkClickTests
     [InlineData("mailto:a@example.com?bcc=b@example.com&bcc=", "To: a@example.com\nBcc: b@example.com\n\n")]
     [InlineData("mailto:?to=a@example.com,b@example.com&%62cc=c%40example.com",
         "To: a@example.com,b@example.com\nBcc: c@example.com\n\n")]
+    [InlineData("mailto:a@example.com,b+c@example.com;d@example.com?cc=e@example.com",
+        "To: a@example.com, b+c@example.com,d@example.com\nCc: e@example.com\n\n")]
     // RFC 6068: "+" is itself, not a space.
     [InlineData("mailto:name+tag@example.com?cc=other%2Btag@example.com",
         "To: name+tag@example.com\nCc: other+tag@example.com\n\n")]

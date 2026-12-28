@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Excise.App.ViewModels;
 
@@ -24,6 +26,12 @@ internal static class LinkSite
             text += "\u26a0 The part of this link before the @ is a user name, not the site it opens.\n\n";
         return text;
     }
+
+    /// <summary>As <see cref="Explain"/>, for each address an email goes to, because any of them can mislead.</summary>
+    internal static string ExplainEach(IEnumerable<string> emailAddresses) =>
+        string.Concat(emailAddresses
+            .Select(a => Uri.TryCreate("mailto:" + a, UriKind.Absolute, out var link) ? Explain(link) : string.Empty)
+            .Distinct());
 
     /// <summary>The site in parentheses when the address itself can mislead; otherwise empty.</summary>
     internal static string HoverNote(string target) =>

@@ -145,7 +145,7 @@ internal static class PdfLinkParser
                     var uriObj = doc.Resolve(action.GetOptional("URI") ?? (PdfObject)PdfNull.Instance);
                     var uriValue = (uriObj as PdfString)?.Value;
                     if (string.IsNullOrWhiteSpace(uriValue)) return null;
-                    var allowed = System.Uri.TryCreate(uriValue, System.UriKind.Absolute, out var parsed)
+                    var allowed = LinkAddress.TryParse(uriValue, out var parsed)
                         && AllowedUriSchemes.Contains(parsed.Scheme);
                     return new PdfLink(
                         rect,

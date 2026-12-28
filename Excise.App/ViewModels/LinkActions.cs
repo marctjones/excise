@@ -87,7 +87,7 @@ internal sealed class LinkActions : ViewModelBase
             "Open Link?",
             $"This will open the following link in your default browser:\n\n{shownUri}\n\n" +
             MailtoLink.RecipientsForDisplay(target) +
-            LinkSite.Explain(parsed) +
+            (MailtoLink.AddressesOf(target) is { Count: > 0 } addresses ? LinkSite.ExplainEach(addresses) : LinkSite.Explain(parsed)) +
             (UnicodeTextSafety.ContainsBidiControl(uri)
                 ? "\u26a0 This link contains text-direction control characters, which can make " +
                   "a URL display differently from where it actually leads. Treat it as untrusted.\n\n"

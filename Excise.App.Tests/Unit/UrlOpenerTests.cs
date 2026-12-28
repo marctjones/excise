@@ -18,6 +18,11 @@ public class UrlOpenerTests
         "mailto:someone@example.com?SUBJECT=Hi")]
     [InlineData("mailto:someone@example.com?%61ttach=/tmp/x&body=Hello",
         "mailto:someone@example.com?body=Hello")]
+    // Several addresses before the "?" are valid (RFC 6068); .NET takes only one there.
+    [InlineData("mailto:a@example.com,", "mailto:a@example.com")]
+    [InlineData("mailto:a@example.com,b@example.com", "mailto:a@example.com?to=b@example.com")]
+    [InlineData(" MAILTO:a@example.com, b+c&d@example.com;%20e@example.com,?cc=f@example.com&attach=/tmp/x",
+        "mailto:a@example.com?to=b%2Bc%26d@example.com,e@example.com&cc=f@example.com")]
     public void AllowedLinks_AreOpenedAsTheParsedAbsoluteUri(string input, string expected) =>
         UrlOpener.ToOpenableTarget(input).Should().Be(expected);
 
@@ -33,6 +38,10 @@ public class UrlOpenerTests
     [InlineData("C:\\Windows\\System32\\calc.exe")]
     [InlineData("\\\\server\\share\\x")]
     [InlineData("not a url & calc.exe")]
+    [InlineData("mailto:a@example.com,b@")]
+    [InlineData("mailto:a@example.com,nobody")]
+    [InlineData("mailto:a@b@example.com,c@example.com")]
+    [InlineData("mailto:a@example.com,b@example.com%0D%0ACc:c@example.com")]
     public void Everything_Else_IsRefused(string? input) =>
         UrlOpener.ToOpenableTarget(input).Should().BeNull();
 

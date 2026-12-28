@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
+using Excise.Core.Document;
 
 namespace Excise.App.Services;
 
@@ -34,7 +35,7 @@ internal static class UrlOpener
     {
         if (string.IsNullOrWhiteSpace(url))
             return null;
-        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var parsed) || !AllowedSchemes.Contains(parsed.Scheme))
+        if (!LinkAddress.TryParse(url, out var parsed) || !AllowedSchemes.Contains(parsed.Scheme))
             return null;
         // #2684: a mailto keeps only to, cc, bcc, subject and body.
         return parsed.Scheme.Equals("mailto", StringComparison.OrdinalIgnoreCase)
