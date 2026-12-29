@@ -480,7 +480,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         }
     }
 
-    internal PdfObject GetObject(int objectNumber)
+    /// <param name="objectNumber">The object's number.</param>
+    /// <param name="decodeLater">Leave a stream not yet read undecoded until its first reader wants it.</param>
+    internal PdfObject GetObject(int objectNumber, bool decodeLater = false)
     {
         lock (_parseLock)
         {
@@ -557,7 +559,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
                 }
 
                 if (obj is PdfStream { IsFiltered: true } filteredStream && !LockIfEncrypted(filteredStream))
-                    PrepareFilteredStream(filteredStream);
+                    PrepareFilteredStream(filteredStream, decodeLater);
             }
 
             // What the file says, byte for byte — the one state F3 may forget.
@@ -588,7 +590,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// Resolve the JBIG2 globals of a stream whose filters are resolved, then decode it, or leave that to
     /// its first reader.
     /// </summary>
-    private void PrepareFilteredStream(PdfStream filteredStream)
+    private void PrepareFilteredStream(PdfStream filteredStream, bool decodeLater = false)
     {
         ResolveJbig2GlobalsReferences(filteredStream);
 
@@ -616,6 +618,12 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             // A file can have any number of object streams (#2743). Past the limit one more is
             // still read, so the total stays under twice the limit.
             var isObjectStream = filteredStream.GetNameOrNull("Type") == "ObjStm";
+            if (decodeLater && !isObjectStream)
+            {
+                filteredStream.DeferDecode(DecodeDeferredStream, verifyRedecode: true);
+                return;
+            }
+
             if (isObjectStream)
                 Filters.StreamDecodeLimits.ThrowIfExceeded(_objectStreamBytes, Filters.StreamDecodeLimits.MaxDecompressedBytes);
 
@@ -747,13 +755,15 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// document open, and a decoder that ATTEMPTED the decode and refused has
     /// something worth saying, which is recorded on the stream (#1396).
     /// </summary>
-    private void DecodeStream(PdfStream stream)
+    private void DecodeStream(PdfStream stream, long maxBytes = Filters.StreamDecodeLimits.MaxDecompressedBytes)
     {
         try
         {
-            _decompressor.Decompress(stream);
+            _decompressor.Decompress(stream, maxBytes);
         }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        // Over what this reader has room for says nothing about the stream: it is told, and nothing is recorded.
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)
+            && !(maxBytes < Filters.StreamDecodeLimits.MaxDecompressedBytes && Filters.StreamDecodeLimits.IsResourceGuard(ex)))
         {
             // Image and unsupported content filters may remain encoded.
             // A decode-ceiling refusal (#1408, #2104) records its reason too:
@@ -782,9 +792,9 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// the reverse. <see cref="_decompressor"/> is shared without a lock: the
     /// filter registry and its decoders hold no per-decode mutable state.
     /// </remarks>
-    private void DecodeDeferredStream(PdfStream stream)
+    private void DecodeDeferredStream(PdfStream stream, long maxBytes)
     {
-        DecodeStream(stream);
+        DecodeStream(stream, maxBytes);
         if (stream.IsDecoded && !IsDeferredDecodeImage(stream))
             _decodedBudget.Add(stream, stream.DecodedData.LongLength);
     }
@@ -799,12 +809,14 @@ internal sealed class PdfDocumentObjectStore : IDisposable
     /// cancellation (#2140). Chains without a cycle are followed to any length:
     /// the spec sets no limit.
     /// </summary>
-    internal PdfObject Resolve(PdfObject obj)
+    /// <param name="obj">A value, or a reference to one.</param>
+    /// <param name="decodeLater">As for <see cref="GetObject(int, bool)"/>.</param>
+    internal PdfObject Resolve(PdfObject obj, bool decodeLater = false)
     {
         if (obj is not PdfReference first)
             return obj;
 
-        obj = GetObject(first);
+        obj = GetObject(first.ObjectNum, decodeLater);
         if (obj is not PdfReference)
             return obj;
 
@@ -814,7 +826,7 @@ internal sealed class PdfDocumentObjectStore : IDisposable
         {
             if (!visited.Add(reference.ObjectNum))
                 return PdfNull.Instance;
-            obj = GetObject(reference);
+            obj = GetObject(reference.ObjectNum, decodeLater);
         }
 
         return obj;

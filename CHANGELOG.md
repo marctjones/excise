@@ -65,6 +65,7 @@ semantic versioning.
   - Lines show their arrowheads and other endings. Dashed borders are dashed, and a border of width 0 is not drawn.
   - A see-through highlight leaves the text dark, and marks on text that runs upwards or upside down follow the text.
   - An imported note keeps its color.
+- **A page made to unpack to gigabytes is refused early** (#2908). A test file of 16 MB took 30 seconds and 7.7 GB of memory to draw, and now takes less than 2 seconds and 1.4 GB.
 
 ## [3.39.0] - 2026-12-28
 

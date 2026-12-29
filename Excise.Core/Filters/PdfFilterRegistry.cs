@@ -63,7 +63,7 @@ internal sealed class AsciiHexFilterDecoder : AliasedFilterDecoder
     }
 
     public override byte[] Decode(byte[] data, PdfFilterDecodeContext context)
-        => BasicStreamFilters.DecodeAsciiHex(data);
+        => BasicStreamFilters.DecodeAsciiHex(data, context.MaxDecodedBytes);
 }
 
 internal sealed class Ascii85FilterDecoder : AliasedFilterDecoder
@@ -74,7 +74,7 @@ internal sealed class Ascii85FilterDecoder : AliasedFilterDecoder
     }
 
     public override byte[] Decode(byte[] data, PdfFilterDecodeContext context)
-        => BasicStreamFilters.DecodeAscii85(data);
+        => BasicStreamFilters.DecodeAscii85(data, context.MaxDecodedBytes);
 }
 
 internal sealed class RunLengthFilterDecoder : AliasedFilterDecoder
@@ -85,7 +85,7 @@ internal sealed class RunLengthFilterDecoder : AliasedFilterDecoder
     }
 
     public override byte[] Decode(byte[] data, PdfFilterDecodeContext context)
-        => BasicStreamFilters.DecodeRunLength(data);
+        => BasicStreamFilters.DecodeRunLength(data, context.MaxDecodedBytes);
 }
 
 internal sealed class BrotliFilterDecoder : AliasedFilterDecoder
@@ -96,7 +96,7 @@ internal sealed class BrotliFilterDecoder : AliasedFilterDecoder
     }
 
     public override byte[] Decode(byte[] data, PdfFilterDecodeContext context)
-        => BasicStreamFilters.DecodeBrotli(data);
+        => BasicStreamFilters.DecodeBrotli(data, context.MaxDecodedBytes);
 }
 
 internal sealed class PassThroughFilterDecoder : AliasedFilterDecoder

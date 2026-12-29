@@ -76,15 +76,27 @@ public partial class PdfPage
         if (contentsObj is PdfArray array)
         {
             // Multiple content streams - concatenate
+            const long limit = Filters.StreamDecodeLimits.MaxDecompressedBytes;
             var complete = true;
-            var boundaries = new List<int>();
-            var streamCount = 0;
-            using var ms = new MemoryStream();
+            var parts = new List<byte[]>();
+            var total = 0L;
             foreach (var item in array)
             {
-                var resolved = _document.Resolve(item);
+                var resolved = _document.ResolveUndecoded(item);
                 if (resolved is not PdfStream contentStream)
                     continue;
+
+                // Each stream is within the limit; a page can list any number of them, or one many times (#2743).
+                // So each is decoded only as far as the page has room left (#2908).
+                if (total > 0 && contentStream.DecodesToMoreThan(limit - total))
+                {
+                    if (!skipRecoverableContentStreams)
+                        Filters.StreamDecodeLimits.ThrowIfExceeded(long.MaxValue, limit);
+                    warningList.Add(ContentStreamReadWarning.TooMuchContent(
+                        contentStream.ObjectNumber ?? 0, contentStream.GenerationNumber ?? 0));
+                    complete = false;
+                    break;
+                }
 
                 if (!TryGetDecodedContentStreamBytes(
                         contentStream,
@@ -96,28 +108,23 @@ public partial class PdfPage
                     continue;
                 }
 
-                // Each stream is within the limit; a page can list any number of them, or one many times (#2743).
-                var total = ms.Length + streamData.Length;
-                if (total > Filters.StreamDecodeLimits.MaxDecompressedBytes && skipRecoverableContentStreams)
-                {
-                    warningList.Add(ContentStreamReadWarning.TooMuchContent(
-                        contentStream.ObjectNumber ?? 0, contentStream.GenerationNumber ?? 0));
-                    complete = false;
-                    break;
-                }
-                Filters.StreamDecodeLimits.ThrowIfExceeded(total, Filters.StreamDecodeLimits.MaxDecompressedBytes);
-
-                // A boundary marks the start of every element AFTER the
-                // first, so it must be recorded before this element's own
-                // bytes (and separator) are written (#1449).
-                if (streamCount > 0)
-                    boundaries.Add((int)ms.Position);
-                streamCount++;
-
-                ms.Write(streamData);
-                ms.WriteByte((byte)'\n'); // Separate streams with newline
+                parts.Add(streamData);
+                total += streamData.Length + 1L; // a newline separates it from the next
             }
-            data = ms.ToArray();
+
+            // Joined only once it is known to fit, in one array of the right size.
+            data = new byte[total];
+            var boundaries = new List<int>();
+            var offset = 0;
+            foreach (var part in parts)
+            {
+                // A boundary marks the start of every element AFTER the first (#1449).
+                if (offset > 0)
+                    boundaries.Add(offset);
+                part.CopyTo(data, offset);
+                offset += part.Length;
+                data[offset++] = (byte)'\n';
+            }
             warnings = warningList;
             if (complete && boundaries.Count > 0)
                 arrayBoundaries = boundaries;
@@ -203,7 +210,8 @@ public partial class PdfPage
             case PdfArray array:
                 foreach (var item in array)
                 {
-                    if (_document.Resolve(item) is PdfStream element)
+                    // A stream the page had no room for was never read: decoding it here would only be to drop it (#2908).
+                    if (_document.ResolveUndecoded(item) is PdfStream element)
                         released += Release(element);
                 }
                 break;

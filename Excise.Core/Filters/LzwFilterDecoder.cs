@@ -10,7 +10,7 @@ internal sealed class LzwFilterDecoder : AliasedFilterDecoder
     }
 
     public override byte[] Decode(byte[] data, PdfFilterDecodeContext context)
-        => Decode(data, context, StreamDecodeLimits.MaxDecompressedBytes);
+        => Decode(data, context, context.MaxDecodedBytes);
 
     /// <summary>
     /// Exposed with an explicit cap for <see cref="StreamDecodeLimits"/>'s own

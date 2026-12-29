@@ -13,8 +13,8 @@ internal sealed class FlateFilterDecoder : AliasedFilterDecoder
 
     public override byte[] Decode(byte[] data, PdfFilterDecodeContext context)
     {
-        var hint = ClampHint(context.Stream?.ExpectedDecodedLength ?? 0, data.LongLength, StreamDecodeLimits.MaxDecompressedBytes);
-        var decoded = DecodeFlateData(data, StreamDecodeLimits.MaxDecompressedBytes, hint);
+        var hint = ClampHint(context.Stream?.ExpectedDecodedLength ?? 0, data.LongLength, context.MaxDecodedBytes);
+        var decoded = DecodeFlateData(data, context.MaxDecodedBytes, hint);
         return PdfPredictor.ApplyIfNeeded(decoded, context.DecodeParms);
     }
 

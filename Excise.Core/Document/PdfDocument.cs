@@ -442,6 +442,10 @@ public partial class PdfDocument : IDisposable
     public PdfObject Resolve(PdfObject obj)
         => _objectStore.Resolve(obj);
 
+    /// <summary>As <see cref="Resolve"/>, but a stream read for the first time decodes only when someone asks for its bytes.</summary>
+    internal PdfObject ResolveUndecoded(PdfObject obj)
+        => _objectStore.Resolve(obj, decodeLater: true);
+
     /// <summary>
     /// Get document metadata title.
     /// </summary>
