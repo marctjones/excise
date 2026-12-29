@@ -27,8 +27,10 @@ Launch is slower here than on a computer with a graphics card.
 | Redact a word everywhere and save | book | 9.3 s | 8.9 s | 9.0 s |
 
 Runs of the same version differ by up to 10% in scrolling and page turns, so those differences are noise. The 14 ms
-for opening the book are not: they came back in both sets of runs. They fall after page 1 is shown, while the rest of
-the window loads, and the short document does not have them. Which change causes them is not known.
+for opening the book are the time of one more garbage collection (generation 1), not of slower code: opening allocates
+the same 25.4 MB in every version. The assistant, new in 3.38.0, adds 1 MB of allocation at launch, and since then that
+collection usually falls within the opening. 3.37.0 is as slow in the runs where it does: a median of 181 ms, against
+160 ms without it.
 
 | Most memory in use (resident) | 3.36.0 | 3.39.0 | 3.42.0 |
 |---|---|---|---|
@@ -87,6 +89,46 @@ display scale. "Map" is a USGS fact sheet of 4 pages, "book" is 200 pages of tex
 - Single page keeps up to 200 MB of page parts, as the scrolling view does. Before, it kept six pages, up to 160 MB.
 - The scrolling view is sharper above 250% and uses more memory there. The map at 2x peaks at 865 MB instead of 701 at
   300%, and at 1074 MB instead of 835 at 500%.
+
+### 3.43.0 with the one page view
+
+The app as in the first table, 3.42.0 (`b75344c2`) and 3.43.0 so far (`8cd5cb23`) in turns. Medians of 5 launches and
+3 runs of the rest. Processor time, and the most memory in use (resident).
+
+| What | Document | 3.42.0 | 3.43.0 | Memory 3.42.0 | Memory 3.43.0 |
+|---|---|---|---|---|---|
+| Launch until page 1 is drawn | court ruling | 1504 ms | 1524 ms | 278 MB | 275 MB |
+| | book | 1462 ms | 1432 ms | 240 MB | 241 MB |
+| | signed contract | 1895 ms | 1885 ms | 441 MB | 444 MB |
+| 30 page turns, single page | book | 2.77 s | 2.74 s | 296 MB | 378 MB |
+| 18 page turns, single page | signed contract | 4.5 s | 5.9 s | 450 MB | 870 MB |
+| Scroll end to end | signed contract | 9.5 s | 10.2 s | 968 MB | 1003 MB |
+| Three zoom steps, single page | budget with charts | 3.5 s | 0.88 s | 482 MB | 308 MB |
+| Three zoom steps, scrolling view | budget with charts | 0.84 s | 0.85 s | 302 MB | 316 MB |
+
+- Turning pages through large scans in single page takes about a third more processor time and almost twice the memory.
+  10 seconds later the memory was still in use. The .NET heap held 520 MB instead of 144 MB, more than the 200 MB of page
+  parts explain. What else it holds is not known.
+- Zooming in single page takes a quarter of the processor time.
+- Launch, scrolling and zoom in the scrolling view differ by no more than runs of one version do.
+
+### Copying tables without tags (3.45.0)
+
+3.45.0 looks for the lines and columns of tables that have no tags (#2621), so copying takes about 6% longer. Before is
+3.44.0. The first 8 pages of each document with formatting, the fastest of 12 passes in milliseconds, on the same kind of
+machine and with the same program as "The engine".
+
+| Document | 3.44.0 | 3.45.0 |
+|---|---|---|
+| Court ruling | 104 | 115 |
+| European Commission report | 173 | 217 |
+| Foss primer | 1635 | 1662 |
+| Testimony with tables | 157 | 204 |
+| IRS Publication 509 | 523 | 555 |
+| Public law | 167 | 178 |
+| All six | 2759 | 2932 |
+
+The peak memory went from 212 to 215 MB.
 
 ### Not measured
 
