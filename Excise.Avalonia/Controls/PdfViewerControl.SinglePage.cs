@@ -101,12 +101,12 @@ public partial class PdfViewerControl
     /// <summary>
     /// Add an applied redaction overlay (black rectangle) at the specified coordinates.
     /// </summary>
-    public void AddAppliedRedaction(PdfPageRect area) => SinglePagePart.AddAppliedRedaction(area);
+    public void AddAppliedRedaction(PdfPageRect area) => PageBoxes.AddApplied(area);
 
     /// <summary>
     /// Clear all applied redaction overlays.
     /// </summary>
-    public void ClearAppliedRedactions() => SinglePagePart.ClearAppliedRedactions();
+    public void ClearAppliedRedactions() => PageBoxes.ClearApplied();
 
     /// <summary>Clear any in-progress text selection (e.g. switching pages).</summary>
     public void ClearSelectionHighlight() => SinglePagePart.ClearSelectionHighlight();
@@ -116,7 +116,14 @@ public partial class PdfViewerControl
     internal Task RenderCurrentPageAsync() => SinglePagePart.RenderCurrentPageAsync();
     internal void ClearDisplay() => SinglePagePart.ClearDisplay();
     internal void RedrawTypewriterLayer() => TypewriterBoxes.Redraw();
-    internal void RedrawHiddenTextOverlays() => SinglePagePart.RedrawHiddenTextOverlays();
+
+    /// <summary>Draw what lies over the pages again: the pages or the view that shows them are others now.</summary>
+    internal void RedrawPageOverlays()
+    {
+        TypewriterBoxes.Redraw();
+        PageBoxes.Redraw();
+    }
+
     internal void DiscardEmptyPendingTypewriterText(System.Guid? except = null) =>
         TypewriterBoxes.DiscardEmpty(except);
     internal Point GetPressPoint(PointerEventArgs e) => SinglePagePart.GetPressPoint(e);

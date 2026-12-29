@@ -50,7 +50,7 @@ internal sealed class ViewerDocumentReactions
         if (_viewer.Document != null)
         {
             RefreshPageAnnotations();
-            _viewer.RedrawTypewriterLayer();
+            _viewer.RedrawPageOverlays();
             if (_viewer.ViewMode == PdfViewMode.Continuous)
             {
                 // #1876: a save's reload renders into the slots it kept.
@@ -74,7 +74,7 @@ internal sealed class ViewerDocumentReactions
         else
         {
             _viewer.Annotations = null;
-            _viewer.RedrawTypewriterLayer();
+            _viewer.RedrawPageOverlays();
             _viewer.ClearDisplay();
             _viewer.ContinuousPart.ClearContinuous();
         }
@@ -125,7 +125,7 @@ internal sealed class ViewerDocumentReactions
 
             // Load annotations for the new page and refresh the overlay.
             RefreshPageAnnotations();
-            _viewer.RedrawTypewriterLayer();
+            _viewer.RedrawPageOverlays();
 
             await _viewer.RenderCurrentPageAsync();
             _viewer.RaisePageChanged(_viewer.CurrentPage);
@@ -174,7 +174,7 @@ internal sealed class ViewerDocumentReactions
         _viewer.ClearSelectionHighlight();
         RefreshPageAnnotations();
         _viewer.RefreshSelectedAnnotation();
-        _viewer.RedrawTypewriterLayer();
+        _viewer.RedrawPageOverlays();
 
         if (_viewer.ViewMode == PdfViewMode.Continuous)
         {

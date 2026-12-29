@@ -64,7 +64,7 @@ internal sealed class ViewerViewModeSwitch
             _viewer.SinglePagePart.ShowAt(fraction);
         }
 
-        _viewer.TypewriterBoxes.Redraw(); // on the pages of the view now shown
+        _viewer.RedrawPageOverlays(); // on the pages of the view now shown
         _viewer.UpdateViewerAutomationProperties();
     }
 }

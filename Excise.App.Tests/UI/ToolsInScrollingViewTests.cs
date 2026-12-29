@@ -143,6 +143,31 @@ public sealed class ToolsInScrollingViewTests : IDisposable
         window.Close();
     }
 
+    [FixedAvaloniaFact(Timeout = 90000)]
+    public async Task AppliedRedactionsAndRevealedText_AreDrawnOnTheirPages()
+    {
+        var (window, _, viewer) = await OpenBetweenPagesAsync(1.6);
+        var area = new PdfRectangle(100, 690, 220, 740);
+
+        viewer.AddAppliedRedaction(PdfPageRect.FromContentPoints(2, area));
+        viewer.HiddenTextHighlights = [new HiddenTextHighlight("under the box", PdfPageRect.FromContentPoints(1, new PdfRectangle(80, 60, 260, 100)), "a box")];
+        await SettleAsync(window);
+
+        var box = viewer.ContinuousPart.LayerOn(2, PageLayer.AppliedRedactions)!.Children.OfType<Rectangle>().Single();
+        var (start, end) = WindowPoints(window, viewer, 2, area);
+        var topLeft = box.TranslatePoint(default, window)!.Value;
+        var bottomRight = box.TranslatePoint(new Point(box.Bounds.Width, box.Bounds.Height), window)!.Value;
+        Point.Distance(topLeft, start).Should().BeLessThan(2);
+        Point.Distance(bottomRight, end).Should().BeLessThan(2);
+        viewer.ContinuousPart.LayerOn(1, PageLayer.HiddenText)!.Children.OfType<TextBlock>().Single().Text.Should().Be("under the box");
+
+        viewer.ViewMode = PdfViewMode.SinglePage;
+        await SettleAsync(window);
+        viewer.PageLayerCanvas(PageLayer.AppliedRedactions).Children.Should().HaveCount(1, "the same box, on the same page, in single page");
+        viewer.PageLayerCanvas(PageLayer.HiddenText).Children.Should().BeEmpty("that text is on another page");
+        window.Close();
+    }
+
     private static string?[] ShownText(PdfViewerControl viewer, int page) =>
         viewer.ContinuousPart.LayerOn(page, PageLayer.Typewriter)!.GetVisualDescendants().OfType<TextBox>().Select(b => b.Text).ToArray();
 

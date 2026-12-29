@@ -176,9 +176,7 @@ internal sealed class MainWindowViewerConnection
                 viewer.AddPendingRedaction(area);
         }
 
-        foreach (var applied in viewModel.RedactionWorkflow.GetAppliedForPage(currentPage))
-        {
+        foreach (var applied in viewModel.RedactionWorkflow.AppliedRedactions)
             viewer.AddAppliedRedaction(applied.PageArea);
-        }
     }
 }

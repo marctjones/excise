@@ -628,6 +628,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     private readonly ViewerAutomationProperties _automationProperties;
     private readonly ViewerTypewriterWatch _typewriterWatch;
     internal ViewerTypewriterBoxes TypewriterBoxes { get; }
+    internal ViewerPageBoxes PageBoxes { get; }
     private readonly ViewerHiddenTextWatch _hiddenTextWatch;
     private readonly ViewerDocumentReactions _documentReactions;
     private readonly ViewerPropertyReactions _propertyReactions;
@@ -670,6 +671,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         _automationProperties = new ViewerAutomationProperties(this);
         _typewriterWatch = new ViewerTypewriterWatch(this);
         TypewriterBoxes = new ViewerTypewriterBoxes(this);
+        PageBoxes = new ViewerPageBoxes(this);
         _hiddenTextWatch = new ViewerHiddenTextWatch(this);
         _documentReactions = new ViewerDocumentReactions(this);
         _propertyReactions = new ViewerPropertyReactions(this);

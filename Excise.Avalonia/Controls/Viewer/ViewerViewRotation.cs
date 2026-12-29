@@ -47,6 +47,5 @@ internal sealed class ViewerViewRotation
         _viewer.SinglePagePart.InvalidateSinglePageLookAhead();
         _viewer.ShowPagesAgain();
         _viewer.SinglePagePart.RedrawFormFieldsLayer();
-        _viewer.RedrawHiddenTextOverlays();
     }
 }

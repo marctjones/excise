@@ -227,7 +227,7 @@ internal sealed class ContinuousViewPipeline
         _view.RefreshContinuousByteMirrors();
         _view.ContinuousItems.ItemsSource = rows is null ? slots : rows;
         _placement.SizeList();
-        _view.Viewer.RedrawTypewriterLayer(); // the overlays went with the old slots
+        _view.Viewer.RedrawPageOverlays(); // the overlays went with the old slots
 
         // Re-assert CurrentPage now that the slots exist.
         //

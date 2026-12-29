@@ -66,8 +66,6 @@ internal sealed class SinglePageRenderer : IDisposable
     internal double DisplayScale => SinglePageDisplayScale;
     internal void ApplyZoomTransform() => UpdateZoomTransform();
 
-    internal void RedrawHiddenTextOverlays() => _view._hiddenText.RedrawHiddenTextOverlays();
-
     // DPI used for single-page viewer overlay scaling. Most pages use
     // DefaultRenderDpi, but huge page boxes lay out at a lower logical DPI.
     internal double ViewerUnitsPerPoint => _currentSinglePageRenderDpi / PdfPageRect.PdfPointsPerInch;
@@ -437,9 +435,5 @@ internal sealed class SinglePageRenderer : IDisposable
     internal void AddPendingRedaction(PdfPageRect area) => _view._redactionMarks.AddPendingRedaction(area);
 
     internal void ClearPendingRedactions() => _view._redactionMarks.ClearPendingRedactions();
-
-    internal void AddAppliedRedaction(PdfPageRect area) => _view._redactionMarks.AddAppliedRedaction(area);
-
-    internal void ClearAppliedRedactions() => _view._redactionMarks.ClearAppliedRedactions();
 
 }

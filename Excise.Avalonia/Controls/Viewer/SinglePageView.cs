@@ -63,7 +63,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
         Renderer = new SinglePageRenderer(this);
         LookAhead = new SinglePageLookAheadPass(this);
         _formFields = new SinglePageFormOverlay(this);
-        _hiddenText = new SinglePageHiddenTextOverlays(this);
         _searchHighlights = new SinglePageSearchHighlights(this);
         _redactionMarks = new SinglePageRedactionMarks(this);
         _selection = new SinglePageTextSelection(this);
@@ -78,7 +77,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal readonly SinglePageRenderer Renderer;
     internal readonly SinglePageLookAheadPass LookAhead;
     internal readonly SinglePageFormOverlay _formFields;
-    internal readonly SinglePageHiddenTextOverlays _hiddenText;
     internal readonly SinglePageSearchHighlights _searchHighlights;
     internal readonly SinglePageRedactionMarks _redactionMarks;
     private readonly SinglePageTextSelection _selection;
@@ -185,7 +183,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal bool HighlightFormFields => _state.HighlightFormFields;
     internal bool ShowExtendedOptionalContent => _state.ShowExtendedOptionalContent;
     internal IReadOnlyList<PdfField>? FormFields => _state.FormFields;
-    internal IEnumerable<HiddenTextHighlight>? HiddenTextHighlights => _state.HiddenTextHighlights;
 
     // The render state is the viewer's to publish; this view is its only writer.
     internal bool IsLoading
@@ -460,7 +457,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal void OnLoadingStateChanged() => Renderer.OnLoadingStateChanged();
     internal void OnErrorStateChanged() => Renderer.OnErrorStateChanged();
     internal void OnErrorMessageChanged() => Renderer.OnErrorMessageChanged();
-    internal void RedrawHiddenTextOverlays() => Renderer.RedrawHiddenTextOverlays();
     internal void RedrawFormFieldsLayer() => Renderer.RedrawFormFieldsLayer();
     internal void RedrawFieldPages(IReadOnlySet<int>? pages) => Renderer.RedrawFieldPages(pages);
     internal double ViewerUnitsPerPoint => Renderer.ViewerUnitsPerPoint;
@@ -474,9 +470,6 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
     internal void ClearSearchHighlights() => Renderer.ClearSearchHighlights();
     internal void AddPendingRedaction(PdfPageRect area) => Renderer.AddPendingRedaction(area);
     internal void ClearPendingRedactions() => Renderer.ClearPendingRedactions();
-    internal void AddAppliedRedaction(PdfPageRect area) => Renderer.AddAppliedRedaction(area);
-    internal void ClearAppliedRedactions() => Renderer.ClearAppliedRedactions();
-
     internal void CancelSinglePageLookAhead() => LookAhead.CancelSinglePageLookAhead();
     internal void InvalidateSinglePageLookAhead() => LookAhead.InvalidateSinglePageLookAhead();
     internal void SuppressSinglePageLookAheadAfterTrim() => LookAhead.SuppressSinglePageLookAheadAfterTrim();
