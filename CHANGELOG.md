@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.50.0] - 2026-12-29
+
 ### Added
 
 - **Excise speaks French, German, Spanish, Italian and Brazilian Portuguese** (#2946 to #2952). It follows the computer's language, and Language in Preferences > General picks another, from the next start on. On Android it is in Settings. Dates and numbers follow the language too. A computer set to Portugal's Portuguese shows the Brazilian texts. The user guide, what Excise writes into a PDF, and the command line stay in English. No native speaker has checked the translations yet.
