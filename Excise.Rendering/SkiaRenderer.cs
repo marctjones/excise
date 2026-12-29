@@ -135,20 +135,12 @@ public partial class SkiaRenderer
         // real page bitmap throughout, so every one of those readers keeps
         // seeing real content.
         //
-        // EXCEPT for a page that STARTS in a DeviceCMYK transparency group.
-        // There, excise emulates group compositing itself, and
-        // PagePixels reads the bitmap's pixels AS
-        // THE BACKDROP — so it needs the paper actually present in the bitmap.
-        // The retained CMYK backdrop still starts TRANSPARENT (α0 = 0, as
-        // §11.4.7 requires, so blend modes see no white); the paper is applied
-        // where the CMYK paths write the page bitmap, per pixel, by
-        // PagePixels.ShownRgb. Until #2172 those writes dropped the
-        // group alpha, so half-alpha yellow on white was drawn solid
-        // (DeviceCmykBlendPathRenderTests pinned (255,242,0) at (267,293);
-        // mutool and pdftocairo draw about (255,248,127)).
+        // A page that starts in a DeviceCMYK group is no exception: PagePixels reads a pixel without
+        // paint as an empty backdrop. It used to start on paper, and everything that Skia draws there
+        // (text, gray and RGB fills, shadings, pictures) blended with white (#2935).
         bool startsInDeviceCmykGroup =
             IsDeviceCmykTransparencyGroup(page.Dictionary.GetOptional("Group"), page.Document);
-        canvas.Clear(startsInDeviceCmykGroup ? options.BackgroundColor : SKColors.Transparent);
+        canvas.Clear(SKColors.Transparent);
 
         if (options.DrawsPartOfPage)
         {
@@ -175,10 +167,6 @@ public partial class SkiaRenderer
             cancellationToken,
             bitmap,
             startsInDeviceCmykGroup,
-            // The PAGE bitmap, cleared to the paper colour just above when the
-            // page starts in a DeviceCMYK group — so every pixel carries alpha
-            // 255 and the page-flavoured backdrop sync is the correct one
-            // (#1510).
             rootBitmapIsTransparencyGroupBitmap: false)
         {
             DrawsOnPageBitmap = true,
@@ -192,6 +180,7 @@ public partial class SkiaRenderer
         try
         {
             context.Render();
+            context.MixInksWithPaper();
         }
         finally
         {
@@ -548,7 +537,6 @@ internal partial class RenderContext : IDisposable
             isGroup: rootBitmapIsTransparencyGroupBitmap,
             keepsCmyk: startsInDeviceCmykTransparencyGroup,
             _cmykColors,
-            options.BackgroundColor,
             options.AntiAlias);
         _resources = new ActiveResources(page, _resourcesStack);
         _shadings = new Shadings.ShadingPainter(
@@ -563,6 +551,9 @@ internal partial class RenderContext : IDisposable
         _rgbOverprint = new RgbPageOverprint(_canvas, _pixels, _cmykColors, _images);
         _inTextBlock = false;
     }
+
+    /// <summary>The last step on the page itself, before the paper goes under it.</summary>
+    public void MixInksWithPaper() => _pixels.MixInksWithPaper(_options.BackgroundColor);
 
     public void Render()
     {

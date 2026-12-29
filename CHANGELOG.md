@@ -97,6 +97,8 @@ semantic versioning.
 - **Text in some embedded fonts is no longer drawn too large and overlapping.** Some fonts measure their letters on a finer grid than usual, and Excise ignored that. (#2717)
 - **The window stays usable while a document is saved** (#2890), which shows on a slow or network drive and with large files. Scrolling works meanwhile; editing and closing wait for the save.
 - **The window stays usable during a large import of comments or form data, and while Auto-detect Form Fields reads the pages** (#2896).
+- **Blend modes on a page set up for print colors (CMYK) draw on empty paper** (#2935). Text, gray and RGB colors with a blend mode such as Screen or Overlay vanished there, or changed color, because Excise mixed them with white. The page now starts empty, as the PDF standard says and as other readers do.
+- **Patterns and gradients painted through a stencil picture are sharp and have the right strength** (#2934). A small stencil drawn large was blurred, opacity counted twice, a blend mode was ignored, and on a CMYK page a repeating pattern ignored the stencil altogether.
 
 ## [3.39.0] - 2026-12-28
 

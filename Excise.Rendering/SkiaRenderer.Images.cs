@@ -170,8 +170,15 @@ internal partial class RenderContext
         if (_resources.Pattern(CurrentFillPatternName) == null)
             return true;
 
-        return _images.TryDrawImageMaskWithPattern(
-            imageStream, width, height, CurrentFillAlpha, path => RenderFillPattern(path));
+        var drawn = false;
+        void Draw() => drawn = _images.TryDrawImageMaskWithPattern(
+            imageStream, width, height, CurrentBlendMode, path => RenderFillPattern(path));
+        // The cells of a tiling would paint DeviceCMYK past the layer that the stencil cuts out of.
+        if (_pixels.WritesDirectly)
+            _pixels.DrawContained(new SKRect(0, 0, 1, 1), Draw);
+        else
+            Draw();
+        return drawn;
     }
 
     /// <param name="bitmap">The decoded picture, or null when it was drawn another way.</param>

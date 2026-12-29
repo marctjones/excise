@@ -108,18 +108,6 @@ internal static class CmykBlending
             from.K + ((to.K - from.K) * t));
     }
 
-    internal static bool IsZeroInk(DeviceCmykColor color)
-        => Math.Abs(color.C) < 1e-9 &&
-           Math.Abs(color.M) < 1e-9 &&
-           Math.Abs(color.Y) < 1e-9 &&
-           Math.Abs(color.K) < 1e-9;
-
-    internal static bool IsFullBlackInk(DeviceCmykColor color)
-        => Math.Abs(color.C) < 1e-9 &&
-           Math.Abs(color.M) < 1e-9 &&
-           Math.Abs(color.Y) < 1e-9 &&
-           Math.Abs(color.K - 1) < 1e-9;
-
     private static double BlendAdditiveComponent(double b, double s, PdfBlendMode blend)
     {
         b = Math.Clamp(b, 0, 1);

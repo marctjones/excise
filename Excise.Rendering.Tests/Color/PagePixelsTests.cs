@@ -52,7 +52,7 @@ public sealed class PagePixelsTests
         using var bitmap = NewBitmap(3, 2);
         using var canvas = new SKCanvas(bitmap);
         using var group = NewPixels(canvas, bitmap, isGroup: true, keepsCmyk: true);
-        group.BeginGroup(parent, new SKRectI(0, 0, 3, 2), isIsolated, isKnockout: true, isContained: false);
+        group.BeginGroup(parent, new SKRectI(0, 0, 3, 2), isIsolated, isKnockout: true);
 
         Assert.True(group.IsInKnockoutGroup);
         Assert.False(parent.IsInKnockoutGroup);
@@ -128,14 +128,13 @@ public sealed class PagePixelsTests
 
     private static PagePixels NewPixels(SKCanvas canvas, SKBitmap bitmap, bool isGroup, bool keepsCmyk)
     {
-        canvas.Clear(isGroup ? SKColors.Transparent : SKColors.White);
+        canvas.Clear(SKColors.Transparent);
         return new PagePixels(
             new PageCanvas(canvas),
             bitmap,
             isGroup,
             keepsCmyk,
             new CmykConverter(PdfColorSpace.DeviceCMYK),
-            SKColors.White,
             antiAlias: true);
     }
 }

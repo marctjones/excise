@@ -236,19 +236,22 @@ internal sealed class ImagePainter
         return new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None);
     }
 
-    /// <summary>Paints a stencil with a pattern: <paramref name="fillPattern"/> fills a path with it.</summary>
+    /// <summary>
+    /// Paints a stencil with a pattern: <paramref name="fillPattern"/> fills a path with it, at the current
+    /// alpha. The result is one object, which meets the page once, with <paramref name="blendMode"/>.
+    /// </summary>
     internal bool TryDrawImageMaskWithPattern(
         PdfStream imageStream,
         int width,
         int height,
-        float fillAlpha,
+        SKBlendMode blendMode,
         Func<SKPath, bool> fillPattern)
     {
         SKBitmap? stencil = null;
         try
         {
             stencil = StencilMask.CreateImageMaskStencilBitmap(
-                imageStream.DecodedDataOrEmpty, width, height, imageStream, fillAlpha);
+                imageStream.DecodedDataOrEmpty, width, height, imageStream);
             if (stencil == null)
                 return false;
 
@@ -263,7 +266,8 @@ internal sealed class ImagePainter
                 using var clipPath = new SKPath();
                 clipPath.AddRect(dest);
 
-                _canvas.SaveLayer();
+                using var layer = new SKPaint { BlendMode = blendMode };
+                _canvas.SaveLayer(layer);
                 try
                 {
                     if (!fillPattern(clipPath))
@@ -274,7 +278,7 @@ internal sealed class ImagePainter
                         BlendMode = SKBlendMode.DstIn,
                         IsAntialias = _options.AntiAlias
                     };
-                    DrawImageMaskStencil(stencil, dest, maskPaint);
+                    DrawImageMaskStencil(stencil, dest, imageStream.GetBool("Interpolate"), maskPaint);
                 }
                 finally
                 {
@@ -298,7 +302,7 @@ internal sealed class ImagePainter
         }
     }
 
-    private void DrawImageMaskStencil(SKBitmap stencil, SKRect dest, SKPaint maskPaint)
+    private void DrawImageMaskStencil(SKBitmap stencil, SKRect dest, bool interpolate, SKPaint maskPaint)
     {
 #pragma warning disable CA2000 // #2363: disposed by the using block below
         if (TryCreateDeviceSpaceAreaResampledStencil(stencil, dest, out var coverage, out var deviceDest) &&
@@ -323,7 +327,7 @@ internal sealed class ImagePainter
         }
 
         using var stencilImage = ShareAsImage(stencil);
-        var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear);
+        var sampling = ImageSampling(_canvas.TotalMatrix, stencil.Width, stencil.Height, dest, interpolate);
         _canvas.Save();
         try
         {

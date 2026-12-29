@@ -522,7 +522,6 @@ internal partial class RenderContext
         // The child canvas does not inherit this canvas's clip and the composite writes pixels
         // directly, so the group is cut to the clip here and to its shape by WithClipShape below.
         var region = _pixels.WithinClip(_pixels.PixelsAround(parentMatrix.MapRect(invocationBounds.Value)));
-        var isContained = entry != DeviceCmykGroupEntry.UnmaskedDeviceCmykGroup;
 
         if (PagePixels.HasNoPixels(region))
             return true;
@@ -580,7 +579,7 @@ internal partial class RenderContext
             PageInDevice = PageSeenFrom(region.Left, region.Top),
         };
         child._resourcesStack.Push(_page.Resources);
-        child._pixels.BeginGroup(_pixels, region, isIsolated, IsKnockoutTransparencyGroup(group), isContained);
+        child._pixels.BeginGroup(_pixels, region, isIsolated, IsKnockoutTransparencyGroup(group));
         try
         {
             // §11.6.6: a group's content starts at blend mode Normal, alpha
