@@ -31,6 +31,8 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
     internal const int MaxHeadings = 50_000;
     internal const int MaxTitleLength = 500;
     internal const int MaxLabelLength = 100;
+    internal const int MaxMissingFonts = 100;
+    internal const int MaxFontNameLength = 200;
     internal const double MaxNumber = 1_000_000_000;
 
     /// <summary>Where a list of links or headings stops, to leave room for its last entry.</summary>
@@ -43,6 +45,8 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
     internal DrawnPages Drawn { get; } = new(maxKeptPixels: 64_000_000, maxWholePagePixels: 32_000_000, blockSide: 2048);
     internal PdfDocument? DocumentOrNull { get; set; }
     internal bool Opened { get; set; }
+
+    private readonly HashSet<string> _loggedFonts = [];
 
     public Message Answer(Message question)
     {
@@ -118,6 +122,13 @@ internal sealed class PageProgram(TextWriter log) : IDisposable
     {
         if (why != null)
             log.WriteLine($"{what}: {why.GetType().Name}: {why.Message}");
+    }
+
+    /// <summary>Says once of each font that its text is left out of the drawings.</summary>
+    internal void LogMissingFonts(IEnumerable<string> names)
+    {
+        foreach (var name in names.Where(_loggedFonts.Add))
+            log.WriteLine($"missing-font: {string.Concat(name.Where(c => !char.IsControl(c)))}");
     }
 
     internal sealed class TooLargeException(string message) : Exception(message);

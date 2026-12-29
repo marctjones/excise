@@ -120,7 +120,8 @@ internal static class PdfEmbeddedFileParser
         {
             // /EF /F (legacy) or /UF (PDF 2.0) → embedded-file stream
             var fileStreamObj = ef.GetOptional("F") ?? ef.GetOptional("UF");
-            if (fileStreamObj != null && doc.Resolve(fileStreamObj) is PdfStream stream)
+            // #2932: decoded below, outside the lock every other reader of the document waits for.
+            if (fileStreamObj != null && doc.ResolveUndecoded(fileStreamObj) is PdfStream stream)
             {
                 try { bytes = doc.IsLocked(stream) ? null : stream.DecodedData; }
                 catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex)) { bytes = null; }

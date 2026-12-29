@@ -14,6 +14,12 @@ internal sealed class CmykConverter(PdfColorSpace previewSpace)
     private (double R, double G, double B) _lastRgb;
     private bool _lastValid;
 
+    /// <summary>
+    /// The same conversion for another thread. One converter remembers the last color it was asked
+    /// for, so it must not be shared between threads.
+    /// </summary>
+    internal CmykConverter ForAnotherThread() => new(_previewSpace);
+
     internal SKColor ToColor(DeviceCmykColor color, byte alpha = 255)
     {
         var (r, g, b) = ToRgb(color);
