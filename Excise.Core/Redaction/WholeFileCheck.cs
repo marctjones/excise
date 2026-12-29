@@ -170,9 +170,14 @@ internal sealed class WholeFileCheck
     }
 
     private static bool IsNoise(Node node, PdfString text) =>
-        node.Key is "CharSet" or "FontFamily" or "Panose" or "Cert" or "CheckSum" or "DA" or "Lang" or "NS"
+        node.Key is "CharSet" or "FontFamily" or "Panose" or "Cert" or "CheckSum" or "DA" or "Lang"
+        || (node.Key == "NS" && IsStandardNamespace(text.Value))
         || (node.Key == "Contents" && node.Parent?.Value is PdfDictionary owner && owner.ContainsKey("ByteRange"))
         || IsDate(text.Value);
+
+    /// <summary>The tag namespaces that PDF 2.0 itself names (§14.8.6). Any other address is the author's.</summary>
+    private static bool IsStandardNamespace(string address) =>
+        address is "http://iso.org/pdf/ssn" or "http://iso.org/pdf2/ssn" or "http://www.w3.org/1998/Math/MathML";
 
     private static readonly SearchValues<char> DateCharacters = SearchValues.Create("0123456789Z+-'");
 

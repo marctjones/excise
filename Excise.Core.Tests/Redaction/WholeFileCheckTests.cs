@@ -48,6 +48,11 @@ public class WholeFileCheckTests
         { "Other", "/URI << /Base (http://a.example/Quill%66eather/) >>", [] },
         { "Metadata", "/Metadata 10 0 R", [RawPdf.Stream("<x><a>http://a.example/?q=Quill%66eather</a></x>")] },
         { "Tag", "/StructTreeRoot 10 0 R", ["<< /K 11 0 R >>", $"<< /Type /StructElem /S /P /ID ({Term}) >>"] },
+        { "Tag", "/StructTreeRoot 10 0 R", [$"<< /Namespaces [<< /Type /Namespace /NS (http://{Term}.example/tags) >>] >>"] },
+        { "Tag", "/StructTreeRoot 10 0 R", [$"<< /Namespaces [<< /Type /Namespace /NS (http://a.example) /RoleMapNS << /{Term} /P >> >>] >>"] },
+        { "Tag", "/StructTreeRoot 10 0 R", ["<< /K 11 0 R >>", $"<< /Type /StructElem /S /TD /A << /O /Table /Headers [({Term})] >> >>"] },
+        { "Tag", "/StructTreeRoot 10 0 R", ["<< /K 11 0 R >>", $"<< /Type /StructElem /S /TD /A << /O /Table /Summary ({Term}) >> >>"] },
+        { "Tag", "/StructTreeRoot 10 0 R", ["<< /K 11 0 R >>", $"<< /Type /StructElem /S /TD /A << /O /UserProperties /P [<< /N (Client) /V ({Term}) >>] >> >>"] },
         { "Script", "/Names << /JavaScript << /Names [(a) 10 0 R] >> >>", [$"<< /S /JavaScript /JS (var a = '{Term}';) >>"] },
     };
 
@@ -58,6 +63,13 @@ public class WholeFileCheckTests
         var found = Look(WithCatalog(catalog, objects));
 
         found.Should().ContainSingle().Which.Place.ToString().Should().Be(place);
+    }
+
+    [Fact]
+    public void ANamespaceOfPdfItself_IsNoFinding()
+    {
+        Look(WithCatalog("/StructTreeRoot 10 0 R", "<< /Namespaces [<< /Type /Namespace /NS (http://www.w3.org/1998/Math/MathML) >>] >>"), "Math")
+            .Should().BeEmpty();
     }
 
     [Fact]
