@@ -351,7 +351,8 @@ public static class PdfAnnotationAuthoring
         annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
 
         var ap = new PdfDictionary();
-        ap["N"] = document.AddIndirectObject(PdfAnnotationAppearances.BuildHighlightAppearanceStream(union, quads, (red, green, blue)));
+        ap["N"] = document.AddIndirectObject(PdfAnnotationAppearances.BuildHighlightAppearanceStream(
+            union, quads.Select(q => new PdfAnnotationAppearances.MarkedLine(q)).ToList(), (red, green, blue)));
         annot["AP"] = ap;
 
         return AttachAnnotation(document, pageNumber, annot);
@@ -532,7 +533,8 @@ public static class PdfAnnotationAuthoring
 
         // Baked normal appearance so third-party viewers draw the same pixels.
         var apStream = PdfAnnotationAppearances.BuildFreeTextAppearanceStream(
-            document, normalized, text, fontSize,
+            normalized, text, PdfFont.Helvetica(fontSize).WithName("Helv"),
+            document.AddIndirectObject(PdfFont.Helvetica(fontSize).CreateFontDictionary()),
             (textRed, textGreen, textBlue), quadding, borderWidth, background);
         var ap = new PdfDictionary();
         ap["N"] = document.AddIndirectObject(apStream);
@@ -783,64 +785,36 @@ public static class PdfAnnotationAuthoring
         ValidateColor(green, nameof(green));
         ValidateColor(blue, nameof(blue));
 
-        if (lineRects.Count > 1)
+        // #2009: one quad and one stroke per line. Each line measures its own text direction, so a selection
+        // across differently turned runs still follows each. #1984: on text whose baseline does not run along
+        // +x in user space (the scanned-landscape shape: a /Rotate 90 page whose text matrix turns the other
+        // way, so it reads upright on screen) the line follows the text, on its own baseline side.
+        var lines = lineRects.Select(r =>
         {
-            // #2009: one quad and one stroke per line. Each line measures its own text
-            // direction, so a selection across differently turned runs still follows each.
-            var lines = lineRects.Select(r =>
-            {
-                var n = r.Normalize();
-                var (dx, dy) = TextDirectionIn(document, pageNumber, n);
-                return (n, dx, dy);
-            }).ToList();
-            return AttachAnnotation(document, pageNumber,
-                TurnedTextMarkup(document, lines, subtype, contents, author, (red, green, blue)));
-        }
-
-        var rect = lineRects[0];
-        var normalized = rect.Normalize();
-
-        // #1984: text whose baseline does not run along +x in user space (the
-        // scanned-landscape shape: a /Rotate 90 page whose text matrix turns the
-        // other way, so it reads upright on screen) gets its line drawn along the
-        // text, on the text's own baseline side, in user space.
-        var (dirX, dirY) = TextDirectionIn(document, pageNumber, normalized);
-        if (dirX != 1 || dirY != 0)
-            return AttachAnnotation(document, pageNumber,
-                TurnedTextMarkup(document, new[] { (normalized, dirX, dirY) }, subtype, contents, author, (red, green, blue)));
-
-        // #1796 follow-up: QuadPoints mark up the SELECTED TEXT — the letter
-        // cells ContentStreamWalker hands out run baseline -> baseline+fontSize
-        // for every glyph, with no descender allowance (Cell = AxisAlignedBox
-        // from the pen origin), so normalized.Bottom IS the baseline exactly,
-        // never below it. QuadPoints must stay this rect; only the /Rect and
-        // appearance for Underline/Squiggly grow downward from it — otherwise
-        // the annotation's own bounding box clips a line drawn below baseline.
-        var (apRect, apStream) = PdfAnnotationAppearances.BuildTextMarkupAppearance(normalized, subtype, (red, green, blue));
+            var line = r.Normalize();
+            var (x, y) = TextDirectionIn(document, pageNumber, line);
+            return new PdfAnnotationAppearances.MarkedLine(line, x, y);
+        }).ToList();
+        var (apRect, stream) = PdfAnnotationAppearances.BuildTextMarkupAppearance(
+            lines, subtype, (red, green, blue), PdfAnnotationAppearances.MarkupLine.UnderBaseline);
 
         var annot = NewAnnotationDict(subtype, apRect);
-
         if (!string.IsNullOrWhiteSpace(contents))
             annot.SetString("Contents", contents);
         if (!string.IsNullOrWhiteSpace(author))
             annot.SetString("T", author);
-
         // Markup annotations carry /CreationDate (§12.5.6.2 Table 172).
         annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
-
         annot["C"] = new PdfArray(new PdfReal(red), new PdfReal(green), new PdfReal(blue));
-
-        annot["QuadPoints"] = new PdfArray(
-            new PdfReal(normalized.Left), new PdfReal(normalized.Top),
-            new PdfReal(normalized.Right), new PdfReal(normalized.Top),
-            new PdfReal(normalized.Left), new PdfReal(normalized.Bottom),
-            new PdfReal(normalized.Right), new PdfReal(normalized.Bottom));
+        // #1796: the quads mark up the SELECTED TEXT; only /Rect and the appearance grow below it, or the
+        // annotation's own box would clip a line drawn below the baseline. In the text's own frame, the
+        // first edge is the text's top edge in reading direction (§12.5.6.10).
+        annot["QuadPoints"] = new PdfArray(lines
+            .SelectMany(l => new[] { l.At(0, l.Cross), l.At(l.Along, l.Cross), l.At(0, 0), l.At(l.Along, 0) })
+            .SelectMany(p => new PdfObject[] { new PdfReal(p.X), new PdfReal(p.Y) }).ToArray());
 
         // Baked normal appearance so third-party viewers draw the same pixels.
-        var ap = new PdfDictionary();
-        ap["N"] = document.AddIndirectObject(apStream);
-        annot["AP"] = ap;
-
+        annot["AP"] = new PdfDictionary { ["N"] = document.AddIndirectObject(stream) };
         return AttachAnnotation(document, pageNumber, annot);
     }
 
@@ -881,147 +855,6 @@ public static class PdfAnnotationAuthoring
             return (1, 0);
         var ranked = votes.OrderByDescending(v => v.Value).ToList();
         return ranked.Count > 1 && ranked[0].Value == ranked[1].Value ? (1, 0) : ranked[0].Key;
-    }
-
-    /// <summary>
-    /// An Underline/StrikeOut/Squiggly whose text runs along (<paramref name="dirX"/>,
-    /// <paramref name="dirY"/>) in user space rather than +x (#1984). Same geometry as
-    /// <see cref="PdfAnnotationAppearances.BuildTextMarkupAppearance"/>, measured in the text's own frame: the
-    /// along extent is the word's length, the cross extent its font-size cell, and the
-    /// baseline is the cell side the text's "down" points to. The appearance is drawn in
-    /// user-space coordinates with its BBox equal to /Rect, so the §12.5.5 BBox-to-Rect
-    /// mapping is the identity. QuadPoints keep the §12.5.6.10 order in the text frame:
-    /// the first edge is the text's top edge in reading direction.
-    /// </summary>
-    private static PdfDictionary TurnedTextMarkup(
-        PdfDocument document, IReadOnlyList<(PdfRectangle Rect, int DirX, int DirY)> lines, string subtype,
-        string? contents, string? author, (double R, double G, double B) color)
-    {
-        var path = TextMarkupPath(lines, subtype, out var apRect, out var lineWidth, out var quads);
-        var stream = TextMarkupForm(apRect, path, lineWidth, color);
-
-        var annot = NewAnnotationDict(subtype, apRect);
-        if (!string.IsNullOrWhiteSpace(contents))
-            annot.SetString("Contents", contents);
-        if (!string.IsNullOrWhiteSpace(author))
-            annot.SetString("T", author);
-        annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
-        annot["C"] = new PdfArray(new PdfReal(color.R), new PdfReal(color.G), new PdfReal(color.B));
-        annot["QuadPoints"] = new PdfArray(quads.ToArray());
-
-        var ap = new PdfDictionary();
-        ap["N"] = document.AddIndirectObject(stream);
-        annot["AP"] = ap;
-        return annot;
-    }
-
-    private static string TextMarkupPath(
-        IReadOnlyList<(PdfRectangle Rect, int DirX, int DirY)> lines, string subtype,
-        out PdfRectangle apRect, out double lineWidthMax, out List<PdfObject> quads)
-    {
-        var path = new StringBuilder();
-        quads = new List<PdfObject>();
-        double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
-        lineWidthMax = 0.5;
-
-        foreach (var (rect, dirX, dirY) in lines)
-        {
-            // "Down" in the text frame is the reading direction turned a quarter clockwise.
-            int downX = dirY, downY = -dirX;
-            bool vertical = dirX == 0;
-            double along = vertical ? rect.Height : rect.Width;
-            double cross = vertical ? rect.Width : rect.Height;
-
-            // The text frame origin: the start of the text along its direction, on the baseline.
-            double startX = dirX > 0 ? rect.Left : dirX < 0 ? rect.Right : 0;
-            double startY = dirY > 0 ? rect.Bottom : dirY < 0 ? rect.Top : 0;
-            double baseX = downX > 0 ? rect.Right : downX < 0 ? rect.Left : startX;
-            double baseY = downY > 0 ? rect.Top : downY < 0 ? rect.Bottom : startY;
-            if (vertical) baseY = startY; else baseX = startX;
-
-            // Text-frame (t along, s up from the baseline) to user space.
-            (double X, double Y) At(double t, double s) =>
-                (baseX + t * dirX - s * downX, baseY + t * dirY - s * downY);
-
-            bool belowBaseline = subtype is "Underline" or "Squiggly";
-            double pad = belowBaseline ? Math.Max(1.0, cross * 0.15) : 0;
-            double offset = subtype == "StrikeOut" ? cross * 0.45 : -pad * 0.6;
-            lineWidthMax = Math.Max(lineWidthMax, Math.Max(0.5, cross * 0.06));
-
-            foreach (var c in new[] { At(0, -pad), At(along, -pad), At(0, cross), At(along, cross) })
-            {
-                minX = Math.Min(minX, c.X); maxX = Math.Max(maxX, c.X);
-                minY = Math.Min(minY, c.Y); maxY = Math.Max(maxY, c.Y);
-            }
-
-            var p0 = At(0, offset);
-            path.Append(CultureInfo.InvariantCulture, $"{Num(p0.X)} {Num(p0.Y)} m\n");
-            if (subtype == "Squiggly")
-            {
-                double amplitude = Math.Max(1, cross * 0.06);
-                double period = Math.Max(2, cross * 0.18);
-                bool up = true;
-                int emitted = 0;
-                for (double t = period; t <= along + period && emitted < 200; t += period, emitted++)
-                {
-                    var p = At(Math.Min(t, along), offset + (up ? amplitude : -amplitude));
-                    path.Append(CultureInfo.InvariantCulture, $"{Num(p.X)} {Num(p.Y)} l\n");
-                    up = !up;
-                }
-                if (emitted == 0)
-                {
-                    var p = At(along, offset);
-                    path.Append(CultureInfo.InvariantCulture, $"{Num(p.X)} {Num(p.Y)} l\n");
-                }
-            }
-            else
-            {
-                var p1 = At(along, offset);
-                path.Append(CultureInfo.InvariantCulture, $"{Num(p1.X)} {Num(p1.Y)} l\n");
-            }
-            path.Append("S\n");
-
-            // One quad per line, in the text frame: the first edge is the text's top edge in reading direction.
-            foreach (var q in new[] { At(0, cross), At(along, cross), At(0, 0), At(along, 0) })
-            {
-                quads.Add(new PdfReal(q.X));
-                quads.Add(new PdfReal(q.Y));
-            }
-        }
-
-        apRect = new PdfRectangle(minX, minY, maxX, maxY);
-        return path.ToString();
-    }
-
-    private static PdfStream TextMarkupForm(
-        PdfRectangle apRect, string path, double lineWidth, (double R, double G, double B) color)
-    {
-        var sb = new StringBuilder();
-        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
-        // A single line keeps its own width; several share the widest, so the lines match.
-        sb.Append(CultureInfo.InvariantCulture, $"{Num(lineWidth)} w\n");
-        sb.Append(path);
-
-        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
-        stream.SetName("Type", "XObject");
-        stream.SetName("Subtype", "Form");
-        stream.SetInt("FormType", 1);
-        stream["BBox"] = PdfArray.FromRectangle(apRect.Left, apRect.Bottom, apRect.Right, apRect.Top);
-        stream["Resources"] = new PdfDictionary();
-        return stream;
-    }
-
-    /// <summary>The <c>/Rect</c> and appearance of an Underline, StrikeOut or Squiggly over these lines of text.</summary>
-    internal static (PdfRectangle Rect, PdfStream Appearance) TextMarkupLook(
-        PdfDocument document, int pageNumber, IReadOnlyList<PdfRectangle> lines, string subtype, (double R, double G, double B) color)
-    {
-        var turned = lines.Select(line =>
-        {
-            var (x, y) = TextDirectionIn(document, pageNumber, line);
-            return (line, x, y);
-        }).ToList();
-        var path = TextMarkupPath(turned, subtype, out var rect, out var lineWidth, out _);
-        return (rect, TextMarkupForm(rect, path, lineWidth, color));
     }
 
     // ── Line / Arrow (#626, ISO 32000-2 §12.5.6.7) ───────────────────────────
@@ -1134,6 +967,9 @@ public static class PdfAnnotationAuthoring
         annot["L"] = new PdfArray(new PdfReal(x1), new PdfReal(y1), new PdfReal(x2), new PdfReal(y2));
         annot["C"] = new PdfArray(new PdfReal(red), new PdfReal(green), new PdfReal(blue));
         annot["LE"] = new PdfArray(new PdfName(startLineEnding), new PdfName(endLineEnding));
+        // The arrowhead is solid, and /IC is what says so to a reader that draws the line itself (Table 178).
+        if (startLineEnding == "ClosedArrow" || endLineEnding == "ClosedArrow")
+            annot["IC"] = new PdfArray(new PdfReal(red), new PdfReal(green), new PdfReal(blue));
 
         var bs = new PdfDictionary();
         bs.SetName("Type", "Border");
@@ -1143,7 +979,8 @@ public static class PdfAnnotationAuthoring
 
         // Baked normal appearance so third-party viewers draw the same pixels.
         var apStream = PdfAnnotationAppearances.BuildLineAppearanceStream(
-            rect, x1, y1, x2, y2, (red, green, blue), lineWidth, startLineEnding, endLineEnding, headSize);
+            rect, x1, y1, x2, y2, (red, green, blue), lineWidth, startLineEnding, endLineEnding, headSize,
+            interior: (red, green, blue));
         var ap = new PdfDictionary();
         ap["N"] = document.AddIndirectObject(apStream);
         annot["AP"] = ap;

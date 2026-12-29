@@ -73,7 +73,7 @@ internal static class PdfAnnotationParser
     private static PdfArray? RectOf(PdfDocument doc, PdfDictionary annot) =>
         doc.Resolve(annot.GetOptional("Rect") ?? PdfNull.Instance) is PdfArray { Count: >= 4 } rect ? rect : null;
 
-    private static PdfAnnotation? ParseOne(
+    internal static PdfAnnotation? ParseOne(
         PdfDocument doc,
         PdfDictionary annot,
         System.Func<System.Collections.Generic.Dictionary<string, PdfObject>?>? namedDests)
@@ -108,7 +108,7 @@ internal static class PdfAnnotationParser
 
         // Subtype-specific geometry
         var lineEndpoints = subtype == PdfAnnotationSubtype.Line ? ParseLineEndpoints(doc, annot) : null;
-        var lineEndings = subtype == PdfAnnotationSubtype.Line ? ParseLineEndings(doc, annot) : null;
+        var lineEndings = subtype is PdfAnnotationSubtype.Line or PdfAnnotationSubtype.PolyLine ? ParseLineEndings(doc, annot) : null;
         var vertices = (subtype is PdfAnnotationSubtype.Polygon or PdfAnnotationSubtype.PolyLine)
                             ? ParseVertices(doc, annot) : null;
         var inkStrokes = subtype == PdfAnnotationSubtype.Ink ? ParseInkList(doc, annot) : null;

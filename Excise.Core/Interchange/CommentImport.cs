@@ -65,7 +65,7 @@ internal static class CommentImport
             if (name.Length == 0 || byName.ContainsKey((page, name)))
                 name = CommentNames.New();
 
-            if (Copy(document, page, file, from, name, cloner, cloned) is not { } copy)
+            if (Copy(document, file, from, name, cloner, cloned) is not { } copy)
             {
                 damaged++;
                 continue;
@@ -174,7 +174,7 @@ internal static class CommentImport
 
     /// <summary>The comment as the PDF will hold it; null when it has no place or cannot be copied.</summary>
     private static PdfDictionary? Copy(
-        PdfDocument document, int pageNumber, FormsDataFile file, FormsDataAnnotation from, string name,
+        PdfDocument document, FormsDataFile file, FormsDataAnnotation from, string name,
         PdfObjectCloner cloner, Dictionary<(int, int), PdfReference> cloned)
     {
         var trimmed = new PdfDictionary();
@@ -213,7 +213,7 @@ internal static class CommentImport
         }
         else
         {
-            AppearanceImport.Draw(document, pageNumber, copy);
+            AppearanceImport.Draw(document, copy);
         }
         return copy;
     }

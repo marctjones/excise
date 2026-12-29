@@ -213,7 +213,13 @@ internal partial class RenderContext : IAnnotationText
 
     SKTypeface? IAnnotationText.PlainTypeface => ResolveRenderFont("Helvetica", null).Typeface;
 
-    SKColor? IAnnotationText.DefaultAppearanceColor(string da) => DefaultAppearanceColor(da);
+    void IAnnotationText.DrawForm(PdfAnnotation comment, AnnotationLook look)
+    {
+        var plan = AnnotationAppearanceExecution.Plan(
+            look.Rect, comment.Subtype, look.Form, _page.Document, _options.AntiAlias);
+        if (plan.Disposition == AnnotationAppearanceDisposition.Execute)
+            ExecuteAnnotationAppearance(plan.Request);
+    }
 
     void IAnnotationText.DrawFieldValue(SKRect rect, string value, string? defaultAppearance, int? quadding)
         => RenderTextFieldValue(
@@ -524,25 +530,6 @@ internal partial class RenderContext : IAnnotationText
         finally
         {
             _walker = outerWalker;
-        }
-    }
-
-    /// <summary>
-    /// The fill colour a <c>/DA</c> string sets, by RUNNING it through the
-    /// real content-stream executor rather than pattern-matching it. A /DA is
-    /// a content-stream fragment, so <c>g</c>, <c>rg</c>, <c>k</c> and an
-    /// <c>/CS cs</c> + <c>sc</c> pair are all legal ways to say "blue", and a
-    /// regex would understand exactly one of them.
-    /// </summary>
-    private SKColor? DefaultAppearanceColor(string da)
-    {
-        try
-        {
-            return ExecuteDefaultAppearanceString(da, resources: null).Fill.Color;
-        }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-        {
-            return null;   // Malformed /DA: fall back to black, never throw.
         }
     }
 

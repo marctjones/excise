@@ -297,10 +297,69 @@ public class AnnotationMigrationTests
         Ink.Count(bmp, c => c != SKColors.White).Should().BeGreaterThan(9000, "the 100 x 100 field is tinted");
     }
 
+    // ── one look for the page and for the file (#2876) ─────────────────────
+
+    /// <summary>
+    /// A comment without an appearance looks the same on the page as after one is saved for it. The saved bytes
+    /// are opened again, because a form kept inside another object's dictionary is lost in the file.
+    /// </summary>
+    [Theory]
+    [InlineData("/Subtype /Square /Rect [40 40 160 160] /C [0 0 1] /IC [0.8 0.9 1] /BS << /W 8 >> /CA 0.5")]
+    [InlineData("/Subtype /Ink /Rect [20 20 180 180] /C [1 0 0] /InkList [[30 30 100 170 170 30]] /BS << /W 6 >> /CA 0.5")]
+    [InlineData("/Subtype /Highlight /Rect [20 90 180 110] /C [1 1 0] /QuadPoints [20 110 180 110 20 90 180 90] /CA 0.5")]
+    [InlineData("/Subtype /FreeText /Rect [20 40 180 160] /C [1 1 0] /DA (/Helv 14 Tf 0 0 1 rg) /Contents (one two three four five six) /CA 0.5")]
+    [InlineData("/Subtype /FreeText /Rect [20 40 180 160] /DA (/TiRo 14 Tf 0 0 1 rg) /Contents (one two three four five six)")]
+    [InlineData("/Subtype /Line /Rect [20 90 180 110] /L [30 100 170 100] /C [1 0 0] /LE [/Circle /ClosedArrow] /BS << /W 2 >>")]
+    [InlineData("/Subtype /Squiggly /Rect [20 90 180 110] /C [1 0 0] /QuadPoints [20 110 180 110 20 90 180 90]")]
+    [InlineData("/Subtype /Text /Rect [90 90 110 110] /C [0.5 0.8 1]")]
+    public void ASavedLook_IsTheLookOnThePage(string comment)
+    {
+        var f = new MigrationFixture();
+        var bytes = f.Build("", "", $"/Annots [{f.Add($"<< /Type /Annot /F 4 {comment} >>")} 0 R]");
+        using var onPage = Render(bytes);
+
+        using var document = Excise.Core.Document.PdfDocument.Open(bytes);
+        Excise.Core.Interchange.AppearanceImport.Draw(document, document.GetPage(1).GetAnnotations()[0].RawDictionary);
+        var savedBytes = document.SaveToBytes();
+        using var saved = Render(savedBytes);
+
+        using var reopened = Excise.Core.Document.PdfDocument.Open(savedBytes);
+        reopened.GetPage(1).GetAnnotations()[0].HasAppearance.Should().BeTrue();
+        Ink.Count(onPage).Should().BeGreaterThan(0);
+        saved.Bytes.Should().Equal(onPage.Bytes);
+    }
+
+    [Theory]
+    [InlineData("OpenArrow")]
+    [InlineData("ClosedArrow")]
+    [InlineData("Circle")]
+    [InlineData("Square")]
+    [InlineData("Diamond")]
+    [InlineData("Butt")]
+    [InlineData("Slash")]
+    public void LineEnding_IsDrawnAtTheStatedEnd(string ending)
+    {
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /Line /F 4 /Rect [20 80 180 120] /L [40 100 160 100] " +
+                                     $"/C [1 0 0] /LE [/None /{ending}] /BS << /W 2 >> >>");
+        var start = Ink.Bounds(bmp, within: (30, 80, 60, 120))!.Value;
+        var end = Ink.Bounds(bmp, within: (140, 80, 175, 120))!.Value;
+        (start.Top - start.Bottom).Should().BeLessThan(5, "the plain end is only the line");
+        (end.Top - end.Bottom).Should().BeGreaterThan(5, ending);
+    }
+
+    [Fact]
+    public void HighlightOnVerticalText_KeepsToTheLine()
+    {
+        // The text reads upwards: the first two points of the quad are the left edge.
+        using var bmp = RenderAnnots("<< /Type /Annot /Subtype /Highlight /F 4 /Rect [90 20 110 180] /C [0 0 1] " +
+                                     "/QuadPoints [90 20 90 180 110 20 110 180] >>");
+        InkInside(bmp, 90, 16, 110, 184, "the mark overshoots the ends of the line, not its sides", 1);
+    }
+
     // ── free text (§12.5.6.6) ──────────────────────────────────────────────
 
     [Fact]
-    public void FreeText_FillsWithC_BordersInTheDaColour_AndDrawsItsFirstLineAtTheTop()
+    public void FreeText_FillsWithC_BordersInTheDaColour_AndWrapsItsTextFromTheTop()
     {
         using var bmp = RenderAnnots("<< /Type /Annot /Subtype /FreeText /F 4 /Rect [20 40 180 160] /C [1 1 0] " +
                                      "/DA (/Helv 14 Tf 0 0 1 rg) /Contents (one two three four five six seven eight nine ten) >>");
@@ -309,30 +368,28 @@ public class AnnotationMigrationTests
         var blue = Ink.Bounds(bmp, Ink.IsBlue)!.Value;
         blue.Left.Should().BeGreaterThanOrEqualTo(19);
         blue.Right.Should().BeLessThanOrEqualTo(181);
-        var border = Ink.At(bmp, 19.5, 100); // the outer half of the 1 pt border, over white
+        var border = Ink.At(bmp, 20.5, 100); // the 1 pt border lies inside the rect
         ((int)border.Blue - border.Red).Should().BeGreaterThan(60, $"the border is in the /DA colour, found {border}");
         var text = Ink.Bounds(bmp, Ink.IsBlue, within: (23, 43, 177, 157))!.Value;
-        // Latin contents take the single-line path: the first line, top
-        // aligned and clipped to the rect (multi-line layout is only on the
-        // complex-script path, #1363).
         text.Top.Should().BeGreaterThan(140, "the line sits at the top of the box");
-        (text.Top - text.Bottom).Should().BeLessThan(20, "one line");
-        text.Right.Should().BeLessThanOrEqualTo(177, "clipped to the rect");
+        (text.Top - text.Bottom).Should().BeInRange(20, 40, "the text takes two lines (#2876)");
+        text.Right.Should().BeLessThanOrEqualTo(177, "inside the rect");
     }
 
     [Theory]
     [InlineData("/Border [0 0 0]")]
     [InlineData("/Border [0 0 3]")]
     [InlineData("")]
-    public void FreeTextWithoutDa_IsAFilledOrOutlinedRectangle(string border)
+    public void FreeTextWithoutDa_DrawsBlackTextOnItsFilledOrOutlinedRectangle(string border)
     {
         using var filled = RenderAnnots($"<< /Type /Annot /Subtype /FreeText /F 4 /Rect [20 40 180 160] /C [0 0 1] {border} /Contents (x) >>");
         using var outlined = RenderAnnots($"<< /Type /Annot /Subtype /FreeText /F 4 /Rect [20 40 180 160] {border} /Contents (x) >>");
         Ink.IsBlue(Ink.At(filled, 100, 100)).Should().BeTrue(border);
         if (border == "/Border [0 0 0]")
-            Ink.Count(outlined).Should().Be(0, "a stated zero width and no colour draws nothing");
+            Ink.IsInk(Ink.At(outlined, 20.5, 100)).Should().BeFalse("a stated zero width draws no border");
         else
-            Ink.IsInk(Ink.At(outlined, 20, 100)).Should().BeTrue(border);
+            Ink.IsInk(Ink.At(outlined, 20.5, 100)).Should().BeTrue(border);
+        Ink.Bounds(outlined, within: (24, 130, 60, 156)).Should().NotBeNull("mutool, Poppler and Ghostscript draw the text (#2876)");
     }
 
     [Theory]

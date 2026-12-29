@@ -13,7 +13,7 @@ namespace Excise.Rendering.Tests.Differential.Markup;
 /// <summary>
 /// Drift gate for <c>tests/annotation-synthesis-policy.json</c> (#993).
 ///
-/// AnnotationPainter decides what to draw for an annotation with no
+/// AnnotationLook and AnnotationPainter decide what to draw for an annotation with no
 /// <c>/AP /N</c> in scattered <c>if</c>s, and until now the oracle evidence
 /// behind each decision lived in free-text comments that nothing re-measured.
 /// Three shipped errors came out of that arrangement, all with one mechanism —
@@ -59,9 +59,10 @@ public class AnnotationSynthesisPolicyGateTests
 {
     private const string PolicyRelativePath = "tests/annotation-synthesis-policy.json";
 
-    /// <summary>The files that draw annotations without an appearance: the painters, and the text they ask the renderer for.</summary>
+    /// <summary>The files that draw annotations without an appearance: links and form fields, the text they ask the renderer for, and comments.</summary>
     private const string PaintersRelativePath = "Excise.Rendering/Annotations";
     private const string RendererRelativePath = "Excise.Rendering/SkiaRenderer.Annotations.cs";
+    private const string LookRelativePath = "Excise.Core/Document/AnnotationLook.cs";
 
     // ── 1. the table is internally consistent ───────────────────────────────
 
@@ -335,11 +336,12 @@ public class AnnotationSynthesisPolicyGateTests
         var source = string.Join('\n', Directory
             .GetFiles(Path.Combine(FindRepoRoot(), PaintersRelativePath.Replace('/', Path.DirectorySeparatorChar)), "*.cs")
             .Append(Path.Combine(FindRepoRoot(), RendererRelativePath.Replace('/', Path.DirectorySeparatorChar)))
+            .Append(Path.Combine(FindRepoRoot(), LookRelativePath.Replace('/', Path.DirectorySeparatorChar)))
             .Select(File.ReadAllText));
 
         var sites = Regex.Matches(source,
-                @"\b(?:private|internal)\s+(?:static\s+)?void\s+(Render[A-Za-z]*Default|RenderTextFieldValue|DrawSynthesizedCheckMark)\s*\(")
-            .Select(m => m.Groups[1].Value)
+                @"\b(?:private|internal)\s+(?:static\s+)?(?:void\s+(Render[A-Za-z]*Default|RenderTextFieldValue|DrawSynthesizedCheckMark)|AnnotationLook\?\s+(Draw[A-Za-z]+))\s*\(")
+            .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)
             .Where(n => n != "RenderDefaultAppearance")
             .ToHashSet();
 
@@ -352,9 +354,9 @@ public class AnnotationSynthesisPolicyGateTests
             "a synthesis method with no row in the policy table is a decision with no recorded " +
             "evidence — the arrangement #993 exists to end");
         claimed.Except(sites).Should().BeEmpty(
-            $"every rendererSite named in {PolicyRelativePath} must exist in {PaintersRelativePath} or {RendererRelativePath}");
+            $"every rendererSite named in {PolicyRelativePath} must exist in {PaintersRelativePath}, {RendererRelativePath} or {LookRelativePath}");
 
-        var dispatched = Regex.Matches(source, @"case\s+PdfAnnotationSubtype\.(\w+)\s*:")
+        var dispatched = Regex.Matches(source, @"(?:case|or|^)\s+PdfAnnotationSubtype\.(\w+)(?=\s*(?::|=>|or\b))", RegexOptions.Multiline)
             .Select(m => m.Groups[1].Value)
             .Where(s => s != "Unknown")
             .ToHashSet();

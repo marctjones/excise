@@ -28,7 +28,7 @@ namespace Excise.App.Tests.UI;
 /// note when closed empty.
 ///
 /// <para>#1794 reworked the card itself into a real post-it-sized visual
-/// (rendered by <c>SkiaRenderer.RenderStickyNoteDefault</c> at rest, and by
+/// (rendered by <c>AnnotationLook.DrawNote</c> at rest, and by
 /// <c>StickyNotePopupView</c> — the SAME fill/border/size/position, no
 /// separate dialog, no "Done" button — while editing), and added
 /// click-vs-drag: a plain click/release on a RESTING note enters edit in

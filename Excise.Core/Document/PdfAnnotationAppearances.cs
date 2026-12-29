@@ -6,15 +6,40 @@ using Excise.Core.Primitives;
 namespace Excise.Core.Document;
 
 /// <summary>
-/// Bakes the normal appearance streams that authored annotations carry
-/// (<c>/AP /N</c>). <see cref="PdfAnnotationAuthoring"/> stays the one write
-/// path onto a page's <c>/Annots</c> list, flags and dictionaries (#2823);
-/// this type only draws those appearances. Signature appearances stay in
-/// <see cref="SignatureAppearanceAuthoring"/>.
+/// Draws comments as Form XObjects, the normal appearance (<c>/AP /N</c>) of
+/// an annotation. <see cref="PdfAnnotationAuthoring"/> stays the one write
+/// path onto a page's <c>/Annots</c> list, flags and dictionaries (#2823), and
+/// <see cref="AnnotationLook"/> decides what a comment that brings no
+/// appearance looks like (#2876); this type only draws. Signature appearances
+/// stay in <see cref="SignatureAppearanceAuthoring"/>.
 /// </summary>
 internal static class PdfAnnotationAppearances
 {
+    /// <summary>
+    /// How far a highlight's rounded ends reach past its quad: a fifth of the line's height, whatever its
+    /// width. Measured (#1004) at 72 dpi on a 100 pt quad, ink past each end in px:
+    /// <code>
+    ///   quad height     8    10    20    40
+    ///   mutool          2     2     4     8
+    ///   pdftocairo      2     2     4     8
+    ///   ghostscript     1     2     3     5
+    ///   pdfbox          2     2     5     8
+    ///   pdfium          0     0     0     0
+    ///   height/5      1.6     2     4     8
+    /// </code>
+    /// </summary>
     internal static double HighlightOvershoot(PdfRectangle quad) => quad.Height * 0.2;
+
+    private static PdfStream Form(StringBuilder content, PdfRectangle box)
+    {
+        var stream = new PdfStream(Encoding.ASCII.GetBytes(content.ToString()));
+        stream.SetName("Type", "XObject");
+        stream.SetName("Subtype", "Form");
+        stream.SetInt("FormType", 1);
+        stream["BBox"] = PdfArray.FromRectangle(box.Left, box.Bottom, box.Right, box.Top);
+        stream["Resources"] = new PdfDictionary();
+        return stream;
+    }
 
     /// <summary>
     /// The normal appearance of a Highlight (#2503): each quad filled in /C with Multiply blending,
@@ -23,14 +48,27 @@ internal static class PdfAnnotationAppearances
     /// space, so the §12.5.5 mapping is the identity.
     /// </summary>
     internal static PdfStream BuildHighlightAppearanceStream(
-        PdfRectangle rect, IReadOnlyList<PdfRectangle> quads, (double R, double G, double B) color)
+        PdfRectangle rect, IReadOnlyList<MarkedLine> quads, (double R, double G, double B) color)
     {
         var sb = new StringBuilder();
         sb.Append("/GS0 gs\n");
         sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} rg\n");
-        foreach (var q in quads)
+        foreach (var line in quads)
         {
+            var q = line.Rect;
             // A cubic whose control points sit 4/3 of the overshoot out peaks at exactly the overshoot.
+            if (line.IsVertical)
+            {
+                var rise = line.Cross * 0.2 * 4.0 / 3.0;
+                sb.Append(CultureInfo.InvariantCulture, $"{Num(q.Left)} {Num(q.Top)} m\n{Num(q.Left)} {Num(q.Bottom)} l\n");
+                sb.Append(CultureInfo.InvariantCulture,
+                    $"{Num(q.Left)} {Num(q.Bottom - rise)} {Num(q.Right)} {Num(q.Bottom - rise)} {Num(q.Right)} {Num(q.Bottom)} c\n");
+                sb.Append(CultureInfo.InvariantCulture, $"{Num(q.Right)} {Num(q.Top)} l\n");
+                sb.Append(CultureInfo.InvariantCulture,
+                    $"{Num(q.Right)} {Num(q.Top + rise)} {Num(q.Left)} {Num(q.Top + rise)} {Num(q.Left)} {Num(q.Top)} c\n");
+                sb.Append("f\n");
+                continue;
+            }
             var bulge = HighlightOvershoot(q) * 4.0 / 3.0;
             sb.Append(CultureInfo.InvariantCulture, $"{Num(q.Left)} {Num(q.Bottom)} m\n");
             sb.Append(CultureInfo.InvariantCulture, $"{Num(q.Right)} {Num(q.Bottom)} l\n");
@@ -50,11 +88,7 @@ internal static class PdfAnnotationAppearances
         var resources = new PdfDictionary();
         resources["ExtGState"] = extGState;
 
-        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
-        stream.SetName("Type", "XObject");
-        stream.SetName("Subtype", "Form");
-        stream.SetInt("FormType", 1);
-        stream["BBox"] = PdfArray.FromRectangle(rect.Left, rect.Bottom, rect.Right, rect.Top);
+        var stream = Form(sb, new PdfRectangle(rect.Left, rect.Bottom, rect.Right, rect.Top));
         stream["Resources"] = resources;
         return stream;
     }
@@ -72,7 +106,8 @@ internal static class PdfAnnotationAppearances
         PdfRectangle rect,
         IReadOnlyList<IReadOnlyList<(double X, double Y)>> strokes,
         (double R, double G, double B) stroke,
-        double borderWidth)
+        double borderWidth,
+        string dash = "")
     {
         double ox = rect.Left;
         double oy = rect.Bottom;
@@ -80,23 +115,18 @@ internal static class PdfAnnotationAppearances
         var sb = new StringBuilder();
         sb.Append(CultureInfo.InvariantCulture, $"{Num(stroke.R)} {Num(stroke.G)} {Num(stroke.B)} RG\n");
         sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n");
-        sb.Append("1 J\n1 j\n"); // round caps and joins — freehand pen look
+        sb.Append(CapAndDash(dash)).Append("1 j\n"); // round caps and joins — freehand pen look
 
         foreach (var polyline in strokes)
         {
             sb.Append(CultureInfo.InvariantCulture, $"{Num(polyline[0].X - ox)} {Num(polyline[0].Y - oy)} m\n");
-            for (int i = 1; i < polyline.Count; i++)
+            // A single point still marks the page: with round caps, a line to itself is a dot (§8.5.3.2).
+            for (int i = Math.Min(1, polyline.Count - 1); i < polyline.Count; i++)
                 sb.Append(CultureInfo.InvariantCulture, $"{Num(polyline[i].X - ox)} {Num(polyline[i].Y - oy)} l\n");
             sb.Append("S\n");
         }
 
-        var streamObj = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
-        streamObj.SetName("Type", "XObject");
-        streamObj.SetName("Subtype", "Form");
-        streamObj.SetInt("FormType", 1);
-        streamObj["BBox"] = PdfArray.FromRectangle(0, 0, rect.Width, rect.Height);
-        streamObj["Resources"] = new PdfDictionary();
-        return streamObj;
+        return Form(sb, new PdfRectangle(0, 0, rect.Width, rect.Height));
     }
 
     /// <summary>
@@ -108,16 +138,21 @@ internal static class PdfAnnotationAppearances
     /// /Resources carries the /Helv font dictionary so the appearance is
     /// self-contained; the /BBox clips any overflowing text.
     /// </summary>
+    /// <param name="text">Null draws the box only.</param>
+    /// <param name="font">One of the standard fonts; its name is the resource name.</param>
+    /// <param name="fontResource">The font dictionary, or a reference to it.</param>
     internal static PdfStream BuildFreeTextAppearanceStream(
-        PdfDocument document,
         PdfRectangle rect,
-        string text,
-        double fontSize,
+        string? text,
+        PdfFont font,
+        PdfObject fontResource,
         (double R, double G, double B) textColor,
         PdfFreeTextQuadding quadding,
         double borderWidth,
-        (double R, double G, double B)? background)
+        (double R, double G, double B)? background,
+        string dash = "")
     {
+        double fontSize = font.Size;
         double w = rect.Width;
         double h = rect.Height;
 
@@ -135,21 +170,23 @@ internal static class PdfAnnotationAppearances
             // the BBox; never so far that the rectangle inverts.
             double inset = Math.Min(borderWidth / 2, Math.Min(w, h) / 2 * 0.999);
             sb.Append(CultureInfo.InvariantCulture, $"{Num(textColor.R)} {Num(textColor.G)} {Num(textColor.B)} RG\n");
-            sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n{dash}");
             sb.Append(CultureInfo.InvariantCulture, $"{Num(inset)} {Num(inset)} {Num(w - 2 * inset)} {Num(h - 2 * inset)} re S\n");
         }
+
+        if (string.IsNullOrEmpty(text))
+            return Form(sb, new PdfRectangle(0, 0, w, h));
 
         // Text area inset: border plus a 2pt padding, matching what common
         // viewers leave around FreeText content.
         double pad = borderWidth + 2;
         double availableWidth = Math.Max(1, w - 2 * pad);
 
-        var font = PdfFont.Helvetica(fontSize);
         var lines = WrapFreeTextLines(text, font, availableWidth);
         double leading = fontSize * 1.2;
 
         sb.Append("BT\n");
-        sb.Append(CultureInfo.InvariantCulture, $"/Helv {Num(fontSize)} Tf\n");
+        sb.Append(CultureInfo.InvariantCulture, $"/{font.Name} {Num(fontSize)} Tf\n");
         sb.Append(CultureInfo.InvariantCulture, $"{Num(textColor.R)} {Num(textColor.G)} {Num(textColor.B)} rg\n");
 
         // First baseline sits one ascender below the top padding edge.
@@ -176,41 +213,31 @@ internal static class PdfAnnotationAppearances
 
         sb.Append("ET\n");
 
-        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
-        stream.SetName("Type", "XObject");
-        stream.SetName("Subtype", "Form");
-        stream.SetInt("FormType", 1);
-        stream["BBox"] = PdfArray.FromRectangle(0, 0, w, h);
+        var stream = Form(sb, new PdfRectangle(0, 0, w, h));
 
-        // Self-contained resources: the /Helv the /DA and the Tf refer to.
-        var helv = new PdfDictionary();
-        helv.SetName("Type", "Font");
-        helv.SetName("Subtype", "Type1");
-        helv.SetName("BaseFont", "Helvetica");
-        helv.SetName("Encoding", "WinAnsiEncoding");
-
-        var fonts = new PdfDictionary();
-        fonts["Helv"] = document.AddIndirectObject(helv);
-        var resources = new PdfDictionary();
-        resources["Font"] = fonts;
-        stream["Resources"] = resources;
-
+        stream["Resources"] = FontResources(font.Name, fontResource);
         return stream;
     }
+
+    private static PdfDictionary FontResources(string name, PdfObject font) =>
+        new() { ["Font"] = new PdfDictionary { [name] = font } };
 
     /// <summary>
     /// A note's icon (#2502): a sheet of yellow note paper with a folded top-right corner and
     /// three ruled lines, <see cref="PdfAnnotation.TextIconSize"/> square at the top-left of the
     /// /BBox, which is the /Rect's size so the appearance maps onto /Rect unscaled (§12.5.5). The
-    /// same artwork the renderer draws for a note with no /AP (SkiaRenderer.RenderStickyNoteDefault).
+    /// outline is a darker shade of the paper, so a note in another color still looks coherent. The spec
+    /// names the icon and says nothing about its artwork, so every /Name draws this one.
     /// </summary>
-    internal static PdfStream BuildTextIconAppearanceStream(PdfRectangle rect)
+    internal static PdfStream BuildTextIconAppearanceStream(PdfRectangle rect, (double R, double G, double B)? color = null)
     {
+        var paper = color ?? (1, 0.878, 0.4);
         double w = rect.Width, h = rect.Height;
         double size = Math.Min(PdfAnnotation.TextIconSize, Math.Min(w, h));
         double fold = size * 0.3, bottom = h - size;
         var sb = new StringBuilder();
-        sb.Append("1 0.878 0.4 rg 0.45 0.395 0.18 RG 1 j\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(paper.R)} {Num(paper.G)} {Num(paper.B)} rg ");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(paper.R * 0.45)} {Num(paper.G * 0.45)} {Num(paper.B * 0.45)} RG 1 j\n");
         sb.Append(CultureInfo.InvariantCulture, $"{Num(size * 0.06)} w\n");
         sb.Append(CultureInfo.InvariantCulture,
             $"0 {Num(h)} m {Num(size - fold)} {Num(h)} l {Num(size)} {Num(h - fold)} l {Num(size)} {Num(bottom)} l 0 {Num(bottom)} l b\n");
@@ -222,13 +249,7 @@ internal static class PdfAnnotationAppearances
             sb.Append(CultureInfo.InvariantCulture, $"{Num(size * 0.2)} {Num(y)} m {Num(size * 0.8)} {Num(y)} l S\n");
         }
 
-        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
-        stream.SetName("Type", "XObject");
-        stream.SetName("Subtype", "Form");
-        stream.SetInt("FormType", 1);
-        stream["BBox"] = PdfArray.FromRectangle(0, 0, w, h);
-        stream["Resources"] = new PdfDictionary();
-        return stream;
+        return Form(sb, new PdfRectangle(0, 0, w, h));
     }
 
     /// <summary>
@@ -286,83 +307,124 @@ internal static class PdfAnnotationAppearances
     }
 
     /// <summary>
-    /// Build the <c>/Rect</c>-and-<c>/AP /N</c> pair for an Underline/StrikeOut/
-    /// Squiggly markup annotation: a single stroked line (Underline/StrikeOut)
-    /// or a zig-zag (Squiggly) across the marked-up width.
-    ///
-    /// <para><c>rect</c> is the marked-up text's own cell — <c>rect.Bottom</c> IS
-    /// the baseline (see the caller's remark). StrikeOut draws through the
-    /// visual middle of that cell, unchanged. Underline and Squiggly draw
-    /// BELOW the baseline — grown out of the cell, not "12% up from the
-    /// bottom" of it, which is 12% up from the baseline, i.e. through the
-    /// lower strokes of the letters, reading as a second strikeout. The
-    /// returned rect is padded down to hold that line without the Form
-    /// XObject's own BBox clipping it.</para>
+    /// Where the line of an underline, strikeout or squiggly goes, in the frame of the text it marks: up from
+    /// the low edge of the marked box, whose height is <paramref name="cross"/>.
     /// </summary>
-    internal static (PdfRectangle Rect, PdfStream Stream) BuildTextMarkupAppearance(
-        PdfRectangle rect, string subtype, (double R, double G, double B) color)
+    internal readonly record struct MarkupLine(double Offset, double Width, double Amplitude, double Step, double Pad)
     {
-        bool belowBaseline = subtype is "Underline" or "Squiggly";
-        double pad = belowBaseline ? Math.Max(1.0, rect.Height * 0.15) : 0;
-        var apRect = belowBaseline
-            ? new PdfRectangle(rect.Left, rect.Bottom - pad, rect.Right, rect.Top)
-            : rect;
-
-        double w = apRect.Width;
-        double h = apRect.Height;
-        double lineWidth = Math.Max(0.5, rect.Height * 0.06);
-
-        var sb = new StringBuilder();
-        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
-        sb.Append(CultureInfo.InvariantCulture, $"{Num(lineWidth)} w\n");
-
-        // Below-baseline placement, measured from the padded band (0 at
-        // apRect.Bottom = rect.Bottom - pad); through-the-cell placement is
-        // measured from the unpadded cell (0 at rect.Bottom == apRect.Bottom).
-        double y = subtype switch
+        /// <summary>
+        /// For the text Excise marks itself, whose box stands on the baseline (#1796): letter cells run from the
+        /// baseline up, so an underline or squiggly has to draw BELOW the box, or it runs through the lower
+        /// strokes of the letters and reads as a second strikeout. <see cref="Pad"/> is the room it takes there.
+        /// </summary>
+        internal static MarkupLine UnderBaseline(string subtype, double cross)
         {
-            "StrikeOut" => rect.Height * 0.45,
-            _ /* Underline, Squiggly */ => pad * 0.4,
-        };
+            var pad = subtype == "StrikeOut" ? 0 : Math.Max(1.0, cross * 0.15);
+            return new(subtype == "StrikeOut" ? cross * 0.45 : -pad * 0.6, Math.Max(0.5, cross * 0.06),
+                Math.Max(1, cross * 0.06), Math.Max(2, cross * 0.18), pad);
+        }
 
-        if (subtype == "Squiggly")
+        /// <summary>
+        /// For the text a file marks. Other programs start the box at the descenders, so the line goes inside
+        /// it, where mutool, Ghostscript, PDFBox and PDFium draw it (rows <c>underline.with-color</c>,
+        /// <c>strikeout.with-color</c> and <c>squiggly.with-color</c> of the synthesis policy).
+        /// </summary>
+        internal static MarkupLine InsideBox(string subtype, double cross)
         {
-            double amplitude = Math.Max(1, rect.Height * 0.06);
-            double period = Math.Max(2, rect.Height * 0.18);
-            sb.Append(CultureInfo.InvariantCulture, $"0 {Num(y)} m\n");
-            bool up = true;
-            int emitted = 0;
-            for (double x = period; x <= w + period && emitted < 200; x += period, emitted++)
+            var amplitude = Math.Clamp(cross * 0.08, 1, 3);
+            return subtype == "Squiggly"
+                ? new(cross * 0.16, Math.Clamp(cross * 0.06, 1, 2.5), amplitude, Math.Max(2, amplitude * 2), 0)
+                : new(cross * (subtype == "StrikeOut" ? 0.5 : 0.12), Math.Clamp(cross * 0.08, 1, 3), 0, 0, 0);
+        }
+    }
+
+    /// <summary>A line of marked text: its box, and the way the text reads, a quarter turn in user space.</summary>
+    internal readonly record struct MarkedLine(PdfRectangle Rect, int DirX = 1, int DirY = 0)
+    {
+        internal bool IsVertical => DirX == 0;
+        internal double Along => IsVertical ? Rect.Height : Rect.Width;
+        internal double Cross => IsVertical ? Rect.Width : Rect.Height;
+
+        /// <summary>The user-space point <paramref name="along"/> the text and <paramref name="up"/> from the box's low edge.</summary>
+        internal (double X, double Y) At(double along, double up)
+        {
+            // "Down" in the text frame is the reading direction turned a quarter clockwise.
+            int downX = DirY, downY = -DirX;
+            var x = IsVertical ? (downX > 0 ? Rect.Right : Rect.Left) : DirX > 0 ? Rect.Left : Rect.Right;
+            var y = IsVertical ? (DirY > 0 ? Rect.Bottom : Rect.Top) : downY > 0 ? Rect.Top : Rect.Bottom;
+            return (x + along * DirX - up * downX, y + along * DirY - up * downY);
+        }
+    }
+
+    /// <summary>
+    /// The <c>/Rect</c> and <c>/AP /N</c> of an Underline, StrikeOut or Squiggly: a stroke along each line of
+    /// text, on the text's own baseline side (#1984). It is drawn in user space with its BBox equal to
+    /// <c>/Rect</c>, so the §12.5.5 mapping is the identity.
+    /// </summary>
+    /// <param name="cover">What <c>/Rect</c> has to cover besides the lines, if anything.</param>
+    internal static (PdfRectangle Rect, PdfStream Stream) BuildTextMarkupAppearance(
+        IReadOnlyList<MarkedLine> lines, string subtype, (double R, double G, double B) color,
+        Func<string, double, MarkupLine> place, PdfRectangle? cover = null)
+    {
+        var path = new StringBuilder();
+        var corners = new List<(double X, double Y)>();
+        var width = 0.5;
+        foreach (var line in lines)
+        {
+            var (offset, lineWidth, amplitude, step, pad) = place(subtype, line.Cross);
+            var along = line.Along;
+            width = Math.Max(width, lineWidth);
+            foreach (var t in new[] { 0, along })
             {
-                double sy = y + (up ? amplitude : -amplitude);
-                sb.Append(CultureInfo.InvariantCulture, $"{Num(Math.Min(x, w))} {Num(sy)} l\n");
-                up = !up;
+                corners.Add(line.At(t, -pad));
+                corners.Add(line.At(t, line.Cross));
             }
-            if (emitted == 0)
-                sb.Append(CultureInfo.InvariantCulture, $"{Num(w)} {Num(y)} l\n");
-            sb.Append("S\n");
-        }
-        else
-        {
-            sb.Append(CultureInfo.InvariantCulture, $"0 {Num(y)} m\n{Num(w)} {Num(y)} l\nS\n");
+
+            void To(double t, double up, string op)
+            {
+                var (x, y) = line.At(t, up);
+                path.Append(CultureInfo.InvariantCulture, $"{Num(x)} {Num(y)} {op}\n");
+            }
+
+            To(0, offset, "m");
+            if (subtype == "Squiggly" && step > 0)
+            {
+                // A line too long for this many turns is not text.
+                step = Math.Max(step, along / 1000);
+                var up = true;
+                for (var t = step; t <= along + step; t += step, up = !up)
+                    To(Math.Min(t, along), offset + (up ? amplitude : -amplitude), "l");
+            }
+            else
+            {
+                To(along, offset, "l");
+            }
+            path.Append("S\n");
         }
 
-        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
-        stream.SetName("Type", "XObject");
-        stream.SetName("Subtype", "Form");
-        stream.SetInt("FormType", 1);
-        stream["BBox"] = PdfArray.FromRectangle(0, 0, w, h);
-        stream["Resources"] = new PdfDictionary();
-        return (apRect, stream);
+        // A single line keeps its own width; several share the widest, so the lines match.
+        path.Insert(0, string.Create(CultureInfo.InvariantCulture,
+            $"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n{Num(width)} w\n"));
+        var rect = Around(corners, 0, cover);
+        return (rect, Form(path, rect));
+    }
+
+    /// <summary>The box around these points, <paramref name="pad"/> wider on each side, that also covers <paramref name="cover"/>.</summary>
+    internal static PdfRectangle Around(IReadOnlyList<(double X, double Y)> points, double pad, PdfRectangle? cover = null)
+    {
+        var box = new PdfRectangle(points.Min(p => p.X) - pad, points.Min(p => p.Y) - pad, points.Max(p => p.X) + pad, points.Max(p => p.Y) + pad);
+        return cover is { } c
+            ? new PdfRectangle(Math.Min(box.Left, c.Left), Math.Min(box.Bottom, c.Bottom), Math.Max(box.Right, c.Right), Math.Max(box.Top, c.Top))
+            : box;
     }
 
     /// <summary>
     /// Build the <c>/AP /N</c> Form XObject for a Line/Arrow annotation. The
     /// stream draws in a local space whose <c>/BBox</c> is <c>[0 0 w h]</c>
     /// (points translated by the /Rect origin), strokes the line itself, then
-    /// appends a triangular arrowhead at each end whose <c>/LE</c> style is
-    /// not "None".
+    /// appends the ornament of each end whose <c>/LE</c> style is not "None".
     /// </summary>
+    /// <param name="interior">Fills the closed endings; without it they are hollow (<c>/IC</c>, Table 178).</param>
     internal static PdfStream BuildLineAppearanceStream(
         PdfRectangle rect,
         double x1, double y1, double x2, double y2,
@@ -370,71 +432,104 @@ internal static class PdfAnnotationAppearances
         double lineWidth,
         string startLineEnding,
         string endLineEnding,
-        double headSize)
+        double headSize,
+        (double R, double G, double B)? interior,
+        double wing = 0.4,
+        string dash = "")
     {
         double ox = rect.Left, oy = rect.Bottom;
         double lx1 = x1 - ox, ly1 = y1 - oy, lx2 = x2 - ox, ly2 = y2 - oy;
 
         var sb = new StringBuilder();
         sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} RG\n");
-        sb.Append(CultureInfo.InvariantCulture, $"{Num(color.R)} {Num(color.G)} {Num(color.B)} rg\n");
-        sb.Append(CultureInfo.InvariantCulture, $"{Num(lineWidth)} w\n1 J\n");
+        if (interior is { } ic)
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(ic.R)} {Num(ic.G)} {Num(ic.B)} rg\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(lineWidth)} w\n{CapAndDash(dash)}");
         sb.Append(CultureInfo.InvariantCulture, $"{Num(lx1)} {Num(ly1)} m\n{Num(lx2)} {Num(ly2)} l\nS\n");
 
         double dx = lx2 - lx1, dy = ly2 - ly1;
         double len = Math.Sqrt(dx * dx + dy * dy);
         double ux = len > 0 ? dx / len : 1, uy = len > 0 ? dy / len : 0;
 
-        if (endLineEnding != "None")
-            AppendArrowHead(sb, lx2, ly2, ux, uy, endLineEnding, headSize);
-        if (startLineEnding != "None")
-            AppendArrowHead(sb, lx1, ly1, -ux, -uy, startLineEnding, headSize);
+        if (dash.Length > 0)
+            sb.Append("[] 0 d\n");
+        AppendLineEnding(sb, lx2, ly2, ux, uy, endLineEnding, headSize, wing, interior != null);
+        AppendLineEnding(sb, lx1, ly1, -ux, -uy, startLineEnding, headSize, wing, interior != null);
 
-        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
-        stream.SetName("Type", "XObject");
-        stream.SetName("Subtype", "Form");
-        stream.SetInt("FormType", 1);
-        stream["BBox"] = PdfArray.FromRectangle(0, 0, rect.Width, rect.Height);
-        stream["Resources"] = new PdfDictionary();
-        return stream;
+        return Form(sb, new PdfRectangle(0, 0, rect.Width, rect.Height));
     }
 
     /// <summary>
-    /// Append a triangular arrowhead at (tipX,tipY) pointing along the unit
-    /// direction (dirX,dirY) — the line's own direction for an end-of-line
-    /// head, or its negation for a start-of-line head. "ClosedArrow" fills
-    /// the triangle; "OpenArrow" strokes just the two wings (open at the
-    /// base, per the ISO 32000-2 Table 179 line-ending gallery).
+    /// Append the ornament of a line's end at (x,y), where the line leaves in the unit direction
+    /// (dirX,dirY): the ISO 32000-2 Table 179 gallery. An unknown style draws nothing, as "None" does.
     /// </summary>
-    private static void AppendArrowHead(
-        StringBuilder sb, double tipX, double tipY, double dirX, double dirY, string style, double size)
+    /// <param name="wing">Half the width of an arrowhead's base, as a part of its length.</param>
+    private static void AppendLineEnding(
+        StringBuilder sb, double x, double y, double dirX, double dirY, string style, double size, double wing, bool isFilled)
     {
-        double px = -dirY, py = dirX; // perpendicular to the direction
-        double wingSpread = size * 0.4;
-
-        double baseX = tipX - dirX * size, baseY = tipY - dirY * size;
-        double leftX = baseX + px * wingSpread, leftY = baseY + py * wingSpread;
-        double rightX = baseX - px * wingSpread, rightY = baseY - py * wingSpread;
-
-        if (style == "ClosedArrow")
+        // Along the line's direction, and to its left, from the end point.
+        void To(double along, double side, string op) => sb.Append(CultureInfo.InvariantCulture,
+            $"{Num(x + dirX * along - dirY * side)} {Num(y + dirY * along + dirX * side)} {op}\n");
+        var close = isFilled ? "h\nB\n" : "h\nS\n";
+        var half = size / 2;
+        switch (style)
         {
-            sb.Append(CultureInfo.InvariantCulture, $"{Num(tipX)} {Num(tipY)} m\n");
-            sb.Append(CultureInfo.InvariantCulture, $"{Num(leftX)} {Num(leftY)} l\n");
-            sb.Append(CultureInfo.InvariantCulture, $"{Num(rightX)} {Num(rightY)} l\n");
-            sb.Append("h\nB\n");
-        }
-        else // OpenArrow
-        {
-            sb.Append(CultureInfo.InvariantCulture, $"{Num(leftX)} {Num(leftY)} m\n");
-            sb.Append(CultureInfo.InvariantCulture, $"{Num(tipX)} {Num(tipY)} l\n");
-            sb.Append(CultureInfo.InvariantCulture, $"{Num(rightX)} {Num(rightY)} l\nS\n");
+            case "ClosedArrow" or "RClosedArrow":
+                var back = style == "ClosedArrow" ? -size : size;
+                To(0, 0, "m");
+                To(back, size * wing, "l");
+                To(back, -size * wing, "l");
+                sb.Append(close);
+                break;
+            case "OpenArrow" or "ROpenArrow":
+                var behind = style == "OpenArrow" ? -size : size;
+                To(behind, size * wing, "m");
+                To(0, 0, "l");
+                To(behind, -size * wing, "l");
+                sb.Append("S\n");
+                break;
+            case "Butt":
+                To(0, half, "m");
+                To(0, -half, "l");
+                sb.Append("S\n");
+                break;
+            case "Slash":
+                // 30 degrees clockwise from the perpendicular.
+                To(half * 0.5, half * 0.866, "m");
+                To(-half * 0.5, -half * 0.866, "l");
+                sb.Append("S\n");
+                break;
+            case "Square":
+                To(-half, -half, "m");
+                To(half, -half, "l");
+                To(half, half, "l");
+                To(-half, half, "l");
+                sb.Append(close);
+                break;
+            case "Diamond":
+                To(-half, 0, "m");
+                To(0, -half, "l");
+                To(half, 0, "l");
+                To(0, half, "l");
+                sb.Append(close);
+                break;
+            case "Circle":
+                AppendEllipsePath(sb, x - half, y - half, x + half, y + half);
+                sb.Append(isFilled ? "B\n" : "S\n");
+                break;
         }
     }
+
+    /// <summary>
+    /// Round ends for a solid line. A dashed one keeps butt ends: round caps bleed each dash into the gap
+    /// either side, which at a 3pt width closes a [6 3] pattern into a solid line.
+    /// </summary>
+    private static string CapAndDash(string dash) => dash.Length > 0 ? dash : "1 J\n";
 
     /// <summary>
     /// Build the <c>/AP /N</c> Form XObject for a Polygon/PolyLine annotation
     /// — a single path visiting every vertex in order, closed with <c>h</c>
-    /// for Polygon, left open for PolyLine.
+    /// for Polygon, left open for PolyLine, whose ends can carry the ornaments of a line.
     /// </summary>
     internal static PdfStream BuildPolyAppearanceStream(
         PdfRectangle rect,
@@ -442,7 +537,11 @@ internal static class PdfAnnotationAppearances
         bool isClosed,
         (double R, double G, double B) stroke,
         (double R, double G, double B)? interior,
-        double borderWidth)
+        double borderWidth,
+        string dash = "",
+        (string Start, string End)? endings = null,
+        double headSize = 0,
+        double wing = 0.4)
     {
         double ox = rect.Left, oy = rect.Bottom;
         var sb = new StringBuilder();
@@ -451,7 +550,7 @@ internal static class PdfAnnotationAppearances
         if (borderWidth > 0)
         {
             sb.Append(CultureInfo.InvariantCulture, $"{Num(stroke.R)} {Num(stroke.G)} {Num(stroke.B)} RG\n");
-            sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n1 j\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n1 j\n{dash}");
         }
 
         sb.Append(CultureInfo.InvariantCulture, $"{Num(vertices[0].X - ox)} {Num(vertices[0].Y - oy)} m\n");
@@ -460,17 +559,25 @@ internal static class PdfAnnotationAppearances
         if (isClosed)
             sb.Append("h\n");
 
-        sb.Append(interior != null
+        // An open path has no inside: /IC fills the endings of a PolyLine (§12.5.6.9).
+        sb.Append(interior != null && endings == null
             ? (borderWidth > 0 ? "B\n" : "f\n")
             : "S\n");
+        if (endings is { } ends && borderWidth > 0)
+        {
+            if (dash.Length > 0)
+                sb.Append("[] 0 d\n");
+            void End((double X, double Y) at, (double X, double Y) from, string style)
+            {
+                double dx = at.X - from.X, dy = at.Y - from.Y, length = Math.Sqrt(dx * dx + dy * dy);
+                if (length > 0)
+                    AppendLineEnding(sb, at.X - ox, at.Y - oy, dx / length, dy / length, style, headSize, wing, interior != null);
+            }
+            End(vertices[^1], vertices[^2], ends.End);
+            End(vertices[0], vertices[1], ends.Start);
+        }
 
-        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
-        stream.SetName("Type", "XObject");
-        stream.SetName("Subtype", "Form");
-        stream.SetInt("FormType", 1);
-        stream["BBox"] = PdfArray.FromRectangle(0, 0, rect.Width, rect.Height);
-        stream["Resources"] = new PdfDictionary();
-        return stream;
+        return Form(sb, new PdfRectangle(0, 0, rect.Width, rect.Height));
     }
 
     /// <summary>
@@ -507,24 +614,9 @@ internal static class PdfAnnotationAppearances
         sb.Append(sized.EncodeString(label)).Append(" Tj\n");
         sb.Append("ET\n");
 
-        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
-        stream.SetName("Type", "XObject");
-        stream.SetName("Subtype", "Form");
-        stream.SetInt("FormType", 1);
-        stream["BBox"] = PdfArray.FromRectangle(0, 0, w, h);
+        var stream = Form(sb, new PdfRectangle(0, 0, w, h));
 
-        var helvBold = new PdfDictionary();
-        helvBold.SetName("Type", "Font");
-        helvBold.SetName("Subtype", "Type1");
-        helvBold.SetName("BaseFont", "Helvetica-Bold");
-        helvBold.SetName("Encoding", "WinAnsiEncoding");
-
-        var fonts = new PdfDictionary();
-        fonts["HelvB"] = document.AddIndirectObject(helvBold);
-        var resources = new PdfDictionary();
-        resources["Font"] = fonts;
-        stream["Resources"] = resources;
-
+        stream["Resources"] = FontResources("HelvB", document.AddIndirectObject(sized.CreateFontDictionary()));
         return stream;
     }
 
@@ -548,11 +640,7 @@ internal static class PdfAnnotationAppearances
         sb.Append("/Im0 Do\n");
         sb.Append("Q\n");
 
-        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
-        stream.SetName("Type", "XObject");
-        stream.SetName("Subtype", "Form");
-        stream.SetInt("FormType", 1);
-        stream["BBox"] = PdfArray.FromRectangle(0, 0, w, h);
+        var stream = Form(sb, new PdfRectangle(0, 0, w, h));
 
         var xobjects = new PdfDictionary();
         xobjects["Im0"] = imageRef;
@@ -575,7 +663,8 @@ internal static class PdfAnnotationAppearances
         bool isEllipse,
         (double R, double G, double B) stroke,
         (double R, double G, double B)? interior,
-        double borderWidth)
+        double borderWidth,
+        string dash = "")
     {
         double w = rect.Width;
         double h = rect.Height;
@@ -591,7 +680,7 @@ internal static class PdfAnnotationAppearances
         if (borderWidth > 0)
         {
             sb.Append(CultureInfo.InvariantCulture, $"{Num(stroke.R)} {Num(stroke.G)} {Num(stroke.B)} RG\n");
-            sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n");
+            sb.Append(CultureInfo.InvariantCulture, $"{Num(borderWidth)} w\n{dash}");
         }
 
         if (isEllipse)
@@ -604,13 +693,7 @@ internal static class PdfAnnotationAppearances
             ? (borderWidth > 0 ? "B\n" : "f\n")
             : "S\n");
 
-        var stream = new PdfStream(Encoding.ASCII.GetBytes(sb.ToString()));
-        stream.SetName("Type", "XObject");
-        stream.SetName("Subtype", "Form");
-        stream.SetInt("FormType", 1);
-        stream["BBox"] = PdfArray.FromRectangle(0, 0, w, h);
-        stream["Resources"] = new PdfDictionary();
-        return stream;
+        return Form(sb, new PdfRectangle(0, 0, w, h));
     }
 
     /// <summary>
