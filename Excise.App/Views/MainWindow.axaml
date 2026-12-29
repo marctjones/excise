@@ -2960,6 +2960,16 @@
                      redaction glyph is the mark itself: a dashed outline while the areas are
                      only marked or applied in memory, a solid box once a redacted file is on
                      disk. These never give way to a hover or an operation message. -->
+                <!-- Holds the height of an indicator while none shows. The bar grew by a pixel or more, by
+                     the system's font, when the first one appeared, and the page moved (#2831, #2832). -->
+                <Border Grid.Column="1" Classes="state-indicator" Width="0" Opacity="0"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
+                        AutomationProperties.AccessibilityView="Raw">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Ag" Classes="state-indicator-text" AutomationProperties.AccessibilityView="Raw"/>
+                        <TextBlock Text="●⚠" Classes="state-indicator-glyph" AutomationProperties.AccessibilityView="Raw"/>
+                    </StackPanel>
+                </Border>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                             VerticalAlignment="Center">
                     <Border x:Name="RedactionStateIndicator"
