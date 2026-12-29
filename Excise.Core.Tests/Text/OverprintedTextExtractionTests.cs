@@ -73,8 +73,7 @@ public class OverprintedTextExtractionTests
     {
         using var doc = PdfDocument.Open(StackedPdf());
         doc.GetPage(1).GetWords().Select(w => w.Text).Should().Equal("A", "Test", "word");
-        doc.GetPage(1).ExtractTextAndWordsWithoutRetainingLetters().Words.Select(w => w.Text)
-            .Should().Equal("A", "Test", "word");
+        doc.GetPage(1).ReadForFind().Find.Find(new TermQuery("Test", MatchRules.Default)).Should().ContainSingle();
     }
 
     [Fact]

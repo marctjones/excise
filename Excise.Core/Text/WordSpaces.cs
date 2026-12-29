@@ -4,11 +4,10 @@ using Excise.Core.Primitives;
 namespace Excise.Core.Text;
 
 /// <summary>
-/// Word-space decisions for a reading-ordered letter run. Line measurement
-/// and the gap rule for one pair are separate steps of the same job:
-/// joining copied and page text.
+/// The one rule for where a word ends without a blank: whether the gap between two letters of a line is a word space.
+/// Copying, page text, word lists, Find and redaction all ask here.
 /// </summary>
-internal static class CopiedWordSpaces
+internal static class WordSpaces
 {
     private const double WordGapAdvanceFactor = 1.5;
 
@@ -46,6 +45,14 @@ internal static class CopiedWordSpaces
         return result;
     }
 
+    /// <summary>For each letter, whether a word can't go on into it: <see cref="Compute"/>, or it is on another line.</summary>
+    internal static bool[] WordStarts(IReadOnlyList<Letter> letters)
+    {
+        var result = Compute(letters);
+        for (var i = 1; i < letters.Count; i++) result[i] |= !LetterGeometry.OnOneLine(letters[i - 1], letters[i]);
+        return result;
+    }
+
     private readonly record struct LineMeasure(
         int End, double MedianAdvance, bool DegenerateWidths, double[] Ems);
 
@@ -55,8 +62,7 @@ internal static class CopiedWordSpaces
         var widths = new List<double> { LetterGeometry.GlyphWidth(letters[start]) };
         var ems = new List<double> { LetterGeometry.DrawnEm(letters[start]) };
         int end = start + 1;
-        while (end < letters.Count && !LetterGeometry.WritingModeChanges(letters[end - 1], letters[end])
-               && LetterGeometry.SameLine(LetterGeometry.Frame(letters[end - 1]), LetterGeometry.Frame(letters[end])))
+        while (end < letters.Count && LetterGeometry.OnOneLine(letters[end - 1], letters[end]))
         {
             advances.Add(LetterGeometry.Advance(letters[end - 1], letters[end]));
             widths.Add(LetterGeometry.GlyphWidth(letters[end]));

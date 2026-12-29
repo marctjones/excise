@@ -71,6 +71,24 @@ public sealed class KernedWordGapSearchTests : IDisposable
     }
 
     [Fact]
+    public void AWholeWordBetweenKernedGaps_IsFound_AndRedactionRemovesIt()
+    {
+        var pdf = Fixture();
+        using var doc = PdfDocument.Open(new MemoryStream(pdf));
+        Find(doc, "DEX", wholeWord: true).Should().ContainSingle("MuPDF reads 'and DEX are'");
+        Find(doc, "do", wholeWord: true).Should().BeEmpty("it is only a part of 'doing'");
+        new PdfSearchService(NullLogger<PdfSearchService>.Instance)
+            .SearchInPage(doc.GetPage(1), @"\bDEX are\b", MatchRules.Default, useRegex: true).Should().ContainSingle();
+
+        OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
+        doc.RedactText("DEX", RedactionOptions.Default with { DrawBox = false, WholeWord = true }).VerifiedRemovals.Should().Be(1);
+        var path = Path.Combine(_tempDir, "whole.pdf");
+        File.WriteAllBytes(path, doc.SaveToBytes());
+        var after = Regex.Replace(MutoolTextExtractor.ExtractPage(path, 1) ?? "", @"\s+", " ");
+        after.Should().NotContain("DEX").And.Contain("doing work in this stage");
+    }
+
+    [Fact]
     public void Search_PhraseOnOrdinarySpacedText_IsReportedOnce()
     {
         // A term with a space is searched twice; an occurrence both passes find

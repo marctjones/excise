@@ -10,6 +10,11 @@ semantic versioning.
 
 - **The page program for Rackmac adds highlights and notes.** It lists the marks of a page, changes and removes them, and gives back the changed file. In a signed file they are added at the end, so the signatures stay valid; where a signature forbids comments, the program says before saving that it will break. Files with a password stay read-only there. Nothing about the person or the computer goes into the file except what Rackmac sends.
 
+### Changed
+
+- **Find shows exactly what redaction removes.** Both now search a page the same way. Find marks the letters it found, not the whole words around them. It no longer joins a phrase over two table cells, or from the foot of one column to the head of the next.
+- **Find, redaction, copying and word lists agree on where a word ends** when a page has no space there. The gap is measured against the size of the letters. Before, words set close together in a small font came out as one, so a search for whole words or by regular expression could miss them.
+
 ### Fixed
 
 - **A script of a dynamic XFA form that fails leaves nothing behind.** Colors, borders and messages it had set, which Excise keeps for scripts but doesn't show, could still be read by the form's next script.

@@ -48,13 +48,12 @@ public sealed class SeparatorSearchMatrixTests
                 data.Add(spelling, term, "closed", 1);
         }
 
-        // Exact: the behaviour before these options, measured 2026-10-11. The
-        // space term finds the space and the plain wrap; the hyphen term finds the
-        // hyphen and the dashes (the fold reads a dash as a hyphen); NEITHER finds
-        // the hyphenated wrap.
+        // Exact: the space term finds the space and the plain wrap; the hyphen term finds the
+        // hyphen, the dashes (the fold reads a dash as a hyphen) and the hyphenated
+        // wrap, which redaction removes too.
         foreach (var (spelling, space, hyphen) in new[]
                  {
-                     ("space", 1, 0), ("hyphen", 0, 1), ("plain wrap", 1, 0), ("hyphen wrap", 0, 0),
+                     ("space", 1, 0), ("hyphen", 0, 1), ("plain wrap", 1, 0), ("hyphen wrap", 0, 1),
                      ("en dash", 0, 1), ("em dash", 0, 1), ("closed", 0, 0),
                  })
         {

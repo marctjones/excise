@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
 using Excise.Core.Tests.Content;
@@ -32,6 +33,7 @@ public class WordGapEmTests
         var words = doc.GetPage(1).Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
         words.Should().Equal(fixture.Words);
+        doc.GetPage(1).GetWords().Select(w => MatchingNormalization.Fold(w.Text)).Should().Equal(fixture.Words, "word lists follow the same rule");
     }
 
     [Fact]

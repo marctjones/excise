@@ -1,5 +1,6 @@
 using System.Text;
 using Excise.Core.Primitives;
+using Excise.Core.Text;
 
 namespace Excise.Core.HiddenContent;
 
@@ -21,7 +22,7 @@ internal sealed class TextJoiner
             var height = Math.Max(cell.Height, 1);
             if (Math.Abs(cell.Bottom - _last.Bottom) > height * 0.7)
                 _text.Append('\n');
-            else if (spaceBefore || cell.Left - _last.Right > height * 0.25 || cell.Right < _last.Left - height)
+            else if (spaceBefore || cell.Left - _last.Right > height * LetterGeometry.WordGapEmFraction || cell.Right < _last.Left - height)
                 _text.Append(' ');
         }
         _last = cell;

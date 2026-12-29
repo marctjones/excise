@@ -21,7 +21,7 @@ namespace Excise.App.Tests.Unit;
 /// other half of keeping data: a rewritten page is walked again and its old
 /// words are never served.
 /// </remarks>
-public sealed class PageWordStoreTests
+public sealed class PageTextStoreTests
 {
     private static readonly PdfSearchService Service = new(NullLogger<PdfSearchService>.Instance);
 

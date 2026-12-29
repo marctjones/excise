@@ -112,39 +112,14 @@ internal static class LetterGeometry
         var leftward = curRtl ? b.Left < left : right < a.Right;
         return leftward ? left - right : null;
 
-        bool OneLine(int i) => !WritingModeChanges(letters[i - 1], letters[i])
-            && SameLine(Frame(letters[i - 1]), Frame(letters[i]));
+        bool OneLine(int i) => OnOneLine(letters[i - 1], letters[i]);
     }
-
-    /// <summary>#2607: whether page text puts a space before <c>letters[k]</c> in a line that runs right to left.</summary>
-    internal static bool IsRightToLeftWordGap(IReadOnlyList<Letter> letters, int k) =>
-        !IsSpaceGlyph(letters[k - 1].Value) && !IsSpaceGlyph(letters[k].Value)
-        && RightToLeftGap(letters, k) is { } gap
-        && gap > WordGapEmFraction * Math.Max(EmSize(letters[k - 1]), EmSize(letters[k]));
 
     internal static bool IsNonSpacingMark(string value) =>
         value.Length > 0 && value.All(c => char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark);
 
     /// <summary>The fraction of the glyph size <see cref="IsLooseWordGap"/> reads as a word break.</summary>
     internal const double LooseWordGapEm = 0.1;
-
-    /// <summary>
-    /// The indices of <paramref name="letters"/> (one word, in order) that a
-    /// <see cref="IsLooseWordGap"/> separates from the letter before them.
-    /// </summary>
-    internal static List<int> LooseWordBreaks(IReadOnlyList<Letter> letters)
-    {
-        var breaks = new List<int>();
-        for (var k = 1; k < letters.Count; k++)
-        {
-            var (prev, cur) = (letters[k - 1], letters[k]);
-            if (WritingModeChanges(prev, cur)) continue;
-            var (a, b) = (Frame(prev).Normalize(), Frame(cur).Normalize());
-            var size = Math.Max(Math.Max(prev.FontSize, a.Height), Math.Max(cur.FontSize, b.Height));
-            if (IsLooseWordGap(a, b, size) || RightToLeftGap(letters, k) > LooseWordGapEm * size) breaks.Add(k);
-        }
-        return breaks;
-    }
 
     /// <summary>Glyphs in different writing modes never share a line: their
     /// frames measure different page axes and can coincide by accident. Nor do
@@ -244,6 +219,21 @@ internal static class LetterGeometry
             minV = Math.Min(minV, v); maxV = Math.Max(maxV, v);
         }
         return new PdfRectangle(minU, minV, maxU, maxV);
+    }
+
+    /// <summary>Whether two letters are written the same way and stand on one line of it.</summary>
+    internal static bool OnOneLine(Letter a, Letter b) => !WritingModeChanges(a, b) && SameLine(Frame(a), Frame(b));
+
+    /// <summary>
+    /// Whether a letter goes on right after another one on the same line, as inside a word. It is narrower than
+    /// "no word space between them" (<see cref="WordSpaces"/>): the second letter must also not stand back over the first.
+    /// </summary>
+    internal static bool Touches(Letter letter, Letter next)
+    {
+        if (WritingModeChanges(letter, next)) return false;
+        var ((box, baseline), (nextBox, nextBaseline)) = (LineFrame(letter), LineFrame(next));
+        var em = DrawnEm(letter);
+        return Math.Abs(baseline - nextBaseline) < 0.1 * em && Math.Abs(nextBox.Left - box.Right) < WordGapEmFraction * em;
     }
 
     internal static bool SameLine(Letter a, Letter b) => SameLine(a.GlyphRectangle, b.GlyphRectangle);

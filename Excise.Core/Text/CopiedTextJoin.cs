@@ -27,7 +27,7 @@ internal static class CopiedTextJoin
     /// Word spacing is identical in both modes: a single space is inserted when
     /// the same-line gap between consecutive glyphs exceeds a fraction of the
     /// em (a word boundary, measured direction-agnostically for RTL, #373; see
-    /// <see cref="CopiedWordSpaces"/>). Latin ligatures are spelled out (#2242).
+    /// <see cref="WordSpaces"/>). Latin ligatures are spelled out (#2242).
     /// The modes differ only in the vertical dimension —
     /// <see cref="WhitespaceMode.LineFaithful"/> emits one <c>\n</c> per visual
     /// line change; <see cref="WhitespaceMode.Smart"/> adds heuristic paragraph
@@ -61,7 +61,7 @@ internal static class CopiedTextJoin
     /// <param name="sources">Gets, for each <c>char</c> of the result, the index of its letter, or -1 for one put in.</param>
     internal static string JoinLineFaithful(IReadOnlyList<Letter> letters, List<int>? sources = null)
     {
-        var spaceBefore = CopiedWordSpaces.Compute(letters);
+        var spaceBefore = WordSpaces.Compute(letters);
         var sb = new System.Text.StringBuilder(letters.Count);
         sb.Append(letters[0].Value);
         NoteSource(0);
@@ -119,7 +119,7 @@ internal static class CopiedTextJoin
     {
         if (letters.Count == 0) return Array.Empty<TextLine>();
         letters = OverprintedGlyphs.Representatives(letters);
-        var spaceBefore = CopiedWordSpaces.Compute(letters);
+        var spaceBefore = WordSpaces.Compute(letters);
         var lines = new List<TextLine>();
         var sb = new System.Text.StringBuilder();
         // Where each replacement was written: the index of its line.
@@ -184,10 +184,10 @@ internal static class CopiedTextJoin
     /// many times the line's typical advance reads as a word break.</summary>
     /// <summary>
     /// Decide, for each letter, whether a same-line word space should precede it.
-    /// The measurement and the gap rule live on <see cref="CopiedWordSpaces"/>.
+    /// The measurement and the gap rule live on <see cref="WordSpaces"/>.
     /// </summary>
     internal static bool[] ComputeWordSpaces(IReadOnlyList<Letter> letters)
-        => CopiedWordSpaces.Compute(letters);
+        => WordSpaces.Compute(letters);
 
     // ── Smart whitespace: paragraph + list awareness ─────────────────────────
 
@@ -306,7 +306,7 @@ internal static class CopiedTextJoin
             sumCy = 0; sumH = 0; count = 0;
         }
 
-        var spaceBefore = CopiedWordSpaces.Compute(letters);
+        var spaceBefore = WordSpaces.Compute(letters);
         var isLeftToRight = !letters.Any(l => RightToLeftLetters.AreIn(l.Value));
         for (int i = 0; i < letters.Count; i++)
         {

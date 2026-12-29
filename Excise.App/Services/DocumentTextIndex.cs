@@ -14,25 +14,18 @@ namespace Excise.App.Services;
 
 /// <summary>
 /// In-memory full-text index for one open document. Extracts each page's
-/// text and word list once, so later searches don't pay the per-page
+/// text once, so later searches don't pay the per-page
 /// extraction cost on every keystroke.
 ///
 /// Nothing is extracted until someone searches (#2311): a page is indexed the
 /// first time a search or the background build reaches it, whichever comes
 /// first, and never twice. Opening a document costs no extraction and holds no
-/// words.
+/// text.
 /// </summary>
 /// <remarks>
-/// <para>The index keeps <see cref="IndexedWord"/>s — each word's text and
-/// bounding box — not <see cref="Word"/>s, and it leaves no letters cached on
-/// the pages it visits (#1485). A <see cref="Word"/> holds its
-/// <see cref="Letter"/>s, and building the index used to prime every page's
-/// letter cache as a side effect, so an indexed document retained all of its
-/// letters for its lifetime. Measured with dotnet-gcdump on
-/// irs-1040-instructions.pdf, opened and indexed: GC heap 136.1 MB with
-/// 595,373 letters and 110,654 words live, and 42.4 MB with neither once the
-/// index kept only this. Search reads exactly a word's text and box, so that
-/// is all this keeps. Anything that needs letters — selection, the
+/// <para>The index keeps the text of each page and where its letters stand,
+/// and leaves no letters cached on the pages it visits (#1485): letters take
+/// many times the memory. Anything that needs letters — selection, the
 /// accessibility MCID bridge, and redaction above all — reads
 /// <see cref="PdfPage.Letters"/>, which walks the page's current bytes.</para>
 /// <para>The index is a snapshot of the document when it was built. Every GUI
@@ -42,7 +35,7 @@ internal sealed class DocumentTextIndex
 {
     private readonly PdfDocument _doc;
     private readonly ILogger _logger;
-    private readonly PageWordStore.PageText?[] _pages;
+    private readonly PageTextStore.PageText?[] _pages;
     private readonly IReadOnlyList<PdfAnnotation>?[] _pageAnnotations;
     private readonly object[] _pageLocks;
     private readonly bool[] _pageUnreadable;
@@ -55,7 +48,7 @@ internal sealed class DocumentTextIndex
     {
         _doc = doc ?? throw new ArgumentNullException(nameof(doc));
         _logger = logger;
-        _pages = new PageWordStore.PageText?[doc.PageCount];
+        _pages = new PageTextStore.PageText?[doc.PageCount];
         _pageAnnotations = new IReadOnlyList<PdfAnnotation>?[doc.PageCount];
         _pageUnreadable = new bool[doc.PageCount];
         _pageLocks = new object[doc.PageCount];
@@ -70,7 +63,7 @@ internal sealed class DocumentTextIndex
     public bool IsReady => _ready;
 
     /// <summary>
-    /// Walk every page once and cache its extracted text + words. Reports
+    /// Walk every page once and cache its extracted text. Reports
     /// progress as <c>(pagesDone, totalPages)</c> for status-bar binding.
     /// Idempotent — calling again after Ready returns immediately.
     /// </summary>
@@ -129,16 +122,16 @@ internal sealed class DocumentTextIndex
         lock (_pageLocks[pageIndex])
         {
             if (IsPageIndexed(pageIndex)) return;
-            PageWordStore.PageText pageText;
+            PageTextStore.PageText pageText;
             IReadOnlyList<PdfAnnotation> annotations = [];
             try
             {
                 var page = _doc.GetPage(pageIndex + 1);
-                // #1485: NOT page.Text + page.GetWords(). Those cache the
+                // #1485: NOT page.Text. It caches the
                 // page's letters, and holding every page's letters is the
                 // retention this index exists without. The store's entries are
                 // shared with live search, so this holds no second copy.
-                pageText = PageWordStore.Get(page, cancellationToken);
+                pageText = PageTextStore.Get(page, cancellationToken);
                 // Comment and form-value text is not page text; kept so a
                 // search does not parse every page's /Annots again (#2311).
                 annotations = PdfSearchService.SearchableAnnotations(page);
@@ -146,7 +139,7 @@ internal sealed class DocumentTextIndex
             catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
             {
                 _logger.LogWarning(ex, "Text index could not extract page {Page}", pageIndex + 1);
-                pageText = new PageWordStore.PageText(string.Empty, [], ShowsOnlyPictures: false);
+                pageText = new PageTextStore.PageText(string.Empty, Find: null, ShowsOnlyPictures: false);
                 Volatile.Write(ref _pageUnreadable[pageIndex], true);
             }
             // Annotations before the page: IsPageIndexed keys off the
@@ -174,8 +167,8 @@ internal sealed class DocumentTextIndex
     public bool IsPageUnreadable(int pageIndex) =>
         pageIndex >= 0 && pageIndex < _pageUnreadable.Length && Volatile.Read(ref _pageUnreadable[pageIndex]);
 
-    /// <summary>Cached page text and words. Throws if the page hasn't been indexed yet.</summary>
-    internal PageWordStore.PageText GetPage(int pageIndex) =>
+    /// <summary>The cached page. Throws if the page hasn't been indexed yet.</summary>
+    internal PageTextStore.PageText GetPage(int pageIndex) =>
         _pages[pageIndex] ?? throw new InvalidOperationException(
             $"Page {pageIndex} not yet indexed");
 
@@ -189,56 +182,4 @@ internal sealed class DocumentTextIndex
     public IReadOnlyList<PdfAnnotation> GetPageAnnotations(int pageIndex) =>
         _pageAnnotations[pageIndex] ?? throw new InvalidOperationException(
             $"Page {pageIndex} not yet indexed");
-
-    /// <summary>Cached page words. Throws if the page hasn't been indexed yet.</summary>
-    public IReadOnlyList<IndexedWord> GetPageWords(int pageIndex) => GetPage(pageIndex).Words;
-}
-
-/// <summary>
-/// What search needs of a <see cref="Word"/>: its text and bounding box, and
-/// not its letters (#1485).
-/// </summary>
-/// <remarks>
-/// Both values are copied from the <see cref="Word"/> as they are — the same
-/// string instance and the same four doubles — except that U+FFFF is left out and
-/// the words of a right-to-left line are in reading order (#2613,
-/// <see cref="RightToLeftWordOrder"/>).
-/// <para>#2242: <paramref name="Parts"/> is the word cut at every
-/// <see cref="Excise.Core.Text.TextSelectionEngine.IsLooseWordGap"/> (pdfTeX's kerned
-/// word space), or null when there is no such gap. Only the second, term-with-a-space
-/// pass of Find reads it; the words themselves are unchanged.</para>
-/// </remarks>
-internal readonly record struct IndexedWord(string Text, PdfRectangle BoundingBox, IndexedWord[]? Parts = null)
-{
-    internal static IndexedWord[] FromWords(IReadOnlyList<Word> words)
-    {
-        words = RightToLeftWordOrder.Apply(words);
-        var result = new IndexedWord[words.Count];
-        for (int i = 0; i < result.Length; i++)
-            result[i] = new IndexedWord(TextOf(words[i]), words[i].BoundingBox, PartsOf(words[i]));
-        return result;
-    }
-
-    /// <summary>
-    /// The word without U+FFFF, which is not a character (#2613). XeLaTeX writes it for a glyph
-    /// its font lacks. Nobody can type it, and redaction does not let it part a phrase over a line break.
-    /// </summary>
-    private static string TextOf(Word word) =>
-        word.Text.Contains('\uFFFF') ? word.Text.Replace("\uFFFF", "", StringComparison.Ordinal) : word.Text;
-
-    private static IndexedWord[]? PartsOf(Word word)
-    {
-        var breaks = TextSelectionEngine.LooseWordBreaks(word.Letters);
-        if (breaks.Count == 0) return null;
-        var parts = new IndexedWord[breaks.Count + 1];
-        var from = 0;
-        for (var p = 0; p < parts.Length; p++)
-        {
-            var to = p < breaks.Count ? breaks[p] : word.Letters.Count;
-            var part = new Word(word.Letters.Skip(from).Take(to - from).ToArray());
-            parts[p] = new IndexedWord(TextOf(part), part.BoundingBox);
-            from = to;
-        }
-        return parts;
-    }
 }

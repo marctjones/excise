@@ -8,37 +8,55 @@ using Excise.Core.Text;
 
 namespace Excise.Core.Redaction;
 
-/// <summary>A page's letters as one searchable string (<see cref="Of"/>).</summary>
+/// <summary>
+/// A page's letters as one searchable string (<see cref="Of"/>). It names letters by number and holds none of them, so
+/// that Find can keep it for every page of a document.
+/// </summary>
 internal sealed class PageSearchText
 {
-    private PageSearchText(
-        List<Letter> view, List<int> spanStart, List<int> spanEnd, string text, List<int> charToLetter, PageLines lines)
+    private readonly int[] _order;
+    private readonly int[] _charToLetter;
+    private readonly LetterStep[] _steps;
+
+    private PageSearchText(string text, int[] charToLetter, int[] order, LetterStep[] steps)
     {
-        View = view;
-        SpanStart = spanStart;
-        SpanEnd = spanEnd;
         Text = text;
-        CharToLetter = charToLetter;
-        Lines = lines;
+        _charToLetter = charToLetter;
+        _order = order;
+        _steps = steps;
     }
-
-    /// <summary>The letters searched, in order, with overprinted copies collapsed (#1047).</summary>
-    public List<Letter> View { get; }
-
-    /// <summary>Per view letter, the first original letter it stands for.</summary>
-    public List<int> SpanStart { get; }
-
-    /// <summary>Per view letter, the last original letter it stands for.</summary>
-    public List<int> SpanEnd { get; }
 
     /// <summary>The string searched.</summary>
     public string Text { get; }
 
-    /// <summary>Per character of <see cref="Text"/>, its view letter.</summary>
-    public List<int> CharToLetter { get; }
+    /// <summary>Per character of <see cref="Text"/>, the place of its letter in the order that was read.</summary>
+    public IReadOnlyList<int> CharToLetter => _charToLetter;
 
-    /// <summary>The page's line model.</summary>
-    public PageLines Lines { get; }
+    /// <summary>How many letters were read.</summary>
+    public int LetterCount => _order.Length;
+
+    /// <summary>The view letter (<see cref="PageLines.View"/>) at <paramref name="place"/> of the order that was read.</summary>
+    public int ViewLetter(int place) => _order[place];
+
+    /// <summary>The place in the text of the first character of the letter at <paramref name="place"/>, looking from <paramref name="from"/>; -1 when there is none.</summary>
+    public int CharacterOf(int place, int from = 0) => Array.IndexOf(_charToLetter, place, from);
+
+    /// <summary>
+    /// The place in <paramref name="other"/>, the same letters with other spaces, of the letter's character at
+    /// <paramref name="at"/>.
+    /// </summary>
+    public int PlaceIn(PageSearchText other, int at)
+    {
+        var letter = _charToLetter[at];
+        return other.FirstOf(letter) + at - FirstOf(letter);
+    }
+
+    private int FirstOf(int letter)
+    {
+        var at = Array.BinarySearch(_charToLetter, letter);
+        while (at > 0 && _charToLetter[at - 1] == letter) at--;
+        return at;
+    }
 
     /// <summary>
     /// The page's letters as the one string both the matcher and the wrap net
@@ -77,21 +95,29 @@ internal sealed class PageSearchText
     /// <param name="joinEveryLineChange">Join every line change (the net) rather than only a wrap.</param>
     /// <param name="keepLineEndHyphen">With <paramref name="joinEveryLineChange"/>, keep a line-end hyphen
     /// as the matcher reads it instead of dropping it.</param>
-    /// <param name="looseWordGaps">Infer a space at every gap <see cref="PageLines.IsLooseWordGapAt"/>
-    /// takes, not only at <see cref="PageLines.IsInferredWordGapAt"/>'s (#2242).</param>
+    /// <param name="spacing">The gaps to infer a space at.</param>
     public static PageSearchText Of(
         PageLines lines, IReadOnlyList<int> order, bool joinEveryLineChange, bool keepLineEndHyphen = false,
-        bool looseWordGaps = false)
+        WordSpacing spacing = WordSpacing.Fewest) =>
+        Read(lines, order as int[] ?? order.ToArray(), lines.StepsOf(order), joinEveryLineChange, keepLineEndHyphen, spacing);
+
+    /// <summary>The same letters with a space at other gaps; null when that is the same text.</summary>
+    public PageSearchText? With(PageLines lines, WordSpacing spacing) =>
+        Read(lines, _order, _steps, joinEveryLineChange: false, keepLineEndHyphen: false, spacing) is var text && text.Text != Text ? text : null;
+
+    private static PageSearchText Read(
+        PageLines lines, int[] order, LetterStep[] steps, bool joinEveryLineChange, bool keepLineEndHyphen, WordSpacing spacing)
     {
-        var view = new List<Letter>(order.Count);
-        var spanStart = new List<int>(order.Count);
-        var spanEnd = new List<int>(order.Count);
-        foreach (var v in order)
+        var view = new List<Letter>(order.Length);
+        foreach (var v in order) view.Add(lines.View[v]);
+
+        bool IsSpace(int at) => spacing switch
         {
-            view.Add(lines.View[v]);
-            spanStart.Add(lines.SpanStart[v]);
-            spanEnd.Add(lines.SpanEnd[v]);
-        }
+            WordSpacing.Words => (steps[at] & LetterStep.WordStart) != 0 && lines.SameLineAt(order[at - 1], order[at])
+                && !string.IsNullOrWhiteSpace(view[at - 1].Value) && !string.IsNullOrWhiteSpace(view[at].Value),
+            WordSpacing.Most => lines.IsLooseWordGapAt(order[at - 1], order[at]) || lines.IsRightToLeftWordGap(view, at),
+            _ => lines.IsInferredWordGapAt(order[at - 1], order[at]),
+        };
 
         var sb = new StringBuilder(view.Count);
         var characterToLetter = new List<int>(view.Count);
@@ -114,11 +140,7 @@ internal sealed class PageSearchText
                         characterToLetter.RemoveRange(characterToLetter.Count - previous.Value.Length, previous.Value.Length);
                     }
                 }
-                else if (lineChange
-                         || (looseWordGaps
-                             ? lines.IsLooseWordGapAt(order[letterIndex - 1], order[letterIndex])
-                               || lines.IsRightToLeftWordGap(view, letterIndex)
-                             : lines.IsInferredWordGapAt(order[letterIndex - 1], order[letterIndex])))
+                else if (lineChange || IsSpace(letterIndex))
                 {
                     sb.Append(' ');
                     characterToLetter.Add(letterIndex - 1);
@@ -130,51 +152,87 @@ internal sealed class PageSearchText
                 characterToLetter.Add(letterIndex);
         }
 
-        return new PageSearchText(view, spanStart, spanEnd, sb.ToString(), characterToLetter, lines);
+        return new PageSearchText(sb.ToString(), characterToLetter.ToArray(), order, steps);
     }
 
     /// <summary>
-    /// Every occurrence of <paramref name="query"/> that <paramref name="accept"/>
-    /// takes, as the original letters it covers and its character span.
-    /// Non-overlapping, greedy left-to-right.
+    /// Every occurrence of <paramref name="query"/> whose letters read on from each other, as its first and last
+    /// character. Non-overlapping, greedy left-to-right.
     /// </summary>
-    public List<(List<Letter> Letters, int From, int To)> Locate(
-        TermQuery query, Func<List<Letter>, bool> accept, bool formsCrossLines = false)
+    /// <param name="query">What to look for.</param>
+    /// <param name="overOffStreamWrap">Take only an occurrence that crosses a wrap between lines the stream does not
+    /// draw one after the other (#1883).</param>
+    public IEnumerable<(int From, int To)> Matches(TermQuery query, bool overOffStreamWrap = false) =>
+        Locate(query, (from, to) => ReadsOn(from, to, overOffStreamWrap));
+
+    /// <summary>Every occurrence of <paramref name="query"/>, over any change of line; for the wrap net.</summary>
+    public IEnumerable<(int From, int To)> MatchesAnywhere(TermQuery query) =>
+        Locate(query, (_, _) => true, formsCrossLines: true);
+
+    private IEnumerable<(int From, int To)> Locate(TermQuery query, Func<int, int, bool> accept, bool formsCrossLines = false)
     {
-        var matches = new List<(List<Letter> Letters, int From, int To)>();
         var matchEnd = MatchEnds(query, formsCrossLines);
-        int i = 0;
-        while (i < Text.Length)
+        for (var i = 0; i < Text.Length; i++)
         {
-            var endIndex = matchEnd(i);
-            if (endIndex >= i && endIndex < CharToLetter.Count)
-            {
-                var firstLetter = CharToLetter[i];
-                var lastLetter = CharToLetter[endIndex];
-
-                // Expand back to EVERY original letter the matched view
-                // covers, so all overprinted copies are removed. Removing
-                // only the representative would leave the other stamps
-                // drawn and extractable — a redaction that looks done.
-                // Letter by letter, never a range of the stream: a block
-                // read line after line (#1883) is not contiguous in it, and
-                // the range would sweep in the other column (#942).
-                var slice = new List<Letter>();
-                for (var position = firstLetter; position <= lastLetter; position++)
-                    for (var letterIndex = SpanStart[position]; letterIndex <= SpanEnd[position]; letterIndex++)
-                        slice.Add(Lines.Letters[letterIndex]);
-                if (accept(slice))
-                {
-                    matches.Add((slice, i, endIndex));
-                    i = endIndex + 1;
-                    continue;
-                }
-            }
-
-            i++;
+            var end = matchEnd(i);
+            if (end < i || end >= _charToLetter.Length || !accept(i, end)) continue;
+            yield return (i, end);
+            i = end;
         }
+    }
 
-        return matches;
+    private bool ReadsOn(int from, int to, bool overOffStreamWrap)
+    {
+        var (inked, crossed) = (false, false);
+        for (var place = _charToLetter[from]; place <= _charToLetter[to]; place++)
+        {
+            var step = _steps[place];
+            if ((step & LetterStep.Blank) != 0) continue;
+            if (inked && (step & LetterStep.Apart) != 0) return false;
+            crossed |= inked && (step & LetterStep.OffStreamWrap) != 0;
+            inked = true;
+        }
+        return crossed || !overOffStreamWrap;
+    }
+
+    /// <summary>
+    /// The places of the letters from character <paramref name="from"/> to <paramref name="to"/>, one list for each
+    /// line they are on. Letter by letter, never a range of the stream: a block read line after line (#1883) is not
+    /// contiguous in it, and the range would sweep in the other column (#942). A line of whitespace alone is left
+    /// out: there is nothing in it to remove.
+    /// </summary>
+    public List<List<int>> LinesOf(int from, int to)
+    {
+        var lines = new List<List<int>>();
+        var (line, inked) = (new List<int>(), false);
+        for (var place = _charToLetter[from]; place <= _charToLetter[to]; place++)
+        {
+            if (line.Count > 0 && (_steps[place] & LetterStep.NewLine) != 0)
+            {
+                if (inked) lines.Add(line);
+                (line, inked) = (new List<int>(), false);
+            }
+            line.Add(place);
+            inked |= (_steps[place] & LetterStep.Blank) == 0;
+        }
+        if (inked) lines.Add(line);
+        return lines;
+    }
+
+    /// <summary>Whether the characters at <paramref name="at"/> and after it are on one line.</summary>
+    public bool OnOneLine(int at)
+    {
+        for (var place = _charToLetter[at] + 1; place <= _charToLetter[at + 1]; place++)
+            if ((_steps[place] & LetterStep.OtherLine) != 0) return false;
+        return true;
+    }
+
+    /// <summary>Whether a word goes on from the character at <paramref name="at"/> to the one after it.</summary>
+    public bool IsInsideWord(int at)
+    {
+        for (var place = _charToLetter[at] + 1; place <= _charToLetter[at + 1]; place++)
+            if ((_steps[place] & LetterStep.WordStart) != 0) return false;
+        return true;
     }
 
     /// <summary>
@@ -183,7 +241,7 @@ internal sealed class PageSearchText
     /// </summary>
     /// <param name="query">What to look for.</param>
     /// <param name="formsCrossLines">Whether a word form may continue on the next line.</param>
-    public Func<int, int> MatchEnds(TermQuery query, bool formsCrossLines)
+    internal Func<int, int> MatchEnds(TermQuery query, bool formsCrossLines)
     {
         var (searchText, rules) = query;
 
@@ -202,8 +260,7 @@ internal sealed class PageSearchText
         var formKeys = rules.Separators.WordForms ? TermMatch.FormKeys(searchText, rules.Separators) : null;
         bool JoinedWithNext(int at) =>
             formsCrossLines
-            || (at + 1 < CharToLetter.Count
-                && Lines.SameLine(View[CharToLetter[at]], View[CharToLetter[at + 1]]));
+            || (at + 1 < _charToLetter.Length && OnOneLine(at));
 
         // #1052: whole-word matching, when the user asked for it. #1000
         // decided substring stays the DEFAULT — it is right for a case
@@ -215,10 +272,8 @@ internal sealed class PageSearchText
         // neighbour on another line bounds it too. Text has no
         // separator at a line change that is not a wrap (#1791), so
         // without this "Lee" ending one line reads as "Leetop".
-        bool BoundedBy(int neighbour, int inside) =>
-            neighbour < 0 || neighbour >= Text.Length
-            || !TermMatch.IsWordChar(Text[neighbour])
-            || !Lines.SameLine(View[CharToLetter[neighbour]], View[CharToLetter[inside]]);
+        bool BoundedBefore(int at) => at == 0 || !TermMatch.IsWordChar(Text[at - 1]) || !OnOneLine(at - 1);
+        bool BoundedAfter(int at) => at + 1 >= Text.Length || !TermMatch.IsWordChar(Text[at + 1]) || !OnOneLine(at);
 
         // NOTE: every position is tried, not `i <= Text.Length - needle.Length` —
         // normalization can EXPAND raw text (a lam-alef ligature is one raw char but
@@ -226,7 +281,7 @@ internal sealed class PageSearchText
         return i =>
         {
             var endIndex = TermMatch.MatchEnd(Text, i, needle, rules);
-            if (endIndex >= 0 && rules.WholeWord && !(BoundedBy(i - 1, i) && BoundedBy(endIndex + 1, endIndex)))
+            if (endIndex >= 0 && rules.WholeWord && !(BoundedBefore(i) && BoundedAfter(endIndex)))
                 endIndex = -1;
             if (formKeys != null)
             {

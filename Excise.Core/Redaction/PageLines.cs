@@ -47,11 +47,11 @@ internal sealed class PageLines
     public List<int> SpanEnd { get; }
 
     /// <summary>Every view letter, in stream order.</summary>
-    public List<int> StreamOrder { get; }
+    public int[] StreamOrder { get; }
 
     /// <summary>#1883: the view letters of each block, line after line, that
     /// wraps between lines the stream does not draw one after the other.</summary>
-    public List<List<int>> OffStreamBlocks { get; } = new();
+    public List<int[]> OffStreamBlocks { get; } = new();
 
     /// <summary>#1883: a line with a wide gap inside it, read as if it ended
     /// before the gap and wrapped there: view letters <c>Start</c> to
@@ -101,7 +101,7 @@ internal sealed class PageLines
         // #1047: the one overprint rule page text and words read too. A view
         // only: every original stamp of a matched letter is removed.
         (View, SpanStart, SpanEnd) = OverprintedGlyphs.Collapse(letters);
-        StreamOrder = Enumerable.Range(0, View.Count).ToList();
+        StreamOrder = Enumerable.Range(0, View.Count).ToArray();
         _dirAt = DirectionsOf(View);
         _rectAt = new PdfRectangle[View.Count];
         for (var v = 0; v < View.Count; v++)
@@ -302,7 +302,7 @@ internal sealed class PageLines
                 for (var v = lines[l].Start; v <= lines[l].End; v++) block.Add(v);
                 offStream |= successor[l] >= 0 && successor[l] != l + 1;
             }
-            if (offStream) OffStreamBlocks.Add(block);
+            if (offStream) OffStreamBlocks.Add(block.ToArray());
         }
         foreach (var (line, end) in gaps)
             if (successor[line] >= 0) GapWraps.Add(new GapWrap(
@@ -387,23 +387,9 @@ internal sealed class PageLines
     public bool IsWrap(Letter last, Letter next) =>
         _wrapFrom.TryGetValue(last, out var from) && _wrapTo.TryGetValue(next, out var to) && from == to;
 
-    /// <summary>Whether <paramref name="blank"/>, read after a line that wraps, is not on that line.</summary>
-    public bool IsBlankOfNextLine(Letter last, Letter blank) => _wrapFrom.ContainsKey(last) && !SameLine(last, blank);
-
-    /// <summary>Whether a match crosses a wrap between lines the stream does not draw one after the other.</summary>
-    public bool CrossesOffStreamWrap(IReadOnlyList<Letter> match)
-    {
-        Letter? last = null;
-        foreach (var letter in match)
-        {
-            if (string.IsNullOrWhiteSpace(letter.Value)) continue;
-            if (last != null && _wrapFrom.TryGetValue(last, out var from)
-                && _wrapTo.TryGetValue(letter, out var to) && from == to && _wrapOffStream[from])
-                return true;
-            last = letter;
-        }
-        return false;
-    }
+    /// <summary>Whether <paramref name="next"/> starts the line the line ending in <paramref name="last"/> wraps onto,
+    /// and the stream does not draw the two one after the other.</summary>
+    private bool IsOffStreamWrap(Letter last, Letter next) => IsWrap(last, next) && _wrapOffStream[_wrapFrom[last]];
 
     private double CentreAt(int v) => (_rectAt[v].Bottom + _rectAt[v].Top) / 2;
 
@@ -513,8 +499,8 @@ internal sealed class PageLines
     /// #2242: <see cref="TextSelectionEngine.IsLooseWordGap"/> between two same-line,
     /// non-blank view letters. pdfTeX's kerned word space falls under
     /// <see cref="IsInferredWordGapAt"/>'s bar, which also rises to half the
-    /// previous glyph's width after a capital. Only the term-with-a-space pass
-    /// (<see cref="MatchesOn"/>) reads it, so it can add a match and never take one.
+    /// previous glyph's width after a capital. Only the
+    /// text with the most spaces (<see cref="WordSpacing.Most"/>) reads it, so it can add a match and never take one.
     /// </summary>
     public bool IsLooseWordGapAt(int previous, int current)
     {
@@ -526,66 +512,59 @@ internal sealed class PageLines
     }
 
     /// <summary>
-    /// Reject text created only by concatenating distant reading-order runs.
-    /// Reconstruction can reorder runs in the extracted sequence, and an
-    /// iterative redaction pass must not combine "You" in one column with an
-    /// unrelated "r" on another line into a synthetic "your" (#942).
-    /// Consecutive glyphs must be adjacent, or a line wrap
-    /// (<see cref="IsWrap"/>, #1791): a phrase continues on the next line.
-    /// Whitespace between them may also jump along the line (a justified gap),
-    /// but not onto another line: a space glyph left at the foot of a column
-    /// does not join the next column's head, exactly as when there is none (#1884).
+    /// How each view letter of <paramref name="order"/> follows on the ones before it, for the text that is read in
+    /// that order.
     /// </summary>
-    public bool IsSpatiallyCoherent(IReadOnlyList<Letter> letters)
+    /// <remarks>
+    /// <para><see cref="LetterStep.Apart"/> rejects text created only by concatenating distant reading-order runs.
+    /// Reconstruction can reorder runs in the extracted sequence, and an iterative redaction pass must not combine
+    /// "You" in one column with an unrelated "r" on another line into a synthetic "your" (#942). Consecutive glyphs
+    /// must be adjacent, or a line wrap (<see cref="IsWrap"/>, #1791): a phrase continues on the next line.
+    /// Whitespace between them may also jump along the line (a justified gap), but not onto another line: a space
+    /// glyph left at the foot of a column does not join the next column's head, exactly as when there is none
+    /// (#1884).</para>
+    /// <para><see cref="LetterStep.NewLine"/> (#1791) splits a match into its lines, so each gets its own removal box.
+    /// One box around a match on two lines covers everything between them, which is #942. A line ends where the line
+    /// model says the match wraps (#2011), or where the next glyph is not adjacent: two vertical columns a column
+    /// pitch apart are adjacent glyph to glyph, and one box across both took the glyph after the term. #2608: a blank
+    /// of the next line can lie right under the last glyph of this one, at the far end of a right-to-left line, and one
+    /// box around both took the words beside it.</para>
+    /// </remarks>
+    public LetterStep[] StepsOf(IReadOnlyList<int> order)
     {
-        Letter? last = null;
-        var blank = false;
-        foreach (var letter in letters)
-        {
-            if (string.IsNullOrWhiteSpace(letter.Value))
-            {
-                blank = last != null;
-                continue;
-            }
-            if (last != null && !Adjacent(last, letter) && !IsWrap(last, letter)
-                && !(blank && SameLine(last, letter)))
-                return false;
-            last = letter;
-            blank = false;
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// #1791: a match split into its lines, so each gets its own removal box.
-    /// One box around a match on two lines covers everything between them,
-    /// which is #942. A line ends where the line model says the match wraps
-    /// (#2011), or where the next glyph is not adjacent: two vertical columns
-    /// a column pitch apart are adjacent glyph to glyph, and one box across
-    /// both took the glyph after the term. #2608: a blank of the next line can
-    /// lie right under the last glyph of this one, at the far end of a
-    /// right-to-left line, and one box around both took the words beside it. A run of whitespace alone is
-    /// dropped: there is nothing in it to remove.
-    /// </summary>
-    public List<List<Letter>> LinesOf(IReadOnlyList<Letter> match)
-    {
-        var result = new List<List<Letter>>();
-        var run = new List<Letter>();
+        var steps = new LetterStep[order.Count];
+        var wordStarts = WordSpaces.WordStarts(order.Select(v => View[v]).ToList());
         Letter? ink = null;
-        foreach (var letter in match)
+        for (var p = 0; p < order.Count; p++)
         {
+            var letter = View[order[p]];
             var blank = string.IsNullOrWhiteSpace(letter.Value);
-            if (run.Count > 0 && (!Adjacent(run[^1], letter) || (ink != null && (blank ? IsBlankOfNextLine(ink, letter) : IsWrap(ink, letter)))))
+            var step = blank ? LetterStep.Blank : LetterStep.None;
+            if (wordStarts[p]) step |= LetterStep.WordStart;
+            if (p > 0)
             {
-                if (run.Exists(l => !string.IsNullOrWhiteSpace(l.Value))) result.Add(run);
-                run = new List<Letter>();
+                // Copies of one glyph lie on each other, so the last copy stands for all of them.
+                var previous = Letters[SpanEnd[order[p - 1]]];
+                var adjacent = Adjacent(previous, letter);
+                if (!SameLineAt(order[p - 1], order[p])) step |= LetterStep.OtherLine;
+                if (ink != null)
+                {
+                    var afterBlank = !ReferenceEquals(ink, previous);
+                    if (!blank)
+                    {
+                        var wrap = IsWrap(ink, letter);
+                        if (!wrap && !(afterBlank ? Adjacent(ink, letter) || SameLine(ink, letter) : adjacent)) step |= LetterStep.Apart;
+                        if (IsOffStreamWrap(ink, letter)) step |= LetterStep.OffStreamWrap;
+                        if (wrap) step |= LetterStep.NewLine;
+                    }
+                    else if (_wrapFrom.ContainsKey(ink) && !SameLine(ink, letter)) step |= LetterStep.NewLine;
+                }
+                if (!adjacent) step |= LetterStep.NewLine;
             }
-            run.Add(letter);
-            if (!blank) ink = letter;
+            steps[p] = step;
+            if (!blank) ink = Letters[SpanEnd[order[p]]];
         }
-        if (run.Exists(l => !string.IsNullOrWhiteSpace(l.Value))) result.Add(run);
-        return result;
+        return steps;
     }
 
     /// <summary>Whether two glyphs lie within two glyph sizes of each other.</summary>
