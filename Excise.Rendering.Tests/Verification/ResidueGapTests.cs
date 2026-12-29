@@ -57,6 +57,15 @@ public sealed class ResidueGapTests
     }
 
     [Fact]
+    public void WhenTheBlanksWentWithTheWord_TheWordStillFits()
+    {
+        // The gap is the name, 5113 wide, and a blank of 278 on each side, as a box a little wider than the word leaves it.
+        var found = Recover(Page((72, 700, "[(Paid to) -5669 (on the first of May)] TJ"))).Should().ContainSingle().Subject;
+
+        found.CandidatesFit.Should().Equal("Quillfeather");
+    }
+
+    [Fact]
     public void ARedactedWordInAColumn_IsAGap()
     {
         // Each row's second cell starts at the same place, as in a table, and a name stood before it.

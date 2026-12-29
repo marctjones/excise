@@ -8,12 +8,13 @@ semantic versioning.
 
 ### Added
 
-- **`excise unredact` finds its own words to test.** It tries the words and names of the redacted file itself against each gap, and with `--words-from` those of other PDFs, saved articles (text or HTML) and word lists, or a folder of them. Names that are in several files come first, and the report says where each was found. A word that fits is still a guess, and the report says so. Nothing is downloaded, and `--dictionary` works as before.
+- **`excise unredact` finds its own words to test.** It tries the words and names of the redacted file itself against each gap, and with `--words-from` those of other PDFs, saved articles (text or HTML) and word lists, or a folder of them. Names that are in several files come first, and the report says where each was found. A word that fits is still a guess, and the report says so. Nothing is downloaded, and `--dictionary` works as before; its words come first among those that fit alike.
+- **A script makes word lists for six languages** to use with `--words-from`: English, French, German, Spanish, Italian and Brazilian Portuguese, with common words, first names and surnames. Their sources are CC0 or CC BY 3.0. Excise doesn't contain the lists. See `scripts/word-lists/README.md`.
 
 ### Changed
 
 - **`excise unredact` measures words in the file's own font.** Before, it could only test words in the standard PDF fonts and fonts made to match them. It now uses the widths in the file, with the line's letter spacing, word spacing and scaling and the kerning seen on the page. When the font no longer has a letter, the report says which words it couldn't test.
-- **Gaps are measured more exactly on justified lines**, and when a redaction tool moved the rest of the line under its box.
+- **Gaps are measured more exactly on justified lines**, and when a redaction tool moved the rest of the line under its box. The gap list of `--mode residue` also allows for the spaces beside a word that went with it.
 - **A single word that fits a gap is no longer called recovered.** The report says that only this word of the list fits, and the count of recovered texts leaves it out. The exit code is unchanged.
 
 ### Fixed

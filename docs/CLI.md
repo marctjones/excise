@@ -183,14 +183,22 @@ A redaction that keeps the layout keeps the width of the text it removed. For ea
   or a folder of them. Excise reads files only and downloads nothing
 - **`--dictionary`**: your own list, one word or name on each line
 
-Words that fit equally well are ranked by how many of the files they are in, names before other words,
+Words that fit equally well are ranked: those of your own list first, then by how many of the files they
+are in, names before other words,
 and the report says where each was found.
 
 Words are measured with the widths of the font in the file, with the line's letter spacing, word
 spacing, horizontal scaling and the kerning seen on the page. A font in a PDF often holds only the
 letters that its text uses. A word with another letter is counted as not tested, never as unfit, and
-the report names the missing letters. The words can't be measured on scanned pages, or right
-where the removed text was in another font than the text beside it.
+the report names the missing letters. Words can't be measured on scanned pages. Where
+the removed text was in another font or size than the text beside it, such as small capitals, the
+widths are wrong.
+
+On a page that sets names in capitals ("Mr. DOE"), names are tested in capitals as well.
+
+A short list for the subject, such as the members of a parliament, helps more than a long one: the more
+words, the more fit. Lists for six languages, with common words, first names and surnames, can be made
+with [`scripts/word-lists`](../scripts/word-lists/README.md), which also names their sources and licenses.
 
 ⚠️ **A word that fits isn't proof.** Many words have the same width, and the right one may not be in
 any list. The words Excise collects never change the exit code; only those of `--dictionary` can.

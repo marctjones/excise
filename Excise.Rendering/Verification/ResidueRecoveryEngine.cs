@@ -60,6 +60,23 @@ internal static partial class ResidueRecoveryEngine
     {
         /// <summary>The widths of the font on the gap's line, or null when neither the file nor the standard 14 has them.</summary>
         internal FontRuler? Ruler { get; init; }
+
+        /// <summary>
+        /// How far a text is from filling the gap. The text had the width of the gap, or of the gap less a word space for each side where the
+        /// blank went with the text, as a box drawn a little wider than the word takes it.
+        /// </summary>
+        internal double MissBy(double textWidthPt)
+        {
+            var least = Math.Abs(textWidthPt - GapWidthPt);
+            for (var spaces = 1; spaces <= OpenSides && GapWidthPt > spaces * WordSpacePt; spaces++)
+                least = Math.Min(least, Math.Abs(textWidthPt - (GapWidthPt - spaces * WordSpacePt)));
+            return least;
+        }
+
+        /// <summary>How many sides end at a letter and not at a blank.</summary>
+        internal int OpenSides { get; init; }
+
+        internal double WordSpacePt { get; init; }
     }
 
     /// <summary>Candidates for one gap, with the honest metric.</summary>
@@ -209,7 +226,12 @@ internal static partial class ResidueRecoveryEngine
                     GapWidthPt: gapWidth,
                     Font: baseFont, SizePt: size,
                     MetricSource: source,
-                    TolerancePt: tol) { Ruler = ruler }, ordered, i));
+                    TolerancePt: tol)
+                {
+                    Ruler = ruler,
+                    OpenSides = (IsBlank(a) ? 0 : 1) + (IsBlank(ordered[i + 1]) ? 0 : 1),
+                    WordSpacePt = WordSpaceBeside(ordered, right, next) ?? (ruler?.WidthOf(' ') is { } blank ? blank * size / 1000 : SpaceAdvancePt(baseFont, size)),
+                }, ordered, i));
             }
         }
 
@@ -364,6 +386,14 @@ internal static partial class ResidueRecoveryEngine
         }
     }
 
+    /// <summary>The middle one of the line's other word spaces, or null when it has none.</summary>
+    private static double? WordSpaceBeside(List<Letter> line, double x0, double x1)
+    {
+        var others = WordSpaces(line).Where(w => w.X1 <= x0 + 0.01 || w.X0 >= x1 - 0.01)
+            .Select(w => w.X1 - w.X0).Where(width => width < RecoveryGeometry.DrawnSizePt(line[0])).Order().ToList();
+        return others.Count == 0 ? null : others[(others.Count - 1) / 2];
+    }
+
     /// <summary>What can stand in a gap on another baseline or as an object of its own: other text and form fields.</summary>
     private static List<PdfRectangle> Occupied(PdfPage page, List<Letter> letters)
     {
@@ -474,7 +504,7 @@ internal static partial class ResidueRecoveryEngine
         {
             if (gap.Ruler is not { } ruler || new RedactionFitAnalyzer.LineMeasure(ruler, gap.SizePt).WidthPt(word) is not { } w)
                 continue;                              // uncomputable char
-            var delta = Math.Abs(w - gap.GapWidthPt);
+            var delta = gap.MissBy(w);
             if (delta <= gap.TolerancePt) fit.Add((word, delta));
         }
 
