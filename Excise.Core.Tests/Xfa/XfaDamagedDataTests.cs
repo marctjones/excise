@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
@@ -100,7 +101,7 @@ public class XfaDamagedDataTests
         using var document = PdfDocument.Open(XfaTestForms.BuildPdf(
             Template, XfaTestForms.Data("<Company>Smith & Sons</Company><City>SECRETNAME</City>")));
 
-        var result = XfaXmlCarrier.ScrubTerms(document, new[] { "SECRETNAME" }, caseSensitive: false);
+        var result = XfaXmlCarrier.ScrubTerms(document, new[] { "SECRETNAME" }, new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Exact));
 
         result.Changed.Should().BeTrue();
         result.UnexaminedPacketCount.Should().Be(0);

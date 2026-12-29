@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Excise.Core.Document;
@@ -32,7 +33,7 @@ public class RealWorldSearchTests
     {
         var cjkFixture = RequireFixture();
 
-        var matches = NewService().Search(cjkFixture, "English");
+        var matches = NewService().Search(cjkFixture, "English", MatchRules.Default);
 
         matches.Should().HaveCount(2, "'English' opens the first text line and ends the last");
         matches.Should().OnlyContain(m => m.PageIndex == 0);
@@ -49,7 +50,7 @@ public class RealWorldSearchTests
     {
         var cjkFixture = RequireFixture();
 
-        var matches = NewService().Search(cjkFixture, term);
+        var matches = NewService().Search(cjkFixture, term, MatchRules.Default);
 
         matches.Should().HaveCount(expected, $"mutool extracts '{term}' {expected} time(s)");
         matches.Should().OnlyContain(m => m.PageIndex == 0);

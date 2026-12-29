@@ -20,8 +20,7 @@ internal static class RedactedCopyContentVerification
         var termsToVerify = work.Terms.Except(work.ReviewedTerms, StringComparer.OrdinalIgnoreCase).ToArray();
         // #2670: both checks read every page, and a page's letters are not kept for the second.
         if (work.Options.VerifyRequestedTerms && (work.Terms.Length > 0 || work.Request.RedactionAreas.Count > 0))
-            AddUnreadText(work, new UnreadTextAudit.Search(
-                work.Terms, CaseSensitive: false, work.Redaction.WholeWord, work.Redaction.Separators),
+            AddUnreadText(work, new UnreadTextAudit.Search(work.Terms, work.TermRules),
                 termsToVerify.Any(IsLongEnoughToVerify) ? work.PageTexts : null);
 
         VerifyRequestedTerms(work, termsToVerify);
@@ -97,9 +96,8 @@ internal static class RedactedCopyContentVerification
             // spaced letters ('S E C R E T') does not verify clean.
             var documentText = ExtractDocumentText(work.Document, work.PageTexts);
             work.CheckedTermCount = checkedTerms.Length;
-            var separators = work.Redaction.Separators;
-            work.RemainingTermCount = checkedTerms.Count(term =>
-                TermMatch.Holds(documentText, [term], caseSensitive: false, wholeWord: false, separators.IgnoringSeparators));
+            var rules = work.TermRules.InsideWords().IgnoringSeparators();
+            work.RemainingTermCount = checkedTerms.Count(term => TermMatch.Holds(documentText, [term], rules));
 
             if (work.RemainingTermCount > 0)
             {

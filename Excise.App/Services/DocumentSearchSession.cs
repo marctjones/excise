@@ -1,5 +1,6 @@
 using Excise.App.Models;
 using Excise.Core.Document;
+using Excise.Core.Text;
 
 namespace Excise.App.Services;
 
@@ -71,12 +72,10 @@ internal sealed class DocumentSearchSession : IDisposable
                 matches = _searchService.Search(
                     textIndex,
                     request.Query.Text,
-                    request.Query.CaseSensitive,
-                    request.Query.WholeWords,
+                    request.Query.Rules,
                     request.Query.UseRegex,
                     request.CancellationToken,
                     progress,
-                    request.Query.Separators,
                     coverage);
             }
             else if (document is not null)
@@ -84,12 +83,10 @@ internal sealed class DocumentSearchSession : IDisposable
                 matches = _searchService.Search(
                     document,
                     request.Query.Text,
-                    request.Query.CaseSensitive,
-                    request.Query.WholeWords,
+                    request.Query.Rules,
                     request.Query.UseRegex,
                     request.CancellationToken,
                     progress,
-                    request.Query.Separators,
                     coverage);
             }
             else if (!string.IsNullOrEmpty(filePath))
@@ -97,11 +94,9 @@ internal sealed class DocumentSearchSession : IDisposable
                 matches = _searchService.Search(
                     filePath,
                     request.Query.Text,
-                    request.Query.CaseSensitive,
-                    request.Query.WholeWords,
+                    request.Query.Rules,
                     request.Query.UseRegex,
-                    progress,
-                    request.Query.Separators);
+                    progress);
             }
             else
             {
@@ -153,20 +148,11 @@ internal sealed class DocumentSearchSession : IDisposable
     }
 }
 
+/// <param name="Rules">The rules the text is matched by. A regular expression takes only the case rule.</param>
 internal readonly record struct DocumentSearchQuery(
     string Text,
-    bool CaseSensitive,
-    bool WholeWords,
     bool UseRegex,
-    bool HyphenAsSpace = true,
-    bool MatchClosedCompounds = false,
-    bool IgnoreAccents = true,
-    bool MatchWordForms = false)
-{
-    /// <summary>The separator, accent and word-forms rule the query's toggles describe (not applied to a regex).</summary>
-    public Excise.Core.Text.SeparatorMatching Separators =>
-        new(HyphenAsSpace, MatchClosedCompounds, IgnoreAccents, WordForms: MatchWordForms);
-}
+    MatchRules Rules);
 
 internal sealed record DocumentSearchRequest(
     long Generation,

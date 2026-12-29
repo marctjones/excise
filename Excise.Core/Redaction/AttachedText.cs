@@ -27,8 +27,7 @@ internal static partial class AttachedText
     [GeneratedRegex(@"\\(?:u([0-9a-fA-F]{4})|([""\\/bfnrt]))")]
     private static partial Regex JsonEscape();
 
-    internal static Result Redact(
-        string text, Syntax syntax, IReadOnlyList<string> terms, bool caseSensitive, bool wholeWord, SeparatorMatching separators)
+    internal static Result Redact(string text, Syntax syntax, IReadOnlyList<string> terms, MatchRules rules)
     {
         var values = new WrittenValues(terms);
         var original = text;
@@ -40,8 +39,7 @@ internal static partial class AttachedText
 
         foreach (var term in terms)
         {
-            var rule = IsReference(term) ? separators.IgnoringSeparators : separators;
-            text = CutAll(text, shown => TermMatch.Spans(shown, term, caseSensitive, wholeWord, rule));
+            text = CutAll(text, shown => TermMatch.Spans(shown, term, RulesFor(term)));
         }
 
         // Cutting one term can join another, and some spellings no cut reaches: the file then goes empty.
@@ -51,7 +49,9 @@ internal static partial class AttachedText
         return new Result(text == original ? null : text, cutValues, Doubt());
 
         bool Holds(string value, string term) =>
-            TermMatch.Holds(value, [term], caseSensitive, wholeWord, IsReference(term) ? separators.IgnoringSeparators : separators);
+            TermMatch.Holds(value, [term], RulesFor(term));
+
+        MatchRules RulesFor(string term) => IsReference(term) ? rules.IgnoringSeparators() : rules;
 
         string? Doubt()
         {

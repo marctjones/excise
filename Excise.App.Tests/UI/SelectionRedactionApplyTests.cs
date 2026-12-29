@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System;
 using System.IO;
 using System.Linq;
@@ -92,7 +93,7 @@ public class SelectionRedactionApplyTests : IDisposable
 
     private static PdfRectangle Box(PdfPage page, string text)
     {
-        var match = PageTermSearch.FindTextMatches(page.Letters, text, caseSensitive: true);
+        var match = PageTermSearch.FindTextMatches(page.Letters, text, MatchRules.Literal);
         match.Should().ContainSingle($"fixture sanity: '{text}' is drawn once on page {page.PageNumber}");
         return RedactionBoxes.BoundingBoxOf(match[0]);
     }

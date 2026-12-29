@@ -4,6 +4,7 @@ using Excise.App.Services.Host;
 using Excise.App.Models;
 using Excise.Core.Document;
 using Excise.App.Services;
+using Excise.Core.Text;
 using ReactiveUI;
 using System;
 using System.Collections.ObjectModel;
@@ -496,13 +497,12 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
     /// <summary>The search text and options as they stand.</summary>
     internal DocumentSearchQuery CurrentQuery => new(
         _searchText,
-        _searchCaseSensitive,
-        _searchWholeWords,
         _searchUseRegex,
-        _searchHyphenAsSpace,
-        _searchMatchClosedCompounds,
-        _searchIgnoreAccents,
-        _searchMatchWordForms);
+        new MatchRules(
+            _searchCaseSensitive,
+            _searchWholeWords,
+            new SeparatorMatching(
+                _searchHyphenAsSpace, _searchMatchClosedCompounds, _searchIgnoreAccents, WordForms: _searchMatchWordForms)));
 
     private void StartSearch(TimeSpan debounceDelay)
     {
@@ -534,8 +534,8 @@ internal sealed class DocumentSearchViewModel : ViewModelBase
             _logger.LogInformation(
                 "Searching for '{Query}' (CaseSensitive={CaseSensitive}, WholeWords={WholeWords}, UseRegex={UseRegex})",
                 request.Query.Text,
-                request.Query.CaseSensitive,
-                request.Query.WholeWords,
+                request.Query.Rules.CaseSensitive,
+                request.Query.Rules.WholeWord,
                 request.Query.UseRegex);
 
             PostSearchStarted(request);

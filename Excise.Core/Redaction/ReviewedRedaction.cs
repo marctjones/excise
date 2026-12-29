@@ -228,7 +228,7 @@ internal sealed class ReviewedRedaction
                 group.Report ?? throw new InvalidOperationException("Apply has not run."),
                 group.Marked, left, failed, lost,
                 term.Length < MinimumRestatedLength ? 0 : restated.Value.Count(text =>
-                    TermMatch.Holds(text, [term], options.CaseSensitive, options.WholeWord, options.Separators)));
+                    TermMatch.Holds(text, [term], options.Rules)));
         });
     }
 

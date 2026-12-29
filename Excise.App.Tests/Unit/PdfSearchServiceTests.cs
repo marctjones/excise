@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -35,7 +36,7 @@ public class PdfSearchServiceTests : IDisposable
     public void Search_FindsSimpleText_ReturnsMatches()
     {
         // Act
-        var results = _searchService.Search(_testPdfPath, "Hello");
+        var results = _searchService.Search(_testPdfPath, "Hello", MatchRules.Default);
 
         // Assert
         results.Should().ContainSingle("\"Hello\" appears once in the fixture");
@@ -47,10 +48,10 @@ public class PdfSearchServiceTests : IDisposable
     public void Search_CaseSensitive_RespectsCase()
     {
         // Act - Case insensitive (default)
-        var resultsInsensitive = _searchService.Search(_testPdfPath, "hello", caseSensitive: false);
+        var resultsInsensitive = _searchService.Search(_testPdfPath, "hello", MatchRules.Default);
 
         // Act - Case sensitive
-        var resultsSensitive = _searchService.Search(_testPdfPath, "hello", caseSensitive: true);
+        var resultsSensitive = _searchService.Search(_testPdfPath, "hello", new MatchRules(CaseSensitive: true, WholeWord: false, SeparatorMatching.Default));
 
         // Assert
         resultsInsensitive.Should().ContainSingle(); // "Hello"
@@ -61,10 +62,10 @@ public class PdfSearchServiceTests : IDisposable
     public void Search_WholeWordsOnly_FindsCompleteWords()
     {
         // Act - Whole words
-        var wholeWordResults = _searchService.Search(_testPdfPath, "fox", wholeWordsOnly: true);
+        var wholeWordResults = _searchService.Search(_testPdfPath, "fox", new MatchRules(CaseSensitive: false, WholeWord: true, SeparatorMatching.Default));
 
         // Act - Partial match
-        var partialResults = _searchService.Search(_testPdfPath, "ox", wholeWordsOnly: true);
+        var partialResults = _searchService.Search(_testPdfPath, "ox", new MatchRules(CaseSensitive: false, WholeWord: true, SeparatorMatching.Default));
 
         // Assert
         wholeWordResults.Should().ContainSingle();
@@ -78,8 +79,8 @@ public class PdfSearchServiceTests : IDisposable
     [Fact]
     public void Search_WholeWordsFlag_TurnsASubstringHitOnAndOff()
     {
-        var substring = _searchService.Search(_testPdfPath, "ox", wholeWordsOnly: false);
-        var wholeWord = _searchService.Search(_testPdfPath, "ox", wholeWordsOnly: true);
+        var substring = _searchService.Search(_testPdfPath, "ox", MatchRules.Default);
+        var wholeWord = _searchService.Search(_testPdfPath, "ox", new MatchRules(CaseSensitive: false, WholeWord: true, SeparatorMatching.Default));
 
         substring.Should().ContainSingle("\"ox\" is inside \"fox\"").Which.MatchedText.Should().Be("ox");
         wholeWord.Should().BeEmpty("\"ox\" is not a word on its own");
@@ -96,7 +97,7 @@ public class PdfSearchServiceTests : IDisposable
         });
 
         // Act
-        var results = _searchService.Search(repeatedPdfPath, "test", caseSensitive: false);
+        var results = _searchService.Search(repeatedPdfPath, "test", MatchRules.Default);
 
         // Assert
         results.Should().HaveCount(4); // "test", "Test", "Testing", "test"
@@ -106,7 +107,7 @@ public class PdfSearchServiceTests : IDisposable
     public void Search_NonExistentText_ReturnsEmpty()
     {
         // Act
-        var results = _searchService.Search(_testPdfPath, "XYZ123NotInDocument");
+        var results = _searchService.Search(_testPdfPath, "XYZ123NotInDocument", MatchRules.Default);
 
         // Assert
         results.Should().BeEmpty();
@@ -119,7 +120,7 @@ public class PdfSearchServiceTests : IDisposable
         var twoPagePath = Path.Combine(_testOutputDir, "two_pages.pdf");
         TestPdfGenerator.CreateMultiPagePdf(twoPagePath, pageCount: 2);
 
-        var results = _searchService.Search(twoPagePath, "Content", caseSensitive: true);
+        var results = _searchService.Search(twoPagePath, "Content", new MatchRules(CaseSensitive: true, WholeWord: false, SeparatorMatching.Default));
 
         results.Select(r => r.PageIndex).Should().Equal(new[] { 0, 1 },
             "one \"Content\" per page, reported against the page that holds it");
@@ -130,7 +131,7 @@ public class PdfSearchServiceTests : IDisposable
     public void Search_SingleCommonWord_CountsEveryOccurrenceOnThePage()
     {
         // "The quick brown fox jumps over the lazy dog." is the only line with "the".
-        var results = _searchService.Search(_testPdfPath, "the", caseSensitive: false);
+        var results = _searchService.Search(_testPdfPath, "the", MatchRules.Default);
 
         results.Should().HaveCount(2);
         results.Should().OnlyContain(r => r.PageIndex == 0);
@@ -140,7 +141,7 @@ public class PdfSearchServiceTests : IDisposable
     public void Search_EmptySearchTerm_ReturnsEmpty()
     {
         // Act
-        var results = _searchService.Search(_testPdfPath, "");
+        var results = _searchService.Search(_testPdfPath, "", MatchRules.Default);
 
         // Assert
         results.Should().BeEmpty();
@@ -151,7 +152,7 @@ public class PdfSearchServiceTests : IDisposable
     {
         // Act
         // The service catches exceptions internally and returns empty results
-        var results = _searchService.Search("nonexistent.pdf", "test");
+        var results = _searchService.Search("nonexistent.pdf", "test", MatchRules.Default);
 
         // Assert
         results.Should().BeEmpty("Invalid path should return empty results");
@@ -175,7 +176,7 @@ public class PdfSearchServiceTests : IDisposable
         });
 
         // Act
-        var results = _searchService.Search(duplicatePdfPath, "CITY", caseSensitive: true, wholeWordsOnly: true);
+        var results = _searchService.Search(duplicatePdfPath, "CITY", new MatchRules(CaseSensitive: true, WholeWord: true, SeparatorMatching.Default));
 
         // Assert: Should find 5 occurrences (each "CITY" is a whole word)
         results.Should().HaveCount(5, "each of the five CITY words is a whole-word match");

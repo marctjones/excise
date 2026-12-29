@@ -179,7 +179,7 @@ internal static class StructureTreeRedactionScrubber
             // Pass 2 — content-matching: does the carrier still spell out
             // something we just removed from the glyphs, in the fold the page
             // matcher reads it in (#1880)?
-            if (structural || TermMatch.Holds(value, removedText, caseSensitive: true, wholeWord: false))
+            if (structural || TermMatch.Holds(value, removedText, MatchRules.Literal))
             {
                 elem.Remove(carrier);
                 changed = true;

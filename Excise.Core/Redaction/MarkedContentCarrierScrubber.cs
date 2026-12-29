@@ -343,7 +343,7 @@ internal static class MarkedContentCarrierScrubber
             var enclosesRemovedGlyphs = affectedSpans.Contains(op);
             // #1880: a removed word is matched in the fold the page matcher reads it in.
             removedAny |= Mask(doc, props, value =>
-                enclosesRemovedGlyphs || TermMatch.Holds(value, removedText, caseSensitive: true, wholeWord: false)
+                enclosesRemovedGlyphs || TermMatch.Holds(value, removedText, MatchRules.Literal)
                     ? "" : null,
                 reference =>
                 {

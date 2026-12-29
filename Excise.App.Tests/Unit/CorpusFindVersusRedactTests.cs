@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.Core.Document;
@@ -55,7 +56,7 @@ public sealed class CorpusFindVersusRedactTests : IDisposable
         Assert.SkipWhen(input == null, TestRepoLayout.AbsenceReason(file, "test-pdfs/smoke/" + file));
 
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
-        var findHits = service.Search(input!, term, caseSensitive).Count;
+        var findHits = service.Search(input!, term, new MatchRules(caseSensitive, WholeWord: false, SeparatorMatching.Default)).Count;
         findHits.Should().BeGreaterThan(0, "the control: Find sees the term before the redaction");
 
         var output = Path.Combine(_tempDir, "out.pdf");
@@ -67,7 +68,7 @@ public sealed class CorpusFindVersusRedactTests : IDisposable
 
         // Reopened: Find cannot locate it (this reader is excise's own), and neither can mutool
         // (independent; CLAUDE.md rule 4). A wrapped occurrence is excluded by its own flag.
-        service.Search(output, term, caseSensitive).Should().BeEmpty("Find on the saved copy");
+        service.Search(output, term, new MatchRules(caseSensitive, WholeWord: false, SeparatorMatching.Default)).Should().BeEmpty("Find on the saved copy");
         if (!result.HasUnremovedWrappedOccurrence)
         {
             using var saved = PdfDocument.Open(output);

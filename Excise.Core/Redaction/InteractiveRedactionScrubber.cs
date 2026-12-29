@@ -72,14 +72,11 @@ internal static class InteractiveRedactionScrubber
     /// <see cref="FormFieldScrubber"/> now decides per widget.</para>
     /// </summary>
     public static bool ScrubTerm(
-        PdfPage page, PdfRectangle area, string term, bool caseSensitive,
-        bool wholeWord = false,   // #1052
-        SeparatorMatching separators = default)
+        PdfPage page, PdfRectangle area, TermQuery query)
     {
-        if (string.IsNullOrEmpty(term)) return ScrubArea(page, area);
+        if (string.IsNullOrEmpty(query.Text)) return ScrubArea(page, area);
         area = area.Normalize();
-        return ScrubTerm(page, [area], Array.Empty<PdfDictionary>(), [area], term, caseSensitive, wholeWord,
-            new TermScrubState(), separators);
+        return ScrubTerm(page, [area], Array.Empty<PdfDictionary>(), [area], query, new TermScrubState());
     }
 
     /// <summary>
@@ -108,11 +105,8 @@ internal static class InteractiveRedactionScrubber
         IReadOnlyList<PdfRectangle> matchAreas,
         IReadOnlyCollection<PdfDictionary> drawingWidgets,
         IReadOnlyList<PdfRectangle> unattributedAreas,
-        string term,
-        bool caseSensitive,
-        bool wholeWord,
-        TermScrubState state,
-        SeparatorMatching separators = default)
+        TermQuery query,
+        TermScrubState state)
     {
         var changed = false;
         var orphans = new OrphanCandidates(page.Document);
@@ -125,7 +119,7 @@ internal static class InteractiveRedactionScrubber
             (field, widgets) => drawn.Contains(field.RawDictionary)
                                 || field.WidgetDictionaries.Any(drawn.Contains)
                                 || byRect(field, widgets),
-            new TermFieldCut(page, new TermQuery(term, caseSensitive, wholeWord, separators), state, orphans, drawn));
+            new TermFieldCut(page, query, state, orphans, drawn));
         foreach (var area in matchAreas)
             changed |= RemoveIntersectingAnnotations(page, area.Normalize(), orphans, removedAnnots);
 

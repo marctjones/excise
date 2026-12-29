@@ -97,22 +97,23 @@ public static class PdfDocumentSanitizer
         PdfDocument document, IEnumerable<string> terms, bool caseSensitive,
         RedactionCarriers carriers, CarrierScrubPolicy policy, bool wholeWord = false)
         // The separator rule every front end defaults to (RedactionOptions.MatchHyphenAsSpace).
-        => ScrubTerms(document, terms, caseSensitive, carriers, policy, wholeWord, SeparatorMatching.Default);
+        => ScrubTerms(
+            document, terms, new MatchRules(caseSensitive, wholeWord, SeparatorMatching.Default), carriers, policy);
 
     /// <summary>
     /// <see cref="ScrubTerms(PdfDocument, IEnumerable{string}, bool, RedactionCarriers, CarrierScrubPolicy, bool)"/>
-    /// with the term redaction's separator rule, so a carrier loses every spelling
+    /// with the term redaction's own rules, so a carrier loses every spelling
     /// the page matcher removed.
     /// </summary>
     internal static CarrierScrubOutcome ScrubTerms(
-        PdfDocument document, IEnumerable<string> terms, bool caseSensitive,
-        RedactionCarriers carriers, CarrierScrubPolicy policy, bool wholeWord, SeparatorMatching separators)
+        PdfDocument document, IEnumerable<string> terms, MatchRules rules,
+        RedactionCarriers carriers, CarrierScrubPolicy policy)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(terms);
         ArgumentNullException.ThrowIfNull(policy);
 
-        var comparer = caseSensitive ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
+        var comparer = rules.CaseSensitive ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
         var present = terms
             .Where(t => !string.IsNullOrWhiteSpace(t))
             .Distinct(comparer)
@@ -176,7 +177,7 @@ public static class PdfDocumentSanitizer
                 return;
             }
 
-            var scrub = new CarrierScrub(stageTerms, caseSensitive, mode, wholeWord, separators);
+            var scrub = new CarrierScrub(stageTerms, rules, mode);
             var stageChanged = run(scrub);
             changed |= stageChanged;
             if (stageChanged) invalidation |= scope;
@@ -198,7 +199,7 @@ public static class PdfDocumentSanitizer
             // so (the carrier policy: surface, don't guess).
             unsupportedRemoveWholeReason:
                 "RemoveWhole is not defined for the XFA packet — dropping it destroys the whole form; use Strip or ReportOnly",
-            carrierPresent: () => XfaXmlCarrier.CountUnexaminedPackets(document, null) > 0);
+            carrierPresent: () => XfaXmlCarrier.CountUnexaminedPackets(document, null, rules) > 0);
         Stage(RedactionCarriers.Outlines, s => OutlineCarrierScrubber.ScrubOutlines(document, s));
         Stage(RedactionCarriers.Annotations, s => AnnotationCarrierScrubber.ScrubAnnotationContents(document, s));
         Stage(RedactionCarriers.FormFields, s => FormFieldCarrierScrubber.ScrubFormFieldNames(document, s));

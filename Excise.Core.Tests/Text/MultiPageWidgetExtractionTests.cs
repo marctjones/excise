@@ -26,7 +26,7 @@ public class MultiPageWidgetExtractionTests
     private const string Page3Only = "MOTHGLASS";
 
     private static List<Letter> Matches(PdfPage page, string term)
-        => PageTermSearch.FindTextMatches(page.Letters, term, caseSensitive: true)
+        => PageTermSearch.FindTextMatches(page.Letters, term, MatchRules.Literal)
             .SelectMany(m => m).ToList();
 
     [Fact]

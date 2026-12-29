@@ -12,18 +12,13 @@ namespace Excise.Core.Redaction;
 internal sealed class CarrierScrub
 {
     private readonly IReadOnlyList<string> _terms;
-    private readonly bool _caseSensitive;
-    private readonly bool _wholeWord;
 
     internal CarrierScrub(
-        IReadOnlyList<string> terms, bool caseSensitive, CarrierScrubMode mode,
-        bool wholeWord = false, SeparatorMatching separators = default)
+        IReadOnlyList<string> terms, MatchRules rules, CarrierScrubMode mode)
     {
         _terms = terms;
-        _caseSensitive = caseSensitive;
+        Rules = rules;
         Mode = mode;
-        _wholeWord = wholeWord;
-        Separators = separators;
     }
 
     internal CarrierScrubMode Mode { get; }
@@ -41,13 +36,12 @@ internal sealed class CarrierScrub
     internal void MarkTermFound() => TermFound = true;
 
     internal IReadOnlyList<string> Terms => _terms;
-    internal bool CaseSensitive => _caseSensitive;
 
-    /// <summary>The term redaction's separator rule.</summary>
-    internal SeparatorMatching Separators { get; }
+    /// <summary>The rules the redaction matched the terms by.</summary>
+    internal MatchRules Rules { get; }
 
     /// <summary>Does <paramref name="value"/> hold a term, by this redaction's own rule? Records nothing.</summary>
-    internal bool Matches(string? value) => TermMatch.Holds(value, _terms, _caseSensitive, _wholeWord, Separators);
+    internal bool Matches(string? value) => TermMatch.Holds(value, _terms, Rules);
 
     /// <summary>Does <paramref name="value"/> hold a term? Records the hit.</summary>
     internal bool Hits(string? value)
@@ -71,7 +65,7 @@ internal sealed class CarrierScrub
 
         // Strip cuts the term out (TermMatch.Mask); RemoveWhole drops the value.
         replacement = Mode == CarrierScrubMode.Strip
-            ? TermMatch.Mask(value!, _terms, _caseSensitive, _wholeWord, Separators)!
+            ? TermMatch.Mask(value!, _terms, Rules)!
             : string.Empty;
         if (trim) replacement = replacement.Trim();
         return true;
@@ -89,7 +83,7 @@ internal sealed class CarrierScrub
 
         var source = replacement;
         var masked = Mode == CarrierScrubMode.Strip
-            ? TermMatch.Mask(text, _terms, _caseSensitive, _wholeWord, Separators)! : string.Empty;
+            ? TermMatch.Mask(text, _terms, Rules)! : string.Empty;
         // A cut only takes characters out, so what is left is found in order in the text, each with its source.
         var kept = new StringBuilder(source.Length);
         var at = 0;

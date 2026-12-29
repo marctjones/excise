@@ -73,17 +73,17 @@ internal sealed record RedactionCarrierAudit(
     public static RedactionCarrierAudit Inspect(
         PdfDocument document,
         IEnumerable<string>? requestedTerms = null)
-        => Inspect(document, requestedTerms, SeparatorMatching.Default);
+        => Inspect(document, requestedTerms, MatchRules.Default);
 
     /// <summary>
-    /// <see cref="Inspect(PdfDocument, IEnumerable{string})"/> under the separator rule
+    /// <see cref="Inspect(PdfDocument, IEnumerable{string})"/> under the rules
     /// the redaction's scrub used, so a carrier still holding a spelling the scrub
     /// matches but did not cut (a ReportOnly carrier) is reported.
     /// </summary>
     internal static RedactionCarrierAudit Inspect(
         PdfDocument document,
         IEnumerable<string>? requestedTerms,
-        SeparatorMatching separators,
+        MatchRules scrubRules,
         KeptCarriers? kept = null)   // #2567: comments and fields left on purpose are no finding
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -106,15 +106,20 @@ internal sealed record RedactionCarrierAudit(
         // exact values that still contain the term are findings.
         IReadOnlyList<string>? termsToFind = actionableTerms.Count > 0 ? actionableTerms : null;
 
+        // #2246: what survived, with separators left out, so a spacing difference
+        // between the term and the carrier does not read as removed. A term inside
+        // a longer word, or in another case, is a finding too.
+        var rules = scrubRules.InAnyCase().InsideWords().IgnoringSeparators();
+
         return new RedactionCarrierAudit(
-            CountOutlineTitles(document, termsToFind, separators),
-            CountAnnotationsWithText(document, termsToFind, separators, kept),
-            CountUnexaminedXfaPackets(document, termsToFind, separators),
-            CountPageLabelPrefixes(document, termsToFind, separators),
-            CountNameTreeKeys(document, termsToFind, separators),
-            CountSignatures(document, termsToFind, separators),
-            CountOptionalContentStrings(document, termsToFind, separators),
-            CountUnexecutedOperandStrings(document, termsToFind, separators),
+            CountOutlineTitles(document, termsToFind, rules),
+            CountAnnotationsWithText(document, termsToFind, rules, kept),
+            CountUnexaminedXfaPackets(document, termsToFind, rules),
+            CountPageLabelPrefixes(document, termsToFind, rules),
+            CountNameTreeKeys(document, termsToFind, rules),
+            CountSignatures(document, termsToFind, rules),
+            CountOptionalContentStrings(document, termsToFind, rules),
+            CountUnexecutedOperandStrings(document, termsToFind, rules),
             shortTerms);
     }
 
@@ -201,11 +206,11 @@ internal sealed record RedactionCarrierAudit(
         return lines;
     }
 
-    private static int CountOutlineTitles(PdfDocument document, IReadOnlyList<string>? terms, SeparatorMatching separators)
+    private static int CountOutlineTitles(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
     {
         try
         {
-            return CountTitles(PdfOutlineParser.Parse(document), terms, separators);
+            return CountTitles(PdfOutlineParser.Parse(document), terms, rules);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -217,13 +222,13 @@ internal sealed record RedactionCarrierAudit(
     }
 
     private static int CountTitles(
-        IReadOnlyList<PdfOutlineItem> items, IReadOnlyList<string>? terms, SeparatorMatching separators)
+        IReadOnlyList<PdfOutlineItem> items, IReadOnlyList<string>? terms, MatchRules rules)
     {
         var n = 0;
         foreach (var item in items)
         {
-            if (!string.IsNullOrWhiteSpace(item.Title) && Matches(item.Title, terms, separators)) n++;
-            n += CountTitles(item.Children, terms, separators);
+            if (!string.IsNullOrWhiteSpace(item.Title) && Matches(item.Title, terms, rules)) n++;
+            n += CountTitles(item.Children, terms, rules);
         }
         return n;
     }
@@ -231,7 +236,7 @@ internal sealed record RedactionCarrierAudit(
     private static readonly string[] AnnotationText = ["Contents", "T", "RC", "Subj", "OverlayText"];
 
     private static int CountAnnotationsWithText(
-        PdfDocument document, IReadOnlyList<string>? terms, SeparatorMatching separators, KeptCarriers? kept)
+        PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules, KeptCarriers? kept)
     {
         var n = 0;
         for (var p = 1; p <= document.PageCount; p++)
@@ -252,7 +257,7 @@ internal sealed record RedactionCarrierAudit(
                     // #2661: the same entries the term scrub reads, indirect and rich text included.
                     if (AnnotationText.Any(key =>
                             MarkupText.StringOrStream(document, annotation.GetOptional(key), out var unreadable) is { } text
-                                ? !string.IsNullOrWhiteSpace(text) && MarkupText.Readings(text).Any(r => Matches(r, terms, separators))
+                                ? !string.IsNullOrWhiteSpace(text) && MarkupText.Readings(text).Any(r => Matches(r, terms, rules))
                                 : unreadable))
                     {
                         n++;
@@ -269,14 +274,14 @@ internal sealed record RedactionCarrierAudit(
         return n;
     }
 
-    private static int CountPageLabelPrefixes(PdfDocument document, IReadOnlyList<string>? terms, SeparatorMatching separators)
+    private static int CountPageLabelPrefixes(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
     {
         try
         {
             return PdfNumberTree.Enumerate(document, document.Catalog.GetOptional("PageLabels"))
                 .Count(pair => document.Resolve(pair.Value) is PdfDictionary label
                                && document.Resolve(label.GetOptional("P") ?? PdfNull.Instance) is PdfString prefix
-                               && !string.IsNullOrWhiteSpace(prefix.Value) && Matches(prefix.Value, terms, separators));
+                               && !string.IsNullOrWhiteSpace(prefix.Value) && Matches(prefix.Value, terms, rules));
         }
         // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
@@ -289,7 +294,7 @@ internal sealed record RedactionCarrierAudit(
     /// Keys are identifiers ("page.3", "section.2.1") more often than prose, so
     /// they are counted against a term only: with none there is nothing to find.
     /// </summary>
-    private static int CountNameTreeKeys(PdfDocument document, IReadOnlyList<string>? terms, SeparatorMatching separators)
+    private static int CountNameTreeKeys(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
     {
         if (terms == null) return 0;
         try
@@ -301,7 +306,7 @@ internal sealed record RedactionCarrierAudit(
                         .Select(pair => document.Resolve(pair.Key)).OfType<PdfString>().Select(key => key.Value));
             if (document.Resolve(document.Catalog.GetOptional("Dests") ?? PdfNull.Instance) is PdfDictionary legacy)
                 keys.AddRange(legacy.Keys.Select(key => key.Value));
-            return keys.Count(key => Matches(key, terms, separators));
+            return keys.Count(key => Matches(key, terms, rules));
         }
         // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
@@ -315,7 +320,7 @@ internal sealed record RedactionCarrierAudit(
     /// area redaction over a signature block is the common case); against a term,
     /// each signer string and certificate that still holds it.
     /// </summary>
-    private static int CountSignatures(PdfDocument document, IReadOnlyList<string>? terms, SeparatorMatching separators)
+    private static int CountSignatures(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
     {
         try
         {
@@ -323,10 +328,10 @@ internal sealed record RedactionCarrierAudit(
             if (terms == null) return signatures.Count + (document.Catalog.GetOptional("DSS") != null ? 1 : 0);
             return signatures.Sum(sig => RedactionFeatureStripper.SignerKeys.Count(
                        key => document.Resolve(sig.GetOptional(key) ?? PdfNull.Instance) is PdfString value
-                              && Matches(value.Value, terms, separators)))
+                              && Matches(value.Value, terms, rules)))
                    + RedactionFeatureStripper.CertificateData(document, signatures).Count(
-                       bytes => Matches(System.Text.Encoding.UTF8.GetString(bytes), terms, separators)
-                                || Matches(System.Text.Encoding.BigEndianUnicode.GetString(bytes), terms, separators));
+                       bytes => Matches(System.Text.Encoding.UTF8.GetString(bytes), terms, rules)
+                                || Matches(System.Text.Encoding.BigEndianUnicode.GetString(bytes), terms, rules));
         }
         // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
@@ -339,14 +344,14 @@ internal sealed record RedactionCarrierAudit(
     /// #1862: every layer name and label when there is no term, like outline
     /// titles; against a term, each optional-content string that still holds it.
     /// </summary>
-    private static int CountOptionalContentStrings(PdfDocument document, IReadOnlyList<string>? terms, SeparatorMatching separators)
+    private static int CountOptionalContentStrings(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
     {
         try
         {
             var strings = terms == null
                 ? PdfDocumentSanitizer.OptionalContentLabels(document)
                 : PdfDocumentSanitizer.OptionalContentStrings(document);
-            return strings.Count(s => !string.IsNullOrWhiteSpace(s.Text) && Matches(s.Text, terms, separators));
+            return strings.Count(s => !string.IsNullOrWhiteSpace(s.Text) && Matches(s.Text, terms, rules));
         }
         // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
@@ -360,7 +365,7 @@ internal sealed record RedactionCarrierAudit(
     /// when there is no term (an area cannot place one); against a term, each
     /// such string that still holds it.
     /// </summary>
-    private static int CountUnexecutedOperandStrings(PdfDocument document, IReadOnlyList<string>? terms, SeparatorMatching separators)
+    private static int CountUnexecutedOperandStrings(PdfDocument document, IReadOnlyList<string>? terms, MatchRules rules)
     {
         try
         {
@@ -368,7 +373,7 @@ internal sealed record RedactionCarrierAudit(
             MarkedContentCarrierScrubber.RewriteEveryContentStream(document, mayHold: null, content =>
             {
                 count += UnexecutedOperandScrubber.CountHolding(
-                    content, s => !string.IsNullOrWhiteSpace(s) && Matches(s, terms, separators));
+                    content, s => !string.IsNullOrWhiteSpace(s) && Matches(s, terms, rules));
                 return null;
             }, out var unreadable);
             // A stream it cannot read was not examined either; an area redaction
@@ -385,11 +390,11 @@ internal sealed record RedactionCarrierAudit(
     private static int CountUnexaminedXfaPackets(
         PdfDocument document,
         IReadOnlyList<string>? terms,
-        SeparatorMatching separators)
+        MatchRules rules)
     {
         try
         {
-            return XfaXmlCarrier.CountUnexaminedPackets(document, terms, caseSensitive: false, separators.IgnoringSeparators);
+            return XfaXmlCarrier.CountUnexaminedPackets(document, terms, rules);
         }
         // Unreadable counts as a finding, as in CountOutlineTitles.
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
@@ -398,8 +403,6 @@ internal sealed record RedactionCarrierAudit(
         }
     }
 
-    // #2246: what survived, with separators left out, so a spacing difference
-    // between the term and the carrier does not read as removed.
-    private static bool Matches(string value, IReadOnlyList<string>? terms, SeparatorMatching separators) =>
-        terms == null || TermMatch.Holds(value, terms, caseSensitive: false, wholeWord: false, separators.IgnoringSeparators);
+    private static bool Matches(string value, IReadOnlyList<string>? terms, MatchRules rules) =>
+        terms == null || TermMatch.Holds(value, terms, rules);
 }

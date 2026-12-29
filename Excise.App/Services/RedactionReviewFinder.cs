@@ -57,7 +57,7 @@ internal static class RedactionReviewFinder
         foreach (var page in found.UnreadPages)
             notes.Add(new ReviewNote($"Page {page.PageNumber}: {page.Reason}.", [page.PageNumber]));
         foreach (var typed in typedText)
-            if (TermMatch.Holds(typed.Text, [term.Text], options.CaseSensitive, options.WholeWord, options.Separators))
+            if (TermMatch.Holds(typed.Text, [term.Text], options.Rules))
                 notes.Add(new ReviewNote(
                     $"Page {typed.PageNumber}: text you added holds it, and redaction does not remove added text. Edit or delete that text.",
                     [typed.PageNumber], PdfPageRect.FromContentPoints(typed.PageNumber, typed.Bounds)));

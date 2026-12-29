@@ -6,7 +6,7 @@ namespace Excise.Core.Redaction;
 /// <summary>
 /// The cut of a text redaction: the term leaves the field's values, options and appearances, and the
 /// rest of the field stays (#1038). See <see cref="InteractiveRedactionScrubber.ScrubTerm(PdfPage,
-/// PdfRectangle, string, bool, bool, Excise.Core.Text.SeparatorMatching)"/> for why.
+/// PdfRectangle, TermQuery)"/> for why.
 /// </summary>
 internal sealed class TermFieldCut : IFormFieldCut
 {

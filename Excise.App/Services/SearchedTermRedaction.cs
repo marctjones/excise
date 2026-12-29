@@ -113,7 +113,7 @@ internal sealed class SearchedTermRedaction
             var options = term.Options(_redaction);
             foreach (var page in operations
                 .Where(o => o.IsPending && o.HasText
-                    && TermMatch.Holds(o.Text, [term.Text], options.CaseSensitive, options.WholeWord, options.Separators))
+                    && TermMatch.Holds(o.Text, [term.Text], options.Rules))
                 .Select(o => o.PageNumber).Distinct().Order())
                 _typed.Add(new TypedPage(term, page, Count(term, page)));
         }

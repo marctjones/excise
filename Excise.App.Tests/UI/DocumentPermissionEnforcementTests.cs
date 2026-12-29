@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using Excise.Core.Primitives;
 using Excise.Core.Signatures;
 using System.Reactive.Linq;
@@ -484,7 +485,7 @@ public class DocumentPermissionEnforcementTests : IDisposable
         // Search is excise-internal extraction — the accessibility carve-out
         // and plain layering sense both say it must not be gated by bit 5.
         var searchService = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
-        var matches = searchService.Search(fixturePath!, "garçon");
+        var matches = searchService.Search(fixturePath!, "garçon", MatchRules.Default);
 
         matches.Should().NotBeEmpty("search must keep working on copy-forbidden documents");
     }

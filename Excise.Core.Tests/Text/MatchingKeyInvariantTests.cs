@@ -118,8 +118,8 @@ public class MatchingKeyInvariantTests
                 act.Should().NotThrow($"'{Escape(lone)}' is malformed text a PDF can produce");
                 MatchingKey.Map(lone, fold, accents).Key.Should().Be(lone, "an unpaired surrogate is kept, not dropped or replaced");
             }
-        TermMatch.IndexOf("x \uD800 y", "y", false, true, 0, Default).Should().Be(4);
-        TermMatch.IndexOf("x \uD800 y", "\uD800", false, false, 0, Default).Should().Be(2);
+        TermMatch.IndexOf("x \uD800 y", "y", new MatchRules(CaseSensitive: false, WholeWord: true, Default), 0).Should().Be(4);
+        TermMatch.IndexOf("x \uD800 y", "\uD800", new MatchRules(CaseSensitive: false, WholeWord: false, Default), 0).Should().Be(2);
     }
 
     [Theory]
@@ -133,16 +133,16 @@ public class MatchingKeyInvariantTests
         // Its key is empty. An empty needle matching at every position would redact the
         // whole page (or, treated as "nothing to do", report success having removed
         // nothing): neither is acceptable, so it finds nothing.
-        TermMatch.IndexOf("le café e\u0301 noir", term, false, false, 0, Default).Should().Be(-1);
-        TermMatch.IndexOf("le café e\u0301 noir", term, true, true, 0, Default).Should().Be(-1);
-        TermMatch.Needle(term, false, Default).Should().BeEmpty();
-        TermMatch.Mask("le café", [term], false, false, Default).Should().BeNull("nothing to cut: no value is changed");
+        TermMatch.IndexOf("le café e\u0301 noir", term, new MatchRules(CaseSensitive: false, WholeWord: false, Default), 0).Should().Be(-1);
+        TermMatch.IndexOf("le café e\u0301 noir", term, new MatchRules(CaseSensitive: true, WholeWord: true, Default), 0).Should().Be(-1);
+        TermMatch.Needle(term, new MatchRules(CaseSensitive: false, WholeWord: false, Default)).Should().BeEmpty();
+        TermMatch.Mask("le café", [term], new MatchRules(CaseSensitive: false, WholeWord: false, Default)).Should().BeNull("nothing to cut: no value is changed");
     }
 
     [Fact]
     public void ATermOfNothingButAccents_StillMatchesItself_WhenAccentsAreExact()
     {
-        TermMatch.IndexOf("le e\u0301 noir", "\u0301", false, false, 0, Exact).Should().Be(4);
+        TermMatch.IndexOf("le e\u0301 noir", "\u0301", new MatchRules(CaseSensitive: false, WholeWord: false, Exact), 0).Should().Be(4);
     }
 
     [Theory]
@@ -156,7 +156,7 @@ public class MatchingKeyInvariantTests
     [InlineData("le İ noir", "i", 3, 1)]
     public void TheMatch_MapsBackToTheTextsOwnCharacters(string text, string term, int at, int length)
     {
-        var found = TermMatch.IndexOf(text, term, false, false, 0, Default, out var foundLength);
+        var found = TermMatch.IndexOf(text, term, new MatchRules(CaseSensitive: false, WholeWord: false, Default), 0, out var foundLength);
         found.Should().Be(at);
         foundLength.Should().Be(length, "the length is the text's, not the key's or the term's");
         text.Substring(found, foundLength).Should().Be(text.Substring(at, length));
@@ -166,8 +166,8 @@ public class MatchingKeyInvariantTests
     public void WholeWord_TreatsAPrecomposedAccentBeforeTheTermAsPartOfTheWord()
     {
         // "écafe" is one word: whole-word "cafe" must not find it.
-        TermMatch.IndexOf("x \u00E9cafe y", "cafe", false, wholeWord: true, 0, Default).Should().Be(-1);
-        TermMatch.IndexOf("x \u00E9cafe y", "cafe", false, wholeWord: false, 0, Default).Should().Be(3,
+        TermMatch.IndexOf("x \u00E9cafe y", "cafe", new MatchRules(CaseSensitive: false, WholeWord: true, Default), 0).Should().Be(-1);
+        TermMatch.IndexOf("x \u00E9cafe y", "cafe", new MatchRules(CaseSensitive: false, WholeWord: false, Default), 0).Should().Be(3,
             "without whole-word it is a substring hit");
     }
 
@@ -177,7 +177,7 @@ public class MatchingKeyInvariantTests
         // The same word with the é stored as e + U+0301 (NFD, as many macOS and LaTeX
         // producers write it) must read the same, or search and redaction treat one word
         // two ways depending only on the producer's encoding.
-        TermMatch.IndexOf("x e\u0301cafe y", "cafe", false, wholeWord: true, 0, Default).Should().Be(-1);
+        TermMatch.IndexOf("x e\u0301cafe y", "cafe", new MatchRules(CaseSensitive: false, WholeWord: true, Default), 0).Should().Be(-1);
     }
 
     [Fact]
@@ -192,16 +192,16 @@ public class MatchingKeyInvariantTests
             x += 6;
         }
         Excise.Core.Redaction.PageTermSearch
-            .FindTextMatches(letters, "cafe", caseSensitive: false, wholeWord: true, separators: Default)
+            .FindTextMatches(letters, "cafe", MatchRules.Default.AsWholeWord())
             .Should().BeEmpty("cafe is the tail of the word xécafe");
     }
 
     [Fact]
     public void WholeWord_StillFindsATermBesideAnAccentedSeparatorFreeBoundary()
     {
-        TermMatch.IndexOf("(cafe\u0301)", "cafe", false, true, 0, Default).Should().Be(1);
-        TermMatch.IndexOf("cafe\u0301 au lait", "cafe", false, true, 0, Default).Should().Be(0);
-        TermMatch.IndexOf("cafe\u0301s", "cafe", false, true, 0, Default).Should().Be(-1, "cafés is a longer word");
+        TermMatch.IndexOf("(cafe\u0301)", "cafe", new MatchRules(CaseSensitive: false, WholeWord: true, Default), 0).Should().Be(1);
+        TermMatch.IndexOf("cafe\u0301 au lait", "cafe", new MatchRules(CaseSensitive: false, WholeWord: true, Default), 0).Should().Be(0);
+        TermMatch.IndexOf("cafe\u0301s", "cafe", new MatchRules(CaseSensitive: false, WholeWord: true, Default), 0).Should().Be(-1, "cafés is a longer word");
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public class MatchingKeyInvariantTests
             var guard = 0;
             while (guard++ < 100)
             {
-                var at = TermMatch.IndexOf(text, term, false, false, start, Default, out var length);
+                var at = TermMatch.IndexOf(text, term, new MatchRules(CaseSensitive: false, WholeWord: false, Default), start, out var length);
                 if (at < 0) break;
                 length.Should().BeGreaterThan(0, "a hit has width, so the next search moves forward");
                 hits.Add(at);
@@ -235,28 +235,28 @@ public class MatchingKeyInvariantTests
         const string text = "Straße";
         for (var start = 0; start <= text.Length; start++)
         {
-            var at = TermMatch.IndexOf(text, "s", false, false, start, Default);
+            var at = TermMatch.IndexOf(text, "s", new MatchRules(CaseSensitive: false, WholeWord: false, Default), start);
             if (at >= 0) at.Should().BeGreaterThanOrEqualTo(start, $"search from {start}");
         }
         const string accented = "cafe\u0301";
         for (var start = 0; start <= accented.Length; start++)
         {
-            var at = TermMatch.IndexOf(accented, "e", false, false, start, Default);
+            var at = TermMatch.IndexOf(accented, "e", new MatchRules(CaseSensitive: false, WholeWord: false, Default), start);
             if (at >= 0) at.Should().BeGreaterThanOrEqualTo(start);
         }
-        TermMatch.IndexOf(text, "s", false, false, text.Length + 5, Default).Should().Be(-1, "past the end finds nothing");
+        TermMatch.IndexOf(text, "s", new MatchRules(CaseSensitive: false, WholeWord: false, Default), text.Length + 5).Should().Be(-1, "past the end finds nothing");
     }
 
     [Fact]
     public void CaseSensitive_StillIgnoresAccents_AndExactStillFoldsCase()
     {
         // The four cells of (case, accents) are independent.
-        TermMatch.IndexOf("Café", "Cafe", caseSensitive: true, false, 0, Default).Should().Be(0);
-        TermMatch.IndexOf("Café", "cafe", caseSensitive: true, false, 0, Default).Should().Be(-1);
-        TermMatch.IndexOf("Café", "cafe", caseSensitive: false, false, 0, Exact).Should().Be(-1);
-        TermMatch.IndexOf("Café", "café", caseSensitive: false, false, 0, Exact).Should().Be(0);
-        TermMatch.IndexOf("Café", "Café", caseSensitive: true, false, 0, Exact).Should().Be(0);
-        TermMatch.IndexOf("Cafe\u0301", "Café", caseSensitive: true, false, 0, Exact).Should().Be(-1,
+        TermMatch.IndexOf("Café", "Cafe", new MatchRules(CaseSensitive: true, WholeWord: false, Default), 0).Should().Be(0);
+        TermMatch.IndexOf("Café", "cafe", new MatchRules(CaseSensitive: true, WholeWord: false, Default), 0).Should().Be(-1);
+        TermMatch.IndexOf("Café", "cafe", new MatchRules(CaseSensitive: false, WholeWord: false, Exact), 0).Should().Be(-1);
+        TermMatch.IndexOf("Café", "café", new MatchRules(CaseSensitive: false, WholeWord: false, Exact), 0).Should().Be(0);
+        TermMatch.IndexOf("Café", "Café", new MatchRules(CaseSensitive: true, WholeWord: false, Exact), 0).Should().Be(0);
+        TermMatch.IndexOf("Cafe\u0301", "Café", new MatchRules(CaseSensitive: true, WholeWord: false, Exact), 0).Should().Be(-1,
             "exact and case-sensitive compares code points; a decomposed é is not a precomposed one here");
     }
 
@@ -266,7 +266,7 @@ public class MatchingKeyInvariantTests
     [InlineData("ﬁne Straße-Nord", "FINE strasse nord")]
     public void CaseAccentsAndSeparators_ComposeInOneTerm(string text, string term)
     {
-        TermMatch.IndexOf(MatchingNormalization.Fold(text), MatchingNormalization.Fold(term).Trim(), false, false, 0, Default)
+        TermMatch.IndexOf(MatchingNormalization.Fold(text), MatchingNormalization.Fold(term).Trim(), new MatchRules(CaseSensitive: false, WholeWord: false, Default), 0)
             .Should().BeGreaterThanOrEqualTo(0, $"'{term}' should find '{text}'");
     }
 
@@ -274,9 +274,9 @@ public class MatchingKeyInvariantTests
     public void KeepingIndicAndHangulMarks_IsNotUndoneByTheCaseFold()
     {
         // Folding runs before stripping; neither may reach the marks of other scripts.
-        TermMatch.IndexOf("क़ानून", "कानून", false, false, 0, Default).Should().Be(-1);
-        TermMatch.IndexOf("각", "가", false, false, 0, Default).Should().Be(-1);
-        TermMatch.IndexOf("ก่า", "กา", true, false, 0, Default).Should().Be(-1);
+        TermMatch.IndexOf("क़ानून", "कानून", new MatchRules(CaseSensitive: false, WholeWord: false, Default), 0).Should().Be(-1);
+        TermMatch.IndexOf("각", "가", new MatchRules(CaseSensitive: false, WholeWord: false, Default), 0).Should().Be(-1);
+        TermMatch.IndexOf("ก่า", "กา", new MatchRules(CaseSensitive: true, WholeWord: false, Default), 0).Should().Be(-1);
     }
 
     [Fact]
@@ -288,9 +288,9 @@ public class MatchingKeyInvariantTests
         var zalgo = "e" + new string('\u0301', 10_000);
         var text = string.Concat(System.Linq.Enumerable.Repeat(zalgo, 8)) + " cafe";
         var sw = Stopwatch.StartNew();
-        TermMatch.IndexOf(text, "cafe", false, true, 0, Default).Should().Be(text.Length - 4);
-        TermMatch.IndexOf(text, "e" + "x", false, false, 0, Default).Should().Be(-1);
-        TermMatch.Mask(text, ["cafe"], false, true, Default).Should().NotContain("cafe");
+        TermMatch.IndexOf(text, "cafe", new MatchRules(CaseSensitive: false, WholeWord: true, Default), 0).Should().Be(text.Length - 4);
+        TermMatch.IndexOf(text, "e" + "x", new MatchRules(CaseSensitive: false, WholeWord: false, Default), 0).Should().Be(-1);
+        TermMatch.Mask(text, ["cafe"], new MatchRules(CaseSensitive: false, WholeWord: true, Default)).Should().NotContain("cafe");
         sw.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
     }
 
@@ -316,7 +316,7 @@ public class MatchingKeyInvariantTests
         var start = 0;
         while (true)
         {
-            var at = TermMatch.IndexOf(text, "cafe", false, true, start, Default, out var length);
+            var at = TermMatch.IndexOf(text, "cafe", new MatchRules(CaseSensitive: false, WholeWord: true, Default), start, out var length);
             if (at < 0) break;
             count++;
             start = at + length;

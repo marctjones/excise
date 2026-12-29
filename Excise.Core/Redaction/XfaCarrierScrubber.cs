@@ -16,12 +16,12 @@ internal static class XfaCarrierScrubber
     {
         if (scrub.Mode == CarrierScrubMode.ReportOnly)
         {
-            if (XfaXmlCarrier.CountUnexaminedPackets(document, scrub.Terms, scrub.CaseSensitive, scrub.Separators) > 0)
+            if (XfaXmlCarrier.CountUnexaminedPackets(document, scrub.Terms, scrub.Rules) > 0)
                 scrub.MarkTermFound();   // record the hit without touching the packet
             return false;
         }
 
-        var result = XfaXmlCarrier.ScrubTerms(document, scrub.Terms, scrub.CaseSensitive, scrub.Separators);
+        var result = XfaXmlCarrier.ScrubTerms(document, scrub.Terms, scrub.Rules);
         if (result.Changed || result.UnexaminedPacketCount > 0)
             scrub.MarkTermFound();
         return result.Changed;

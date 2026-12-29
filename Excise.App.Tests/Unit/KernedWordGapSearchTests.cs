@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
@@ -36,7 +37,7 @@ public sealed class KernedWordGapSearchTests : IDisposable
 
     private static List<Models.SearchMatch> Find(PdfDocument doc, string term, bool wholeWord = false) =>
         new PdfSearchService(NullLogger<PdfSearchService>.Instance)
-            .SearchInPage(doc.GetPage(1), term, caseSensitive: true, wholeWordsOnly: wholeWord)
+            .SearchInPage(doc.GetPage(1), term, new MatchRules(CaseSensitive: true, wholeWord, SeparatorMatching.Default))
             .Where(m => !m.Context.EndsWith("[in annotation]", StringComparison.Ordinal)).ToList();
 
     [Fact]
@@ -92,7 +93,7 @@ public sealed class KernedWordGapSearchTests : IDisposable
 
         using var doc = PdfDocument.Open(fixture!);
         new PdfSearchService(NullLogger<PdfSearchService>.Instance)
-            .SearchInPage(doc.GetPage(6), "DEX are doing", caseSensitive: true, pageIndex: 5)
+            .SearchInPage(doc.GetPage(6), "DEX are doing", MatchRules.Default with { CaseSensitive = true }, pageIndex: 5)
             .Should().ContainSingle();
     }
 

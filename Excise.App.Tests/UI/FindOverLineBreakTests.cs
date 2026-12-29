@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.Text;
 using AwesomeAssertions;
 using Excise.App.Models;
@@ -100,7 +101,7 @@ public sealed class FindOverLineBreakTests : IDisposable
     {
         using var doc = PdfDocument.Open(new MemoryStream(Page(content, hebrew)));
         return new PdfSearchService(NullLogger<PdfSearchService>.Instance)
-            .SearchInPage(doc.GetPage(1), phrase).Should().ContainSingle().Subject;
+            .SearchInPage(doc.GetPage(1), phrase, MatchRules.Default).Should().ContainSingle().Subject;
     }
 
     /// <summary>Each line's left, right and baseline, which lies inside its box.</summary>

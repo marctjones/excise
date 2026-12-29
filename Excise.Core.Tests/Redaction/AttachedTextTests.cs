@@ -10,8 +10,7 @@ public class AttachedTextTests
 {
     private static AttachedText.Result Redact(
         string text, string term, AttachedText.Syntax syntax = AttachedText.Syntax.Markup, bool captured = false) =>
-        AttachedText.Redact(text, syntax, [term], caseSensitive: false, wholeWord: false,
-            captured ? SeparatorMatching.Default.IgnoringSeparators : SeparatorMatching.Default);
+        AttachedText.Redact(text, syntax, [term], new MatchRules(CaseSensitive: false, WholeWord: false, captured ? SeparatorMatching.Default with { IgnoreSeparators = true } : SeparatorMatching.Default));
 
     [Theory]
     [InlineData("<n>Test GmbH &amp; Co. KG</n>")]
@@ -110,6 +109,5 @@ public class AttachedTextTests
 
     [Fact]
     public void WordForms_AreCutInCodedText() =>
-        AttachedText.Redact("<n>&quot;geese&quot;</n>", AttachedText.Syntax.Markup, ["goose"], false, false,
-            SeparatorMatching.Default with { WordForms = true }).Text.Should().Be("<n>&quot;&quot;</n>");
+        AttachedText.Redact("<n>&quot;geese&quot;</n>", AttachedText.Syntax.Markup, ["goose"], new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Default with { WordForms = true })).Text.Should().Be("<n>&quot;&quot;</n>");
 }

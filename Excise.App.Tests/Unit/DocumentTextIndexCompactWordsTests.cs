@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using AwesomeAssertions;
 using Excise.App.Models;
 using Excise.App.Services;
@@ -164,8 +165,8 @@ public sealed class DocumentTextIndexCompactWordsTests : IDisposable
         bool caseSensitive = false, bool wholeWords = false, bool regex = false) =>
         source switch
         {
-            DocumentTextIndex index => service.Search(index, term, caseSensitive, wholeWords, regex),
-            PdfDocument document => service.Search(document, term, caseSensitive, wholeWords, regex),
+            DocumentTextIndex index => service.Search(index, term, new MatchRules(caseSensitive, wholeWords, SeparatorMatching.Default), regex),
+            PdfDocument document => service.Search(document, term, new MatchRules(caseSensitive, wholeWords, SeparatorMatching.Default), regex),
             _ => throw new ArgumentOutOfRangeException(nameof(source)),
         };
 

@@ -322,7 +322,7 @@ public static class PdfPageRedactionExtensions
             carriers.AddRange(PdfDocumentRedactionExtensions.NestedTextCarrierResults(
                 CarriersTheAreasReach(nestedTextCarriers, page.NestedTextCarriers, list)
                     .Select(c => (c, page.PageNumber)),
-                term: null, caseSensitive: false, page.Document.ComputeReachableObjects()));
+                query: null, page.Document.ComputeReachableObjects()));
         if (fontUsageBefore != null)
             carriers.AddRange(ScrubFontGlyphs(page.Document, fontUsageBefore));
         page.Document.ReplaceFileId();   // #2662

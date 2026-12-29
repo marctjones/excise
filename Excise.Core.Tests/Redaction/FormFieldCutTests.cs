@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
@@ -107,7 +108,7 @@ public class FormFieldCutTests
         internal TermScrubState State { get; } = new();
 
         public bool CutTerm(string term) => new TermFieldCut(
-            Document.GetPage(1), new TermQuery(term, CaseSensitive: false), State, new OrphanCandidates(Document),
+            Document.GetPage(1), new TermQuery(term, new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Exact)), State, new OrphanCandidates(Document),
             new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance) { Field.RawDictionary }).Cut(Field);
 
         public PdfObject Resolve(PdfObject? value) => Document.Resolve(value ?? PdfNull.Instance);

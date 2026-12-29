@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.Globalization;
 using System.Text;
 using AwesomeAssertions;
@@ -21,7 +22,7 @@ public sealed class OverprintedTextSearchTests
         using var doc = PdfDocument.Open(StackedPdf());
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
 
-        var hit = service.SearchInPage(doc.GetPage(1), "test", wholeWordsOnly: true).Should().ContainSingle().Subject;
+        var hit = service.SearchInPage(doc.GetPage(1), "test", new MatchRules(CaseSensitive: false, WholeWord: true, SeparatorMatching.Default)).Should().ContainSingle().Subject;
         hit.MatchedText.Should().Be("Test");
         hit.Width.Should().BeInRange(30, 60, "the word's own box: four 24 pt letters, not three times as wide");
     }
@@ -31,7 +32,7 @@ public sealed class OverprintedTextSearchTests
     {
         using var doc = PdfDocument.Open(Pdf("BT /F1 24 Tf 72 700 Td [(let) 60 (ter )] TJ ET\n"));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
-        service.SearchInPage(doc.GetPage(1), "letter", wholeWordsOnly: true).Should().ContainSingle();
+        service.SearchInPage(doc.GetPage(1), "letter", new MatchRules(CaseSensitive: false, WholeWord: true, SeparatorMatching.Default)).Should().ContainSingle();
     }
 
     /// <summary>"A Test word" at 24 pt Helvetica, each letter of "Test" stamped three times.</summary>

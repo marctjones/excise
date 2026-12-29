@@ -46,8 +46,8 @@ public sealed class WordFormsSearchCorpusTests : IDisposable
         Assert.SkipWhen(input == null, TestRepoLayout.AbsenceReason(file, "test-pdfs/smoke/" + file));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
 
-        service.Search(input!, term).Count.Should().Be(expected, $"default Find for '{term}' in {file}");
-        service.Search(input!, term, separators: SeparatorMatching.Default).Count
+        service.Search(input!, term, MatchRules.Default).Count.Should().Be(expected, $"default Find for '{term}' in {file}");
+        service.Search(input!, term, MatchRules.Default).Count
             .Should().Be(expected, "the explicit default rule is the same rule");
     }
 
@@ -62,7 +62,7 @@ public sealed class WordFormsSearchCorpusTests : IDisposable
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
         var rule = SeparatorMatching.Default with { WordForms = true };
 
-        var hits = service.Search(input!, term, separators: rule);
+        var hits = service.Search(input!, term, new MatchRules(CaseSensitive: false, WholeWord: false, rule));
         hits.Count.Should().BeGreaterThan(defaultHits, "the file holds forms of the term the default does not find");
         var forms = hits.Select(h => h.MatchedText).Where(t => !t.Contains(term, StringComparison.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -73,7 +73,7 @@ public sealed class WordFormsSearchCorpusTests : IDisposable
             input!, output, term, RedactionOptions.Default with { MatchWordForms = true }));
         result.Count.Should().Be(hits.Count, "Find and redaction are the same rule, forms included");
 
-        service.Search(output, term, separators: rule).Should().BeEmpty("Find on the saved copy");
+        service.Search(output, term, new MatchRules(CaseSensitive: false, WholeWord: false, rule)).Should().BeEmpty("Find on the saved copy");
         if (result.HasUnremovedWrappedOccurrence) return;
         var text = MutoolTextExtractor.ExtractPage(output, 1);
         for (var page = 2; page <= hits.Max(h => h.PageIndex) + 1; page++)

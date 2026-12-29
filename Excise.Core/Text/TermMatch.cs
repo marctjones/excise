@@ -29,45 +29,44 @@ internal static class TermMatch
             or System.Globalization.UnicodeCategory.SpacingCombiningMark
             or System.Globalization.UnicodeCategory.EnclosingMark;
 
+    /// <summary>The whole-word rule for the span up to <paramref name="end"/>, exclusive: no word character on either side of it.</summary>
+    private static bool IsBounded(string value, int start, int end) =>
+        (start == 0 || !IsWordChar(value[start - 1])) && (end >= value.Length || !IsWordChar(value[end]));
+
     /// <summary>
     /// Next occurrence of <paramref name="term"/> at or after <paramref name="startIndex"/>,
     /// or -1. A candidate the whole-word rule rejects is skipped by one character.
     /// </summary>
-    internal static int IndexOf(
-        string value, string term, bool caseSensitive, bool wholeWord, int startIndex,
-        SeparatorMatching separators = default) =>
-        IndexOf(value, term, caseSensitive, wholeWord, startIndex, separators, out _);
+    internal static int IndexOf(string value, string term, MatchRules rules, int startIndex) =>
+        IndexOf(value, term, rules, startIndex, out _);
 
     /// <summary>
-    /// <see cref="IndexOf(string, string, bool, bool, int, SeparatorMatching)"/> with the
+    /// <see cref="IndexOf(string, string, MatchRules, int)"/> with the
     /// length of the text matched, which differs from the term's when
-    /// <paramref name="separators"/> lets a separator run match a longer or an empty one.
+    /// the rules let a separator run match a longer or an empty one.
     /// </summary>
-    internal static int IndexOf(
-        string value, string term, bool caseSensitive, bool wholeWord, int startIndex,
-        SeparatorMatching separators, out int length)
+    internal static int IndexOf(string value, string term, MatchRules rules, int startIndex, out int length)
     {
-        if (separators.WordForms)
-            return IndexOfWithForms(value, term, caseSensitive, wholeWord, startIndex, separators, out length);
-        if (!IsKeyed(caseSensitive, separators))
-            return LiteralIndexOf(value, term, wholeWord, startIndex, separators, out length);
+        if (rules.Separators.WordForms)
+            return IndexOfWithForms(value, term, rules, startIndex, out length);
+        if (!IsKeyed(rules))
+            return LiteralIndexOf(value, term, rules, startIndex, out length);
 
         // Compared in the matching key (MatchingKey: full case fold, accents), each key
         // match mapped back to the value's own characters, so offsets, lengths
         // and the whole-word test stay in the caller's text.
         length = term.Length;
-        var keyTerm = KeyOf(term, caseSensitive, separators);
+        var keyTerm = KeyOf(term, rules);
         if (keyTerm.Length == 0) return -1;
-        var (key, source) = KeyMap(value, caseSensitive, separators);
+        var (key, source) = KeyMap(value, rules);
         var k = FirstKeyAtOrAfter(source, startIndex);
         while (k < key.Length)
         {
-            var found = LiteralIndexOf(key, keyTerm, wholeWord: false, k, separators, out var keyLength);
+            var found = LiteralIndexOf(key, keyTerm, rules.InsideWords(), k, out var keyLength);
             if (found < 0) return -1;
             var start = source[found];
             var end = SourceEnd(value, key, source, found + Math.Max(keyLength, 1) - 1);
-            if (!wholeWord
-                || ((start == 0 || !IsWordChar(value[start - 1])) && (end >= value.Length || !IsWordChar(value[end]))))
+            if (!rules.WholeWord || IsBounded(value, start, end))
             {
                 length = end - start;
                 return start;
@@ -82,7 +81,7 @@ internal static class TermMatch
     /// <c>source.Length</c>. <paramref name="source"/> never decreases but repeats an offset when one
     /// character keys to several (sharp s to ss), so this is a lower bound, not
     /// <see cref="Array.BinarySearch(Array, object)"/>, which may land on any of the repeats. A page search
-    /// calls <see cref="IndexOf(string, string, bool, bool, int, SeparatorMatching, out int)"/> once per hit, and
+    /// calls <see cref="IndexOf(string, string, MatchRules, int, out int)"/> once per hit, and
     /// a linear seek here made finding every hit cost hits x text length (#2087).
     /// </summary>
     internal static int FirstKeyAtOrAfter(int[] source, int startIndex)
@@ -98,26 +97,25 @@ internal static class TermMatch
     }
 
     /// <summary>
-    /// True when <paramref name="caseSensitive"/> and <paramref name="separators"/>
-    /// compare in a <see cref="MatchingKey"/> rather than the text itself.
+    /// True when <paramref name="rules"/> compare in a <see cref="MatchingKey"/> rather than the text itself.
     /// </summary>
-    internal static bool IsKeyed(bool caseSensitive, SeparatorMatching separators) =>
-        !caseSensitive || separators.IgnoreAccents || separators.IgnoreSeparators;
+    internal static bool IsKeyed(MatchRules rules) =>
+        !rules.CaseSensitive || rules.Separators.IgnoreAccents || rules.Separators.IgnoreSeparators;
 
-    /// <summary>The <see cref="MatchingKey"/> of <paramref name="text"/> under this rule.</summary>
-    internal static string KeyOf(string text, bool caseSensitive, SeparatorMatching separators) =>
-        MatchingKey.Of(text, foldCase: !caseSensitive, separators.IgnoreAccents, separators.IgnoreSeparators);
+    /// <summary>The <see cref="MatchingKey"/> of <paramref name="text"/> under these rules.</summary>
+    internal static string KeyOf(string text, MatchRules rules) =>
+        MatchingKey.Of(text, foldCase: !rules.CaseSensitive, rules.Separators.IgnoreAccents, rules.Separators.IgnoreSeparators);
 
     /// <summary>
     /// <paramref name="text"/> in the matching space, <see cref="MatchingNormalization.Fold(string)"/>
     /// then <see cref="MatchingKey"/>: what the page matcher and every carrier compare.
     /// </summary>
-    internal static string MatchSpace(string text, bool caseSensitive, SeparatorMatching separators) =>
-        KeyOf(MatchingNormalization.Fold(text), caseSensitive, separators);
+    internal static string MatchSpace(string text, MatchRules rules) =>
+        KeyOf(MatchingNormalization.Fold(text), rules);
 
     /// <summary>A term as the matchers compare it: in the matching space and trimmed (#942).</summary>
-    internal static string Needle(string term, bool caseSensitive, SeparatorMatching separators) =>
-        MatchSpace(term, caseSensitive, separators).Trim();
+    internal static string Needle(string term, MatchRules rules) =>
+        MatchSpace(term, rules).Trim();
 
     // A page search calls IndexOf once per hit over the same text, so each text's
     // key is kept for as long as the text itself lives, and no longer.
@@ -130,12 +128,12 @@ internal static class TermMatch
 
     private const int RuleCount = 8;
 
-    private static (string Key, int[] Source) KeyMap(string value, bool caseSensitive, SeparatorMatching separators)
+    private static (string Key, int[] Source) KeyMap(string value, MatchRules rules)
     {
         var maps = KeyMaps_.GetValue(value, _ => new KeyMaps());
-        var rule = (caseSensitive ? 0 : 1) | (separators.IgnoreAccents ? 2 : 0) | (separators.IgnoreSeparators ? 4 : 0);
+        var rule = (rules.CaseSensitive ? 0 : 1) | (rules.Separators.IgnoreAccents ? 2 : 0) | (rules.Separators.IgnoreSeparators ? 4 : 0);
         if (maps.ByRule[rule] is { } known) return known;
-        var built = MatchingKey.Map(value, foldCase: !caseSensitive, separators.IgnoreAccents, separators.IgnoreSeparators);
+        var built = MatchingKey.Map(value, foldCase: !rules.CaseSensitive, rules.Separators.IgnoreAccents, rules.Separators.IgnoreSeparators);
         maps.ByRule[rule] = built;
         return built;
     }
@@ -156,13 +154,12 @@ internal static class TermMatch
         return end;
     }
 
-    private static int LiteralIndexOf(
-        string value, string term, bool wholeWord, int startIndex, SeparatorMatching separators, out int length)
+    private static int LiteralIndexOf(string value, string term, MatchRules rules, int startIndex, out int length)
     {
         const StringComparison comparison = StringComparison.Ordinal;
         length = term.Length;
-        if (IsFlexible(term, separators))
-            return FlexibleIndexOf(value, term, comparison, wholeWord, startIndex, separators, out length);
+        if (IsFlexible(term, rules.Separators))
+            return FlexibleIndexOf(value, term, comparison, rules, startIndex, out length);
 
         var at = startIndex;
         while (at <= value.Length - term.Length)
@@ -170,8 +167,7 @@ internal static class TermMatch
             var found = value.IndexOf(term, at, comparison);
             if (found < 0) return -1;
             var end = found + term.Length;
-            if (!wholeWord
-                || ((found == 0 || !IsWordChar(value[found - 1])) && (end >= value.Length || !IsWordChar(value[end]))))
+            if (!rules.WholeWord || IsBounded(value, found, end))
                 return found;
 
             at = found + 1;
@@ -195,21 +191,20 @@ internal static class TermMatch
     /// <c>se</c> against <c>ße</c>, folded <c>sse</c>), as it may in the string
     /// search over the same fold: the span then starts at that whole character.
     /// </remarks>
-    internal static int MatchEnd(
-        string text, int start, string needle, bool caseSensitive, SeparatorMatching separators = default)
+    internal static int MatchEnd(string text, int start, string needle, MatchRules rules)
     {
         if (start >= text.Length || needle.Length == 0) return -1;
         // A stripped accent belongs to the letter before it: a match never starts on
         // one, or 'x' would take the accent of the letter before it ('é' + 'x').
-        if (separators.IgnoreAccents && start > 0 && MatchingKey.IsStrippedAccent(text[start])) return -1;
+        if (rules.Separators.IgnoreAccents && start > 0 && MatchingKey.IsStrippedAccent(text[start])) return -1;
         // Nor, when separators are left out, on a separator: the span starts at the letter.
-        if (separators.IgnoreSeparators && IsSeparator(text[start])) return -1;
+        if (rules.Separators.IgnoreSeparators && IsSeparator(text[start])) return -1;
         // Nearly every position ends here: a plain letter before plain text folds to itself.
         if (char.IsAsciiLetterOrDigit(text[start])
             && (start + 1 == text.Length || char.IsAscii(text[start + 1]))
-            && (caseSensitive ? text[start] : char.ToLowerInvariant(text[start])) != needle[0])
+            && (rules.CaseSensitive ? text[start] : char.ToLowerInvariant(text[start])) != needle[0])
             return -1;
-        var flexible = IsFlexible(needle, separators);
+        var flexible = IsFlexible(needle, rules.Separators);
 
         // A window of 4× the needle is the safe upper bound on the raw text that
         // can fold down to it; a raw window SHORTER than the needle can still
@@ -217,15 +212,15 @@ internal static class TermMatch
         // A flexible needle needs room for a separator run in the text longer
         // than its own.
         var window = Math.Min(flexible ? LongestSpan(needle) : needle.Length * 4, text.Length - start);
-        var folded = MatchSpace(text.Substring(start, window), caseSensitive, separators);
-        var first = MatchSpace(text.Substring(start, UnicodeCaseFolding.CodePointWidth(text, start)), caseSensitive, separators).Length;
+        var folded = MatchSpace(text.Substring(start, window), rules);
+        var first = MatchSpace(text.Substring(start, UnicodeCaseFolding.CodePointWidth(text, start)), rules).Length;
         for (var offset = 0; offset < Math.Max(first, 1) && offset < folded.Length; offset++)
         {
             var matched = flexible
-                ? FlexibleMatchLength(folded, offset, needle, StringComparison.Ordinal, separators)
+                ? FlexibleMatchLength(folded, offset, needle, StringComparison.Ordinal, rules.Separators)
                 : folded.AsSpan(offset).StartsWith(needle, StringComparison.Ordinal) ? needle.Length : -1;
             if (matched > 0)
-                return GrowToFoldedLength(text, start, offset + matched, caseSensitive, separators);
+                return GrowToFoldedLength(text, start, offset + matched, rules);
         }
         return -1;
     }
@@ -239,11 +234,10 @@ internal static class TermMatch
     /// <paramref name="foldedLength"/> long, with any combining marks that
     /// continue its last cluster; -1 past the end.
     /// </summary>
-    private static int GrowToFoldedLength(
-        string text, int start, int foldedLength, bool caseSensitive, SeparatorMatching separators)
+    private static int GrowToFoldedLength(string text, int start, int foldedLength, MatchRules rules)
     {
         var end = start;
-        while (end < text.Length && MatchSpace(text.Substring(start, end - start + 1), caseSensitive, separators).Length < foldedLength)
+        while (end < text.Length && MatchSpace(text.Substring(start, end - start + 1), rules).Length < foldedLength)
             end++;
         if (end >= text.Length) return -1;
 
@@ -267,29 +261,25 @@ internal static class TermMatch
     /// <c>single entry</c> is not, which is what keeps a removed <c>Lee</c> from
     /// re-forming across the words around it (#2246).
     /// </remarks>
-    internal static bool Holds(
-        string? value, IReadOnlyList<string> terms, bool caseSensitive, bool wholeWord,
-        SeparatorMatching separators = default) =>
-        separators.WordForms
-            ? Holds(value, terms, caseSensitive, wholeWord, separators.WithoutWordForms)
-              || HoldsForm(value, terms, separators.WithoutWordForms)
-        : separators.IgnoreSeparators
-            ? HoldsUnder(value, terms, caseSensitive, wholeWord, separators with { IgnoreSeparators = false })
-              || HoldsUnder(value, terms, caseSensitive, wholeWord: true, separators)
-            : HoldsUnder(value, terms, caseSensitive, wholeWord, separators);
+    internal static bool Holds(string? value, IReadOnlyList<string> terms, MatchRules rules) =>
+        rules.Separators.WordForms
+            ? Holds(value, terms, rules.WithoutWordForms())
+              || HoldsForm(value, terms, rules.WithoutWordForms().Separators)
+        : rules.Separators.IgnoreSeparators
+            ? HoldsUnder(value, terms, rules.KeepingSeparators())
+              || HoldsUnder(value, terms, rules.AsWholeWord())
+            : HoldsUnder(value, terms, rules);
 
-    private static bool HoldsUnder(
-        string? value, IReadOnlyList<string> terms, bool caseSensitive, bool wholeWord,
-        SeparatorMatching separators)
+    private static bool HoldsUnder(string? value, IReadOnlyList<string> terms, MatchRules rules)
     {
         if (string.IsNullOrEmpty(value)) return false;
         string? folded = null;
         foreach (var term in terms)
         {
             if (string.IsNullOrEmpty(term)) continue;
-            if (IndexOf(value, term, caseSensitive, wholeWord, 0, separators) >= 0) return true;
+            if (IndexOf(value, term, rules, 0) >= 0) return true;
             folded ??= MatchingNormalization.Fold(value);
-            if (FoldedSpans(value, folded, term, caseSensitive, wholeWord, separators) is { } next && (!wholeWord || next(0).Start >= 0))
+            if (FoldedSpans(value, folded, term, rules) is { } next && (!rules.WholeWord || next(0).Start >= 0))
                 return true;
         }
         return false;
@@ -304,11 +294,9 @@ internal static class TermMatch
     /// in the fold after that, which no cut of the raw text reaches: the caller then drops
     /// the whole value.
     /// </summary>
-    internal static string? Mask(
-        string value, IReadOnlyList<string> terms, bool caseSensitive, bool wholeWord,
-        SeparatorMatching separators = default)
+    internal static string? Mask(string value, IReadOnlyList<string> terms, MatchRules rules)
     {
-        if (!Holds(value, terms, caseSensitive, wholeWord, separators)) return null;
+        if (!Holds(value, terms, rules)) return null;
         var masked = value;
         for (var cut = true; cut;)
         {
@@ -316,31 +304,29 @@ internal static class TermMatch
             cut = false;
             foreach (var term in terms)
             {
-                if (Cut(masked, term, caseSensitive, wholeWord, separators) is not { } shorter) continue;
+                if (Cut(masked, term, rules) is not { } shorter) continue;
                 masked = shorter;
                 cut = true;
             }
         }
-        return Holds(masked, terms, caseSensitive, wholeWord, separators) ? string.Empty : masked;
+        return Holds(masked, terms, rules) ? string.Empty : masked;
     }
 
     /// <summary>
     /// <paramref name="value"/> less every occurrence of <paramref name="term"/>: the raw
     /// ones, or when there are none, the spans whose fold is the term's; null when neither.
     /// </summary>
-    private static string? Cut(
-        string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching separators) =>
-        separators.WordForms
-            ? CutWithForms(value, term, caseSensitive, wholeWord, separators.WithoutWordForms)
-        : separators.IgnoreSeparators
-            ? CutUnder(value, term, caseSensitive, wholeWord, separators with { IgnoreSeparators = false })
-              ?? CutUnder(value, term, caseSensitive, wholeWord: true, separators)
-            : CutUnder(value, term, caseSensitive, wholeWord, separators);
+    private static string? Cut(string value, string term, MatchRules rules) =>
+        rules.Separators.WordForms
+            ? CutWithForms(value, term, rules.WithoutWordForms())
+        : rules.Separators.IgnoreSeparators
+            ? CutUnder(value, term, rules.KeepingSeparators())
+              ?? CutUnder(value, term, rules.AsWholeWord())
+            : CutUnder(value, term, rules);
 
-    private static string? CutUnder(
-        string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching separators)
+    private static string? CutUnder(string value, string term, MatchRules rules)
     {
-        var spans = SpansUnder(value, term, caseSensitive, wholeWord, separators);
+        var spans = SpansUnder(value, term, rules);
         if (spans.Count == 0) return null;
 
         var sb = new StringBuilder(value.Length);
@@ -358,31 +344,29 @@ internal static class TermMatch
     /// For a caller whose text is a reading of other text and has to cut that.
     /// </summary>
     internal static List<(int Start, int End)> Spans(
-        string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching separators)
+        string value, string term, MatchRules rules)
     {
-        var plain = separators.WithoutWordForms;
-        var spans = plain.IgnoreSeparators
-            ? SpansUnder(value, term, caseSensitive, wholeWord, plain with { IgnoreSeparators = false })
-            : SpansUnder(value, term, caseSensitive, wholeWord, plain);
-        if (spans.Count == 0 && plain.IgnoreSeparators)
-            spans = SpansUnder(value, term, caseSensitive, wholeWord: true, plain);
-        if (spans.Count == 0 && separators.WordForms && FormKeys(term, plain) is { } keys)
-            for (var at = FormIndexOf(value, keys, 0, plain, out var length); at >= 0;
-                 at = FormIndexOf(value, keys, at + length, plain, out length))
+        var plain = rules.WithoutWordForms();
+        var spans = SpansUnder(value, term, plain.KeepingSeparators());
+        if (spans.Count == 0 && plain.Separators.IgnoreSeparators)
+            spans = SpansUnder(value, term, plain.AsWholeWord());
+        if (spans.Count == 0 && rules.Separators.WordForms && FormKeys(term, plain.Separators) is { } keys)
+            for (var at = FormIndexOf(value, keys, 0, plain.Separators, out var length); at >= 0;
+                 at = FormIndexOf(value, keys, at + length, plain.Separators, out length))
                 spans.Add((at, at + length));
         return spans;
     }
 
     private static List<(int Start, int End)> SpansUnder(
-        string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching separators)
+        string value, string term, MatchRules rules)
     {
         var spans = new List<(int Start, int End)>();
         if (string.IsNullOrEmpty(term)) return spans;
         Func<int, (int Start, int End)>? next = from =>
-            IndexOf(value, term, caseSensitive, wholeWord, from, separators, out var length) is var at and >= 0
+            IndexOf(value, term, rules, from, out var length) is var at and >= 0
                 ? (at, at + length - 1) : (-1, -1);
         var span = next(0);
-        if (span.Start < 0 && (next = FoldedSpans(value, MatchingNormalization.Fold(value), term, caseSensitive, wholeWord, separators)) != null)
+        if (span.Start < 0 && (next = FoldedSpans(value, MatchingNormalization.Fold(value), term, rules)) != null)
             span = next(0);
         for (; span.Start >= 0; span = next!(span.End + 1))
             spans.Add((span.Start, span.End + 1));
@@ -397,21 +381,20 @@ internal static class TermMatch
     /// rule <c>FindTextMatches</c> applies on the page.
     /// </summary>
     private static Func<int, (int Start, int End)>? FoldedSpans(
-        string value, string folded, string term, bool caseSensitive, bool wholeWord, SeparatorMatching separators)
+        string value, string folded, string term, MatchRules rules)
     {
         var foldedTerm = MatchingNormalization.Fold(term).Trim();
-        var needle = KeyOf(foldedTerm, caseSensitive, separators);
+        var needle = KeyOf(foldedTerm, rules);
         if (needle.Length == 0 || (ReferenceEquals(folded, value) && ReferenceEquals(foldedTerm, term))
-            || IndexOf(folded, needle, caseSensitive, wholeWord: false, 0, separators) < 0)
+            || IndexOf(folded, needle, rules.InsideWords(), 0) < 0)
             return null;
 
         return from =>
         {
             for (var at = from; at < value.Length; at++)
             {
-                var end = MatchEnd(value, at, needle, caseSensitive, separators);
-                if (end >= 0 && (!wholeWord
-                    || ((at == 0 || !IsWordChar(value[at - 1])) && (end + 1 >= value.Length || !IsWordChar(value[end + 1])))))
+                var end = MatchEnd(value, at, needle, rules);
+                if (end >= 0 && (!rules.WholeWord || IsBounded(value, at, end + 1)))
                     return (at, end);
             }
             return (-1, -1);
@@ -440,7 +423,7 @@ internal static class TermMatch
 
     /// <summary>A word as forms compare it: in the matching space, case folded, trimmed.</summary>
     private static string WordKey(string word, SeparatorMatching separators) =>
-        MatchSpace(word, caseSensitive: false, separators with { IgnoreSeparators = false, WordForms = false }).Trim();
+        MatchSpace(word, new MatchRules(CaseSensitive: false, WholeWord: false, separators with { IgnoreSeparators = false, WordForms = false })).Trim();
 
     private static bool IsForm(string word, HashSet<string> termKeys, SeparatorMatching separators)
     {
@@ -494,24 +477,22 @@ internal static class TermMatch
     }
 
     /// <summary>
-    /// <see cref="IndexOf(string, string, bool, bool, int, SeparatorMatching, out int)"/> under
+    /// <see cref="IndexOf(string, string, MatchRules, int, out int)"/> under
     /// word forms: the term as the rule without them finds it, or a form, whichever starts
     /// first (the longer when both start at one place).
     /// </summary>
-    private static int IndexOfWithForms(
-        string value, string term, bool caseSensitive, bool wholeWord, int startIndex,
-        SeparatorMatching separators, out int length)
+    private static int IndexOfWithForms(string value, string term, MatchRules rules, int startIndex, out int length)
     {
-        var plain = separators.WithoutWordForms;
-        var literal = NextHit(ref s_literalHit, value, term, caseSensitive, wholeWord, plain, startIndex,
-            from => (IndexOf(value, term, caseSensitive, wholeWord, from, plain, out var l), l), out var literalLength);
-        if (FormKeys(term, plain) is not { } keys)
+        var plain = rules.WithoutWordForms();
+        var literal = NextHit(ref s_literalHit, value, term, plain, startIndex,
+            from => (IndexOf(value, term, plain, from, out var l), l), out var literalLength);
+        if (FormKeys(term, plain.Separators) is not { } keys)
         {
             length = literalLength;
             return literal;
         }
-        var form = NextHit(ref s_formHit, value, term, caseSensitive: false, wholeWord: true, plain, startIndex,
-            from => (FormIndexOf(value, keys, from, plain, out var l), l), out var formLength);
+        var form = NextHit(ref s_formHit, value, term, plain.InAnyCase().AsWholeWord(), startIndex,
+            from => (FormIndexOf(value, keys, from, plain.Separators, out var l), l), out var formLength);
         if (form >= 0 && (literal < 0 || form < literal || (form == literal && formLength > literalLength)))
         {
             length = formLength;
@@ -528,22 +509,19 @@ internal static class TermMatch
     [ThreadStatic] private static HitMemo? s_formHit;
 
     private sealed record HitMemo(
-        string Value, string Term, bool CaseSensitive, bool WholeWord, SeparatorMatching Separators,
-        int From, int At, int Length);
+        string Value, string Term, MatchRules Rules, int From, int At, int Length);
 
     private static int NextHit(
-        ref HitMemo? memo, string value, string term, bool caseSensitive, bool wholeWord,
-        SeparatorMatching separators, int startIndex, Func<int, (int At, int Length)> find, out int length)
+        ref HitMemo? memo, string value, string term, MatchRules rules, int startIndex, Func<int, (int At, int Length)> find, out int length)
     {
-        if (memo is { } m && ReferenceEquals(m.Value, value) && m.Term == term && m.CaseSensitive == caseSensitive
-            && m.WholeWord == wholeWord && m.Separators == separators
+        if (memo is { } m && ReferenceEquals(m.Value, value) && m.Term == term && m.Rules == rules
             && m.From <= startIndex && (m.At < 0 || startIndex <= m.At))
         {
             length = m.Length;
             return m.At;
         }
         var (at, found) = find(startIndex);
-        memo = new HitMemo(value, term, caseSensitive, wholeWord, separators, startIndex, at, found);
+        memo = new HitMemo(value, term, rules, startIndex, at, found);
         length = found;
         return at;
     }
@@ -568,18 +546,17 @@ internal static class TermMatch
     }
 
     /// <summary><see cref="Cut"/> under word forms: the term as the rule without them cuts it, then every form.</summary>
-    private static string? CutWithForms(
-        string value, string term, bool caseSensitive, bool wholeWord, SeparatorMatching plain)
+    private static string? CutWithForms(string value, string term, MatchRules plain)
     {
-        var literal = Cut(value, term, caseSensitive, wholeWord, plain);
-        if (FormKeys(term, plain) is not { } keys) return literal;
+        var literal = Cut(value, term, plain);
+        if (FormKeys(term, plain.Separators) is not { } keys) return literal;
         var rest = literal ?? value;
-        var at = FormIndexOf(rest, keys, 0, plain, out var length);
+        var at = FormIndexOf(rest, keys, 0, plain.Separators, out var length);
         if (at < 0) return literal;
 
         var sb = new StringBuilder(rest.Length);
         var kept = 0;
-        for (; at >= 0; at = FormIndexOf(rest, keys, kept, plain, out length))
+        for (; at >= 0; at = FormIndexOf(rest, keys, kept, plain.Separators, out length))
         {
             sb.Append(rest, kept, at - kept);
             kept = at + length;
@@ -666,8 +643,7 @@ internal static class TermMatch
     }
 
     private static int FlexibleIndexOf(
-        string value, string term, StringComparison comparison, bool wholeWord, int startIndex,
-        SeparatorMatching separators, out int length)
+        string value, string term, StringComparison comparison, MatchRules rules, int startIndex, out int length)
     {
         // Every match starts with the term's first character; a cheap prefilter.
         var head = term.AsSpan(0, 1);
@@ -676,11 +652,10 @@ internal static class TermMatch
             var found = value.AsSpan(at).IndexOf(head, comparison);
             if (found < 0) break;
             at += found;
-            var matched = FlexibleMatchLength(value, at, term, comparison, separators);
+            var matched = FlexibleMatchLength(value, at, term, comparison, rules.Separators);
             if (matched < 0) continue;
             var end = at + matched;
-            if (!wholeWord
-                || ((at == 0 || !IsWordChar(value[at - 1])) && (end >= value.Length || !IsWordChar(value[end]))))
+            if (!rules.WholeWord || IsBounded(value, at, end))
             {
                 length = matched;
                 return at;

@@ -230,9 +230,13 @@ public sealed record RedactionOptions
     /// </remarks>
     public bool MatchWordForms { get; init; }
 
-    /// <summary>The matching rule <see cref="MatchHyphenAsSpace"/>, <see cref="MatchClosedCompounds"/>, <see cref="IgnoreAccents"/> and <see cref="MatchWordForms"/> describe.</summary>
-    internal Excise.Core.Text.SeparatorMatching Separators =>
-        new(MatchHyphenAsSpace, MatchClosedCompounds, IgnoreAccents, WordForms: MatchWordForms);
+    /// <summary>
+    /// The rules a term is matched by: <see cref="CaseSensitive"/>, <see cref="WholeWord"/>, <see cref="MatchHyphenAsSpace"/>,
+    /// <see cref="MatchClosedCompounds"/>, <see cref="IgnoreAccents"/> and <see cref="MatchWordForms"/>.
+    /// </summary>
+    internal Excise.Core.Text.MatchRules Rules => new(
+        CaseSensitive, WholeWord,
+        new Excise.Core.Text.SeparatorMatching(MatchHyphenAsSpace, MatchClosedCompounds, IgnoreAccents, WordForms: MatchWordForms));
 
     /// <summary>Which glyph/image overlap rule selects content for removal.
     /// Default <see cref="GlyphRemovalStrategy.AnyOverlap"/>. Enforced by: Core.</summary>

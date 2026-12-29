@@ -25,7 +25,7 @@ public class WordFormsMatchTests
     {
         var hits = new List<string>();
         var at = 0;
-        while ((at = TermMatch.IndexOf(text, term, caseSensitive, wholeWord, at, rule, out var length)) >= 0)
+        while ((at = TermMatch.IndexOf(text, term, new MatchRules(caseSensitive, wholeWord, rule), at, out var length)) >= 0)
         {
             hits.Add(text.Substring(at, length));
             at += System.Math.Max(1, length);
@@ -98,14 +98,14 @@ public class WordFormsMatchTests
     public void Holds_AndMask_TakeTheForms()
     {
         string[] terms = ["goose"];
-        TermMatch.Holds("A gaggle of Geese.", terms, false, false, Off).Should().BeFalse();
-        TermMatch.Holds("A gaggle of Geese.", terms, false, false, On).Should().BeTrue();
-        TermMatch.Mask("Geese, goose's eggs and GOOSE", terms, false, false, On)
+        TermMatch.Holds("A gaggle of Geese.", terms, new MatchRules(CaseSensitive: false, WholeWord: false, Off)).Should().BeFalse();
+        TermMatch.Holds("A gaggle of Geese.", terms, new MatchRules(CaseSensitive: false, WholeWord: false, On)).Should().BeTrue();
+        TermMatch.Mask("Geese, goose's eggs and GOOSE", terms, new MatchRules(CaseSensitive: false, WholeWord: false, On))
             .Should().Be(", 's eggs and ");
-        TermMatch.Mask("Geese, goose's eggs and GOOSE", terms, false, false, Off)
+        TermMatch.Mask("Geese, goose's eggs and GOOSE", terms, new MatchRules(CaseSensitive: false, WholeWord: false, Off))
             .Should().Be("Geese, 's eggs and ");
         // The term-gone checks read the rule with separators ignored; the forms stay on.
-        TermMatch.Holds("Geese", terms, false, false, On.IgnoringSeparators).Should().BeTrue();
+        TermMatch.Holds("Geese", terms, new MatchRules(CaseSensitive: false, WholeWord: false, On with { IgnoreSeparators = true })).Should().BeTrue();
     }
 
     [Fact]
@@ -113,8 +113,8 @@ public class WordFormsMatchTests
     {
         // A soft hyphen inside the form: no raw cut reaches it, so the whole value goes.
         const string value = "Gee\u00ADse fly";
-        TermMatch.Holds(value, ["goose"], false, false, On).Should().BeTrue();
-        TermMatch.Mask(value, ["goose"], false, false, On).Should().BeEmpty();
+        TermMatch.Holds(value, ["goose"], new MatchRules(CaseSensitive: false, WholeWord: false, On)).Should().BeTrue();
+        TermMatch.Mask(value, ["goose"], new MatchRules(CaseSensitive: false, WholeWord: false, On)).Should().BeEmpty();
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class WordFormsMatchTests
     }
 
     private static List<string> Matched(List<Letter> letters, string term, SeparatorMatching rule) =>
-        PageTermSearch.FindTextMatches(letters, term, caseSensitive: false, separators: rule)
+        PageTermSearch.FindTextMatches(letters, term, new MatchRules(CaseSensitive: false, WholeWord: false, rule))
             .Select(m => string.Concat(m.Select(l => l.Value))).ToList();
 
     private static void AddLine(List<Letter> letters, string text, double y)

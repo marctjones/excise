@@ -29,7 +29,7 @@ public sealed class CaseAndAccentSearchMatrixTests
         using var doc = PdfDocument.Open(Fixture([$"die {spelling} 5"]));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
 
-        var hits = service.SearchInPage(doc.GetPage(1), term, caseSensitive: caseSensitive, wholeWordsOnly: true);
+        var hits = service.SearchInPage(doc.GetPage(1), term, new MatchRules(caseSensitive, WholeWord: true, SeparatorMatching.Default));
 
         hits.Should().HaveCount(expected, $"'{term}' over '{spelling}', case sensitive {caseSensitive}");
         foreach (var hit in hits)
@@ -56,8 +56,7 @@ public sealed class CaseAndAccentSearchMatrixTests
         using var doc = PdfDocument.Open(Fixture([$"un {spelling} noir"]));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
 
-        var hits = service.SearchInPage(doc.GetPage(1), term, wholeWordsOnly: true,
-            separators: SeparatorMatching.Default with { IgnoreAccents = ignoreAccents });
+        var hits = service.SearchInPage(doc.GetPage(1), term, new MatchRules(CaseSensitive: false, WholeWord: true, SeparatorMatching.Default with { IgnoreAccents = ignoreAccents }));
 
         hits.Should().HaveCount(expected, $"'{term}' over '{spelling}', ignore accents {ignoreAccents}");
         foreach (var hit in hits)
@@ -69,7 +68,7 @@ public sealed class CaseAndAccentSearchMatrixTests
     {
         using var doc = PdfDocument.Open(Fixture(["un café noir"]));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
-        service.Search(doc, "cafe").Should().ContainSingle();
+        service.Search(doc, "cafe", MatchRules.Default).Should().ContainSingle();
     }
 
     [Theory]
@@ -79,8 +78,7 @@ public sealed class CaseAndAccentSearchMatrixTests
     {
         using var doc = PdfDocument.Open(Fixture(["unrelated page text"], annotation: "un café noir"));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
-        var hits = service.SearchInPage(doc.GetPage(1), "cafe",
-            separators: SeparatorMatching.Default with { IgnoreAccents = ignoreAccents });
+        var hits = service.SearchInPage(doc.GetPage(1), "cafe", new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Default with { IgnoreAccents = ignoreAccents }));
         hits.Count(h => h.Context.EndsWith("[in annotation]", StringComparison.Ordinal)).Should().Be(expected);
         if (expected > 0) hits.Single().MatchedText.Should().Be("café");
     }
@@ -90,9 +88,9 @@ public sealed class CaseAndAccentSearchMatrixTests
     {
         using var doc = PdfDocument.Open(Fixture(["un café noir"]));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
-        service.SearchInPage(doc.GetPage(1), "cafe", useRegex: true).Should().BeEmpty(
+        service.SearchInPage(doc.GetPage(1), "cafe", MatchRules.Default, useRegex: true).Should().BeEmpty(
             "the pattern says what it means");
-        service.SearchInPage(doc.GetPage(1), "caf.", useRegex: true).Should().ContainSingle();
+        service.SearchInPage(doc.GetPage(1), "caf.", MatchRules.Default, useRegex: true).Should().ContainSingle();
     }
 
     [Fact]
@@ -101,7 +99,7 @@ public sealed class CaseAndAccentSearchMatrixTests
         using var doc = PdfDocument.Open(Fixture(["unrelated page text"], annotation: "Hauptstraße 1"));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
 
-        var hit = service.SearchInPage(doc.GetPage(1), "STRASSE").Should().ContainSingle().Subject;
+        var hit = service.SearchInPage(doc.GetPage(1), "STRASSE", MatchRules.Default).Should().ContainSingle().Subject;
         hit.MatchedText.Should().Be("straße");
         hit.Context.Should().EndWith("[in annotation]");
     }
@@ -111,9 +109,9 @@ public sealed class CaseAndAccentSearchMatrixTests
     {
         using var doc = PdfDocument.Open(Fixture(["die Straße 5"]));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
-        service.SearchInPage(doc.GetPage(1), "strasse", useRegex: true).Should().BeEmpty(
+        service.SearchInPage(doc.GetPage(1), "strasse", MatchRules.Default, useRegex: true).Should().BeEmpty(
             "the regular-expression engine does not fold ß to ss");
-        service.SearchInPage(doc.GetPage(1), "STRAßE", useRegex: true).Should().ContainSingle();
+        service.SearchInPage(doc.GetPage(1), "STRAßE", MatchRules.Default, useRegex: true).Should().ContainSingle();
     }
 
     /// <summary>A one-page Helvetica (WinAnsi) PDF; Latin-1 letters are written as octal codes.</summary>

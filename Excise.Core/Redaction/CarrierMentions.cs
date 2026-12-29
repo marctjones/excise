@@ -25,7 +25,7 @@ internal sealed record CarrierMentions(int Bookmarks, int Comments, int Properti
         if (string.IsNullOrWhiteSpace(term)) return new CarrierMentions(0, 0, 0);
         bool Holds(string? value) =>
             !string.IsNullOrEmpty(value)
-            && TermMatch.Holds(value, [term], options.CaseSensitive, options.WholeWord, options.Separators);
+            && TermMatch.Holds(value, [term], options.Rules);
 
         return new CarrierMentions(
             Read(() => CountTitles(PdfOutlineParser.Parse(document), Holds)),
