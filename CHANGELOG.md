@@ -25,6 +25,7 @@ semantic versioning.
 ### Fixed
 
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.
+- **Opening a long PDF no longer freezes the window while Excise looks for attached files** (#2886). It looked at every page first: about 3 seconds in a test file with 5,000 pages and 50,000 links.
 - **Colored patterns keep their colors in Type 3 text,** and hidden content left open in a pattern or in such a glyph no longer hides the rest of the page.
 - **See-through groups on CMYK pages stay inside their clip.** They were cut to a box around it, or not cut at all when the group declared CMYK colors, and painted over what lies next to it.
 - **Text that relies on a font chosen earlier is drawn in that font** (#2813). In a see-through group it was missing or in another font; in a repeating pattern or a soft mask it could take a later font. A form field without a font of its own took the last font of the page, and now takes Helvetica.

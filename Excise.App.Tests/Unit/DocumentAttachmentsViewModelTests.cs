@@ -116,6 +116,38 @@ public sealed class DocumentAttachmentsViewModelTests : IDisposable
     }
 
     [FixedAvaloniaFact]
+    public async Task OnOpen_TheListWaitsForTheRead_ThenShowsWithTheBanner()
+    {
+        var s = Create(LoadedWithAttachment());
+        var listed = 0;
+        s.Pane.ListedOnOpen += (_, _) => listed = s.Pane.Attachments.Count;
+
+        var opening = s.Pane.ListOnOpenAsync();
+        s.Pane.Attachments.Should().BeEmpty("the document is read off the UI thread (#2886)");
+        await opening;
+
+        listed.Should().Be(1);
+        s.Pane.IsAttachmentsNoticeOpen.Should().BeTrue();
+    }
+
+    [FixedAvaloniaFact]
+    public async Task OnOpen_ADocumentClosedDuringTheRead_IsNotListed()
+    {
+        var service = LoadedWithAttachment();
+        var s = Create(service);
+        var listed = false;
+        s.Pane.ListedOnOpen += (_, _) => listed = true;
+
+        var opening = s.Pane.ListOnOpenAsync();
+        service.CloseDocument();
+        await opening;
+
+        listed.Should().BeFalse();
+        s.Pane.Attachments.Should().BeEmpty();
+        s.Pane.IsAttachmentsNoticeOpen.Should().BeFalse();
+    }
+
+    [FixedAvaloniaFact]
     public async Task SaveAll_IsRefusedBeforeTheFolderPicker_WhenExtractionIsNotPermitted()
     {
         var s = Create(LoadedWithAttachment());
