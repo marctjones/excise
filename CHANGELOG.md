@@ -29,6 +29,9 @@ semantic versioning.
 - **XPS and OXPS documents open like PDFs** (#2543), from File > Open, a drop on the window or the command line, and Insert Pages and Combine Files take them too. Windows writes these files when it prints to a file. Text can be searched and copied, and links and bookmarks work. The original is never changed, and Save as PDF writes a new file.
   - Pictures in the JPEG XR format aren't shown yet; the page says so in their place.
   - Digital signatures in an XPS document aren't shown or checked.
+- **OFD documents open like PDFs** (#2760), from File > Open, a drop on the window or the command line, and Insert Pages and Combine Files take them too. OFD is China's own page format, in which its tax invoices and official papers come. Text can be searched and copied, and links and bookmarks work. The original is never changed, and Save as PDF writes a new file.
+  - Electronic seals are shown where they are. A notice says when a file holds signatures or seals, and that Excise can't check them.
+  - Chinese text whose font isn't in the file needs a Chinese font on the computer.
 - **Excise for Android comes with each release** (#2826), as an app file to download and install on phones and tablets with Android 12 or later. It reads, searches, copies, fills in forms, signs with a picture of your signature, shares and prints. It cannot go online at all, because it does not ask Android for the network. The assistant, page tools, redaction and certificates are not in it.
 - **A PDF that another app shares can be sent to Excise on Android.** Before, only apps that offer to open a PDF could.
 - **Help > About on Android lists the libraries that the Android app is made with,** with their licenses. It showed the desktop's list. The app also has an icon in Android's own shape.

@@ -67,6 +67,7 @@ All commands, options and exit codes: [docs/CLI.md](docs/CLI.md). Automation con
 | `Excise.Android` | The Android app. Built on its own, because it needs the Android workload. |
 | `Excise.LibJpeg` | A copy of Bit Miracle's LibJpeg.NET that excise maintains for bug and security fixes. `Excise.Rendering` uses it for the JPEG images Skia cannot decode as a PDF needs. See [its README](Excise.LibJpeg/README.md). |
 | `Excise.DjVu` | Reads DjVu files, which the app opens as PDFs. See [its README](Excise.DjVu/README.md). |
+| `Excise.Ofd` | Turns OFD documents into PDFs, which is how the app opens them. See [its README](Excise.Ofd/README.md). |
 | `Excise.Xps` | Turns XPS and OXPS documents into PDFs, which is how the app opens them. See [its README](Excise.Xps/README.md). |
 
 ```csharp

@@ -85,6 +85,8 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
 
     string? ISignatureNoticeHost.SignedFilePath => Document.Image is { IsSignedFile: true } signed ? signed.ImagePath : null;
 
+    int ISignatureNoticeHost.UncheckedSignatures => Document.Image?.UncheckedSignatures ?? 0;
+
     string ISignatureNoticeHost.DocumentPath => SuggestionPath;
 
     void ISignatureNoticeHost.JumpToPage(int pageIndex) => Navigation.JumpTo(pageIndex);

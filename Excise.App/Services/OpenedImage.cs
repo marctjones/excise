@@ -32,6 +32,9 @@ internal sealed class OpenedImage : IDisposable
     /// <summary>It is a <c>.p7m</c> file, whose signature is around the PDF and not in it.</summary>
     public bool IsSignedFile { get; }
 
+    /// <summary>How many electronic signatures the file holds that Excise cannot check, and that its PDF does not have.</summary>
+    public int UncheckedSignatures { get; private set; }
+
     /// <summary>The same place and name, as a PDF. There need not be one.</summary>
     public string SuggestionPath { get; }
 
@@ -62,6 +65,7 @@ internal sealed class OpenedImage : IDisposable
             using var document = PageFiles.ToDocument(imagePath)
                 ?? throw new InvalidDataException($"{Path.GetFileName(imagePath)} is not a file Excise can read.");
             document.Save(opened.PdfPath);
+            opened.UncheckedSignatures = PageFiles.KindOf(imagePath)?.CountSignatures?.Invoke(imagePath) ?? 0;
             return opened;
         }
         catch

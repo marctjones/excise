@@ -14,6 +14,8 @@
     <InternalsVisibleTo Include="Excise.App.Shared" />
     <InternalsVisibleTo Include="Excise.App" />
     <InternalsVisibleTo Include="Excise.App.Tests" />
+    <InternalsVisibleTo Include="Excise.Ofd" />
+    <InternalsVisibleTo Include="Excise.Ofd.Tests" />
     <InternalsVisibleTo Include="Excise.Xps.Tests" />
   </ItemGroup>
 
