@@ -2404,6 +2404,15 @@
                                    Title="{Binding XfaNoticeTitle}"
                                    Message="{Binding XfaNoticeMessage}"/>
 
+                <!-- #2754: the scripts of an XFA form are taking noticeably long. -->
+                <toolbar:NoticeBar x:Name="XfaScriptsInfoBar" Classes="fade-in"
+                                   IsOpen="{Binding IsXfaScriptNoticeOpen, Mode=OneWay}"
+                                   IsClosable="False"
+                                   Title="The form is working out its values"
+                                   Message="You can keep reading and typing. If you stop it, what you entered is kept."
+                                   ActionLabel="Stop"
+                                   ActionRequested="OnStopXfaScripts"/>
+
                 <!-- #2032: add and remove rows of the dynamic XFA form's repeating
                      sections, within each section's occur min and max. Shown only
                      while this session can fill the form; collapsed by default so it

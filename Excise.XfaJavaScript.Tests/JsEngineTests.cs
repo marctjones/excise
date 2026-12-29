@@ -76,14 +76,10 @@ public class JsEngineTests
     }
 
     [Theory]
-    [InlineData("for (var i = 0; i < 3; i++) {}", "loop")]
-    [InlineData("while (true) {}", "loop")]
-    [InlineData("do {} while (false);", "loop")]
-    [InlineData("function f() {}", "function")]
-    [InlineData("var r = /abc/;", "pattern")]
-    [InlineData("new Date()", "date")]
-    [InlineData("Date.now()", "date")]
-    [InlineData("'a'.match('a')", "pattern")]
+    [InlineData("for (var k of [1]) {}", "for of")]
+    [InlineData("var f = () => 1;", "function")]
+    [InlineData("eval('1')", "function from text")]
+    [InlineData("JSON", "JSON")]
     public void UnsupportedConstructs_AreRefusedAndNamed(string source, string name)
     {
         var outcome = Run(source);
@@ -96,9 +92,9 @@ public class JsEngineTests
     public void ARefusedScript_DoesNotRun()
     {
         var box = new Box { ["rawValue"] = "keep" };
-        var outcome = Run("this.rawValue = 'changed'; for (var i = 0; i < 1; i++) {}", new Host(box));
+        var outcome = Run("this.rawValue = 'changed'; eval('1');", new Host(box));
         outcome.Ran.Should().BeFalse();
-        outcome.Reason.Should().Contain("loop");
+        outcome.Reason.Should().Contain("function from text");
         box["rawValue"].Should().Be("keep");
     }
 

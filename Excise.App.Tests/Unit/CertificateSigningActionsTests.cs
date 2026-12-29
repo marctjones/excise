@@ -254,7 +254,7 @@ public sealed class CertificateSigningActionsTests : IDisposable
         public string DocumentPath => WorkingFilePath;
         public (int, int) EditRevision { get; set; }
 
-        public void FinishTypingOnPage() { }
+        public System.Threading.Tasks.Task FinishTypingOnPage() => System.Threading.Tasks.Task.CompletedTask;
 
         public (FormAnswers? Answers, string? Reason) AnswersForSignedFile() => (null, null);
 

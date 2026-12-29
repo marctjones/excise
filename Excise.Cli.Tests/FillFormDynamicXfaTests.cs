@@ -125,10 +125,10 @@ public class FillFormDynamicXfaTests : IDisposable
 
         var (exit, err) = await RunAsync("fill-form", input, TempPath("out"), "--field", "form1.Count=0", "--field", "form1.Count=20");
         exit.Should().Be(0, err);
-        err.Should().NotContain("a formula of the form failed").And.Contain("Too many.");
+        err.Should().NotContain("a script of the form failed").And.Contain("Too many.");
 
         (exit, err) = await RunAsync("fill-form", input, TempPath("out2"), "--field", "form1.Count=0");
         exit.Should().Be(0, err);
-        err.Should().Contain("a formula of the form failed").And.Contain("Each").And.NotContain("Too many.");
+        err.Should().Contain("a script of the form failed").And.Contain("Each").And.NotContain("Too many.");
     }
 }

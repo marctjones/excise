@@ -10,7 +10,7 @@ internal partial class MainWindowViewModel : IOutgoingCopyHost
     /// <summary>Marked areas and typed text in the new files other commands write.</summary>
     internal OutgoingCopyActions OutgoingCopies { get; private set; }
 
-    void IOutgoingCopyHost.FinishTypingOnPage() => FinishTypingOnPage();
+    Task IOutgoingCopyHost.FinishTypingOnPage() => FinishTypingOnPage();
 
     void IOutgoingCopyHost.SyncPendingRedactionPages() => SyncPendingRedactionPages();
 

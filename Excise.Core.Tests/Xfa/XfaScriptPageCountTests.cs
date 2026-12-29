@@ -60,7 +60,7 @@ public class XfaScriptPageCountTests
         using var document = Open("<subform name=\"More\" layout=\"tb\"><calculate><script>if (xfa.layout.pageCount() == 1) then $.presence = \"visible\" else $.presence = \"hidden\" endif</script></calculate>"
             + Field("Y", "6in") + "</subform>" + Field("X", "6in"));
 
-        LayOut(document).Omissions.Should().ContainSingle(n => n.StartsWith("FormCalc: the number of pages was still changing"));
+        LayOut(document).Omissions.Should().ContainSingle(n => n.StartsWith("Form scripts: the number of pages was still changing"));
     }
 
     [Theory]

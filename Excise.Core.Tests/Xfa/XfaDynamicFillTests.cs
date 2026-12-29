@@ -43,10 +43,10 @@ public class XfaDynamicFillTests
 
     internal const string FillData = "<S><Name>Ada Lovelace</Name><Country>CA</Country><Agree>N</Agree><Sex>M</Sex><Qty>1</Qty><Locked>fixed</Locked></S>";
 
-    private static PdfDocument LaidOut(string? template = null, string? data = null)
+    private static PdfDocument LaidOut(string? template = null, string? data = null, bool runScripts = true)
     {
         var document = PdfDocument.Open(XfaTestForms.BuildPdf(template ?? FillTemplate, XfaTestForms.Data(data ?? FillData)));
-        var result = document.ApplyXfaLayout(cancellationToken: TestContext.Current.CancellationToken);
+        var result = document.ApplyXfaLayout(new XfaLayoutOptions { RunFormCalc = runScripts }, TestContext.Current.CancellationToken);
         result.Status.Should().Be(XfaLayoutStatus.LaidOut, result.FailureReason);
         return document;
     }
@@ -141,9 +141,9 @@ public class XfaDynamicFillTests
     }
 
     [Fact]
-    public void JavaScriptNeverRuns()
+    public void WithFormScriptsTurnedOff_JavaScriptDoesNotRun()
     {
-        using var document = LaidOut();
+        using var document = LaidOut(runScripts: false);
         Set(document, "form1[0].S[0].Js[0]", "typed");
 
         Field(document, "form1[0].S[0].Js[0]").Value.Should().Be("typed");

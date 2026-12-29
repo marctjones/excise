@@ -1,10 +1,16 @@
 namespace Excise.XfaJavaScript;
 
 /// <summary>Reads, writes and calls the members of any value.</summary>
-internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals globals)
+internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals globals, JsPatternMethods patterns, JsDateMethods dates)
 {
-    private readonly JsStringMethods _strings = new(convert, budget);
+    private readonly JsStringMethods _strings = new(convert, budget, patterns);
     private readonly JsArrayMethods _arrays = new(convert, budget);
+
+    /// <summary>The objects this script changed that a library had before it.</summary>
+    public HashSet<object> Changed { get; } = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>The variables of a library, which is started for it.</summary>
+    public required Func<JsLibrary, JsScope> Open { get; init; }
 
     public object? Get(object? target, string name)
     {
@@ -12,7 +18,12 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
         {
             case null or JsUndefined:
                 throw JsThrownException.TypeError($"Cannot read '{name}' of {(target is null ? "null" : "undefined")}");
+            case JsLibrary library:
+                return Open(library).Variables.TryGetValue(name, out var part) ? Known(part, name, library) : JsUndefined.Value;
+            case JsClosure:
+                throw new JsRefuseException($"'{name}' of a function");
             case IJsObject host:
+                budget.HostUses++;
                 return host.TryGet(name, out var value) ? convert.FromHost(value) : JsUndefined.Value;
             case JsPlainObject plain when plain.TryGetValue(name, out var own):
                 return own;
@@ -24,8 +35,20 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
                 return (double)array.Count;
             case JsArrayValue array when JsArrayMethods.IsIndex(name, out var i):
                 return i < array.Count ? array[(int)i] : JsUndefined.Value;
+            case JsArrayValue { Named: { } named } when named.TryGetValue(name, out var stored):
+                return stored;
             case JsBoxedValue boxed:
                 return Get(boxed.Value, name);
+            case JsRegExp regExp when !IsInherited(name) && !JsPatternMethods.Has(name):
+                return name switch
+                {
+                    "source" => regExp.Pattern.Written(),
+                    "global" => regExp.Pattern.Global,
+                    "ignoreCase" => regExp.Pattern.IgnoreCase,
+                    "multiline" => regExp.Pattern.Multiline,
+                    "lastIndex" => regExp.LastIndex,
+                    _ => throw new JsRefuseException($"'{name}' of a pattern"),
+                };
             case JsMathObject when !IsInherited(name):
                 return JsGlobals.MathMember(name);
             case JsFunctionValue function:
@@ -41,19 +64,35 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
         {
             case null or JsUndefined:
                 throw JsThrownException.TypeError($"Cannot write '{name}' of {(target is null ? "null" : "undefined")}");
+            case JsLibrary library:
+                Open(library).Variables[name] = value;
+                return;
             case IJsObject host:
+                budget.HostUses++;
                 if (!host.TrySet(name, JsConvert.ToHost(value)))
                     throw JsThrownException.TypeError($"Cannot write '{name}'");
                 return;
             case JsArrayValue array when name == "length":
+                Change(array);
                 _arrays.SetLength(array, value);
                 return;
             case JsArrayValue array when JsArrayMethods.IsIndex(name, out var index):
+                Change(array);
                 _arrays.SetAt(array, index, value);
                 return;
+            case JsArrayValue array when !IsInherited(name) && !JsArrayMethods.Has(name):
+                Change(array);
+                array.Named ??= new Dictionary<string, object?>(StringComparer.Ordinal);
+                if (!array.Named.ContainsKey(name)) budget.ReserveObjects(1);
+                array.Named[name] = value;
+                return;
             case JsPlainObject plain when name != "__proto__":
+                Change(plain);
                 if (!plain.ContainsKey(name)) budget.ReserveObjects(1);
                 plain[name] = value;
+                return;
+            case JsRegExp regExp when name == "lastIndex" && value is double at:
+                patterns.SetLastIndex(regExp, at);
                 return;
             case string or double or bool:
                 return; // JavaScript ignores this.
@@ -62,12 +101,39 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
         }
     }
 
+    /// <summary>A variable of a library, unless an earlier script left something in it that was not kept.</summary>
+    public static object? Known(object? value, string name, JsLibrary? library) => ReferenceEquals(value, JsLibrary.Forgotten)
+        ? throw new JsRefuseException($"it needs what an earlier script left in '{name}' of '{library?.Name}', which was not kept")
+        : value;
+
+    private void Change(object container)
+    {
+        if (container is JsArrayValue { Kept: true } or JsPlainObject { Kept: true } or JsDateValue { Kept: true }) Changed.Add(container);
+    }
+
+    /// <summary>The names <c>for (name in target)</c> goes through.</summary>
+    public IReadOnlyList<string> Names(object? target)
+    {
+        var names = target switch
+        {
+            null or JsUndefined or bool or double => [],
+            string s => Enumerable.Range(0, s.Length).Select(i => JsNumberText.Format(i)).ToList(),
+            JsArrayValue array => [.. Enumerable.Range(0, array.Count).Select(i => JsNumberText.Format(i)), .. array.Named?.Keys ?? Enumerable.Empty<string>()],
+            // Whole numbers come first and in order, then the rest as they were added.
+            JsPlainObject plain => [.. plain.Keys.Where(k => JsArrayMethods.IsIndex(k, out _)).OrderBy(k => uint.Parse(k, System.Globalization.CultureInfo.InvariantCulture)),
+                .. plain.Keys.Where(k => !JsArrayMethods.IsIndex(k, out _))],
+            _ => throw new JsRefuseException("for in over a form object"),
+        };
+        budget.ReserveObjects(names.Count);
+        return names;
+    }
+
     /// <summary>The <c>in</c> operator.</summary>
     public bool Has(object? target, string name) => target switch
     {
-        IJsObject host => host.TryGet(name, out _),
+        IJsObject host => HasHost(host, name),
         JsPlainObject plain => plain.ContainsKey(name) || IsInherited(name),
-        JsArrayValue array => name == "length" || IsInherited(name) || JsArrayMethods.Has(name)
+        JsArrayValue array => name == "length" || IsInherited(name) || JsArrayMethods.Has(name) || array.Named?.ContainsKey(name) == true
             || (JsArrayMethods.IsIndex(name, out var i) && i < array.Count),
         null or JsUndefined or string or double or bool =>
             throw JsThrownException.TypeError($"Cannot use 'in' to search for '{name}' in this value"),
@@ -98,7 +164,7 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
             return target switch
             {
                 JsPlainObject plain => plain.ContainsKey(key),
-                JsArrayValue array => key == "length" || (JsArrayMethods.IsIndex(key, out var i) && i < array.Count),
+                JsArrayValue array => key == "length" || array.Named?.ContainsKey(key) == true || (JsArrayMethods.IsIndex(key, out var i) && i < array.Count),
                 string s => key == "length" || (JsArrayMethods.IsIndex(key, out var i) && i < s.Length),
                 _ => throw new JsRefuseException("hasOwnProperty on a built-in object"),
             };
@@ -106,8 +172,10 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
         return target switch
         {
             string s => _strings.Call(s, name, args),
-            JsArrayValue array => _arrays.Call(array, name, args),
+            JsArrayValue array => CallArray(array, name, args),
             double d => CallNumber(d, name, args),
+            JsRegExp regExp => patterns.Call(regExp, name, args.Count > 0 ? args[0] : JsUndefined.Value),
+            JsDateValue date => CallDate(date, name, args),
             JsErrorValue error when name == "toString" => convert.ErrorText(error),
             _ when name == "valueOf" => target,
             _ => convert.ToText(target),
@@ -122,6 +190,24 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
         _ => throw NotAFunction(name),
     };
 
+    private object? CallArray(JsArrayValue array, string name, IReadOnlyList<object?> args)
+    {
+        if (name is "push" or "unshift" or "pop" or "shift" or "reverse" or "splice" or "sort") Change(array);
+        return _arrays.Call(array, name, args);
+    }
+
+    private object? CallDate(JsDateValue date, string name, IReadOnlyList<object?> args)
+    {
+        if (JsDateMethods.Changes(name)) Change(date);
+        return dates.Call(date, name, args);
+    }
+
+    private bool HasHost(IJsObject host, string name)
+    {
+        budget.HostUses++;
+        return host.TryGet(name, out _);
+    }
+
     private const string MethodOwner = "method";
 
     private static JsThrownException NotAFunction(string name) =>
@@ -129,6 +215,7 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
 
     private bool TryCallHost(IJsObject host, string name, IReadOnlyList<object?> args, out object? result)
     {
+        budget.HostUses++;
         var passed = args.Select(JsConvert.ToHost).ToList();
         if (!host.TryCall(name, passed, out result)) return false;
         result = convert.FromHost(result);
@@ -136,14 +223,14 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
     }
 
     /// <summary>
-    /// A method, read or about to be called. One that JavaScript has and stage 1 leaves out stops the script:
+    /// A method, read or about to be called. One that JavaScript has and this library leaves out stops the script:
     /// answering <c>undefined</c> would send it down the wrong branch.
     /// </summary>
     private static object Method(object target, string name)
     {
         var (type, has, leftOut) = target switch
         {
-            string => ("String", JsStringMethods.Has(name), name is "localeCompare" or "match" or "search"
+            string => ("String", JsStringMethods.Has(name), name is "localeCompare"
                 or "toLocaleLowerCase" or "toLocaleUpperCase" or "anchor" or "link" or "bold" or "italics" or "fontcolor"
                 or "at" or "codePointAt" or "endsWith" or "includes" or "matchAll" or "normalize" or "padEnd" or "padStart"
                 or "repeat" or "replaceAll" or "startsWith" or "trimEnd" or "trimLeft" or "trimRight" or "trimStart"),
@@ -152,6 +239,8 @@ internal sealed class JsMembers(JsConvert convert, JsBudget budget, JsGlobals gl
                 or "findLast" or "findLastIndex" or "flat" or "flatMap" or "includes" or "keys" or "toReversed" or "toSorted"
                 or "toSpliced" or "values" or "with"),
             double => ("Number", name is "toFixed" or "toString" or "valueOf", name is "toExponential" or "toPrecision"),
+            JsRegExp => ("RegExp", JsPatternMethods.Has(name), name is "compile"),
+            JsDateValue => ("Date", JsDateMethods.Has(name), name is "toLocaleDateString" or "toLocaleTimeString"),
             _ => ("Object", name is "toString" or "valueOf", false),
         };
         if (has || name == "hasOwnProperty") return new JsFunctionValue(MethodOwner, name);

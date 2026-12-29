@@ -7,7 +7,7 @@ namespace Excise.Core.Tests.Xfa;
 
 /// <summary>
 /// #2669: Luxembourg's RESA journal of 2017-01-31. pdf.js lays it out on 119 pages;
-/// Excise on 100. The check is that every publication is on Excise's pages.
+/// Excise on 82, because the form's own scripts hide its empty lines and pdf.js runs none. The check is that every publication is on Excise's pages.
 /// </summary>
 public class XfaResaJournalTests
 {
@@ -19,9 +19,10 @@ public class XfaResaJournalTests
             "xfa-forms corpus", "test-pdfs/xfa-forms/xfa_bug1722030_1.pdf"));
 
         using var document = PdfDocument.Open(File.ReadAllBytes(path!));
-        var result = document.ApplyXfaLayout(cancellationToken: TestContext.Current.CancellationToken);
+        var result = document.ApplyXfaLayout(
+            new XfaLayoutOptions { TimeLimit = TimeSpan.FromMinutes(1), ScriptTimeLimit = TimeSpan.FromMinutes(1) }, TestContext.Current.CancellationToken);
         result.Status.Should().Be(XfaLayoutStatus.LaidOut, result.FailureReason);
-        document.PageCount.Should().Be(100);
+        document.PageCount.Should().Be(82, "the form hides its empty lines");
 
         var text = string.Concat(Enumerable.Range(1, document.PageCount).Select(i => document.GetPage(i).Text));
         Count(text, "Référence de dépôt RCS :").Should().Be(685, "each publication has a deposit reference");

@@ -14,14 +14,16 @@ internal sealed class PageTyping
     private readonly AnnotationActions _annotations;
     private readonly PlacementActions _placing;
     private readonly StickyNoteActions _stickyNotes;
+    private readonly XfaFormRuns _xfaRuns;
 
     internal PageTyping(
-        AnnotationToolModes annotationTools, AnnotationActions annotations, PlacementActions placing, StickyNoteActions stickyNotes)
+        AnnotationToolModes annotationTools, AnnotationActions annotations, PlacementActions placing, StickyNoteActions stickyNotes, XfaFormRuns xfaRuns)
     {
         _annotationTools = annotationTools;
         _annotations = annotations;
         _placing = placing;
         _stickyNotes = stickyNotes;
+        _xfaRuns = xfaRuns;
     }
 
     /// <summary>
@@ -42,21 +44,27 @@ internal sealed class PageTyping
     /// whether to ask before closing and where a save writes: both read the count first, so text
     /// still being typed was missing from the question, or lost without one.
     /// </summary>
-    internal void Finish()
+    /// <returns>
+    /// Done when the scripts of an XFA form have finished with what was entered (#2754). Whoever writes or reads
+    /// the pages awaits it; the window stays in use meanwhile, and its Stop button ends the scripts.
+    /// </returns>
+    internal Task Finish()
     {
         CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
         FinishDrawing();
         _annotations.FlushOpenFreeTextEditor();
         _placing.Finish();
         _stickyNotes.FlushOpenStickyNotePopupBeforeSave();
+        return _xfaRuns.SettledAsync();
     }
 
     /// <summary>As <see cref="Finish"/>, where the caller can wait for the text box and the note to be written.</summary>
-    internal Task FinishAsync()
+    internal async Task FinishAsync()
     {
         CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
         FinishDrawing();
-        return CommitOpenEditorsAsync();
+        await CommitOpenEditorsAsync();
+        await _xfaRuns.SettledAsync();
     }
 
     /// <summary>

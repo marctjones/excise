@@ -29,89 +29,27 @@ internal static class XfaSom
         if (string.IsNullOrWhiteSpace(expression) || expression.Length > 1024)
             return empty;
 
-        var expr = expression.Trim();
-        List<XElement> current;
-        string rest;
+        var path = new SomPath(expression);
+        XElement? start = path.Start switch
+        {
+            SomStart.Record => dataRoot,
+            SomStart.Data => dataRoot?.Parent,
+            SomStart.Scope or SomStart.Name => scope,
+            SomStart.Datasets => datasets ?? dataRoot?.Parent?.Parent,
+            _ => null,
+        };
+        if (start == null)
+            return empty;
 
-        // "!" is the short form of "xfa.datasets." (XFA 3.3 p125); IRCC's bindItems use the long one.
-        const string datasetsPrefix = "xfa.datasets.";
-        if (expr.StartsWith(datasetsPrefix, StringComparison.Ordinal))
-            expr = "!" + expr[datasetsPrefix.Length..];
-
-        if (expr.StartsWith("$record", StringComparison.Ordinal))
-        {
-            if (dataRoot == null)
-                return empty;
-            current = new List<XElement> { dataRoot };
-            rest = expr["$record".Length..];
-        }
-        else if (expr.StartsWith("$data", StringComparison.Ordinal))
-        {
-            if (dataRoot?.Parent is not { } data)
-                return empty;
-            current = new List<XElement> { data };
-            rest = expr["$data".Length..];
-        }
-        else if (expr.StartsWith('$'))
-        {
-            if (expr.Length > 1 && expr[1] != '.')
-                return empty;
-            if (scope == null)
-                return empty;
-            current = new List<XElement> { scope };
-            rest = expr[1..];
-        }
-        else if (expr.StartsWith('!'))
-        {
-            if ((datasets ?? dataRoot?.Parent?.Parent) is not { } root)
-                return empty;
-            current = new List<XElement> { root };
-            rest = "." + expr[1..];
-        }
-        else
-        {
-            if (scope == null)
-                return empty;
-            current = new List<XElement> { scope };
-            rest = "." + expr;
-        }
-
-        int pos = 0;
-        while (pos < rest.Length)
+        var current = new List<XElement> { start };
+        while (path.More)
         {
             budget.Tick();
-            bool descendant;
-            if (string.CompareOrdinal(rest, pos, "..", 0, 2) == 0)
-            {
-                descendant = true;
-                pos += 2;
-            }
-            else if (rest[pos] == '.')
-            {
-                descendant = false;
-                pos += 1;
-            }
-            else
-            {
+            if (path.Next(out var step) != null)
                 return empty;
-            }
-
-            int nameStart = pos;
-            while (pos < rest.Length && rest[pos] != '.' && rest[pos] != '[')
-                pos++;
-            var name = rest[nameStart..pos].TrimStart('#');
+            var (descendant, name, index) = (step.Descendant, step.Name.TrimStart('#'), step.Index);
             if (name.Length == 0)
                 return empty;
-
-            string index = "0";
-            if (pos < rest.Length && rest[pos] == '[')
-            {
-                int close = rest.IndexOf(']', pos);
-                if (close < 0)
-                    return empty;
-                index = rest[(pos + 1)..close].Trim();
-                pos = close + 1;
-            }
 
             var next = new List<XElement>();
             // #2653: the subtrees of nested nodes overlap, so ".." can meet one node many times over.
@@ -175,40 +113,24 @@ internal static class XfaSom
         if (Evaluate(expression, scope, dataRoot, budget).FirstOrDefault() is { } existing)
             return existing;
 
-        var expr = (expression ?? string.Empty).Trim();
+        var path = new SomPath(expression ?? string.Empty);
         XElement? current;
-        string rest;
-        if (expr.StartsWith("$record", StringComparison.Ordinal))
+        switch (path.Start)
         {
-            current = dataRoot;
-            rest = expr["$record".Length..];
-        }
-        else if (expr.StartsWith("$data", StringComparison.Ordinal))
-        {
-            current = dataRoot.Parent;
-            rest = expr["$data".Length..];
-        }
-        else if (expr.StartsWith('$') && (expr.Length == 1 || expr[1] == '.'))
-        {
-            current = scope;
-            rest = expr[1..];
-        }
-        else if (expr.Length > 0 && (char.IsLetter(expr[0]) || expr[0] == '_'))
-        {
-            current = scope;
-            rest = "." + expr;
-        }
-        else
-        {
-            refusal = $"its dataRef '{expression}' does not start at $record, $data or $";
-            return null;
+            case SomStart.Record: current = dataRoot; break;
+            case SomStart.Data: current = dataRoot.Parent; break;
+            case SomStart.Scope: current = scope; break;
+            case SomStart.Name when path.BeginsAsAName: current = scope; break;
+            default:
+                refusal = $"its dataRef '{expression}' does not start at $record, $data or $";
+                return null;
         }
         if (current == null)
         {
             refusal = $"its dataRef '{expression}' starts at a data node that does not exist";
             return null;
         }
-        if (rest.Length == 0)
+        if (!path.More)
         {
             refusal = $"its dataRef '{expression}' names a scope, not a data node";
             return null;
@@ -216,37 +138,18 @@ internal static class XfaSom
 
         // Validate the whole path before creating anything, so a refusal leaves the data as it was.
         var steps = new List<(string Name, string Index)>();
-        int pos = 0;
-        while (pos < rest.Length)
+        while (path.More)
         {
             budget.Tick();
-            if (string.CompareOrdinal(rest, pos, "..", 0, 2) == 0)
+            var problem = path.Next(out var step);
+            if (step.Descendant)
+                problem = "contains '..', which is ambiguous, so no node is created (XFA 3.3 p199)";
+            if (problem != null)
             {
-                refusal = $"its dataRef '{expression}' contains '..', which is ambiguous, so no node is created (XFA 3.3 p199)";
+                refusal = $"its dataRef '{expression}' {problem}";
                 return null;
             }
-            if (rest[pos] != '.')
-            {
-                refusal = $"its dataRef '{expression}' is not a dotted path excise can create";
-                return null;
-            }
-            pos++;
-            int nameStart = pos;
-            while (pos < rest.Length && rest[pos] != '.' && rest[pos] != '[')
-                pos++;
-            var name = rest[nameStart..pos];
-            string index = "0";
-            if (pos < rest.Length && rest[pos] == '[')
-            {
-                int close = rest.IndexOf(']', pos);
-                if (close < 0)
-                {
-                    refusal = $"its dataRef '{expression}' has an unclosed index";
-                    return null;
-                }
-                index = rest[(pos + 1)..close].Trim();
-                pos = close + 1;
-            }
+            var (_, name, index) = step;
             if (name.Length == 0 || name == "*" || !IsXmlName(name))
             {
                 refusal = $"its dataRef '{expression}' has a step '{name}' that is not a data node name";
@@ -318,6 +221,82 @@ internal static class XfaSom
             created = true;
         }
         return node;
+    }
+
+    /// <summary>Where a path starts.</summary>
+    private enum SomStart
+    {
+        /// <summary>A <c>$</c> object excise doesn't know.</summary>
+        Unknown,
+        Record,
+        Data,
+        /// <summary><c>$</c>, the current data scope.</summary>
+        Scope,
+        /// <summary>The datasets packet: <c>!</c> or <c>xfa.datasets.</c></summary>
+        Datasets,
+        /// <summary>A bare name, under the current data scope.</summary>
+        Name,
+    }
+
+    /// <param name="Descendant">The step came after <c>..</c>, not <c>.</c></param>
+    /// <param name="Name">As written, so it can be empty.</param>
+    /// <param name="Index">What the brackets hold, or "0" without any.</param>
+    private readonly record struct SomStep(bool Descendant, string Name, string Index);
+
+    /// <summary>The one reader of the path syntax (#2888): a start, then steps. What a step means is the caller's.</summary>
+    private struct SomPath
+    {
+        private readonly string _rest;
+        private int _pos;
+
+        public SomPath(string expression)
+        {
+            var expr = expression.Trim();
+            // "!" is the short form of "xfa.datasets." (XFA 3.3 p125); IRCC's bindItems use the long one.
+            const string datasetsPrefix = "xfa.datasets.";
+            (Start, _rest) = expr switch
+            {
+                _ when expr.StartsWith("$record", StringComparison.Ordinal) => (SomStart.Record, expr["$record".Length..]),
+                _ when expr.StartsWith("$data", StringComparison.Ordinal) => (SomStart.Data, expr["$data".Length..]),
+                "$" or ['$', '.', ..] => (SomStart.Scope, expr[1..]),
+                ['$', ..] => (SomStart.Unknown, ""),
+                ['!', ..] => (SomStart.Datasets, "." + expr[1..]),
+                _ when expr.StartsWith(datasetsPrefix, StringComparison.Ordinal) => (SomStart.Datasets, "." + expr[datasetsPrefix.Length..]),
+                _ => (SomStart.Name, "." + expr),
+            };
+        }
+
+        public SomStart Start { get; }
+
+        /// <summary>The first character can start a name.</summary>
+        public readonly bool BeginsAsAName => _rest.Length > 1 && (char.IsLetter(_rest[1]) || _rest[1] == '_');
+
+        public readonly bool More => _pos < _rest.Length;
+
+        /// <summary>Read a step; what is wrong with it when it can't be read, else null.</summary>
+        public string? Next(out SomStep step)
+        {
+            step = default;
+            if (_rest[_pos] != '.')
+                return "is not a dotted path excise can create";
+            var descendant = string.CompareOrdinal(_rest, _pos, "..", 0, 2) == 0;
+            _pos += descendant ? 2 : 1;
+
+            int nameStart = _pos;
+            while (More && _rest[_pos] != '.' && _rest[_pos] != '[')
+                _pos++;
+            var name = _rest[nameStart.._pos];
+            step = new SomStep(descendant, name, "0");
+            if (!More || _rest[_pos] != '[')
+                return null;
+
+            int close = _rest.IndexOf(']', _pos);
+            if (close < 0)
+                return "has an unclosed index";
+            step = step with { Index = _rest[(_pos + 1)..close].Trim() };
+            _pos = close + 1;
+            return null;
+        }
     }
 
     /// <summary>Empty same-named nodes created before the one an index names (#2631).</summary>

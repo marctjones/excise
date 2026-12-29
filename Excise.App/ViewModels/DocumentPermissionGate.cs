@@ -160,6 +160,9 @@ internal sealed class DocumentPermissionGate : ViewModelBase
         this.RaisePropertyChanged(nameof(CanRemoveRestrictions));
     }
 
+    /// <summary>Whether an entry in an XFA form is still being worked out (#2754).</summary>
+    internal Func<bool>? IsFormBusy { get; set; }
+
     private bool _enforceDocumentRestrictions;
 
     /// <summary>
@@ -181,6 +184,13 @@ internal sealed class DocumentPermissionGate : ViewModelBase
     /// <param name="actionDescription">Toast phrasing, e.g. "Copying text".</param>
     internal bool EnsureDocumentPermission(DocumentAction action, string actionDescription)
     {
+        // An entry in an XFA form that is still being worked out needs the pages as they were (#2754).
+        if (action == DocumentAction.AssembleDocument && IsFormBusy?.Invoke() == true)
+        {
+            _toastService.ShowInfo("The form is still being updated", $"{actionDescription} has to wait for that. Try again in a moment.");
+            return false;
+        }
+
         var permissions = CurrentDocumentPermissions;
         if (permissions.Allows(action))
             return true;

@@ -252,6 +252,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FormFields = new FormFieldActions(
             _logger, _documentService, _filePicker, _toastService, FileState, _history, OutgoingCopies, this, Lifecycle);
         FormFields.PropertyChanged += OnFormFieldsPropertyChanged;
+        FormFields.XfaRuns.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(IsXfaScriptNoticeOpen));
+        History.BeforeReplay = FormFields.XfaRuns.SettledAsync;
+        Permissions.IsFormBusy = () => FormFields.XfaRuns.IsBusy;
         AnnotationTools = new AnnotationToolModes(PageTool, this);
         AnnotationTools.PropertyChanged += OnAnnotationToolsPropertyChanged;
         _saver = new DocumentSaver(_documentService, _logger);
@@ -394,7 +397,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FilePicker = new DocumentFilePicker(_filePicker);
         WriteBack = new WriteBackActions(_logger, Document, EditingState, _dialogService, _toastService);
         ReadingPlace = new ReadingPlaceActions(_logger, Document, Navigation, _settingsStore, WriteBack);
-        PageTyping = new PageTyping(AnnotationTools, Annotations, Placing, StickyNotes);
+        PageTyping = new PageTyping(AnnotationTools, Annotations, Placing, StickyNotes, FormFields.XfaRuns);
         AnnotationGestures = new AnnotationGestureActions(
             TextSelection, PageTool, AnnotationTools, Annotations, StickyNotes, Placing, TextCopy, Permissions);
         ContextAnnotation = new ContextAnnotationActions(ContextMenu, Annotations, StickyNotes);

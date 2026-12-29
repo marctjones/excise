@@ -71,7 +71,7 @@ public class FormCalcContainmentTests
 
     /// <summary>
     /// #2029 (XFA Phase 3 S2): <c>fill-form</c> fills a dynamic XFA form, which needs the form laid out first,
-    /// exactly as opening it in the GUI does (FormCalc only; JavaScript never runs). That one command
+    /// exactly as opening it in the GUI does (its scripts included). That one command
     /// handler is the only command-line caller; every other command (redact, text, render, info...) still
     /// never lays out a form and so never runs a script.
     /// </summary>
@@ -93,7 +93,7 @@ public class FormCalcContainmentTests
     {
         var offenders = Sources("Excise.Core", "Excise.Cli", "Excise.App", "Excise.Rendering", "Excise.Avalonia")
             .Where(s => s.Text.Contains("PdfXfaLayout.Relayout(", StringComparison.Ordinal)
-                        && Path.GetFileName(s.Path) != "XfaDynamicFill.cs")
+                        && Path.GetFileName(s.Path) is not ("XfaDynamicFill.cs" or "XfaFormWork.cs"))
             .Select(s => s.Path).ToList();
         offenders.Should().BeEmpty(
             "a re-layout runs scripts and is part of filling a field (#2029) or of reopening a form excise saved, " +

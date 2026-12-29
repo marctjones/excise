@@ -20,7 +20,7 @@ internal interface ICertificateSigningHost
     (int, int) EditRevision { get; }
 
     /// <summary>Write text still being typed on the page, so that it counts as an edit.</summary>
-    void FinishTypingOnPage();
+    Task FinishTypingOnPage();
 
     /// <summary>What can be added to the signed file on disk, or why it would break the signatures in it.</summary>
     (FormAnswers? Answers, string? Reason) AnswersForSignedFile();

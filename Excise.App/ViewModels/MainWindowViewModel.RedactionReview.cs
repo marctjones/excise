@@ -28,7 +28,7 @@ internal partial class MainWindowViewModel : IRedactionReviewHost
 
     IEnumerable<PdfTypewriterTextOperation> IRedactionReviewHost.TypewriterTextOperations => TypewriterTextOperations;
 
-    void IRedactionReviewHost.FinishTypingOnPage() => FinishTypingOnPage();
+    Task IRedactionReviewHost.FinishTypingOnPage() => FinishTypingOnPage();
 
     bool IRedactionReviewHost.RejectEditWhileApplyingRedactions() => RejectEditWhileApplyingRedactions();
 }

@@ -30,7 +30,7 @@ internal sealed class JsConvert(JsBudget budget)
         bool => "boolean",
         double => "number",
         string => "string",
-        JsFunctionValue => "function",
+        JsFunctionValue or JsClosure => "function",
         _ => "object",
     };
 
@@ -50,9 +50,15 @@ internal sealed class JsConvert(JsBudget budget)
                 if (plain.ContainsKey("toString") || plain.ContainsKey("valueOf"))
                     throw new JsRefuseException("object with its own toString or valueOf");
                 return "[object Object]";
+            case JsRegExp regExp:
+                var written = regExp.Pattern.Written();
+                budget.ReserveString(written.Length + 5L);
+                return $"/{written}/{regExp.Flags}";
+            case JsDateValue date:
+                return preferText ? DateText(date.Time) : date.Time;
             case JsMathObject:
                 return "[object Math]";
-            case JsFunctionValue:
+            case JsFunctionValue or JsClosure or JsLibrary:
                 throw new JsRefuseException("text of a function");
             case IJsObject host:
                 return HostPrimitive(host, preferText ? "toString" : "valueOf")
@@ -62,6 +68,12 @@ internal sealed class JsConvert(JsBudget budget)
                 throw new JsRefuseException($"value of type {value!.GetType().Name}");
         }
     }
+
+    /// <summary>What a date is as text, which depends on the time zone.</summary>
+    public Func<double, string> DateText { private get; set; } = static _ => throw new JsRefuseException("date as text");
+
+    /// <summary>For <c>+</c> and <c>==</c>, where a date counts as its text.</summary>
+    public object? ToOperand(object? value) => ToPrimitive(value, preferText: value is JsDateValue);
 
     public double ToNumber(object? value) => ToPrimitive(value) switch
     {
@@ -125,8 +137,8 @@ internal sealed class JsConvert(JsBudget budget)
     {
         if (IsNullish(a) || IsNullish(b)) return IsNullish(a) && IsNullish(b);
         if (!IsPrimitive(a) && !IsPrimitive(b)) return StrictEquals(a, b);
-        a = ToPrimitive(a);
-        b = ToPrimitive(b);
+        a = ToOperand(a);
+        b = ToOperand(b);
         if (IsNullish(a) || IsNullish(b)) return IsNullish(a) && IsNullish(b);
         if (a is string x && b is string y) return x == y;
         return ToNumber(a) == ToNumber(b);
@@ -147,7 +159,7 @@ internal sealed class JsConvert(JsBudget budget)
         switch (value)
         {
             case null or JsUndefined or bool or double or IJsObject:
-            case JsArrayValue or JsPlainObject:
+            case JsArrayValue or JsPlainObject or JsLibrary:
                 return value;
             case string s:
                 budget.ReserveString(s.Length);
@@ -163,12 +175,15 @@ internal sealed class JsConvert(JsBudget budget)
     public static object? ToHost(object? value) => value switch
     {
         JsBoxedValue boxed => boxed.Value,
-        JsFunctionValue or JsMathObject => throw new JsRefuseException("function as a value"),
+        JsFunctionValue or JsMathObject or JsClosure or JsLibrary => throw new JsRefuseException("function as a value"),
+        JsRegExp => throw new JsRefuseException("pattern as a value"),
+        JsDateValue => throw new JsRefuseException("date as a value"),
         _ => value,
     };
 
     private object? HostPrimitive(IJsObject host, string method)
     {
+        budget.HostUses++;
         if (!host.TryCall(method, [], out var raw)) return null;
         var value = FromHost(raw);
         return IsPrimitive(value) ? value : null;

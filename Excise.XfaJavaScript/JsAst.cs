@@ -19,6 +19,11 @@ internal sealed record JsNew(JsExpr Callee, IReadOnlyList<JsExpr> Arguments) : J
 internal sealed record JsArray(IReadOnlyList<JsExpr?> Elements) : JsExpr;
 internal sealed record JsObject(IReadOnlyList<(string Key, JsExpr Value)> Properties) : JsExpr;
 internal sealed record JsSequence(JsExpr Left, JsExpr Right) : JsExpr;
+internal sealed record JsFunctionExpr(JsFunctionCode Code) : JsExpr;
+/// <summary><c>/x/g</c>: a new object each time it is reached.</summary>
+internal sealed record JsPatternExpr(JsPattern Pattern) : JsExpr;
+/// <summary>Something the library leaves out, inside a function: it stops the script only when it is reached.</summary>
+internal sealed record JsLeftOut(string Construct) : JsExpr;
 
 internal abstract record JsStmt;
 internal sealed record JsEmpty : JsStmt;
@@ -32,4 +37,22 @@ internal sealed record JsSwitchCase(JsExpr? Test, IReadOnlyList<JsStmt> Body);
 internal sealed record JsTry(JsStmt Body, string? CatchName, JsStmt? Catch, JsStmt? Finally) : JsStmt;
 internal sealed record JsThrow(JsExpr Value) : JsStmt;
 internal sealed record JsBreak : JsStmt;
-internal sealed record JsScript(IReadOnlyCollection<string> Variables, IReadOnlyList<JsStmt> Body);
+internal sealed record JsContinue : JsStmt;
+internal sealed record JsReturn(JsExpr? Value) : JsStmt;
+/// <summary><c>for</c>, <c>while</c> and <c>do</c>: the parts it has not are null.</summary>
+internal sealed record JsLoop(string Place, JsStmt? Init, JsExpr? Test, JsExpr? Step, JsStmt Body, bool TestFirst) : JsStmt;
+internal sealed record JsForIn(string Place, JsStmt? Declare, JsExpr Target, JsExpr Over, JsStmt Body) : JsStmt;
+
+/// <summary>What a script or a function declares, and what it does.</summary>
+internal record JsScript(IReadOnlyCollection<string> Variables, IReadOnlyList<JsFunctionCode> Functions, IReadOnlyList<JsStmt> Body);
+
+/// <summary>One function of the source. Compared by reference: two functions with the same text are not one.</summary>
+internal sealed class JsFunctionCode(string name, string place, IReadOnlyList<string> parameters, JsScript script)
+{
+    public string Name { get; } = name;
+    public string Place { get; } = place;
+    public IReadOnlyList<string> Parameters { get; } = parameters;
+    public JsScript Script { get; } = script;
+    /// <summary>Its own name is a variable inside it: <c>var f = function again() { again(); }</c>.</summary>
+    public bool IsExpression { get; init; }
+}

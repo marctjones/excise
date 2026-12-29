@@ -27,6 +27,9 @@ internal interface IFormFieldHost
     /// <summary>The /P gate (#642). Returns false, and tells the user, when the action is refused.</summary>
     bool EnsureDocumentPermission(DocumentAction action, string actionDescription);
 
+    /// <summary>Why a signature keeps the field from being filled (#2593); null when none does.</summary>
+    string? RefusalToFill(PdfField field);
+
     /// <summary>Raise SaveButtonText and StatusBarText after the edit count changed.</summary>
     void RaiseDirtyStateChanged();
 

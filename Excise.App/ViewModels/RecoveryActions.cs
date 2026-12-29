@@ -336,7 +336,7 @@ internal sealed class RecoveryActions : ViewModelBase, IRecoverySource
             _host.RedactionWorkflow.Restore(state.Marks.Where(m => m.PageNumber <= _host.TotalPages).Select(m => m.ToMark()));
             foreach (var typed in state.FieldTexts)
             {
-                if (_host.FormFields.FillWithTypedText(typed.FieldName, typed.ObjectNumber, typed.Text) is { } reason)
+                if (await _host.FormFields.FillWithTypedTextAsync(typed.FieldName, typed.ObjectNumber, typed.Text) is { } reason)
                     _toastService.ShowWarning($"“{typed.Text}” was being typed in “{typed.FieldName}” and is not in it", reason);
             }
 

@@ -82,10 +82,34 @@ internal static class FormFieldInputSupport
     /// The text a text field's input shows without the focus: its value through the field's format
     /// (#2369), or, for a field of a dynamic XFA form, the text its page draws (#2033).
     /// </summary>
-    internal static string Shown(PdfField field) => field.DisplayText ?? string.Empty;
+    internal static string Shown(PdfField field) => Taken.TryGetValue(field, out var taken) ? taken ?? string.Empty : field.DisplayText ?? string.Empty;
 
     /// <summary>The text a text field's input shows while it is edited: its stored value.</summary>
-    internal static string Edited(PdfField field) => field.EditText ?? string.Empty;
+    internal static string Edited(PdfField field) => Taken.TryGetValue(field, out var taken) ? taken ?? string.Empty : field.EditText ?? string.Empty;
+
+    /// <summary>The field's value, or the one a host took and has not stored yet.</summary>
+    internal static string? Value(PdfField field) => Taken.TryGetValue(field, out var taken) ? taken : field.Value;
+
+    /// <summary>Values a host took to store itself (#2754), until it is done; the input shows them meanwhile.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PdfField, string?> Taken = new();
+
+    private static bool StoredInHost(PdfField field, string? value, System.Threading.Tasks.Task storing)
+    {
+        if (storing.IsCompleted)
+            return false;
+        Taken.AddOrUpdate(field, value);
+        _ = ForgetWhenStored();
+        return true;
+
+        async System.Threading.Tasks.Task ForgetWhenStored()
+        {
+            await storing.ConfigureAwait(System.Threading.Tasks.ConfigureAwaitOptions.SuppressThrowing
+                | System.Threading.Tasks.ConfigureAwaitOptions.ContinueOnCapturedContext);
+            // Typed again meanwhile: that value is on its way too.
+            if (Taken.TryGetValue(field, out var taken) && ReferenceEquals(taken, value))
+                Taken.Remove(field);
+        }
+    }
 
     internal static double TextBoxFontSize(PdfField field, PdfRectangle? rect, double h) => field.IsMultiline
         ? (field.DefaultAppearanceFontSize ?? DefaultMultilineFontSizePt) * LayerUnitsPerPoint(rect, h)
@@ -98,6 +122,17 @@ internal static class FormFieldInputSupport
     /// </returns>
     internal static bool CommitFieldEdit(PdfField field, string? newValue, IFormFieldEditSink sink)
     {
+        try
+        {
+            if (sink.StoreInHost(field, newValue) is { } storing)
+                return StoredInHost(field, newValue, storing);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            sink.EditRejected(field.FullName, ex.Message);
+            return false;
+        }
+
         // Skip a no-op assignment so we don't fire spurious re-render events. A choice may show its
         // value by display text (#2030).
         if (string.Equals(field.Value, newValue, StringComparison.Ordinal)

@@ -68,7 +68,7 @@ internal sealed class PageImageCopyActions
 
         try
         {
-            _outgoing.FinishTyping();
+            await _outgoing.FinishTyping();
             var turn = _host.ShownViewRotation;
             var marks = _outgoing.MarksOn([pageIndex]).SelectMany(mark => mark.DrawnAreas).ToArray();
             using var copy = _outgoing.PrepareForDrag();

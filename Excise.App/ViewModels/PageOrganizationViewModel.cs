@@ -297,7 +297,7 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
             return;
         }
 
-        _outgoing.FinishTyping(); // so text being typed counts as an unsaved change in the list
+        await _outgoing.FinishTyping(); // so text being typed counts as an unsaved change in the list
         // #2489: see and order the files, and add the open document, before choosing where to save.
         var review = new CombineDocumentsDialogViewModel(
             sourcePaths,
@@ -518,7 +518,11 @@ internal sealed class PageOrganizationViewModel : ViewModelBase
     /// </summary>
     public bool CanLeaveInADrag(IReadOnlyList<int> pageIndices)
     {
-        _outgoing.FinishTyping();
+        if (!_outgoing.FinishTyping().IsCompleted)
+        {
+            _toastService.ShowInfo("The form is still being updated", "Drag the pages again in a moment.");
+            return false;
+        }
         if (_outgoing.CountMarks(pageIndices) == 0)
             return true;
         _toastService.ShowInfo(

@@ -6,9 +6,8 @@ using Xunit;
 namespace Excise.XfaJavaScript.Tests;
 
 /// <summary>
-/// Check suite for #2754: the parts stage 1 must not implement stay unimplemented.
-/// A script that starts running a loop, a function, a pattern, a date, or a
-/// reach outside the process fails here.
+/// Check suite for #2754: the parts left out stay unimplemented.
+/// A script that starts running a reach outside the process fails here.
 /// </summary>
 public class JsCheckSuiteTests
 {
@@ -84,20 +83,20 @@ public class JsCheckSuiteTests
     public void TheCheckSuite_CoversTheUnwantedParts()
     {
         JsSuite.NotImplemented.Should().NotBeEmpty();
-        JsSuite.NotImplemented.Select(r => r.Name).Should().Contain(["loop", "function", "pattern", "date"]);
+        JsSuite.NotImplemented.Select(r => r.Name).Should().Contain(["function", "JSON"]);
         JsSuite.OutsideReach.Should().NotBeEmpty();
         JsSuite.NotImplemented.Select(r => r.Source).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]
-    public void NodeStillRunsALoop_AndTheLibraryDoesNot()
+    public void NodeStillReadsJson_AndTheLibraryDoesNot()
     {
         JsNodeOracle.Require();
-        const string loop = "var n = 0; for (var i = 0; i < 3; i++) n += i; n";
-        JsNodeOracle.EvalJson(loop).Should().Be("3", "the control is a real loop in another engine");
-        var outcome = JsEngine.Run(loop);
+        const string json = "JSON.parse('0')";
+        JsNodeOracle.EvalJson(json).Should().Be("0", "the control is real JSON in another engine");
+        var outcome = JsEngine.Run(json);
         outcome.Ran.Should().BeFalse();
-        outcome.Reason.Should().Contain("loop");
+        outcome.Reason.Should().Contain("JSON");
     }
 
     [Fact]
@@ -127,10 +126,10 @@ public class JsCheckSuiteTests
     }
 
     [Fact]
-    public void ThePublicSurface_IsOnlyTheStage1Entry()
+    public void ThePublicSurface_IsOnlyTheEntry()
     {
         typeof(JsEngine).Assembly.GetExportedTypes().Select(t => t.Name).Should().BeEquivalentTo(
-            "JsEngine", "JsOutcome", "JsStatus", "JsLimits", "JsUndefined", "IJsHost", "IJsObject");
+            "JsEngine", "JsProgram", "JsLibrary", "JsLimit", "JsOutcome", "JsStatus", "JsLimits", "JsUndefined", "IJsHost", "IJsObject");
     }
 
     private sealed class Box : Dictionary<string, object?>, IJsObject

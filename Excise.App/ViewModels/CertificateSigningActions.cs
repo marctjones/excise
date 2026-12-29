@@ -90,7 +90,7 @@ internal sealed class CertificateSigningActions
             return;
         }
 
-        _host.FinishTypingOnPage();
+        await _host.FinishTypingOnPage();
         if (WarnedThatFileChangedOnDisk())
             return;
         if (await ReadyToSignAsync(fieldName) is not var (field, answers, signers, emptyBoxesLeft))

@@ -32,13 +32,14 @@ internal sealed class JsSyntaxException : Exception
 
 internal sealed class JsRefuseException : Exception
 {
-    public JsRefuseException(string construct) : base(construct) => Construct = construct;
+    public JsRefuseException(string construct, JsLimit limit = JsLimit.None) : base(construct) => (Construct, Limit) = (construct, limit);
     public string Construct { get; }
+    public JsLimit Limit { get; }
 }
 
 /// <summary>
-/// Tokenizer for the stage 1 subset. A slash is always division here. Only the parser knows where a
-/// value has to start, and there it refuses the slash as a pattern.
+/// Tokenizer. A slash is always division here. Only the parser knows where a
+/// value has to start, and there it has the slash read as a pattern.
 /// </summary>
 internal sealed class JsLexer
 {
@@ -120,6 +121,53 @@ internal sealed class JsLexer
             throw new JsRefuseException($"script length over {limits.MaxScriptLength} characters");
         _text = text;
         _limits = limits;
+    }
+
+    /// <summary>The line a position is on, from 1.</summary>
+    public int LineOf(int position) => _text.AsSpan(0, position).Count('\n') + 1;
+
+    /// <summary>Read the pattern that starts with the slash at <paramref name="start"/>, flags included.</summary>
+    public JsPattern ReadPattern(int start)
+    {
+        var inClass = false;
+        for (_pos = start + 1; _pos < _text.Length && !IsLineEnd(_text[_pos]); _pos++)
+        {
+            var c = _text[_pos];
+            if (c == '\\') _pos++;
+            else if (c == '[') inClass = true;
+            else if (c == ']') inClass = false;
+            else if (c == '/' && !inClass)
+            {
+                var end = _pos++;
+                while (_pos < _text.Length && (char.IsAsciiLetterOrDigit(_text[_pos]) || _text[_pos] == '_')) _pos++;
+                return JsPattern.Read(_text[(start + 1)..end], _text[(end + 1).._pos]);
+            }
+        }
+        throw new JsSyntaxException($"A pattern without an end (at {start})", start);
+    }
+
+    /// <summary>Whether the <c>&lt;</c> there starts an element's name.</summary>
+    public bool IsXml(int position) => position + 1 < _text.Length && char.IsLetter(_text[position + 1]);
+
+    /// <summary>
+    /// Go past the XML element that starts at <paramref name="start"/>. Acrobat's JavaScript takes one as a value (E4X);
+    /// real forms have it in functions for sending data.
+    /// </summary>
+    public void SkipXml(int start)
+    {
+        var depth = 0;
+        _pos = start;
+        do
+        {
+            var open = _text.IndexOf('<', _pos);
+            var close = open < 0 ? -1 : _text.IndexOf('>', open);
+            if (close < 0 || _text.AsSpan(_pos, close - _pos).Contains('{'))
+                throw new JsSyntaxException($"XML that excise can't read (at {start})", start);
+            _pos = close + 1;
+            if (_text[open + 1] == '/') depth--;
+            else if (_text[close - 1] != '/') depth++;
+        }
+        while (depth > 0);
     }
 
     public JsToken Next()
@@ -283,7 +331,7 @@ internal sealed class JsLexer
 
     private char Peek(int ahead = 0) => _pos + ahead < _text.Length ? _text[_pos + ahead] : '\0';
 
-    private static bool IsLineEnd(char c) => c is '\n' or '\r' or '\u2028' or '\u2029';
+    internal static bool IsLineEnd(char c) => c is '\n' or '\r' or '\u2028' or '\u2029';
 
     /// <summary>
     /// <c>&lt;!--</c> anywhere, and <c>--&gt;</c> at the start of a line, begin a comment. Scripts were once

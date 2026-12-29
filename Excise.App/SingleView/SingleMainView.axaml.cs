@@ -585,7 +585,7 @@ internal partial class SingleMainView : UserControl
         if (_connected is not { } viewModel || Session is not { } session)
             return;
 
-        viewModel.FinishTypingOnPage(); // so the list knows of it
+        _ = viewModel.FinishTypingOnPage(); // so the list knows of it
         Action close = () => { };
         var sheet = Panels.CreateSheet("Open Documents", new OpenDocumentsSheet(session, next =>
         {
@@ -726,6 +726,9 @@ internal partial class SingleMainView : UserControl
         if (ReferenceEquals(e, _shownToast))
             CloseToast();
     }
+
+    private void OnStopXfaScripts(object? sender, EventArgs e) =>
+        (DataContext as MainWindowViewModel)?.FormFields.XfaRuns.StopCommand.Execute().Subscribe();
 
     private void OnToastActionRequested(object? sender, EventArgs e)
     {

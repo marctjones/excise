@@ -28,17 +28,24 @@ public class XfaScriptDeadlineTests
         // without exporting a test-only model or relying on thread scheduling (#1923).
         var modelType = typeof(XfaScripts).GetNestedType("ScriptModel", BindingFlags.NonPublic)!;
         var model = Activator.CreateInstance(modelType, root, report, null, null)!;
+        using var cancelled = new CancellationTokenSource();
         var nodes = (IList)modelType.GetProperty("Nodes")!.GetValue(model)!;
         Action deadline = () =>
         {
             if (field.Value != "changed" || field.PresenceOverride != "hidden") return;
-            if (cancellation) throw new OperationCanceledException();
+            if (cancellation)
+            {
+                cancelled.Cancel();
+                throw new OperationCanceledException();
+            }
             throw new XfaLayoutException("layout deadline");
         };
+        modelType.GetProperty("CheckDeadline")!.SetValue(model, deadline);
+        var budget = new XfaBudget(TimeSpan.FromMinutes(1), cancelled.Token);
         var method = typeof(XfaScripts).GetMethod("RunOne", BindingFlags.Static | BindingFlags.NonPublic)!;
         object?[] arguments = [model, nodes[1],
-            "$.rawValue = \"changed\"\n $.presence = \"hidden\"\n At(\"x\", \"x\")",
-            "initialize", CancellationToken.None, report, deadline, false, false];
+            new XfaScriptSource("$.rawValue = \"changed\"\n $.presence = \"hidden\"\n At(\"x\", \"x\")", JavaScript: false),
+            "initialize", budget, report, false, false];
         var act = () => method.Invoke(null, arguments);
         var error = act.Should().Throw<TargetInvocationException>().Which.InnerException;
         if (cancellation) error.Should().BeOfType<OperationCanceledException>();
@@ -59,7 +66,7 @@ public class XfaScriptDeadlineTests
         { Value = "original" };
         root.Children.Add(field);
         var budget = new XfaBudget(TimeSpan.FromTicks(-1), CancellationToken.None);
-        var act = () => XfaScripts.Run(root, budget, new XfaReport(), CancellationToken.None);
+        var act = () => XfaScripts.Run(root, new XfaLibraries(), budget, new XfaReport());
         act.Should().Throw<XfaLayoutException>().WithMessage("*time limit*");
         field.Value.Should().Be("original");
     }

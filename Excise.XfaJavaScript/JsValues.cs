@@ -25,6 +25,12 @@ internal sealed class JsThrownException(object? value) : Exception("throw")
 /// <summary>A script array. Holes read as <c>undefined</c>.</summary>
 internal sealed class JsArrayValue : List<object?>
 {
+    /// <summary>What a script stored under names that are not indexes: <c>texts["title"] = "x"</c>.</summary>
+    public Dictionary<string, object?>? Named { get; set; }
+
+    /// <inheritdoc cref="JsScope.Kept"/>
+    public bool Kept { get; set; }
+
     public JsArrayValue() { }
     public JsArrayValue(IEnumerable<object?> items) : base(items) { }
 }
@@ -33,6 +39,9 @@ internal sealed class JsArrayValue : List<object?>
 internal class JsPlainObject : Dictionary<string, object?>
 {
     public JsPlainObject() : base(StringComparer.Ordinal) { }
+
+    /// <inheritdoc cref="JsScope.Kept"/>
+    public bool Kept { get; set; }
 }
 
 /// <summary>An error made by the library or with <c>new Error()</c>.</summary>
@@ -64,6 +73,19 @@ internal sealed class JsBoxedValue(object value)
 /// <c>parseInt</c>, and the type name for a member such as <c>String.fromCharCode</c>.
 /// </summary>
 internal sealed record JsFunctionValue(string Owner, string Name);
+
+/// <summary>A pattern as a script holds it, with the place where the next search with the flag g starts.</summary>
+internal sealed class JsRegExp(JsPattern pattern)
+{
+    public JsPattern Pattern { get; } = pattern;
+
+    public double LastIndex { get; set; }
+
+    /// <summary><see cref="LastIndex"/> when the running script began, in a library; null when the script made it.</summary>
+    public double? KeptIndex { get; set; }
+
+    public string Flags => (Pattern.Global ? "g" : "") + (Pattern.IgnoreCase ? "i" : "") + (Pattern.Multiline ? "m" : "");
+}
 
 /// <summary>The <c>Math</c> object.</summary>
 internal sealed class JsMathObject

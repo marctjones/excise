@@ -38,7 +38,7 @@ internal class PdfDocumentService
     internal static readonly TimeSpan XfaLayoutTimeLimit = TimeSpan.FromSeconds(15);
 
     /// <summary>
-    /// Run a dynamic XFA form's FormCalc initialize and calculate scripts when it opens (#1570).
+    /// Run a dynamic XFA form's scripts, FormCalc and JavaScript (#1570, #2754).
     /// The Preferences setting; on by default, as in the library.
     /// </summary>
     internal bool RunFormCalc { get; set; } = true;

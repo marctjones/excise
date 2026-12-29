@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using Excise.Core.Document;
 using Excise.Core.Editing;
@@ -23,7 +24,7 @@ internal interface IRedactionReviewHost
     string OperationStatus { get; set; }
 
     /// <summary>Put a form field, text box or note still being typed into the document.</summary>
-    void FinishTypingOnPage();
+    Task FinishTypingOnPage();
 
     /// <summary>True, after telling the user, while redactions are being applied.</summary>
     bool RejectEditWhileApplyingRedactions();

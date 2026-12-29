@@ -103,10 +103,11 @@ excise fill-form application.pdf filled.pdf --field Agree=Yes --field Plan=/Mont
 # AcroForm name or by a SOM path (xfa.form.form1.Page1.Name, $form..., form1[0].Page1[0]...).
 # A choice takes its display text or its save value. A value is read through the field's
 # picture clauses: a date bound to date{MM/DD/YYYY} takes that form or YYYY-MM-DD, and is
-# stored as the bind picture writes it (#2019). FormCalc calculations run again, and
-# the field's own FormCalc scripts for changing, clicking, leaving and checking it run once
-# (#2690); a formula or script that fails, and a
-# value the form's check does not accept, is listed on stderr. JavaScript never runs. A field excise cannot fill (read-only, a button, signature or image, a bind
+# stored as the bind picture writes it (#2019). The form's calculations run again, and
+# the field's own scripts for changing, clicking, leaving and checking it run once
+# (#2690, #2754), within limits; a script that fails or that excise can't run, a value the form's
+# check does not accept, and what the scripts tell the person are listed on stderr.
+# A field excise cannot fill (read-only, a button, signature or image, a bind
 # picture the engine cannot apply, a value the picture would round) is refused with its reason, and so is
 # a form with an XML signature. The output says, on stderr, that the form packet was reset
 # and which certification (/Perms DocMDP, UR3) was removed.

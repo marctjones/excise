@@ -55,6 +55,19 @@ internal sealed class XfaPackets
     /// <summary>The <c>&lt;localeSet&gt;</c> packet, the form's locale definitions (XFA 3.3 p153); null when absent.</summary>
     public XElement? LocaleSet { get; }
 
+    /// <summary>
+    /// The same form with data of its own: a calculation labels the data it reads (#2633), and one that runs
+    /// beside the document must not do that to the document's.
+    /// </summary>
+    public XfaPackets WithOwnData()
+    {
+        if (Datasets == null)
+            return this;
+        var datasets = new XElement(Datasets);
+        var data = datasets.Elements().FirstOrDefault(e => e.Name.LocalName == "data" && e.Name.Namespace == datasets.Name.Namespace);
+        return new XfaPackets(_source, data?.Elements().FirstOrDefault(), datasets, HasXmlSignature, LocaleSet, DataUnreadable);
+    }
+
     /// <summary>The <c>&lt;template&gt;</c> packet root.</summary>
     public XElement Template => _source.Element;
 

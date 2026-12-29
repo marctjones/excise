@@ -229,7 +229,7 @@ internal sealed class HiddenContentPaneViewModel : ViewModelBase
         if (IsBusy || _documentService.GetCurrentDocument() == null)
             return;
 
-        _outgoing.FinishTyping();
+        await _outgoing.FinishTyping();
         var revision = _host.ContentRevision;
         ShowReport(null);
         var work = Begin("Checking the document…");

@@ -404,6 +404,15 @@
             </Border>
         </Canvas>
 
+        <!-- #2754: the scripts of an XFA form are taking noticeably long. -->
+        <ctl:NoticeBar x:Name="XfaScriptsInfoBar" VerticalAlignment="Bottom" Margin="16"
+                       IsOpen="{Binding IsXfaScriptNoticeOpen, Mode=OneWay}"
+                       IsClosable="False"
+                       Title="The form is working out its values"
+                       Message="You can keep reading and typing. If you stop it, what you entered is kept."
+                       ActionLabel="Stop"
+                       ActionRequested="OnStopXfaScripts"/>
+
         <ctl:NoticeBar x:Name="Toast" VerticalAlignment="Top" Margin="16" ActionRequested="OnToastActionRequested"/>
 
         <single:PanelHost x:Name="Panels"/>

@@ -32,10 +32,14 @@ public sealed class XfaLayoutOptions
     public TimeSpan TimeLimit { get; init; } = TimeSpan.FromSeconds(15);
 
     /// <summary>
-    /// Run the form's FormCalc <c>initialize</c> and <c>calculate</c> scripts before layout (#1570), so
-    /// computed values and script-driven show or hide are laid out. Default true. JavaScript never runs.
+    /// Run the form's own scripts: <c>initialize</c>, <c>calculate</c> and <c>ready</c> before layout (#1570), so
+    /// computed values and script-driven show or hide are laid out, and those of a field when it is filled.
+    /// Default true. The name is from when only FormCalc ran; it covers JavaScript too (#2754).
     /// </summary>
     public bool RunFormCalc { get; init; } = true;
+
+    /// <summary>Another limit for all scripts together than <see cref="XfaScripts.TotalTimeLimit"/>, for a test that a busy machine slows down.</summary>
+    internal TimeSpan? ScriptTimeLimit { get; init; }
 
     /// <summary>
     /// Decodes the image formats Core does not (#1575): PNG, BMP and the like. Null (the
@@ -81,11 +85,14 @@ public sealed class XfaLayoutResult
     /// <inheritdoc cref="XfaReport.ScriptsAddSections"/>
     internal bool ScriptsAddSections { get; init; }
 
-    /// <summary>FormCalc scripts that ran to the end, by the event that ran them.</summary>
+    /// <summary>Scripts that ran to the end, by the event that ran them.</summary>
     public IReadOnlyDictionary<string, int> ScriptsRun { get; init; } = new Dictionary<string, int>();
 
-    /// <summary>FormCalc scripts that failed (their writes were undone), one line each.</summary>
+    /// <summary>Scripts that failed (their writes were undone), one line each.</summary>
     public IReadOnlyList<string> ScriptFailures { get; init; } = Array.Empty<string>();
+
+    /// <summary>Messages the form's JavaScript shows as it opens (#2754). Document text: escape it for display.</summary>
+    public IReadOnlyList<string> ScriptMessages { get; init; } = Array.Empty<string>();
 
     /// <summary>
     /// Fields a script wrote a value onto. Those values are derived data: a term redaction cannot see
@@ -127,7 +134,7 @@ public static class PdfXfaLayout
 
     /// <summary>
     /// Lay out a dynamic XFA form into ordinary pages, in memory. The document
-    /// is left untouched unless the whole layout succeeds. Only FormCalc initialize and calculate scripts run (see <see cref="XfaLayoutOptions.RunFormCalc"/>).
+    /// is left untouched unless the whole layout succeeds. Only initialize, calculate and ready scripts run (see <see cref="XfaLayoutOptions.RunFormCalc"/>).
     /// </summary>
     /// <remarks>
     /// Costs one <see cref="PdfXfaDetection.DetectXfaForm"/> call on any other
@@ -166,13 +173,14 @@ public static class PdfXfaLayout
                 ScriptsAddSections = reopened.Report?.ScriptsAddSections == true,
                 ScriptsRun = new Dictionary<string, int>(reopened.Report?.ScriptsRun ?? new Dictionary<string, int>()),
                 ScriptFailures = reopened.Report?.ScriptFailures ?? (IReadOnlyList<string>)Array.Empty<string>(),
+                ScriptMessages = reopened.Report?.Messages ?? (IReadOnlyList<string>)Array.Empty<string>(),
                 FieldsWrittenByScripts = reopened.Report?.ScriptWrites ?? (IReadOnlyCollection<string>)Array.Empty<string>(),
                 Fields = document.XfaFillSession?.Fields ?? Array.Empty<XfaFieldInfo>(),
             };
         }
 
-        var budget = new XfaBudget(options.TimeLimit, cancellationToken);
-        if (!TryCompute(document, options, NothingShownOrHidden, budget, cancellationToken, out var report, out var computed, out var reason))
+        var budget = new XfaBudget(options.TimeLimit, cancellationToken, new XfaScriptClock(cancellationToken, options.ScriptTimeLimit));
+        if (!TryCompute(document, options, NothingShownOrHidden, new XfaLibraries(), budget, copy: null, lastResults: null, out var report, out var computed, out var reason))
             return Failed(document, reason, report, budget);
 
         // Only now touch the document, and undo everything on failure.
@@ -198,7 +206,11 @@ public static class PdfXfaLayout
 
         var (fields, generated) = FinishPages(document, computed, writer, options, NothingShownOrHidden, budget, report);
         var certified = StripCertificationOnSave(document);
-        document.XfaFillSession = new XfaFillSession(options, computed.Form, fields) { CalculationProblems = report.CalculationProblems };
+        document.XfaFillSession = new XfaFillSession(options, computed.Form, fields)
+        {
+            CalculationProblems = report.CalculationProblems,
+            Libraries = computed.Libraries,
+        };
 
         return new XfaLayoutResult
         {
@@ -210,6 +222,7 @@ public static class PdfXfaLayout
             ScriptsAddSections = report.ScriptsAddSections,
             ScriptsRun = new Dictionary<string, int>(report.ScriptsRun),
             ScriptFailures = report.ScriptFailures,
+            ScriptMessages = report.Messages,
             FieldsWrittenByScripts = report.ScriptWrites,
             Fields = fields,
             GeneratedFieldCount = generated,
@@ -224,7 +237,7 @@ public static class PdfXfaLayout
 
     /// <summary>
     /// #2031 (XFA Phase 3 S4): make a form excise laid out and saved fillable again. The form DOM and
-    /// field map are rebuilt in memory (merge, FormCalc, layout; nothing is written) and kept as the
+    /// field map are rebuilt in memory (merge, scripts, layout; nothing is written) and kept as the
     /// document's <see cref="XfaFillSession"/>. Then decision 18 of docs/architecture/xfa-rendering.md:
     /// <list type="bullet">
     /// <item>the datasets still hash to what the pages record, and every generated field's <c>/V</c> is
@@ -274,9 +287,9 @@ public static class PdfXfaLayout
             hashesAgree &= hash != null && hash == recordedHash;
         }
 
-        var budget = new XfaBudget(options.TimeLimit, cancellationToken);
+        var budget = new XfaBudget(options.TimeLimit, cancellationToken, new XfaScriptClock(cancellationToken, options.ScriptTimeLimit));
         var presence = XfaWidgetWriter.ReadPresence(document, pages[0]);
-        if (!TryCompute(document, options, presence, budget, cancellationToken, out var report, out var computed, out var reason))
+        if (!TryCompute(document, options, presence, new XfaLibraries(), budget, copy: null, lastResults: null, out var report, out var computed, out var reason))
         {
             document.XfaFillRefusal = $"the form could not be laid out again: {reason}";
             return new ReopenOutcome(report);
@@ -284,7 +297,9 @@ public static class PdfXfaLayout
 
         var session = new XfaFillSession(options, computed.Form, Array.Empty<XfaFieldInfo>())
         {
+            Scripts = budget.Scripts,
             Presence = presence,
+            Libraries = computed.Libraries,
             CalculationProblems = report.CalculationProblems,
         };
         bool dataUnchanged = hashesAgree && computed.DatasetsHash == recordedHash;
@@ -329,8 +344,8 @@ public static class PdfXfaLayout
         return new ReopenOutcome(report);
     }
 
-    /// <summary>The pure part of a layout: packets read, template merged with the data, FormCalc run, pages paginated.</summary>
-    private sealed record Computed(List<XfaPage> Pages, XfaFormNode Form, bool XmlSignature, string DatasetsHash);
+    /// <summary>The pure part of a layout: packets read, template merged with the data, scripts run, pages paginated.</summary>
+    internal sealed record Computed(List<XfaPage> Pages, XfaFormNode Form, bool XmlSignature, string DatasetsHash, XfaLibraries Libraries);
 
     /// <summary>No event script has shown or hidden anything (<see cref="XfaFillSession.Presence"/>).</summary>
     private static readonly IReadOnlyDictionary<string, string> NothingShownOrHidden = new Dictionary<string, string>();
@@ -343,30 +358,34 @@ public static class PdfXfaLayout
     {
         if (!XfaPackets.TryRead(document, out var packets, out var reason))
             throw new XfaLayoutException(reason);
-        return MergeAndCalculate(packets!, session.Options, session.Presence, budget, new XfaReport(),
-            new XfaPageCount(document.PageCount), CancellationToken.None).Form;
+        return MergeAndCalculate(packets!, session.Options, session.Presence, session.Libraries, budget, new XfaReport(),
+            new XfaPageCount(session.Copy?.PageCount ?? document.PageCount), lastResults: null).Form;
     }
 
     private static (XfaTemplate Template, XfaMerge Merge, XfaFormNode Form) MergeAndCalculate(
-        XfaPackets packets, XfaLayoutOptions options, IReadOnlyDictionary<string, string> presence, XfaBudget budget,
-        XfaReport report, XfaPageCount pageCount, CancellationToken cancellationToken)
+        XfaPackets packets, XfaLayoutOptions options, IReadOnlyDictionary<string, string> presence, XfaLibraries libraries, XfaBudget budget,
+        XfaReport report, XfaPageCount pageCount, XfaFormNode? lastResults)
     {
         var template = packets.ResolveTemplate(budget, report);
         var merge = new XfaMerge(budget, report, packets.DataRoot, packets.Datasets);
         var form = merge.Merge(template.Root);
-        if (options.RunFormCalc)
-            XfaScripts.Run(form, budget, report, cancellationToken, presence, pageCount, packets.DataRoot);
+        if (options.RunFormCalc && lastResults != null)
+            XfaScriptState.CarryOver(lastResults, form, presence, budget);
+        else if (options.RunFormCalc)
+            XfaScripts.Run(form, libraries, budget, report, presence, pageCount, packets.DataRoot);
         else
-            XfaScripts.ApplyPresence(form, presence, budget);
+            XfaScriptState.Apply(form, presence, budget);
         return (template, merge, form);
     }
 
     /// <summary>Layouts before giving up on a form whose page count depends on the page count it shows (#2633).</summary>
     private const int MaxPageCountRounds = 3;
 
+    /// <param name="copy">What a layout on a copy needs of the document it was taken from.</param>
+    /// <param name="lastResults">The form before: what its scripts did is kept, and none runs.</param>
     private static bool TryCompute(
-        PdfDocument document, XfaLayoutOptions options, IReadOnlyDictionary<string, string> presence, XfaBudget budget, CancellationToken cancellationToken,
-        out XfaReport report, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Computed? computed, out string reason)
+        PdfDocument document, XfaLayoutOptions options, IReadOnlyDictionary<string, string> presence, XfaLibraries libraries, XfaBudget budget,
+        XfaFormCopy? copy, XfaFormNode? lastResults, out XfaReport report, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Computed? computed, out string reason)
     {
         computed = null;
         report = new XfaReport();
@@ -378,16 +397,22 @@ public static class PdfXfaLayout
             var datasetsHash = DatasetsHash(packets!.Datasets);
             // #2633: a calculation that asks for the page count gets the one the form had before. When the
             // form then takes another number of pages, it is calculated and laid out once more with that one.
-            int count = document.PageCount;
+            int count = copy?.PageCount ?? document.PageCount;
+            var fonts = copy?.Fonts ?? XfaFormFonts.Read(document);
             for (int round = 1; ; round++)
             {
                 report = new XfaReport();
                 if (packets.DataUnreadable)
                     report.Note("the saved field values are not readable XML, so fields are shown without them");
                 var pageCount = new XfaPageCount(count);
-                var (template, merge, form) = MergeAndCalculate(packets, options, presence, budget, report, pageCount, cancellationToken);
-                var layout = new XfaLayout(budget, report, XfaFormFonts.Read(document));
-                var pageAreas = ReadPageAreas(template.Root, merge, layout, budget, report);
+                var reported = report;
+                var used = libraries.Copy();
+                var (template, merge, form) = MergeAndCalculate(packets, options, presence, used, budget, report, pageCount, lastResults);
+                var layout = new XfaLayout(budget, report, fonts);
+                var pageAreas = ReadPageAreas(template.Root, merge, layout, budget, report,
+                    options.RunFormCalc && lastResults == null
+                        ? new Action<XfaFormNode, int>((area, page) => XfaScripts.RunPageArea(area, used, page, pageCount, budget, reported))
+                        : null);
                 var root = layout.Build(form, pageAreas[0].ContentAreas[0].W);
                 var pages = new XfaPaginator(pageAreas, budget, report).Paginate(root);
                 bool settled = !pageCount.Asked || pages.Count == count;
@@ -397,8 +422,8 @@ public static class PdfXfaLayout
                     continue;
                 }
                 if (!settled)
-                    report.Note($"FormCalc: the number of pages was still changing after {MaxPageCountRounds} layouts");
-                computed = new Computed(pages, form, packets.HasXmlSignature, datasetsHash);
+                    report.Note($"{XfaReport.LimitNote} the number of pages was still changing after {MaxPageCountRounds} layouts");
+                computed = new Computed(pages, form, packets.HasXmlSignature, datasetsHash, used);
                 return true;
             }
         }
@@ -463,7 +488,7 @@ public static class PdfXfaLayout
     /// #2029 (XFA Phase 3 S2): lay a filled form out again after its datasets changed, updating the pages
     /// IN PLACE. Called by <see cref="XfaDynamicFill"/> only, through the same pipeline as
     /// <see cref="ApplyXfaLayout"/>: the template is merged afresh with the stored datasets (a remerge,
-    /// XFA 3.3 p214), FormCalc runs as it does on open (JavaScript never runs), and the pages are
+    /// XFA 3.3 p214), the scripts run as they do on open, and the pages are
     /// paginated. Then each page dictionary both layouts share is kept (outlines, links and user
     /// annotations keep pointing at it) and gets new <c>/Contents</c>, <c>/Resources</c> and generated
     /// widgets; extra pages are appended or trailing ones removed. User annotations stay on their page
@@ -476,50 +501,105 @@ public static class PdfXfaLayout
     /// streams become unreachable and the save drops them; removed widgets are recorded with the #2012
     /// save cut too.
     /// </remarks>
+    /// <param name="eventScripts">Event scripts changed the form first. When a limit ends the scripts, the
+    /// layout is refused with <see cref="XfaScriptsEndedException"/>, for the caller to drop those changes.</param>
     /// <exception cref="InvalidOperationException">The re-layout was refused or failed; the reason is the message.</exception>
-    internal static IReadOnlyList<string> Relayout(PdfDocument document, XfaFillSession session, CancellationToken cancellationToken = default)
+    internal static IReadOnlyList<string> Relayout(PdfDocument document, XfaFillSession session,
+        CancellationToken cancellationToken = default, bool eventScripts = false)
     {
-        var options = session.Options;
-        var existing = document.Pages.ToList();
-        for (int i = 0; i < existing.Count; i++)
+        if ((session.Copy is { } known ? known.PagesProblem : PagesProblem(document)) is { } changed)
+            throw new InvalidOperationException($"the form cannot be laid out again: {changed}");
+
+        var budget = new XfaBudget(session.Options.TimeLimit, cancellationToken, session.Scripts);
+        var report = new XfaReport();
+        Computed? computed = null;
+        var reason = "";
+        if (!budget.Scripts.MayRun()
+            || !TryCompute(document, session.Options, session.Presence, session.Libraries, budget, session.Copy, lastResults: null, out report, out computed, out reason)
+            || budget.Scripts.Ended != null)
         {
-            if (!IsMarked(document, existing[i])
-                || XfaWidgetWriter.Record(document, existing[i]) is not { } record
+            // Half of the scripts' results are worse than the ones from before: show those with the new value.
+            if (budget.Scripts.Ended is { } ended)
+            {
+                if (eventScripts)
+                    throw new XfaScriptsEndedException(ended);
+                if (!TryCompute(document, session.Options, session.Presence, session.Libraries, budget, session.Copy, lastResults: session.Form, out report, out computed, out reason))
+                    throw new InvalidOperationException($"the form could not be laid out again: {reason}");
+                report.Note($"{XfaReport.LimitNote} {ended}. What they work out may be out of date");
+            }
+            else
+            {
+                throw new InvalidOperationException($"the form could not be laid out again: {reason}");
+            }
+        }
+
+        if (session.Copy is { } copy)
+        {
+            if (computed!.Pages.Count != copy.PageCount && copy.AnnotatedPage is { } annotated)
+                throw new InvalidOperationException(PageCountRefusal(computed.Pages.Count, copy.PageCount, annotated));
+            copy.Computed = computed;
+            copy.Report = report;
+            session.Update(computed.Form, session.Fields);
+            session.Libraries = computed.Libraries;
+            session.TakeCalculationProblems(report.CalculationProblems);
+            return report.Notes;
+        }
+        return WritePages(document, session, computed!, report, budget);
+    }
+
+    /// <summary>Why the form can't be laid out again on these pages: they are not the ones the layout wrote. Null when they are.</summary>
+    internal static string? PagesProblem(PdfDocument document)
+    {
+        for (int i = 0; i < document.PageCount; i++)
+        {
+            var page = document.Pages[i];
+            if (!IsMarked(document, page)
+                || XfaWidgetWriter.Record(document, page) is not { } record
                 || document.Resolve(record.GetOptional(XfaWidgetWriter.PageOrdinalKey) ?? PdfNull.Instance) is not PdfInteger { Value: var ordinal }
                 || ordinal != i)
             {
-                throw new InvalidOperationException(
-                    "the form cannot be laid out again: pages were added, removed or reordered since excise laid it out.");
+                return "pages were added, removed or reordered since excise laid it out.";
             }
-            if (document.Resolve(existing[i].Dictionary.GetOptional("Rotate") ?? PdfNull.Instance) is PdfObject rotate
+            if (document.Resolve(page.Dictionary.GetOptional("Rotate") ?? PdfNull.Instance) is PdfObject rotate
                 && rotate.TryGetNumber(out var degrees) && degrees % 360 != 0)
             {
-                throw new InvalidOperationException(
-                    $"the form cannot be laid out again: page {i + 1} was rotated since excise laid it out.");
+                return $"page {i + 1} was rotated since excise laid it out.";
             }
         }
+        return null;
+    }
 
-        var budget = new XfaBudget(options.TimeLimit, cancellationToken);
-        if (!TryCompute(document, options, session.Presence, budget, cancellationToken, out var report, out var computed, out var reason))
-            throw new InvalidOperationException($"the form could not be laid out again: {reason}");
-
-        int newCount = computed.Pages.Count;
-        if (newCount != existing.Count)
+    /// <summary>The first page, from 1, with an annotation that is not one of the form's fields; null when there is none.</summary>
+    internal static int? AnnotatedPage(PdfDocument document)
+    {
+        var pages = document.Pages.ToList();
+        var generatedWidgets = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
+        foreach (var page in pages)
+            generatedWidgets.UnionWith(XfaWidgetWriter.GeneratedWidgets(document, page));
+        for (int i = 0; i < pages.Count; i++)
         {
-            var generatedWidgets = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
-            foreach (var page in existing)
-                generatedWidgets.UnionWith(XfaWidgetWriter.GeneratedWidgets(document, page));
-            for (int i = 0; i < existing.Count; i++)
+            if (document.Resolve(pages[i].Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots
+                && annots.Any(a => document.Resolve(a) is not PdfDictionary d || !generatedWidgets.Contains(d)))
             {
-                if (document.Resolve(existing[i].Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is PdfArray annots
-                    && annots.Any(a => document.Resolve(a) is not PdfDictionary d || !generatedWidgets.Contains(d)))
-                {
-                    throw new InvalidOperationException(
-                        $"the form would now take {newCount} page(s) instead of {existing.Count}, and page {i + 1} carries an " +
-                        "annotation that is not part of the form, which could not be kept on its page.");
-                }
+                return i + 1;
             }
         }
+        return null;
+    }
+
+    private static string PageCountRefusal(int count, int before, int page) =>
+        $"the form would now take {count} page(s) instead of {before}, and page {page} carries an " +
+        "annotation that is not part of the form, which could not be kept on its page.";
+
+    /// <summary>The second half of <see cref="Relayout"/>: put a finished layout on the document's pages. Runs no script.</summary>
+    internal static IReadOnlyList<string> WritePages(
+        PdfDocument document, XfaFillSession session, Computed computed, XfaReport report, XfaBudget budget)
+    {
+        var options = session.Options;
+        var existing = document.Pages.ToList();
+        int newCount = computed.Pages.Count;
+        if (newCount != existing.Count && AnnotatedPage(document) is { } page)
+            throw new InvalidOperationException(PageCountRefusal(newCount, existing.Count, page));
 
         // Everything a failure must put back: each page's own entries, and the field tree.
         var pageEntries = existing.Select(p => p.Dictionary.Select(kv => (kv.Key, kv.Value)).ToList()).ToList();
@@ -560,6 +640,7 @@ public static class PdfXfaLayout
 
         var (fields, _) = FinishPages(document, computed, writer, options, session.Presence, budget, report);
         session.Update(computed.Form, fields);
+        session.Libraries = computed.Libraries;
         session.TakeCalculationProblems(report.CalculationProblems);
         return report.Notes;
     }
@@ -848,7 +929,7 @@ public static class PdfXfaLayout
     }
 
     private static List<XfaPageArea> ReadPageAreas(
-        XElement root, XfaMerge merge, XfaLayout layout, XfaBudget budget, XfaReport report)
+        XElement root, XfaMerge merge, XfaLayout layout, XfaBudget budget, XfaReport report, Action<XfaFormNode, int>? runScripts)
     {
         var pageSet = root.Child("pageSet")
             ?? root.Descendants(root.Name.Namespace + "pageSet").FirstOrDefault();
@@ -859,7 +940,7 @@ public static class PdfXfaLayout
             foreach (var area in pageSet.Descendants(root.Name.Namespace + "pageArea"))
             {
                 budget.Tick();
-                result.Add(ReadPageArea(area, merge, layout, report));
+                result.Add(ReadPageArea(area, merge, layout, report, runScripts));
             }
         }
 
@@ -867,12 +948,13 @@ public static class PdfXfaLayout
         {
             report.Note("no page area: US Letter assumed");
             var letter = new XElement(root.Name.Namespace + "pageArea");
-            result.Add(ReadPageArea(letter, merge, layout, report));
+            result.Add(ReadPageArea(letter, merge, layout, report, null));
         }
         return result;
     }
 
-    private static XfaPageArea ReadPageArea(XElement area, XfaMerge merge, XfaLayout layout, XfaReport report)
+    private static XfaPageArea ReadPageArea(
+        XElement area, XfaMerge merge, XfaLayout layout, XfaReport report, Action<XfaFormNode, int>? runScripts)
     {
         var (width, height) = MediumSize(area.Child("medium"));
 
@@ -907,6 +989,12 @@ public static class PdfXfaLayout
             ContentAreas = contentAreas,
             ContentAreaElements = contentAreaElements,
             Fixed = fixedBox,
+            FixedOn = fixedBox == null || runScripts == null || !XfaScripts.HasPageScripts(area) ? null : page =>
+            {
+                var node = merge.MergePageArea(area, again: true);
+                runScripts(node, page);
+                return layout.Build(node, width);
+            },
             MaxOccur = occur == null ? -1 : occur.IntAttr("max", -1),
         };
     }

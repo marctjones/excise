@@ -78,7 +78,7 @@ internal sealed class SessionActions : ViewModelBase
     }
 
     /// <summary>
-    /// Run a dynamic XFA form's FormCalc scripts when it opens (#1570). App-wide like every
+    /// Run a dynamic XFA form's scripts, FormCalc and JavaScript (#1570, #2754). App-wide like every
     /// preference; applies to the next document this session opens.
     /// </summary>
     internal bool RunFormCalc

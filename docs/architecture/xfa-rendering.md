@@ -60,9 +60,8 @@ named below), not to this page.
    dynamic form add hidden and duplicate (`match="global"`) copies that an area redaction does
    not reach; decision 17 flattens them before the redaction. The `form` packet
    (decision 14) is removed with `/XFA`.
-6. **Only FormCalc runs: `initialize`, `calculate` (#1570) and the scripts of a field a person fills (#2690);
-   JavaScript never does.** The
-   interpreter is a tree-walker over our own AST under `Excise.Core/Xfa/FormCalc/`
+6. **FormCalc runs: `initialize`, `calculate` (#1570) and the scripts of a field a person fills (#2690).**
+   JavaScript is decision 16. The interpreter is a tree-walker over our own AST under `Excise.Core/Xfa/FormCalc/`
    (no reflection, no dynamic code, no `Get`/`Post`/`Put` and no host functions: absent, not
    stubbed). A script reaches the form only through `IFcHost`/`IFcObject`, and can write three
    things: a field's value, in `initialize` and `calculate` a field's or label's text color
@@ -92,7 +91,7 @@ named below), not to this page.
    writes are undone, and a "no" is a warning. Undo restores a snapshot of the data and presence
    (`XfaFillSession.LastChange`); it runs no event script. A failure is reported after the fill, as is a formula
    that starts to fail (#2689, `XfaFillSession.CalculationProblems`).
-   Not run: JavaScript (#1571), scripts on buttons, `mouseDown`, `enter`, `docReady` and every other event, a
+   Not run: scripts on buttons, `mouseDown`, `enter`, `docReady` and every other event, a
    script marked `runAt="server"`, and an event that listens to another object (`ref`).
 7. **A laid-out dynamic form is fillable through `PdfField.SetValue` (#2029, slice S2).** Its
    values are drawn by AcroForm widgets the layout generates (decision 11, #2028). A generated
@@ -117,7 +116,7 @@ named below), not to this page.
    declarative tests (`nullTest`, default `disabled`; `formatTest`, default `warning`, only with a
    `validate` picture; the datatype test of an `integer`, `float` or `decimal` value; p381-386,
    p880-881) are hints and a warning after the commit (`XfaValidation`), never a refusal: p383
-   recommends letting the user move on, and excise does not block a save. `scriptTest` never runs.
+   recommends letting the user move on, and excise does not block a save. Its script test runs after the fill (decisions 6 and 16).
    After Save the open document is the saved copy, made fillable again on reload. Static XFA forms are
    fillable: their AcroForm fields are edited as usual and `PdfField.SetValue` writes the same
    value into the datasets (`XfaStaticDataSync`, #2013). Converting to AcroForm (#1569) is closed. A
@@ -225,9 +224,50 @@ named below), not to this page.
     January 2012) is kept at `test-pdfs/archives/xfa_spec_3_3.pdf`, which is gitignored and is
     never committed (Adobe copyright; source and checksum on #1547). Cite it by page number;
     its printed page numbers equal the PDF page index.
-16. **XFA JavaScript never runs.** #1571 (a restricted JavaScript engine) is closed. Totals,
-    validations and barcodes a form computes in JavaScript are not updated by excise; the
-    dynamic-form notice says JavaScript does not run.
+16. **XFA JavaScript runs in excise's own small engine (#2754, #2878).** `Excise.XfaJavaScript` runs a script
+    or refuses it before its first line; #1571, a general engine, stays closed. The scripts that run are
+    `initialize`, `calculate` and `ready` as the form opens (`ready` of a page's header or footer once for each
+    page), and the `change`, `click`, `exit` and `validate` scripts of a field a person fills.
+    - *Reach.* `XfaScripts.JavaScript.cs` is the whole of it: the merged form's objects, `$record` for
+      reading, `xfa.layout.page` and `pageCount`, and `xfa.host.messageBox`, whose text becomes a notice. A
+      script can set a value, `presence`, `access`, `mandatory` and a text color. Any other name ends the script; nothing
+      reads as blank. A message box with a choice of buttons ends it too, because nobody answers.
+    - *The form's own functions.* A `script` in `variables` is a library (`XfaLibraries`) that scripts reach by its name.
+      Its variables last while the form is open: text and numbers a script leaves there are kept, and a changed list or
+      object is not, so a later script that needs it is stopped and named. Every layout runs the opening scripts again. They get fresh
+      libraries, so they can't reset what later scripts left. Names inside a library are looked for from where it is in the form;
+      `$` and `resolveNode` mean the object whose script called, as forms that pass `"this"` rely on.
+    - *Failure.* A script that ends early is undone and named, like a formula. A value it should have worked
+      out is not guessed.
+    - *Not run.* Buttons, `enter`, `full`, `docReady`, and every event for printing, saving, submitting and signing.
+      A script cannot add or remove rows, go online, open a file or run another object's script.
+    - *Beside the window.* `XfaFormWork` copies the form's data, does the entry, the scripts and the layout on
+      the copy, and then puts data and pages in the document in one go, on the thread that owns it. `XfaFormRuns` in the app
+      takes entries one at a time. Saving, printing, exporting and Undo wait for it; changes to the pages
+      are refused meanwhile. Closing the document drops the work.
+    - *Ends.* All scripts of one entry, or of one opening, share `XfaScriptClock` (5 seconds of script time), which the Stop button
+      also ends. Then nothing the scripts changed is kept, the entry is, and the form shows the results from before,
+      with a notice that they may be out of date. The next entry runs them again. Calculations that set each other off stop as soon
+      as their values repeat.
+    - *What was just typed.* A `change` script runs once for the whole entry. When it reads or sets `xfa.event.change`, `selStart` or
+      `selEnd`, that run is undone and `XfaTyping` goes through the entry letter by letter, as if typed without a mistake or a paste.
+      What the script lets through replaces the entry, and the person is told. `fullText` is the field's whole text, as Adobe's
+      scripting guide uses it. After `change`, these names end the script, because excise doesn't know which key left the field.
+    - *Text patterns.* `JsPattern` reads a regular expression into steps and `JsPatternMatcher` follows them, with a list of ways to go
+      back to in place of calls inside each other. Each step counts toward the script's limits, and at most a million ways are kept, so
+      `/^(a+)+$/` on 40 letters ends as "too long". .NET's `Regex` is not used: only a clock stops it, it can't be
+      charged for memory, and its loops, groups and letter cases differ from JavaScript's.
+    - *Dates.* A form's own script or field called `Date` comes before JavaScript's, as two of the collected forms need; `new Date` is always
+      JavaScript's. `JsCalendar` does the arithmetic of ECMAScript 5.1 itself; the clock and the time zone come from `JsLimits.Clock`.
+      The methods that write a date in the computer's language are left out, and a text that JavaScript engines read differently as a date, such as
+      `1/2/20`, ends the script. Acrobat's `util.scand` and `util.printd` are left out too: how they read what doesn't fit their pattern is not
+      documented. A loop that has read the clock since it was last compared doesn't count as repeating itself.
+    - *Endless loops.* Each loop counts its rounds and each function its calls (`JsLimits`). After 1,000 rounds a loop is
+      also compared with an earlier round, saved again each time the count doubles (Brent's method). When all it can reach is the same,
+      the form included, it can never end and is stopped. The whole state is compared, not a hash, so a loop that would end is
+      never stopped for this. The comparing costs nothing below 1,000 rounds and may use a quarter of the loop's own steps after that:
+      90,000 rounds took 34 to 63 % longer, 12 to 22 ms, on 2026-12-29. The message says whether a script repeated itself, went round
+      too often, used too much memory or took too long.
 17. **Redacting a filled dynamic form flattens the generated fields first.** Generated hidden
     and duplicate widgets can hold a value that an area redaction removed from a visible field,
     so the generated fields are baked into the page content, then the normal parse, filter,
@@ -476,7 +516,7 @@ Phase 2 pages, which the S1 oracles compare against.
 
 The result lists what the rendition leaves out, and the banner summarises it:
 
-- scripts present (event names counted), per #1570/#1571;
+- scripts that did not run (event names counted);
 - images, in a draw or an `imageEdit` field, that no decoder opens (without a
   decoder, anything but JPEG; Excise.App
   decodes the rest), and `href` images that are not in the document's
@@ -504,12 +544,11 @@ The result lists what the rendition leaves out, and the banner summarises it:
   plus descent. The cached runs say nothing about grown boxes. pdf.js then adds two things excise
   does not: the width of a border whose `presence` is `hidden`, and the field's margins a second
   time. It also gives an empty field no width, where excise keeps the `minW` the form asks for. So
-  the page counts of a long form differ: Luxembourg's RESA journal of 2017-01-31 takes 100 pages here
+  the page counts of a long form differ: Luxembourg's RESA journal of 2017-01-31 takes 82 pages here
   and 119 in pdf.js, with the same 685 entries in both (#2669). Every denomination, RCS number and
   deposit reference of those entries is on Excise's pages. A publication whose reference is a link
-  keeps that number in a hidden field; the visible caption is filled by JavaScript, which does not
-  run, so the caption stays the template's `RESA_YYYY_NNNN-P`. That form's JavaScript, which neither
-  runs, would hide its empty fields and so make it shorter than either.
+  keeps that number in a hidden field; the visible caption is filled by JavaScript that sets a caption, which excise does not
+  let it, so the caption stays the template's `RESA_YYYY_NNNN-P`. The form's own scripts hide its empty lines; without them it takes 100 pages here.
 - A word may overhang its line by 0.05 em before it wraps or breaks.
 
 ### Speed
@@ -548,14 +587,13 @@ named; the code is the authority.
 | String growth | one string's length; characters all built-ins return in one run | `FcLimits.MaxStringLength`, `FcLimits.MaxTotalStringChars`, charged in `FormCalcBuiltins.Add`; `Replace` and `Space` check before allocating |
 | Wide SOM matches | objects in one match list or `foreach` | `FcLimits.MaxListItems` |
 | Nesting to reset the budget | `Eval` depth; a nested `Eval` or `resolveNode` gets what is left of the caller's steps, characters and time, and its spending is charged back | `FcLimits.MaxEvalDepth`, `FormCalcInterpreter.Remaining`/`Absorb` |
-| Many scripts in one form | script runs per form; wall clock between scripts; calculate passes | `XfaScripts.MaxScriptRuns`, `XfaScripts.TotalTimeLimit`, `XfaScripts.MaxCalculatePasses` |
-| Event scripts of one fill | wall clock for all of them and the merges between them; each script once | `XfaEventScripts.TimeLimit` |
+| Many scripts in one form | script runs per form; one clock for all scripts of an entry or an opening; calculate passes, and an end when values repeat | `XfaScripts.MaxScriptRuns`, `XfaScriptClock`, `XfaScripts.MaxCalculatePasses` |
+| Event scripts of one fill | the same clock; each script once | `XfaScriptClock` |
 | The whole layout | wall clock plus the caller's token | `XfaLayoutOptions.TimeLimit`; the app passes `PdfDocumentService.XfaLayoutTimeLimit` |
 
 Limits of the bounds: the clock is read between steps, never inside one built-in call, so a
 single call on strings of `MaxStringLength` characters (`At`, `Replace`) runs to completion.
-`TotalTimeLimit` is checked before each script, so a form can overrun it by one script's
-`TimeLimit`. Memory is bounded through strings; objects and lists come from the form, which
+The JavaScript engine has its own bounds, `JsLimits`. Memory is bounded through strings; objects and lists come from the form, which
 `XfaBudget` already caps.
 
 `FormCalcFuzzTests` holds the bounds: seeded random programs, every built-in with hostile
@@ -568,7 +606,7 @@ and must stay inside its steps, characters, allocation and time.
 every other root, `$data` and `$host` included, is empty) and its field values and properties. The built-ins
 are pure functions of their arguments except `Date`, `Time` and `Uuid`. There is no
 reflection, no dynamic code, no file, network, clipboard, environment or host-application
-access: `Get`, `Post`, `Put`, `xfa.host.*` and every other host method are absent, not stubbed
+access: `Get`, `Post`, `Put` and every host method are absent for FormCalc, not stubbed (what JavaScript has is decision 16)
 (`FormCalcInterpreterTests.HostFunctions_DoNotExist`, `NoBuiltinReachesTheOutsideWorld`).
 The only methods a script may call on an object are `resolveNode`/`resolveNodes`, whose
 argument must be a plain SOM accessor, and `xfa.layout.pageCount()`, which has none.

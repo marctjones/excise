@@ -127,7 +127,7 @@ internal static class XfaRepeatingInstances
             return "the subform binds no data, so its instances cannot be added or removed.";
         if (match is "global" or "dataRef" || element.Attr("scope") == "none")
             return $"the subform binds its data with match=\"{match}\"{(element.Attr("scope") == "none" ? " and scope=\"none\"" : "")}, which excise does not add or remove instances of.";
-        if (chain.Select(n => XfaFieldMap.AccessOf(n.Element)).Max() is var access && access != XfaAccess.Open)
+        if (chain.Select(n => XfaFieldMap.AccessOf(n)).Max() is var access && access != XfaAccess.Open)
             return $"its access is {access switch { XfaAccess.ReadOnly => "readOnly", XfaAccess.Protected => "protected", _ => "nonInteractive" }} (on the subform or an enclosing one, p727).";
         return null;
     }

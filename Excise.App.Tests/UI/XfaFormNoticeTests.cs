@@ -116,7 +116,7 @@ public class XfaFormNoticeTests : IDisposable
         vm.XfaNoticeSeverity.Should().Be(NoticeSeverity.Informational);
         vm.XfaNoticeTitle.Should().Be(MainWindowViewModel.LaidOutXfaNoticeTitle);
         vm.XfaNoticeMessage.Should().Be(MainWindowViewModel.LaidOutXfaNoticeMessage);
-        vm.XfaNoticeMessage.Should().Contain("scripts don't run");
+        vm.XfaNoticeMessage.Should().Contain("can't run every script");
         vm.HasUnsavedDocumentChanges.Should().BeFalse("laying out the form is not an edit");
     }
 
@@ -190,7 +190,7 @@ public class XfaFormNoticeTests : IDisposable
             vm.IsXfaNoticeOpen.Should().BeTrue();
             vm.XfaNoticeMessage.Should().Contain("missing").And.Contain("moved between pages")
                 .And.Contain("Adobe Acrobat Reader").And.Contain("You can fill its fields here")
-                .And.Contain("JavaScript and button scripts don't run", "#2030: the user is told what filling here cannot update");
+                .And.Contain("excise can't run every script", "#2030: the user is told what filling here cannot update");
             if (fixture == "ohio-expense-report.pdf")
             {
                 vm.HasXfaLayoutWarnings.Should().BeFalse("its logo, the one thing excise left out, is drawn since #1824");

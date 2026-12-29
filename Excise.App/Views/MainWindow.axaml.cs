@@ -505,6 +505,9 @@ internal partial class MainWindow : Window
     private void OnSignatureDetailsRequested(object? sender, EventArgs e) =>
         _signatureDetails.OnSignatureDetailsRequested(sender, e);
 
+    private void OnStopXfaScripts(object? sender, EventArgs e) =>
+        (DataContext as MainWindowViewModel)?.FormFields.XfaRuns.StopCommand.Execute().Subscribe();
+
     private void OnToastActionRequested(object? sender, EventArgs e) =>
         _toastSurface.OnToastActionRequested(sender, e);
 

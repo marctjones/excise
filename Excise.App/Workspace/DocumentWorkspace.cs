@@ -444,7 +444,7 @@ internal sealed class DocumentWorkspace : DocumentTabsViewModel.ITabsHost
     internal void FinishTyping()
     {
         foreach (var session in _sessions.Where(s => !s.IsDisposed).ToArray())
-            session.ViewModel.FinishTypingOnPage();
+            _ = session.ViewModel.FinishTypingOnPage();
     }
 
     /// <summary>

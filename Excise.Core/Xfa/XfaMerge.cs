@@ -50,6 +50,21 @@ internal sealed class XfaFormNode
     /// </summary>
     public string? TextColorOverride { get; set; }
 
+    /// <summary>The <c>access</c>, null test and tooltip a script set on this instance (#2754); null where none did.</summary>
+    public string? AccessOverride { get; set; }
+
+    /// <inheritdoc cref="AccessOverride"/>
+    public string? NullTestOverride { get; set; }
+
+    /// <inheritdoc cref="AccessOverride"/>
+    public string? ToolTipOverride { get; set; }
+
+    /// <summary>
+    /// A script that runs when the form opens set this value. It runs again in every layout, so a value a
+    /// person gives the field afterwards has to be put back over it (<see cref="XfaScriptState.Filled"/>).
+    /// </summary>
+    public bool ValueSetOnOpen { get; set; }
+
     public string Presence => PresenceOverride ?? Element.Presence();
 
     /// <summary>Hidden and inactive objects take no space; invisible ones do.</summary>
@@ -143,16 +158,23 @@ internal sealed class XfaMerge
     /// A page area's own content (headers, footers, page furniture). It is
     /// laid out at the page origin on every page that uses the area.
     /// </summary>
-    public XfaFormNode MergePageArea(XElement pageArea)
+    /// <param name="again">The area was merged before, for another page: its scripts are already counted.</param>
+    public XfaFormNode MergePageArea(XElement pageArea, bool again = false)
     {
         var node = new XfaFormNode(XfaNodeKind.Area, pageArea);
+        _countScripts = !again;
         CountScripts(pageArea);
         BuildChildren(node, pageArea, scope: null, depth: 1);
+        _countScripts = true;
         return node;
     }
 
+    private bool _countScripts = true;
+
     private void CountScripts(XElement container)
     {
+        if (!_countScripts)
+            return;
         foreach (var ev in container.ChildrenNamed("event"))
         {
             if (ev.Child("script") is { } script)

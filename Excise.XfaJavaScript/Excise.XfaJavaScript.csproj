@@ -1,11 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- #2754: a small JavaScript interpreter for XFA forms only. Nothing else in Excise references it. -->
+  <!-- #2754: a small JavaScript interpreter for XFA forms only. Excise.Core runs the scripts of a dynamic
+       XFA form with it; nothing else references it. -->
   <PropertyGroup>
     <IsAotCompatible>true</IsAotCompatible>
-    <IsPackable>false</IsPackable>
     <RootNamespace>Excise.XfaJavaScript</RootNamespace>
   </PropertyGroup>
+
+  <!-- For the Excise.Core package, which depends on this one. -->
+  <PropertyGroup>
+    <PackageId>Excise.XfaJavaScript</PackageId>
+    <Authors>Marc Jones</Authors>
+    <Description>The small JavaScript interpreter Excise.Core uses for the scripts of XFA forms.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/marctjones/excise</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Excise.XfaJavaScript.Tests" />

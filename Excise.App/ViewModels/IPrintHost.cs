@@ -31,7 +31,7 @@ internal interface IPrintHost : INotifyPropertyChanged
     string OperationStatus { get; set; }
 
     /// <summary>Put a form field, text box or note still being typed into the document.</summary>
-    void FinishTypingOnPage();
+    Task FinishTypingOnPage();
 
     /// <summary>Bring the pending marks' page numbers up to date before they are read.</summary>
     void SyncPendingRedactionPages();

@@ -52,14 +52,25 @@ internal sealed class XfaBudget
     private int _instances;
     private int _boxes;
 
-    public XfaBudget(TimeSpan timeLimit, CancellationToken cancellationToken)
+    /// <param name="scripts">The scripts' own limit; null for a layout that is on its own.</param>
+    public XfaBudget(TimeSpan timeLimit, CancellationToken cancellationToken, XfaScriptClock? scripts = null)
     {
         _timeLimit = timeLimit;
         _cancellationToken = cancellationToken;
+        Scripts = scripts ?? new XfaScriptClock(cancellationToken);
     }
+
+    /// <summary>What limits the form's scripts, over every layout one entry or one opening takes.</summary>
+    public XfaScriptClock Scripts { get; }
+
+    /// <summary>The whole layout is to stop, not its scripts alone.</summary>
+    public bool Cancelled => _cancellationToken.IsCancellationRequested;
 
     /// <summary>The time limit stopped this layout, so the form is slow rather than unsupported (#2630).</summary>
     public bool TimedOut { get; private set; }
+
+    /// <summary>Time left before the limit; never negative.</summary>
+    public TimeSpan Remaining => _timeLimit > _clock.Elapsed ? _timeLimit - _clock.Elapsed : TimeSpan.Zero;
 
     /// <summary>Check cancellation and the wall clock. Cheap; call in every loop.</summary>
     public void Tick()

@@ -15,6 +15,9 @@ internal sealed class XfaPage
 
     public XfaPageArea Area { get; }
 
+    /// <summary>The page area's own content on this page (<see cref="XfaPageArea.FixedOn"/>).</summary>
+    public XfaBox? Fixed { get; set; }
+
     public List<XfaPaint> Paints { get; } = new();
 }
 
@@ -34,6 +37,12 @@ internal sealed class XfaPageArea
 
     /// <summary>The page's own fixed content, laid out at the page origin.</summary>
     public XfaBox? Fixed { get; init; }
+
+    /// <summary>
+    /// The fixed content of the page with this number, when the area's scripts make it differ from page to
+    /// page (#2754); null when <see cref="Fixed"/> serves every page.
+    /// </summary>
+    public Func<int, XfaBox?>? FixedOn { get; init; }
 
     /// <summary><c>occur max</c>; -1 for unlimited.</summary>
     public int MaxOccur { get; init; } = -1;
@@ -527,8 +536,9 @@ internal sealed class XfaPaginator
         _filledAreas.Clear();
         EnterArea(contentArea);
 
-        if (area.Fixed != null)
-            EmitTree(area.Fixed, 0, 0, depth: 0);
+        _page.Fixed = area.FixedOn == null ? area.Fixed : area.FixedOn(_pages.Count);
+        if (_page.Fixed != null)
+            EmitTree(_page.Fixed, 0, 0, depth: 0);
     }
 
     private void CloseOpenFragments()

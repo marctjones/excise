@@ -10,25 +10,40 @@ internal sealed class JsParser
     private JsToken _current;
     private int _depth;
     private int _switchDepth;
-    private readonly HashSet<string> _variables = new(StringComparer.Ordinal);
+    private int _loopDepth;
+    /// <summary>In the first part of a <c>for</c>, where <c>in</c> is not an operator.</summary>
+    private bool _noIn;
+    private int _blockDepth;
+    private Declared _declared = new();
     private readonly HashSet<string> _leftOut = new(StringComparer.Ordinal);
+    private readonly string? _library;
 
-    private JsParser(string text, JsLimits limits)
+    /// <summary>What the script or function being read declares.</summary>
+    private sealed class Declared
+    {
+        public HashSet<string> Variables { get; } = new(StringComparer.Ordinal);
+        public List<JsFunctionCode> Functions { get; } = [];
+        public bool InFunction { get; init; }
+    }
+
+    private JsParser(string text, JsLimits limits, string? library)
     {
         _limits = limits;
+        _library = library;
         _lexer = new JsLexer(text, limits);
         _current = _lexer.Next();
     }
 
-    public static JsScript Parse(string text, JsLimits limits) => new JsParser(text, limits).ParseScript();
+    /// <param name="library">The name of the script when it is one others call, for messages.</param>
+    public static JsScript Parse(string text, JsLimits limits, string? library = null) => new JsParser(text, limits, library).ParseScript();
 
     private JsScript ParseScript()
     {
         var body = ParseStatementList(RightBrace, Eof);
         if (_current.Kind != Eof) throw Error($"Unexpected '{TokenText()}'");
         // A script may have a variable of its own by one of these names, declared further down.
-        if (_leftOut.FirstOrDefault(n => !_variables.Contains(n)) is { } leftOut) throw Refuse(leftOut);
-        return new JsScript(_variables, body);
+        if (_leftOut.FirstOrDefault(n => !_declared.Variables.Contains(n) && !_declared.Functions.Exists(f => f.Name == n)) is { } leftOut) throw Refuse(leftOut);
+        return new JsScript(_declared.Variables, _declared.Functions, body);
     }
 
     private List<JsStmt> ParseStatementList(params JsTokenKind[] ends)
@@ -71,19 +86,25 @@ internal sealed class JsParser
                 case Break:
                     return ParseBreak();
                 case For:
+                    return ParseFor();
                 case While:
+                    return ParseWhile();
                 case Do:
-                    throw Refuse("loop");
+                    return ParseDo();
                 case Function:
-                    throw Refuse("function");
+                    return ParseFunctionDeclaration();
                 case Class:
                     throw Refuse("class");
                 case With:
                     throw Refuse("with");
                 case Return:
-                    throw Refuse("return");
+                    return ParseReturn();
                 case Continue:
-                    throw Refuse("loop");
+                    Advance();
+                    if (_current.Kind == Identifier && !_current.NewlineBefore) throw Refuse("label");
+                    if (_loopDepth == 0) throw Error("continue outside a loop");
+                    EndStatement();
+                    return new JsContinue();
                 case Debugger:
                     throw Refuse("debugger");
                 default:
@@ -96,12 +117,155 @@ internal sealed class JsParser
     private JsStmt ParseBlock()
     {
         Expect(LeftBrace);
+        _blockDepth++;
         var body = ParseStatementList(RightBrace);
+        _blockDepth--;
         Expect(RightBrace);
         return new JsBlock(body);
     }
 
+    private string Place(int position) =>
+        $"line {_lexer.LineOf(position)}{(_library == null ? "" : $" of '{_library}'")}";
+
+    private JsStmt ParseLoopBody()
+    {
+        _loopDepth++;
+        try { return ParseStatement(); }
+        finally { _loopDepth--; }
+    }
+
+    private JsStmt ParseWhile()
+    {
+        var place = Place(_current.Position);
+        Advance();
+        Expect(LeftParen);
+        var test = ParseExpression();
+        Expect(RightParen);
+        return new JsLoop(place, null, test, null, ParseLoopBody(), TestFirst: true);
+    }
+
+    private JsStmt ParseDo()
+    {
+        var place = Place(_current.Position);
+        Advance();
+        var body = ParseLoopBody();
+        Expect(While);
+        Expect(LeftParen);
+        var test = ParseExpression();
+        Expect(RightParen);
+        if (_current.Kind == Semicolon) Advance();
+        return new JsLoop(place, null, test, null, body, TestFirst: false);
+    }
+
+    private JsStmt ParseFor()
+    {
+        var place = Place(_current.Position);
+        Advance();
+        Expect(LeftParen);
+        JsStmt? init = null;
+        JsExpr? target = null;
+        _noIn = true;
+        try
+        {
+            if (_current.Kind is Let or Const) throw Refuse(_current.Text);
+            if (_current.Kind == Var)
+            {
+                var declare = ParseBindings();
+                init = declare;
+                if (declare.Bindings is [var (name, _)]) target = new JsName(name);
+            }
+            else if (_current.Kind != Semicolon)
+            {
+                target = ParseExpression();
+                init = new JsExprStmt(target);
+            }
+        }
+        finally { _noIn = false; }
+
+        if (_current.Kind == In && target != null)
+        {
+            RequireTarget(target);
+            Advance();
+            var over = ParseExpression();
+            Expect(RightParen);
+            return new JsForIn(place, init as JsVar, target, over, ParseLoopBody());
+        }
+        if (_current is { Kind: Identifier, Text: "of" }) throw Refuse("for of");
+
+        Expect(Semicolon);
+        var test = _current.Kind == Semicolon ? null : ParseExpression();
+        Expect(Semicolon);
+        var step = _current.Kind == RightParen ? null : ParseExpression();
+        Expect(RightParen);
+        return new JsLoop(place, init, test, step, ParseLoopBody(), TestFirst: true);
+    }
+
+    private JsStmt ParseReturn()
+    {
+        if (!_declared.InFunction) throw Error("return outside a function");
+        Advance();
+        var value = _current.NewlineBefore || _current.Kind is Semicolon or RightBrace or Eof ? null : ParseExpression();
+        EndStatement();
+        return new JsReturn(value);
+    }
+
+    private JsStmt ParseFunctionDeclaration()
+    {
+        // Browsers and Acrobat disagree on when such a function exists.
+        if (_blockDepth + _loopDepth + _switchDepth > 0) throw Refuse("function inside a block");
+        var code = ParseFunction(expression: false);
+        _declared.Functions.Add(code);
+        return new JsEmpty();
+    }
+
+    private JsFunctionCode ParseFunction(bool expression)
+    {
+        var place = Place(_current.Position);
+        Advance();
+        var name = "";
+        if (_current.Kind == Identifier)
+        {
+            name = _current.Text;
+            RefuseName(name);
+            Advance();
+        }
+        else if (!expression) throw Error("Expected a name");
+
+        Expect(LeftParen);
+        var parameters = new List<string>();
+        while (_current.Kind != RightParen)
+        {
+            if (_current.Kind != Identifier) throw Error("Expected a parameter name");
+            RefuseName(_current.Text);
+            parameters.Add(_current.Text);
+            Advance();
+            if (_current.Kind != Comma) break;
+            Advance();
+        }
+        Expect(RightParen);
+
+        var (outer, switches, loops, blocks, noIn) = (_declared, _switchDepth, _loopDepth, _blockDepth, _noIn);
+        _declared = new Declared { InFunction = true };
+        (_switchDepth, _loopDepth, _blockDepth, _noIn) = (0, 0, 0, false);
+        Expect(LeftBrace);
+        var body = ParseStatementList(RightBrace);
+        var script = new JsScript(_declared.Variables, _declared.Functions, body);
+        (_declared, _switchDepth, _loopDepth, _blockDepth, _noIn) = (outer, switches, loops, blocks, noIn);
+        Expect(RightBrace);
+        return new JsFunctionCode(name, place, parameters, script) { IsExpression = expression };
+    }
+
+    /// <summary>Refuse the script, or inside a function only the moment that gets there: most forms never call half of theirs.</summary>
+    private JsLeftOut LeftOut(string construct) => _declared.InFunction ? new JsLeftOut(construct) : throw Refuse(construct);
+
     private JsStmt ParseVar()
+    {
+        var declare = ParseBindings();
+        EndStatement();
+        return declare;
+    }
+
+    private JsVar ParseBindings()
     {
         Advance();
         var bindings = new List<(string, JsExpr?)>();
@@ -110,7 +274,7 @@ internal sealed class JsParser
             if (_current.Kind != Identifier) throw Error("Expected a name");
             var name = _current.Text;
             RefuseName(name);
-            _variables.Add(name);
+            _declared.Variables.Add(name);
             Advance();
             JsExpr? init = null;
             if (_current.Kind == Assign)
@@ -122,7 +286,6 @@ internal sealed class JsParser
             if (_current.Kind != Comma) break;
             Advance();
         }
-        EndStatement();
         return new JsVar(bindings);
     }
 
@@ -228,7 +391,7 @@ internal sealed class JsParser
         Advance();
         if (_current.Kind == Identifier && !_current.NewlineBefore)
             throw Refuse("labelled break");
-        if (_switchDepth == 0) throw Refuse("break outside switch");
+        if (_switchDepth == 0 && _loopDepth == 0) throw Error("break outside a loop or switch");
         EndStatement();
         return new JsBreak();
     }
@@ -299,9 +462,15 @@ internal sealed class JsParser
     private JsExpr ParseRelational()
     {
         var left = ParseShift();
-        while (_current.Kind is Lt or Le or Gt or Ge or Instanceof or In)
+        while (_current.Kind is Lt or Le or Gt or Ge or Instanceof || (_current.Kind == In && !_noIn))
         {
-            if (_current.Kind == Instanceof) throw Refuse("instanceof");
+            if (_current.Kind == Instanceof)
+            {
+                left = LeftOut("instanceof");
+                Advance();
+                ParseShift();
+                continue;
+            }
             var op = _current.Kind == In ? "in" : _current.Text;
             Advance();
             left = new JsBinary(op, left, ParseShift());
@@ -358,7 +527,11 @@ internal sealed class JsParser
                 case Tilde: Advance(); return new JsUnary("~", ParseUnary());
                 case Typeof: Advance(); return new JsUnary("typeof", ParseUnary());
                 case JsTokenKind.Void: Advance(); return new JsUnary("void", ParseUnary());
-                case Delete: throw Refuse("delete");
+                case Delete:
+                    var delete = LeftOut("delete");
+                    Advance();
+                    ParseUnary();
+                    return delete;
                 case PlusPlus: Advance(); return new JsUpdate("++", RequireTarget(ParseUnary()), Prefix: true);
                 case MinusMinus: Advance(); return new JsUpdate("--", RequireTarget(ParseUnary()), Prefix: true);
                 default: return ParsePostfix();
@@ -404,8 +577,6 @@ internal sealed class JsParser
             }
             if (_current.Kind == LeftParen)
             {
-                if (expr is JsMember { Name: "match" or "search" })
-                    throw Refuse("pattern");
                 expr = new JsCall(expr, ParseArguments());
                 continue;
             }
@@ -438,15 +609,20 @@ internal sealed class JsParser
             case Identifier:
                 {
                     var name = _current.Text;
-                    RefuseName(name);
-                    if (JsGlobals.IsLeftOut(name)) _leftOut.Add(name);
+                    var construct = LeftOutName(name);
+                    var refused = construct == null ? null : LeftOut(construct);
+                    // In a function, reading the name says so.
+                    if (!_declared.InFunction && JsGlobals.IsLeftOut(name)) _leftOut.Add(name);
                     Advance();
-                    return new JsName(name);
+                    return refused ?? (JsExpr)new JsName(name);
                 }
             case LeftParen:
                 Advance();
                 if (_current.Kind == RightParen) throw Refuse("function"); // () => ...
+                var noIn = _noIn;
+                _noIn = false;
                 var inner = ParseExpression();
+                _noIn = noIn;
                 Expect(RightParen);
                 return inner;
             case LeftBracket:
@@ -456,10 +632,17 @@ internal sealed class JsParser
             case New:
                 return ParseNew();
             case Function:
-                throw Refuse("function");
+                return new JsFunctionExpr(ParseFunction(expression: true));
             case Slash:
             case OperatorAssign when _current.Text == "/=":
-                throw Refuse("pattern");
+                var pattern = _lexer.ReadPattern(_current.Position);
+                Advance();
+                return new JsPatternExpr(pattern);
+            case Lt when _lexer.IsXml(_current.Position):
+                var xml = LeftOut("XML in a script");
+                _lexer.SkipXml(_current.Position);
+                Advance();
+                return xml;
             default:
                 throw Error($"Unexpected '{TokenText()}'");
         }
@@ -590,10 +773,15 @@ internal sealed class JsParser
 
     private static void RefuseName(string name)
     {
-        if (name is "Date") throw Refuse("date");
-        if (name is "RegExp") throw Refuse("pattern");
-        if (name is "eval" or "Function") throw Refuse("function");
+        if (LeftOutName(name) is { } construct) throw Refuse(construct);
     }
+
+    private static string? LeftOutName(string name) => name switch
+    {
+        "eval" or "Function" => "function from text",
+        "arguments" => "arguments",
+        _ => null,
+    };
 
     private static bool IsKeywordName(JsTokenKind kind) => kind is
         True or False or Null or Undefined or Var or Let or Const or If or Else
