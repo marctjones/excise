@@ -206,12 +206,16 @@ internal static partial class PdfFunctionEvaluator
             return null;
 
         var domain = reader.GetNumberArray(func, "Domain");
-        inputs = ClipToPairs(inputs, domain);
+        if (!IsWithinPairs(inputs, domain))
+        {
+            inputs = (double[])inputs.Clone();
+            ClipToPairs(inputs, domain);
+        }
 
         var result = reader.GetInt(func, "FunctionType", -1) switch
         {
             0 => EvaluateSampled(func, inputs, reader),
-            2 => EvaluateExponential(func, inputs.Length > 0 ? inputs[0] : 0, reader),
+            2 => EvaluateExponential(func, inputs, reader),
             3 => EvaluateStitching(func, inputs.Length > 0 ? inputs[0] : 0, domain, reader, depth),
             4 => EvaluateCalculator(func, inputs, domain, reader),
             _ => null
@@ -220,53 +224,66 @@ internal static partial class PdfFunctionEvaluator
         if (result == null)
             return null;
 
-        var range = reader.GetNumberArray(func, "Range");
-        for (var i = 0; i < result.Length; i++)
-        {
-            if (double.IsNaN(result[i]))
-                result[i] = range != null && i * 2 < range.Length ? range[i * 2] : 0;
-        }
-
-        return ClipToPairs(result, range);
+        FinishOutputs(result, reader.GetNumberArray(func, "Range"));
+        return result;
     }
 
-    private static double[] ClipToPairs(double[] values, double[]? pairs)
+    /// <summary>What every function does with its results: NaN becomes the /Range minimum (or 0), and the rest is clipped to /Range.</summary>
+    private static void FinishOutputs(Span<double> outputs, double[]? range)
     {
-        if (pairs == null || pairs.Length < 2)
-            return values;
+        for (var i = 0; i < outputs.Length; i++)
+        {
+            if (double.IsNaN(outputs[i]))
+                outputs[i] = range != null && i * 2 < range.Length ? range[i * 2] : 0;
+        }
 
-        double[]? clipped = null;
+        ClipToPairs(outputs, range);
+    }
+
+    private static bool IsWithinPairs(double[] values, double[]? pairs)
+    {
+        for (var i = 0; pairs != null && i < values.Length && i * 2 + 1 < pairs.Length; i++)
+        {
+            if (!(values[i] >= pairs[i * 2] && values[i] <= pairs[i * 2 + 1]))
+                return false;
+        }
+        return true;
+    }
+
+    private static void ClipToPairs(Span<double> values, double[]? pairs)
+    {
+        if (pairs == null)
+            return;
         for (var i = 0; i < values.Length && i * 2 + 1 < pairs.Length; i++)
         {
             var lo = Math.Min(pairs[i * 2], pairs[i * 2 + 1]);
             var hi = Math.Max(pairs[i * 2], pairs[i * 2 + 1]);
-            var v = Math.Clamp(values[i], lo, hi);
-            if (v != values[i])
-            {
-                clipped ??= (double[])values.Clone();
-                clipped[i] = v;
-            }
+            values[i] = Math.Clamp(values[i], lo, hi);
         }
-
-        return clipped ?? values;
     }
 
-    private static double[] EvaluateExponential(PdfDictionary func, double t, Reader reader)
-    {
-        var n = reader.GetNumber(func, "N", 1.0);
-        var c0 = reader.GetNumberArray(func, "C0") ?? new[] { 0.0 };
-        var c1 = reader.GetNumberArray(func, "C1") ?? new[] { 1.0 };
-        var len = Math.Max(c0.Length, c1.Length);
-        var result = new double[len];
+    private static readonly double[] DefaultC0 = { 0.0 };
+    private static readonly double[] DefaultC1 = { 1.0 };
 
-        for (int i = 0; i < len; i++)
+    private static double[] EvaluateExponential(PdfDictionary func, double[] inputs, Reader reader)
+    {
+        var c0 = reader.GetNumberArray(func, "C0") ?? DefaultC0;
+        var c1 = reader.GetNumberArray(func, "C1") ?? DefaultC1;
+        var result = new double[Math.Max(c0.Length, c1.Length)];
+        Interpolate(reader.GetNumber(func, "N", 1.0), c0, c1, inputs, result);
+        return result;
+    }
+
+    /// <summary>Type 2 (§7.10.3): between <paramref name="c0"/> and <paramref name="c1"/> by the input to the power <paramref name="n"/>.</summary>
+    private static void Interpolate(double n, double[] c0, double[] c1, double[] inputs, Span<double> result)
+    {
+        var weight = Math.Pow(inputs.Length > 0 ? inputs[0] : 0, n);
+        for (var i = 0; i < result.Length; i++)
         {
             var v0 = i < c0.Length ? c0[i] : 0;
             var v1 = i < c1.Length ? c1[i] : 1;
-            result[i] = v0 + Math.Pow(t, n) * (v1 - v0);
+            result[i] = v0 + weight * (v1 - v0);
         }
-
-        return result;
     }
 
     private static double[]? EvaluateStitching(PdfDictionary func, double t, double[]? domainArr, Reader reader, int depth)
@@ -302,36 +319,50 @@ internal static partial class PdfFunctionEvaluator
 
     private static double[]? EvaluateSampled(PdfDictionary func, double[] inputs, Reader reader)
     {
-        var sampled = GetSampledFunctionData(func, reader);
-        if (sampled == null)
+        if (GetSampledFunctionData(func, reader) is not { } sampled)
             return null;
 
-        var coords = ResolveSampleCoordinates(sampled, inputs);
-        var lows = new int[coords.Length];
-        var highs = new int[coords.Length];
-        var fractions = new double[coords.Length];
-        for (var i = 0; i < coords.Length; i++)
+        var result = new double[sampled.OutputComponentCount];
+        Sample(sampled, inputs, result);
+        return result;
+    }
+
+    /// <summary>
+    /// Type 0 (§7.10.2): the samples around the input, each weighted by how near it is. A shading calls
+    /// this for every pixel, so it allocates nothing.
+    /// </summary>
+    private static void Sample(SampledFunctionData sampled, double[] inputs, Span<double> result)
+    {
+        var sizes = sampled.Sizes;
+        var dims = sizes.Length; // at most MaxSampledFunctionInputDimensions
+        var components = sampled.OutputComponentCount;
+        Span<int> lows = stackalloc int[dims], highs = stackalloc int[dims]; // where they are in Samples
+        Span<double> fractions = stackalloc double[dims];
+        var stride = components;
+        for (var dim = 0; dim < dims; dim++)
         {
-            lows[i] = (int)Math.Floor(coords[i]);
-            highs[i] = Math.Min(lows[i] + 1, sampled.Sizes[i] - 1);
-            fractions[i] = coords[i] - lows[i];
+            var coordinate = SampleCoordinate(sampled, inputs, dim);
+            var low = (int)Math.Floor(coordinate);
+            lows[dim] = low * stride;
+            highs[dim] = Math.Min(low + 1, sizes[dim] - 1) * stride;
+            fractions[dim] = coordinate - low;
+            stride *= sizes[dim];
         }
 
-        var result = new double[sampled.OutputComponentCount];
-        var vertexCount = 1 << sampled.Sizes.Length;
+        result.Clear();
+        var vertexCount = 1 << dims;
         for (var vertex = 0; vertex < vertexCount; vertex++)
         {
-            var sampleIndices = new int[sampled.Sizes.Length];
             double weight = 1.0;
-            for (var dim = 0; dim < sampled.Sizes.Length; dim++)
+            var sampleOffset = 0;
+            for (var dim = 0; dim < dims; dim++)
             {
                 var high = ((vertex >> dim) & 1) != 0;
-                sampleIndices[dim] = high ? highs[dim] : lows[dim];
+                sampleOffset += high ? highs[dim] : lows[dim];
                 weight *= high ? fractions[dim] : 1 - fractions[dim];
             }
 
-            var sampleOffset = FlattenSampleIndex(sampleIndices, sampled.Sizes) * sampled.OutputComponentCount;
-            for (var c = 0; c < sampled.OutputComponentCount; c++)
+            for (var c = 0; c < components; c++)
             {
                 var sampleIndex = sampleOffset + c;
                 var value = sampleIndex < sampled.Samples.Length ? sampled.Samples[sampleIndex] : 0;
@@ -339,7 +370,7 @@ internal static partial class PdfFunctionEvaluator
             }
         }
 
-        for (var c = 0; c < sampled.OutputComponentCount; c++)
+        for (var c = 0; c < components; c++)
         {
             if (c * 2 + 1 < sampled.Decode.Length)
             {
@@ -350,30 +381,21 @@ internal static partial class PdfFunctionEvaluator
             if (c * 2 + 1 < sampled.Range.Length)
                 result[c] = Math.Clamp(result[c], sampled.Range[c * 2], sampled.Range[c * 2 + 1]);
         }
-
-        return result;
     }
 
-    private static double[] ResolveSampleCoordinates(SampledFunctionData sampled, double[] inputs)
+    /// <summary>One input clipped to the function's domain, encoded, and clipped to the sample grid.</summary>
+    private static double SampleCoordinate(SampledFunctionData sampled, double[] inputs, int dim)
     {
-        var coords = new double[sampled.Sizes.Length];
-        for (var dim = 0; dim < sampled.Sizes.Length; dim++)
-            coords[dim] = SampleCoordinate(sampled, inputs, dim);
-
-        return coords;
-    }
-
-    private static int FlattenSampleIndex(int[] indices, int[] sizes)
-    {
-        var index = 0;
-        var stride = 1;
-        for (var dim = 0; dim < sizes.Length; dim++)
-        {
-            index += indices[dim] * stride;
-            stride *= sizes[dim];
-        }
-
-        return index;
+        var input = dim < inputs.Length ? inputs[dim] : 0.0;
+        var d0 = sampled.Domain.Length > dim * 2 ? sampled.Domain[dim * 2] : 0.0;
+        var d1 = sampled.Domain.Length > dim * 2 + 1 ? sampled.Domain[dim * 2 + 1] : 1.0;
+        var e0 = sampled.Encode.Length > dim * 2 ? sampled.Encode[dim * 2] : 0.0;
+        var e1 = sampled.Encode.Length > dim * 2 + 1 ? sampled.Encode[dim * 2 + 1] : sampled.Sizes[dim] - 1;
+        input = Math.Clamp(input, Math.Min(d0, d1), Math.Max(d0, d1));
+        var encoded = Math.Abs(d1 - d0) > double.Epsilon
+            ? e0 + (input - d0) * (e1 - e0) / (d1 - d0)
+            : e0;
+        return Math.Clamp(encoded, 0, sampled.Sizes[dim] - 1);
     }
 
     private const int MaxMissingSamples = 1 << 20;
