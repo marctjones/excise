@@ -105,7 +105,9 @@ fetch_one() {
     [ -x "$path" ] || [ -f "$path" ] || { echo "${RED}missing script: $path${RESET}" >&2; return 1; }
 
     echo "${BLUE}==>${RESET} fetching ${BOLD}$name${RESET} via $script"
-    if bash "$path"; then
+    local run=bash
+    [[ "$script" == *.py ]] && run=python3
+    if "$run" "$path"; then
         if present "$dir"; then
             echo "${GREEN}✓${RESET} $name → $dir ($(disk_of "$dir"))"
         else

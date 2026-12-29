@@ -44,8 +44,13 @@ internal sealed class TiffFile
 
     private enum Photometric { WhiteIsZero = 0, BlackIsZero = 1, Rgb = 2, Palette = 3, Cmyk = 5, YCbCr = 6 }
 
+    /// <summary>A TIFF, or a BigTIFF, which the constructor refuses by its name.</summary>
     public static bool IsTiff(ReadOnlySpan<byte> file) =>
-        file.StartsWith("II*\0"u8) || file.StartsWith("MM\0*"u8);
+        file.StartsWith("II*\0"u8) || file.StartsWith("MM\0*"u8) || IsBigTiff(file);
+
+    /// <summary>The variant for files over 4 GB, with 64-bit offsets.</summary>
+    private static bool IsBigTiff(ReadOnlySpan<byte> file) =>
+        file.StartsWith("II+\0"u8) || file.StartsWith("MM\0+"u8);
 
     /// <exception cref="InvalidDataException">The file is not a TIFF, or its page list is damaged.</exception>
     public TiffFile(byte[] file)
@@ -53,6 +58,8 @@ internal sealed class TiffFile
         _file = file;
         if (!IsTiff(file))
             throw new InvalidDataException("This is not a TIFF file.");
+        if (IsBigTiff(file))
+            throw new InvalidDataException("This is a BigTIFF file, the TIFF variant for very large files, which Excise can't read. Saving it as an ordinary TIFF may help.");
         _bigEndian = file[0] == (byte)'M';
 
         var seen = new HashSet<uint>();
@@ -233,7 +240,8 @@ internal sealed class TiffFile
     private byte[] DecodeChunk(Layout layout, (int Offset, int Length) chunk, int rows)
     {
         var data = _file.AsSpan(chunk.Offset, chunk.Length).ToArray();
-        if (Number(layout.Page, Tag.FillOrder, 1) == 2 && layout.Bits == 1)
+        // At every depth and before decompression, as libtiff does it. JPEG strips, which never come here, are not turned.
+        if (Number(layout.Page, Tag.FillOrder, 1) == 2)
             ReverseBits(data);
         var stride = layout.Stride(layout.ChunkWidth);
         var size = (long)stride * rows;

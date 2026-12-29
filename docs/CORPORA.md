@@ -46,6 +46,7 @@ have.
 | **federal** | 11M | everyday federal forms, AcroForm-heavy |
 | **local-real-world** | 9M | long real documents |
 | **xfa-forms** | 51M | real XFA forms from many authors; scripts, layout and filling |
+| **file-types** | 3M | XPS from Windows and Office, signed .p7m and DjVu books, for the bench that opens [every file type](../tests/file-types/README.md) |
 | **altona / ghent** | 576M | print/colour and PDF/X; rendering fidelity only |
 | **dlib-slovenia** | ~14M | dLib.si digitised scans with an invisible OCR text layer (render mode 3) — a redaction *leak carrier* for `HiddenTextDetector` / `audit`; Public Domain Mark only |
 

@@ -1,0 +1,122 @@
+# See README.md for the columns.
+#file	pages	text	look	more	refused
+pdf/ghostscript-1.3.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+pdf/ghostscript-1.7.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+pdf/cairo.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+pdf/mupdf.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+pdf/chromium-tagged.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+pdf/libreoffice-pdfa.pdf	2	Excise sample document|The second page	-	-	-
+pdf/linearized.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+pdf/object-streams-2.0.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+pdf/bytes-before-header.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+pdf/no-startxref.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+pdf/restricted-aes-256.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+pdf/password-rc4-40.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	password=open	-
+pdf/password-rc4-128.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	password=open	-
+pdf/password-aes-128.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	password=open	-
+pdf/password-aes-256.pdf	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	password=open	-
+png/color.png	1	-	color	-	-
+png/gray.png	1	-	gray	-	-
+png/bilevel.png	1	-	bilevel	-	-
+png/palette.png	1	-	color	-	-
+png/see-through.png	1	-	see-through	-	-
+png/animated.png	1	-	color	-	-
+png/named-wrong.jpg	1	-	color	-	-
+png/CAPITALS.PNG	1	-	color	-	-
+png/pngsuite/basn0g01.png	1	-	drawn	-	-
+png/pngsuite/basn0g02.png	1	-	drawn	-	-
+png/pngsuite/basn0g04.png	1	-	drawn	-	-
+png/pngsuite/basn0g08.png	1	-	drawn	-	-
+png/pngsuite/basn0g16.png	1	-	drawn	-	-
+png/pngsuite/basn2c08.png	1	-	drawn	-	-
+png/pngsuite/basn2c16.png	1	-	drawn	-	-
+png/pngsuite/basn3p01.png	1	-	drawn	-	-
+png/pngsuite/basn3p02.png	1	-	drawn	-	-
+png/pngsuite/basn3p04.png	1	-	drawn	-	-
+png/pngsuite/basn3p08.png	1	-	drawn	-	-
+png/pngsuite/basn4a08.png	1	-	drawn	-	-
+png/pngsuite/basn4a16.png	1	-	drawn	-	-
+png/pngsuite/basn6a08.png	1	-	drawn	-	-
+png/pngsuite/basn6a16.png	1	-	drawn	-	-
+png/pngsuite/ftbyn3p08.png	1	-	drawn	-	-
+png/pngsuite/ibasn0g16.png	1	-	drawn	-	-
+png/pngsuite/ibasn2c08.png	1	-	drawn	-	-
+png/pngsuite/ibasn3p01.png	1	-	drawn	-	-
+png/pngsuite/ibasn3p02.png	1	-	drawn	-	-
+png/pngsuite/ibasn3p04.png	1	-	drawn	-	-
+png/pngsuite/ibasn6a16.png	1	-	drawn	-	-
+bmp/color.bmp	1	-	color	-	-
+bmp/palette.bmp	1	-	color	-	-
+bmp/bilevel.bmp	1	-	bilevel	-	-
+bmp/bmpsuite/pal1.bmp	1	-	like:bmp/bmpsuite/expected/pal1.png	-	-
+bmp/bmpsuite/pal1bg.bmp	1	-	like:bmp/bmpsuite/expected/pal1bg.png	-	-
+bmp/bmpsuite/pal2.bmp	1	-	like:bmp/bmpsuite/expected/pal2.png	-	-
+bmp/bmpsuite/pal4.bmp	1	-	like:bmp/bmpsuite/expected/pal4.png	-	-
+bmp/bmpsuite/pal4rle.bmp	1	-	like:bmp/bmpsuite/expected/pal4.png	-	-
+bmp/bmpsuite/pal4rletrns.bmp	1	-	drawn	-	-
+bmp/bmpsuite/pal8.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
+bmp/bmpsuite/pal8nonsquare.bmp	1	-	drawn	-	-
+bmp/bmpsuite/pal8os2.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
+bmp/bmpsuite/pal8os2sp.bmp	0	-	-	-	is not an image Excise can read
+bmp/bmpsuite/pal8os2v2.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
+bmp/bmpsuite/pal8rle.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
+bmp/bmpsuite/pal8topdown.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
+bmp/bmpsuite/pal8v4.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
+bmp/bmpsuite/pal8v5.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
+bmp/bmpsuite/pal8w124.bmp	1	-	like:bmp/bmpsuite/expected/pal8w124.png	-	-
+bmp/bmpsuite/rgb16-565.bmp	1	-	like:bmp/bmpsuite/expected/rgb16-565.png	-	-
+bmp/bmpsuite/rgb16.bmp	1	-	like:bmp/bmpsuite/expected/rgb16.png	-	-
+bmp/bmpsuite/rgb24.bmp	1	-	like:bmp/bmpsuite/expected/rgb24.png	-	-
+bmp/bmpsuite/rgb24jpeg.bmp	0	-	-	-	is not an image Excise can read
+bmp/bmpsuite/rgb24png.bmp	0	-	-	-	is not an image Excise can read
+bmp/bmpsuite/rgb32bf-xbgr.bmp	1	-	like:bmp/bmpsuite/expected/rgb24.png	-	-
+bmp/bmpsuite/rgb32bf.bmp	1	-	like:bmp/bmpsuite/expected/rgb24.png	-	-
+bmp/bmpsuite/rgba16-4444.bmp	1	-	like:bmp/bmpsuite/expected/rgba16-4444.png	-	-
+bmp/bmpsuite/rgba32.bmp	1	-	like:bmp/bmpsuite/expected/rgba32.png	-	-
+gif/color.gif	1	-	color	-	-
+gif/interlaced.gif	1	-	color	-	-
+gif/see-through.gif	1	-	see-through	-	-
+gif/animated.gif	1	-	color	-	-
+webp/lossy.webp	1	-	color	-	-
+webp/lossless.webp	1	-	color	-	-
+webp/see-through.webp	1	-	see-through	-	-
+webp/animated.webp	1	-	color	-	-
+jpeg/color.jpg	1	-	color	-	-
+jpeg/thinned-colors.jpeg	1	-	color	-	-
+jpeg/progressive.jpg	1	-	color	-	-
+jpeg/gray.jpg	1	-	gray	-	-
+jpeg/cmyk.jpg	1	-	color	-	-
+jpeg/arithmetic.jpg	1	-	color	-	-
+jpeg/rgb-restarts.jpg	1	-	color	-	-
+jpeg/turned-2.jpg	1	-	color	-	-
+jpeg/turned-3.jpg	1	-	color	-	-
+jpeg/turned-4.jpg	1	-	color	-	-
+jpeg/turned-5.jpg	1	-	color	-	-
+jpeg/turned-6.jpg	1	-	color	-	-
+jpeg/turned-7.jpg	1	-	color	-	-
+jpeg/turned-8.jpg	1	-	color	-	-
+tiff/bigtiff.tif	0	-	-	-	This is a BigTIFF file
+tiff/zstd.tif	0	-	-	-	compression 50000
+tiff/webp.tif	0	-	-	-	compression 50001
+tiff/lzma.tif	0	-	-	-	compression 34925
+tiff/tiles.tif	1	-	color	-	-
+tiff/fax4.tif	1	-	bilevel	-	-
+tiff/reversed-bits-2.tif	1	-	gray	-	-
+tiff/reversed-bits-4.tif	1	-	gray	-	-
+tiff/reversed-bits-8.tif	1	-	gray	-	-
+tiff/CAPITALS.TIFF	1	-	bilevel	-	-
+djvu/bundled.djvu	2	Excise sample document|The second page	color	-	-
+djvu/one-page.djv	1	Excise sample document	color	-	-
+djvu/spread/index.djvu	2	Excise sample document|The second page	color	with=djvu/spread/p1.djvu,djvu/spread/p2.djvu	-
+xps/text.xps	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+xps/text.oxps	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+xps/ghostscript.xps	2	-	color@0.2,0.4,0.6,0.7	-	-
+ofd/text.ofd	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+signed/contract.pdf.p7m	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+signed/streamed.pdf.p7m	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+signed/base64.p7m	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+signed/twice.pdf.p7m.p7m	2	Excise sample document|The second page	color@0.2,0.4,0.6,0.7	-	-
+signed/invoice.xml.p7m	0	-	-	-	holds an XML file
+signed/encrypted.p7m	0	-	-	-	encrypted message
+forms/data.fdf	1	-	-	with=forms/form.pdf;shows=form.pdf;field=name:Ada Sample	-
+forms/data.xfdf	1	-	-	with=forms/form.pdf;shows=form.pdf;field=name:Ada Sample	-
