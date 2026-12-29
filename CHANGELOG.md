@@ -21,6 +21,7 @@ semantic versioning.
 - **A PDF that another app shares can be sent to Excise on Android.** Before, only apps that offer to open a PDF could.
 - **Help > About on Android lists the libraries that the Android app is made with,** with their licenses. It showed the desktop's list. The app also has an icon in Android's own shape.
 - **On a phone, a document opens with its first lines in view.** They were under the bar at the top until a tap hid it. An error about a file that could not be read also goes when another document opens.
+- **Tables without tags paste as tables** (#2621). Copying reads them from the lines drawn around or between their cells, also when there are lines only above and below, as in Federal Register rules, or only dots, as in the tax tables of the US Code. Headings over several columns keep their width, wrapped cells become one line of text, and the dots between columns are left out. Text-only tables, EU correlation tables and the penalty tables of federal regulations used to paste as loose lines, sometimes column after column. What isn't clearly a table still pastes as text.
 
 ### Changed
 
@@ -35,6 +36,7 @@ semantic versioning.
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.
 - **Opening a long PDF no longer freezes the window while Excise looks for attached files** (#2886). It looked at every page first: about 3 seconds in a test file with 5,000 pages and 50,000 links.
 - **Ctrl+Enter stores what you typed in a form field with several lines.** It added a line instead.
+- **A word in capitals that a table cell breaks over two lines pastes whole:** "CONTROL ACT", not "CON-TROL ACT".
 - **Colored patterns keep their colors in Type 3 text,** and hidden content left open in a pattern or in such a glyph no longer hides the rest of the page.
 - **See-through groups on CMYK pages stay inside their clip.** They were cut to a box around it, or not cut at all when the group declared CMYK colors, and painted over what lies next to it.
 - **Text that relies on a font chosen earlier is drawn in that font** (#2813). In a see-through group it was missing or in another font; in a repeating pattern or a soft mask it could take a later font. A form field without a font of its own took the last font of the page, and now takes Helvetica.
