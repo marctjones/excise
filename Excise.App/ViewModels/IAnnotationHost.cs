@@ -8,8 +8,8 @@ using Excise.Core.Encryption;
 namespace Excise.App.ViewModels;
 
 /// <summary>
-/// What <see cref="AnnotationActions"/> and <see cref="StickyNoteActions"/> need from the window's
-/// view-model: the viewer document, the page shown and the text selection, the /P gate, the
+/// What <see cref="AnnotationActions"/> and <see cref="StickyNoteActions"/> share, in
+/// <see cref="AnnotationEdits"/>: the viewer document, the page shown and the text selection, the /P gate, the
 /// bookkeeping every annotation edit shares (the edit count, the Save button and status bar,
 /// <see cref="AnnotationEdits.Changed"/>, the viewer redraw), recording an add for undo, and rebuilding the
 /// view after the document changed.

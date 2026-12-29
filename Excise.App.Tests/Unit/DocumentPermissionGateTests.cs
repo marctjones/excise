@@ -11,19 +11,18 @@ using Xunit;
 namespace Excise.App.Tests.Unit;
 
 /// <summary>
-/// <see cref="DocumentPermissionGate"/> against a fake host (#2150): with no document every
-/// action is allowed silently, and turning enforcement on tells Print… before the content
-/// properties change. Refusals on a restricted document are pinned end to end by
+/// <see cref="DocumentPermissionGate"/> alone (#2150): with no document every
+/// action is allowed silently, and turning enforcement on is raised before the content
+/// properties. Refusals on a restricted document are pinned end to end by
 /// <c>DocumentPermissionEnforcementTests</c>.
 /// </summary>
 [Collection("AvaloniaTests")]
 public sealed class DocumentPermissionGateTests
 {
-    private sealed class FakeHost(List<string> log) : IDocumentPermissionHost
+    private static DocumentPermissionGate Gate(ToastService toasts)
     {
-        public PdfDocument? PdfCoreDocument => null;
-
-        public void RaisePrintPermissionChanged() => log.Add("print");
+        var service = new PdfDocumentService(NullLogger<PdfDocumentService>.Instance);
+        return new DocumentPermissionGate(NullLogger.Instance, service, toasts, new OpenDocument(service, NullLogger.Instance));
     }
 
     [FixedAvaloniaFact]
@@ -32,8 +31,7 @@ public sealed class DocumentPermissionGateTests
         var toasts = new ToastService();
         var shown = 0;
         toasts.ToastRequested += (_, _) => shown++;
-        var gate = new DocumentPermissionGate(NullLogger.Instance,
-            new PdfDocumentService(NullLogger<PdfDocumentService>.Instance), toasts, new FakeHost(new List<string>()));
+        var gate = Gate(toasts);
 
         gate.CurrentDocumentPermissions.Should().Be(PdfPermissions.AllAllowed);
         gate.EnsureDocumentPermission(DocumentAction.Extract, "Copying text").Should().BeTrue();
@@ -45,11 +43,10 @@ public sealed class DocumentPermissionGateTests
     }
 
     [FixedAvaloniaFact]
-    public void TheOverride_RaisesItself_ThenPrint_ThenTheContentProperties_OncePerChange()
+    public void TheOverride_RaisesItself_ThenTheContentProperties_OncePerChange()
     {
         var log = new List<string>();
-        var gate = new DocumentPermissionGate(NullLogger.Instance,
-            new PdfDocumentService(NullLogger<PdfDocumentService>.Instance), new ToastService(), new FakeHost(log));
+        var gate = Gate(new ToastService());
         gate.PropertyChanged += (_, e) => log.Add(e.PropertyName!);
 
         gate.EnforceDocumentRestrictions.Should().BeFalse("#2409: restrictions are not enforced by default");
@@ -60,7 +57,6 @@ public sealed class DocumentPermissionGateTests
         log.Should().Equal(
             nameof(DocumentPermissionGate.IgnoreDocumentPermissions),
             nameof(DocumentPermissionGate.EnforceDocumentRestrictions),
-            "print",
             nameof(DocumentPermissionGate.CanCopyContent),
             nameof(DocumentPermissionGate.CopyDisabledReason),
             nameof(DocumentPermissionGate.CanAnnotateContent),

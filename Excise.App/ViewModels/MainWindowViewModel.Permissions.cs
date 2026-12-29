@@ -10,7 +10,7 @@ namespace Excise.App.ViewModels;
 /// <see cref="DocumentPermissionGate"/> (#2150). These members forward to it under their
 /// original names so bindings, the macOS menu, scripts and tests are unchanged.
 /// </summary>
-internal partial class MainWindowViewModel : IDocumentPermissionHost
+internal partial class MainWindowViewModel
 {
     /// <summary>The /P gate. Raises the same property names as the forwarding members below.</summary>
     internal DocumentPermissionGate Permissions { get; private set; }
@@ -89,15 +89,16 @@ internal partial class MainWindowViewModel : IDocumentPermissionHost
     internal bool EnsureDocumentPermission(DocumentAction action, string actionDescription) =>
         Permissions.EnsureDocumentPermission(action, actionDescription);
 
-    void IDocumentPermissionHost.RaisePrintPermissionChanged()
+    /// <summary>Re-raises the gate's property changes under the same names.</summary>
+    private void OnPermissionsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        this.RaisePropertyChanged(e.PropertyName);
+        if (e.PropertyName != nameof(DocumentPermissionGate.EnforceDocumentRestrictions))
+            return;
+        // Print… is the one command whose enablement follows /P (#1545).
         this.RaisePropertyChanged(nameof(CanPrint));
         this.RaisePropertyChanged(nameof(PrintDisabledReason));
         this.RaisePropertyChanged(nameof(PrintToolTip));
         this.RaisePropertyChanged(nameof(PrintToPdfToolTip));
     }
-
-    /// <summary>Re-raises the gate's property changes under the same names.</summary>
-    private void OnPermissionsPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        => this.RaisePropertyChanged(e.PropertyName);
 }

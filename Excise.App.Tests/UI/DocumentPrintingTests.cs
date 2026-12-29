@@ -636,6 +636,7 @@ public class DocumentPrintingTests : IDisposable
         await h.Vm.ToggleEnforceDocumentRestrictionsCommand.Execute();
         h.Vm.EnforceDocumentRestrictions.Should().BeTrue();
         raised.Should().Contain(nameof(MainWindowViewModel.EnforceDocumentRestrictions), "the menu's check mark follows it");
+        raised.Should().Contain([nameof(MainWindowViewModel.CanPrint), nameof(MainWindowViewModel.PrintToolTip)], "the Print button follows it");
         h.Vm.CanPrint.Should().BeFalse("the restriction binds");
         h.Vm.PrintToolTip.Should().Contain("Enforce Document Restrictions", "the disabled button says how to get past it");
         h.Vm.EnforceDocumentRestrictionsPreference.Should().BeFalse("the menu toggle is for this session only");

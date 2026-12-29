@@ -16,7 +16,7 @@ using SkiaSharp;
 
 namespace Excise.App.ViewModels;
 
-/// <summary>What <see cref="AnnotationSelectionActions"/> needs from the window's view-model besides <see cref="IAnnotationHost"/>.</summary>
+/// <summary>What <see cref="AnnotationSelectionActions"/> needs from the window's view-model.</summary>
 internal interface IAnnotationSelectionHost
 {
     /// <summary>The 0-based page a command acts on: the one right-clicked, else the one in view.</summary>

@@ -24,7 +24,8 @@ internal sealed class TextCopyActions
     private readonly DocumentPermissionGate _permissions;
     private readonly CopyHistoryViewModel _history;
     private readonly PageTextSelection _selection;
-    private readonly ITextCopyHost _host;
+    private readonly OpenDocument _document;
+    private readonly PageNavigationViewModel _navigation;
 
     public TextCopyActions(
         ILogger logger,
@@ -35,7 +36,8 @@ internal sealed class TextCopyActions
         DocumentPermissionGate permissions,
         CopyHistoryViewModel history,
         PageTextSelection selection,
-        ITextCopyHost host)
+        OpenDocument document,
+        PageNavigationViewModel navigation)
     {
         _logger = logger;
         _documentService = documentService;
@@ -45,7 +47,8 @@ internal sealed class TextCopyActions
         _permissions = permissions;
         _history = history;
         _selection = selection;
-        _host = host;
+        _document = document;
+        _navigation = navigation;
     }
 
     /// <summary>
@@ -67,7 +70,7 @@ internal sealed class TextCopyActions
             return;
         }
 
-        await PublishToClipboardAsync(Copied(text), _host.CurrentPageIndex + 1);
+        await PublishToClipboardAsync(Copied(text), _navigation.CurrentPageIndex + 1);
     }
 
     /// <summary>
@@ -124,7 +127,7 @@ internal sealed class TextCopyActions
     {
         _logger.LogInformation("Copy text command triggered");
 
-        if (!_documentService.IsDocumentLoaded || string.IsNullOrEmpty(_host.CurrentFilePath))
+        if (!_documentService.IsDocumentLoaded || string.IsNullOrEmpty(_document.WorkingPath))
         {
             _logger.LogWarning("Cannot copy text: No document loaded");
             return;
@@ -155,8 +158,8 @@ internal sealed class TextCopyActions
             else
             {
                 // No live selection — fall back to whole-page extraction.
-                _logger.LogInformation("No live selection; extracting all text from page {PageIndex}", _host.CurrentPageIndex + 1);
-                textToCopy = _textExtractionService.ExtractTextFromPage(_host.CurrentFilePath, _host.CurrentPageIndex);
+                _logger.LogInformation("No live selection; extracting all text from page {PageIndex}", _navigation.CurrentPageIndex + 1);
+                textToCopy = _textExtractionService.ExtractTextFromPage(_document.WorkingPath, _navigation.CurrentPageIndex);
             }
 
             if (string.IsNullOrEmpty(textToCopy))
@@ -167,7 +170,7 @@ internal sealed class TextCopyActions
 
             // Another text than the selected one drops the selection's formatting.
             _selection.Text = textToCopy;
-            await PublishToClipboardAsync(Copied(textToCopy), _host.CurrentPageIndex + 1);
+            await PublishToClipboardAsync(Copied(textToCopy), _navigation.CurrentPageIndex + 1);
         }
 #pragma warning disable CA1031 // UI boundary: the failure is logged and shown to the user; nothing above catches it (#2385)
         catch (Exception ex)
