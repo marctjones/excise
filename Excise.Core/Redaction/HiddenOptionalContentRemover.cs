@@ -318,26 +318,8 @@ internal static class HiddenOptionalContentRemover
         // Annotations on a hidden layer: their appearance is already gone if
         // RemoveHiddenAnnotationAppearances ran, but the annotation itself can
         // still carry /Contents, /T and an action. Drop it outright.
-        var annotationsRemoved = 0;
         foreach (var page in RedactionObjectGraph.SafePages(document))
-        {
-            if (RedactionObjectGraph.Resolve(document, page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance)
-                is not PdfArray annots) continue;
-            var keep = new List<PdfObject>();
-            foreach (var item in annots)
-            {
-                if (RedactionObjectGraph.Resolve(document, item) is PdfDictionary annot
-                    && annot.GetOptional("OC") is { } oc
-                    && isToRemove(oc))
-                {
-                    annotationsRemoved++;
-                    continue;
-                }
-                keep.Add(item);
-            }
-            if (keep.Count != annots.Count) page.Dictionary["Annots"] = new PdfArray(keep);
-        }
-        spans += annotationsRemoved;
+            spans += PageAnnotations.Remove(document, page, annot => annot.GetOptional("OC") is { } oc && isToRemove(oc)).Count;
 
         if (layersToKeep != null)
             hiddenGroups.ExceptWith(layersToKeep);

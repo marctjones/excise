@@ -44,21 +44,13 @@ internal static class VoidedSignatures
             && document.Catalog.GetOptional("AcroForm") is PdfDictionary)
             document.Catalog["AcroForm"] = form;   // a direct form: mark the catalog that holds it modified
 
-        for (var number = 1; number <= document.PageCount; number++)
+        foreach (var page in RedactionObjectGraph.SafePages(document))
         {
-            PdfPage page;
-            try { page = document.GetPage(number); }
-            catch (System.Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { continue; }
-            if (document.Resolve(page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance) is not PdfArray annotations
-                || !annotations.Any(IsBox))
-                continue;
             if (!keepsBoxes)
-                page.Dictionary["Annots"] = new PdfArray(annotations.Where(a => !IsBox(a)).ToArray());
-            // What a box shows is text of the page (#669).
-            page.InvalidateTextExtractionCache();
+                PageAnnotations.Remove(document, page, boxes.Contains);
+            else if (boxes.Count > 0)
+                page.InvalidateTextExtractionCache();   // what a box showed is text of the page (#669)
         }
         return System.Math.Max(signed.Count, dictionaries);
-
-        bool IsBox(PdfObject annotation) => document.Resolve(annotation) is PdfDictionary box && boxes.Contains(box);
     }
 }

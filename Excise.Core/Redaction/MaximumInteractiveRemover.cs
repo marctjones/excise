@@ -27,45 +27,29 @@ internal static class MaximumInteractiveRemover
         int links = 0, markup = 0;
         var orphanedFileSpecs = new List<PdfObject>();
         foreach (var page in RedactionObjectGraph.SafePages(document))
-        {
-            if (RedactionObjectGraph.Resolve(document, page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance)
-                is not PdfArray annots) continue;
-
-            var keep = new List<PdfObject>();
-            foreach (var item in annots)
-            {
-                if (RedactionObjectGraph.Resolve(document, item) is PdfDictionary annot)
-                {
-                    var subtype = annot.GetNameOrNull("Subtype");
-                    if (removeLinks && subtype == "Link")
-                    {
-                        if (keepAttachments) orphanedFileSpecs.AddRange(RedactionAttachmentAnchor.FileSpecsUnder(document, annot));
-                        links++;
-                        removed.Add(annot);
-                        continue;
-                    }
-                    if (removeMarkup && subtype != null && HiddenAnnotationRemover.MarkupSubtypes.Contains(subtype))
-                    {
-                        if (keepAttachments)
-                        {
-                            orphanedFileSpecs.AddRange(RedactionAttachmentAnchor.FileSpecsUnder(document, annot));
-                            // A Sound annotation's clip is a bare stream under
-                            // /Sound, not a file specification, so FileSpecsUnder
-                            // cannot see it. Nothing re-anchors a bare stream, so
-                            // such an annotation is KEPT rather than silently
-                            // stripped of its only carrier.
-                            if (annot.GetOptional("Sound") != null) { keep.Add(item); continue; }
-                        }
-                        markup++;
-                        removed.Add(annot);
-                        continue;
-                    }
-                }
-                keep.Add(item);
-            }
-            if (keep.Count != annots.Count) page.Dictionary["Annots"] = new PdfArray(keep);
-        }
+            removed.UnionWith(PageAnnotations.Remove(document, page, Goes));
         return (links, markup, RedactionAttachmentAnchor.ReanchorOrphanedFiles(document, orphanedFileSpecs));
+
+        bool Goes(PdfDictionary annot)
+        {
+            var subtype = annot.GetNameOrNull("Subtype");
+            var isLink = removeLinks && subtype == "Link";
+            if (!isLink && !(removeMarkup && subtype != null && HiddenAnnotationRemover.MarkupSubtypes.Contains(subtype)))
+                return false;
+            if (keepAttachments)
+            {
+                orphanedFileSpecs.AddRange(RedactionAttachmentAnchor.FileSpecsUnder(document, annot));
+                // A Sound annotation's clip is a bare stream under
+                // /Sound, not a file specification, so FileSpecsUnder
+                // cannot see it. Nothing re-anchors a bare stream, so
+                // such an annotation is KEPT rather than silently
+                // stripped of its only carrier.
+                if (!isLink && annot.GetOptional("Sound") != null) return false;
+            }
+            if (isLink) links++;
+            else markup++;
+            return true;
+        }
     }
 
     /// <summary>
@@ -116,23 +100,11 @@ internal static class MaximumInteractiveRemover
         int signatures = 0, unpainted = 0;
         foreach (var page in RedactionObjectGraph.SafePages(document))
         {
-            if (RedactionObjectGraph.Resolve(document, page.Dictionary.GetOptional("Annots") ?? PdfNull.Instance)
-                is not PdfArray annots) continue;
-            var keep = new List<PdfObject>();
-            foreach (var item in annots)
+            foreach (var widget in PageAnnotations.Remove(document, page, annot => annot.GetNameOrNull("Subtype") == "Widget"))
             {
-                if (RedactionObjectGraph.Resolve(document, item) is PdfDictionary annot && annot.GetNameOrNull("Subtype") == "Widget")
-                {
-                    if (FieldTree.TypeOf(o => RedactionObjectGraph.Resolve(document, o), annot) == "Sig") signatures++;
-                    else unpainted++;
-                    continue;
-                }
-                keep.Add(item);
+                if (FieldTree.TypeOf(o => RedactionObjectGraph.Resolve(document, o), widget) == "Sig") signatures++;
+                else unpainted++;
             }
-            if (keep.Count == annots.Count) continue;
-            page.Dictionary["Annots"] = new PdfArray(keep);
-            // A widget's appearance is page text (#669).
-            page.InvalidateTextExtractionCache();
         }
         return (flattened, signatures, unpainted,
             RedactionObjectGraph.Resolve(document, document.Catalog.GetOptional("AcroForm") ?? PdfNull.Instance) is PdfDictionary);

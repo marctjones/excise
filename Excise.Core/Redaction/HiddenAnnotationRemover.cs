@@ -92,21 +92,12 @@ internal static class HiddenAnnotationRemover
             }
             if (removedDicts.Count == 0) continue;
 
-            var keep = new List<PdfObject>();
-            foreach (var item in annots)
-            {
-                if (RedactionObjectGraph.Resolve(document, item) is PdfDictionary annot
-                    && (removedDicts.Contains(annot)
-                        || PointsAtRemoved(document, annot, "Parent", removedDicts)
-                        || PointsAtRemoved(document, annot, "IRT", removedDicts)))
-                {
-                    dropped++;
-                    removed.Add(annot);
-                    continue;
-                }
-                keep.Add(item);
-            }
-            page.Dictionary["Annots"] = new PdfArray(keep);
+            var taken = PageAnnotations.Remove(document, page, annot =>
+                removedDicts.Contains(annot)
+                || PointsAtRemoved(document, annot, "Parent", removedDicts)
+                || PointsAtRemoved(document, annot, "IRT", removedDicts));
+            dropped += taken.Count;
+            removed.UnionWith(taken);
         }
         return (dropped, scrubbed);
 
