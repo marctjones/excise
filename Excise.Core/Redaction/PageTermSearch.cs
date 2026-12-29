@@ -9,21 +9,18 @@ namespace Excise.Core.Redaction;
 
 /// <summary>A term to look for, and the rules it is matched by.</summary>
 /// <param name="Text">The term.</param>
-/// <param name="CaseSensitive">See <see cref="RedactionOptions.CaseSensitive"/>.</param>
-/// <param name="WholeWord">See <see cref="RedactionOptions.WholeWord"/> (#1052).</param>
-/// <param name="Separators">The separator, accent and word-form rules.</param>
-internal readonly record struct TermQuery(
-    string Text, bool CaseSensitive, bool WholeWord = false, SeparatorMatching Separators = default)
+/// <param name="Rules">The rules.</param>
+internal readonly record struct TermQuery(string Text, MatchRules Rules)
 {
     /// <summary><paramref name="text"/> under the rules <paramref name="options"/> asks for.</summary>
     public static TermQuery From(string text, RedactionOptions options) =>
-        new(text, options.CaseSensitive, options.WholeWord, options.Separators);
+        new(text, options.Rules);
 
     /// <summary>Whether <paramref name="value"/> holds the term.</summary>
-    public bool IsIn(string value) => TermMatch.Holds(value, [Text], CaseSensitive, WholeWord, Separators);
+    public bool IsIn(string value) => TermMatch.Holds(value, [Text], Rules);
 
     /// <summary><paramref name="value"/> without the term, or null when it does not hold it.</summary>
-    public string? CutFrom(string value) => TermMatch.Mask(value, [Text], CaseSensitive, WholeWord, Separators);
+    public string? CutFrom(string value) => TermMatch.Mask(value, [Text], Rules);
 }
 
 /// <summary>One occurrence of a term: the letters that spell it, and the same letters line by line (#1791).</summary>
@@ -55,9 +52,8 @@ internal sealed class PageTermSearch
 
     /// <summary><see cref="FindMatches"/> for one search of <paramref name="letters"/>, as the letters of each match.</summary>
     public static List<List<Letter>> FindTextMatches(
-        IReadOnlyList<Letter> letters, string searchText, bool caseSensitive, bool wholeWord = false,
-        SeparatorMatching separators = default) =>
-        new PageTermSearch(letters).FindMatches(new TermQuery(searchText, caseSensitive, wholeWord, separators))
+        IReadOnlyList<Letter> letters, string searchText, MatchRules rules) =>
+        new PageTermSearch(letters).FindMatches(new TermQuery(searchText, rules))
             .ConvertAll(m => m.Letters);
 
     /// <summary>
@@ -130,7 +126,7 @@ internal sealed class PageTermSearch
             .Select(m => m.Letters).ToList();
         // #2067: a form is a whole word, so a word glued to its neighbour by a kerned
         // gap (#2242) would hide it; under word forms the loose pass runs for every term.
-        var looseGaps = query.Text.Any(char.IsWhiteSpace) || query.Separators.WordForms;
+        var looseGaps = query.Text.Any(char.IsWhiteSpace) || query.Rules.Separators.WordForms;
         if (lines.OffStreamBlocks.Count == 0 && !looseGaps) return matches;
 
         var taken = new HashSet<Letter>(matches.SelectMany(m => m), ReferenceEqualityComparer.Instance);
@@ -234,7 +230,7 @@ internal sealed class PageTermSearch
         // (a wrap, which keeps the hyphen) it was matched; anywhere else (the next
         // column's first line) search still finds it, so it is reported here
         // rather than left neither removed nor reported.
-        if (TermMatch.IsFlexible(MatchingNormalization.Fold(query.Text).Trim(), query.Separators))
+        if (TermMatch.IsFlexible(MatchingNormalization.Fold(query.Text).Trim(), query.Rules.Separators))
         {
             var kept = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true, keepLineEndHyphen: true);
             foreach (var (_, from, to) in kept.Locate(query, accept: _ => true, formsCrossLines: true))
@@ -292,7 +288,7 @@ internal sealed class PageTermSearch
     /// </remarks>
     private static (PageSearchText Text, int Wrap)? GapTextToSearch(PageLines lines, PageLines.GapWrap gap, TermQuery query)
     {
-        var needle = TermMatch.Needle(query.Text, query.CaseSensitive, query.Separators);
+        var needle = TermMatch.Needle(query.Text, query.Rules);
         if (needle.Length == 0) return null;
         var reach = TermMatch.LongestSpan(needle) + 2;
         var lineLength = gap.End - gap.Start + 1;

@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -183,7 +184,7 @@ public class ReformedTermCarrierRedactionTests
         var (term, nested) = Nestings[nesting];
         using var document = PdfDocument.Open(CarrierTrapFixtures.Field(null, string.Format(fieldEntries, Value(nested))));
 
-        InteractiveRedactionScrubber.ScrubTerm(document.GetPage(1), new PdfRectangle(72, 600, 272, 620), term, caseSensitive: false)
+        InteractiveRedactionScrubber.ScrubTerm(document.GetPage(1), new PdfRectangle(72, 600, 272, 620), new TermQuery(term, MatchRules.Literal.InAnyCase()))
             .Should().BeTrue();
 
         var saved = document.SaveToBytes();

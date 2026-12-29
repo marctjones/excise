@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.Text;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
@@ -64,7 +65,7 @@ public sealed class WholeWordSearchRedactionParityTests : IDisposable
         using var searchDoc = PdfDocument.Open(pdf);
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
         List<SearchMatch> Search(bool wholeWord) =>
-            service.SearchInPage(searchDoc.GetPage(1), term, caseSensitive: true, wholeWordsOnly: wholeWord);
+            service.SearchInPage(searchDoc.GetPage(1), term, new MatchRules(CaseSensitive: true, wholeWord, SeparatorMatching.Default));
         static bool InAnnotation(SearchMatch m) => m.Context.EndsWith("[in annotation]", StringComparison.Ordinal);
 
         var wholeHits = Search(wholeWord: true);

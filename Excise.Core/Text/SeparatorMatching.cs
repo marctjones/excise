@@ -45,12 +45,6 @@ internal readonly record struct SeparatorMatching(
     bool HyphenAsSpace, bool AllowNoSeparator, bool IgnoreAccents = false, bool IgnoreSeparators = false,
     bool WordForms = false)
 {
-    /// <summary>This rule with <see cref="WordForms"/> off: the term alone, as the rule finds it.</summary>
-    public SeparatorMatching WithoutWordForms => this with { WordForms = false };
-
-    /// <summary>This rule with <see cref="IgnoreSeparators"/> on: the one space-insensitive comparison (#2246).</summary>
-    public SeparatorMatching IgnoringSeparators => this with { IgnoreSeparators = true };
-
     /// <summary>Separators and accents match only themselves: the behaviour before these options.</summary>
     public static SeparatorMatching Exact => default;
 

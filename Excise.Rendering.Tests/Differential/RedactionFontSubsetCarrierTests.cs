@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -294,10 +295,10 @@ public sealed class RedactionFontSubsetCarrierTests : IDisposable
         if (area)
         {
             var page = doc.GetPage(1);
-            var match = PageTermSearch.FindTextMatches(page.Letters, term, caseSensitive: true);
+            var match = PageTermSearch.FindTextMatches(page.Letters, term, MatchRules.Literal);
             match.Should().ContainSingle("anti-vacuity: the term is drawn once, on page 1");
             report = page.RedactAreaWithReport(RedactionBoxes.BoundingBoxOf(match[0]), options);
-            PageTermSearch.FindTextMatches(doc.GetPage(1).Letters, term, caseSensitive: true)
+            PageTermSearch.FindTextMatches(doc.GetPage(1).Letters, term, MatchRules.Literal)
                 .Should().BeEmpty("the area must remove the term");
         }
         else

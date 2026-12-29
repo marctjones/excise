@@ -77,7 +77,7 @@ public sealed class SeparatorSearchMatrixTests
         using var doc = PdfDocument.Open(Fixture(Lines(spelling)));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
 
-        var hits = service.SearchInPage(doc.GetPage(1), term, separators: separators);
+        var hits = service.SearchInPage(doc.GetPage(1), term, new MatchRules(CaseSensitive: false, WholeWord: false, separators));
 
         hits.Should().HaveCount(expected, $"'{term}' over the {spelling} spelling, {mode} separators");
         foreach (var hit in hits)
@@ -94,7 +94,7 @@ public sealed class SeparatorSearchMatrixTests
         // A caller that passes no rule gets the default, as every front end does.
         using var doc = PdfDocument.Open(Fixture(Lines("hyphen wrap")));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
-        service.Search(doc, "open source").Should().ContainSingle();
+        service.Search(doc, "open source", MatchRules.Default).Should().ContainSingle();
     }
 
     [Fact]
@@ -103,9 +103,9 @@ public sealed class SeparatorSearchMatrixTests
         // The options do not reach a regular expression: the pattern says what it means.
         using var doc = PdfDocument.Open(Fixture(Lines("hyphen")));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
-        service.SearchInPage(doc.GetPage(1), "open source", useRegex: true, separators: Closed)
+        service.SearchInPage(doc.GetPage(1), "open source", new MatchRules(CaseSensitive: false, WholeWord: false, Closed), useRegex: true)
             .Should().BeEmpty();
-        service.SearchInPage(doc.GetPage(1), "open.source", useRegex: true).Should().ContainSingle();
+        service.SearchInPage(doc.GetPage(1), "open.source", MatchRules.Default, useRegex: true).Should().ContainSingle();
     }
 
     [Theory]
@@ -116,8 +116,7 @@ public sealed class SeparatorSearchMatrixTests
         using var doc = PdfDocument.Open(Fixture(["unrelated page text"], annotation: "an open-source tool"));
         var service = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
 
-        var hits = service.SearchInPage(doc.GetPage(1), "open source",
-            separators: mode == "default" ? SeparatorMatching.Default : SeparatorMatching.Exact);
+        var hits = service.SearchInPage(doc.GetPage(1), "open source", new MatchRules(CaseSensitive: false, WholeWord: false, mode == "default" ? SeparatorMatching.Default : SeparatorMatching.Exact));
 
         hits.Count(h => h.Context.EndsWith("[in annotation]", StringComparison.Ordinal)).Should().Be(expected);
         if (expected > 0)

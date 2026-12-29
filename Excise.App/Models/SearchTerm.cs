@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using Excise.App.Services;
 using Excise.Core.Redaction;
+using Excise.Core.Text;
 
 namespace Excise.App.Models;
 
 /// <summary>
 /// A searched text with the rules it was found by (#2563). Marks made from it are applied by term, with
-/// these rules, whatever the find bar or the Apply dialog says by then.
+/// these rules, whatever the find bar or the Apply dialog says by then. Each rule is its own value here,
+/// not one <see cref="MatchRules"/>, because the file that recovers unsaved work stores this record.
 /// </summary>
 internal sealed record SearchTerm(
     string Text,
@@ -21,8 +23,9 @@ internal sealed record SearchTerm(
     public static SearchTerm? From(DocumentSearchQuery query) =>
         query.UseRegex || string.IsNullOrWhiteSpace(query.Text)
             ? null
-            : new SearchTerm(query.Text.Trim(), query.CaseSensitive, query.WholeWords, query.HyphenAsSpace,
-                query.MatchClosedCompounds, query.IgnoreAccents, query.MatchWordForms);
+            : new SearchTerm(query.Text.Trim(), query.Rules.CaseSensitive, query.Rules.WholeWord,
+                query.Rules.Separators.HyphenAsSpace, query.Rules.Separators.AllowNoSeparator,
+                query.Rules.Separators.IgnoreAccents, query.Rules.Separators.WordForms);
 
     /// <summary><paramref name="profile"/> with this term's matching rules.</summary>
     public RedactionOptions Options(RedactionOptions profile) => profile with

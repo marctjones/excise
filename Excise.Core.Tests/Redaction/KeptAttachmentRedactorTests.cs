@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
@@ -77,7 +78,7 @@ public class KeptAttachmentRedactorTests
     }
 
     private static KeptAttachmentRedactor Redactor(string[] terms, int depth = 0) => new(
-        PdfDocument.CreateNew(), terms, caseSensitive: false, wholeWord: false, default, depth,
+        PdfDocument.CreateNew(), terms, MatchRules.Literal.InAnyCase(), depth,
         (_, _) => throw new InvalidOperationException("no nested PDF is opened here"));
 
     private static Found FileOf(string name, byte[] content) =>

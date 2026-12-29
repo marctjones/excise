@@ -144,7 +144,7 @@ public static partial class PdfDocumentRedactionExtensions
         // #2041: which appearance streams this redaction has rewritten, across pages and passes.
         private readonly TermScrubState _termScrubState = new();
 
-        private readonly UnreadTextAudit.Search _unreadText = new([text], options.CaseSensitive, options.WholeWord, options.Separators);
+        private readonly UnreadTextAudit.Search _unreadText = new([text], options.Rules);
 
         // The document as it was before a step changed it.
         private FontGlyphUsage? _fontUsageBefore;
@@ -198,7 +198,7 @@ public static partial class PdfDocumentRedactionExtensions
                 // A nested PDF is redacted with exactly these options, its own
                 // attachments included.
                 _keptAttachments = AttachmentCarrierScrubber.RedactKept(
-                    document, new[] { text }, options.CaseSensitive, options.WholeWord, options.Separators, depth,
+                    document, new[] { text }, options.Rules, depth,
                     (nested, term) => RedactTextCore(nested, term, options, null, depth + 1));
             }
             else
@@ -348,7 +348,7 @@ public static partial class PdfDocumentRedactionExtensions
             if (areas.Interactive.Count > 0)
                 InteractiveRedactionScrubber.ScrubTerm(
                     page, areas.Interactive, areas.DrawingWidgets, areas.Unattributed,
-                    text, options.CaseSensitive, options.WholeWord, _termScrubState, options.Separators);
+                    _query, _termScrubState);
 
             if (areas.Content.Count > 0)
                 RemovePageContent(page, areas);
@@ -566,18 +566,17 @@ public static partial class PdfDocumentRedactionExtensions
             // after it was reported as an unscrubbed residual.
             var rewroteNested = false;
             if (_nestedTextCarriers.Count > 0)
-                _carrierResults.AddRange(NestedTextCarrierResults(_nestedTextCarriers, text, options.CaseSensitive,
+                _carrierResults.AddRange(NestedTextCarrierResults(_nestedTextCarriers, _query,
                     document.ComputeReachableObjects(),
                     rewrite: (carrier, pageNum) =>
                     {
                         if (AppearanceStreamRedactor.RewrittenContent(document.GetPage(pageNum), carrier.Stream,
-                                carrier.Resources, text, options.CaseSensitive, options.WholeWord, options.Separators) is not { } content)
+                                carrier.Resources, _query) is not { } content)
                             return false;
                         carrier.Stream.DecodedData = content;
                         rewroteNested = true;
                         return true;
-                    },
-                    options.Separators));
+                    }));
             // A page's letters do not hold the carrier's text, but its record of
             // what each carrier draws does: the next walk must read the rewrite.
             if (rewroteNested)
@@ -652,7 +651,7 @@ public static partial class PdfDocumentRedactionExtensions
         {
             var policy = options.CarrierPolicy;
             var outcome = Excise.Core.Redaction.PdfDocumentSanitizer.ScrubTerms(
-                document, new[] { text }, options.CaseSensitive, options.Carriers, policy, options.WholeWord, options.Separators);
+                document, new[] { text }, options.Rules, options.Carriers, policy);
 
             // #1188/#1169: the report says WHICH POLICY RAN on each carrier,
             // not just "scrubbed". A ReportOnly carrier still holds the term
@@ -874,27 +873,25 @@ public static partial class PdfDocumentRedactionExtensions
     /// behind in silence (CLAUDE.md rules 5 and 6).
     /// </summary>
     /// <param name="drawn">The carriers and the pages that draw them.</param>
-    /// <param name="term">A term redaction's term: only carriers whose text contains it
+    /// <param name="query">A term redaction's term and rules: only carriers whose text contains it
     /// (or could not be read) are reported. Null for an area redaction, which
     /// has no term and does not map the carrier's text to page space, so every
     /// carrier with text on the page is reported.</param>
-    /// <param name="caseSensitive">The term redaction's case rule.</param>
     /// <param name="reachable">Objects the saved file still holds; a carrier
     /// the redaction removed is not reported. Null keeps every row.</param>
     internal static IEnumerable<CarrierResult> NestedTextCarrierResults(
         IEnumerable<(Excise.Core.Text.NestedTextCarrier Carrier, int Page)> drawn,
-        string? term, bool caseSensitive, ISet<int>? reachable,
-        Func<Excise.Core.Text.NestedTextCarrier, int, bool>? rewrite = null,
-        Excise.Core.Text.SeparatorMatching separators = default)
+        TermQuery? query, ISet<int>? reachable,
+        Func<Excise.Core.Text.NestedTextCarrier, int, bool>? rewrite = null)
     {
         bool Holds(Excise.Core.Text.NestedTextCarrier c)
         {
-            if (c.Text == null || term == null) return true;
-            var comparison = caseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            if (c.Text == null || query is not var (term, rules)) return true;
+            var comparison = rules.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
             // Over-report rather than miss: the carrier's spacing is not the page's.
             return c.Text.Contains(term, comparison) ||
                    RemoveWhitespace(c.Text).Contains(RemoveWhitespace(term), comparison) ||
-                   TermMatch.Holds(c.Text, [term], caseSensitive, wholeWord: false, separators);
+                   TermMatch.Holds(c.Text, [term], rules.InsideWords());
         }
 
         return drawn
@@ -910,7 +907,7 @@ public static partial class PdfDocumentRedactionExtensions
                     return new CarrierResult(label, true, null);
                 var what = c.Text == null
                     ? $"{c.Unread ?? "it could not be read"}, so the text it may draw was not examined"
-                    : term == null
+                    : query == null
                         ? "excise does not read or rewrite text drawn inside it, and the text it draws may lie in the redacted area"
                         : "it draws text containing the term, and excise could not rewrite its stream without it";
                 return new CarrierResult(label, false, what + "; it was left in place and the saved file keeps it");

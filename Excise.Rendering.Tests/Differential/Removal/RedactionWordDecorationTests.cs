@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
@@ -507,7 +508,7 @@ public class RedactionWordDecorationTests : IDisposable
     {
         using var doc = PdfDocument.Open(source);
         var page = doc.GetPage(1);
-        var area = PageTermSearch.FindTextMatches(page.Letters, Secret, caseSensitive: true)
+        var area = PageTermSearch.FindTextMatches(page.Letters, Secret, MatchRules.Literal)
             .Select(RedactionBoxes.BoundingBoxOf)
             .OrderBy(box => box.Bottom)
             .First();

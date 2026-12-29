@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
@@ -118,7 +119,7 @@ public class XfaRedactionCarrierTests
         AddSingleStream(doc, Utf8(
             "<template><text>SECRET<b>NAME</b></text><field>unrelated</field></template>"));
 
-        var result = XfaXmlCarrier.ScrubTerms(doc, new[] { Secret }, caseSensitive: false);
+        var result = XfaXmlCarrier.ScrubTerms(doc, new[] { Secret }, new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Exact));
 
         result.Changed.Should().BeFalse(
             "rewriting across element boundaries can join unrelated XFA fields and over-redact");
@@ -136,7 +137,7 @@ public class XfaRedactionCarrierTests
         using var doc = CreateDocument();
         AddSingleStream(doc, Utf8(xml));
 
-        var result = XfaXmlCarrier.ScrubTerms(doc, new[] { Secret }, caseSensitive: false);
+        var result = XfaXmlCarrier.ScrubTerms(doc, new[] { Secret }, new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Exact));
 
         result.Changed.Should().BeFalse();
         result.UnexaminedPacketCount.Should().Be(1);

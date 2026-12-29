@@ -11,7 +11,7 @@ internal static class RedactedCopyCarrierAudit
         if (!work.Options.RunCarrierAudit)
             return;
         var carrierAudit = RedactionCarrierAudit.Inspect(
-            work.Document, work.AllTerms, work.Redaction.Separators, work.Request.Reviewed?.AllKept());
+            work.Document, work.AllTerms, work.TermRules, work.Request.Reviewed?.AllKept());
         if (carrierAudit.HasUnexaminedCarriers)
             work.Warnings.AddRange(carrierAudit.Describe());
     }

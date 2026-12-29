@@ -33,8 +33,8 @@ internal static class RedactedCopyAttachmentSafety
             // text in the request its names are read with separators left out
             // (#2246); no caller sends captured text and typed terms together.
             work.KeptAttachments = AttachmentCarrierScrubber.RedactKept(
-                document, work.AllTerms, caseSensitive: false, redaction.WholeWord,
-                work.CapturedTerms.Length > 0 ? redaction.Separators.IgnoringSeparators : redaction.Separators, depth: 0,
+                document, work.AllTerms,
+                work.CapturedTerms.Length > 0 ? work.TermRules.IgnoringSeparators() : work.TermRules, depth: 0,
                 (nested, term) => nested.RedactText(term, redaction));
         }
     }

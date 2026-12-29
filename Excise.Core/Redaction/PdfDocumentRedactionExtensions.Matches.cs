@@ -73,7 +73,7 @@ public static partial class PdfDocumentRedactionExtensions
                         // A field on several pages is one match, listed where it first appears.
                         if (occurrence.Owner is { } owner && !owners.Add(owner.Keys[0])) continue;
                         var (before, text, after) = painted.Around(occurrence);
-                        if (read != null && !TermMatch.Holds(text, [term], options.CaseSensitive, wholeWord: false, options.Separators))
+                        if (read != null && !TermMatch.Holds(text, [term], options.Rules.InsideWords()))
                             (before, text, after) = read.Around(occurrence);
                         found.Add(new FoundTextMatch(
                             pageNumber, order, before, text, after,
@@ -192,7 +192,7 @@ public static partial class PdfDocumentRedactionExtensions
         {
             var all = candidates.ToList();
             return all.Find(c => text(c) is { } value
-                                 && TermMatch.Holds(value, [term], options.CaseSensitive, options.WholeWord, options.Separators))
+                                 && TermMatch.Holds(value, [term], options.Rules))
                    ?? all.FirstOrDefault();
         }
 

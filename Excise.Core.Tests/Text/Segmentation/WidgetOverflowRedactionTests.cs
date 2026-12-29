@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.Text;
 using AwesomeAssertions;
 using Excise.Core.Document;
@@ -103,7 +104,7 @@ public class WidgetOverflowRedactionTests
 
         InteractiveRedactionScrubber.ScrubTerm(
             page, [new PdfRectangle(100, 700, 300, 720)], [alpha], Array.Empty<PdfRectangle>(),
-            F.Term, caseSensitive: false, wholeWord: false, new TermScrubState())
+            new TermQuery(F.Term, MatchRules.Literal.InAnyCase()), new TermScrubState())
             .Should().BeTrue();
 
         AppearanceStream(document, beta).Should().BeSameAs(original);

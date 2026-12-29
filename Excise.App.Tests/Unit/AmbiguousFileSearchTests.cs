@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.Core.Document;
@@ -23,6 +24,6 @@ public class AmbiguousFileSearchTests
         var search = new PdfSearchService(NullLogger<PdfSearchService>.Instance);
 
         foreach (var word in new[] { AmbiguousFileFixtures.First, AmbiguousFileFixtures.Second })
-            search.Search(document, word).Should().HaveCount(text.Contains(word, StringComparison.Ordinal) ? 1 : 0, word);
+            search.Search(document, word, MatchRules.Default).Should().HaveCount(text.Contains(word, StringComparison.Ordinal) ? 1 : 0, word);
     }
 }

@@ -14,7 +14,6 @@ internal static class RedactedCopyTermSetup
     internal static void Collect(RedactedCopySafetyWork work)
     {
         var request = work.Request;
-        var redaction = work.Redaction;
         work.CapturedTerms = CleanTerms(request.RedactionAreas.Select(area => area.CapturedText));
         work.RequestedTerms = CleanTerms(request.RequestedTerms);
         work.Terms = work.CapturedTerms.Concat(work.RequestedTerms).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -27,8 +26,8 @@ internal static class RedactedCopyTermSetup
         // out; a term the user typed keeps the user's separator rule.
         work.TermGroups =
         [
-            (Terms: work.CapturedTerms, Separators: redaction.Separators.IgnoringSeparators),
-            (Terms: work.RequestedTerms, Separators: redaction.Separators),
+            (Terms: work.CapturedTerms, Rules: work.TermRules.IgnoringSeparators()),
+            (Terms: work.RequestedTerms, Rules: work.TermRules),
         ];
         work.TermGroups = work.TermGroups.Where(group => group.Terms.Length > 0).ToArray();
 

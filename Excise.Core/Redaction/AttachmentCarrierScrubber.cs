@@ -28,14 +28,12 @@ internal static class AttachmentCarrierScrubber
     internal static List<(Found File, AttachmentRedactionResult Result)> RedactKept(
         PdfDocument document,
         IReadOnlyList<string> terms,
-        bool caseSensitive,
-        bool wholeWord,
-        SeparatorMatching separators,
+        MatchRules rules,
         int depth,
         Func<PdfDocument, string, RedactionReport> redactNested)
     {
         var redactor = new KeptAttachmentRedactor(
-            document, terms, caseSensitive, wholeWord, separators, depth, redactNested);
+            document, terms, rules, depth, redactNested);
         var kept = Enumerate(document).SelectMany(f => Versions(document, f)).Select(redactor.Redact).ToList();
 
         // Every refusal has been raised by now, so nothing was half-applied.

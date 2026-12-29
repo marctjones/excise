@@ -183,13 +183,12 @@ public class SeparatorEquivalentRedactionTests
         // the occurrence must be reported. Before, the net joined the break as
         // "opensource" and a separated term saw nothing: neither removed nor reported.
         var letters = HyphenSplitCompound(secondLineX: 300);
-        PageTermSearch.FindTextMatches(letters, term, caseSensitive: false,
-            separators: SeparatorMatching.Default).Should().BeEmpty("sanity: the matcher does not join another column");
+        PageTermSearch.FindTextMatches(letters, term, MatchRules.Default).Should().BeEmpty("sanity: the matcher does not join another column");
 
         var hyphenated = new List<HyphenatedTermCandidate>();
         var wordWrapped = new List<WordWrapTermCandidate>();
         new PageTermSearch(letters).FindWrapped(
-            new TermQuery(term, CaseSensitive: false, Separators: SeparatorMatching.Default), 1, hyphenated, wordWrapped);
+            new TermQuery(term, MatchRules.Default), 1, hyphenated, wordWrapped);
 
         hyphenated.Should().ContainSingle().Which.ToString().Should().Be("\"open-\" / \"source\"");
         wordWrapped.Should().BeEmpty();
@@ -199,11 +198,10 @@ public class SeparatorEquivalentRedactionTests
     public void AHyphenSplitCompound_AtARealWrap_IsMatched_AndNotAlsoReported()
     {
         var letters = HyphenSplitCompound(secondLineX: 60);
-        PageTermSearch.FindTextMatches(letters, "open source", caseSensitive: false,
-            separators: SeparatorMatching.Default).Should().ContainSingle();
+        PageTermSearch.FindTextMatches(letters, "open source", MatchRules.Default).Should().ContainSingle();
         var hyphenated = new List<HyphenatedTermCandidate>();
         new PageTermSearch(letters).FindWrapped(
-            new TermQuery("open source", CaseSensitive: false, Separators: SeparatorMatching.Default), 1, hyphenated, []);
+            new TermQuery("open source", MatchRules.Default), 1, hyphenated, []);
         hyphenated.Should().BeEmpty("the matcher bridges a wrap; a match is not a candidate");
     }
 
@@ -220,11 +218,11 @@ public class SeparatorEquivalentRedactionTests
         ];
         var both = new SeparatorMatching(HyphenAsSpace: true, AllowNoSeparator: true);
 
-        PageTermSearch.FindTextMatches(letters, "Anderson", caseSensitive: false, separators: both)
+        PageTermSearch.FindTextMatches(letters, "Anderson", new MatchRules(CaseSensitive: false, WholeWord: false, both))
             .Should().BeEmpty();
         var hyphenated = new List<HyphenatedTermCandidate>();
         new PageTermSearch(letters).FindWrapped(
-            new TermQuery("Anderson", CaseSensitive: false, Separators: both), 1, hyphenated, []);
+            new TermQuery("Anderson", new MatchRules(CaseSensitive: false, WholeWord: false, both)), 1, hyphenated, []);
         hyphenated.Should().ContainSingle().Which.ToString().Should().Be("\"Ander-\" / \"son\"");
     }
 }

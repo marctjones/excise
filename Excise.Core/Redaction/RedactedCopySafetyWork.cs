@@ -17,13 +17,16 @@ internal sealed class RedactedCopySafetyWork
     internal RedactedCopySafetyOptions Options => Request.Options;
     internal RedactionOptions Redaction => Request.Redaction;
 
+    /// <summary>The redaction's rules in any case, which every scrub and check of the copy uses.</summary>
+    internal Excise.Core.Text.MatchRules TermRules => Redaction.Rules.InAnyCase();
+
     internal int UnresolvedRedactMarks { get; set; }
     internal string[] CapturedTerms { get; set; } = [];
     internal string[] RequestedTerms { get; set; } = [];
     internal string[] Terms { get; set; } = [];
     internal string[] ReviewedTerms { get; set; } = [];
     internal string[] AllTerms { get; set; } = [];
-    internal (string[] Terms, Excise.Core.Text.SeparatorMatching Separators)[] TermGroups { get; set; } = [];
+    internal (string[] Terms, Excise.Core.Text.MatchRules Rules)[] TermGroups { get; set; } = [];
 
     internal List<(Excise.Core.Document.PdfAttachmentGraph.Found File, AttachmentRedactionResult Result)>? KeptAttachments { get; set; }
     internal List<RedactedFeatureRemoval> ProfileRemovals { get; set; } = [];

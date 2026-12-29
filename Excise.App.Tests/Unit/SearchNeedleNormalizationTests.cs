@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.Text;
 using AwesomeAssertions;
 using Excise.App.Models;
@@ -49,7 +50,7 @@ public sealed class SearchNeedleNormalizationTests : IDisposable
         var service = Service();
 
         List<SearchMatch>? hits = null;
-        var worker = Task.Run(() => hits = service.SearchInPage(doc.GetPage(1), needle));
+        var worker = Task.Run(() => hits = service.SearchInPage(doc.GetPage(1), needle, MatchRules.Default));
 
         var finished = await Task.WhenAny(worker, Task.Delay(TimeSpan.FromSeconds(5)));
         finished.Should().BeSameAs(worker, "search must terminate on an empty folded needle");
@@ -66,7 +67,7 @@ public sealed class SearchNeedleNormalizationTests : IDisposable
         using var doc = PdfDocument.Open(Fixture());
         var service = Service();
 
-        var hits = service.SearchInPage(doc.GetPage(1), needle, caseSensitive: true);
+        var hits = service.SearchInPage(doc.GetPage(1), needle, new MatchRules(CaseSensitive: true, WholeWord: false, SeparatorMatching.Default));
 
         hits.Count(m => !InAnnotation(m)).Should().Be(3, "page: the same three hits as the bare term");
         hits.Count(InAnnotation).Should().Be(3, "annotation: the same three hits as the bare term");
@@ -83,7 +84,7 @@ public sealed class SearchNeedleNormalizationTests : IDisposable
             "input-side control: mutool reads three occurrences");
 
         using var searchDoc = PdfDocument.Open(pdf);
-        var searched = Service().SearchInPage(searchDoc.GetPage(1), "Lee ", caseSensitive: true)
+        var searched = Service().SearchInPage(searchDoc.GetPage(1), "Lee ", new MatchRules(CaseSensitive: true, WholeWord: false, SeparatorMatching.Default))
             .Count(m => !InAnnotation(m));
 
         using var redactDoc = PdfDocument.Open(pdf);

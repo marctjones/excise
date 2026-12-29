@@ -49,7 +49,7 @@ public class PageTermSearchTests
     {
         var page = Page(Line("signed by John", 100, 700), Line("Doe today", 100, 686));
 
-        var match = new PageTermSearch(page).FindMatches(new TermQuery("john doe", CaseSensitive: false))
+        var match = new PageTermSearch(page).FindMatches(new TermQuery("john doe", new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Exact)))
             .Should().ContainSingle().Subject;
 
         Read(match.Letters).Should().Be("JohnDoe");
@@ -61,7 +61,7 @@ public class PageTermSearchTests
     {
         var bold = Line("Doe", 100, 700).Zip(Line("Doe", 100.2, 700), (a, b) => new[] { a, b }).SelectMany(l => l).ToList();
 
-        var match = new PageTermSearch(bold).FindMatches(new TermQuery("Doe", CaseSensitive: true))
+        var match = new PageTermSearch(bold).FindMatches(new TermQuery("Doe", MatchRules.Literal))
             .Should().ContainSingle().Subject;
 
         match.Letters.Should().HaveCount(6, "a copy left behind is a redaction that only looks done");
@@ -72,16 +72,16 @@ public class PageTermSearchTests
     {
         var search = new PageTermSearch(Page(Line("Lee met Sleeman", 100, 700)));
 
-        search.FindMatches(new TermQuery("lee", CaseSensitive: false)).Should().HaveCount(2);
-        search.FindMatches(new TermQuery("lee", CaseSensitive: false, WholeWord: true)).Should().ContainSingle();
-        search.FindMatches(new TermQuery("lee", CaseSensitive: true)).Should().ContainSingle("one search answers several queries");
+        search.FindMatches(new TermQuery("lee", new MatchRules(CaseSensitive: false, WholeWord: false, SeparatorMatching.Exact))).Should().HaveCount(2);
+        search.FindMatches(new TermQuery("lee", new MatchRules(CaseSensitive: false, WholeWord: true, SeparatorMatching.Exact))).Should().ContainSingle();
+        search.FindMatches(new TermQuery("lee", MatchRules.Literal)).Should().ContainSingle("one search answers several queries");
     }
 
     [Fact]
     public void ABreakTheMatcherDoesNotJoin_IsReported()
     {
         var search = new PageTermSearch(Page(Line("John", 100, 500), Line("Doe", 300, 700)));
-        var query = new TermQuery("John Doe", CaseSensitive: true);
+        var query = new TermQuery("John Doe", MatchRules.Literal);
         var hyphenated = new List<HyphenatedTermCandidate>();
         var wrapped = new List<WordWrapTermCandidate>();
 

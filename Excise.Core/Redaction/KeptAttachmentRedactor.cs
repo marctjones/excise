@@ -20,17 +20,13 @@ internal sealed record KeptAttachment(
 /// </summary>
 /// <param name="document">The document the files are attached to.</param>
 /// <param name="terms">The terms to remove.</param>
-/// <param name="caseSensitive">See <see cref="RedactionOptions.CaseSensitive"/>.</param>
-/// <param name="wholeWord">See <see cref="RedactionOptions.WholeWord"/>.</param>
-/// <param name="separators">The separator, accent and word-form rules.</param>
+/// <param name="rules">The rules they are matched by.</param>
 /// <param name="depth">How many PDFs <paramref name="document"/> is nested in.</param>
 /// <param name="redactNested">Redacts one nested document for one term and returns its report.</param>
 internal sealed class KeptAttachmentRedactor(
     PdfDocument document,
     IReadOnlyList<string> terms,
-    bool caseSensitive,
-    bool wholeWord,
-    SeparatorMatching separators,
+    MatchRules rules,
     int depth,
     Func<PdfDocument, string, RedactionReport> redactNested)
 {
@@ -244,8 +240,8 @@ internal sealed class KeptAttachmentRedactor(
         new Encoding[] { Encoding.Latin1, Encoding.UTF8, Encoding.Unicode, Encoding.BigEndianUnicode }
             .Any(encoding => Holds(encoding.GetString(bytes)));
 
-    private bool Holds(string value) => TermMatch.Holds(value, _terms, caseSensitive, wholeWord, separators);
+    private bool Holds(string value) => TermMatch.Holds(value, _terms, rules);
 
     private AttachedText.Result Cut(Found file, string text) =>
-        AttachedText.Redact(text, SyntaxOf(file, text), _terms, caseSensitive, wholeWord, separators);
+        AttachedText.Redact(text, SyntaxOf(file, text), _terms, rules);
 }

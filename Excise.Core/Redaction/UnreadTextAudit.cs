@@ -19,14 +19,13 @@ namespace Excise.Core.Redaction;
 /// </summary>
 internal static class UnreadTextAudit
 {
-    /// <summary>A redaction's terms and the rule it matched them by.</summary>
-    internal sealed record Search(
-        IReadOnlyList<string> Terms, bool CaseSensitive, bool WholeWord, SeparatorMatching Separators)
+    /// <summary>A redaction's terms and the rules it matched them by.</summary>
+    internal sealed record Search(IReadOnlyList<string> Terms, MatchRules Rules)
     {
         /// <summary>Spacing left out as well: what is read here has no reliable word breaks.</summary>
         internal bool FoundIn(string? text) =>
-            TermMatch.Holds(text, Terms, CaseSensitive, WholeWord, Separators)
-            || TermMatch.Holds(text, Terms, CaseSensitive, WholeWord, Separators.IgnoringSeparators);
+            TermMatch.Holds(text, Terms, Rules)
+            || TermMatch.Holds(text, Terms, Rules.IgnoringSeparators());
     }
 
     /// <summary>One row per thing in the document this redaction could not read or did not remove.</summary>
@@ -77,7 +76,7 @@ internal static class UnreadTextAudit
         foreach (var term in search.Terms)
             for (var at = 0; at < value.Length;)
             {
-                var found = TermMatch.IndexOf(value, term, search.CaseSensitive, search.WholeWord, at, search.Separators, out var length);
+                var found = TermMatch.IndexOf(value, term, search.Rules, at, out var length);
                 if (found < 0) break;
                 if (dropped.Any(d => d > found && d < found + length))
                     return new CarrierResult($"text split by unprintable characters on page {pageNumber}", false,

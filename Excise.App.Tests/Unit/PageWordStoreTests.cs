@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using System.Text;
 using AwesomeAssertions;
 using Excise.App.Models;
@@ -30,14 +31,14 @@ public sealed class PageWordStoreTests
         var pageCount = PdfDocument.PageLetterCacheCapacity + 4;
         using var doc = PdfDocument.Open(MultiPagePdf(pageCount, p => $"Needle{p} haystack words"));
 
-        var first = Service.Search(doc, "haystack");
+        var first = Service.Search(doc, "haystack", MatchRules.Default);
         first.Should().HaveCount(pageCount);
         var walks = Walks(doc);
         walks.Should().OnlyContain(n => n == 1, "the first search walks each page exactly once");
 
-        var second = Service.Search(doc, "haystack");
-        Service.Search(doc, "Needle3", wholeWordsOnly: true).Should().ContainSingle();
-        Service.Search(doc, @"Needle\d", useRegex: true).Should().HaveCount(pageCount);
+        var second = Service.Search(doc, "haystack", MatchRules.Default);
+        Service.Search(doc, "Needle3", new MatchRules(CaseSensitive: false, WholeWord: true, SeparatorMatching.Default)).Should().ContainSingle();
+        Service.Search(doc, @"Needle\d", MatchRules.Default, useRegex: true).Should().HaveCount(pageCount);
 
         Walks(doc).Should().Equal(walks, "a page whose words are already known must not be walked again");
         second.Select(Row).Should().Equal(first.Select(Row));
@@ -50,13 +51,13 @@ public sealed class PageWordStoreTests
         using var doc = PdfDocument.Open(MultiPagePdf(pageCount,
             p => p == 1 ? "Alpha OLDTERM tail" : $"Beta{p} filler"));
 
-        Service.Search(doc, "OLDTERM").Should().ContainSingle();
+        Service.Search(doc, "OLDTERM", MatchRules.Default).Should().ContainSingle();
         doc.GetPage(1).SetContentStreamBytes(
             Encoding.Latin1.GetBytes("BT /F1 12 Tf 72 700 Td (Alpha NEWTERM tail) Tj ET\n"));
         var walks = Walks(doc);
 
-        Service.Search(doc, "OLDTERM").Should().BeEmpty("the rewritten page's old words must not be served");
-        Service.Search(doc, "NEWTERM").Should().ContainSingle().Which.PageIndex.Should().Be(0);
+        Service.Search(doc, "OLDTERM", MatchRules.Default).Should().BeEmpty("the rewritten page's old words must not be served");
+        Service.Search(doc, "NEWTERM", MatchRules.Default).Should().ContainSingle().Which.PageIndex.Should().Be(0);
 
         var after = Walks(doc);
         after[0].Should().Be(walks[0] + 1, "the rewritten page is walked once more");
@@ -70,12 +71,12 @@ public sealed class PageWordStoreTests
         using var doc = PdfDocument.Open(MultiPagePdf(pageCount,
             p => p is 1 or 5 ? $"Keep{p} SECRETTERM tail" : $"Keep{p} plain"));
 
-        Service.Search(doc, "SECRETTERM").Should().HaveCount(2);
+        Service.Search(doc, "SECRETTERM", MatchRules.Default).Should().HaveCount(2);
 
         doc.RedactText("SECRETTERM", RedactionOptions.Default with { DrawBox = false }).VerifiedRemovals.Should().Be(2);
 
-        Service.Search(doc, "SECRETTERM").Should().BeEmpty("search must reflect the redacted bytes");
-        Service.Search(doc, "Keep5").Should().ContainSingle("the redacted page's other words are re-read, not lost");
+        Service.Search(doc, "SECRETTERM", MatchRules.Default).Should().BeEmpty("search must reflect the redacted bytes");
+        Service.Search(doc, "Keep5", MatchRules.Default).Should().ContainSingle("the redacted page's other words are re-read, not lost");
     }
 
     private static List<int> Walks(PdfDocument doc) =>

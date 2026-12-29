@@ -53,8 +53,8 @@ internal static class RestatedFieldValues
         var reported = new HashSet<(string, int)>();
         foreach (var value in values)
         {
-            if (TermMatch.Holds(value.Stored, [term], options.CaseSensitive, options.WholeWord, options.Separators)
-                && !TermMatch.Holds(value.Shown, [term], options.CaseSensitive, options.WholeWord, options.Separators)
+            if (TermMatch.Holds(value.Stored, [term], options.Rules)
+                && !TermMatch.Holds(value.Shown, [term], options.Rules)
                 && IsShown(document, value)
                 && reported.Add((value.Name, value.Page)))
             {

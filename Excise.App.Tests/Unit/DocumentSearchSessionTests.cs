@@ -1,3 +1,4 @@
+using Excise.Core.Text;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.Core.Document;
@@ -10,9 +11,8 @@ public sealed class DocumentSearchSessionTests
 {
     private static readonly DocumentSearchQuery Query = new(
         "needle",
-        CaseSensitive: false,
-        WholeWords: false,
-        UseRegex: false);
+        UseRegex: false,
+        MatchRules.Default);
 
     [Fact(Timeout = 30000)]
     public async Task APatternThatRunsTooLong_StopsAndSaysSo_NotNoMatches()

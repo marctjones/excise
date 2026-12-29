@@ -185,7 +185,7 @@ internal sealed class PageSearchText
     /// <param name="formsCrossLines">Whether a word form may continue on the next line.</param>
     public Func<int, int> MatchEnds(TermQuery query, bool formsCrossLines)
     {
-        var (searchText, caseSensitive, wholeWord, separators) = query;
+        var (searchText, rules) = query;
 
         // Trim only the caller's needle. Trimming each candidate source window
         // lets matching start on an unrelated whitespace glyph, whose geometry
@@ -193,13 +193,13 @@ internal sealed class PageSearchText
         // most of a page and destroy remote text (#942).
         // #1871 and the case and accent rules: the needle in the one matching
         // space search uses (TermMatch.MatchSpace), so a ß reads as ss here too.
-        var needle = TermMatch.Needle(searchText, caseSensitive, separators);
+        var needle = TermMatch.Needle(searchText, rules);
         if (needle.Length == 0) return _ => -1;
         // #2067: under word forms, a whole word that is a form of a one-word term matches
         // too. A word ends at a line change, as whole-word's boundary does (#1834), except
         // in the wrap net's text (formsCrossLines), which puts a space at every line change
         // and joins a line-end hyphen, so a form split by one is found there and reported.
-        var formKeys = separators.WordForms ? TermMatch.FormKeys(searchText, separators) : null;
+        var formKeys = rules.Separators.WordForms ? TermMatch.FormKeys(searchText, rules.Separators) : null;
         bool JoinedWithNext(int at) =>
             formsCrossLines
             || (at + 1 < CharToLetter.Count
@@ -225,12 +225,12 @@ internal sealed class PageSearchText
         // two needle chars), so a raw window shorter than the needle can still match.
         return i =>
         {
-            var endIndex = TermMatch.MatchEnd(Text, i, needle, caseSensitive, separators);
-            if (endIndex >= 0 && wholeWord && !(BoundedBy(i - 1, i) && BoundedBy(endIndex + 1, endIndex)))
+            var endIndex = TermMatch.MatchEnd(Text, i, needle, rules);
+            if (endIndex >= 0 && rules.WholeWord && !(BoundedBy(i - 1, i) && BoundedBy(endIndex + 1, endIndex)))
                 endIndex = -1;
             if (formKeys != null)
             {
-                var formEnd = TermMatch.FormEnd(Text, i, formKeys, separators, JoinedWithNext);
+                var formEnd = TermMatch.FormEnd(Text, i, formKeys, rules.Separators, JoinedWithNext);
                 if (formEnd > endIndex) endIndex = formEnd;
             }
             return endIndex;

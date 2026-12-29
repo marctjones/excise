@@ -39,21 +39,16 @@ internal class PdfSearchService
     /// </summary>
     /// <param name="pdfPath">Path to the PDF file</param>
     /// <param name="searchTerm">Text to search for</param>
-    /// <param name="caseSensitive">Whether the search should be case sensitive</param>
-    /// <param name="wholeWordsOnly">Whether to match whole words only</param>
+    /// <param name="rules">The rules the text is matched by. A regular expression takes only the case rule.</param>
     /// <param name="useRegex">Whether to treat searchTerm as a regular expression</param>
     /// <param name="progress">Pages scanned so far.</param>
-    /// <param name="separators">How a hyphen or space inside the term matches; null is
-    /// <see cref="SeparatorMatching.Default"/>. Not applied to a regular expression.</param>
     /// <returns>List of search matches</returns>
     public List<SearchMatch> Search(
         string pdfPath,
         string searchTerm,
-        bool caseSensitive = false,
-        bool wholeWordsOnly = false,
+        MatchRules rules,
         bool useRegex = false,
-        IProgress<SearchProgress>? progress = null,
-        SeparatorMatching? separators = null)
+        IProgress<SearchProgress>? progress = null)
     {
         var matches = new List<SearchMatch>();
 
@@ -66,8 +61,7 @@ internal class PdfSearchService
         try
         {
             using var document = PdfDocument.Open(pdfPath);
-            return Search(document, searchTerm, caseSensitive, wholeWordsOnly, useRegex,
-                progress: progress, separators: separators);
+            return Search(document, searchTerm, rules, useRegex, progress: progress);
         }
         catch (Exception ex) when (IsSearchFailure(ex))
         {
@@ -93,12 +87,10 @@ internal class PdfSearchService
     public List<SearchMatch> Search(
         DocumentTextIndex index,
         string searchTerm,
-        bool caseSensitive = false,
-        bool wholeWordsOnly = false,
+        MatchRules rules,
         bool useRegex = false,
         CancellationToken cancellationToken = default,
         IProgress<SearchProgress>? progress = null,
-        SeparatorMatching? separators = null,
         SearchCoverage? coverage = null)
     {
         var matches = new List<SearchMatch>();
@@ -125,15 +117,14 @@ internal class PdfSearchService
                 var pageText = page.Text;
                 var pageWords = page.Words;
                 if (useRegex)
-                    matches.AddRange(SearchWithRegex(pageText, searchTerm, pageWords, i, caseSensitive));
+                    matches.AddRange(SearchWithRegex(pageText, searchTerm, pageWords, i, rules));
                 else
-                    matches.AddRange(SearchSubstring(pageText, pageWords, searchTerm, i, caseSensitive, wholeWordsOnly,
-                        separators ?? SeparatorMatching.Default));
+                    matches.AddRange(SearchSubstring(pageText, pageWords, searchTerm, i, rules));
                 // Comments and form values are not page text, so the index does
                 // not hold them; read them as live search does (#2311). Before,
                 // a search that landed on the built index missed them.
                 matches.AddRange(SearchAnnotations(index.GetPageAnnotations(i), searchTerm, i,
-                    caseSensitive, wholeWordsOnly, useRegex, separators ?? SeparatorMatching.Default));
+                    rules, useRegex));
 
                 if (progress != null && ((i & 3) == 0 || i == totalPages - 1))
                     progress.Report(new SearchProgress(i + 1, totalPages, matches.Count));
@@ -154,12 +145,10 @@ internal class PdfSearchService
     public List<SearchMatch> Search(
         PdfDocument document,
         string searchTerm,
-        bool caseSensitive = false,
-        bool wholeWordsOnly = false,
+        MatchRules rules,
         bool useRegex = false,
         CancellationToken cancellationToken = default,
         IProgress<SearchProgress>? progress = null,
-        SeparatorMatching? separators = null,
         SearchCoverage? coverage = null)
     {
         if (document == null || string.IsNullOrWhiteSpace(searchTerm))
@@ -187,7 +176,7 @@ internal class PdfSearchService
                 {
                     var page = document.GetPage(i + 1);
                     var pageMatches = SearchInPage(
-                        page, searchTerm, caseSensitive, wholeWordsOnly, useRegex, i, separators, coverage);
+                        page, searchTerm, rules, useRegex, i, coverage);
 
                     matches.AddRange(pageMatches);
                 }
@@ -235,14 +224,11 @@ internal class PdfSearchService
     public List<SearchMatch> SearchInPage(
         PdfPage page,
         string searchTerm,
-        bool caseSensitive = false,
-        bool wholeWordsOnly = false,
+        MatchRules rules,
         bool useRegex = false,
         int pageIndex = 0,
-        SeparatorMatching? separators = null,
         SearchCoverage? coverage = null)
     {
-        var separatorRule = separators ?? SeparatorMatching.Default;
         var matches = new List<SearchMatch>();
 
         try
@@ -257,12 +243,11 @@ internal class PdfSearchService
 
             if (useRegex)
             {
-                matches.AddRange(SearchWithRegex(pageText, searchTerm, words, pageIndex, caseSensitive));
+                matches.AddRange(SearchWithRegex(pageText, searchTerm, words, pageIndex, rules));
             }
             else
             {
-                matches.AddRange(SearchSubstring(pageText, words, searchTerm, pageIndex, caseSensitive, wholeWordsOnly,
-                    separatorRule));
+                matches.AddRange(SearchSubstring(pageText, words, searchTerm, pageIndex, rules));
             }
 
             // Annotation text (sticky-note bodies, free-text callouts,
@@ -272,7 +257,7 @@ internal class PdfSearchService
             // comment and form value — exactly the case the renderer
             // started covering once /AP / /Contents / /V got wired in.
             matches.AddRange(SearchAnnotations(page, searchTerm, pageIndex,
-                caseSensitive, wholeWordsOnly, useRegex, separatorRule));
+                rules, useRegex));
 
             coverage?.AddRead(pageIndex, stored, !stored.HasText && SearchableAnnotations(page).Count > 0);
         }
@@ -299,10 +284,8 @@ internal class PdfSearchService
         PdfPage page,
         string searchTerm,
         int pageIndex,
-        bool caseSensitive,
-        bool wholeWordsOnly,
-        bool useRegex,
-        SeparatorMatching separators)
+        MatchRules rules,
+        bool useRegex)
     {
         if (page.Dictionary.GetOptional("Annots") == null)
             return [];
@@ -315,7 +298,7 @@ internal class PdfSearchService
             return [];
         }
 
-        return SearchAnnotations(annots, searchTerm, pageIndex, caseSensitive, wholeWordsOnly, useRegex, separators);
+        return SearchAnnotations(annots, searchTerm, pageIndex, rules, useRegex);
     }
 
     /// <summary>
@@ -345,10 +328,8 @@ internal class PdfSearchService
         IReadOnlyList<PdfAnnotation> annots,
         string searchTerm,
         int pageIndex,
-        bool caseSensitive,
-        bool wholeWordsOnly,
-        bool useRegex,
-        SeparatorMatching separators)
+        MatchRules rules,
+        bool useRegex)
     {
         foreach (var annot in annots)
         {
@@ -359,7 +340,7 @@ internal class PdfSearchService
             {
                 foreach (var m in MatchAnnotationText(
                     contents!, annot, pageIndex, "annotation",
-                    searchTerm, caseSensitive, wholeWordsOnly, useRegex, separators))
+                    searchTerm, rules, useRegex))
                     yield return m;
             }
 
@@ -373,7 +354,7 @@ internal class PdfSearchService
                 {
                     foreach (var m in MatchAnnotationText(
                         vStr.Value, annot, pageIndex, "form value",
-                        searchTerm, caseSensitive, wholeWordsOnly, useRegex, separators))
+                        searchTerm, rules, useRegex))
                         yield return m;
                 }
             }
@@ -393,10 +374,8 @@ internal class PdfSearchService
         int pageIndex,
         string source,
         string searchTerm,
-        bool caseSensitive,
-        bool wholeWordsOnly,
-        bool useRegex,
-        SeparatorMatching separators)
+        MatchRules rules,
+        bool useRegex)
     {
         var rect = annot.Rect;
 
@@ -412,7 +391,7 @@ internal class PdfSearchService
             try
             {
                 regex = new Regex(MatchingNormalization.Fold(searchTerm),
-                    caseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase, RegexTimeout);
+                    rules.CaseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase, RegexTimeout);
             }
             catch (ArgumentException) { yield break; }
             foreach (Match match in regex.Matches(text))
@@ -428,8 +407,7 @@ internal class PdfSearchService
         int startIndex = 0;
         while (startIndex < text.Length)
         {
-            int found = TermMatch.IndexOf(text, searchTerm, caseSensitive, wholeWordsOnly, startIndex,
-                separators, out var length);
+            int found = TermMatch.IndexOf(text, searchTerm, rules, startIndex, out var length);
             if (found < 0) break;
             yield return BuildAnnotationMatch(
                 rect, pageIndex,
@@ -493,7 +471,7 @@ internal class PdfSearchService
         string pattern,
         IReadOnlyList<IndexedWord> words,
         int pageIndex,
-        bool caseSensitive)
+        MatchRules rules)
     {
         var matches = new List<SearchMatch>();
 
@@ -512,7 +490,7 @@ internal class PdfSearchService
 
         try
         {
-            var options = caseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase;
+            var options = rules.CaseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase;
             var regex = new Regex(pattern, options, RegexTimeout);
             var regexMatches = regex.Matches(pageText);
 
@@ -531,16 +509,14 @@ internal class PdfSearchService
     }
 
     /// <summary>
-    /// Search for substring matches; under <paramref name="wholeWord"/> only those a non-word character bounds (#1834)
+    /// Search for substring matches; under <see cref="MatchRules.WholeWord"/> only those a non-word character bounds (#1834)
     /// </summary>
     private static List<SearchMatch> SearchSubstring(
         string pageText,
         IReadOnlyList<IndexedWord> words,
         string searchTerm,
         int pageIndex,
-        bool caseSensitive,
-        bool wholeWord,
-        SeparatorMatching separators)
+        MatchRules rules)
     {
         var matches = new List<SearchMatch>();
 
@@ -563,7 +539,7 @@ internal class PdfSearchService
         // redaction matching is. The pass only adds: a hit the first pass found is
         // not reported twice, and a term without a space never reaches it.
         // #2067: under word forms every term takes the pass: a form is a whole word.
-        if ((searchTerm.Any(char.IsWhiteSpace) || separators.WordForms) && words.Any(w => w.Parts != null))
+        if ((searchTerm.Any(char.IsWhiteSpace) || rules.Separators.WordForms) && words.Any(w => w.Parts != null))
         {
             var (looseText, looseSpans) = BuildSearchableText(words, looseWordGaps: true);
             Collect(looseText, looseSpans, skipOverlapping: true);
@@ -576,8 +552,7 @@ internal class PdfSearchService
             int index = 0;
             // The matched text can be longer or shorter than the term: a separator
             // run in the term matches the text's own run (open- source for open source).
-            while ((index = TermMatch.IndexOf(text, searchTerm, caseSensitive, wholeWord, index,
-                       separators, out var length)) != -1)
+            while ((index = TermMatch.IndexOf(text, searchTerm, rules, index, out var length)) != -1)
             {
                 var core = (From: CoreIndex(spans, index), To: CoreIndex(spans, index + length - 1));
                 if (!(skipOverlapping && found.Exists(f => f.From <= core.To && core.From <= f.To))

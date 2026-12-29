@@ -112,7 +112,7 @@ internal sealed class WidgetAppearanceCut
         if (_state.Free.Contains(normal)) return true;
         if (_state.Rewritten.ContainsKey(normal)) return false;
         if (!AppearanceStreamRedactor.ProvablyFree(
-                _page, normal, _defaultResources.Value, _query.Text, _query.CaseSensitive, _query.Separators))
+                _page, normal, _defaultResources.Value, _query))
             return false;
         _state.Free.Add(normal);
         return true;
@@ -179,11 +179,11 @@ internal sealed class WidgetAppearanceCut
     }
 
     private bool DrawsTerm(PdfStream appearance) => AppearanceStreamRedactor.Holds(
-        _page, appearance, _defaultResources.Value, _query.Text, _query.CaseSensitive, _query.WholeWord, _query.Separators);
+        _page, appearance, _defaultResources.Value, _query);
 
     private PdfReference? RewriteIntoCopy(PdfStream original) =>
         AppearanceStreamRedactor.RewrittenContent(
-            _page, original, _defaultResources.Value, _query.Text, _query.CaseSensitive, _query.WholeWord, _query.Separators)
+            _page, original, _defaultResources.Value, _query)
             is { } content
             ? AddRewrittenCopy(original, content)
             : null;

@@ -22,8 +22,7 @@ internal static class RedactedCopyRequestedTermScrub
             foreach (var group in work.TermGroups)
             {
                 var outcome = PdfDocumentSanitizer.ScrubTerms(
-                    document, group.Terms, caseSensitive: false, redaction.Carriers, redaction.CarrierPolicy,
-                    redaction.WholeWord, group.Separators);
+                    document, group.Terms, group.Rules, redaction.Carriers, redaction.CarrierPolicy);
 
                 // #1169: a carrier the user set to ReportOnly still holds the
                 // term, and a refused mode did nothing at all. Both are the

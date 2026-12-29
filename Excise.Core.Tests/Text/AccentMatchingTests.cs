@@ -15,8 +15,7 @@ public class AccentMatchingTests
     private static readonly SeparatorMatching Exact = SeparatorMatching.Default with { IgnoreAccents = false };
 
     private static int Find(string text, string term, bool caseSensitive = false, SeparatorMatching? rule = null) =>
-        TermMatch.IndexOf(MatchingNormalization.Fold(text), MatchingNormalization.Fold(term).Trim(),
-            caseSensitive, wholeWord: true, 0, rule ?? SeparatorMatching.Default);
+        TermMatch.IndexOf(MatchingNormalization.Fold(text), MatchingNormalization.Fold(term).Trim(), new MatchRules(caseSensitive, WholeWord: true, rule ?? SeparatorMatching.Default), 0);
 
     [Theory]
     [InlineData("le café noir", "cafe")]
@@ -69,21 +68,18 @@ public class AccentMatchingTests
     public void TheMatch_CoversTheAccentsOfItsLastLetter_AndNeverStartsOnAnAccent()
     {
         const string raw = "le café noir";
-        TermMatch.IndexOf(raw, "cafe", false, false, 0, SeparatorMatching.Default, out var length).Should().Be(3);
+        TermMatch.IndexOf(raw, "cafe", MatchRules.Default, 0, out var length).Should().Be(3);
         length.Should().Be(5, "the separate accent goes with its letter");
 
-        var needle = TermMatch.Needle("cafe", false, SeparatorMatching.Default);
-        TermMatch.MatchEnd(raw, 3, needle, false, SeparatorMatching.Default).Should().Be(7);
-        TermMatch.MatchEnd("éx", 1, TermMatch.Needle("x", false, SeparatorMatching.Default), false,
-            SeparatorMatching.Default).Should().Be(-1, "a match starting on the accent would take the é's accent");
+        var needle = TermMatch.Needle("cafe", MatchRules.Default);
+        TermMatch.MatchEnd(raw, 3, needle, MatchRules.Default).Should().Be(7);
+        TermMatch.MatchEnd("éx", 1, TermMatch.Needle("x", MatchRules.Default), MatchRules.Default).Should().Be(-1, "a match starting on the accent would take the é's accent");
     }
 
     [Fact]
     public void Mask_CutsEveryAccentSpelling()
     {
-        TermMatch.Mask("Café, cafe et CAFÉ.", ["cafe"], caseSensitive: false, wholeWord: true,
-            SeparatorMatching.Default).Should().Be(",  et .");
-        TermMatch.Mask("Café, cafe et CAFÉ.", ["cafe"], caseSensitive: false, wholeWord: true,
-            Exact).Should().Be("Café,  et CAFÉ.", "with exact accents only the plain spelling goes");
+        TermMatch.Mask("Café, cafe et CAFÉ.", ["cafe"], new MatchRules(CaseSensitive: false, WholeWord: true, SeparatorMatching.Default)).Should().Be(",  et .");
+        TermMatch.Mask("Café, cafe et CAFÉ.", ["cafe"], new MatchRules(CaseSensitive: false, WholeWord: true, Exact)).Should().Be("Café,  et CAFÉ.", "with exact accents only the plain spelling goes");
     }
 }

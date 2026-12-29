@@ -27,12 +27,11 @@ internal static class AppearanceStreamRedactor
 {
     /// <summary>
     /// #2041 — true when <paramref name="ap"/>'s own glyphs read
-    /// <paramref name="term"/>, by the search redaction uses. False when they do
+    /// the term, by the search redaction uses. False when they do
     /// not, or when the stream cannot be read.
     /// </summary>
     internal static bool Holds(
-        PdfPage page, PdfStream ap, PdfDictionary? defaultResources, string term, bool caseSensitive,
-        bool wholeWord = false, Excise.Core.Text.SeparatorMatching separators = default)
+        PdfPage page, PdfStream ap, PdfDictionary? defaultResources, TermQuery query)
     {
         try
         {
@@ -40,7 +39,7 @@ internal static class AppearanceStreamRedactor
                 as PdfDictionary ?? defaultResources;
             var letters = new TextExtractor(page) { IncludeFormFieldValues = false }
                 .ExtractLettersFrom(ap.DecodedData, resources);
-            return PageTermSearch.FindTextMatches(letters, term, caseSensitive, wholeWord, separators).Count > 0;
+            return new PageTermSearch(letters).FindMatches(query).Count > 0;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return false; }
     }
@@ -65,7 +64,7 @@ internal static class AppearanceStreamRedactor
     ///     (0xFB) and <c>resume</c> in a MacRoman <c>é</c> (0x8E);</item>
     ///   <item>neither the shown codes read as Latin-1 nor the extracted letters
     ///     hold the term by the redaction's own rule (<see cref="TermMatch"/>:
-    ///     <paramref name="caseSensitive"/>, accents, separators), nor by that
+    ///     case, accents, separators; also inside a word), nor by that
     ///     rule's matching space with everything but letters and digits left out,
     ///     so a formatted or spaced copy counts as holding it;</item>
     ///   <item>no letter is unmapped (empty, U+FFFD, a control).</item>
@@ -78,15 +77,14 @@ internal static class AppearanceStreamRedactor
     /// the caller then rewrites or drops, the leak-safe moves.
     /// </summary>
     internal static bool ProvablyFree(
-        PdfPage page, PdfStream ap, PdfDictionary? defaultResources, string term, bool caseSensitive,
-        SeparatorMatching separators)
+        PdfPage page, PdfStream ap, PdfDictionary? defaultResources, TermQuery query)
     {
-        var looseTerm = LettersAndDigits(TermMatch.Needle(term, caseSensitive, separators));
+        var looseTerm = LettersAndDigits(TermMatch.Needle(query.Text, query.Rules));
         if (looseTerm.Length == 0) return false;
-        var asciiTerm = term.Where(char.IsLetterOrDigit).All(char.IsAscii);
+        var asciiTerm = query.Text.Where(char.IsLetterOrDigit).All(char.IsAscii);
         bool Draws(string text) =>
-            TermMatch.Holds(text, [term], caseSensitive, wholeWord: false, separators)
-            || LettersAndDigits(TermMatch.MatchSpace(text, caseSensitive, separators))
+            TermMatch.Holds(text, [query.Text], query.Rules.InsideWords())
+            || LettersAndDigits(TermMatch.MatchSpace(text, query.Rules))
                 .Contains(looseTerm, System.StringComparison.Ordinal);
         try
         {
@@ -185,7 +183,7 @@ internal static class AppearanceStreamRedactor
 
     /// <summary>
     /// #2041 — the content of <paramref name="ap"/> with every occurrence of
-    /// <paramref name="term"/> cut out of its glyphs, WITHOUT touching the
+    /// the term cut out of its glyphs, WITHOUT touching the
     /// stream (the caller decides whether to write it in place or into a copy:
     /// an appearance can be shared by widgets this redaction does not scrub).
     /// Null when the stream cannot be read, holds no occurrence, or still reads
@@ -195,8 +193,7 @@ internal static class AppearanceStreamRedactor
     /// (a scrolled multiline field) is cut exactly like the visible lines.
     /// </summary>
     internal static byte[]? RewrittenContent(
-        PdfPage page, PdfStream ap, PdfDictionary? defaultResources, string term, bool caseSensitive,
-        bool wholeWord = false, Excise.Core.Text.SeparatorMatching separators = default)
+        PdfPage page, PdfStream ap, PdfDictionary? defaultResources, TermQuery query)
     {
         byte[] content;
         try { content = ap.DecodedData; }
@@ -222,7 +219,7 @@ internal static class AppearanceStreamRedactor
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return null; }
         if (parsed.Operators.Count == 0 || letters.Count == 0) return null;
 
-        var matches = new PageTermSearch(letters).FindMatches(new TermQuery(term, caseSensitive, wholeWord, separators));
+        var matches = new PageTermSearch(letters).FindMatches(query);
         if (matches.Count == 0) return null;
 
         // One box per line of a match that wraps (#1791).
@@ -251,7 +248,7 @@ internal static class AppearanceStreamRedactor
         {
             var after = new TextExtractor(page) { IncludeFormFieldValues = false }
                 .ExtractLettersFrom(newBytes, resources);
-            if (PageTermSearch.FindTextMatches(after, term, caseSensitive, wholeWord, separators).Count > 0)
+            if (new PageTermSearch(after).FindMatches(query).Count > 0)
                 return null;
         }
         // Fails closed (see the class summary): null makes the caller drop /AP.
