@@ -289,21 +289,8 @@ internal class WindowSettings
     {
         try
         {
-            if (!File.Exists(SettingsPath))
+            if (SavedFile.Read(SettingsPath, Parse, "the settings", logger) is not { } settings)
                 return new WindowSettings();
-
-            var json = File.ReadAllText(SettingsPath);
-            WindowSettings settings;
-            try
-            {
-                settings = Parse(json);
-            }
-            catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-            {
-                logger?.LogWarning(ex, "The settings file is damaged; keeping it aside and starting with the defaults");
-                File.Move(SettingsPath, SettingsPath + ".damaged", overwrite: true);
-                return new WindowSettings();
-            }
 
             if (MigrateToCurrent(settings))
                 settings.Save(logger);

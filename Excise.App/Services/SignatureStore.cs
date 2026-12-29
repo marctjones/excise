@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 
 namespace Excise.App.Services;
 
@@ -36,17 +35,15 @@ internal sealed record StoredSignature
 /// <remarks>Failures are logged and reported as false or null; a damaged list is set aside and made again from the pictures.</remarks>
 internal sealed class SignatureStore(ILogger<SignatureStore> logger)
 {
-    private static readonly object StoreLock = new();
+    private readonly SavedList<SignatureFile, StoredSignature> _list = new(
+        "the signatures", () => ListPath, ExciseJsonContext.Default.SignatureFile,
+        file => file.Signatures, logger, FromPictures);
 
     private static string Folder => AppPaths.SignaturesDir;
     private static string ListPath => Path.Combine(Folder, "signatures.json");
     private static string PicturePath(Guid id) => Path.Combine(Folder, $"{id:N}.png");
 
-    public IReadOnlyList<StoredSignature> List()
-    {
-        lock (StoreLock)
-            return Try(Read, "read the saved signatures") ?? [];
-    }
+    public IReadOnlyList<StoredSignature> List() => _list.Read();
 
     /// <summary>The one to place without asking, or null when none is saved.</summary>
     public StoredSignature? Usual(bool initials)
@@ -56,9 +53,18 @@ internal sealed class SignatureStore(ILogger<SignatureStore> logger)
     }
 
     /// <summary>The picture, or null when it is gone or damaged.</summary>
-    public DecodedStampImage? LoadPicture(Guid id) =>
-        Try(() => File.Exists(PicturePath(id)) && ImageStampDecoder.TryDecode(PicturePath(id), out var image) ? image : null,
-            "read a saved signature");
+    public DecodedStampImage? LoadPicture(Guid id)
+    {
+        try
+        {
+            return File.Exists(PicturePath(id)) && ImageStampDecoder.TryDecode(PicturePath(id), out var image) ? image : null;
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            logger.LogWarning(ex, "Could not read a saved signature");
+            return null;
+        }
+    }
 
     /// <summary>Save a picture. The first of its kind becomes the usual one. Null when it could not be written.</summary>
     public StoredSignature? Add(DecodedStampImage picture, string name, bool initials)
@@ -115,45 +121,22 @@ internal sealed class SignatureStore(ILogger<SignatureStore> logger)
             signatures[index] = change(signatures[index]);
     });
 
-    private bool Change(Action<List<StoredSignature>> change)
+    private bool Change(Action<List<StoredSignature>> change) => _list.Change(signatures =>
     {
-        lock (StoreLock)
-        {
-            return Try(() =>
-            {
-                CreateFolder();
-                var signatures = Read();
-                change(signatures);
-                var file = new SignatureFile { Signatures = signatures };
-                AtomicFileReplace.Write(ListPath, stream =>
-                    JsonSerializer.Serialize(stream, file, ExciseJsonContext.Default.SignatureFile));
-                return true;
-            }, "save the signatures");
-        }
-    }
+        CreateFolder();
+        change(signatures);
+    });
 
-    private List<StoredSignature> Read()
+    /// <summary>The list again from the pictures: left out of it, one would stay in the folder with nothing to delete it.</summary>
+    private static List<StoredSignature> FromPictures()
     {
-        if (!File.Exists(ListPath))
-            return [];
-        try
+        var found = new List<StoredSignature>();
+        foreach (var path in Directory.EnumerateFiles(Folder, "*.png").Order(StringComparer.Ordinal))
         {
-            using var stream = File.OpenRead(ListPath);
-            return JsonSerializer.Deserialize(stream, ExciseJsonContext.Default.SignatureFile)?.Signatures ?? [];
+            if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var id))
+                found.Add(new StoredSignature { Id = id, Name = Unused("Signature", found), IsUsual = found.Count == 0 });
         }
-        catch (JsonException ex)
-        {
-            logger.LogWarning(ex, "The list of signatures is damaged; making it again from the pictures");
-            File.Move(ListPath, ListPath + ".damaged", overwrite: true);
-            // Left out of the list, a picture would stay in the folder with nothing to delete it.
-            var found = new List<StoredSignature>();
-            foreach (var path in Directory.EnumerateFiles(Folder, "*.png").Order(StringComparer.Ordinal))
-            {
-                if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var id))
-                    found.Add(new StoredSignature { Id = id, Name = Unused("Signature", found), IsUsual = found.Count == 0 });
-            }
-            return found;
-        }
+        return found;
     }
 
     private static void CreateFolder()
@@ -176,18 +159,5 @@ internal sealed class SignatureStore(ILogger<SignatureStore> logger)
         for (var number = 2; signatures.Any(s => s.Name == candidate); number++)
             candidate = $"{name} {number}";
         return candidate;
-    }
-
-    private T? Try<T>(Func<T> action, string what)
-    {
-        try
-        {
-            return action();
-        }
-        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
-        {
-            logger.LogWarning(ex, "Could not {What}", what);
-            return default;
-        }
     }
 }
