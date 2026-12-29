@@ -43,6 +43,9 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
     private CancellationTokenSource? _signatureCheckCancellation;
     private SignatureReport? _signatureReport;
 
+    /// <summary>How many signatures the notice says were not checked; 0 for the usual notice.</summary>
+    private int _unchecked;
+
     /// <summary>The check in progress or last finished; a test awaits it.</summary>
     internal Task Check { get; private set; } = Task.CompletedTask;
 
@@ -57,9 +60,14 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
 
     public NoticeSeverity SignatureNoticeSeverity => _signatureReport?.Severity ?? NoticeSeverity.Informational;
 
-    public string SignatureNoticeTitle => _signatureReport?.Title ?? "Signed with a certificate";
+    public string SignatureNoticeTitle => _unchecked > 0 ? "Signatures not checked" : _signatureReport?.Title ?? "Signed with a certificate";
 
-    public string SignatureNoticeMessage => _signatureReport?.Message ?? "Checking\u2026";
+    public string SignatureNoticeMessage => _unchecked switch
+    {
+        0 => _signatureReport?.Message ?? "Checking\u2026",
+        1 => "The file you opened holds an electronic signature or seal. Excise shows seals but can't check whether they are genuine.",
+        _ => $"The file you opened holds {_unchecked} electronic signatures or seals. Excise shows seals but can't check whether they are genuine.",
+    };
 
     /// <summary>No button until there is something to show.</summary>
     public string? SignatureNoticeActionLabel => _signatureReport == null ? null : "Details\u2026";
@@ -72,10 +80,21 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
     {
         Clear();
         if (!HasSignatures)
+        {
+            ShowUnchecked(_host.UncheckedSignatures);
             return;
+        }
         var cancellation = _signatureCheckCancellation = new CancellationTokenSource();
         IsSignatureNoticeOpen = true;
         Check = CheckSignaturesAsync(_host.WorkingFilePath, _host.SignedFilePath, cancellation);
+    }
+
+    /// <summary>Say that the file has signatures Excise cannot check, so that a seal on a page does not pass for a checked one.</summary>
+    private void ShowUnchecked(int count)
+    {
+        _unchecked = count;
+        SetSignatureReport(null);
+        IsSignatureNoticeOpen = count > 0;
     }
 
     private async Task CheckSignaturesAsync(string path, string? signedFilePath, CancellationTokenSource cancellation)
@@ -122,6 +141,7 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
         _signatureCheckCancellation?.Dispose();
         _signatureCheckCancellation = null;
         IsSignatureNoticeOpen = false;
+        _unchecked = 0;
         SetSignatureReport(null);
     }
 
@@ -135,6 +155,8 @@ internal sealed class SignatureNoticeViewModel : ViewModelBase, IDisposable
             return;
         StartCheck();
         await Check;
+        if (_unchecked > 0)
+            return;
         if (!HasSignatures)
             SetSignatureReport(new SignatureReport([]));
         await ShowDetailsAsync();

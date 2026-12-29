@@ -15,7 +15,7 @@
        asked for with -p:CodeMetrics=true and only for the code that ships. Directory.Build.props keeps a finding
        from failing the build. -->
   <PropertyGroup Condition="'$(CodeMetrics)' == 'true'">
-    <ListsCodeMetrics Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(MSBuildProjectName)', '^Excise\.(Core|Rendering|Redaction|Avalonia|App|Desktop|Android|Cli|Native|Pages|XfaJavaScript|DjVu|Xps)$'))">true</ListsCodeMetrics>
+    <ListsCodeMetrics Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(MSBuildProjectName)', '^Excise\.(Core|Rendering|Redaction|Avalonia|App|Desktop|Android|Cli|Native|Pages|XfaJavaScript|DjVu|Ofd|Xps)$'))">true</ListsCodeMetrics>
   </PropertyGroup>
   <ItemGroup Condition="'$(ListsCodeMetrics)' == 'true'">
     <EditorConfigFiles Include="$(MSBuildThisFileDirectory)CodeMetrics.globalconfig" />

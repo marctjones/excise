@@ -113,6 +113,8 @@
     <InternalsVisibleTo Include="Excise.Copy.Tests" />
     <!-- Writes the fonts, content streams and patterns of a new document from an XPS one:
          TrueTypeFontFile, CffParser, PdfDocument.AddIndirectObject, PdfStream.CreateCompressed. -->
+    <InternalsVisibleTo Include="Excise.Ofd" />
+    <InternalsVisibleTo Include="Excise.Ofd.Tests" />
     <InternalsVisibleTo Include="Excise.Xps" />
     <InternalsVisibleTo Include="Excise.Xps.Tests" />
   </ItemGroup>

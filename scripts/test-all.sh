@@ -51,6 +51,7 @@ t Excise.Redaction.Tests Excise.Redaction.Tests
 t Excise.Pages.Tests Excise.Pages.Tests
 t Excise.XfaJavaScript.Tests Excise.XfaJavaScript.Tests
 t Excise.DjVu.Tests Excise.DjVu.Tests
+t Excise.Ofd.Tests Excise.Ofd.Tests
 t Excise.Xps.Tests Excise.Xps.Tests
 # Rendering in three parts, split by the Kind trait every test class carries (#2162): the unit half
 # needs no external tool; the oracle half needs mutool, Ghostscript and the corpora. Soak joins the

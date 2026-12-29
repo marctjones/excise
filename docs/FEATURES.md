@@ -20,6 +20,7 @@ What excise does, by area. For the short version see the [README](../README.md).
 - **Blank pages, cropping and pictures** — insert a blank page beside any page, crop pages by dragging a box (this hides the margins, it does not remove them), and turn JPEG, PNG, TIFF, BMP, GIF and WebP pictures into pages or a new PDF, by menu or by dropping them between the thumbnails; a JPEG is stored without recompression and without its camera or location data
 - **Pictures open like PDFs** — including every page of a TIFF scan or fax; the picture is never changed, and Save as PDF writes a new file
 - **DjVu files open like PDFs** — scanned books with their bookmarks, links and searchable text; the DjVu file is never changed, and Save as PDF writes a new file
+- **OFD documents open like PDFs** — China's own page format, used for invoices and official papers; seals are shown, and a notice says that they were not checked
 - **XPS and OXPS documents open like PDFs** — with their text, fonts, links and bookmarks, so search, copying, notes, redaction and printing work; the original is never changed, and Save as PDF writes a new file
 - **AcroForm editing** — click text, checkbox, radio, or dropdown widgets and edit inline; save filled forms as interactive copies, or save a flattened copy with form values and signature pictures fixed in place
 - **Print with a preview** — through the system's own print dialog; on Linux, Excise shows the preview first

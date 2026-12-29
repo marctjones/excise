@@ -4,7 +4,7 @@
 
 # Read a document
 
-Open a PDF with {key:app.open}, or drop it on the window. **File > Open in New Tab** ({key:app.openInNewTab}) keeps it beside the one you have open. Pictures and scans in JPEG, PNG and TIFF open the same way, and so do DjVu files, XPS documents (.xps and .oxps) and signed files that end in .p7m.
+Open a PDF with {key:app.open}, or drop it on the window. **File > Open in New Tab** ({key:app.openInNewTab}) keeps it beside the one you have open. Pictures and scans in JPEG, PNG and TIFF open the same way, and so do DjVu files, XPS documents (.xps and .oxps), Chinese OFD documents (.ofd) and signed files that end in .p7m.
 
 ## Move around
 
