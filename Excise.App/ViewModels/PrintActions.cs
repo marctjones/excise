@@ -103,6 +103,15 @@ internal sealed class PrintActions : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _printScaling, value);
     }
 
+    /// <summary>Print whole pages as pictures (#2374), for a printer that prints letters or shapes wrong. A Preferences setting.</summary>
+    public bool PrintAsImage
+    {
+        get => _printAsImage;
+        set => this.RaiseAndSetIfChanged(ref _printAsImage, value);
+    }
+
+    private bool _printAsImage;
+
     /// <summary>
     /// Apply the persisted print-scaling preference on startup. An
     /// unparseable value keeps the default.
@@ -237,7 +246,8 @@ internal sealed class PrintActions : ViewModelBase
             _host.PrintRedactionOptions,
             string.IsNullOrWhiteSpace(_host.DocumentName) ? "excise document" : _host.DocumentName,
             PrintScaling,
-            _windowHost);
+            _windowHost,
+            PrintAsImage);
     }
 
     private void WarnAboutRedactions(RedactedCopySafetyReport? report)

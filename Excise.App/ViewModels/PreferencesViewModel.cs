@@ -289,6 +289,18 @@ internal class PreferencesViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _printScaling, value);
     }
 
+    /// <summary>Print whole pages as pictures (#2374).</summary>
+    public bool PrintAsImage
+    {
+        get => _printAsImage;
+        set => this.RaiseAndSetIfChanged(ref _printAsImage, value);
+    }
+
+    private bool _printAsImage;
+
+    /// <summary>Windows always gets pictures of the pages, so there is nothing to choose.</summary>
+    public bool OffersPrintAsImage { get; } = !System.OperatingSystem.IsWindows();
+
     // Commands
     public ReactiveCommand<Unit, Unit> CloseCommand { get; }
     public ReactiveCommand<Unit, Unit> ResetToDefaultsCommand { get; }
@@ -362,6 +374,7 @@ internal class PreferencesViewModel : ViewModelBase
             KeepAttachments = kept.KeepAttachments,
         };
         SelectedPrintScaling = Excise.App.Services.Printing.PrintScalingMode.ShrinkOversized;
+        PrintAsImage = false;
         SetPerformanceFields(PerformanceSettings.Balanced);
         SelectedDocumentOpenMode = DocumentOpenMode.Automatic;
         SelectedAppearance = AppearanceMode.System;
@@ -382,6 +395,7 @@ internal class PreferencesViewModel : ViewModelBase
         SelectedWhitespaceMode = mainViewModel.WhitespaceMode;
         RedactionPreferences = mainViewModel.RedactionPreferences with { };
         SelectedPrintScaling = mainViewModel.PrintScaling;
+        PrintAsImage = mainViewModel.PrintAsImage;
         SetPerformanceFields(mainViewModel.PerformanceSettings);
         SelectedDocumentOpenMode = mainViewModel.DocumentOpenMode;
         SelectedAppearance = mainViewModel.Appearance;
@@ -401,6 +415,7 @@ internal class PreferencesViewModel : ViewModelBase
         mainViewModel.WhitespaceMode = SelectedWhitespaceMode;
         mainViewModel.RedactionPreferences = RedactionPreferences with { };
         mainViewModel.PrintScaling = SelectedPrintScaling;
+        mainViewModel.PrintAsImage = PrintAsImage;
         mainViewModel.ApplyPerformanceSettings(BuildPerformanceSettings());
         mainViewModel.DocumentOpenMode = SelectedDocumentOpenMode;
         mainViewModel.Appearance = SelectedAppearance;

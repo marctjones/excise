@@ -52,6 +52,7 @@ internal sealed class PerformancePreferenceActions
             _vm.ApplyWhitespaceModePreference(whitespaceMode);
         _vm.RedactionPreferences = settings.Redaction;
         _vm.ApplyPrintScalingPreference(settings.PrintScaling);
+        _vm.PrintAsImage = settings.PrintAsImage;
         _vm.ApplyDocumentOpenModePreference(settings.DocumentOpenMode);
         _vm.ApplyAppearancePreference(settings.Appearance);
         _vm.RunFormCalc = settings.RunFormCalc;
@@ -94,6 +95,7 @@ internal sealed class PerformancePreferenceActions
         settings.WhitespaceMode = _vm.WhitespaceMode.ToString();
         settings.Redaction = _vm.RedactionPreferences;
         settings.PrintScaling = _vm.PrintScaling.ToString();
+        settings.PrintAsImage = _vm.PrintAsImage;
         settings.DocumentOpenMode = _vm.DocumentOpenMode.ToString();
         settings.Appearance = _vm.Appearance.ToString();
         settings.RunFormCalc = _vm.RunFormCalc;

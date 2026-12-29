@@ -177,6 +177,7 @@ public class PreferencesRoundTripTests
             p.SelectedReadingOrderStrategy = ReadingOrderStrategy.Simple;
             p.SelectedWhitespaceMode = WhitespaceMode.LineFaithful;
             p.SelectedPrintScaling = PrintScalingMode.ActualSize;
+            p.PrintAsImage = true;
             p.SelectedDocumentOpenMode = DocumentOpenMode.NewTab;
             p.SelectedAppearance = AppearanceMode.Dark;
             p.RunFormCalc = false;
@@ -186,6 +187,7 @@ public class PreferencesRoundTripTests
             p.SelectedPerformancePreset = PerformancePreset.Lean;
         });
         moved.RedactionPreferences.Profile.Should().Be(RedactionProfile.Maximum, "the control: the move took");
+        moved.PrintAsImage.Should().BeTrue();
 
         var prefs = new PreferencesViewModel();
         prefs.LoadFromMainViewModel(moved);
@@ -201,6 +203,7 @@ public class PreferencesRoundTripTests
         after.ReadingOrderStrategy.Should().Be(ReadingOrderStrategy.ColumnAware);
         after.WhitespaceMode.Should().Be(WhitespaceMode.Smart);
         after.PrintScaling.Should().Be(PrintScalingMode.ShrinkOversized);
+        after.PrintAsImage.Should().BeFalse();
         after.DocumentOpenMode.Should().Be(DocumentOpenMode.Automatic);
         after.Appearance.Should().Be(AppearanceMode.System);
         after.RunFormCalc.Should().BeTrue();
