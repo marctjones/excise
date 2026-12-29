@@ -19,9 +19,15 @@ internal sealed record XfaEventRun(
     /// <summary>What a <c>change</c> script let through of the text typed (<see cref="XfaTyping"/>); null when all of it.</summary>
     public string? Left { get; init; }
 
+    /// <summary>The rows it added and removed (#2920), in order.</summary>
+    public IReadOnlyList<XfaRowChange> Rows { get; init; } = [];
+
+    /// <summary>Where each part of the form that another row's coming or going moved is now, by its path before; null for a part that is gone.</summary>
+    public IReadOnlyDictionary<string, string?> Moved { get; init; } = new Dictionary<string, string?>();
+
     public static XfaEventRun Failed(string why) => new([], [], why);
 
-    public bool ChangedAnything => Values.Count > 0 || State.Count > 0 || Left != null;
+    public bool ChangedAnything => Values.Count > 0 || State.Count > 0 || Left != null || Rows.Count > 0;
 }
 
 /// <summary>A value an event script set, and what the object held before.</summary>

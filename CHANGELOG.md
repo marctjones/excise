@@ -16,7 +16,8 @@ semantic versioning.
   - Scripts that check each letter as you type run when you finish the entry. When the form lets only digits through, for example, the other characters are taken out then, and a notice says so.
   - Dates work, for checks such as "not after today". They read this computer's clock and time zone and nothing else.
   - Buttons run their scripts too, for example to clear a section (#2920). When the script asks something, such as "Remove this row?", Excise shows the question with its buttons, and one Undo takes back all that the button did. A button that sends the form does nothing here and says so when you point at it. One that opens a web page or prints is stopped, and the notice says what it wanted to do.
-  - Not every script runs yet. Scripts can't add rows. Excise names a script that did not run after an entry.
+  - Scripts add and remove rows (#2920), so a form's own "Add row" and "Delete" buttons work. The rows are saved in the form's data, and one Undo takes them back. Rows that the form's data has no place for can't be added, and neither can rows that a script adds by itself when the form opens.
+  - Not every script runs yet. Excise names a script that did not run after an entry.
 - **Signed .p7m files open.** They are common in Italy: a signature wrapped around a document, usually a PDF. Excise shows the PDF, and says who signed it and whether it has changed, as for a signed PDF.
   - It reads binary and base64 files, several signers, and signed files inside each other. Signatures in the PDF itself are listed too.
   - The .p7m file is never changed. Save makes a PDF without the signature around it, and says so.

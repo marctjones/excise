@@ -15,6 +15,24 @@ internal static class XfaScriptState
     /// </summary>
     public static string Filled(string path) => path + IsFilled;
 
+    /// <summary>The same entries after rows came and went: under the parts' new paths (<see cref="XfaEventRun.Moved"/>), without the parts that are gone.</summary>
+    public static IReadOnlyDictionary<string, string> AfterMoves(IReadOnlyDictionary<string, string> state, IReadOnlyDictionary<string, string?> moved)
+    {
+        if (state.Count == 0 || moved.Count == 0)
+            return state;
+        var kept = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (key, value) in state)
+        {
+            var at = key.LastIndexOf('@');
+            var end = at > key.LastIndexOf(']') ? at : key.Length;
+            if (!moved.TryGetValue(key[..end], out var place))
+                kept[key] = value;
+            else if (place != null)
+                kept[place + key[end..]] = value;
+        }
+        return kept;
+    }
+
     /// <summary>The changes between two states of the part at <paramref name="path"/>, as entries.</summary>
     public static IEnumerable<(string Key, string Value)> Changes(string path, in XfaNodeState before, XfaFormNode now)
     {

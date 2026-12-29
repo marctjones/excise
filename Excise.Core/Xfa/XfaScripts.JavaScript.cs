@@ -25,6 +25,7 @@ internal static partial class XfaScripts
     /// </summary>
     private static object? RunJavaScript(ScriptModel model, ScriptNode node, string source, XfaScriptClock scripts)
     {
+        model.Running = node;
         var outcome = JsEngine.Run(model.Libraries.Program(source), new JavaScriptHost(model, node), LimitsFor(scripts), scripts.Stop);
         scripts.Stop.ThrowIfCancellationRequested();
         model.CheckDeadline();
@@ -75,7 +76,7 @@ internal static partial class XfaScripts
                 "$" => context,
                 _ when name.StartsWith('$') => model.Root(name),
                 "resolveNode" or "resolveNodes" => new JsPart(name, call: (_, args) => model.ResolveCall(context, name, args)),
-                _ => model.Search(from, name),
+                _ => model.Search(from, name) ?? (name == "parent" ? context.Parent : null),
             };
             return value != null;
         }
@@ -87,7 +88,7 @@ internal static partial class XfaScripts
         private readonly Dictionary<(ScriptNode, string), string> _places = new();
         private readonly Dictionary<JsLibrary, ScriptNode> _owners = new();
         private readonly Dictionary<JsLibrary, object?> _libraryUndo = new();
-        /// <summary>What <see cref="Named"/> found. No script changes a name or adds an object.</summary>
+        /// <summary>What <see cref="Named"/> found. Emptied when a script adds or removes a row.</summary>
         private readonly Dictionary<(ScriptNode, string), IReadOnlyList<ScriptNode>> _named = new();
         private int _recordWrites;
         private int _visits;
@@ -114,14 +115,14 @@ internal static partial class XfaScripts
 
         /// <summary>All that the running script can have changed, at one moment.</summary>
         public sealed record Moment(Dictionary<ScriptNode, XfaNodeState> Written, Dictionary<(ScriptNode, string), object?> Unshown,
-            int RecordWrites, int Messages, int Notes, (string?, int?, int?) Key);
+            int RecordWrites, int OtherWrites, int Messages, int Notes, (string?, int?, int?) Key);
 
         public Moment CaptureState() => new(
-            _undo.ToDictionary(u => u.Node, u => XfaNodeState.Of(u.Node.Form!)), new(_unshown), _recordWrites, _messages.Count, _notes.Count, KeyNow);
+            _undo.ToDictionary(u => u.Node, u => XfaNodeState.Of(u.Node.Form!)), new(_unshown), _recordWrites, _rowUndo.Count + _variableWrites, _messages.Count, _notes.Count, KeyNow);
 
         private (string?, int?, int?) KeyNow => (_event?.Typing?.Change, _event?.Typing?.Start, _event?.Typing?.End);
 
-        public bool IsInState(Moment then) => then.RecordWrites == _recordWrites && then.Messages == _messages.Count
+        public bool IsInState(Moment then) => then.RecordWrites == _recordWrites && then.OtherWrites == _rowUndo.Count + _variableWrites && then.Messages == _messages.Count
             && then.Notes == _notes.Count && then.Key == KeyNow && then.Written.Count == _undo.Count && then.Unshown.Count == _unshown.Count
             && then.Written.All(w => XfaNodeState.Of(w.Key.Form!) == w.Value)
             && then.Unshown.All(u => _unshown.TryGetValue(u.Key, out var now) && Equals(now, u.Value));
@@ -133,8 +134,7 @@ internal static partial class XfaScripts
         public JsLibrary Library(ScriptNode owner, XElement script)
         {
             var name = script.AttrOr("name", "");
-            if (!_places.TryGetValue((owner, name), out var place))
-                _places[(owner, name)] = place = PlaceOf(owner) + "#" + name;
+            var place = Place(owner, name);
             var library = Libraries.Get(place, name, script.Value);
             _owners[library] = owner;
             _libraryUndo.TryAdd(library, library.Remembered);
@@ -168,7 +168,12 @@ internal static partial class XfaScripts
                 "connectionSet" => throw Online(),
                 _ => null,
             },
-            call: (name, args) => ResolveCall(FormRoot, name, args));
+            // Forms use xfa.resolveNode for what is around the script's own object too, without its whole path.
+            call: (name, args) => ResolveCall(FormRoot, name, args) is not (null or JsNodeList { Count: 0 }) and var found && found != JsNull ? found
+                : ResolveCall(Running ?? FormRoot, name, args));
+
+        /// <summary>The object whose script runs.</summary>
+        public ScriptNode? Running { get; set; }
 
         public JsPart JsApp => field ??= new JsPart("app", call: (name, args) => name == "alert" ? Alert(args) : throw Outside(name, args));
 
@@ -309,7 +314,7 @@ internal static partial class XfaScripts
         /// <summary>Where an object is, as <c>somExpression</c> says it and <c>resolveNode</c> reads it.</summary>
         public string ExpressionOf(ScriptNode node)
         {
-            _paths ??= XfaFormSom.Paths(FormRoot.Children.OfType<ScriptNode>().First().Form!, new XfaBudget(XfaEventScripts.TimeLimit, CancellationToken.None));
+            _paths ??= XfaFormSom.Paths(Merged, new XfaBudget(XfaEventScripts.TimeLimit, CancellationToken.None));
             return "xfa[0].form[0]." + _paths[node.Form!];
         }
 
@@ -395,8 +400,10 @@ internal static partial class XfaScripts
         {
             if (Named(scope, name) is [var first, ..])
                 return first;
-            if (name.StartsWith('_') && Instances(scope, name[1..]) is { } instances)
-                return instances;
+            if (name.StartsWith('_') && Section(scope, name[1..]) is { } section)
+                return section;
+            if (name.StartsWith('_') && scope.Form is { } around && HasSubformSet(around.Element, name[1..]))
+                throw new FormCalcRuntimeException($"it adds or removes '{name[1..]}', a set of sections, which excise doesn't do.");
             if (scope.Form is { } form && HasSubformSet(form.Element, name))
                 return new JsPart(name, inner => Member(scope, inner), call: (method, args) => ResolveCall(scope, method, args));
             if (name == "variables" && scope.Form is { Kind: XfaNodeKind.Subform })
@@ -412,34 +419,43 @@ internal static partial class XfaScripts
                 null => null,
                 { Name.LocalName: "script" } => ClientSource(variable) is { JavaScript: true } ? Library(scope, variable) : throw new FormCalcRuntimeException(
                     $"it uses the form's own script '{name}', which excise doesn't run."),
-                _ => new JsPart(name, property => property == "value" ? variable.Value : null),
+                _ => new JsPart(name, property => property == "value" ? Libraries.Variable(Place(scope, name)) ?? variable.Value : null,
+                    (property, value) => property == "value" && SetVariable(Place(scope, name), value switch
+                    {
+                        string text => text,
+                        double number => JsEngine.NumberText(number),
+                        null => "",
+                        _ => null,
+                    })),
             };
         }
+
+        /// <summary>Write one of the form's variables. It lasts while the form is open, as those of its own scripts do.</summary>
+        private bool SetVariable(string place, string? value)
+        {
+            if (value == null)
+                return false;
+            var before = Libraries.Variable(place);
+            if (value != before)
+            {
+                if (_variableUndo.TryAdd(place, before))
+                    CheckDeadline();
+                Libraries.SetVariable(place, value);
+                _variableWrites++;
+            }
+            ChangedAnything = true;
+            return true;
+        }
+
+        private readonly Dictionary<string, string?> _variableUndo = new(StringComparer.Ordinal);
+        private int _variableWrites;
+
+        private string Place(ScriptNode owner, string name) =>
+            _places.TryGetValue((owner, name), out var place) ? place : _places[(owner, name)] = PlaceOf(owner) + "#" + name;
 
         /// <summary>A subform set is no object of the merged form: real forms use its name all the same, and find its subforms there.</summary>
         private static bool HasSubformSet(XElement element, string name) =>
             element.ChildrenNamed("subformSet").Any(set => set.Attr("name") == name || HasSubformSet(set, name));
-
-        private JsPart? Instances(ScriptNode scope, string name)
-        {
-            var element = Named(scope, name) is [var first, ..]
-                ? first.Form!.Element
-                : scope.Form?.Element.ChildrenNamed("subform").FirstOrDefault(s => s.Attr("name") == name);
-            return element == null ? null : InstancesOf(element, Named(scope, name));
-        }
-
-        public static JsPart InstancesOf(XElement element, IEnumerable<ScriptNode> siblings)
-        {
-            var (min, max, _) = XfaMerge.Occur(element);
-            var count = siblings.Count(s => ReferenceEquals(s.Form?.Element, element));
-            return new JsPart("instanceManager", name => name switch
-            {
-                "count" => (double)count,
-                "min" => (double)min,
-                "max" => (double)max,
-                _ => null,
-            });
-        }
 
         public IEnumerable<ScriptNode> SameName(ScriptNode node)
         {
@@ -572,6 +588,7 @@ internal static partial class XfaScripts
 
         bool IJsObject.TryGet(string name, out object? value)
         {
+            _model.CheckThere(this);
             value = _model.Member(this, name) ?? Property(name);
             if (ReferenceEquals(value, ScriptModel.JsNull))
                 value = null;
@@ -596,10 +613,13 @@ internal static partial class XfaScripts
                 case "rawValue" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.Draw or XfaNodeKind.ExclGroup:
                     return Value() ?? ScriptModel.JsNull;
                 case "formattedValue" when Form.Kind == XfaNodeKind.Field:
+                    _model.CheckKnown(this);
                     return Form.Value is { Length: > 0 } ? XfaFieldPictures.Display(Form.Element, Form.Value) : ScriptModel.JsNull;
                 case "isNull" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup:
                     return Value() == null;
-                case "presence": return Form.Presence;
+                case "presence":
+                    _model.CheckKnown(this);
+                    return Form.Presence;
                 case "somExpression" when _model.ForEvents: return _model.ExpressionOf(this);
                 case "access": return Form.AccessOverride ?? Template.AttrOr("access", "open");
                 case "mandatory" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup:
@@ -607,7 +627,7 @@ internal static partial class XfaScripts
                 case "index" or "instanceIndex":
                     return (double)Math.Max(0, _model.SameName(this).TakeWhile(n => n != this).Count());
                 case "instanceManager" when Form.Kind == XfaNodeKind.Subform:
-                    return ScriptModel.InstancesOf(Form.Element, _model.SameName(this));
+                    return _model.Manager((ScriptNode)Parent!, Form.Element);
                 case "selectedIndex" when IsChoiceList:
                     return (double)Items.FindIndex(i => i.Save == Form.Value);
                 case "length" when IsChoiceList: return (double)Items.Count;
@@ -627,6 +647,7 @@ internal static partial class XfaScripts
         /// </summary>
         private object? Value()
         {
+            _model.CheckKnown(this);
             if (_model.Recalculated && Form!.Element.Child("calculate") != null)
                 throw new FormCalcRuntimeException($"it reads '{Name}' right after asking for it to be worked out again.");
             var text = Form!.Kind == XfaNodeKind.ExclGroup ? GroupValue(Form) : Form.Value;
@@ -639,6 +660,7 @@ internal static partial class XfaScripts
 
         bool IJsObject.TrySet(string name, object? value)
         {
+            _model.CheckThere(this);
             var written = Form != null && _model.Member(this, name) == null && name switch
             {
                 "rawValue" => SetValue(value),
@@ -689,6 +711,7 @@ internal static partial class XfaScripts
 
         bool IJsObject.TryCall(string name, IReadOnlyList<object?> args, out object? result)
         {
+            _model.CheckThere(this);
             result = name switch
             {
                 "valueOf" or "toString" => throw new FormCalcRuntimeException($"it uses '{Name}' itself as a value."),
@@ -770,6 +793,8 @@ internal static partial class XfaScripts
     /// <summary>The objects <c>resolveNodes</c> found, or an object's <c>nodes</c>.</summary>
     private sealed class JsNodeList(IReadOnlyList<object> items) : IJsObject
     {
+        public int Count => items.Count;
+
         public bool TryGet(string name, out object? value)
         {
             value = name == "length" ? (double)items.Count : throw NotAvailable($"nodes.{name}");

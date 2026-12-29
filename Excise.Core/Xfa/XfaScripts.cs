@@ -292,8 +292,8 @@ internal static partial class XfaScripts
     /// <paramref name="typed"/> is the entry as the person typed it; null when nothing was typed.
     /// </summary>
     public static XfaEventRun RunEvent(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? newText, string? oldText,
-        XfaBudget budget, string? typed = null, int? pages = null) =>
-        RunOnce(root, libraries, script, newText, oldText, budget, keep: true, out _, typed, pages);
+        XfaBudget budget, string? typed = null, int? pages = null, Func<XElement, XfaFormNode>? newRow = null) =>
+        RunOnce(root, libraries, script, newText, oldText, budget, keep: true, out _, typed, pages, newRow);
 
     /// <summary>
     /// Ask a <c>validate</c> script whether the form's value is good. Whatever it writes is undone. A script
@@ -311,7 +311,8 @@ internal static partial class XfaScripts
     }
 
     private static XfaEventRun RunOnce(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? newText, string? oldText,
-        XfaBudget budget, bool keep, out object? answer, string? typed = null, int? pages = null)
+        XfaBudget budget, bool keep, out object? answer, string? typed = null, int? pages = null,
+        Func<XElement, XfaFormNode>? newRow = null)
     {
         answer = null;
         using var counting = budget.Scripts.Count();
@@ -322,6 +323,7 @@ internal static partial class XfaScripts
             Libraries = libraries,
             Questions = budget.Scripts.Questions,
             ShownPages = pages,
+            NewRow = newRow,
             CheckDeadline = () => CheckDeadline(budget),
         };
         if (model.Nodes.FirstOrDefault(n => paths.GetValueOrDefault(n.Form!) == script.Path) is not { } node)
@@ -346,16 +348,32 @@ internal static partial class XfaScripts
                     script.Source.Text, new Host(model, node, ev), new FcLimits(), budget.Scripts.Stop, () => CheckDeadline(budget)));
             var values = new List<XfaValueChange>();
             var state = new List<(string, string)>();
+            var moved = new Dictionary<string, string?>(StringComparer.Ordinal);
+            var now = paths;
+            if (model.Rows.Count > 0)
+            {
+                now = XfaFormSom.Paths(root, budget);
+                foreach (var (form, path) in paths)
+                {
+                    if (now.GetValueOrDefault(form) is var place && place != path)
+                        moved[path] = place;
+                }
+            }
             foreach (var (written, before) in model.Written)
             {
                 var form = written.Form!;
-                if (!paths.TryGetValue(form, out var path) || path.Length == 0)
+                if (!now.TryGetValue(form, out var path) && model.Rows.Count > 0)
+                    continue;   // its row is gone
+                if (string.IsNullOrEmpty(path))
                     throw new FormCalcRuntimeException("it changes a part of the form that has no name.");
                 if (!string.Equals(form.Value ?? "", before.Value ?? "", StringComparison.Ordinal))
                     values.Add(new XfaValueChange(path, before.Value, form.Value));
                 state.AddRange(XfaScriptState.Changes(path, before, form));
+                // The row's own scripts run next, and must not take the value back.
+                if (form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup && model.IsInAddedRow(written))
+                    state.Add((XfaScriptState.Filled(written.Parent is ScriptNode { Form: { Kind: XfaNodeKind.ExclGroup } group } ? now[group] : path), "1"));
             }
-            var run = new XfaEventRun(values, state, null) { Messages = [.. model.Messages], Notes = [.. model.Notes], Left = left == typed ? null : left };
+            var run = new XfaEventRun(values, state, null) { Rows = [.. model.Rows], Moved = moved, Messages = [.. model.Messages], Notes = [.. model.Notes], Left = left == typed ? null : left };
             if (keep)
                 model.EndScript();
             else
@@ -521,8 +539,10 @@ internal static partial class XfaScripts
             _remembered.Clear();
             _recordUndo.Clear();
             _libraryUndo.Clear();
+            _variableUndo.Clear();
             _messages.Clear();
             _notes.Clear();
+            BeginRows();
             _changed = ChangedAnything = Recalculated = false;
         }
 
@@ -530,6 +550,7 @@ internal static partial class XfaScripts
 
         public void AbortScript()
         {
+            UndoRows();
             for (var i = _undo.Count - 1; i >= 0; i--)
             {
                 var (node, state) = _undo[i];
@@ -544,6 +565,9 @@ internal static partial class XfaScripts
             }
             foreach (var (library, remembered) in _libraryUndo)
                 library.Restore(remembered);
+            foreach (var (place, value) in _variableUndo)
+                Libraries.SetVariable(place, value);
+            _variableUndo.Clear();
             _undo.Clear();
             _recordUndo.Clear();
             _libraryUndo.Clear();
@@ -642,6 +666,8 @@ internal static partial class XfaScripts
         public IReadOnlyList<IFcObject> Children => _children;
 
         public void AddChild(IFcObject child) => _children.Add(child);
+        public void InsertChild(int at, ScriptNode child) => _children.Insert(at, child);
+        public void RemoveChildAt(int at) => _children.RemoveAt(at);
         public void SetParent(ScriptNode parent) => Parent = parent;
 
         public bool TryGetProperty(string name, out object? value)

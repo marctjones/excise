@@ -246,4 +246,20 @@ public sealed class XfaGuiScriptTests : IDisposable
         input.IsEnabled.Should().BeFalse();
         global::Avalonia.Controls.ToolTip.GetTip(input).Should().BeOfType<string>().Which.Should().Contain("sends the form");
     }
+
+    [FixedAvaloniaFact]
+    public async Task AButtonThatAddsARow_IsOneUndoStep_AndTheFormRowsPanelFollows()
+    {
+        var (vm, toasts) = await Open(Button("Add", 1, $"<event activity=\"click\">{JavaScript("_Row.addInstance(1).Item.rawValue = 'new';")}</event>")
+            + $"<subform name=\"Row\" x=\"1in\" y=\"4in\" w=\"4in\" h=\"0.4in\"><occur min=\"1\" max=\"-1\"/>{Text("Item", 0)}</subform>", "<Row><Item>first</Item></Row>");
+        await Click(vm, "Add");
+        toasts.Should().BeEmpty();
+        vm.XfaRowSections.Should().ContainSingle().Which.Rows.Should().HaveCount(2);
+        vm.PdfCoreDocument!.GetAcroForm()!.FindField("form1[0].Row[1].Item[0]")!.Value.Should().Be("new");
+
+        await vm.UndoCommand.Execute();
+        vm.XfaRowSections.Single().Rows.Should().HaveCount(1);
+        await vm.RedoCommand.Execute();
+        vm.XfaRowSections.Single().Rows.Should().HaveCount(2);
+    }
 }

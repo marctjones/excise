@@ -242,10 +242,17 @@ named below), not to this page.
       object is not, so a later script that needs it is stopped and named. Every layout runs the opening scripts again. They get fresh
       libraries, so they can't reset what later scripts left. Names inside a library are looked for from where it is in the form;
       `$` and `resolveNode` mean the object whose script called, as forms that pass `"this"` rely on.
+    - *Rows (#2920).* `addInstance`, `removeInstance` and `setInstances` change the merged form at once, so the script finds
+      its new row, and are noted in order by SOM path (`XfaScripts.Rows.cs`). Afterwards the same changes go into the data through
+      `XfaRepeatingInstances`, as the Form rows panel makes them, then the values, under the paths the rows have by then.
+      What scripts hid, locked or colored moves with its row. Sections that bind by name, or by a `dataRef` that ends in
+      `[*]`, take rows; others have no data to count them by. A new row's own scripts run in the next layout, so reading what they
+      set ends the script. Scripts of the opening can't change rows: they run again in every layout, and
+      would add theirs each time.
     - *Failure.* A script that ends early is undone and named, like a formula. A value it should have worked
       out is not guessed.
     - *Not run.* `enter`, `mouseUp`, `mouseDown`, `full`, `docReady`, and every event for printing, saving, submitting and signing.
-      A script cannot add or remove rows, go online, open a file or run another object's script.
+      A script cannot go online, open a file or run another object's script.
     - *Beside the window.* `XfaFormWork` copies the form's data, does the entry, the scripts and the layout on
       the copy, and then puts data and pages in the document in one go, on the thread that owns it. `XfaFormRuns` in the app
       takes entries one at a time. Saving, printing, exporting and Undo wait for it; changes to the pages

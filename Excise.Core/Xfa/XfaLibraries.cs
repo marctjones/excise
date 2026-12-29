@@ -15,6 +15,9 @@ internal sealed class XfaLibraries
     /// <summary>The form's other scripts by their text: a repeated row has the same ones each time. Shared by all copies.</summary>
     private readonly ConcurrentDictionary<string, JsProgram> _programs;
 
+    /// <summary>What scripts wrote to the form's other variables (texts and numbers), by place; one that isn't here is as the form was made.</summary>
+    private readonly Dictionary<string, string> _variables = new(StringComparer.Ordinal);
+
     public XfaLibraries()
     {
         _libraries = new(StringComparer.Ordinal);
@@ -27,6 +30,8 @@ internal sealed class XfaLibraries
         foreach (var (key, (source, library)) in other._libraries)
             _libraries.Add(key, (source, fresh ? library.Fresh() : library.Copy()));
         _programs = other._programs;
+        if (!fresh)
+            _variables = new(other._variables, StringComparer.Ordinal);
         HasOpened = other.HasOpened;
     }
 
@@ -38,6 +43,18 @@ internal sealed class XfaLibraries
 
     /// <summary>The same as they were before any script ran. Each layout runs the opening scripts again, and those must not see what came later.</summary>
     public XfaLibraries Fresh() => new(this, fresh: true);
+
+    /// <summary>What a script last wrote to a variable; null when none did.</summary>
+    public string? Variable(string place) => _variables.GetValueOrDefault(place);
+
+    /// <param name="value">Null for the value the form was made with.</param>
+    public void SetVariable(string place, string? value)
+    {
+        if (value == null)
+            _variables.Remove(place);
+        else
+            _variables[place] = value;
+    }
 
     public JsProgram Program(string source) => _programs.GetOrAdd(source, static s => JsProgram.Read(s));
 

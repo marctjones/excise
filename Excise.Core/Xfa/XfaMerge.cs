@@ -324,6 +324,9 @@ internal sealed class XfaMerge
         return (min, max, initial);
     }
 
+    /// <summary>One more instance of <paramref name="subform"/> with nothing in it yet, as a merge makes it from an empty data group (#2920).</summary>
+    internal XfaFormNode NewInstance(XElement subform) => BuildSubformInstance(subform, scope: null, depth: 1);
+
     private XfaFormNode BuildSubformInstance(XElement subform, XElement? scope, int depth)
     {
         _budget.CountInstance();

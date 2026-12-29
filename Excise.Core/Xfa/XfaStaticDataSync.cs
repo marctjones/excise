@@ -239,8 +239,8 @@ internal sealed class XfaStaticDataSync
     }
 
     /// <inheritdoc cref="XfaRepeatingInstances.Write"/>
-    internal static string? WriteInstances(PdfDocument document, IReadOnlyList<string> expressions, bool add, Action<string> note)
-        => XfaRepeatingInstances.Write(document, expressions, add, note);
+    internal static string? WriteInstances(PdfDocument document, IReadOnlyList<string> expressions, bool add, Action<string> note, bool byScript = false)
+        => XfaRepeatingInstances.Write(document, expressions, add, note, byScript);
 
     /// <inheritdoc cref="XfaRepeatingInstances.Query"/>
     internal static bool QueryInstances(XfaFormNode form, string expression, out int count, out int min, out int max, out string? refusal)
