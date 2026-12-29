@@ -47,6 +47,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Detailed map pages get ready for printing in about 40% less time** (#2941). A map page that took 12 seconds takes 7, and needs a third less memory. Only the parts that have to go in as pictures are drawn as pictures, and large CMYK areas are drawn on all processors, on screen too.
 - **A no-break space no longer turns into a euro sign** (#2891) in text that Excise writes: comments, bookmarks, document titles, form fields, attachment names, and what redaction leaves of them.
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.
 - **Opening a long PDF no longer freezes the window while Excise looks for attached files** (#2886). It looked at every page first: about 3 seconds in a test file with 5,000 pages and 50,000 links.

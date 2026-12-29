@@ -35,6 +35,13 @@ internal sealed class DeviceCmykBackdrop
             _black[i] / 255.0);
     }
 
+    /// <summary>The stored bytes of a pixel as one number: two pixels with the same number hold the same inks and alpha.</summary>
+    public ulong Key(int x, int y)
+    {
+        var i = Index(x, y);
+        return _cyan[i] | ((ulong)_magenta[i] << 8) | ((ulong)_yellow[i] << 16) | ((ulong)_black[i] << 24) | ((ulong)_alpha[i] << 32);
+    }
+
     public double GetAlpha(int x, int y) => _alpha[Index(x, y)] / 255.0;
 
     public void CompositeSourceOver(int x, int y, DeviceCmykColor source, double alpha)

@@ -161,6 +161,40 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
         return maskPlane;
     }
 
+    /// <summary>
+    /// Runs <paramref name="rows"/> over the rows of a region. A page drawn for paper has tens of millions
+    /// of pixels, so large regions are shared out over the processors: no pixel depends on another.
+    /// One region at a time only, because the viewer draws several parts of a page side by side already (#2312).
+    /// </summary>
+    private void ForRows(SKRectI region, RowAction rows)
+    {
+        var workers = Environment.ProcessorCount;
+        if ((long)region.Width * region.Height < MinimumSharedPixels || workers < 2 ||
+            Interlocked.CompareExchange(ref s_isSharing, 1, 0) != 0)
+        {
+            rows(region.Top, region.Bottom, _colors);
+            return;
+        }
+
+        try
+        {
+            var bands = Math.Min(region.Height, workers * 4);
+            Parallel.For(0, bands, band => rows(
+                region.Top + (int)((long)region.Height * band / bands),
+                region.Top + (int)((long)region.Height * (band + 1) / bands),
+                _colors.ForAnotherThread()));
+        }
+        finally
+        {
+            Volatile.Write(ref s_isSharing, 0);
+        }
+    }
+
+    private delegate void RowAction(int top, int bottom, CmykConverter colors);
+
+    private const int MinimumSharedPixels = 250_000;
+    private static int s_isSharing;
+
     public static bool HasNoPixels(SKRectI region) => region.Right <= region.Left || region.Bottom <= region.Top;
 
     #endregion
@@ -254,48 +288,48 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
         // approximate 12-unit skip threshold at an exact tie (measured: 1/200,000 random trials) -- see that
         // test file for both measurements.
         var rowBytes = bitmap.RowBytes;
-        var pixels = Bytes;
-
-        // The copy's bitmap RGB, memoised for the last colour seen: backdrop regions are mostly runs of one
-        // colour, and since #2250 this runs before every page-level CMYK paint.
-        var memoRetained = new DeviceCmykColor(double.NaN, 0, 0, 0);
-        var memoAlpha = double.NaN;
-        (byte R, byte G, byte B) memoRgb = default;
-
-        for (var y = region.Top; y < region.Bottom; y++)
+        ForRows(region, (top, bottom, colors) =>
         {
-            for (var x = region.Left; x < region.Right; x++)
+            var pixels = Bytes;
+
+            // The copy's bitmap RGB, memoised for the last colour seen: backdrop regions are mostly runs of one
+            // colour, and since #2250 this runs before every page-level CMYK paint.
+            var memoKey = ulong.MaxValue;
+            (byte R, byte G, byte B) memoRgb = default;
+
+            for (var y = top; y < bottom; y++)
             {
-                var offset = (y * rowBytes) + (x * 4);
-                var rawAlpha = pixels[offset + 3];
-                var straightR = Unpremultiply(pixels[offset], rawAlpha);
-                var straightG = Unpremultiply(pixels[offset + 1], rawAlpha);
-                var straightB = Unpremultiply(pixels[offset + 2], rawAlpha);
-
-                var retained = cmyk.Get(x, y);
-                var retainedAlpha = cmyk.GetAlpha(x, y);
-                if (retained != memoRetained || retainedAlpha != memoAlpha)
+                for (var x = region.Left; x < region.Right; x++)
                 {
-                    var (retainedR, retainedG, retainedB) = ShownRgb(retained, retainedAlpha);
-                    memoRetained = retained;
-                    memoAlpha = retainedAlpha;
-                    memoRgb = (ToByte(retainedR), ToByte(retainedG), ToByte(retainedB));
-                }
+                    var offset = (y * rowBytes) + (x * 4);
+                    var rawAlpha = pixels[offset + 3];
+                    var straightR = Unpremultiply(pixels[offset], rawAlpha);
+                    var straightG = Unpremultiply(pixels[offset + 1], rawAlpha);
+                    var straightB = Unpremultiply(pixels[offset + 2], rawAlpha);
 
-                if (Math.Abs(straightR - memoRgb.R) +
-                    Math.Abs(straightG - memoRgb.G) +
-                    Math.Abs(straightB - memoRgb.B) <= 12)
-                {
-                    continue;
-                }
+                    var key = cmyk.Key(x, y);
+                    if (key != memoKey)
+                    {
+                        var (retainedR, retainedG, retainedB) = ShownRgb(cmyk.Get(x, y), cmyk.GetAlpha(x, y), colors);
+                        memoKey = key;
+                        memoRgb = (ToByte(retainedR), ToByte(retainedG), ToByte(retainedB));
+                    }
 
-                var alpha = rawAlpha / 255.0;
-                var r = (straightR / 255.0 * alpha) + (1 - alpha);
-                var g = (straightG / 255.0 * alpha) + (1 - alpha);
-                var b = (straightB / 255.0 * alpha) + (1 - alpha);
-                cmyk.Set(x, y, _colors.FromRgb(r, g, b), alpha);
+                    if (Math.Abs(straightR - memoRgb.R) +
+                        Math.Abs(straightG - memoRgb.G) +
+                        Math.Abs(straightB - memoRgb.B) <= 12)
+                    {
+                        continue;
+                    }
+
+                    var alpha = rawAlpha / 255.0;
+                    var r = (straightR / 255.0 * alpha) + (1 - alpha);
+                    var g = (straightG / 255.0 * alpha) + (1 - alpha);
+                    var b = (straightB / 255.0 * alpha) + (1 - alpha);
+                    cmyk.Set(x, y, colors.FromRgb(r, g, b), alpha);
+                }
             }
-        }
+        });
     }
 
     /// <summary>
@@ -325,35 +359,38 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
     private void SyncGroupCmyk(SKBitmap bitmap, DeviceCmykBackdrop cmyk, SKRectI region)
     {
         var rowBytes = bitmap.RowBytes;
-        var pixels = Bytes;
-        for (var y = region.Top; y < region.Bottom; y++)
+        ForRows(region, (top, bottom, colors) =>
         {
-            for (var x = region.Left; x < region.Right; x++)
+            var pixels = Bytes;
+            for (var y = top; y < bottom; y++)
             {
-                var offset = (y * rowBytes) + (x * 4);
-                var rawAlpha = pixels[offset + 3];
-                if (rawAlpha == 0)
-                    continue;
-
-                var straightR = Unpremultiply(pixels[offset], rawAlpha);
-                var straightG = Unpremultiply(pixels[offset + 1], rawAlpha);
-                var straightB = Unpremultiply(pixels[offset + 2], rawAlpha);
-
-                var (retainedR, retainedG, retainedB) = _colors.ToRgb(cmyk.Get(x, y));
-                if (Math.Abs(straightR - ToByte(retainedR)) +
-                    Math.Abs(straightG - ToByte(retainedG)) +
-                    Math.Abs(straightB - ToByte(retainedB)) <= 12)
+                for (var x = region.Left; x < region.Right; x++)
                 {
-                    continue;
-                }
+                    var offset = (y * rowBytes) + (x * 4);
+                    var rawAlpha = pixels[offset + 3];
+                    if (rawAlpha == 0)
+                        continue;
 
-                cmyk.Set(
-                    x,
-                    y,
-                    _colors.FromRgb(straightR / 255.0, straightG / 255.0, straightB / 255.0),
-                    rawAlpha / 255.0);
+                    var straightR = Unpremultiply(pixels[offset], rawAlpha);
+                    var straightG = Unpremultiply(pixels[offset + 1], rawAlpha);
+                    var straightB = Unpremultiply(pixels[offset + 2], rawAlpha);
+
+                    var (retainedR, retainedG, retainedB) = colors.ToRgb(cmyk.Get(x, y));
+                    if (Math.Abs(straightR - ToByte(retainedR)) +
+                        Math.Abs(straightG - ToByte(retainedG)) +
+                        Math.Abs(straightB - ToByte(retainedB)) <= 12)
+                    {
+                        continue;
+                    }
+
+                    cmyk.Set(
+                        x,
+                        y,
+                        colors.FromRgb(straightR / 255.0, straightG / 255.0, straightB / 255.0),
+                        rawAlpha / 255.0);
+                }
             }
-        }
+        });
     }
 
     /// <summary>
@@ -365,14 +402,14 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
     /// of the copy has alpha 0. Writing <c>Cg</c> without <c>αg</c> drew a <c>/ca 0.5</c> black fill as solid
     /// black on every DeviceCMYK page group (#2172).
     /// </summary>
-    private (double R, double G, double B) ShownRgb(DeviceCmykColor color, double alpha)
+    private (double R, double G, double B) ShownRgb(DeviceCmykColor color, double alpha, CmykConverter colors)
     {
         if (_isGroup || alpha >= 1)
-            return _colors.ToRgb(color);
+            return colors.ToRgb(color);
 
         var a = Math.Clamp(alpha, 0, 1);
-        var w = _colors.FromRgb(_paper.Red / 255.0, _paper.Green / 255.0, _paper.Blue / 255.0);
-        return _colors.ToRgb(new DeviceCmykColor(
+        var w = colors.FromRgb(_paper.Red / 255.0, _paper.Green / 255.0, _paper.Blue / 255.0);
+        return colors.ToRgb(new DeviceCmykColor(
             (a * color.C) + ((1 - a) * w.C),
             (a * color.M) + ((1 - a) * w.M),
             (a * color.Y) + ((1 - a) * w.Y),
@@ -397,10 +434,10 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
     /// <summary>Composites <paramref name="color"/> onto one pixel of the copy, and shows the result in the
     /// bitmap.</summary>
     private void CompositePixel(
-        Span<byte> pixels, int offset, int x, int y, DeviceCmykColor color, double alpha)
+        Span<byte> pixels, int offset, int x, int y, DeviceCmykColor color, double alpha, CmykConverter colors)
     {
         _cmyk!.CompositeSourceOver(x, y, color, alpha);
-        var (r, g, b) = ShownRgb(_cmyk.Get(x, y), _cmyk.GetAlpha(x, y));
+        var (r, g, b) = ShownRgb(_cmyk.Get(x, y), _cmyk.GetAlpha(x, y), colors);
         var outAlpha = alpha + (pixels[offset + 3] / 255.0 * (1 - alpha));
         Write(pixels, offset, ToByte(r), ToByte(g), ToByte(b), ToByte(outAlpha));
     }
@@ -465,49 +502,52 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
         // SetPixel on such a bitmap stores round(channel*alpha/255) per channel with the alpha byte unchanged,
         // replicated bit-exactly by PremulPixels.Write (pinned exhaustively over all 256x256 (alpha, channel)
         // pairs by DeviceCmykBlendPixelContractTests).
-        var maskPixels = mask.GetPixelSpan();
         var maskRowBytes = mask.RowBytes;
-        var pixels = Bytes;
         var rowBytes = _bitmap.RowBytes;
-        for (var y = region.Top; y < region.Bottom; y++)
+        ForRows(region, (top, bottom, colors) =>
         {
-            for (var x = region.Left; x < region.Right; x++)
+            var maskPixels = mask.GetPixelSpan();
+            var pixels = Bytes;
+            for (var y = top; y < bottom; y++)
             {
-                var maskAlpha = maskPixels[((y - region.Top) * maskRowBytes) + ((x - region.Left) * 4) + 3];
-                if (maskAlpha == 0)
-                    continue;
-
-                var offset = (y * rowBytes) + (x * 4);
-                var coverage = maskAlpha / 255.0;
-                var effectiveAlpha = Math.Clamp(alpha * coverage, 0, 1);
-                if (effectiveAlpha <= 0)
+                for (var x = region.Left; x < region.Right; x++)
                 {
+                    var maskAlpha = maskPixels[((y - region.Top) * maskRowBytes) + ((x - region.Left) * 4) + 3];
+                    if (maskAlpha == 0)
+                        continue;
+
+                    var offset = (y * rowBytes) + (x * 4);
+                    var coverage = maskAlpha / 255.0;
+                    var effectiveAlpha = Math.Clamp(alpha * coverage, 0, 1);
+                    if (effectiveAlpha <= 0)
+                    {
+                        if (IsInKnockoutGroup)
+                            KnockOutPixel(pixels, offset, x, y);
+                        else if (_keepsShapeAtZeroAlpha)
+                            KeepShapePixel(pixels, offset, x, y, coverage, colors);
+                        continue;
+                    }
+
+                    if (zeroInkChangesNothing)
+                        continue;
+
+                    var backdrop = _cmyk.Get(x, y);
+                    if (blackLeavesPaper && CmykBlending.IsZeroInk(backdrop))
+                        continue;
+
                     if (IsInKnockoutGroup)
+                    {
                         KnockOutPixel(pixels, offset, x, y);
-                    else if (_keepsShapeAtZeroAlpha)
-                        KeepShapePixel(pixels, offset, x, y, coverage);
-                    continue;
+                        backdrop = _cmyk.Get(x, y);
+                    }
+
+                    var painted = overprints
+                        ? CmykBlending.MergeOverprintZeroComponents(backdrop, source)
+                        : CmykBlending.BlendWithBackdropAlpha(backdrop, source, blend, _cmyk.GetAlpha(x, y));
+                    CompositePixel(pixels, offset, x, y, painted, effectiveAlpha, colors);
                 }
-
-                if (zeroInkChangesNothing)
-                    continue;
-
-                var backdrop = _cmyk.Get(x, y);
-                if (blackLeavesPaper && CmykBlending.IsZeroInk(backdrop))
-                    continue;
-
-                if (IsInKnockoutGroup)
-                {
-                    KnockOutPixel(pixels, offset, x, y);
-                    backdrop = _cmyk.Get(x, y);
-                }
-
-                var painted = overprints
-                    ? CmykBlending.MergeOverprintZeroComponents(backdrop, source)
-                    : CmykBlending.BlendWithBackdropAlpha(backdrop, source, blend, _cmyk.GetAlpha(x, y));
-                CompositePixel(pixels, offset, x, y, painted, effectiveAlpha);
             }
-        }
+        });
 
         // SetPixel bumped the bitmap's generation per write; raw span writes do not, so invalidate once for any
         // downstream consumer that snapshots the bitmap (e.g. transparency-group backdrop seeding).
@@ -517,9 +557,10 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
 
     /// <summary>The shape an element at zero alpha leaves in a non-isolated group inside a knockout
     /// group.</summary>
-    private void KeepShapePixel(Span<byte> pixels, int offset, int x, int y, double coverage)
+    private void KeepShapePixel(
+        Span<byte> pixels, int offset, int x, int y, double coverage, CmykConverter colors)
     {
-        var (r, g, b) = _colors.ToRgb(_cmyk!.Get(x, y));
+        var (r, g, b) = colors.ToRgb(_cmyk!.Get(x, y));
         var dstAlpha = pixels[offset + 3] / 255.0;
         var outAlpha = Math.Clamp(coverage, 0, 1) + (dstAlpha * (1 - Math.Clamp(coverage, 0, 1)));
         Write(pixels, offset, ToByte(r), ToByte(g), ToByte(b), ToByte(outAlpha));
@@ -569,41 +610,51 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
         if (!CmykBlending.TryMap(imagePaint.BlendMode, out var blend))
             return;
 
-        for (var y = region.Top; y < region.Bottom; y++)
+        var isRgba = image is { ColorType: SKColorType.Rgba8888, AlphaType: SKAlphaType.Premul or SKAlphaType.Opaque };
+        var imageRowBytes = image.RowBytes;
+        ForRows(region, (top, bottom, colors) =>
         {
-            for (var x = region.Left; x < region.Right; x++)
+            var imagePixels = isRgba ? image.GetPixelSpan() : [];
+            for (var y = top; y < bottom; y++)
             {
-                var sourcePoint = MapPoint(inverse, x + 0.5f, y + 0.5f);
-                if (sourcePoint.X < imageBounds.Left ||
-                    sourcePoint.X >= imageBounds.Right ||
-                    sourcePoint.Y < imageBounds.Top ||
-                    sourcePoint.Y >= imageBounds.Bottom)
+                for (var x = region.Left; x < region.Right; x++)
                 {
-                    continue;
+                    var sourcePoint = MapPoint(inverse, x + 0.5f, y + 0.5f);
+                    if (sourcePoint.X < imageBounds.Left ||
+                        sourcePoint.X >= imageBounds.Right ||
+                        sourcePoint.Y < imageBounds.Top ||
+                        sourcePoint.Y >= imageBounds.Bottom)
+                    {
+                        continue;
+                    }
+
+                    var sourceX = Math.Clamp(
+                        (int)((sourcePoint.X - imageBounds.Left) * image.Width / imageBounds.Width),
+                        0,
+                        image.Width - 1);
+                    var sourceY = Math.Clamp(
+                        (int)((sourcePoint.Y - imageBounds.Top) * image.Height / imageBounds.Height),
+                        0,
+                        image.Height - 1);
+                    // An opaque pixel's bytes are its color; only the others need Skia to work it out.
+                    var at = (sourceY * imageRowBytes) + (sourceX * 4);
+                    var pixel = isRgba && imagePixels[at + 3] == 255
+                        ? new SKColor(imagePixels[at], imagePixels[at + 1], imagePixels[at + 2])
+                        : image.GetPixel(sourceX, sourceY);
+                    var alpha = (pixel.Alpha / 255.0) * paintAlpha;
+                    if (alpha <= 0)
+                        continue;
+
+                    var source = colors.FromRgb(
+                        pixel.Red / 255.0,
+                        pixel.Green / 255.0,
+                        pixel.Blue / 255.0);
+                    var blended = CmykBlending.BlendWithBackdropAlpha(
+                        _cmyk.Get(x, y), source, blend, _cmyk.GetAlpha(x, y));
+                    _cmyk.CompositeSourceOver(x, y, blended, alpha);
                 }
-
-                var sourceX = Math.Clamp(
-                    (int)((sourcePoint.X - imageBounds.Left) * image.Width / imageBounds.Width),
-                    0,
-                    image.Width - 1);
-                var sourceY = Math.Clamp(
-                    (int)((sourcePoint.Y - imageBounds.Top) * image.Height / imageBounds.Height),
-                    0,
-                    image.Height - 1);
-                var pixel = image.GetPixel(sourceX, sourceY);
-                var alpha = (pixel.Alpha / 255.0) * paintAlpha;
-                if (alpha <= 0)
-                    continue;
-
-                var source = _colors.FromRgb(
-                    pixel.Red / 255.0,
-                    pixel.Green / 255.0,
-                    pixel.Blue / 255.0);
-                var blended = CmykBlending.BlendWithBackdropAlpha(
-                    _cmyk.Get(x, y), source, blend, _cmyk.GetAlpha(x, y));
-                _cmyk.CompositeSourceOver(x, y, blended, alpha);
             }
-        }
+        });
     }
 
     /// <summary>
@@ -710,78 +761,82 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
         var invocationAlpha = Math.Clamp(alpha, 0, 1);
         var groupWidth = group._bitmap.Width;
         var groupRowBytes = group._bitmap.RowBytes;
-        var groupPixels = group.Bytes;
 
         _canvas.Flush();
         var rowBytes = _bitmap.RowBytes;
-        var pixels = Bytes;
         var region = SKRectI.Create(corner.X, corner.Y, groupWidth, group._bitmap.Height);
-        for (var y = Math.Max(region.Top, 0); y < Math.Min(region.Bottom, _bitmap.Height); y++)
+        var onPage = SKRectI.Intersect(region, new SKRectI(0, 0, _bitmap.Width, _bitmap.Height));
+        ForRows(onPage, (top, bottom, colors) =>
         {
-            var groupY = y - region.Top;
-            for (var x = Math.Max(region.Left, 0); x < Math.Min(region.Right, _bitmap.Width); x++)
+            var groupPixels = group.Bytes;
+            var pixels = Bytes;
+            for (var y = top; y < bottom; y++)
             {
-                var groupX = x - region.Left;
-
-                // The group's OWN accumulated alpha: §11.4.4's agn, the result alpha of the group compositing
-                // function. The group bitmap starts transparent and only the group's contents paint into it — a
-                // non-isolated group's seed goes into the CMYK copy, never here — so this byte excludes the
-                // backdrop. It is what the removal step needs, and it is NOT `pixelAlpha` below, which has the
-                // invocation's /ca and /SMask folded in; those apply to the finished group as an object
-                // (§11.6.6), after the group compositing function has returned.
-                var groupAlpha = groupPixels[(groupY * groupRowBytes) + (groupX * 4) + 3] / 255.0;
-
-                // §11.4.6 knocks out on SHAPE, not on opacity: inside a knockout group each element is
-                // composited against the group's INITIAL backdrop wherever the element has shape, so an element
-                // at /ca 0 contributes no colour and still erases its predecessor. Shape here is the group's
-                // own coverage (and the mask, which #1395 deliberately folds in before the skip so a fully
-                // masked-out pixel triggers no reset); the invocation's /ca is opacity and belongs only to the
-                // colour composite below.
-                //
-                // #1514: with this skip still keyed on the alpha that has /ca in it, a /ca 0 element was
-                // dropped before it could knock anything out and the PRECEDING element survived — Ghent
-                // GWG161's "Opacity (0%)" cell then failed on red 122.5 against a floor of 40.
-                var shape = groupAlpha;
-                if (maskPlane != null)
-                    shape *= maskPlane[(groupY * groupWidth) + groupX] / 255.0;
-                var pixelAlpha = shape * invocationAlpha;
-                if (shape <= 0 || (pixelAlpha <= 0 && !IsInKnockoutGroup))
-                    continue;
-
-                // §11.4.4 backdrop removal, BEFORE anything below can write to this pixel of the copy: in the
-                // non-knockout case the group was seeded from this very copy, which the composite mutates pixel
-                // by pixel, so C0 has to be read while this pixel still holds what was seeded (#1504).
-                var source = group._cmyk.Get(groupX, groupY);
-                // groupAlpha == 1 is both the common case (an opaque group hides its backdrop, so removal is a
-                // no-op) and the one where the a0 derivation is 0/0 — short-circuited here so the parent
-                // backdrop is not even read for it.
-                if (group._seededFrom != null && groupAlpha < 1)
+                var groupY = y - region.Top;
+                for (var x = onPage.Left; x < onPage.Right; x++)
                 {
-                    source = CmykBlending.RemoveInitialBackdrop(
-                        source,
-                        group._cmyk.GetAlpha(groupX, groupY),
-                        groupAlpha,
-                        group._seededFrom.Get(x, y));
+                    var groupX = x - region.Left;
+
+                    // The group's OWN accumulated alpha: §11.4.4's agn, the result alpha of the group compositing
+                    // function. The group bitmap starts transparent and only the group's contents paint into it — a
+                    // non-isolated group's seed goes into the CMYK copy, never here — so this byte excludes the
+                    // backdrop. It is what the removal step needs, and it is NOT `pixelAlpha` below, which has the
+                    // invocation's /ca and /SMask folded in; those apply to the finished group as an object
+                    // (§11.6.6), after the group compositing function has returned.
+                    var groupAlpha = groupPixels[(groupY * groupRowBytes) + (groupX * 4) + 3] / 255.0;
+
+                    // §11.4.6 knocks out on SHAPE, not on opacity: inside a knockout group each element is
+                    // composited against the group's INITIAL backdrop wherever the element has shape, so an element
+                    // at /ca 0 contributes no colour and still erases its predecessor. Shape here is the group's
+                    // own coverage (and the mask, which #1395 deliberately folds in before the skip so a fully
+                    // masked-out pixel triggers no reset); the invocation's /ca is opacity and belongs only to the
+                    // colour composite below.
+                    //
+                    // #1514: with this skip still keyed on the alpha that has /ca in it, a /ca 0 element was
+                    // dropped before it could knock anything out and the PRECEDING element survived — Ghent
+                    // GWG161's "Opacity (0%)" cell then failed on red 122.5 against a floor of 40.
+                    var shape = groupAlpha;
+                    if (maskPlane != null)
+                        shape *= maskPlane[(groupY * groupWidth) + groupX] / 255.0;
+                    var pixelAlpha = shape * invocationAlpha;
+                    if (shape <= 0 || (pixelAlpha <= 0 && !IsInKnockoutGroup))
+                        continue;
+
+                    // §11.4.4 backdrop removal, BEFORE anything below can write to this pixel of the copy: in the
+                    // non-knockout case the group was seeded from this very copy, which the composite mutates pixel
+                    // by pixel, so C0 has to be read while this pixel still holds what was seeded (#1504).
+                    var source = group._cmyk.Get(groupX, groupY);
+                    // groupAlpha == 1 is both the common case (an opaque group hides its backdrop, so removal is a
+                    // no-op) and the one where the a0 derivation is 0/0 — short-circuited here so the parent
+                    // backdrop is not even read for it.
+                    if (group._seededFrom != null && groupAlpha < 1)
+                    {
+                        source = CmykBlending.RemoveInitialBackdrop(
+                            source,
+                            group._cmyk.GetAlpha(groupX, groupY),
+                            groupAlpha,
+                            group._seededFrom.Get(x, y));
+                    }
+
+                    var offset = (y * rowBytes) + (x * 4);
+                    if (IsInKnockoutGroup)
+                        KnockOutPixel(pixels, offset, x, y);
+
+                    // The knockout reset has run; a zero-opacity element contributes no colour beyond it (#1514).
+                    // Deliberately AFTER the reset, and after the §11.4.4 removal above, which must read C0 while
+                    // this pixel still holds what was seeded (#1504).
+                    if (pixelAlpha <= 0)
+                        continue;
+
+                    var blended = CmykBlending.BlendWithBackdropAlpha(
+                        _cmyk.Get(x, y), source, blend, _cmyk.GetAlpha(x, y));
+                    if (group._isContainedGroup && pixelAlpha < 1)
+                        CompositeContainedGroupPixel(pixels, offset, x, y, blended, pixelAlpha, colors);
+                    else
+                        CompositePixel(pixels, offset, x, y, blended, pixelAlpha, colors);
                 }
-
-                var offset = (y * rowBytes) + (x * 4);
-                if (IsInKnockoutGroup)
-                    KnockOutPixel(pixels, offset, x, y);
-
-                // The knockout reset has run; a zero-opacity element contributes no colour beyond it (#1514).
-                // Deliberately AFTER the reset, and after the §11.4.4 removal above, which must read C0 while
-                // this pixel still holds what was seeded (#1504).
-                if (pixelAlpha <= 0)
-                    continue;
-
-                var blended = CmykBlending.BlendWithBackdropAlpha(
-                    _cmyk.Get(x, y), source, blend, _cmyk.GetAlpha(x, y));
-                if (group._isContainedGroup && pixelAlpha < 1)
-                    CompositeContainedGroupPixel(pixels, offset, x, y, blended, pixelAlpha);
-                else
-                    CompositePixel(pixels, offset, x, y, blended, pixelAlpha);
             }
-        }
+        });
 
         _bitmap.NotifyPixelsChanged();
     }
@@ -795,14 +850,14 @@ internal sealed class PagePixels : IDeviceCmykImageTarget, IDisposable
     /// light grey.
     /// </summary>
     private void CompositeContainedGroupPixel(
-        Span<byte> pixels, int offset, int x, int y, DeviceCmykColor color, double alpha)
+        Span<byte> pixels, int offset, int x, int y, DeviceCmykColor color, double alpha, CmykConverter colors)
     {
         _cmyk!.CompositeSourceOver(x, y, color, alpha);
         var dstAlpha = pixels[offset + 3];
         var dstR = Unpremultiply(pixels[offset], dstAlpha) / 255.0;
         var dstG = Unpremultiply(pixels[offset + 1], dstAlpha) / 255.0;
         var dstB = Unpremultiply(pixels[offset + 2], dstAlpha) / 255.0;
-        var (r, g, b) = _colors.ToRgb(color);
+        var (r, g, b) = colors.ToRgb(color);
         Write(
             pixels,
             offset,

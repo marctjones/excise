@@ -59,7 +59,7 @@ internal static class PaperPdf
 
         var content = writer.NewContent();
         using (var finished = renderer.RenderPage(page, options, cancellationToken))
-            PaperPageWriter.WritePictureArea(content, writer, finished, new SKRect(0, 0, finished.Width, finished.Height));
+            PaperPageWriter.WritePictureArea(content, writer, finished, new SKRect(0, 0, finished.Width, finished.Height), SKPointI.Empty);
         writer.AddPage(width, height, dpi / 72.0, content);
         return new PaperPageReport(1, problem);
     }
@@ -81,10 +81,12 @@ internal static class PaperPdf
         double inPictures = 0;
         if (paper.PictureAreas.Count > 0)
         {
-            using var finished = renderer.RenderPage(page, options, cancellationToken);
+            // Only the part of the page that the pictures need: at 600 dpi the rest takes seconds.
+            var needed = SKRectI.Round(paper.PictureAreas.Aggregate(SKRect.Union));
+            using var finished = renderer.RenderPage(page, options with { PixelRect = needed }, cancellationToken);
             foreach (var area in paper.PictureAreas)
             {
-                PaperPageWriter.WritePictureArea(content, writer, finished, area);
+                PaperPageWriter.WritePictureArea(content, writer, finished, area, needed.Location);
                 inPictures += area.Width * area.Height;
             }
         }

@@ -154,14 +154,23 @@ internal sealed class PaperPageWriter(DrawnPdfWriter writer, PaperPage page)
     }
 
     /// <summary>Place a picture of part of the finished page over it.</summary>
-    public static void WritePictureArea(DrawnContent content, DrawnPdfWriter writer, SKBitmap finished, SKRect area)
+    /// <param name="content">The page being written.</param>
+    /// <param name="writer">The file being written.</param>
+    /// <param name="finished">The finished page, or as much of it as its pictures need.</param>
+    /// <param name="area">The part to place, in page pixels.</param>
+    /// <param name="corner">Where on the page <paramref name="finished"/> has its top left corner.</param>
+    public static void WritePictureArea(
+        DrawnContent content, DrawnPdfWriter writer, SKBitmap finished, SKRect area, SKPointI corner)
     {
         var part = new SKRectI(
-            (int)area.Left, (int)area.Top, Math.Min(finished.Width, (int)area.Right), Math.Min(finished.Height, (int)area.Bottom));
+            (int)area.Left - corner.X, (int)area.Top - corner.Y,
+            Math.Min(finished.Width, (int)area.Right - corner.X), Math.Min(finished.Height, (int)area.Bottom - corner.Y));
         if (part.Width <= 0 || part.Height <= 0)
             return;
         content.Op("q");
-        PlaceImage(content, new EncodedPicture(PaperPictureEncoder.EncodePart(writer, finished, part), part), SKMatrix.Identity);
+        PlaceImage(
+            content, new EncodedPicture(PaperPictureEncoder.EncodePart(writer, finished, part), part),
+            SKMatrix.CreateTranslation(corner.X, corner.Y));
         content.Op("Q");
     }
 

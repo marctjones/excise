@@ -77,6 +77,45 @@ public sealed class PagePixelsTests
         Assert.Throws<ObjectDisposedException>(() => coverage.GetMask(1, 1));
     }
 
+    /// <summary>
+    /// Large areas are shared out over the processors (#2941). Strips are too small for that, so both
+    /// ways have to give the same pixels and inks.
+    /// </summary>
+    [Fact]
+    public void ALargeArea_GetsThePixelsThatItsStripsGet()
+    {
+        const int Width = 700, Height = 500, Strip = 50;
+        var (whole, wholeInks) = Paint(Height);
+        var (strips, stripInks) = Paint(Strip);
+
+        Assert.Equal(strips, whole);
+        Assert.Equal(stripInks, wholeInks);
+
+        static (byte[] Pixels, DeviceCmykColor[] Inks) Paint(int step)
+        {
+            using var bitmap = NewBitmap(Width, Height);
+            using var canvas = new SKCanvas(bitmap);
+            using var pixels = NewPixels(canvas, bitmap, isGroup: false, keepsCmyk: true);
+            // What Skia has painted, which goes into the inks before the CMYK paint reads them.
+            using var fade = new SKPaint
+            {
+                Shader = SKShader.CreateLinearGradient(
+                    new SKPoint(0, 0), new SKPoint(Width, Height), [SKColors.Orange, SKColors.Teal, SKColors.White],
+                    SKShaderTileMode.Clamp),
+            };
+            canvas.DrawRect(0, 0, Width, Height, fade);
+            for (var top = 0; top < Height; top += step)
+            {
+                using var path = new SKPath();
+                path.AddRect(new SKRect(0, top, Width, top + step));
+                Assert.True(pixels.TryPaintPath(
+                    path, new DeviceCmykColor(0.2, 0.6, 0, 0.1), 0.7f, SKBlendMode.Multiply, stroke: null, overprints: false));
+            }
+            var inks = from y in Enumerable.Range(0, Height) from x in Enumerable.Range(0, Width) select pixels.InkAt(x, y);
+            return (bitmap.GetPixelSpan().ToArray(), inks.ToArray());
+        }
+    }
+
     private static bool TryFill(PagePixels pixels, int width, int height)
     {
         using var path = new SKPath();
