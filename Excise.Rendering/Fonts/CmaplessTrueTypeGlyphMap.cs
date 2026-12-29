@@ -28,14 +28,12 @@ internal static class CmaplessTrueTypeGlyphMap
     {
         try
         {
-            if (FindTable(font, "cmap") != null) return null;
-            if (FindTable(font, "glyf") == null) return null;
-            var maxp = FindTable(font, "maxp");
-            var post = FindTable(font, "post");
-            if (maxp is not { Length: >= 6 } || post == null) return null;
+            var tables = SfntTables.Read(font);
+            if (tables.Find("cmap") is { IsCut: false } || !tables.Contains("glyf")) return null;
+            if (tables.Find("maxp") is not { Length: >= 6 } maxp || tables.Find("post") is not { } post) return null;
 
-            var numGlyphs = BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(maxp.Value.Offset + 4, 2));
-            var nameToGid = ReadPostNames(font, post.Value.Offset, post.Value.Length, numGlyphs);
+            var numGlyphs = BinaryPrimitives.ReadUInt16BigEndian(tables.Bytes(maxp)[4..]);
+            var nameToGid = ReadPostNames(font, post.Offset, post.Length, numGlyphs);
             if (nameToGid.Count == 0) return null;
 
             var map = new ushort[256];
@@ -111,23 +109,5 @@ internal static class CmaplessTrueTypeGlyphMap
         }
 
         return names;
-    }
-
-    private static (int Offset, int Length)? FindTable(byte[] font, string tag)
-    {
-        if (font.Length < 12) return null;
-        var numTables = BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(4, 2));
-        for (int i = 0; i < numTables && 12 + (i + 1) * 16 <= font.Length; i++)
-        {
-            var rec = 12 + i * 16;
-            if (font[rec] != tag[0] || font[rec + 1] != tag[1] || font[rec + 2] != tag[2] || font[rec + 3] != tag[3])
-                continue;
-            var offset = BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(rec + 8, 4));
-            var length = BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(rec + 12, 4));
-            if (offset > (uint)font.Length || length > (uint)font.Length - offset) return null;
-            return ((int)offset, (int)length);
-        }
-
-        return null;
     }
 }

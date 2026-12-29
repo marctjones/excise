@@ -68,7 +68,7 @@ internal static class FontGlyphType0Descriptor
             }
 
             var unicodeCmap = (IReadOnlyDictionary<int, int>)new Dictionary<int, int>();
-            if (FontGlyphDescriptor.HasSfntTable(program, "cmap"))
+            if (SfntTables.Read(program).Contains("cmap"))
             {
                 TrueTypeFontFile parsed;
                 try

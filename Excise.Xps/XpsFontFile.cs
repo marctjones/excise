@@ -16,13 +16,14 @@ internal sealed class XpsFontFile
     private XpsFontFile(byte[] data)
     {
         _font = TrueTypeFontFile.Parse(data);
-        _glyf = SfntTableReader.ExtractTable(data, "glyf");
-        _loca = SfntTableReader.ExtractTable(data, "loca");
-        _vmtx = SfntTableReader.ExtractTable(data, "vmtx");
-        _vorg = SfntTableReader.ExtractTable(data, "VORG");
-        _longLoca = SfntTableReader.ExtractTable(data, "head") is { Length: >= 52 } head && I16(head, 50) != 0;
-        _verticalMetrics = SfntTableReader.ExtractTable(data, "vhea") is { Length: >= 36 } vhea ? U16(vhea, 34) : 0;
-        (_ascender, _descender) = SfntTableReader.ExtractTable(data, "OS/2") is { Length: >= 78 } os2
+        var tables = SfntTables.Read(data);
+        _glyf = tables.Copy("glyf");
+        _loca = tables.Copy("loca");
+        _vmtx = tables.Copy("vmtx");
+        _vorg = tables.Copy("VORG");
+        _longLoca = tables.Copy("head") is { Length: >= 52 } head && I16(head, 50) != 0;
+        _verticalMetrics = tables.Copy("vhea") is { Length: >= 36 } vhea ? U16(vhea, 34) : 0;
+        (_ascender, _descender) = tables.Copy("OS/2") is { Length: >= 78 } os2
             ? (I16(os2, 68), Math.Abs(I16(os2, 70)))
             : (_font.Ascent, Math.Abs(_font.Descent));
     }

@@ -32,21 +32,21 @@ internal static class TrueTypeSubsetter
 
     private static byte[] SubsetCore(byte[] data, IReadOnlySet<int> usedGids, bool keepCharacterMap)
     {
-        var tables = ReadTableDirectory(data, out _);
-        if (!tables.TryGetValue("glyf", out var glyfTable) || !tables.TryGetValue("loca", out var loca) ||
-            !tables.TryGetValue("head", out var head) || !tables.TryGetValue("maxp", out var maxp))
+        var tables = SfntTables.Read(data);
+        if (tables.IsDamaged || tables.Find("glyf") is not { } glyfTable || tables.Find("loca") is not { } loca ||
+            tables.Find("head") is not { } head || tables.Find("maxp") is not { } maxp)
             return data;
 
-        short indexToLocFormat = S16(data, head.off + 50);
-        int numGlyphs = U16(data, maxp.off + 4);
+        short indexToLocFormat = S16(data, head.Offset + 50);
+        int numGlyphs = U16(data, maxp.Offset + 4);
 
         // Read the original loca table → glyph data offsets within glyf.
         int[] locaOffsets = new int[numGlyphs + 1];
         for (int i = 0; i <= numGlyphs; i++)
-            locaOffsets[i] = indexToLocFormat == 0 ? U16(data, loca.off + i * 2) * 2
-                                                   : (int)U32(data, loca.off + i * 4);
+            locaOffsets[i] = indexToLocFormat == 0 ? U16(data, loca.Offset + i * 2) * 2
+                                                   : (int)U32(data, loca.Offset + i * 4);
 
-        int glyfBase = glyfTable.off;
+        int glyfBase = glyfTable.Offset;
 
         // Closure: include used gids + glyph 0 + every component of a composite.
         var keep = new HashSet<int> { 0 };
@@ -92,10 +92,8 @@ internal static class TrueTypeSubsetter
         {
             if (tag is "glyf" or "loca") continue;            // substituted below
             if (tag == "cmap" && !keepCharacterMap) continue;
-            if (!tables.TryGetValue(tag, out var t)) continue; // optional (cvt/fpgm/prep)
-            byte[] body = new byte[t.len];
-            Array.Copy(data, t.off, body, 0, t.len);
-            outTables[tag] = body;
+            if (tables.Find(tag) is not { } t) continue; // optional (cvt/fpgm/prep)
+            outTables[tag] = tables.Bytes(t).ToArray();
         }
         outTables["glyf"] = newGlyf;
         outTables["loca"] = newLocaBytes;
@@ -196,20 +194,6 @@ internal static class TrueTypeSubsetter
             sum = unchecked(sum + w);
         }
         return sum;
-    }
-
-    private static Dictionary<string, (int off, int len)> ReadTableDirectory(byte[] data, out uint sfnt)
-    {
-        sfnt = U32(data, 0);
-        ushort numTables = U16(data, 4);
-        var tables = new Dictionary<string, (int, int)>();
-        int p = 12;
-        for (int i = 0; i < numTables; i++, p += 16)
-        {
-            string tag = System.Text.Encoding.ASCII.GetString(data, p, 4);
-            tables[tag] = ((int)U32(data, p + 8), (int)U32(data, p + 12));
-        }
-        return tables;
     }
 
     private static ushort U16(byte[] d, int o) => (ushort)((d[o] << 8) | d[o + 1]);

@@ -48,9 +48,9 @@ internal sealed class SimpleTrueTypeAttribution
         try
         {
             var tables = SfntGlyphEditor.ReadTables(program);
-            if (tables.TryGetValue("cmap", out var cmapTable))
+            if (tables.Find("cmap") is { } cmapTable)
             {
-                var cmap = program.AsSpan(cmapTable.Offset, cmapTable.Length).ToArray();
+                var cmap = tables.Bytes(cmapTable).ToArray();
                 int count = SfntGlyphEditor.U16(cmap, 2);
                 var codes = 0;
                 var read = new HashSet<int>();

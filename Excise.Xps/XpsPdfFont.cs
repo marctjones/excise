@@ -23,7 +23,7 @@ internal sealed class XpsPdfFont
     {
         (_document, _file, _descriptor) = (document, file, descriptor);
         Reference = document.AddIndirectObject(Dictionary);
-        if (file.Font.IsCff && SfntTableReader.ExtractTable(file.Font.Data, "CFF ") is { } cff
+        if (file.Font.IsCff && SfntTables.Read(file.Font.Data).Copy("CFF ") is { } cff
             && CffParser.Parse(cff) is { IsCidKeyed: true, CidToGlyph: { } cidToGlyph })
         {
             // The codes of such a font are its own character numbers, not glyph numbers.

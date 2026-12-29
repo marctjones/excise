@@ -39,7 +39,7 @@ public class CffAdvanceWidthTests
     private static CffParser.CffFontInfo ParseLibertinus()
     {
         var otf = TestFontFixtures.LoadLibertinusSerifCffBytes();
-        var cff = SfntTableReader.ExtractTable(otf, "CFF ");
+        var cff = SfntTables.Read(otf).Copy("CFF ");
         cff.Should().NotBeNull("the OTF fixture carries a 'CFF ' table");
         var info = CffParser.Parse(cff!);
         info.Should().NotBeNull("the extracted CFF table parses");

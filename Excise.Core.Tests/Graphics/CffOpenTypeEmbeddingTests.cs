@@ -89,7 +89,7 @@ public class CffOpenTypeEmbeddingTests
     public void CffFont_FontFile3EmbedsSubsettedBareCff()
     {
         var source = TestFontFixtures.LoadLibertinusSerifCffBytes();
-        var sourceCff = SfntTableReader.ExtractTable(source, "CFF ");
+        var sourceCff = SfntTables.Read(source).Copy("CFF ");
         sourceCff.Should().NotBeNull("the fixture is an OTTO font with a CFF table");
 
         var pdf = AuthorWith("CFF subset", out _);
