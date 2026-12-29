@@ -280,9 +280,12 @@ public sealed class PdfDocumentBuilder
 
     /// <summary>
     /// Adds a table. <paramref name="columnWeights"/> are relative widths
-    /// (normalized to the content column); omit to split evenly. The first
-    /// row can optionally be drawn as a bold header.
+    /// (normalized to the content column), one for each cell of the longest
+    /// row; omit to split evenly. The first row can optionally be drawn as a
+    /// bold header.
     /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="columnWeights"/> has another number of widths than
+    /// the table has columns.</exception>
     public PdfDocumentBuilder Table(
         IEnumerable<IReadOnlyList<string>> rows,
         double[]? columnWeights = null,
@@ -297,6 +300,7 @@ public sealed class PdfDocumentBuilder
             return this;
 
         int cols = rowList.Max(r => r.Count);
+        RequireOneWeightPerColumn(columnWeights, cols);
         double[] weights = NormalizeWeights(columnWeights, cols);
 
         // Tagging: Table → TR (per row) → TD (per cell, with its own marked content).
@@ -534,7 +538,7 @@ public sealed class PdfDocumentBuilder
     /// <param name="columnHeaders">The data-column headers (excludes the row-label column).</param>
     /// <param name="rows">The body rows.</param>
     /// <param name="columnWeights">
-    /// Relative widths for the data columns; null distributes evenly. The row-label
+    /// Relative widths, one for each of <paramref name="columnHeaders"/>; null distributes evenly. The row-label
     /// column uses <paramref name="labelColumnWeight"/>.
     /// </param>
     /// <param name="labelColumnWeight">Relative width of the leading row-label column.</param>
@@ -546,6 +550,7 @@ public sealed class PdfDocumentBuilder
     {
         ArgumentNullException.ThrowIfNull(columnHeaders);
         ArgumentNullException.ThrowIfNull(rows);
+        RequireOneWeightPerColumn(columnWeights, columnHeaders.Count);
         EnsurePage();
 
         int dataCols = columnHeaders.Count;
@@ -554,7 +559,7 @@ public sealed class PdfDocumentBuilder
         var rawWeights = new double[cols];
         rawWeights[0] = labelColumnWeight <= 0 ? 1.0 : labelColumnWeight;
         for (int c = 0; c < dataCols; c++)
-            rawWeights[c + 1] = (columnWeights != null && c < columnWeights.Length) ? columnWeights[c] : 1.0;
+            rawWeights[c + 1] = columnWeights?[c] ?? 1.0;
         var weights = NormalizeWeights(rawWeights, cols);
 
         var tableElem = _tagging?.AddElement("Table");
@@ -915,9 +920,18 @@ public sealed class PdfDocumentBuilder
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
+    private static void RequireOneWeightPerColumn(double[]? columnWeights, int columns)
+    {
+        if (columnWeights != null && columnWeights.Length != columns)
+        {
+            throw new ArgumentException(
+                $"The table has {columns} column(s), but columnWeights has {columnWeights.Length}.", nameof(columnWeights));
+        }
+    }
+
     private static double[] NormalizeWeights(double[]? weights, int cols)
     {
-        if (weights == null || weights.Length == 0)
+        if (weights == null)
         {
             var even = new double[cols];
             Array.Fill(even, 1.0 / cols);
@@ -928,7 +942,7 @@ public sealed class PdfDocumentBuilder
         double sum = 0;
         for (int c = 0; c < cols; c++)
         {
-            double v = c < weights.Length ? Math.Max(0, weights[c]) : 0;
+            double v = Math.Max(0, weights[c]);
             w[c] = v;
             sum += v;
         }
