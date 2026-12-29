@@ -43,6 +43,47 @@ EXCISE_BENCH=1 dotnet test --project Excise.Rendering.Tests --filter-class '*Per
 | `run-render-step-compare.sh [--base <ref>] [--head <ref>]` | one renderer step (#2386): pixel diff of every contracted page between two commits, each changed page's distance to mutool, pdftocairo and PDFium before and after, and render time and RSS of both builds on the reference-performance fixtures |
 | `run-annotation-bench.sh` | annotation rendering against every available reference renderer; opens encrypted fixtures with `tests/corpus-passwords.tsv` and lists any it cannot open as `NOT OPENED` |
 
+## Copying text
+
+| Run | Measures |
+|---|---|
+| `run-copy-bench.sh` | how much of a document survives copying it out of a PDF and pasting it: words, reading order, paragraphs, list numbers and levels, table cells, bold and italic, and links, each scored against the document the PDF was made from; whole documents and partial selections, as HTML, RTF and plain text. LibreOffice does the pasting, and with `--pages` also Pages, hidden. Needs LibreOffice and pandoc, and uses Chrome where it is installed; takes under a minute and no screen. `--help` says how it works and how to score other readers |
+| `copy_from_readers.py` *screen* | copies the same PDFs out of Acrobat, Preview, Chrome and Firefox with real keystrokes, for `run-copy-bench.sh --readers`; with `--selections`, the partial selections out of Acrobat |
+| `copy-from-preview.swift` | the partial selections as Preview copies them, from PDFKit, without a screen |
+| `paste_into_apps.py` *screen* | pastes saved copies into LibreOffice and Pages with a real Paste, to check what opening the files shows |
+
+`bench/copy_by_hand.py` copies the way a person does: it drags the mouse over the page or presses Cmd+A, then pastes the
+live clipboard into LibreOffice and Pages. It takes over the screen, the mouse and the clipboard, about 25 seconds a copy.
+A selection that runs over a page break doesn't work in Acrobat yet.
+
+The sources and the partial selections are in `tests/copy-benchmark/`. `first-results.tsv` there is the run of
+2026-12-25 on Linux (LibreOffice 24.2, pandoc 3.1.3, Chrome 159). Other versions lay pages out differently, so compare
+two builds of Excise on one machine: run the older one first, then the newer one with `--earlier`. A score is F1: it falls
+both for what the copy lost and for what it made up. Missing words count under Words only.
+
+"Whole" is stricter: the share of paragraphs that paste as exactly one paragraph, neither split nor joined to another.
+It counts paragraphs of at least 15 words, because shorter ones hardly ever wrap.
+
+The statutes in `tests/copy-benchmark/statutes/` are real: the official PDF, scored against the official HTML.
+`--held-out` scores `tests/copy-benchmark/held-out/` instead: eight more official documents, two of them federal
+contract clauses. Do not tune copying on them; they are there to show whether a fix works on documents it has not seen.
+`first-results.tsv` there is the run of 3.29.0, and `readers-2026-12-25.tsv` is what Acrobat 26, Preview, Chrome and
+Firefox gave for the same PDFs, copied by mouse and keyboard. `acrobat-script` is Acrobat driven by its own scripting;
+it scores the same.
+
+`readers-2026-12-25.tsv` is what Acrobat 26, Preview, Chrome and Firefox gave for the same PDFs on macOS 27, and what
+real pastes of all of them, and of Excise's copies, gave in LibreOffice 26.8 and Pages 14.4. Pages got the PDFs that
+LibreOffice made and the statutes. The tables by kind of document compare only the copies that every reader has.
+
+The `rtf-pages` rows are the same copies opened in Pages 14.4 on a Mac, which is close to a paste but not one: the
+clipboard is not used. Read them against the `source` rows, because Pages has losses of its own. It numbers the
+headings of LibreOffice's RTF, drops its footnotes, and takes the plus off "+3.0%" in a table cell.
+
+Decided for every document: running headers and page numbers count as added words, because the person who pastes has to
+delete them; `(a)` left as typed text counts as right words but as a lost list item; a footnote's number may be there or
+not; what stands in place of a formula is not scored; bold and italic in headings and captions are not scored, because
+their style sets them.
+
 ## Redaction
 
 | Run | Measures |

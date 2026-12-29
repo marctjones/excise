@@ -1,0 +1,1617 @@
+reader	source	program	selection	format	measure	expected	found	given	right	score
+acrobat	eu-copyright	official-journal	all	paste-libreoffice	Order	22770	22112	22770	22112	0.9711
+acrobat	eu-copyright	official-journal	all	paste-libreoffice	Words	22880	22770	23227	22770	0.9877
+acrobat	eu-copyright	official-journal	all	paste-libreoffice	Paragraphs	390	0	0	0	0.0000
+acrobat	eu-copyright	official-journal	all	paste-libreoffice	Whole	261	0	261	0	0.0000
+acrobat	eu-copyright	official-journal	all	paste-libreoffice	Lists	201	0	0	0	0.0000
+acrobat	eu-copyright	official-journal	all	paste-libreoffice	Tables	0	0	0	0	
+acrobat	eu-copyright	official-journal	all	paste-libreoffice	Emphasis	0	0	101	0	0.0000
+acrobat	eu-copyright	official-journal	all	paste-libreoffice	Links	0	0	0	0	
+acrobat	eu-copyright	official-journal	all	paste-pages	Order	22770	22112	22770	22112	0.9711
+acrobat	eu-copyright	official-journal	all	paste-pages	Words	22880	22770	23227	22770	0.9877
+acrobat	eu-copyright	official-journal	all	paste-pages	Paragraphs	390	0	0	0	0.0000
+acrobat	eu-copyright	official-journal	all	paste-pages	Whole	261	0	261	0	0.0000
+acrobat	eu-copyright	official-journal	all	paste-pages	Lists	201	0	0	0	0.0000
+acrobat	eu-copyright	official-journal	all	paste-pages	Tables	0	0	0	0	
+acrobat	eu-copyright	official-journal	all	paste-pages	Emphasis	0	0	101	0	0.0000
+acrobat	eu-copyright	official-journal	all	paste-pages	Links	0	0	0	0	
+acrobat	eu-copyright	official-journal	all	rtf	Order	22770	22112	22770	22112	0.9711
+acrobat	eu-copyright	official-journal	all	rtf	Words	22880	22770	23227	22770	0.9877
+acrobat	eu-copyright	official-journal	all	rtf	Paragraphs	390	0	0	0	0.0000
+acrobat	eu-copyright	official-journal	all	rtf	Whole	261	0	261	0	0.0000
+acrobat	eu-copyright	official-journal	all	rtf	Lists	201	0	0	0	0.0000
+acrobat	eu-copyright	official-journal	all	rtf	Tables	0	0	0	0	
+acrobat	eu-copyright	official-journal	all	rtf	Emphasis	0	0	101	0	0.0000
+acrobat	eu-copyright	official-journal	all	rtf	Links	0	0	0	0	
+acrobat	eu-copyright	official-journal	all	txt	Order	22770	22112	22770	22112	0.9711
+acrobat	eu-copyright	official-journal	all	txt	Words	22880	22770	23227	22770	0.9877
+acrobat	eu-copyright	official-journal	all	txt	Paragraphs	390	20	29	20	0.0955
+acrobat	eu-copyright	official-journal	all	txt	Whole	261	0	261	0	0.0000
+acrobat	eu-data-flow	official-journal	all	paste-libreoffice	Order	6620	6132	6620	6132	0.9263
+acrobat	eu-data-flow	official-journal	all	paste-libreoffice	Words	6670	6620	6771	6620	0.9850
+acrobat	eu-data-flow	official-journal	all	paste-libreoffice	Paragraphs	141	0	0	0	0.0000
+acrobat	eu-data-flow	official-journal	all	paste-libreoffice	Whole	100	0	100	0	0.0000
+acrobat	eu-data-flow	official-journal	all	paste-libreoffice	Lists	80	0	0	0	0.0000
+acrobat	eu-data-flow	official-journal	all	paste-libreoffice	Tables	0	0	0	0	
+acrobat	eu-data-flow	official-journal	all	paste-libreoffice	Emphasis	0	0	17	0	0.0000
+acrobat	eu-data-flow	official-journal	all	paste-libreoffice	Links	0	0	0	0	
+acrobat	eu-data-flow	official-journal	all	paste-pages	Order	6620	6132	6620	6132	0.9263
+acrobat	eu-data-flow	official-journal	all	paste-pages	Words	6670	6620	6771	6620	0.9850
+acrobat	eu-data-flow	official-journal	all	paste-pages	Paragraphs	141	0	0	0	0.0000
+acrobat	eu-data-flow	official-journal	all	paste-pages	Whole	100	0	100	0	0.0000
+acrobat	eu-data-flow	official-journal	all	paste-pages	Lists	80	0	0	0	0.0000
+acrobat	eu-data-flow	official-journal	all	paste-pages	Tables	0	0	0	0	
+acrobat	eu-data-flow	official-journal	all	paste-pages	Emphasis	0	0	17	0	0.0000
+acrobat	eu-data-flow	official-journal	all	paste-pages	Links	0	0	0	0	
+acrobat	eu-data-flow	official-journal	all	rtf	Order	6620	6132	6620	6132	0.9263
+acrobat	eu-data-flow	official-journal	all	rtf	Words	6670	6620	6771	6620	0.9850
+acrobat	eu-data-flow	official-journal	all	rtf	Paragraphs	141	0	0	0	0.0000
+acrobat	eu-data-flow	official-journal	all	rtf	Whole	100	0	100	0	0.0000
+acrobat	eu-data-flow	official-journal	all	rtf	Lists	80	0	0	0	0.0000
+acrobat	eu-data-flow	official-journal	all	rtf	Tables	0	0	0	0	
+acrobat	eu-data-flow	official-journal	all	rtf	Emphasis	0	0	17	0	0.0000
+acrobat	eu-data-flow	official-journal	all	rtf	Links	0	0	0	0	
+acrobat	eu-data-flow	official-journal	all	txt	Order	6620	6132	6620	6132	0.9263
+acrobat	eu-data-flow	official-journal	all	txt	Words	6670	6620	6771	6620	0.9850
+acrobat	eu-data-flow	official-journal	all	txt	Paragraphs	141	10	8	8	0.1325
+acrobat	eu-data-flow	official-journal	all	txt	Whole	100	0	100	0	0.0000
+acrobat	eu-interoperable	official-journal	all	paste-libreoffice	Order	13903	13251	13903	13251	0.9531
+acrobat	eu-interoperable	official-journal	all	paste-libreoffice	Words	13991	13903	14165	13903	0.9876
+acrobat	eu-interoperable	official-journal	all	paste-libreoffice	Paragraphs	393	391	655	649	0.9929
+acrobat	eu-interoperable	official-journal	all	paste-libreoffice	Whole	248	221	248	221	0.8911
+acrobat	eu-interoperable	official-journal	all	paste-libreoffice	Lists	273	0	0	0	0.0000
+acrobat	eu-interoperable	official-journal	all	paste-libreoffice	Tables	0	0	0	0	
+acrobat	eu-interoperable	official-journal	all	paste-libreoffice	Emphasis	0	0	43	0	0.0000
+acrobat	eu-interoperable	official-journal	all	paste-libreoffice	Links	0	0	0	0	
+acrobat	eu-interoperable	official-journal	all	paste-pages	Order	13903	13251	13903	13251	0.9531
+acrobat	eu-interoperable	official-journal	all	paste-pages	Words	13991	13903	14165	13903	0.9876
+acrobat	eu-interoperable	official-journal	all	paste-pages	Paragraphs	393	391	655	649	0.9929
+acrobat	eu-interoperable	official-journal	all	paste-pages	Whole	248	221	248	221	0.8911
+acrobat	eu-interoperable	official-journal	all	paste-pages	Lists	273	0	0	0	0.0000
+acrobat	eu-interoperable	official-journal	all	paste-pages	Tables	0	0	0	0	
+acrobat	eu-interoperable	official-journal	all	paste-pages	Emphasis	0	0	43	0	0.0000
+acrobat	eu-interoperable	official-journal	all	paste-pages	Links	0	0	0	0	
+acrobat	eu-interoperable	official-journal	all	rtf	Order	13903	13251	13903	13251	0.9531
+acrobat	eu-interoperable	official-journal	all	rtf	Words	13991	13903	14165	13903	0.9876
+acrobat	eu-interoperable	official-journal	all	rtf	Paragraphs	393	391	655	649	0.9929
+acrobat	eu-interoperable	official-journal	all	rtf	Whole	248	221	248	221	0.8911
+acrobat	eu-interoperable	official-journal	all	rtf	Lists	273	0	0	0	0.0000
+acrobat	eu-interoperable	official-journal	all	rtf	Tables	0	0	0	0	
+acrobat	eu-interoperable	official-journal	all	rtf	Emphasis	0	0	43	0	0.0000
+acrobat	eu-interoperable	official-journal	all	rtf	Links	0	0	0	0	
+acrobat	eu-interoperable	official-journal	all	txt	Order	13912	13232	13912	13232	0.9511
+acrobat	eu-interoperable	official-journal	all	txt	Words	13991	13912	14156	13912	0.9885
+acrobat	eu-interoperable	official-journal	all	txt	Paragraphs	393	392	677	673	0.9958
+acrobat	eu-interoperable	official-journal	all	txt	Whole	248	231	248	231	0.9315
+acrobat	far-commercial-terms	gpo	page-4	paste-libreoffice	Order	231	231	231	231	1.0000
+acrobat	far-commercial-terms	gpo	page-4	paste-libreoffice	Words	231	231	231	231	1.0000
+acrobat	far-commercial-terms	gpo	page-4	paste-libreoffice	Paragraphs	4	4	36	4	0.2000
+acrobat	far-commercial-terms	gpo	page-4	paste-libreoffice	Whole	5	0	5	0	0.0000
+acrobat	far-commercial-terms	gpo	page-4	paste-libreoffice	Lists	5	0	0	0	0.0000
+acrobat	far-commercial-terms	gpo	page-4	paste-libreoffice	Tables	0	0	0	0	
+acrobat	far-commercial-terms	gpo	page-4	paste-libreoffice	Emphasis	10	0	0	0	0.0000
+acrobat	far-commercial-terms	gpo	page-4	paste-libreoffice	Links	0	0	0	0	
+acrobat	far-commercial-terms	gpo	page-4	paste-pages	Order	231	231	231	231	1.0000
+acrobat	far-commercial-terms	gpo	page-4	paste-pages	Words	231	231	231	231	1.0000
+acrobat	far-commercial-terms	gpo	page-4	paste-pages	Paragraphs	4	4	36	4	0.2000
+acrobat	far-commercial-terms	gpo	page-4	paste-pages	Whole	5	0	5	0	0.0000
+acrobat	far-commercial-terms	gpo	page-4	paste-pages	Lists	5	0	0	0	0.0000
+acrobat	far-commercial-terms	gpo	page-4	paste-pages	Tables	0	0	0	0	
+acrobat	far-commercial-terms	gpo	page-4	paste-pages	Emphasis	10	0	0	0	0.0000
+acrobat	far-commercial-terms	gpo	page-4	paste-pages	Links	0	0	0	0	
+acrobat	far-commercial-terms	gpo	page-4	rtf	Order	231	231	231	231	1.0000
+acrobat	far-commercial-terms	gpo	page-4	rtf	Words	231	231	231	231	1.0000
+acrobat	far-commercial-terms	gpo	page-4	rtf	Paragraphs	4	4	36	4	0.2000
+acrobat	far-commercial-terms	gpo	page-4	rtf	Whole	5	0	5	0	0.0000
+acrobat	far-commercial-terms	gpo	page-4	rtf	Lists	5	0	0	0	0.0000
+acrobat	far-commercial-terms	gpo	page-4	rtf	Tables	0	0	0	0	
+acrobat	far-commercial-terms	gpo	page-4	rtf	Emphasis	10	0	0	0	0.0000
+acrobat	far-commercial-terms	gpo	page-4	rtf	Links	0	0	0	0	
+acrobat	far-commercial-terms	gpo	page-4	txt	Order	231	231	231	231	1.0000
+acrobat	far-commercial-terms	gpo	page-4	txt	Words	231	231	231	231	1.0000
+acrobat	far-commercial-terms	gpo	page-4	txt	Paragraphs	4	4	36	4	0.2000
+acrobat	far-commercial-terms	gpo	page-4	txt	Whole	5	0	5	0	0.0000
+acrobat	far-termination	gpo	page-1	paste-libreoffice	Order	305	305	305	305	1.0000
+acrobat	far-termination	gpo	page-1	paste-libreoffice	Words	312	305	312	305	0.9776
+acrobat	far-termination	gpo	page-1	paste-libreoffice	Paragraphs	10	10	52	10	0.3226
+acrobat	far-termination	gpo	page-1	paste-libreoffice	Whole	6	0	6	0	0.0000
+acrobat	far-termination	gpo	page-1	paste-libreoffice	Lists	9	0	0	0	0.0000
+acrobat	far-termination	gpo	page-1	paste-libreoffice	Tables	0	0	0	0	
+acrobat	far-termination	gpo	page-1	paste-libreoffice	Emphasis	0	0	0	0	
+acrobat	far-termination	gpo	page-1	paste-libreoffice	Links	0	0	0	0	
+acrobat	far-termination	gpo	page-1	paste-pages	Order	305	305	305	305	1.0000
+acrobat	far-termination	gpo	page-1	paste-pages	Words	312	305	312	305	0.9776
+acrobat	far-termination	gpo	page-1	paste-pages	Paragraphs	10	10	52	10	0.3226
+acrobat	far-termination	gpo	page-1	paste-pages	Whole	6	0	6	0	0.0000
+acrobat	far-termination	gpo	page-1	paste-pages	Lists	9	0	0	0	0.0000
+acrobat	far-termination	gpo	page-1	paste-pages	Tables	0	0	0	0	
+acrobat	far-termination	gpo	page-1	paste-pages	Emphasis	0	0	0	0	
+acrobat	far-termination	gpo	page-1	paste-pages	Links	0	0	0	0	
+acrobat	far-termination	gpo	page-1	rtf	Order	305	305	305	305	1.0000
+acrobat	far-termination	gpo	page-1	rtf	Words	312	305	312	305	0.9776
+acrobat	far-termination	gpo	page-1	rtf	Paragraphs	10	10	52	10	0.3226
+acrobat	far-termination	gpo	page-1	rtf	Whole	6	0	6	0	0.0000
+acrobat	far-termination	gpo	page-1	rtf	Lists	9	0	0	0	0.0000
+acrobat	far-termination	gpo	page-1	rtf	Tables	0	0	0	0	
+acrobat	far-termination	gpo	page-1	rtf	Emphasis	0	0	0	0	
+acrobat	far-termination	gpo	page-1	rtf	Links	0	0	0	0	
+acrobat	far-termination	gpo	page-1	txt	Order	305	305	305	305	1.0000
+acrobat	far-termination	gpo	page-1	txt	Words	312	305	312	305	0.9776
+acrobat	far-termination	gpo	page-1	txt	Paragraphs	10	10	52	10	0.3226
+acrobat	far-termination	gpo	page-1	txt	Whole	6	0	6	0	0.0000
+acrobat	far-termination	gpo	page-3	paste-libreoffice	Order	593	592	593	592	0.9983
+acrobat	far-termination	gpo	page-3	paste-libreoffice	Words	593	593	594	593	0.9992
+acrobat	far-termination	gpo	page-3	paste-libreoffice	Paragraphs	12	12	91	12	0.2330
+acrobat	far-termination	gpo	page-3	paste-libreoffice	Whole	11	0	11	0	0.0000
+acrobat	far-termination	gpo	page-3	paste-libreoffice	Lists	11	0	0	0	0.0000
+acrobat	far-termination	gpo	page-3	paste-libreoffice	Tables	0	0	0	0	
+acrobat	far-termination	gpo	page-3	paste-libreoffice	Emphasis	2	0	0	0	0.0000
+acrobat	far-termination	gpo	page-3	paste-libreoffice	Links	0	0	0	0	
+acrobat	far-termination	gpo	page-3	paste-pages	Order	593	592	593	592	0.9983
+acrobat	far-termination	gpo	page-3	paste-pages	Words	593	593	594	593	0.9992
+acrobat	far-termination	gpo	page-3	paste-pages	Paragraphs	12	12	91	12	0.2330
+acrobat	far-termination	gpo	page-3	paste-pages	Whole	11	0	11	0	0.0000
+acrobat	far-termination	gpo	page-3	paste-pages	Lists	11	0	0	0	0.0000
+acrobat	far-termination	gpo	page-3	paste-pages	Tables	0	0	0	0	
+acrobat	far-termination	gpo	page-3	paste-pages	Emphasis	2	0	0	0	0.0000
+acrobat	far-termination	gpo	page-3	paste-pages	Links	0	0	0	0	
+acrobat	far-termination	gpo	page-3	rtf	Order	593	592	593	592	0.9983
+acrobat	far-termination	gpo	page-3	rtf	Words	593	593	594	593	0.9992
+acrobat	far-termination	gpo	page-3	rtf	Paragraphs	12	12	91	12	0.2330
+acrobat	far-termination	gpo	page-3	rtf	Whole	11	0	11	0	0.0000
+acrobat	far-termination	gpo	page-3	rtf	Lists	11	0	0	0	0.0000
+acrobat	far-termination	gpo	page-3	rtf	Tables	0	0	0	0	
+acrobat	far-termination	gpo	page-3	rtf	Emphasis	2	0	0	0	0.0000
+acrobat	far-termination	gpo	page-3	rtf	Links	0	0	0	0	
+acrobat	far-termination	gpo	page-3	txt	Order	593	592	593	592	0.9983
+acrobat	far-termination	gpo	page-3	txt	Words	593	593	594	593	0.9992
+acrobat	far-termination	gpo	page-3	txt	Paragraphs	12	12	91	12	0.2330
+acrobat	far-termination	gpo	page-3	txt	Whole	11	0	11	0	0.0000
+acrobat	us-executory-contracts	gpo	page-2	paste-libreoffice	Order	876	874	876	874	0.9977
+acrobat	us-executory-contracts	gpo	page-2	paste-libreoffice	Words	878	876	880	876	0.9966
+acrobat	us-executory-contracts	gpo	page-2	paste-libreoffice	Paragraphs	20	20	121	20	0.2837
+acrobat	us-executory-contracts	gpo	page-2	paste-libreoffice	Whole	18	0	18	0	0.0000
+acrobat	us-executory-contracts	gpo	page-2	paste-libreoffice	Lists	21	0	0	0	0.0000
+acrobat	us-executory-contracts	gpo	page-2	paste-libreoffice	Tables	0	0	0	0	
+acrobat	us-executory-contracts	gpo	page-2	paste-libreoffice	Emphasis	0	0	0	0	
+acrobat	us-executory-contracts	gpo	page-2	paste-libreoffice	Links	0	0	0	0	
+acrobat	us-executory-contracts	gpo	page-2	paste-pages	Order	876	874	876	874	0.9977
+acrobat	us-executory-contracts	gpo	page-2	paste-pages	Words	878	876	880	876	0.9966
+acrobat	us-executory-contracts	gpo	page-2	paste-pages	Paragraphs	20	20	121	20	0.2837
+acrobat	us-executory-contracts	gpo	page-2	paste-pages	Whole	18	0	18	0	0.0000
+acrobat	us-executory-contracts	gpo	page-2	paste-pages	Lists	21	0	0	0	0.0000
+acrobat	us-executory-contracts	gpo	page-2	paste-pages	Tables	0	0	0	0	
+acrobat	us-executory-contracts	gpo	page-2	paste-pages	Emphasis	0	0	0	0	
+acrobat	us-executory-contracts	gpo	page-2	paste-pages	Links	0	0	0	0	
+acrobat	us-executory-contracts	gpo	page-2	rtf	Order	876	874	876	874	0.9977
+acrobat	us-executory-contracts	gpo	page-2	rtf	Words	878	876	880	876	0.9966
+acrobat	us-executory-contracts	gpo	page-2	rtf	Paragraphs	20	20	121	20	0.2837
+acrobat	us-executory-contracts	gpo	page-2	rtf	Whole	18	0	18	0	0.0000
+acrobat	us-executory-contracts	gpo	page-2	rtf	Lists	21	0	0	0	0.0000
+acrobat	us-executory-contracts	gpo	page-2	rtf	Tables	0	0	0	0	
+acrobat	us-executory-contracts	gpo	page-2	rtf	Emphasis	0	0	0	0	
+acrobat	us-executory-contracts	gpo	page-2	rtf	Links	0	0	0	0	
+acrobat	us-executory-contracts	gpo	page-2	txt	Order	876	874	876	874	0.9977
+acrobat	us-executory-contracts	gpo	page-2	txt	Words	878	876	880	876	0.9966
+acrobat	us-executory-contracts	gpo	page-2	txt	Paragraphs	20	20	121	20	0.2837
+acrobat	us-executory-contracts	gpo	page-2	txt	Whole	18	0	18	0	0.0000
+acrobat	us-patent-infringement	gpo	page-2	paste-libreoffice	Order	452	452	452	452	1.0000
+acrobat	us-patent-infringement	gpo	page-2	paste-libreoffice	Words	453	452	453	452	0.9978
+acrobat	us-patent-infringement	gpo	page-2	paste-libreoffice	Paragraphs	9	9	64	9	0.2466
+acrobat	us-patent-infringement	gpo	page-2	paste-libreoffice	Whole	9	0	9	0	0.0000
+acrobat	us-patent-infringement	gpo	page-2	paste-libreoffice	Lists	8	0	0	0	0.0000
+acrobat	us-patent-infringement	gpo	page-2	paste-libreoffice	Tables	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-2	paste-libreoffice	Emphasis	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-2	paste-libreoffice	Links	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-2	paste-pages	Order	452	452	452	452	1.0000
+acrobat	us-patent-infringement	gpo	page-2	paste-pages	Words	453	452	453	452	0.9978
+acrobat	us-patent-infringement	gpo	page-2	paste-pages	Paragraphs	9	9	64	9	0.2466
+acrobat	us-patent-infringement	gpo	page-2	paste-pages	Whole	9	0	9	0	0.0000
+acrobat	us-patent-infringement	gpo	page-2	paste-pages	Lists	8	0	0	0	0.0000
+acrobat	us-patent-infringement	gpo	page-2	paste-pages	Tables	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-2	paste-pages	Emphasis	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-2	paste-pages	Links	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-2	rtf	Order	452	452	452	452	1.0000
+acrobat	us-patent-infringement	gpo	page-2	rtf	Words	453	452	453	452	0.9978
+acrobat	us-patent-infringement	gpo	page-2	rtf	Paragraphs	9	9	64	9	0.2466
+acrobat	us-patent-infringement	gpo	page-2	rtf	Whole	9	0	9	0	0.0000
+acrobat	us-patent-infringement	gpo	page-2	rtf	Lists	8	0	0	0	0.0000
+acrobat	us-patent-infringement	gpo	page-2	rtf	Tables	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-2	rtf	Emphasis	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-2	rtf	Links	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-2	txt	Order	452	452	452	452	1.0000
+acrobat	us-patent-infringement	gpo	page-2	txt	Words	453	452	453	452	0.9978
+acrobat	us-patent-infringement	gpo	page-2	txt	Paragraphs	9	9	64	9	0.2466
+acrobat	us-patent-infringement	gpo	page-2	txt	Whole	9	0	9	0	0.0000
+acrobat	us-patent-infringement	gpo	page-3	paste-libreoffice	Order	840	839	840	839	0.9988
+acrobat	us-patent-infringement	gpo	page-3	paste-libreoffice	Words	841	840	842	840	0.9982
+acrobat	us-patent-infringement	gpo	page-3	paste-libreoffice	Paragraphs	14	14	111	14	0.2240
+acrobat	us-patent-infringement	gpo	page-3	paste-libreoffice	Whole	13	0	13	0	0.0000
+acrobat	us-patent-infringement	gpo	page-3	paste-libreoffice	Lists	14	0	0	0	0.0000
+acrobat	us-patent-infringement	gpo	page-3	paste-libreoffice	Tables	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-3	paste-libreoffice	Emphasis	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-3	paste-libreoffice	Links	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-3	paste-pages	Order	840	839	840	839	0.9988
+acrobat	us-patent-infringement	gpo	page-3	paste-pages	Words	841	840	842	840	0.9982
+acrobat	us-patent-infringement	gpo	page-3	paste-pages	Paragraphs	14	14	111	14	0.2240
+acrobat	us-patent-infringement	gpo	page-3	paste-pages	Whole	13	0	13	0	0.0000
+acrobat	us-patent-infringement	gpo	page-3	paste-pages	Lists	14	0	0	0	0.0000
+acrobat	us-patent-infringement	gpo	page-3	paste-pages	Tables	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-3	paste-pages	Emphasis	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-3	paste-pages	Links	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-3	rtf	Order	840	839	840	839	0.9988
+acrobat	us-patent-infringement	gpo	page-3	rtf	Words	841	840	842	840	0.9982
+acrobat	us-patent-infringement	gpo	page-3	rtf	Paragraphs	14	14	111	14	0.2240
+acrobat	us-patent-infringement	gpo	page-3	rtf	Whole	13	0	13	0	0.0000
+acrobat	us-patent-infringement	gpo	page-3	rtf	Lists	14	0	0	0	0.0000
+acrobat	us-patent-infringement	gpo	page-3	rtf	Tables	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-3	rtf	Emphasis	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-3	rtf	Links	0	0	0	0	
+acrobat	us-patent-infringement	gpo	page-3	txt	Order	840	839	840	839	0.9988
+acrobat	us-patent-infringement	gpo	page-3	txt	Words	841	840	842	840	0.9982
+acrobat	us-patent-infringement	gpo	page-3	txt	Paragraphs	14	14	111	14	0.2240
+acrobat	us-patent-infringement	gpo	page-3	txt	Whole	13	0	13	0	0.0000
+acrobat	us-wiretap	gpo	page-1	paste-libreoffice	Order	297	297	297	297	1.0000
+acrobat	us-wiretap	gpo	page-1	paste-libreoffice	Words	297	297	297	297	1.0000
+acrobat	us-wiretap	gpo	page-1	paste-libreoffice	Paragraphs	9	9	49	9	0.3103
+acrobat	us-wiretap	gpo	page-1	paste-libreoffice	Whole	9	0	9	0	0.0000
+acrobat	us-wiretap	gpo	page-1	paste-libreoffice	Lists	10	0	0	0	0.0000
+acrobat	us-wiretap	gpo	page-1	paste-libreoffice	Tables	0	0	0	0	
+acrobat	us-wiretap	gpo	page-1	paste-libreoffice	Emphasis	0	0	0	0	
+acrobat	us-wiretap	gpo	page-1	paste-libreoffice	Links	0	0	0	0	
+acrobat	us-wiretap	gpo	page-1	paste-pages	Order	297	297	297	297	1.0000
+acrobat	us-wiretap	gpo	page-1	paste-pages	Words	297	297	297	297	1.0000
+acrobat	us-wiretap	gpo	page-1	paste-pages	Paragraphs	9	9	49	9	0.3103
+acrobat	us-wiretap	gpo	page-1	paste-pages	Whole	9	0	9	0	0.0000
+acrobat	us-wiretap	gpo	page-1	paste-pages	Lists	10	0	0	0	0.0000
+acrobat	us-wiretap	gpo	page-1	paste-pages	Tables	0	0	0	0	
+acrobat	us-wiretap	gpo	page-1	paste-pages	Emphasis	0	0	0	0	
+acrobat	us-wiretap	gpo	page-1	paste-pages	Links	0	0	0	0	
+acrobat	us-wiretap	gpo	page-1	rtf	Order	297	297	297	297	1.0000
+acrobat	us-wiretap	gpo	page-1	rtf	Words	297	297	297	297	1.0000
+acrobat	us-wiretap	gpo	page-1	rtf	Paragraphs	9	9	49	9	0.3103
+acrobat	us-wiretap	gpo	page-1	rtf	Whole	9	0	9	0	0.0000
+acrobat	us-wiretap	gpo	page-1	rtf	Lists	10	0	0	0	0.0000
+acrobat	us-wiretap	gpo	page-1	rtf	Tables	0	0	0	0	
+acrobat	us-wiretap	gpo	page-1	rtf	Emphasis	0	0	0	0	
+acrobat	us-wiretap	gpo	page-1	rtf	Links	0	0	0	0	
+acrobat	us-wiretap	gpo	page-1	txt	Order	297	297	297	297	1.0000
+acrobat	us-wiretap	gpo	page-1	txt	Words	297	297	297	297	1.0000
+acrobat	us-wiretap	gpo	page-1	txt	Paragraphs	9	9	49	9	0.3103
+acrobat	us-wiretap	gpo	page-1	txt	Whole	9	0	9	0	0.0000
+acrobat	us-wiretap	gpo	page-3	paste-libreoffice	Order	674	674	674	674	1.0000
+acrobat	us-wiretap	gpo	page-3	paste-libreoffice	Words	674	674	674	674	1.0000
+acrobat	us-wiretap	gpo	page-3	paste-libreoffice	Paragraphs	17	17	100	17	0.2906
+acrobat	us-wiretap	gpo	page-3	paste-libreoffice	Whole	14	0	14	0	0.0000
+acrobat	us-wiretap	gpo	page-3	paste-libreoffice	Lists	14	0	0	0	0.0000
+acrobat	us-wiretap	gpo	page-3	paste-libreoffice	Tables	0	0	0	0	
+acrobat	us-wiretap	gpo	page-3	paste-libreoffice	Emphasis	0	0	0	0	
+acrobat	us-wiretap	gpo	page-3	paste-libreoffice	Links	0	0	0	0	
+acrobat	us-wiretap	gpo	page-3	paste-pages	Order	674	674	674	674	1.0000
+acrobat	us-wiretap	gpo	page-3	paste-pages	Words	674	674	674	674	1.0000
+acrobat	us-wiretap	gpo	page-3	paste-pages	Paragraphs	17	17	100	17	0.2906
+acrobat	us-wiretap	gpo	page-3	paste-pages	Whole	14	0	14	0	0.0000
+acrobat	us-wiretap	gpo	page-3	paste-pages	Lists	14	0	0	0	0.0000
+acrobat	us-wiretap	gpo	page-3	paste-pages	Tables	0	0	0	0	
+acrobat	us-wiretap	gpo	page-3	paste-pages	Emphasis	0	0	0	0	
+acrobat	us-wiretap	gpo	page-3	paste-pages	Links	0	0	0	0	
+acrobat	us-wiretap	gpo	page-3	rtf	Order	674	674	674	674	1.0000
+acrobat	us-wiretap	gpo	page-3	rtf	Words	674	674	674	674	1.0000
+acrobat	us-wiretap	gpo	page-3	rtf	Paragraphs	17	17	100	17	0.2906
+acrobat	us-wiretap	gpo	page-3	rtf	Whole	14	0	14	0	0.0000
+acrobat	us-wiretap	gpo	page-3	rtf	Lists	14	0	0	0	0.0000
+acrobat	us-wiretap	gpo	page-3	rtf	Tables	0	0	0	0	
+acrobat	us-wiretap	gpo	page-3	rtf	Emphasis	0	0	0	0	
+acrobat	us-wiretap	gpo	page-3	rtf	Links	0	0	0	0	
+acrobat	us-wiretap	gpo	page-3	txt	Order	674	674	674	674	1.0000
+acrobat	us-wiretap	gpo	page-3	txt	Words	674	674	674	674	1.0000
+acrobat	us-wiretap	gpo	page-3	txt	Paragraphs	17	17	100	17	0.2906
+acrobat	us-wiretap	gpo	page-3	txt	Whole	14	0	14	0	0.0000
+acrobat-script	eu-copyright	official-journal	all	rtf	Order	22770	22112	22770	22112	0.9711
+acrobat-script	eu-copyright	official-journal	all	rtf	Words	22880	22770	23227	22770	0.9877
+acrobat-script	eu-copyright	official-journal	all	rtf	Paragraphs	390	0	0	0	0.0000
+acrobat-script	eu-copyright	official-journal	all	rtf	Whole	261	0	261	0	0.0000
+acrobat-script	eu-copyright	official-journal	all	rtf	Lists	201	0	0	0	0.0000
+acrobat-script	eu-copyright	official-journal	all	rtf	Tables	0	0	0	0	
+acrobat-script	eu-copyright	official-journal	all	rtf	Emphasis	0	0	101	0	0.0000
+acrobat-script	eu-copyright	official-journal	all	rtf	Links	0	0	0	0	
+acrobat-script	eu-copyright	official-journal	all	txt	Order	22770	22112	22770	22112	0.9711
+acrobat-script	eu-copyright	official-journal	all	txt	Words	22880	22770	23227	22770	0.9877
+acrobat-script	eu-copyright	official-journal	all	txt	Paragraphs	390	20	29	20	0.0955
+acrobat-script	eu-copyright	official-journal	all	txt	Whole	261	0	261	0	0.0000
+acrobat-script	eu-data-flow	official-journal	all	rtf	Order	6620	6132	6620	6132	0.9263
+acrobat-script	eu-data-flow	official-journal	all	rtf	Words	6670	6620	6771	6620	0.9850
+acrobat-script	eu-data-flow	official-journal	all	rtf	Paragraphs	141	0	0	0	0.0000
+acrobat-script	eu-data-flow	official-journal	all	rtf	Whole	100	0	100	0	0.0000
+acrobat-script	eu-data-flow	official-journal	all	rtf	Lists	80	0	0	0	0.0000
+acrobat-script	eu-data-flow	official-journal	all	rtf	Tables	0	0	0	0	
+acrobat-script	eu-data-flow	official-journal	all	rtf	Emphasis	0	0	17	0	0.0000
+acrobat-script	eu-data-flow	official-journal	all	rtf	Links	0	0	0	0	
+acrobat-script	eu-data-flow	official-journal	all	txt	Order	6620	6132	6620	6132	0.9263
+acrobat-script	eu-data-flow	official-journal	all	txt	Words	6670	6620	6771	6620	0.9850
+acrobat-script	eu-data-flow	official-journal	all	txt	Paragraphs	141	10	8	8	0.1325
+acrobat-script	eu-data-flow	official-journal	all	txt	Whole	100	0	100	0	0.0000
+acrobat-script	eu-interoperable	official-journal	all	rtf	Order	13903	13251	13903	13251	0.9531
+acrobat-script	eu-interoperable	official-journal	all	rtf	Words	13991	13903	14165	13903	0.9876
+acrobat-script	eu-interoperable	official-journal	all	rtf	Paragraphs	393	391	655	649	0.9929
+acrobat-script	eu-interoperable	official-journal	all	rtf	Whole	248	221	248	221	0.8911
+acrobat-script	eu-interoperable	official-journal	all	rtf	Lists	273	0	0	0	0.0000
+acrobat-script	eu-interoperable	official-journal	all	rtf	Tables	0	0	0	0	
+acrobat-script	eu-interoperable	official-journal	all	rtf	Emphasis	0	0	43	0	0.0000
+acrobat-script	eu-interoperable	official-journal	all	rtf	Links	0	0	0	0	
+acrobat-script	eu-interoperable	official-journal	all	txt	Order	13912	13232	13912	13232	0.9511
+acrobat-script	eu-interoperable	official-journal	all	txt	Words	13991	13912	14156	13912	0.9885
+acrobat-script	eu-interoperable	official-journal	all	txt	Paragraphs	393	392	677	673	0.9958
+acrobat-script	eu-interoperable	official-journal	all	txt	Whole	248	231	248	231	0.9315
+acrobat-script	far-commercial-terms	gpo	page-1	rtf	Order	336	336	336	336	1.0000
+acrobat-script	far-commercial-terms	gpo	page-1	rtf	Words	344	336	344	336	0.9767
+acrobat-script	far-commercial-terms	gpo	page-1	rtf	Paragraphs	6	6	55	6	0.1967
+acrobat-script	far-commercial-terms	gpo	page-1	rtf	Whole	4	0	4	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-1	rtf	Lists	5	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-1	rtf	Tables	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-1	rtf	Emphasis	6	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-1	rtf	Links	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-1	txt	Order	336	336	336	336	1.0000
+acrobat-script	far-commercial-terms	gpo	page-1	txt	Words	344	336	344	336	0.9767
+acrobat-script	far-commercial-terms	gpo	page-1	txt	Paragraphs	6	6	55	6	0.1967
+acrobat-script	far-commercial-terms	gpo	page-1	txt	Whole	4	0	4	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-10	rtf	Order	277	277	277	277	1.0000
+acrobat-script	far-commercial-terms	gpo	page-10	rtf	Words	277	277	277	277	1.0000
+acrobat-script	far-commercial-terms	gpo	page-10	rtf	Paragraphs	10	10	48	10	0.3448
+acrobat-script	far-commercial-terms	gpo	page-10	rtf	Whole	5	0	5	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-10	rtf	Lists	11	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-10	rtf	Tables	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-10	rtf	Emphasis	4	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-10	rtf	Links	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-10	txt	Order	277	277	277	277	1.0000
+acrobat-script	far-commercial-terms	gpo	page-10	txt	Words	277	277	277	277	1.0000
+acrobat-script	far-commercial-terms	gpo	page-10	txt	Paragraphs	10	10	48	10	0.3448
+acrobat-script	far-commercial-terms	gpo	page-10	txt	Whole	5	0	5	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-11	rtf	Order	220	220	220	220	1.0000
+acrobat-script	far-commercial-terms	gpo	page-11	rtf	Words	222	220	221	220	0.9932
+acrobat-script	far-commercial-terms	gpo	page-11	rtf	Paragraphs	3	3	32	3	0.1714
+acrobat-script	far-commercial-terms	gpo	page-11	rtf	Whole	4	0	4	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-11	rtf	Lists	4	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-11	rtf	Tables	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-11	rtf	Emphasis	2	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-11	rtf	Links	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-11	txt	Order	220	220	220	220	1.0000
+acrobat-script	far-commercial-terms	gpo	page-11	txt	Words	222	220	221	220	0.9932
+acrobat-script	far-commercial-terms	gpo	page-11	txt	Paragraphs	3	3	32	3	0.1714
+acrobat-script	far-commercial-terms	gpo	page-11	txt	Whole	4	0	4	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-2	rtf	Order	614	614	614	614	1.0000
+acrobat-script	far-commercial-terms	gpo	page-2	rtf	Words	616	614	616	614	0.9968
+acrobat-script	far-commercial-terms	gpo	page-2	rtf	Paragraphs	21	21	106	21	0.3307
+acrobat-script	far-commercial-terms	gpo	page-2	rtf	Whole	15	0	15	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-2	rtf	Lists	22	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-2	rtf	Tables	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-2	rtf	Emphasis	16	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-2	rtf	Links	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-2	txt	Order	614	614	614	614	1.0000
+acrobat-script	far-commercial-terms	gpo	page-2	txt	Words	616	614	616	614	0.9968
+acrobat-script	far-commercial-terms	gpo	page-2	txt	Paragraphs	21	21	106	21	0.3307
+acrobat-script	far-commercial-terms	gpo	page-2	txt	Whole	15	0	15	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-3	rtf	Order	334	334	334	334	1.0000
+acrobat-script	far-commercial-terms	gpo	page-3	rtf	Words	334	334	334	334	1.0000
+acrobat-script	far-commercial-terms	gpo	page-3	rtf	Paragraphs	15	15	53	15	0.4412
+acrobat-script	far-commercial-terms	gpo	page-3	rtf	Whole	11	0	11	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-3	rtf	Lists	16	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-3	rtf	Tables	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-3	rtf	Emphasis	4	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-3	rtf	Links	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-3	txt	Order	334	334	334	334	1.0000
+acrobat-script	far-commercial-terms	gpo	page-3	txt	Words	334	334	334	334	1.0000
+acrobat-script	far-commercial-terms	gpo	page-3	txt	Paragraphs	15	15	53	15	0.4412
+acrobat-script	far-commercial-terms	gpo	page-3	txt	Whole	11	0	11	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-4	rtf	Order	231	231	231	231	1.0000
+acrobat-script	far-commercial-terms	gpo	page-4	rtf	Words	231	231	231	231	1.0000
+acrobat-script	far-commercial-terms	gpo	page-4	rtf	Paragraphs	4	4	36	4	0.2000
+acrobat-script	far-commercial-terms	gpo	page-4	rtf	Whole	5	0	5	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-4	rtf	Lists	5	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-4	rtf	Tables	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-4	rtf	Emphasis	10	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-4	rtf	Links	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-4	txt	Order	231	231	231	231	1.0000
+acrobat-script	far-commercial-terms	gpo	page-4	txt	Words	231	231	231	231	1.0000
+acrobat-script	far-commercial-terms	gpo	page-4	txt	Paragraphs	4	4	36	4	0.2000
+acrobat-script	far-commercial-terms	gpo	page-4	txt	Whole	5	0	5	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-5	rtf	Order	718	717	718	717	0.9986
+acrobat-script	far-commercial-terms	gpo	page-5	rtf	Words	731	718	731	718	0.9822
+acrobat-script	far-commercial-terms	gpo	page-5	rtf	Paragraphs	14	14	118	13	0.1985
+acrobat-script	far-commercial-terms	gpo	page-5	rtf	Whole	12	0	12	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-5	rtf	Lists	13	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-5	rtf	Tables	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-5	rtf	Emphasis	18	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-5	rtf	Links	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-5	txt	Order	718	717	718	717	0.9986
+acrobat-script	far-commercial-terms	gpo	page-5	txt	Words	731	718	731	718	0.9822
+acrobat-script	far-commercial-terms	gpo	page-5	txt	Paragraphs	14	14	118	13	0.1985
+acrobat-script	far-commercial-terms	gpo	page-5	txt	Whole	12	0	12	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-6	rtf	Order	530	530	530	530	1.0000
+acrobat-script	far-commercial-terms	gpo	page-6	rtf	Words	535	530	534	530	0.9916
+acrobat-script	far-commercial-terms	gpo	page-6	rtf	Paragraphs	22	22	90	22	0.3929
+acrobat-script	far-commercial-terms	gpo	page-6	rtf	Whole	17	0	17	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-6	rtf	Lists	23	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-6	rtf	Tables	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-6	rtf	Emphasis	25	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-6	rtf	Links	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-6	txt	Order	530	530	530	530	1.0000
+acrobat-script	far-commercial-terms	gpo	page-6	txt	Words	535	530	534	530	0.9916
+acrobat-script	far-commercial-terms	gpo	page-6	txt	Paragraphs	22	22	90	22	0.3929
+acrobat-script	far-commercial-terms	gpo	page-6	txt	Whole	17	0	17	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-7	rtf	Order	236	236	236	236	1.0000
+acrobat-script	far-commercial-terms	gpo	page-7	rtf	Words	236	236	236	236	1.0000
+acrobat-script	far-commercial-terms	gpo	page-7	rtf	Paragraphs	5	5	37	5	0.2381
+acrobat-script	far-commercial-terms	gpo	page-7	rtf	Whole	6	0	6	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-7	rtf	Lists	6	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-7	rtf	Tables	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-7	rtf	Emphasis	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-7	rtf	Links	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-7	txt	Order	236	236	236	236	1.0000
+acrobat-script	far-commercial-terms	gpo	page-7	txt	Words	236	236	236	236	1.0000
+acrobat-script	far-commercial-terms	gpo	page-7	txt	Paragraphs	5	5	37	5	0.2381
+acrobat-script	far-commercial-terms	gpo	page-7	txt	Whole	6	0	6	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-8	rtf	Order	48	48	48	48	1.0000
+acrobat-script	far-commercial-terms	gpo	page-8	rtf	Words	48	48	48	48	1.0000
+acrobat-script	far-commercial-terms	gpo	page-8	rtf	Paragraphs	1	1	6	1	0.2857
+acrobat-script	far-commercial-terms	gpo	page-8	rtf	Whole	2	0	2	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-8	rtf	Lists	2	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-8	rtf	Tables	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-8	rtf	Emphasis	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-8	rtf	Links	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-8	txt	Order	48	48	48	48	1.0000
+acrobat-script	far-commercial-terms	gpo	page-8	txt	Words	48	48	48	48	1.0000
+acrobat-script	far-commercial-terms	gpo	page-8	txt	Paragraphs	1	1	6	1	0.2857
+acrobat-script	far-commercial-terms	gpo	page-8	txt	Whole	2	0	2	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-9	rtf	Order	788	788	788	788	1.0000
+acrobat-script	far-commercial-terms	gpo	page-9	rtf	Words	798	788	795	788	0.9893
+acrobat-script	far-commercial-terms	gpo	page-9	rtf	Paragraphs	13	11	118	11	0.1679
+acrobat-script	far-commercial-terms	gpo	page-9	rtf	Whole	10	0	10	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-9	rtf	Lists	14	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-9	rtf	Tables	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-9	rtf	Emphasis	126	0	0	0	0.0000
+acrobat-script	far-commercial-terms	gpo	page-9	rtf	Links	0	0	0	0	
+acrobat-script	far-commercial-terms	gpo	page-9	txt	Order	788	788	788	788	1.0000
+acrobat-script	far-commercial-terms	gpo	page-9	txt	Words	798	788	795	788	0.9893
+acrobat-script	far-commercial-terms	gpo	page-9	txt	Paragraphs	13	11	118	11	0.1679
+acrobat-script	far-commercial-terms	gpo	page-9	txt	Whole	10	0	10	0	0.0000
+acrobat-script	far-termination	gpo	page-1	rtf	Order	305	305	305	305	1.0000
+acrobat-script	far-termination	gpo	page-1	rtf	Words	312	305	312	305	0.9776
+acrobat-script	far-termination	gpo	page-1	rtf	Paragraphs	10	10	52	10	0.3226
+acrobat-script	far-termination	gpo	page-1	rtf	Whole	6	0	6	0	0.0000
+acrobat-script	far-termination	gpo	page-1	rtf	Lists	9	0	0	0	0.0000
+acrobat-script	far-termination	gpo	page-1	rtf	Tables	0	0	0	0	
+acrobat-script	far-termination	gpo	page-1	rtf	Emphasis	0	0	0	0	
+acrobat-script	far-termination	gpo	page-1	rtf	Links	0	0	0	0	
+acrobat-script	far-termination	gpo	page-1	txt	Order	305	305	305	305	1.0000
+acrobat-script	far-termination	gpo	page-1	txt	Words	312	305	312	305	0.9776
+acrobat-script	far-termination	gpo	page-1	txt	Paragraphs	10	10	52	10	0.3226
+acrobat-script	far-termination	gpo	page-1	txt	Whole	6	0	6	0	0.0000
+acrobat-script	far-termination	gpo	page-2	rtf	Order	689	689	689	689	1.0000
+acrobat-script	far-termination	gpo	page-2	rtf	Words	689	689	689	689	1.0000
+acrobat-script	far-termination	gpo	page-2	rtf	Paragraphs	9	9	104	9	0.1593
+acrobat-script	far-termination	gpo	page-2	rtf	Whole	9	0	9	0	0.0000
+acrobat-script	far-termination	gpo	page-2	rtf	Lists	10	0	0	0	0.0000
+acrobat-script	far-termination	gpo	page-2	rtf	Tables	0	0	0	0	
+acrobat-script	far-termination	gpo	page-2	rtf	Emphasis	1	0	0	0	0.0000
+acrobat-script	far-termination	gpo	page-2	rtf	Links	0	0	0	0	
+acrobat-script	far-termination	gpo	page-2	txt	Order	689	689	689	689	1.0000
+acrobat-script	far-termination	gpo	page-2	txt	Words	689	689	689	689	1.0000
+acrobat-script	far-termination	gpo	page-2	txt	Paragraphs	9	9	104	9	0.1593
+acrobat-script	far-termination	gpo	page-2	txt	Whole	9	0	9	0	0.0000
+acrobat-script	far-termination	gpo	page-3	rtf	Order	593	592	593	592	0.9983
+acrobat-script	far-termination	gpo	page-3	rtf	Words	593	593	594	593	0.9992
+acrobat-script	far-termination	gpo	page-3	rtf	Paragraphs	12	12	91	12	0.2330
+acrobat-script	far-termination	gpo	page-3	rtf	Whole	11	0	11	0	0.0000
+acrobat-script	far-termination	gpo	page-3	rtf	Lists	11	0	0	0	0.0000
+acrobat-script	far-termination	gpo	page-3	rtf	Tables	0	0	0	0	
+acrobat-script	far-termination	gpo	page-3	rtf	Emphasis	2	0	0	0	0.0000
+acrobat-script	far-termination	gpo	page-3	rtf	Links	0	0	0	0	
+acrobat-script	far-termination	gpo	page-3	txt	Order	593	592	593	592	0.9983
+acrobat-script	far-termination	gpo	page-3	txt	Words	593	593	594	593	0.9992
+acrobat-script	far-termination	gpo	page-3	txt	Paragraphs	12	12	91	12	0.2330
+acrobat-script	far-termination	gpo	page-3	txt	Whole	11	0	11	0	0.0000
+acrobat-script	far-termination	gpo	page-4	rtf	Order	116	116	116	116	1.0000
+acrobat-script	far-termination	gpo	page-4	rtf	Words	116	116	116	116	1.0000
+acrobat-script	far-termination	gpo	page-4	rtf	Paragraphs	1	1	19	1	0.1000
+acrobat-script	far-termination	gpo	page-4	rtf	Whole	2	0	2	0	0.0000
+acrobat-script	far-termination	gpo	page-4	rtf	Lists	0	0	0	0	
+acrobat-script	far-termination	gpo	page-4	rtf	Tables	0	0	0	0	
+acrobat-script	far-termination	gpo	page-4	rtf	Emphasis	4	0	0	0	0.0000
+acrobat-script	far-termination	gpo	page-4	rtf	Links	0	0	0	0	
+acrobat-script	far-termination	gpo	page-4	txt	Order	116	116	116	116	1.0000
+acrobat-script	far-termination	gpo	page-4	txt	Words	116	116	116	116	1.0000
+acrobat-script	far-termination	gpo	page-4	txt	Paragraphs	1	1	19	1	0.1000
+acrobat-script	far-termination	gpo	page-4	txt	Whole	2	0	2	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-1	rtf	Order	282	282	282	282	1.0000
+acrobat-script	us-executory-contracts	gpo	page-1	rtf	Words	283	282	283	282	0.9965
+acrobat-script	us-executory-contracts	gpo	page-1	rtf	Paragraphs	5	5	39	5	0.2273
+acrobat-script	us-executory-contracts	gpo	page-1	rtf	Whole	5	0	5	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-1	rtf	Lists	6	0	0	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-1	rtf	Tables	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-1	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-1	rtf	Links	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-1	txt	Order	282	282	282	282	1.0000
+acrobat-script	us-executory-contracts	gpo	page-1	txt	Words	283	282	283	282	0.9965
+acrobat-script	us-executory-contracts	gpo	page-1	txt	Paragraphs	5	5	39	5	0.2273
+acrobat-script	us-executory-contracts	gpo	page-1	txt	Whole	5	0	5	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-2	rtf	Order	876	874	876	874	0.9977
+acrobat-script	us-executory-contracts	gpo	page-2	rtf	Words	878	876	880	876	0.9966
+acrobat-script	us-executory-contracts	gpo	page-2	rtf	Paragraphs	20	20	121	20	0.2837
+acrobat-script	us-executory-contracts	gpo	page-2	rtf	Whole	18	0	18	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-2	rtf	Lists	21	0	0	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-2	rtf	Tables	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-2	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-2	rtf	Links	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-2	txt	Order	876	874	876	874	0.9977
+acrobat-script	us-executory-contracts	gpo	page-2	txt	Words	878	876	880	876	0.9966
+acrobat-script	us-executory-contracts	gpo	page-2	txt	Paragraphs	20	20	121	20	0.2837
+acrobat-script	us-executory-contracts	gpo	page-2	txt	Whole	18	0	18	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-3	rtf	Order	87	87	87	87	1.0000
+acrobat-script	us-executory-contracts	gpo	page-3	rtf	Words	88	87	88	87	0.9886
+acrobat-script	us-executory-contracts	gpo	page-3	rtf	Paragraphs	1	1	11	1	0.1667
+acrobat-script	us-executory-contracts	gpo	page-3	rtf	Whole	2	0	2	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-3	rtf	Lists	2	0	0	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-3	rtf	Tables	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-3	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-3	rtf	Links	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-3	txt	Order	87	87	87	87	1.0000
+acrobat-script	us-executory-contracts	gpo	page-3	txt	Words	88	87	88	87	0.9886
+acrobat-script	us-executory-contracts	gpo	page-3	txt	Paragraphs	1	1	11	1	0.1667
+acrobat-script	us-executory-contracts	gpo	page-3	txt	Whole	2	0	2	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-4	rtf	Order	230	230	230	230	1.0000
+acrobat-script	us-executory-contracts	gpo	page-4	rtf	Words	231	230	231	230	0.9957
+acrobat-script	us-executory-contracts	gpo	page-4	rtf	Paragraphs	5	5	30	5	0.2857
+acrobat-script	us-executory-contracts	gpo	page-4	rtf	Whole	6	0	6	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-4	rtf	Lists	6	0	0	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-4	rtf	Tables	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-4	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-4	rtf	Links	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-4	txt	Order	230	230	230	230	1.0000
+acrobat-script	us-executory-contracts	gpo	page-4	txt	Words	231	230	231	230	0.9957
+acrobat-script	us-executory-contracts	gpo	page-4	txt	Paragraphs	5	5	30	5	0.2857
+acrobat-script	us-executory-contracts	gpo	page-4	txt	Whole	6	0	6	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-5	rtf	Order	455	454	455	454	0.9978
+acrobat-script	us-executory-contracts	gpo	page-5	rtf	Words	456	455	457	455	0.9967
+acrobat-script	us-executory-contracts	gpo	page-5	rtf	Paragraphs	11	11	63	11	0.2973
+acrobat-script	us-executory-contracts	gpo	page-5	rtf	Whole	12	0	12	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-5	rtf	Lists	12	0	0	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-5	rtf	Tables	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-5	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-5	rtf	Links	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-5	txt	Order	455	454	455	454	0.9978
+acrobat-script	us-executory-contracts	gpo	page-5	txt	Words	456	455	457	455	0.9967
+acrobat-script	us-executory-contracts	gpo	page-5	txt	Paragraphs	11	11	63	11	0.2973
+acrobat-script	us-executory-contracts	gpo	page-5	txt	Whole	12	0	12	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-6	rtf	Order	427	427	427	427	1.0000
+acrobat-script	us-executory-contracts	gpo	page-6	rtf	Words	428	427	428	427	0.9977
+acrobat-script	us-executory-contracts	gpo	page-6	rtf	Paragraphs	7	7	58	7	0.2154
+acrobat-script	us-executory-contracts	gpo	page-6	rtf	Whole	7	0	7	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-6	rtf	Lists	8	0	0	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-6	rtf	Tables	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-6	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-6	rtf	Links	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-6	txt	Order	427	427	427	427	1.0000
+acrobat-script	us-executory-contracts	gpo	page-6	txt	Words	428	427	428	427	0.9977
+acrobat-script	us-executory-contracts	gpo	page-6	txt	Paragraphs	7	7	58	7	0.2154
+acrobat-script	us-executory-contracts	gpo	page-6	txt	Whole	7	0	7	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-7	rtf	Order	361	361	361	361	1.0000
+acrobat-script	us-executory-contracts	gpo	page-7	rtf	Words	362	361	362	361	0.9972
+acrobat-script	us-executory-contracts	gpo	page-7	rtf	Paragraphs	13	13	57	13	0.3714
+acrobat-script	us-executory-contracts	gpo	page-7	rtf	Whole	11	0	11	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-7	rtf	Lists	14	0	0	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-7	rtf	Tables	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-7	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-7	rtf	Links	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-7	txt	Order	361	361	361	361	1.0000
+acrobat-script	us-executory-contracts	gpo	page-7	txt	Words	362	361	362	361	0.9972
+acrobat-script	us-executory-contracts	gpo	page-7	txt	Paragraphs	13	13	57	13	0.3714
+acrobat-script	us-executory-contracts	gpo	page-7	txt	Whole	11	0	11	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-8	rtf	Order	31	31	31	31	1.0000
+acrobat-script	us-executory-contracts	gpo	page-8	rtf	Words	31	31	31	31	1.0000
+acrobat-script	us-executory-contracts	gpo	page-8	rtf	Paragraphs	1	1	5	1	0.3333
+acrobat-script	us-executory-contracts	gpo	page-8	rtf	Whole	1	0	1	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-8	rtf	Lists	2	0	0	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-8	rtf	Tables	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-8	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-8	rtf	Links	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-8	txt	Order	31	31	31	31	1.0000
+acrobat-script	us-executory-contracts	gpo	page-8	txt	Words	31	31	31	31	1.0000
+acrobat-script	us-executory-contracts	gpo	page-8	txt	Paragraphs	1	1	5	1	0.3333
+acrobat-script	us-executory-contracts	gpo	page-8	txt	Whole	1	0	1	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-9	rtf	Order	358	358	358	358	1.0000
+acrobat-script	us-executory-contracts	gpo	page-9	rtf	Words	360	358	360	358	0.9944
+acrobat-script	us-executory-contracts	gpo	page-9	rtf	Paragraphs	5	5	44	5	0.2041
+acrobat-script	us-executory-contracts	gpo	page-9	rtf	Whole	6	0	6	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-9	rtf	Lists	6	0	0	0	0.0000
+acrobat-script	us-executory-contracts	gpo	page-9	rtf	Tables	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-9	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-9	rtf	Links	0	0	0	0	
+acrobat-script	us-executory-contracts	gpo	page-9	txt	Order	358	358	358	358	1.0000
+acrobat-script	us-executory-contracts	gpo	page-9	txt	Words	360	358	360	358	0.9944
+acrobat-script	us-executory-contracts	gpo	page-9	txt	Paragraphs	5	5	44	5	0.2041
+acrobat-script	us-executory-contracts	gpo	page-9	txt	Whole	6	0	6	0	0.0000
+acrobat-script	us-patent-infringement	gpo	page-2	rtf	Order	452	452	452	452	1.0000
+acrobat-script	us-patent-infringement	gpo	page-2	rtf	Words	453	452	453	452	0.9978
+acrobat-script	us-patent-infringement	gpo	page-2	rtf	Paragraphs	9	9	64	9	0.2466
+acrobat-script	us-patent-infringement	gpo	page-2	rtf	Whole	9	0	9	0	0.0000
+acrobat-script	us-patent-infringement	gpo	page-2	rtf	Lists	8	0	0	0	0.0000
+acrobat-script	us-patent-infringement	gpo	page-2	rtf	Tables	0	0	0	0	
+acrobat-script	us-patent-infringement	gpo	page-2	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-patent-infringement	gpo	page-2	rtf	Links	0	0	0	0	
+acrobat-script	us-patent-infringement	gpo	page-2	txt	Order	452	452	452	452	1.0000
+acrobat-script	us-patent-infringement	gpo	page-2	txt	Words	453	452	453	452	0.9978
+acrobat-script	us-patent-infringement	gpo	page-2	txt	Paragraphs	9	9	64	9	0.2466
+acrobat-script	us-patent-infringement	gpo	page-2	txt	Whole	9	0	9	0	0.0000
+acrobat-script	us-patent-infringement	gpo	page-3	rtf	Order	840	839	840	839	0.9988
+acrobat-script	us-patent-infringement	gpo	page-3	rtf	Words	841	840	842	840	0.9982
+acrobat-script	us-patent-infringement	gpo	page-3	rtf	Paragraphs	14	14	111	14	0.2240
+acrobat-script	us-patent-infringement	gpo	page-3	rtf	Whole	13	0	13	0	0.0000
+acrobat-script	us-patent-infringement	gpo	page-3	rtf	Lists	14	0	0	0	0.0000
+acrobat-script	us-patent-infringement	gpo	page-3	rtf	Tables	0	0	0	0	
+acrobat-script	us-patent-infringement	gpo	page-3	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-patent-infringement	gpo	page-3	rtf	Links	0	0	0	0	
+acrobat-script	us-patent-infringement	gpo	page-3	txt	Order	840	839	840	839	0.9988
+acrobat-script	us-patent-infringement	gpo	page-3	txt	Words	841	840	842	840	0.9982
+acrobat-script	us-patent-infringement	gpo	page-3	txt	Paragraphs	14	14	111	14	0.2240
+acrobat-script	us-patent-infringement	gpo	page-3	txt	Whole	13	0	13	0	0.0000
+acrobat-script	us-wiretap	gpo	page-1	rtf	Order	297	297	297	297	1.0000
+acrobat-script	us-wiretap	gpo	page-1	rtf	Words	297	297	297	297	1.0000
+acrobat-script	us-wiretap	gpo	page-1	rtf	Paragraphs	9	9	49	9	0.3103
+acrobat-script	us-wiretap	gpo	page-1	rtf	Whole	9	0	9	0	0.0000
+acrobat-script	us-wiretap	gpo	page-1	rtf	Lists	10	0	0	0	0.0000
+acrobat-script	us-wiretap	gpo	page-1	rtf	Tables	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-1	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-1	rtf	Links	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-1	txt	Order	297	297	297	297	1.0000
+acrobat-script	us-wiretap	gpo	page-1	txt	Words	297	297	297	297	1.0000
+acrobat-script	us-wiretap	gpo	page-1	txt	Paragraphs	9	9	49	9	0.3103
+acrobat-script	us-wiretap	gpo	page-1	txt	Whole	9	0	9	0	0.0000
+acrobat-script	us-wiretap	gpo	page-3	rtf	Order	674	674	674	674	1.0000
+acrobat-script	us-wiretap	gpo	page-3	rtf	Words	674	674	674	674	1.0000
+acrobat-script	us-wiretap	gpo	page-3	rtf	Paragraphs	17	17	100	17	0.2906
+acrobat-script	us-wiretap	gpo	page-3	rtf	Whole	14	0	14	0	0.0000
+acrobat-script	us-wiretap	gpo	page-3	rtf	Lists	14	0	0	0	0.0000
+acrobat-script	us-wiretap	gpo	page-3	rtf	Tables	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-3	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-3	rtf	Links	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-3	txt	Order	674	674	674	674	1.0000
+acrobat-script	us-wiretap	gpo	page-3	txt	Words	674	674	674	674	1.0000
+acrobat-script	us-wiretap	gpo	page-3	txt	Paragraphs	17	17	100	17	0.2906
+acrobat-script	us-wiretap	gpo	page-3	txt	Whole	14	0	14	0	0.0000
+acrobat-script	us-wiretap	gpo	page-4	rtf	Order	205	205	205	205	1.0000
+acrobat-script	us-wiretap	gpo	page-4	rtf	Words	205	205	205	205	1.0000
+acrobat-script	us-wiretap	gpo	page-4	rtf	Paragraphs	6	6	29	6	0.3429
+acrobat-script	us-wiretap	gpo	page-4	rtf	Whole	6	0	6	0	0.0000
+acrobat-script	us-wiretap	gpo	page-4	rtf	Lists	4	0	0	0	0.0000
+acrobat-script	us-wiretap	gpo	page-4	rtf	Tables	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-4	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-4	rtf	Links	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-4	txt	Order	205	205	205	205	1.0000
+acrobat-script	us-wiretap	gpo	page-4	txt	Words	205	205	205	205	1.0000
+acrobat-script	us-wiretap	gpo	page-4	txt	Paragraphs	6	6	29	6	0.3429
+acrobat-script	us-wiretap	gpo	page-4	txt	Whole	6	0	6	0	0.0000
+acrobat-script	us-wiretap	gpo	page-5	rtf	Order	555	555	555	555	1.0000
+acrobat-script	us-wiretap	gpo	page-5	rtf	Words	558	555	558	555	0.9946
+acrobat-script	us-wiretap	gpo	page-5	rtf	Paragraphs	18	18	81	18	0.3636
+acrobat-script	us-wiretap	gpo	page-5	rtf	Whole	15	0	15	0	0.0000
+acrobat-script	us-wiretap	gpo	page-5	rtf	Lists	17	0	0	0	0.0000
+acrobat-script	us-wiretap	gpo	page-5	rtf	Tables	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-5	rtf	Emphasis	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-5	rtf	Links	0	0	0	0	
+acrobat-script	us-wiretap	gpo	page-5	txt	Order	555	555	555	555	1.0000
+acrobat-script	us-wiretap	gpo	page-5	txt	Words	558	555	558	555	0.9946
+acrobat-script	us-wiretap	gpo	page-5	txt	Paragraphs	18	18	81	18	0.3636
+acrobat-script	us-wiretap	gpo	page-5	txt	Whole	15	0	15	0	0.0000
+chrome	eu-copyright	official-journal	all	html	Order	22845	22168	22845	22168	0.9704
+chrome	eu-copyright	official-journal	all	html	Words	22880	22845	23298	22845	0.9894
+chrome	eu-copyright	official-journal	all	html	Paragraphs	390	0	0	0	0.0000
+chrome	eu-copyright	official-journal	all	html	Whole	261	0	261	0	0.0000
+chrome	eu-copyright	official-journal	all	html	Lists	201	0	0	0	0.0000
+chrome	eu-copyright	official-journal	all	html	Tables	0	0	0	0	
+chrome	eu-copyright	official-journal	all	html	Emphasis	0	0	0	0	
+chrome	eu-copyright	official-journal	all	html	Links	0	0	0	0	
+chrome	eu-copyright	official-journal	all	paste-libreoffice	Order	22845	22168	22845	22168	0.9704
+chrome	eu-copyright	official-journal	all	paste-libreoffice	Words	22880	22845	23298	22845	0.9894
+chrome	eu-copyright	official-journal	all	paste-libreoffice	Paragraphs	390	0	0	0	0.0000
+chrome	eu-copyright	official-journal	all	paste-libreoffice	Whole	261	0	261	0	0.0000
+chrome	eu-copyright	official-journal	all	paste-libreoffice	Lists	201	0	0	0	0.0000
+chrome	eu-copyright	official-journal	all	paste-libreoffice	Tables	0	0	0	0	
+chrome	eu-copyright	official-journal	all	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	eu-copyright	official-journal	all	paste-libreoffice	Links	0	0	0	0	
+chrome	eu-copyright	official-journal	all	txt	Order	22845	22168	22845	22168	0.9704
+chrome	eu-copyright	official-journal	all	txt	Words	22880	22845	23298	22845	0.9894
+chrome	eu-copyright	official-journal	all	txt	Paragraphs	390	387	1539	397	0.4095
+chrome	eu-copyright	official-journal	all	txt	Whole	261	10	261	10	0.0383
+chrome	eu-data-flow	official-journal	all	html	Order	6658	6155	6658	6155	0.9245
+chrome	eu-data-flow	official-journal	all	html	Words	6670	6658	6849	6658	0.9850
+chrome	eu-data-flow	official-journal	all	html	Paragraphs	141	0	0	0	0.0000
+chrome	eu-data-flow	official-journal	all	html	Whole	100	0	100	0	0.0000
+chrome	eu-data-flow	official-journal	all	html	Lists	80	0	0	0	0.0000
+chrome	eu-data-flow	official-journal	all	html	Tables	0	0	0	0	
+chrome	eu-data-flow	official-journal	all	html	Emphasis	0	0	0	0	
+chrome	eu-data-flow	official-journal	all	html	Links	0	0	0	0	
+chrome	eu-data-flow	official-journal	all	paste-libreoffice	Order	6658	6155	6658	6155	0.9245
+chrome	eu-data-flow	official-journal	all	paste-libreoffice	Words	6670	6658	6849	6658	0.9850
+chrome	eu-data-flow	official-journal	all	paste-libreoffice	Paragraphs	141	0	0	0	0.0000
+chrome	eu-data-flow	official-journal	all	paste-libreoffice	Whole	100	0	100	0	0.0000
+chrome	eu-data-flow	official-journal	all	paste-libreoffice	Lists	80	0	0	0	0.0000
+chrome	eu-data-flow	official-journal	all	paste-libreoffice	Tables	0	0	0	0	
+chrome	eu-data-flow	official-journal	all	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	eu-data-flow	official-journal	all	paste-libreoffice	Links	0	0	0	0	
+chrome	eu-data-flow	official-journal	all	txt	Order	6658	6155	6658	6155	0.9245
+chrome	eu-data-flow	official-journal	all	txt	Words	6670	6658	6849	6658	0.9850
+chrome	eu-data-flow	official-journal	all	txt	Paragraphs	141	139	455	143	0.4766
+chrome	eu-data-flow	official-journal	all	txt	Whole	100	6	100	6	0.0600
+chrome	eu-interoperable	official-journal	all	html	Order	13962	13268	13962	13268	0.9503
+chrome	eu-interoperable	official-journal	all	html	Words	13991	13962	14256	13962	0.9886
+chrome	eu-interoperable	official-journal	all	html	Paragraphs	393	0	0	0	0.0000
+chrome	eu-interoperable	official-journal	all	html	Whole	248	0	248	0	0.0000
+chrome	eu-interoperable	official-journal	all	html	Lists	273	0	0	0	0.0000
+chrome	eu-interoperable	official-journal	all	html	Tables	0	0	0	0	
+chrome	eu-interoperable	official-journal	all	html	Emphasis	0	0	0	0	
+chrome	eu-interoperable	official-journal	all	html	Links	0	0	0	0	
+chrome	eu-interoperable	official-journal	all	paste-libreoffice	Order	13962	13268	13962	13268	0.9503
+chrome	eu-interoperable	official-journal	all	paste-libreoffice	Words	13991	13962	14256	13962	0.9886
+chrome	eu-interoperable	official-journal	all	paste-libreoffice	Paragraphs	393	0	0	0	0.0000
+chrome	eu-interoperable	official-journal	all	paste-libreoffice	Whole	248	0	248	0	0.0000
+chrome	eu-interoperable	official-journal	all	paste-libreoffice	Lists	273	0	0	0	0.0000
+chrome	eu-interoperable	official-journal	all	paste-libreoffice	Tables	0	0	0	0	
+chrome	eu-interoperable	official-journal	all	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	eu-interoperable	official-journal	all	paste-libreoffice	Links	0	0	0	0	
+chrome	eu-interoperable	official-journal	all	txt	Order	13962	13268	13962	13268	0.9503
+chrome	eu-interoperable	official-journal	all	txt	Words	13991	13962	14256	13962	0.9886
+chrome	eu-interoperable	official-journal	all	txt	Paragraphs	393	386	1049	400	0.5494
+chrome	eu-interoperable	official-journal	all	txt	Whole	248	21	248	21	0.0847
+chrome	far-commercial-terms	gpo	page-10	html	Order	277	277	277	277	1.0000
+chrome	far-commercial-terms	gpo	page-10	html	Words	277	277	277	277	1.0000
+chrome	far-commercial-terms	gpo	page-10	html	Paragraphs	10	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-10	html	Whole	5	0	5	0	0.0000
+chrome	far-commercial-terms	gpo	page-10	html	Lists	11	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-10	html	Tables	0	0	0	0	
+chrome	far-commercial-terms	gpo	page-10	html	Emphasis	4	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-10	html	Links	0	0	0	0	
+chrome	far-commercial-terms	gpo	page-10	paste-libreoffice	Order	277	277	277	277	1.0000
+chrome	far-commercial-terms	gpo	page-10	paste-libreoffice	Words	277	277	277	277	1.0000
+chrome	far-commercial-terms	gpo	page-10	paste-libreoffice	Paragraphs	10	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-10	paste-libreoffice	Whole	5	0	5	0	0.0000
+chrome	far-commercial-terms	gpo	page-10	paste-libreoffice	Lists	11	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-10	paste-libreoffice	Tables	0	0	0	0	
+chrome	far-commercial-terms	gpo	page-10	paste-libreoffice	Emphasis	4	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-10	paste-libreoffice	Links	0	0	0	0	
+chrome	far-commercial-terms	gpo	page-10	txt	Order	277	277	277	277	1.0000
+chrome	far-commercial-terms	gpo	page-10	txt	Words	277	277	277	277	1.0000
+chrome	far-commercial-terms	gpo	page-10	txt	Paragraphs	10	10	31	10	0.4878
+chrome	far-commercial-terms	gpo	page-10	txt	Whole	5	0	5	0	0.0000
+chrome	far-commercial-terms	gpo	page-4	html	Order	231	231	231	231	1.0000
+chrome	far-commercial-terms	gpo	page-4	html	Words	231	231	231	231	1.0000
+chrome	far-commercial-terms	gpo	page-4	html	Paragraphs	4	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-4	html	Whole	5	0	5	0	0.0000
+chrome	far-commercial-terms	gpo	page-4	html	Lists	5	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-4	html	Tables	0	0	0	0	
+chrome	far-commercial-terms	gpo	page-4	html	Emphasis	10	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-4	html	Links	0	0	0	0	
+chrome	far-commercial-terms	gpo	page-4	paste-libreoffice	Order	231	231	231	231	1.0000
+chrome	far-commercial-terms	gpo	page-4	paste-libreoffice	Words	231	231	231	231	1.0000
+chrome	far-commercial-terms	gpo	page-4	paste-libreoffice	Paragraphs	4	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-4	paste-libreoffice	Whole	5	0	5	0	0.0000
+chrome	far-commercial-terms	gpo	page-4	paste-libreoffice	Lists	5	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-4	paste-libreoffice	Tables	0	0	0	0	
+chrome	far-commercial-terms	gpo	page-4	paste-libreoffice	Emphasis	10	0	0	0	0.0000
+chrome	far-commercial-terms	gpo	page-4	paste-libreoffice	Links	0	0	0	0	
+chrome	far-commercial-terms	gpo	page-4	txt	Order	231	231	231	231	1.0000
+chrome	far-commercial-terms	gpo	page-4	txt	Words	231	231	231	231	1.0000
+chrome	far-commercial-terms	gpo	page-4	txt	Paragraphs	4	4	30	4	0.2353
+chrome	far-commercial-terms	gpo	page-4	txt	Whole	5	0	5	0	0.0000
+chrome	far-termination	gpo	page-1	html	Order	305	305	305	305	1.0000
+chrome	far-termination	gpo	page-1	html	Words	312	305	312	305	0.9776
+chrome	far-termination	gpo	page-1	html	Paragraphs	10	0	0	0	0.0000
+chrome	far-termination	gpo	page-1	html	Whole	6	0	6	0	0.0000
+chrome	far-termination	gpo	page-1	html	Lists	9	0	0	0	0.0000
+chrome	far-termination	gpo	page-1	html	Tables	0	0	0	0	
+chrome	far-termination	gpo	page-1	html	Emphasis	0	0	0	0	
+chrome	far-termination	gpo	page-1	html	Links	0	0	0	0	
+chrome	far-termination	gpo	page-1	paste-libreoffice	Order	305	305	305	305	1.0000
+chrome	far-termination	gpo	page-1	paste-libreoffice	Words	312	305	312	305	0.9776
+chrome	far-termination	gpo	page-1	paste-libreoffice	Paragraphs	10	0	0	0	0.0000
+chrome	far-termination	gpo	page-1	paste-libreoffice	Whole	6	0	6	0	0.0000
+chrome	far-termination	gpo	page-1	paste-libreoffice	Lists	9	0	0	0	0.0000
+chrome	far-termination	gpo	page-1	paste-libreoffice	Tables	0	0	0	0	
+chrome	far-termination	gpo	page-1	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	far-termination	gpo	page-1	paste-libreoffice	Links	0	0	0	0	
+chrome	far-termination	gpo	page-1	txt	Order	305	305	305	305	1.0000
+chrome	far-termination	gpo	page-1	txt	Words	312	305	312	305	0.9776
+chrome	far-termination	gpo	page-1	txt	Paragraphs	10	10	35	10	0.4444
+chrome	far-termination	gpo	page-1	txt	Whole	6	0	6	0	0.0000
+chrome	far-termination	gpo	page-3	html	Order	593	592	593	592	0.9983
+chrome	far-termination	gpo	page-3	html	Words	593	593	594	593	0.9992
+chrome	far-termination	gpo	page-3	html	Paragraphs	12	0	0	0	0.0000
+chrome	far-termination	gpo	page-3	html	Whole	11	0	11	0	0.0000
+chrome	far-termination	gpo	page-3	html	Lists	11	0	0	0	0.0000
+chrome	far-termination	gpo	page-3	html	Tables	0	0	0	0	
+chrome	far-termination	gpo	page-3	html	Emphasis	2	0	0	0	0.0000
+chrome	far-termination	gpo	page-3	html	Links	0	0	0	0	
+chrome	far-termination	gpo	page-3	paste-libreoffice	Order	593	592	593	592	0.9983
+chrome	far-termination	gpo	page-3	paste-libreoffice	Words	593	593	594	593	0.9992
+chrome	far-termination	gpo	page-3	paste-libreoffice	Paragraphs	12	0	0	0	0.0000
+chrome	far-termination	gpo	page-3	paste-libreoffice	Whole	11	0	11	0	0.0000
+chrome	far-termination	gpo	page-3	paste-libreoffice	Lists	11	0	0	0	0.0000
+chrome	far-termination	gpo	page-3	paste-libreoffice	Tables	0	0	0	0	
+chrome	far-termination	gpo	page-3	paste-libreoffice	Emphasis	2	0	0	0	0.0000
+chrome	far-termination	gpo	page-3	paste-libreoffice	Links	0	0	0	0	
+chrome	far-termination	gpo	page-3	txt	Order	593	592	593	592	0.9983
+chrome	far-termination	gpo	page-3	txt	Words	593	593	594	593	0.9992
+chrome	far-termination	gpo	page-3	txt	Paragraphs	12	12	69	12	0.2963
+chrome	far-termination	gpo	page-3	txt	Whole	11	1	11	1	0.0909
+chrome	us-executory-contracts	gpo	page-2	html	Order	876	874	876	874	0.9977
+chrome	us-executory-contracts	gpo	page-2	html	Words	878	876	880	876	0.9966
+chrome	us-executory-contracts	gpo	page-2	html	Paragraphs	20	0	0	0	0.0000
+chrome	us-executory-contracts	gpo	page-2	html	Whole	18	0	18	0	0.0000
+chrome	us-executory-contracts	gpo	page-2	html	Lists	21	0	0	0	0.0000
+chrome	us-executory-contracts	gpo	page-2	html	Tables	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-2	html	Emphasis	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-2	html	Links	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-2	paste-libreoffice	Order	876	874	876	874	0.9977
+chrome	us-executory-contracts	gpo	page-2	paste-libreoffice	Words	878	876	880	876	0.9966
+chrome	us-executory-contracts	gpo	page-2	paste-libreoffice	Paragraphs	20	0	0	0	0.0000
+chrome	us-executory-contracts	gpo	page-2	paste-libreoffice	Whole	18	0	18	0	0.0000
+chrome	us-executory-contracts	gpo	page-2	paste-libreoffice	Lists	21	0	0	0	0.0000
+chrome	us-executory-contracts	gpo	page-2	paste-libreoffice	Tables	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-2	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-2	paste-libreoffice	Links	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-2	txt	Order	876	874	876	874	0.9977
+chrome	us-executory-contracts	gpo	page-2	txt	Words	878	876	880	876	0.9966
+chrome	us-executory-contracts	gpo	page-2	txt	Paragraphs	20	20	89	20	0.3670
+chrome	us-executory-contracts	gpo	page-2	txt	Whole	18	0	18	0	0.0000
+chrome	us-executory-contracts	gpo	page-5	html	Order	455	454	455	454	0.9978
+chrome	us-executory-contracts	gpo	page-5	html	Words	456	455	457	455	0.9967
+chrome	us-executory-contracts	gpo	page-5	html	Paragraphs	11	0	0	0	0.0000
+chrome	us-executory-contracts	gpo	page-5	html	Whole	12	0	12	0	0.0000
+chrome	us-executory-contracts	gpo	page-5	html	Lists	12	0	0	0	0.0000
+chrome	us-executory-contracts	gpo	page-5	html	Tables	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-5	html	Emphasis	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-5	html	Links	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-5	paste-libreoffice	Order	455	454	455	454	0.9978
+chrome	us-executory-contracts	gpo	page-5	paste-libreoffice	Words	456	455	457	455	0.9967
+chrome	us-executory-contracts	gpo	page-5	paste-libreoffice	Paragraphs	11	0	0	0	0.0000
+chrome	us-executory-contracts	gpo	page-5	paste-libreoffice	Whole	12	0	12	0	0.0000
+chrome	us-executory-contracts	gpo	page-5	paste-libreoffice	Lists	12	0	0	0	0.0000
+chrome	us-executory-contracts	gpo	page-5	paste-libreoffice	Tables	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-5	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-5	paste-libreoffice	Links	0	0	0	0	
+chrome	us-executory-contracts	gpo	page-5	txt	Order	455	454	455	454	0.9978
+chrome	us-executory-contracts	gpo	page-5	txt	Words	456	455	457	455	0.9967
+chrome	us-executory-contracts	gpo	page-5	txt	Paragraphs	11	11	52	11	0.3492
+chrome	us-executory-contracts	gpo	page-5	txt	Whole	12	0	12	0	0.0000
+chrome	us-patent-infringement	gpo	page-2	html	Order	452	452	452	452	1.0000
+chrome	us-patent-infringement	gpo	page-2	html	Words	453	452	453	452	0.9978
+chrome	us-patent-infringement	gpo	page-2	html	Paragraphs	9	0	0	0	0.0000
+chrome	us-patent-infringement	gpo	page-2	html	Whole	9	0	9	0	0.0000
+chrome	us-patent-infringement	gpo	page-2	html	Lists	8	0	0	0	0.0000
+chrome	us-patent-infringement	gpo	page-2	html	Tables	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-2	html	Emphasis	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-2	html	Links	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-2	paste-libreoffice	Order	452	452	452	452	1.0000
+chrome	us-patent-infringement	gpo	page-2	paste-libreoffice	Words	453	452	453	452	0.9978
+chrome	us-patent-infringement	gpo	page-2	paste-libreoffice	Paragraphs	9	0	0	0	0.0000
+chrome	us-patent-infringement	gpo	page-2	paste-libreoffice	Whole	9	0	9	0	0.0000
+chrome	us-patent-infringement	gpo	page-2	paste-libreoffice	Lists	8	0	0	0	0.0000
+chrome	us-patent-infringement	gpo	page-2	paste-libreoffice	Tables	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-2	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-2	paste-libreoffice	Links	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-2	txt	Order	452	452	452	452	1.0000
+chrome	us-patent-infringement	gpo	page-2	txt	Words	453	452	453	452	0.9978
+chrome	us-patent-infringement	gpo	page-2	txt	Paragraphs	9	9	48	9	0.3158
+chrome	us-patent-infringement	gpo	page-2	txt	Whole	9	0	9	0	0.0000
+chrome	us-patent-infringement	gpo	page-3	html	Order	840	839	840	839	0.9988
+chrome	us-patent-infringement	gpo	page-3	html	Words	841	840	842	840	0.9982
+chrome	us-patent-infringement	gpo	page-3	html	Paragraphs	14	0	0	0	0.0000
+chrome	us-patent-infringement	gpo	page-3	html	Whole	13	0	13	0	0.0000
+chrome	us-patent-infringement	gpo	page-3	html	Lists	14	0	0	0	0.0000
+chrome	us-patent-infringement	gpo	page-3	html	Tables	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-3	html	Emphasis	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-3	html	Links	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-3	paste-libreoffice	Order	840	839	840	839	0.9988
+chrome	us-patent-infringement	gpo	page-3	paste-libreoffice	Words	841	840	842	840	0.9982
+chrome	us-patent-infringement	gpo	page-3	paste-libreoffice	Paragraphs	14	0	0	0	0.0000
+chrome	us-patent-infringement	gpo	page-3	paste-libreoffice	Whole	13	0	13	0	0.0000
+chrome	us-patent-infringement	gpo	page-3	paste-libreoffice	Lists	14	0	0	0	0.0000
+chrome	us-patent-infringement	gpo	page-3	paste-libreoffice	Tables	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-3	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-3	paste-libreoffice	Links	0	0	0	0	
+chrome	us-patent-infringement	gpo	page-3	txt	Order	840	839	840	839	0.9988
+chrome	us-patent-infringement	gpo	page-3	txt	Words	841	840	842	840	0.9982
+chrome	us-patent-infringement	gpo	page-3	txt	Paragraphs	14	14	90	14	0.2692
+chrome	us-patent-infringement	gpo	page-3	txt	Whole	13	0	13	0	0.0000
+chrome	us-wiretap	gpo	page-1	html	Order	297	297	297	297	1.0000
+chrome	us-wiretap	gpo	page-1	html	Words	297	297	297	297	1.0000
+chrome	us-wiretap	gpo	page-1	html	Paragraphs	9	0	0	0	0.0000
+chrome	us-wiretap	gpo	page-1	html	Whole	9	0	9	0	0.0000
+chrome	us-wiretap	gpo	page-1	html	Lists	10	0	0	0	0.0000
+chrome	us-wiretap	gpo	page-1	html	Tables	0	0	0	0	
+chrome	us-wiretap	gpo	page-1	html	Emphasis	0	0	0	0	
+chrome	us-wiretap	gpo	page-1	html	Links	0	0	0	0	
+chrome	us-wiretap	gpo	page-1	paste-libreoffice	Order	297	297	297	297	1.0000
+chrome	us-wiretap	gpo	page-1	paste-libreoffice	Words	297	297	297	297	1.0000
+chrome	us-wiretap	gpo	page-1	paste-libreoffice	Paragraphs	9	0	0	0	0.0000
+chrome	us-wiretap	gpo	page-1	paste-libreoffice	Whole	9	0	9	0	0.0000
+chrome	us-wiretap	gpo	page-1	paste-libreoffice	Lists	10	0	0	0	0.0000
+chrome	us-wiretap	gpo	page-1	paste-libreoffice	Tables	0	0	0	0	
+chrome	us-wiretap	gpo	page-1	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	us-wiretap	gpo	page-1	paste-libreoffice	Links	0	0	0	0	
+chrome	us-wiretap	gpo	page-1	txt	Order	297	297	297	297	1.0000
+chrome	us-wiretap	gpo	page-1	txt	Words	297	297	297	297	1.0000
+chrome	us-wiretap	gpo	page-1	txt	Paragraphs	9	9	39	9	0.3750
+chrome	us-wiretap	gpo	page-1	txt	Whole	9	0	9	0	0.0000
+chrome	us-wiretap	gpo	page-3	html	Order	674	674	674	674	1.0000
+chrome	us-wiretap	gpo	page-3	html	Words	674	674	674	674	1.0000
+chrome	us-wiretap	gpo	page-3	html	Paragraphs	17	0	0	0	0.0000
+chrome	us-wiretap	gpo	page-3	html	Whole	14	0	14	0	0.0000
+chrome	us-wiretap	gpo	page-3	html	Lists	14	0	0	0	0.0000
+chrome	us-wiretap	gpo	page-3	html	Tables	0	0	0	0	
+chrome	us-wiretap	gpo	page-3	html	Emphasis	0	0	0	0	
+chrome	us-wiretap	gpo	page-3	html	Links	0	0	0	0	
+chrome	us-wiretap	gpo	page-3	paste-libreoffice	Order	674	674	674	674	1.0000
+chrome	us-wiretap	gpo	page-3	paste-libreoffice	Words	674	674	674	674	1.0000
+chrome	us-wiretap	gpo	page-3	paste-libreoffice	Paragraphs	17	0	0	0	0.0000
+chrome	us-wiretap	gpo	page-3	paste-libreoffice	Whole	14	0	14	0	0.0000
+chrome	us-wiretap	gpo	page-3	paste-libreoffice	Lists	14	0	0	0	0.0000
+chrome	us-wiretap	gpo	page-3	paste-libreoffice	Tables	0	0	0	0	
+chrome	us-wiretap	gpo	page-3	paste-libreoffice	Emphasis	0	0	0	0	
+chrome	us-wiretap	gpo	page-3	paste-libreoffice	Links	0	0	0	0	
+chrome	us-wiretap	gpo	page-3	txt	Order	674	674	674	674	1.0000
+chrome	us-wiretap	gpo	page-3	txt	Words	674	674	674	674	1.0000
+chrome	us-wiretap	gpo	page-3	txt	Paragraphs	17	17	63	17	0.4250
+chrome	us-wiretap	gpo	page-3	txt	Whole	14	0	14	0	0.0000
+firefox	eu-copyright	official-journal	all	txt	Order	22855	22177	22855	22177	0.9703
+firefox	eu-copyright	official-journal	all	txt	Words	22880	22855	23174	22855	0.9925
+firefox	eu-copyright	official-journal	all	txt	Paragraphs	390	388	1547	405	0.4145
+firefox	eu-copyright	official-journal	all	txt	Whole	261	10	261	10	0.0383
+firefox	eu-copyright	official-journal	all	txt	Lists	201	0	0	0	0.0000
+firefox	eu-copyright	official-journal	all	txt	Tables	0	0	0	0	
+firefox	eu-copyright	official-journal	all	txt	Emphasis	0	0	0	0	
+firefox	eu-copyright	official-journal	all	txt	Links	0	0	0	0	
+firefox	eu-data-flow	official-journal	all	txt	Order	6659	6154	6659	6154	0.9242
+firefox	eu-data-flow	official-journal	all	txt	Words	6670	6659	6766	6659	0.9912
+firefox	eu-data-flow	official-journal	all	txt	Paragraphs	141	139	456	144	0.4783
+firefox	eu-data-flow	official-journal	all	txt	Whole	100	6	100	6	0.0600
+firefox	eu-data-flow	official-journal	all	txt	Lists	80	0	0	0	0.0000
+firefox	eu-data-flow	official-journal	all	txt	Tables	0	0	0	0	
+firefox	eu-data-flow	official-journal	all	txt	Emphasis	0	0	0	0	
+firefox	eu-data-flow	official-journal	all	txt	Links	0	0	0	0	
+firefox	eu-interoperable	official-journal	all	txt	Order	13978	13288	13978	13288	0.9506
+firefox	eu-interoperable	official-journal	all	txt	Words	13991	13978	14159	13978	0.9931
+firefox	eu-interoperable	official-journal	all	txt	Paragraphs	393	392	1049	402	0.5537
+firefox	eu-interoperable	official-journal	all	txt	Whole	248	20	248	20	0.0806
+firefox	eu-interoperable	official-journal	all	txt	Lists	273	0	0	0	0.0000
+firefox	eu-interoperable	official-journal	all	txt	Tables	0	0	0	0	
+firefox	eu-interoperable	official-journal	all	txt	Emphasis	0	0	0	0	
+firefox	eu-interoperable	official-journal	all	txt	Links	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-1	txt	Order	323	323	323	323	1.0000
+firefox	far-commercial-terms	gpo	page-1	txt	Words	344	323	358	323	0.9202
+firefox	far-commercial-terms	gpo	page-1	txt	Paragraphs	6	6	43	6	0.2449
+firefox	far-commercial-terms	gpo	page-1	txt	Whole	4	0	4	0	0.0000
+firefox	far-commercial-terms	gpo	page-1	txt	Lists	5	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-1	txt	Tables	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-1	txt	Emphasis	6	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-1	txt	Links	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-10	txt	Order	259	259	259	259	1.0000
+firefox	far-commercial-terms	gpo	page-10	txt	Words	277	259	295	259	0.9056
+firefox	far-commercial-terms	gpo	page-10	txt	Paragraphs	10	9	30	9	0.4500
+firefox	far-commercial-terms	gpo	page-10	txt	Whole	5	0	5	0	0.0000
+firefox	far-commercial-terms	gpo	page-10	txt	Lists	11	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-10	txt	Tables	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-10	txt	Emphasis	4	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-10	txt	Links	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-11	txt	Order	212	212	212	212	1.0000
+firefox	far-commercial-terms	gpo	page-11	txt	Words	222	212	229	212	0.9401
+firefox	far-commercial-terms	gpo	page-11	txt	Paragraphs	3	1	24	1	0.0741
+firefox	far-commercial-terms	gpo	page-11	txt	Whole	4	0	4	0	0.0000
+firefox	far-commercial-terms	gpo	page-11	txt	Lists	4	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-11	txt	Tables	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-11	txt	Emphasis	2	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-11	txt	Links	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-2	txt	Order	587	587	587	587	1.0000
+firefox	far-commercial-terms	gpo	page-2	txt	Words	616	587	643	587	0.9325
+firefox	far-commercial-terms	gpo	page-2	txt	Paragraphs	21	20	79	20	0.4000
+firefox	far-commercial-terms	gpo	page-2	txt	Whole	15	0	15	0	0.0000
+firefox	far-commercial-terms	gpo	page-2	txt	Lists	22	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-2	txt	Tables	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-2	txt	Emphasis	16	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-2	txt	Links	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-3	txt	Order	319	319	319	319	1.0000
+firefox	far-commercial-terms	gpo	page-3	txt	Words	334	319	349	319	0.9341
+firefox	far-commercial-terms	gpo	page-3	txt	Paragraphs	15	14	38	14	0.5283
+firefox	far-commercial-terms	gpo	page-3	txt	Whole	11	0	11	0	0.0000
+firefox	far-commercial-terms	gpo	page-3	txt	Lists	16	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-3	txt	Tables	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-3	txt	Emphasis	4	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-3	txt	Links	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-4	txt	Order	225	225	225	225	1.0000
+firefox	far-commercial-terms	gpo	page-4	txt	Words	231	225	237	225	0.9615
+firefox	far-commercial-terms	gpo	page-4	txt	Paragraphs	4	4	30	4	0.2353
+firefox	far-commercial-terms	gpo	page-4	txt	Whole	5	0	5	0	0.0000
+firefox	far-commercial-terms	gpo	page-4	txt	Lists	5	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-4	txt	Tables	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-4	txt	Emphasis	10	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-4	txt	Links	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-5	txt	Order	690	689	690	689	0.9986
+firefox	far-commercial-terms	gpo	page-5	txt	Words	731	690	760	690	0.9256
+firefox	far-commercial-terms	gpo	page-5	txt	Paragraphs	14	14	89	13	0.2549
+firefox	far-commercial-terms	gpo	page-5	txt	Whole	12	0	12	0	0.0000
+firefox	far-commercial-terms	gpo	page-5	txt	Lists	13	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-5	txt	Tables	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-5	txt	Emphasis	18	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-5	txt	Links	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-6	txt	Order	505	505	505	505	1.0000
+firefox	far-commercial-terms	gpo	page-6	txt	Words	535	505	559	505	0.9232
+firefox	far-commercial-terms	gpo	page-6	txt	Paragraphs	22	22	65	22	0.5057
+firefox	far-commercial-terms	gpo	page-6	txt	Whole	17	0	17	0	0.0000
+firefox	far-commercial-terms	gpo	page-6	txt	Lists	23	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-6	txt	Tables	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-6	txt	Emphasis	23	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-6	txt	Links	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-7	txt	Order	226	226	226	226	1.0000
+firefox	far-commercial-terms	gpo	page-7	txt	Words	236	226	246	226	0.9378
+firefox	far-commercial-terms	gpo	page-7	txt	Paragraphs	5	4	27	4	0.2500
+firefox	far-commercial-terms	gpo	page-7	txt	Whole	6	0	6	0	0.0000
+firefox	far-commercial-terms	gpo	page-7	txt	Lists	6	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-7	txt	Tables	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-7	txt	Emphasis	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-7	txt	Links	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-8	txt	Order	46	46	46	46	1.0000
+firefox	far-commercial-terms	gpo	page-8	txt	Words	48	46	50	46	0.9388
+firefox	far-commercial-terms	gpo	page-8	txt	Paragraphs	1	1	5	1	0.3333
+firefox	far-commercial-terms	gpo	page-8	txt	Whole	2	0	2	0	0.0000
+firefox	far-commercial-terms	gpo	page-8	txt	Lists	2	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-8	txt	Tables	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-8	txt	Emphasis	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-8	txt	Links	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-9	txt	Order	756	756	756	756	1.0000
+firefox	far-commercial-terms	gpo	page-9	txt	Words	798	756	827	756	0.9305
+firefox	far-commercial-terms	gpo	page-9	txt	Paragraphs	13	10	86	10	0.2020
+firefox	far-commercial-terms	gpo	page-9	txt	Whole	10	0	10	0	0.0000
+firefox	far-commercial-terms	gpo	page-9	txt	Lists	14	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-9	txt	Tables	0	0	0	0	
+firefox	far-commercial-terms	gpo	page-9	txt	Emphasis	122	0	0	0	0.0000
+firefox	far-commercial-terms	gpo	page-9	txt	Links	0	0	0	0	
+firefox	far-termination	gpo	page-1	txt	Order	288	288	288	288	1.0000
+firefox	far-termination	gpo	page-1	txt	Words	312	288	329	288	0.8986
+firefox	far-termination	gpo	page-1	txt	Paragraphs	10	10	35	10	0.4444
+firefox	far-termination	gpo	page-1	txt	Whole	6	0	6	0	0.0000
+firefox	far-termination	gpo	page-1	txt	Lists	9	0	0	0	0.0000
+firefox	far-termination	gpo	page-1	txt	Tables	0	0	0	0	
+firefox	far-termination	gpo	page-1	txt	Emphasis	0	0	0	0	
+firefox	far-termination	gpo	page-1	txt	Links	0	0	0	0	
+firefox	far-termination	gpo	page-2	txt	Order	659	659	659	659	1.0000
+firefox	far-termination	gpo	page-2	txt	Words	689	659	719	659	0.9361
+firefox	far-termination	gpo	page-2	txt	Paragraphs	9	9	74	9	0.2169
+firefox	far-termination	gpo	page-2	txt	Whole	9	0	9	0	0.0000
+firefox	far-termination	gpo	page-2	txt	Lists	10	0	0	0	0.0000
+firefox	far-termination	gpo	page-2	txt	Tables	0	0	0	0	
+firefox	far-termination	gpo	page-2	txt	Emphasis	1	0	0	0	0.0000
+firefox	far-termination	gpo	page-2	txt	Links	0	0	0	0	
+firefox	far-termination	gpo	page-3	txt	Order	568	567	568	567	0.9982
+firefox	far-termination	gpo	page-3	txt	Words	593	568	619	568	0.9373
+firefox	far-termination	gpo	page-3	txt	Paragraphs	12	10	68	11	0.2709
+firefox	far-termination	gpo	page-3	txt	Whole	11	0	11	0	0.0000
+firefox	far-termination	gpo	page-3	txt	Lists	11	0	0	0	0.0000
+firefox	far-termination	gpo	page-3	txt	Tables	0	0	0	0	
+firefox	far-termination	gpo	page-3	txt	Emphasis	2	0	0	0	0.0000
+firefox	far-termination	gpo	page-3	txt	Links	0	0	0	0	
+firefox	far-termination	gpo	page-4	txt	Order	110	110	110	110	1.0000
+firefox	far-termination	gpo	page-4	txt	Words	116	110	122	110	0.9244
+firefox	far-termination	gpo	page-4	txt	Paragraphs	1	1	13	1	0.1429
+firefox	far-termination	gpo	page-4	txt	Whole	2	0	2	0	0.0000
+firefox	far-termination	gpo	page-4	txt	Lists	0	0	0	0	
+firefox	far-termination	gpo	page-4	txt	Tables	0	0	0	0	
+firefox	far-termination	gpo	page-4	txt	Emphasis	4	0	0	0	0.0000
+firefox	far-termination	gpo	page-4	txt	Links	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-1	txt	Order	275	275	275	275	1.0000
+firefox	us-executory-contracts	gpo	page-1	txt	Words	283	275	290	275	0.9599
+firefox	us-executory-contracts	gpo	page-1	txt	Paragraphs	5	5	32	5	0.2703
+firefox	us-executory-contracts	gpo	page-1	txt	Whole	5	0	5	0	0.0000
+firefox	us-executory-contracts	gpo	page-1	txt	Lists	6	0	0	0	0.0000
+firefox	us-executory-contracts	gpo	page-1	txt	Tables	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-1	txt	Emphasis	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-1	txt	Links	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-2	txt	Order	843	841	843	841	0.9976
+firefox	us-executory-contracts	gpo	page-2	txt	Words	878	843	913	843	0.9414
+firefox	us-executory-contracts	gpo	page-2	txt	Paragraphs	19	19	88	19	0.3551
+firefox	us-executory-contracts	gpo	page-2	txt	Whole	18	0	18	0	0.0000
+firefox	us-executory-contracts	gpo	page-2	txt	Lists	21	0	0	0	0.0000
+firefox	us-executory-contracts	gpo	page-2	txt	Tables	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-2	txt	Emphasis	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-2	txt	Links	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-3	txt	Order	85	85	85	85	1.0000
+firefox	us-executory-contracts	gpo	page-3	txt	Words	88	85	90	85	0.9551
+firefox	us-executory-contracts	gpo	page-3	txt	Paragraphs	1	1	9	1	0.2000
+firefox	us-executory-contracts	gpo	page-3	txt	Whole	2	0	2	0	0.0000
+firefox	us-executory-contracts	gpo	page-3	txt	Lists	2	0	0	0	0.0000
+firefox	us-executory-contracts	gpo	page-3	txt	Tables	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-3	txt	Emphasis	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-3	txt	Links	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-4	txt	Order	224	224	224	224	1.0000
+firefox	us-executory-contracts	gpo	page-4	txt	Words	231	224	238	224	0.9552
+firefox	us-executory-contracts	gpo	page-4	txt	Paragraphs	5	4	23	4	0.2857
+firefox	us-executory-contracts	gpo	page-4	txt	Whole	6	0	6	0	0.0000
+firefox	us-executory-contracts	gpo	page-4	txt	Lists	6	0	0	0	0.0000
+firefox	us-executory-contracts	gpo	page-4	txt	Tables	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-4	txt	Emphasis	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-4	txt	Links	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-5	txt	Order	444	443	444	443	0.9977
+firefox	us-executory-contracts	gpo	page-5	txt	Words	456	444	468	444	0.9610
+firefox	us-executory-contracts	gpo	page-5	txt	Paragraphs	11	11	52	11	0.3492
+firefox	us-executory-contracts	gpo	page-5	txt	Whole	12	0	12	0	0.0000
+firefox	us-executory-contracts	gpo	page-5	txt	Lists	12	0	0	0	0.0000
+firefox	us-executory-contracts	gpo	page-5	txt	Tables	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-5	txt	Emphasis	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-5	txt	Links	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-6	txt	Order	412	412	412	412	1.0000
+firefox	us-executory-contracts	gpo	page-6	txt	Words	428	412	443	412	0.9460
+firefox	us-executory-contracts	gpo	page-6	txt	Paragraphs	6	6	43	6	0.2449
+firefox	us-executory-contracts	gpo	page-6	txt	Whole	7	0	7	0	0.0000
+firefox	us-executory-contracts	gpo	page-6	txt	Lists	8	0	0	0	0.0000
+firefox	us-executory-contracts	gpo	page-6	txt	Tables	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-6	txt	Emphasis	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-6	txt	Links	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-7	txt	Order	342	342	342	342	1.0000
+firefox	us-executory-contracts	gpo	page-7	txt	Words	362	342	381	342	0.9206
+firefox	us-executory-contracts	gpo	page-7	txt	Paragraphs	13	13	38	13	0.5098
+firefox	us-executory-contracts	gpo	page-7	txt	Whole	11	0	11	0	0.0000
+firefox	us-executory-contracts	gpo	page-7	txt	Lists	14	0	0	0	0.0000
+firefox	us-executory-contracts	gpo	page-7	txt	Tables	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-7	txt	Emphasis	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-7	txt	Links	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-8	txt	Order	29	29	29	29	1.0000
+firefox	us-executory-contracts	gpo	page-8	txt	Words	31	29	33	29	0.9063
+firefox	us-executory-contracts	gpo	page-8	txt	Paragraphs	1	1	3	1	0.5000
+firefox	us-executory-contracts	gpo	page-8	txt	Whole	1	0	1	0	0.0000
+firefox	us-executory-contracts	gpo	page-8	txt	Lists	2	0	0	0	0.0000
+firefox	us-executory-contracts	gpo	page-8	txt	Tables	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-8	txt	Emphasis	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-8	txt	Links	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-9	txt	Order	342	341	342	341	0.9971
+firefox	us-executory-contracts	gpo	page-9	txt	Words	360	342	377	342	0.9281
+firefox	us-executory-contracts	gpo	page-9	txt	Paragraphs	5	4	28	4	0.2424
+firefox	us-executory-contracts	gpo	page-9	txt	Whole	6	0	6	0	0.0000
+firefox	us-executory-contracts	gpo	page-9	txt	Lists	6	0	0	0	0.0000
+firefox	us-executory-contracts	gpo	page-9	txt	Tables	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-9	txt	Emphasis	0	0	0	0	
+firefox	us-executory-contracts	gpo	page-9	txt	Links	0	0	0	0	
+firefox	us-executory-contracts	gpo	section	txt	Order	3569	3559	3569	3559	0.9972
+firefox	us-executory-contracts	gpo	section	txt	Words	3709	3569	3872	3569	0.9416
+firefox	us-executory-contracts	gpo	section	txt	Paragraphs	90	87	390	87	0.3625
+firefox	us-executory-contracts	gpo	section	txt	Whole	80	0	80	0	0.0000
+firefox	us-executory-contracts	gpo	section	txt	Lists	93	0	0	0	0.0000
+firefox	us-executory-contracts	gpo	section	txt	Tables	0	0	0	0	
+firefox	us-executory-contracts	gpo	section	txt	Emphasis	0	0	0	0	
+firefox	us-executory-contracts	gpo	section	txt	Links	0	0	0	0	
+firefox	us-patent-infringement	gpo	page-2	txt	Order	436	436	436	436	1.0000
+firefox	us-patent-infringement	gpo	page-2	txt	Words	453	436	470	436	0.9447
+firefox	us-patent-infringement	gpo	page-2	txt	Paragraphs	9	8	47	8	0.2857
+firefox	us-patent-infringement	gpo	page-2	txt	Whole	9	0	9	0	0.0000
+firefox	us-patent-infringement	gpo	page-2	txt	Lists	8	0	0	0	0.0000
+firefox	us-patent-infringement	gpo	page-2	txt	Tables	0	0	0	0	
+firefox	us-patent-infringement	gpo	page-2	txt	Emphasis	0	0	0	0	
+firefox	us-patent-infringement	gpo	page-2	txt	Links	0	0	0	0	
+firefox	us-patent-infringement	gpo	page-3	txt	Order	818	817	818	817	0.9988
+firefox	us-patent-infringement	gpo	page-3	txt	Words	841	818	864	818	0.9595
+firefox	us-patent-infringement	gpo	page-3	txt	Paragraphs	14	13	89	13	0.2524
+firefox	us-patent-infringement	gpo	page-3	txt	Whole	13	0	13	0	0.0000
+firefox	us-patent-infringement	gpo	page-3	txt	Lists	14	0	0	0	0.0000
+firefox	us-patent-infringement	gpo	page-3	txt	Tables	0	0	0	0	
+firefox	us-patent-infringement	gpo	page-3	txt	Emphasis	0	0	0	0	
+firefox	us-patent-infringement	gpo	page-3	txt	Links	0	0	0	0	
+firefox	us-patent-infringement	gpo	section	txt	Order	1766	1763	1766	1763	0.9983
+firefox	us-patent-infringement	gpo	section	txt	Words	1827	1766	1896	1766	0.9487
+firefox	us-patent-infringement	gpo	section	txt	Paragraphs	32	29	190	30	0.2689
+firefox	us-patent-infringement	gpo	section	txt	Whole	28	0	28	0	0.0000
+firefox	us-patent-infringement	gpo	section	txt	Lists	30	0	0	0	0.0000
+firefox	us-patent-infringement	gpo	section	txt	Tables	0	0	0	0	
+firefox	us-patent-infringement	gpo	section	txt	Emphasis	0	0	0	0	
+firefox	us-patent-infringement	gpo	section	txt	Links	0	0	0	0	
+firefox	us-wiretap	gpo	page-1	txt	Order	287	287	287	287	1.0000
+firefox	us-wiretap	gpo	page-1	txt	Words	297	287	307	287	0.9503
+firefox	us-wiretap	gpo	page-1	txt	Paragraphs	9	9	39	9	0.3750
+firefox	us-wiretap	gpo	page-1	txt	Whole	9	0	9	0	0.0000
+firefox	us-wiretap	gpo	page-1	txt	Lists	10	0	0	0	0.0000
+firefox	us-wiretap	gpo	page-1	txt	Tables	0	0	0	0	
+firefox	us-wiretap	gpo	page-1	txt	Emphasis	0	0	0	0	
+firefox	us-wiretap	gpo	page-1	txt	Links	0	0	0	0	
+firefox	us-wiretap	gpo	page-3	txt	Order	637	637	637	637	1.0000
+firefox	us-wiretap	gpo	page-3	txt	Words	674	637	711	637	0.9199
+firefox	us-wiretap	gpo	page-3	txt	Paragraphs	17	17	63	17	0.4250
+firefox	us-wiretap	gpo	page-3	txt	Whole	14	0	14	0	0.0000
+firefox	us-wiretap	gpo	page-3	txt	Lists	14	0	0	0	0.0000
+firefox	us-wiretap	gpo	page-3	txt	Tables	0	0	0	0	
+firefox	us-wiretap	gpo	page-3	txt	Emphasis	0	0	0	0	
+firefox	us-wiretap	gpo	page-3	txt	Links	0	0	0	0	
+firefox	us-wiretap	gpo	page-4	txt	Order	197	197	197	197	1.0000
+firefox	us-wiretap	gpo	page-4	txt	Words	205	197	213	197	0.9426
+firefox	us-wiretap	gpo	page-4	txt	Paragraphs	6	6	21	6	0.4444
+firefox	us-wiretap	gpo	page-4	txt	Whole	6	0	6	0	0.0000
+firefox	us-wiretap	gpo	page-4	txt	Lists	4	0	0	0	0.0000
+firefox	us-wiretap	gpo	page-4	txt	Tables	0	0	0	0	
+firefox	us-wiretap	gpo	page-4	txt	Emphasis	0	0	0	0	
+firefox	us-wiretap	gpo	page-4	txt	Links	0	0	0	0	
+firefox	us-wiretap	gpo	page-5	txt	Order	539	539	539	539	1.0000
+firefox	us-wiretap	gpo	page-5	txt	Words	558	539	575	539	0.9515
+firefox	us-wiretap	gpo	page-5	txt	Paragraphs	18	17	64	17	0.4146
+firefox	us-wiretap	gpo	page-5	txt	Whole	15	0	15	0	0.0000
+firefox	us-wiretap	gpo	page-5	txt	Lists	17	0	0	0	0.0000
+firefox	us-wiretap	gpo	page-5	txt	Tables	0	0	0	0	
+firefox	us-wiretap	gpo	page-5	txt	Emphasis	0	0	0	0	
+firefox	us-wiretap	gpo	page-5	txt	Links	0	0	0	0	
+firefox	us-wiretap	gpo	section	txt	Order	2276	2274	2276	2274	0.9991
+firefox	us-wiretap	gpo	section	txt	Words	2371	2276	2481	2276	0.9382
+firefox	us-wiretap	gpo	section	txt	Paragraphs	62	60	263	60	0.3692
+firefox	us-wiretap	gpo	section	txt	Whole	52	0	52	0	0.0000
+firefox	us-wiretap	gpo	section	txt	Lists	52	0	0	0	0.0000
+firefox	us-wiretap	gpo	section	txt	Tables	0	0	0	0	
+firefox	us-wiretap	gpo	section	txt	Emphasis	0	0	0	0	
+firefox	us-wiretap	gpo	section	txt	Links	0	0	0	0	
+preview	eu-copyright	official-journal	all	html	Order	22830	22163	22830	22163	0.9708
+preview	eu-copyright	official-journal	all	html	Words	22880	22830	23208	22830	0.9907
+preview	eu-copyright	official-journal	all	html	Paragraphs	390	388	1529	386	0.4027
+preview	eu-copyright	official-journal	all	html	Whole	261	11	261	11	0.0421
+preview	eu-copyright	official-journal	all	html	Lists	201	0	0	0	0.0000
+preview	eu-copyright	official-journal	all	html	Tables	0	0	0	0	
+preview	eu-copyright	official-journal	all	html	Emphasis	0	0	0	0	
+preview	eu-copyright	official-journal	all	html	Links	0	0	0	0	
+preview	eu-copyright	official-journal	all	paste-libreoffice	Order	22830	22163	22830	22163	0.9708
+preview	eu-copyright	official-journal	all	paste-libreoffice	Words	22880	22830	23208	22830	0.9907
+preview	eu-copyright	official-journal	all	paste-libreoffice	Paragraphs	390	388	1529	386	0.4027
+preview	eu-copyright	official-journal	all	paste-libreoffice	Whole	261	11	261	11	0.0421
+preview	eu-copyright	official-journal	all	paste-libreoffice	Lists	201	0	0	0	0.0000
+preview	eu-copyright	official-journal	all	paste-libreoffice	Tables	0	0	0	0	
+preview	eu-copyright	official-journal	all	paste-libreoffice	Emphasis	0	0	0	0	
+preview	eu-copyright	official-journal	all	paste-libreoffice	Links	0	0	0	0	
+preview	eu-copyright	official-journal	all	rtf	Order	22865	22187	22865	22187	0.9703
+preview	eu-copyright	official-journal	all	rtf	Words	22880	22865	23232	22865	0.9917
+preview	eu-copyright	official-journal	all	rtf	Paragraphs	390	388	1557	405	0.4124
+preview	eu-copyright	official-journal	all	rtf	Whole	261	10	261	10	0.0383
+preview	eu-copyright	official-journal	all	rtf	Lists	201	0	0	0	0.0000
+preview	eu-copyright	official-journal	all	rtf	Tables	0	0	0	0	
+preview	eu-copyright	official-journal	all	rtf	Emphasis	0	0	0	0	
+preview	eu-copyright	official-journal	all	rtf	Links	0	0	0	0	
+preview	eu-copyright	official-journal	all	txt	Order	22865	22187	22865	22187	0.9703
+preview	eu-copyright	official-journal	all	txt	Words	22880	22865	23232	22865	0.9917
+preview	eu-copyright	official-journal	all	txt	Paragraphs	390	388	1557	405	0.4124
+preview	eu-copyright	official-journal	all	txt	Whole	261	10	261	10	0.0383
+preview	eu-data-flow	official-journal	all	html	Order	6650	6153	6650	6153	0.9253
+preview	eu-data-flow	official-journal	all	html	Words	6670	6650	6777	6650	0.9891
+preview	eu-data-flow	official-journal	all	html	Paragraphs	141	138	452	136	0.4603
+preview	eu-data-flow	official-journal	all	html	Whole	100	6	100	6	0.0600
+preview	eu-data-flow	official-journal	all	html	Lists	80	0	0	0	0.0000
+preview	eu-data-flow	official-journal	all	html	Tables	0	0	0	0	
+preview	eu-data-flow	official-journal	all	html	Emphasis	0	0	0	0	
+preview	eu-data-flow	official-journal	all	html	Links	0	0	0	0	
+preview	eu-data-flow	official-journal	all	paste-libreoffice	Order	6650	6153	6650	6153	0.9253
+preview	eu-data-flow	official-journal	all	paste-libreoffice	Words	6670	6650	6777	6650	0.9891
+preview	eu-data-flow	official-journal	all	paste-libreoffice	Paragraphs	141	138	452	136	0.4603
+preview	eu-data-flow	official-journal	all	paste-libreoffice	Whole	100	6	100	6	0.0600
+preview	eu-data-flow	official-journal	all	paste-libreoffice	Lists	80	0	0	0	0.0000
+preview	eu-data-flow	official-journal	all	paste-libreoffice	Tables	0	0	0	0	
+preview	eu-data-flow	official-journal	all	paste-libreoffice	Emphasis	0	0	0	0	
+preview	eu-data-flow	official-journal	all	paste-libreoffice	Links	0	0	0	0	
+preview	eu-data-flow	official-journal	all	rtf	Order	6661	6157	6661	6157	0.9243
+preview	eu-data-flow	official-journal	all	rtf	Words	6670	6661	6784	6661	0.9902
+preview	eu-data-flow	official-journal	all	rtf	Paragraphs	141	139	460	144	0.4752
+preview	eu-data-flow	official-journal	all	rtf	Whole	100	6	100	6	0.0600
+preview	eu-data-flow	official-journal	all	rtf	Lists	80	0	0	0	0.0000
+preview	eu-data-flow	official-journal	all	rtf	Tables	0	0	0	0	
+preview	eu-data-flow	official-journal	all	rtf	Emphasis	0	0	0	0	
+preview	eu-data-flow	official-journal	all	rtf	Links	0	0	0	0	
+preview	eu-data-flow	official-journal	all	txt	Order	6661	6157	6661	6157	0.9243
+preview	eu-data-flow	official-journal	all	txt	Words	6670	6661	6784	6661	0.9902
+preview	eu-data-flow	official-journal	all	txt	Paragraphs	141	139	460	144	0.4752
+preview	eu-data-flow	official-journal	all	txt	Whole	100	6	100	6	0.0600
+preview	eu-interoperable	official-journal	all	html	Order	13978	13288	13978	13288	0.9506
+preview	eu-interoperable	official-journal	all	html	Words	13991	13978	14160	13978	0.9931
+preview	eu-interoperable	official-journal	all	html	Paragraphs	393	392	1048	401	0.5531
+preview	eu-interoperable	official-journal	all	html	Whole	248	20	248	20	0.0806
+preview	eu-interoperable	official-journal	all	html	Lists	273	0	0	0	0.0000
+preview	eu-interoperable	official-journal	all	html	Tables	0	0	0	0	
+preview	eu-interoperable	official-journal	all	html	Emphasis	0	0	0	0	
+preview	eu-interoperable	official-journal	all	html	Links	0	0	0	0	
+preview	eu-interoperable	official-journal	all	paste-libreoffice	Order	13978	13288	13978	13288	0.9506
+preview	eu-interoperable	official-journal	all	paste-libreoffice	Words	13991	13978	14160	13978	0.9931
+preview	eu-interoperable	official-journal	all	paste-libreoffice	Paragraphs	393	392	1048	401	0.5531
+preview	eu-interoperable	official-journal	all	paste-libreoffice	Whole	248	20	248	20	0.0806
+preview	eu-interoperable	official-journal	all	paste-libreoffice	Lists	273	0	0	0	0.0000
+preview	eu-interoperable	official-journal	all	paste-libreoffice	Tables	0	0	0	0	
+preview	eu-interoperable	official-journal	all	paste-libreoffice	Emphasis	0	0	0	0	
+preview	eu-interoperable	official-journal	all	paste-libreoffice	Links	0	0	0	0	
+preview	eu-interoperable	official-journal	all	rtf	Order	13978	13288	13978	13288	0.9506
+preview	eu-interoperable	official-journal	all	rtf	Words	13991	13978	14185	13978	0.9922
+preview	eu-interoperable	official-journal	all	rtf	Paragraphs	393	392	1049	402	0.5537
+preview	eu-interoperable	official-journal	all	rtf	Whole	248	20	248	20	0.0806
+preview	eu-interoperable	official-journal	all	rtf	Lists	273	0	0	0	0.0000
+preview	eu-interoperable	official-journal	all	rtf	Tables	0	0	0	0	
+preview	eu-interoperable	official-journal	all	rtf	Emphasis	0	0	0	0	
+preview	eu-interoperable	official-journal	all	rtf	Links	0	0	0	0	
+preview	eu-interoperable	official-journal	all	txt	Order	13978	13288	13978	13288	0.9506
+preview	eu-interoperable	official-journal	all	txt	Words	13991	13978	14185	13978	0.9922
+preview	eu-interoperable	official-journal	all	txt	Paragraphs	393	392	1049	402	0.5537
+preview	eu-interoperable	official-journal	all	txt	Whole	248	20	248	20	0.0806
+preview	far-commercial-terms	gpo	page-10	html	Order	259	259	259	259	1.0000
+preview	far-commercial-terms	gpo	page-10	html	Words	277	259	295	259	0.9056
+preview	far-commercial-terms	gpo	page-10	html	Paragraphs	10	9	30	9	0.4500
+preview	far-commercial-terms	gpo	page-10	html	Whole	5	0	5	0	0.0000
+preview	far-commercial-terms	gpo	page-10	html	Lists	11	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-10	html	Tables	0	0	0	0	
+preview	far-commercial-terms	gpo	page-10	html	Emphasis	4	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-10	html	Links	0	0	0	0	
+preview	far-commercial-terms	gpo	page-10	paste-libreoffice	Order	259	259	259	259	1.0000
+preview	far-commercial-terms	gpo	page-10	paste-libreoffice	Words	277	259	295	259	0.9056
+preview	far-commercial-terms	gpo	page-10	paste-libreoffice	Paragraphs	10	9	30	9	0.4500
+preview	far-commercial-terms	gpo	page-10	paste-libreoffice	Whole	5	0	5	0	0.0000
+preview	far-commercial-terms	gpo	page-10	paste-libreoffice	Lists	11	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-10	paste-libreoffice	Tables	0	0	0	0	
+preview	far-commercial-terms	gpo	page-10	paste-libreoffice	Emphasis	4	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-10	paste-libreoffice	Links	0	0	0	0	
+preview	far-commercial-terms	gpo	page-10	rtf	Order	259	259	259	259	1.0000
+preview	far-commercial-terms	gpo	page-10	rtf	Words	277	259	295	259	0.9056
+preview	far-commercial-terms	gpo	page-10	rtf	Paragraphs	10	9	30	9	0.4500
+preview	far-commercial-terms	gpo	page-10	rtf	Whole	5	0	5	0	0.0000
+preview	far-commercial-terms	gpo	page-10	rtf	Lists	11	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-10	rtf	Tables	0	0	0	0	
+preview	far-commercial-terms	gpo	page-10	rtf	Emphasis	4	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-10	rtf	Links	0	0	0	0	
+preview	far-commercial-terms	gpo	page-10	txt	Order	259	259	259	259	1.0000
+preview	far-commercial-terms	gpo	page-10	txt	Words	277	259	295	259	0.9056
+preview	far-commercial-terms	gpo	page-10	txt	Paragraphs	10	9	30	9	0.4500
+preview	far-commercial-terms	gpo	page-10	txt	Whole	5	0	5	0	0.0000
+preview	far-commercial-terms	gpo	page-4	html	Order	225	225	225	225	1.0000
+preview	far-commercial-terms	gpo	page-4	html	Words	231	225	237	225	0.9615
+preview	far-commercial-terms	gpo	page-4	html	Paragraphs	4	4	30	4	0.2353
+preview	far-commercial-terms	gpo	page-4	html	Whole	5	0	5	0	0.0000
+preview	far-commercial-terms	gpo	page-4	html	Lists	5	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-4	html	Tables	0	0	0	0	
+preview	far-commercial-terms	gpo	page-4	html	Emphasis	10	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-4	html	Links	0	0	0	0	
+preview	far-commercial-terms	gpo	page-4	paste-libreoffice	Order	225	225	225	225	1.0000
+preview	far-commercial-terms	gpo	page-4	paste-libreoffice	Words	231	225	237	225	0.9615
+preview	far-commercial-terms	gpo	page-4	paste-libreoffice	Paragraphs	4	4	30	4	0.2353
+preview	far-commercial-terms	gpo	page-4	paste-libreoffice	Whole	5	0	5	0	0.0000
+preview	far-commercial-terms	gpo	page-4	paste-libreoffice	Lists	5	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-4	paste-libreoffice	Tables	0	0	0	0	
+preview	far-commercial-terms	gpo	page-4	paste-libreoffice	Emphasis	10	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-4	paste-libreoffice	Links	0	0	0	0	
+preview	far-commercial-terms	gpo	page-4	rtf	Order	225	225	225	225	1.0000
+preview	far-commercial-terms	gpo	page-4	rtf	Words	231	225	237	225	0.9615
+preview	far-commercial-terms	gpo	page-4	rtf	Paragraphs	4	4	30	4	0.2353
+preview	far-commercial-terms	gpo	page-4	rtf	Whole	5	0	5	0	0.0000
+preview	far-commercial-terms	gpo	page-4	rtf	Lists	5	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-4	rtf	Tables	0	0	0	0	
+preview	far-commercial-terms	gpo	page-4	rtf	Emphasis	10	0	0	0	0.0000
+preview	far-commercial-terms	gpo	page-4	rtf	Links	0	0	0	0	
+preview	far-commercial-terms	gpo	page-4	txt	Order	225	225	225	225	1.0000
+preview	far-commercial-terms	gpo	page-4	txt	Words	231	225	237	225	0.9615
+preview	far-commercial-terms	gpo	page-4	txt	Paragraphs	4	4	30	4	0.2353
+preview	far-commercial-terms	gpo	page-4	txt	Whole	5	0	5	0	0.0000
+preview	us-executory-contracts	gpo	page-2	html	Order	843	841	843	841	0.9976
+preview	us-executory-contracts	gpo	page-2	html	Words	878	843	913	843	0.9414
+preview	us-executory-contracts	gpo	page-2	html	Paragraphs	19	19	88	19	0.3551
+preview	us-executory-contracts	gpo	page-2	html	Whole	18	0	18	0	0.0000
+preview	us-executory-contracts	gpo	page-2	html	Lists	21	0	0	0	0.0000
+preview	us-executory-contracts	gpo	page-2	html	Tables	0	0	0	0	
+preview	us-executory-contracts	gpo	page-2	html	Emphasis	0	0	0	0	
+preview	us-executory-contracts	gpo	page-2	html	Links	0	0	0	0	
+preview	us-executory-contracts	gpo	page-2	paste-libreoffice	Order	843	841	843	841	0.9976
+preview	us-executory-contracts	gpo	page-2	paste-libreoffice	Words	878	843	913	843	0.9414
+preview	us-executory-contracts	gpo	page-2	paste-libreoffice	Paragraphs	19	19	88	19	0.3551
+preview	us-executory-contracts	gpo	page-2	paste-libreoffice	Whole	18	0	18	0	0.0000
+preview	us-executory-contracts	gpo	page-2	paste-libreoffice	Lists	21	0	0	0	0.0000
+preview	us-executory-contracts	gpo	page-2	paste-libreoffice	Tables	0	0	0	0	
+preview	us-executory-contracts	gpo	page-2	paste-libreoffice	Emphasis	0	0	0	0	
+preview	us-executory-contracts	gpo	page-2	paste-libreoffice	Links	0	0	0	0	
+preview	us-executory-contracts	gpo	page-2	rtf	Order	843	841	843	841	0.9976
+preview	us-executory-contracts	gpo	page-2	rtf	Words	878	843	913	843	0.9414
+preview	us-executory-contracts	gpo	page-2	rtf	Paragraphs	19	19	88	19	0.3551
+preview	us-executory-contracts	gpo	page-2	rtf	Whole	18	0	18	0	0.0000
+preview	us-executory-contracts	gpo	page-2	rtf	Lists	21	0	0	0	0.0000
+preview	us-executory-contracts	gpo	page-2	rtf	Tables	0	0	0	0	
+preview	us-executory-contracts	gpo	page-2	rtf	Emphasis	0	0	0	0	
+preview	us-executory-contracts	gpo	page-2	rtf	Links	0	0	0	0	
+preview	us-executory-contracts	gpo	page-2	txt	Order	843	841	843	841	0.9976
+preview	us-executory-contracts	gpo	page-2	txt	Words	878	843	913	843	0.9414
+preview	us-executory-contracts	gpo	page-2	txt	Paragraphs	19	19	88	19	0.3551
+preview	us-executory-contracts	gpo	page-2	txt	Whole	18	0	18	0	0.0000
+preview	us-executory-contracts	gpo	page-5	html	Order	444	443	444	443	0.9977
+preview	us-executory-contracts	gpo	page-5	html	Words	456	444	468	444	0.9610
+preview	us-executory-contracts	gpo	page-5	html	Paragraphs	11	11	52	11	0.3492
+preview	us-executory-contracts	gpo	page-5	html	Whole	12	0	12	0	0.0000
+preview	us-executory-contracts	gpo	page-5	html	Lists	12	0	0	0	0.0000
+preview	us-executory-contracts	gpo	page-5	html	Tables	0	0	0	0	
+preview	us-executory-contracts	gpo	page-5	html	Emphasis	0	0	0	0	
+preview	us-executory-contracts	gpo	page-5	html	Links	0	0	0	0	
+preview	us-executory-contracts	gpo	page-5	paste-libreoffice	Order	444	443	444	443	0.9977
+preview	us-executory-contracts	gpo	page-5	paste-libreoffice	Words	456	444	468	444	0.9610
+preview	us-executory-contracts	gpo	page-5	paste-libreoffice	Paragraphs	11	11	52	11	0.3492
+preview	us-executory-contracts	gpo	page-5	paste-libreoffice	Whole	12	0	12	0	0.0000
+preview	us-executory-contracts	gpo	page-5	paste-libreoffice	Lists	12	0	0	0	0.0000
+preview	us-executory-contracts	gpo	page-5	paste-libreoffice	Tables	0	0	0	0	
+preview	us-executory-contracts	gpo	page-5	paste-libreoffice	Emphasis	0	0	0	0	
+preview	us-executory-contracts	gpo	page-5	paste-libreoffice	Links	0	0	0	0	
+preview	us-executory-contracts	gpo	page-5	rtf	Order	444	443	444	443	0.9977
+preview	us-executory-contracts	gpo	page-5	rtf	Words	456	444	468	444	0.9610
+preview	us-executory-contracts	gpo	page-5	rtf	Paragraphs	11	11	52	11	0.3492
+preview	us-executory-contracts	gpo	page-5	rtf	Whole	12	0	12	0	0.0000
+preview	us-executory-contracts	gpo	page-5	rtf	Lists	12	0	0	0	0.0000
+preview	us-executory-contracts	gpo	page-5	rtf	Tables	0	0	0	0	
+preview	us-executory-contracts	gpo	page-5	rtf	Emphasis	0	0	0	0	
+preview	us-executory-contracts	gpo	page-5	rtf	Links	0	0	0	0	
+preview	us-executory-contracts	gpo	page-5	txt	Order	444	443	444	443	0.9977
+preview	us-executory-contracts	gpo	page-5	txt	Words	456	444	468	444	0.9610
+preview	us-executory-contracts	gpo	page-5	txt	Paragraphs	11	11	52	11	0.3492
+preview	us-executory-contracts	gpo	page-5	txt	Whole	12	0	12	0	0.0000
+preview	us-patent-infringement	gpo	page-2	html	Order	436	436	436	436	1.0000
+preview	us-patent-infringement	gpo	page-2	html	Words	453	436	470	436	0.9447
+preview	us-patent-infringement	gpo	page-2	html	Paragraphs	9	8	47	8	0.2857
+preview	us-patent-infringement	gpo	page-2	html	Whole	9	0	9	0	0.0000
+preview	us-patent-infringement	gpo	page-2	html	Lists	8	0	0	0	0.0000
+preview	us-patent-infringement	gpo	page-2	html	Tables	0	0	0	0	
+preview	us-patent-infringement	gpo	page-2	html	Emphasis	0	0	0	0	
+preview	us-patent-infringement	gpo	page-2	html	Links	0	0	0	0	
+preview	us-patent-infringement	gpo	page-2	paste-libreoffice	Order	436	436	436	436	1.0000
+preview	us-patent-infringement	gpo	page-2	paste-libreoffice	Words	453	436	470	436	0.9447
+preview	us-patent-infringement	gpo	page-2	paste-libreoffice	Paragraphs	9	8	47	8	0.2857
+preview	us-patent-infringement	gpo	page-2	paste-libreoffice	Whole	9	0	9	0	0.0000
+preview	us-patent-infringement	gpo	page-2	paste-libreoffice	Lists	8	0	0	0	0.0000
+preview	us-patent-infringement	gpo	page-2	paste-libreoffice	Tables	0	0	0	0	
+preview	us-patent-infringement	gpo	page-2	paste-libreoffice	Emphasis	0	0	0	0	
+preview	us-patent-infringement	gpo	page-2	paste-libreoffice	Links	0	0	0	0	
+preview	us-patent-infringement	gpo	page-2	rtf	Order	436	436	436	436	1.0000
+preview	us-patent-infringement	gpo	page-2	rtf	Words	453	436	470	436	0.9447
+preview	us-patent-infringement	gpo	page-2	rtf	Paragraphs	9	8	47	8	0.2857
+preview	us-patent-infringement	gpo	page-2	rtf	Whole	9	0	9	0	0.0000
+preview	us-patent-infringement	gpo	page-2	rtf	Lists	8	0	0	0	0.0000
+preview	us-patent-infringement	gpo	page-2	rtf	Tables	0	0	0	0	
+preview	us-patent-infringement	gpo	page-2	rtf	Emphasis	0	0	0	0	
+preview	us-patent-infringement	gpo	page-2	rtf	Links	0	0	0	0	
+preview	us-patent-infringement	gpo	page-2	txt	Order	436	436	436	436	1.0000
+preview	us-patent-infringement	gpo	page-2	txt	Words	453	436	470	436	0.9447
+preview	us-patent-infringement	gpo	page-2	txt	Paragraphs	9	8	47	8	0.2857
+preview	us-patent-infringement	gpo	page-2	txt	Whole	9	0	9	0	0.0000
+preview	us-patent-infringement	gpo	page-3	html	Order	818	817	818	817	0.9988
+preview	us-patent-infringement	gpo	page-3	html	Words	841	818	864	818	0.9595
+preview	us-patent-infringement	gpo	page-3	html	Paragraphs	14	13	89	13	0.2524
+preview	us-patent-infringement	gpo	page-3	html	Whole	13	0	13	0	0.0000
+preview	us-patent-infringement	gpo	page-3	html	Lists	14	0	0	0	0.0000
+preview	us-patent-infringement	gpo	page-3	html	Tables	0	0	0	0	
+preview	us-patent-infringement	gpo	page-3	html	Emphasis	0	0	0	0	
+preview	us-patent-infringement	gpo	page-3	html	Links	0	0	0	0	
+preview	us-patent-infringement	gpo	page-3	paste-libreoffice	Order	818	817	818	817	0.9988
+preview	us-patent-infringement	gpo	page-3	paste-libreoffice	Words	841	818	864	818	0.9595
+preview	us-patent-infringement	gpo	page-3	paste-libreoffice	Paragraphs	14	13	89	13	0.2524
+preview	us-patent-infringement	gpo	page-3	paste-libreoffice	Whole	13	0	13	0	0.0000
+preview	us-patent-infringement	gpo	page-3	paste-libreoffice	Lists	14	0	0	0	0.0000
+preview	us-patent-infringement	gpo	page-3	paste-libreoffice	Tables	0	0	0	0	
+preview	us-patent-infringement	gpo	page-3	paste-libreoffice	Emphasis	0	0	0	0	
+preview	us-patent-infringement	gpo	page-3	paste-libreoffice	Links	0	0	0	0	
+preview	us-patent-infringement	gpo	page-3	rtf	Order	818	817	818	817	0.9988
+preview	us-patent-infringement	gpo	page-3	rtf	Words	841	818	864	818	0.9595
+preview	us-patent-infringement	gpo	page-3	rtf	Paragraphs	14	13	89	13	0.2524
+preview	us-patent-infringement	gpo	page-3	rtf	Whole	13	0	13	0	0.0000
+preview	us-patent-infringement	gpo	page-3	rtf	Lists	14	0	0	0	0.0000
+preview	us-patent-infringement	gpo	page-3	rtf	Tables	0	0	0	0	
+preview	us-patent-infringement	gpo	page-3	rtf	Emphasis	0	0	0	0	
+preview	us-patent-infringement	gpo	page-3	rtf	Links	0	0	0	0	
+preview	us-patent-infringement	gpo	page-3	txt	Order	818	817	818	817	0.9988
+preview	us-patent-infringement	gpo	page-3	txt	Words	841	818	864	818	0.9595
+preview	us-patent-infringement	gpo	page-3	txt	Paragraphs	14	13	89	13	0.2524
+preview	us-patent-infringement	gpo	page-3	txt	Whole	13	0	13	0	0.0000
+preview	us-patent-infringement	gpo	section	html	Order	1765	1762	1765	1762	0.9983
+preview	us-patent-infringement	gpo	section	html	Words	1827	1765	1899	1765	0.9474
+preview	us-patent-infringement	gpo	section	html	Paragraphs	32	28	190	29	0.2599
+preview	us-patent-infringement	gpo	section	html	Whole	28	0	28	0	0.0000
+preview	us-patent-infringement	gpo	section	html	Lists	30	0	0	0	0.0000
+preview	us-patent-infringement	gpo	section	html	Tables	0	0	0	0	
+preview	us-patent-infringement	gpo	section	html	Emphasis	0	0	0	0	
+preview	us-patent-infringement	gpo	section	html	Links	0	0	0	0	
+preview	us-patent-infringement	gpo	section	paste-libreoffice	Order	1765	1762	1765	1762	0.9983
+preview	us-patent-infringement	gpo	section	paste-libreoffice	Words	1827	1765	1899	1765	0.9474
+preview	us-patent-infringement	gpo	section	paste-libreoffice	Paragraphs	32	28	190	29	0.2599
+preview	us-patent-infringement	gpo	section	paste-libreoffice	Whole	28	0	28	0	0.0000
+preview	us-patent-infringement	gpo	section	paste-libreoffice	Lists	30	0	0	0	0.0000
+preview	us-patent-infringement	gpo	section	paste-libreoffice	Tables	0	0	0	0	
+preview	us-patent-infringement	gpo	section	paste-libreoffice	Emphasis	0	0	0	0	
+preview	us-patent-infringement	gpo	section	paste-libreoffice	Links	0	0	0	0	
+preview	us-patent-infringement	gpo	section	rtf	Order	1766	1763	1766	1763	0.9983
+preview	us-patent-infringement	gpo	section	rtf	Words	1827	1766	1900	1766	0.9477
+preview	us-patent-infringement	gpo	section	rtf	Paragraphs	32	29	191	30	0.2677
+preview	us-patent-infringement	gpo	section	rtf	Whole	28	0	28	0	0.0000
+preview	us-patent-infringement	gpo	section	rtf	Lists	30	0	0	0	0.0000
+preview	us-patent-infringement	gpo	section	rtf	Tables	0	0	0	0	
+preview	us-patent-infringement	gpo	section	rtf	Emphasis	0	0	0	0	
+preview	us-patent-infringement	gpo	section	rtf	Links	0	0	0	0	
+preview	us-patent-infringement	gpo	section	txt	Order	1766	1763	1766	1763	0.9983
+preview	us-patent-infringement	gpo	section	txt	Words	1827	1766	1900	1766	0.9477
+preview	us-patent-infringement	gpo	section	txt	Paragraphs	32	29	191	30	0.2677
+preview	us-patent-infringement	gpo	section	txt	Whole	28	0	28	0	0.0000
+preview	us-wiretap	gpo	page-1	html	Order	287	287	287	287	1.0000
+preview	us-wiretap	gpo	page-1	html	Words	297	287	307	287	0.9503
+preview	us-wiretap	gpo	page-1	html	Paragraphs	9	9	39	9	0.3750
+preview	us-wiretap	gpo	page-1	html	Whole	9	0	9	0	0.0000
+preview	us-wiretap	gpo	page-1	html	Lists	10	0	0	0	0.0000
+preview	us-wiretap	gpo	page-1	html	Tables	0	0	0	0	
+preview	us-wiretap	gpo	page-1	html	Emphasis	0	0	0	0	
+preview	us-wiretap	gpo	page-1	html	Links	0	0	0	0	
+preview	us-wiretap	gpo	page-1	paste-libreoffice	Order	287	287	287	287	1.0000
+preview	us-wiretap	gpo	page-1	paste-libreoffice	Words	297	287	307	287	0.9503
+preview	us-wiretap	gpo	page-1	paste-libreoffice	Paragraphs	9	9	39	9	0.3750
+preview	us-wiretap	gpo	page-1	paste-libreoffice	Whole	9	0	9	0	0.0000
+preview	us-wiretap	gpo	page-1	paste-libreoffice	Lists	10	0	0	0	0.0000
+preview	us-wiretap	gpo	page-1	paste-libreoffice	Tables	0	0	0	0	
+preview	us-wiretap	gpo	page-1	paste-libreoffice	Emphasis	0	0	0	0	
+preview	us-wiretap	gpo	page-1	paste-libreoffice	Links	0	0	0	0	
+preview	us-wiretap	gpo	page-1	rtf	Order	287	287	287	287	1.0000
+preview	us-wiretap	gpo	page-1	rtf	Words	297	287	307	287	0.9503
+preview	us-wiretap	gpo	page-1	rtf	Paragraphs	9	9	39	9	0.3750
+preview	us-wiretap	gpo	page-1	rtf	Whole	9	0	9	0	0.0000
+preview	us-wiretap	gpo	page-1	rtf	Lists	10	0	0	0	0.0000
+preview	us-wiretap	gpo	page-1	rtf	Tables	0	0	0	0	
+preview	us-wiretap	gpo	page-1	rtf	Emphasis	0	0	0	0	
+preview	us-wiretap	gpo	page-1	rtf	Links	0	0	0	0	
+preview	us-wiretap	gpo	page-1	txt	Order	287	287	287	287	1.0000
+preview	us-wiretap	gpo	page-1	txt	Words	297	287	307	287	0.9503
+preview	us-wiretap	gpo	page-1	txt	Paragraphs	9	9	39	9	0.3750
+preview	us-wiretap	gpo	page-1	txt	Whole	9	0	9	0	0.0000
+preview	us-wiretap	gpo	page-3	html	Order	637	637	637	637	1.0000
+preview	us-wiretap	gpo	page-3	html	Words	674	637	711	637	0.9199
+preview	us-wiretap	gpo	page-3	html	Paragraphs	17	17	63	17	0.4250
+preview	us-wiretap	gpo	page-3	html	Whole	14	0	14	0	0.0000
+preview	us-wiretap	gpo	page-3	html	Lists	14	0	0	0	0.0000
+preview	us-wiretap	gpo	page-3	html	Tables	0	0	0	0	
+preview	us-wiretap	gpo	page-3	html	Emphasis	0	0	0	0	
+preview	us-wiretap	gpo	page-3	html	Links	0	0	0	0	
+preview	us-wiretap	gpo	page-3	paste-libreoffice	Order	637	637	637	637	1.0000
+preview	us-wiretap	gpo	page-3	paste-libreoffice	Words	674	637	711	637	0.9199
+preview	us-wiretap	gpo	page-3	paste-libreoffice	Paragraphs	17	17	63	17	0.4250
+preview	us-wiretap	gpo	page-3	paste-libreoffice	Whole	14	0	14	0	0.0000
+preview	us-wiretap	gpo	page-3	paste-libreoffice	Lists	14	0	0	0	0.0000
+preview	us-wiretap	gpo	page-3	paste-libreoffice	Tables	0	0	0	0	
+preview	us-wiretap	gpo	page-3	paste-libreoffice	Emphasis	0	0	0	0	
+preview	us-wiretap	gpo	page-3	paste-libreoffice	Links	0	0	0	0	
+preview	us-wiretap	gpo	page-3	rtf	Order	637	637	637	637	1.0000
+preview	us-wiretap	gpo	page-3	rtf	Words	674	637	711	637	0.9199
+preview	us-wiretap	gpo	page-3	rtf	Paragraphs	17	17	63	17	0.4250
+preview	us-wiretap	gpo	page-3	rtf	Whole	14	0	14	0	0.0000
+preview	us-wiretap	gpo	page-3	rtf	Lists	14	0	0	0	0.0000
+preview	us-wiretap	gpo	page-3	rtf	Tables	0	0	0	0	
+preview	us-wiretap	gpo	page-3	rtf	Emphasis	0	0	0	0	
+preview	us-wiretap	gpo	page-3	rtf	Links	0	0	0	0	
+preview	us-wiretap	gpo	page-3	txt	Order	637	637	637	637	1.0000
+preview	us-wiretap	gpo	page-3	txt	Words	674	637	711	637	0.9199
+preview	us-wiretap	gpo	page-3	txt	Paragraphs	17	17	63	17	0.4250
+preview	us-wiretap	gpo	page-3	txt	Whole	14	0	14	0	0.0000
+preview	us-wiretap	gpo	section	html	Order	2275	2273	2275	2273	0.9991
+preview	us-wiretap	gpo	section	html	Words	2371	2275	2481	2275	0.9378
+preview	us-wiretap	gpo	section	html	Paragraphs	62	60	262	60	0.3704
+preview	us-wiretap	gpo	section	html	Whole	52	0	52	0	0.0000
+preview	us-wiretap	gpo	section	html	Lists	52	0	0	0	0.0000
+preview	us-wiretap	gpo	section	html	Tables	0	0	0	0	
+preview	us-wiretap	gpo	section	html	Emphasis	0	0	0	0	
+preview	us-wiretap	gpo	section	html	Links	0	0	0	0	
+preview	us-wiretap	gpo	section	paste-libreoffice	Order	2275	2273	2275	2273	0.9991
+preview	us-wiretap	gpo	section	paste-libreoffice	Words	2371	2275	2481	2275	0.9378
+preview	us-wiretap	gpo	section	paste-libreoffice	Paragraphs	62	60	262	60	0.3704
+preview	us-wiretap	gpo	section	paste-libreoffice	Whole	52	0	52	0	0.0000
+preview	us-wiretap	gpo	section	paste-libreoffice	Lists	52	0	0	0	0.0000
+preview	us-wiretap	gpo	section	paste-libreoffice	Tables	0	0	0	0	
+preview	us-wiretap	gpo	section	paste-libreoffice	Emphasis	0	0	0	0	
+preview	us-wiretap	gpo	section	paste-libreoffice	Links	0	0	0	0	
+preview	us-wiretap	gpo	section	rtf	Order	2276	2274	2276	2274	0.9991
+preview	us-wiretap	gpo	section	rtf	Words	2371	2276	2483	2276	0.9378
+preview	us-wiretap	gpo	section	rtf	Paragraphs	62	60	263	60	0.3692
+preview	us-wiretap	gpo	section	rtf	Whole	52	0	52	0	0.0000
+preview	us-wiretap	gpo	section	rtf	Lists	52	0	0	0	0.0000
+preview	us-wiretap	gpo	section	rtf	Tables	0	0	0	0	
+preview	us-wiretap	gpo	section	rtf	Emphasis	0	0	0	0	
+preview	us-wiretap	gpo	section	rtf	Links	0	0	0	0	
+preview	us-wiretap	gpo	section	txt	Order	2276	2274	2276	2274	0.9991
+preview	us-wiretap	gpo	section	txt	Words	2371	2276	2483	2276	0.9378
+preview	us-wiretap	gpo	section	txt	Paragraphs	62	60	263	60	0.3692
+preview	us-wiretap	gpo	section	txt	Whole	52	0	52	0	0.0000

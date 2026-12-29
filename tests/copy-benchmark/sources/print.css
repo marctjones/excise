@@ -1,0 +1,10 @@
+/* Every page that Chrome prints. */
+@page { size: letter; margin: 1in; }
+body { font: 11pt 'Liberation Serif', 'Times New Roman', serif; }
+h1 { font: bold 15pt 'Liberation Sans', Arial, sans-serif; }
+table { width: 100%; }
+td, th { text-align: left; vertical-align: top; padding: 0.04in; }
+th { font-weight: normal; }
+.title, .footnote-back { display: none; }
+#footnotes ol { list-style: none; padding: 0; }
+caption { display: none; }

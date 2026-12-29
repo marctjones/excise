@@ -48,6 +48,7 @@ partial class Program
             CreateDamagedRecoveryCommand(),
             CreateXfaLayoutCommand(),
             CreateSaveLossesCommand(),
+            CreateCopyBenchCommand(),
         };
 
         var parserExitCode = rootCommand.Parse(args).Invoke();

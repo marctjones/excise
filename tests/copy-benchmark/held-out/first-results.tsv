@@ -1,0 +1,745 @@
+reader	source	program	selection	format	measure	expected	found	given	right	score
+excise	eu-copyright	official-journal	all	html	Order	22844	22158	22844	22158	0.9700
+excise	eu-copyright	official-journal	all	html	Words	22880	22844	23321	22844	0.9889
+excise	eu-copyright	official-journal	all	html	Paragraphs	390	377	432	390	0.9336
+excise	eu-copyright	official-journal	all	html	Whole	261	203	261	203	0.7778
+excise	eu-copyright	official-journal	all	html	Lists	201	30	69	30	0.2222
+excise	eu-copyright	official-journal	all	html	Tables	0	0	0	0	
+excise	eu-copyright	official-journal	all	html	Emphasis	0	0	84	0	0.0000
+excise	eu-copyright	official-journal	all	html	Links	0	0	0	0	
+excise	eu-copyright	official-journal	all	rtf	Order	22844	22158	22844	22158	0.9700
+excise	eu-copyright	official-journal	all	rtf	Words	22880	22844	23321	22844	0.9889
+excise	eu-copyright	official-journal	all	rtf	Paragraphs	390	377	432	390	0.9336
+excise	eu-copyright	official-journal	all	rtf	Whole	261	203	261	203	0.7778
+excise	eu-copyright	official-journal	all	rtf	Lists	201	69	69	69	0.5111
+excise	eu-copyright	official-journal	all	rtf	Tables	0	0	0	0	
+excise	eu-copyright	official-journal	all	rtf	Emphasis	0	0	84	0	0.0000
+excise	eu-copyright	official-journal	all	rtf	Links	0	0	0	0	
+excise	eu-copyright	official-journal	all	txt	Order	22844	22158	22844	22158	0.9700
+excise	eu-copyright	official-journal	all	txt	Words	22880	22844	23321	22844	0.9889
+excise	eu-copyright	official-journal	all	txt	Paragraphs	390	377	431	389	0.9335
+excise	eu-copyright	official-journal	all	txt	Whole	261	203	261	203	0.7778
+excise	eu-data-flow	official-journal	all	html	Order	6656	6144	6656	6144	0.9231
+excise	eu-data-flow	official-journal	all	html	Words	6670	6656	6836	6656	0.9856
+excise	eu-data-flow	official-journal	all	html	Paragraphs	141	135	150	142	0.9520
+excise	eu-data-flow	official-journal	all	html	Whole	100	66	100	66	0.6600
+excise	eu-data-flow	official-journal	all	html	Lists	80	13	23	13	0.2524
+excise	eu-data-flow	official-journal	all	html	Tables	0	0	0	0	
+excise	eu-data-flow	official-journal	all	html	Emphasis	0	0	0	0	
+excise	eu-data-flow	official-journal	all	html	Links	0	0	0	0	
+excise	eu-data-flow	official-journal	all	rtf	Order	6656	6144	6656	6144	0.9231
+excise	eu-data-flow	official-journal	all	rtf	Words	6670	6656	6836	6656	0.9856
+excise	eu-data-flow	official-journal	all	rtf	Paragraphs	141	135	150	142	0.9520
+excise	eu-data-flow	official-journal	all	rtf	Whole	100	66	100	66	0.6600
+excise	eu-data-flow	official-journal	all	rtf	Lists	80	23	23	23	0.4466
+excise	eu-data-flow	official-journal	all	rtf	Tables	0	0	0	0	
+excise	eu-data-flow	official-journal	all	rtf	Emphasis	0	0	0	0	
+excise	eu-data-flow	official-journal	all	rtf	Links	0	0	0	0	
+excise	eu-data-flow	official-journal	all	txt	Order	6656	6144	6656	6144	0.9231
+excise	eu-data-flow	official-journal	all	txt	Words	6670	6656	6836	6656	0.9856
+excise	eu-data-flow	official-journal	all	txt	Paragraphs	141	135	150	142	0.9520
+excise	eu-data-flow	official-journal	all	txt	Whole	100	66	100	66	0.6600
+excise	eu-interoperable	official-journal	all	html	Order	13962	13265	13962	13265	0.9501
+excise	eu-interoperable	official-journal	all	html	Words	13991	13962	14260	13962	0.9884
+excise	eu-interoperable	official-journal	all	html	Paragraphs	393	372	404	389	0.9546
+excise	eu-interoperable	official-journal	all	html	Whole	248	191	248	191	0.7702
+excise	eu-interoperable	official-journal	all	html	Lists	273	50	105	50	0.2646
+excise	eu-interoperable	official-journal	all	html	Tables	0	0	0	0	
+excise	eu-interoperable	official-journal	all	html	Emphasis	0	0	20	0	0.0000
+excise	eu-interoperable	official-journal	all	html	Links	0	0	0	0	
+excise	eu-interoperable	official-journal	all	rtf	Order	13962	13265	13962	13265	0.9501
+excise	eu-interoperable	official-journal	all	rtf	Words	13991	13962	14260	13962	0.9884
+excise	eu-interoperable	official-journal	all	rtf	Paragraphs	393	372	404	389	0.9546
+excise	eu-interoperable	official-journal	all	rtf	Whole	248	191	248	191	0.7702
+excise	eu-interoperable	official-journal	all	rtf	Lists	273	96	105	96	0.5079
+excise	eu-interoperable	official-journal	all	rtf	Tables	0	0	0	0	
+excise	eu-interoperable	official-journal	all	rtf	Emphasis	0	0	20	0	0.0000
+excise	eu-interoperable	official-journal	all	rtf	Links	0	0	0	0	
+excise	eu-interoperable	official-journal	all	txt	Order	13971	13274	13971	13274	0.9501
+excise	eu-interoperable	official-journal	all	txt	Words	13991	13971	14269	13971	0.9887
+excise	eu-interoperable	official-journal	all	txt	Paragraphs	393	372	400	385	0.9545
+excise	eu-interoperable	official-journal	all	txt	Whole	248	191	248	191	0.7702
+excise	far-commercial-terms	gpo	page-1	html	Order	336	336	336	336	1.0000
+excise	far-commercial-terms	gpo	page-1	html	Words	344	336	344	336	0.9767
+excise	far-commercial-terms	gpo	page-1	html	Paragraphs	6	6	7	6	0.9231
+excise	far-commercial-terms	gpo	page-1	html	Whole	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-1	html	Lists	5	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-1	html	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-1	html	Emphasis	6	6	6	6	1.0000
+excise	far-commercial-terms	gpo	page-1	html	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-1	rtf	Order	336	336	336	336	1.0000
+excise	far-commercial-terms	gpo	page-1	rtf	Words	344	336	344	336	0.9767
+excise	far-commercial-terms	gpo	page-1	rtf	Paragraphs	6	6	7	6	0.9231
+excise	far-commercial-terms	gpo	page-1	rtf	Whole	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-1	rtf	Lists	5	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-1	rtf	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-1	rtf	Emphasis	6	6	6	6	1.0000
+excise	far-commercial-terms	gpo	page-1	rtf	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-1	txt	Order	336	336	336	336	1.0000
+excise	far-commercial-terms	gpo	page-1	txt	Words	344	336	344	336	0.9767
+excise	far-commercial-terms	gpo	page-1	txt	Paragraphs	6	6	7	6	0.9231
+excise	far-commercial-terms	gpo	page-1	txt	Whole	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-10	html	Order	277	277	277	277	1.0000
+excise	far-commercial-terms	gpo	page-10	html	Words	277	277	277	277	1.0000
+excise	far-commercial-terms	gpo	page-10	html	Paragraphs	10	10	10	10	1.0000
+excise	far-commercial-terms	gpo	page-10	html	Whole	5	5	5	5	1.0000
+excise	far-commercial-terms	gpo	page-10	html	Lists	11	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-10	html	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-10	html	Emphasis	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-10	html	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-10	rtf	Order	277	277	277	277	1.0000
+excise	far-commercial-terms	gpo	page-10	rtf	Words	277	277	277	277	1.0000
+excise	far-commercial-terms	gpo	page-10	rtf	Paragraphs	10	10	10	10	1.0000
+excise	far-commercial-terms	gpo	page-10	rtf	Whole	5	5	5	5	1.0000
+excise	far-commercial-terms	gpo	page-10	rtf	Lists	11	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-10	rtf	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-10	rtf	Emphasis	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-10	rtf	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-10	txt	Order	277	277	277	277	1.0000
+excise	far-commercial-terms	gpo	page-10	txt	Words	277	277	277	277	1.0000
+excise	far-commercial-terms	gpo	page-10	txt	Paragraphs	10	10	10	10	1.0000
+excise	far-commercial-terms	gpo	page-10	txt	Whole	5	5	5	5	1.0000
+excise	far-commercial-terms	gpo	page-11	html	Order	220	220	220	220	1.0000
+excise	far-commercial-terms	gpo	page-11	html	Words	222	220	221	220	0.9932
+excise	far-commercial-terms	gpo	page-11	html	Paragraphs	3	3	3	3	1.0000
+excise	far-commercial-terms	gpo	page-11	html	Whole	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-11	html	Lists	4	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-11	html	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-11	html	Emphasis	2	2	2	2	1.0000
+excise	far-commercial-terms	gpo	page-11	html	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-11	rtf	Order	220	220	220	220	1.0000
+excise	far-commercial-terms	gpo	page-11	rtf	Words	222	220	221	220	0.9932
+excise	far-commercial-terms	gpo	page-11	rtf	Paragraphs	3	3	3	3	1.0000
+excise	far-commercial-terms	gpo	page-11	rtf	Whole	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-11	rtf	Lists	4	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-11	rtf	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-11	rtf	Emphasis	2	2	2	2	1.0000
+excise	far-commercial-terms	gpo	page-11	rtf	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-11	txt	Order	220	220	220	220	1.0000
+excise	far-commercial-terms	gpo	page-11	txt	Words	222	220	221	220	0.9932
+excise	far-commercial-terms	gpo	page-11	txt	Paragraphs	3	3	3	3	1.0000
+excise	far-commercial-terms	gpo	page-11	txt	Whole	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-2	html	Order	614	614	614	614	1.0000
+excise	far-commercial-terms	gpo	page-2	html	Words	616	614	617	614	0.9959
+excise	far-commercial-terms	gpo	page-2	html	Paragraphs	21	20	20	20	0.9756
+excise	far-commercial-terms	gpo	page-2	html	Whole	15	13	15	13	0.8667
+excise	far-commercial-terms	gpo	page-2	html	Lists	22	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-2	html	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-2	html	Emphasis	16	16	16	16	1.0000
+excise	far-commercial-terms	gpo	page-2	html	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-2	rtf	Order	614	614	614	614	1.0000
+excise	far-commercial-terms	gpo	page-2	rtf	Words	616	614	617	614	0.9959
+excise	far-commercial-terms	gpo	page-2	rtf	Paragraphs	21	20	20	20	0.9756
+excise	far-commercial-terms	gpo	page-2	rtf	Whole	15	13	15	13	0.8667
+excise	far-commercial-terms	gpo	page-2	rtf	Lists	22	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-2	rtf	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-2	rtf	Emphasis	16	16	16	16	1.0000
+excise	far-commercial-terms	gpo	page-2	rtf	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-2	txt	Order	614	614	614	614	1.0000
+excise	far-commercial-terms	gpo	page-2	txt	Words	616	614	617	614	0.9959
+excise	far-commercial-terms	gpo	page-2	txt	Paragraphs	21	20	20	20	0.9756
+excise	far-commercial-terms	gpo	page-2	txt	Whole	15	13	15	13	0.8667
+excise	far-commercial-terms	gpo	page-3	html	Order	334	334	334	334	1.0000
+excise	far-commercial-terms	gpo	page-3	html	Words	334	334	334	334	1.0000
+excise	far-commercial-terms	gpo	page-3	html	Paragraphs	15	12	12	12	0.8889
+excise	far-commercial-terms	gpo	page-3	html	Whole	11	6	11	6	0.5455
+excise	far-commercial-terms	gpo	page-3	html	Lists	16	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-3	html	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-3	html	Emphasis	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-3	html	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-3	rtf	Order	334	334	334	334	1.0000
+excise	far-commercial-terms	gpo	page-3	rtf	Words	334	334	334	334	1.0000
+excise	far-commercial-terms	gpo	page-3	rtf	Paragraphs	15	12	12	12	0.8889
+excise	far-commercial-terms	gpo	page-3	rtf	Whole	11	6	11	6	0.5455
+excise	far-commercial-terms	gpo	page-3	rtf	Lists	16	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-3	rtf	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-3	rtf	Emphasis	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-3	rtf	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-3	txt	Order	334	334	334	334	1.0000
+excise	far-commercial-terms	gpo	page-3	txt	Words	334	334	334	334	1.0000
+excise	far-commercial-terms	gpo	page-3	txt	Paragraphs	15	12	12	12	0.8889
+excise	far-commercial-terms	gpo	page-3	txt	Whole	11	6	11	6	0.5455
+excise	far-commercial-terms	gpo	page-4	html	Order	231	231	231	231	1.0000
+excise	far-commercial-terms	gpo	page-4	html	Words	231	231	231	231	1.0000
+excise	far-commercial-terms	gpo	page-4	html	Paragraphs	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-4	html	Whole	5	5	5	5	1.0000
+excise	far-commercial-terms	gpo	page-4	html	Lists	5	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-4	html	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-4	html	Emphasis	10	10	10	10	1.0000
+excise	far-commercial-terms	gpo	page-4	html	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-4	rtf	Order	231	231	231	231	1.0000
+excise	far-commercial-terms	gpo	page-4	rtf	Words	231	231	231	231	1.0000
+excise	far-commercial-terms	gpo	page-4	rtf	Paragraphs	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-4	rtf	Whole	5	5	5	5	1.0000
+excise	far-commercial-terms	gpo	page-4	rtf	Lists	5	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-4	rtf	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-4	rtf	Emphasis	10	10	10	10	1.0000
+excise	far-commercial-terms	gpo	page-4	rtf	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-4	txt	Order	231	231	231	231	1.0000
+excise	far-commercial-terms	gpo	page-4	txt	Words	231	231	231	231	1.0000
+excise	far-commercial-terms	gpo	page-4	txt	Paragraphs	4	4	4	4	1.0000
+excise	far-commercial-terms	gpo	page-4	txt	Whole	5	5	5	5	1.0000
+excise	far-commercial-terms	gpo	page-5	html	Order	719	718	719	718	0.9986
+excise	far-commercial-terms	gpo	page-5	html	Words	731	719	731	719	0.9836
+excise	far-commercial-terms	gpo	page-5	html	Paragraphs	14	14	14	14	1.0000
+excise	far-commercial-terms	gpo	page-5	html	Whole	12	11	12	11	0.9167
+excise	far-commercial-terms	gpo	page-5	html	Lists	13	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-5	html	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-5	html	Emphasis	18	18	18	18	1.0000
+excise	far-commercial-terms	gpo	page-5	html	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-5	rtf	Order	719	718	719	718	0.9986
+excise	far-commercial-terms	gpo	page-5	rtf	Words	731	719	731	719	0.9836
+excise	far-commercial-terms	gpo	page-5	rtf	Paragraphs	14	14	14	14	1.0000
+excise	far-commercial-terms	gpo	page-5	rtf	Whole	12	11	12	11	0.9167
+excise	far-commercial-terms	gpo	page-5	rtf	Lists	13	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-5	rtf	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-5	rtf	Emphasis	18	18	18	18	1.0000
+excise	far-commercial-terms	gpo	page-5	rtf	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-5	txt	Order	719	718	719	718	0.9986
+excise	far-commercial-terms	gpo	page-5	txt	Words	731	719	731	719	0.9836
+excise	far-commercial-terms	gpo	page-5	txt	Paragraphs	14	14	14	14	1.0000
+excise	far-commercial-terms	gpo	page-5	txt	Whole	12	11	12	11	0.9167
+excise	far-commercial-terms	gpo	page-6	html	Order	531	531	531	531	1.0000
+excise	far-commercial-terms	gpo	page-6	html	Words	535	531	539	531	0.9888
+excise	far-commercial-terms	gpo	page-6	html	Paragraphs	22	22	22	22	1.0000
+excise	far-commercial-terms	gpo	page-6	html	Whole	17	17	17	17	1.0000
+excise	far-commercial-terms	gpo	page-6	html	Lists	23	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-6	html	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-6	html	Emphasis	25	25	25	25	1.0000
+excise	far-commercial-terms	gpo	page-6	html	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-6	rtf	Order	531	531	531	531	1.0000
+excise	far-commercial-terms	gpo	page-6	rtf	Words	535	531	539	531	0.9888
+excise	far-commercial-terms	gpo	page-6	rtf	Paragraphs	22	22	22	22	1.0000
+excise	far-commercial-terms	gpo	page-6	rtf	Whole	17	17	17	17	1.0000
+excise	far-commercial-terms	gpo	page-6	rtf	Lists	23	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-6	rtf	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-6	rtf	Emphasis	25	25	25	25	1.0000
+excise	far-commercial-terms	gpo	page-6	rtf	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-6	txt	Order	531	531	531	531	1.0000
+excise	far-commercial-terms	gpo	page-6	txt	Words	535	531	539	531	0.9888
+excise	far-commercial-terms	gpo	page-6	txt	Paragraphs	22	22	22	22	1.0000
+excise	far-commercial-terms	gpo	page-6	txt	Whole	17	17	17	17	1.0000
+excise	far-commercial-terms	gpo	page-7	html	Order	236	236	236	236	1.0000
+excise	far-commercial-terms	gpo	page-7	html	Words	236	236	236	236	1.0000
+excise	far-commercial-terms	gpo	page-7	html	Paragraphs	5	4	4	4	0.8889
+excise	far-commercial-terms	gpo	page-7	html	Whole	6	4	6	4	0.6667
+excise	far-commercial-terms	gpo	page-7	html	Lists	6	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-7	html	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-7	html	Emphasis	0	0	0	0	
+excise	far-commercial-terms	gpo	page-7	html	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-7	rtf	Order	236	236	236	236	1.0000
+excise	far-commercial-terms	gpo	page-7	rtf	Words	236	236	236	236	1.0000
+excise	far-commercial-terms	gpo	page-7	rtf	Paragraphs	5	4	4	4	0.8889
+excise	far-commercial-terms	gpo	page-7	rtf	Whole	6	4	6	4	0.6667
+excise	far-commercial-terms	gpo	page-7	rtf	Lists	6	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-7	rtf	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-7	rtf	Emphasis	0	0	0	0	
+excise	far-commercial-terms	gpo	page-7	rtf	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-7	txt	Order	236	236	236	236	1.0000
+excise	far-commercial-terms	gpo	page-7	txt	Words	236	236	236	236	1.0000
+excise	far-commercial-terms	gpo	page-7	txt	Paragraphs	5	4	4	4	0.8889
+excise	far-commercial-terms	gpo	page-7	txt	Whole	6	4	6	4	0.6667
+excise	far-commercial-terms	gpo	page-8	html	Order	48	48	48	48	1.0000
+excise	far-commercial-terms	gpo	page-8	html	Words	48	48	48	48	1.0000
+excise	far-commercial-terms	gpo	page-8	html	Paragraphs	1	1	1	1	1.0000
+excise	far-commercial-terms	gpo	page-8	html	Whole	2	2	2	2	1.0000
+excise	far-commercial-terms	gpo	page-8	html	Lists	2	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-8	html	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-8	html	Emphasis	0	0	0	0	
+excise	far-commercial-terms	gpo	page-8	html	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-8	rtf	Order	48	48	48	48	1.0000
+excise	far-commercial-terms	gpo	page-8	rtf	Words	48	48	48	48	1.0000
+excise	far-commercial-terms	gpo	page-8	rtf	Paragraphs	1	1	1	1	1.0000
+excise	far-commercial-terms	gpo	page-8	rtf	Whole	2	2	2	2	1.0000
+excise	far-commercial-terms	gpo	page-8	rtf	Lists	2	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-8	rtf	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-8	rtf	Emphasis	0	0	0	0	
+excise	far-commercial-terms	gpo	page-8	rtf	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-8	txt	Order	48	48	48	48	1.0000
+excise	far-commercial-terms	gpo	page-8	txt	Words	48	48	48	48	1.0000
+excise	far-commercial-terms	gpo	page-8	txt	Paragraphs	1	1	1	1	1.0000
+excise	far-commercial-terms	gpo	page-8	txt	Whole	2	2	2	2	1.0000
+excise	far-commercial-terms	gpo	page-9	html	Order	788	788	788	788	1.0000
+excise	far-commercial-terms	gpo	page-9	html	Words	798	788	796	788	0.9887
+excise	far-commercial-terms	gpo	page-9	html	Paragraphs	13	11	13	11	0.8462
+excise	far-commercial-terms	gpo	page-9	html	Whole	10	9	10	9	0.9000
+excise	far-commercial-terms	gpo	page-9	html	Lists	14	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-9	html	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-9	html	Emphasis	126	126	126	126	1.0000
+excise	far-commercial-terms	gpo	page-9	html	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-9	rtf	Order	788	788	788	788	1.0000
+excise	far-commercial-terms	gpo	page-9	rtf	Words	798	788	796	788	0.9887
+excise	far-commercial-terms	gpo	page-9	rtf	Paragraphs	13	11	13	11	0.8462
+excise	far-commercial-terms	gpo	page-9	rtf	Whole	10	9	10	9	0.9000
+excise	far-commercial-terms	gpo	page-9	rtf	Lists	14	0	0	0	0.0000
+excise	far-commercial-terms	gpo	page-9	rtf	Tables	0	0	0	0	
+excise	far-commercial-terms	gpo	page-9	rtf	Emphasis	126	126	126	126	1.0000
+excise	far-commercial-terms	gpo	page-9	rtf	Links	0	0	0	0	
+excise	far-commercial-terms	gpo	page-9	txt	Order	788	788	788	788	1.0000
+excise	far-commercial-terms	gpo	page-9	txt	Words	798	788	796	788	0.9887
+excise	far-commercial-terms	gpo	page-9	txt	Paragraphs	13	11	13	11	0.8462
+excise	far-commercial-terms	gpo	page-9	txt	Whole	10	9	10	9	0.9000
+excise	far-termination	gpo	page-1	html	Order	305	305	305	305	1.0000
+excise	far-termination	gpo	page-1	html	Words	312	305	312	305	0.9776
+excise	far-termination	gpo	page-1	html	Paragraphs	10	10	10	10	1.0000
+excise	far-termination	gpo	page-1	html	Whole	6	6	6	6	1.0000
+excise	far-termination	gpo	page-1	html	Lists	9	0	0	0	0.0000
+excise	far-termination	gpo	page-1	html	Tables	0	0	0	0	
+excise	far-termination	gpo	page-1	html	Emphasis	0	0	0	0	
+excise	far-termination	gpo	page-1	html	Links	0	0	0	0	
+excise	far-termination	gpo	page-1	rtf	Order	305	305	305	305	1.0000
+excise	far-termination	gpo	page-1	rtf	Words	312	305	312	305	0.9776
+excise	far-termination	gpo	page-1	rtf	Paragraphs	10	10	10	10	1.0000
+excise	far-termination	gpo	page-1	rtf	Whole	6	6	6	6	1.0000
+excise	far-termination	gpo	page-1	rtf	Lists	9	0	0	0	0.0000
+excise	far-termination	gpo	page-1	rtf	Tables	0	0	0	0	
+excise	far-termination	gpo	page-1	rtf	Emphasis	0	0	0	0	
+excise	far-termination	gpo	page-1	rtf	Links	0	0	0	0	
+excise	far-termination	gpo	page-1	txt	Order	305	305	305	305	1.0000
+excise	far-termination	gpo	page-1	txt	Words	312	305	312	305	0.9776
+excise	far-termination	gpo	page-1	txt	Paragraphs	10	10	10	10	1.0000
+excise	far-termination	gpo	page-1	txt	Whole	6	6	6	6	1.0000
+excise	far-termination	gpo	page-2	html	Order	689	689	689	689	1.0000
+excise	far-termination	gpo	page-2	html	Words	689	689	695	689	0.9957
+excise	far-termination	gpo	page-2	html	Paragraphs	9	9	11	9	0.9000
+excise	far-termination	gpo	page-2	html	Whole	9	8	9	8	0.8889
+excise	far-termination	gpo	page-2	html	Lists	10	0	0	0	0.0000
+excise	far-termination	gpo	page-2	html	Tables	0	0	0	0	
+excise	far-termination	gpo	page-2	html	Emphasis	1	1	1	1	1.0000
+excise	far-termination	gpo	page-2	html	Links	0	0	0	0	
+excise	far-termination	gpo	page-2	rtf	Order	689	689	689	689	1.0000
+excise	far-termination	gpo	page-2	rtf	Words	689	689	695	689	0.9957
+excise	far-termination	gpo	page-2	rtf	Paragraphs	9	9	11	9	0.9000
+excise	far-termination	gpo	page-2	rtf	Whole	9	8	9	8	0.8889
+excise	far-termination	gpo	page-2	rtf	Lists	10	0	0	0	0.0000
+excise	far-termination	gpo	page-2	rtf	Tables	0	0	0	0	
+excise	far-termination	gpo	page-2	rtf	Emphasis	1	1	1	1	1.0000
+excise	far-termination	gpo	page-2	rtf	Links	0	0	0	0	
+excise	far-termination	gpo	page-2	txt	Order	689	689	689	689	1.0000
+excise	far-termination	gpo	page-2	txt	Words	689	689	695	689	0.9957
+excise	far-termination	gpo	page-2	txt	Paragraphs	9	9	11	9	0.9000
+excise	far-termination	gpo	page-2	txt	Whole	9	8	9	8	0.8889
+excise	far-termination	gpo	page-3	html	Order	593	592	593	592	0.9983
+excise	far-termination	gpo	page-3	html	Words	593	593	595	593	0.9983
+excise	far-termination	gpo	page-3	html	Paragraphs	12	12	14	12	0.9231
+excise	far-termination	gpo	page-3	html	Whole	11	8	11	8	0.7273
+excise	far-termination	gpo	page-3	html	Lists	11	0	0	0	0.0000
+excise	far-termination	gpo	page-3	html	Tables	0	0	0	0	
+excise	far-termination	gpo	page-3	html	Emphasis	2	2	2	2	1.0000
+excise	far-termination	gpo	page-3	html	Links	0	0	0	0	
+excise	far-termination	gpo	page-3	rtf	Order	593	592	593	592	0.9983
+excise	far-termination	gpo	page-3	rtf	Words	593	593	595	593	0.9983
+excise	far-termination	gpo	page-3	rtf	Paragraphs	12	12	14	12	0.9231
+excise	far-termination	gpo	page-3	rtf	Whole	11	8	11	8	0.7273
+excise	far-termination	gpo	page-3	rtf	Lists	11	0	0	0	0.0000
+excise	far-termination	gpo	page-3	rtf	Tables	0	0	0	0	
+excise	far-termination	gpo	page-3	rtf	Emphasis	2	2	2	2	1.0000
+excise	far-termination	gpo	page-3	rtf	Links	0	0	0	0	
+excise	far-termination	gpo	page-3	txt	Order	593	592	593	592	0.9983
+excise	far-termination	gpo	page-3	txt	Words	593	593	595	593	0.9983
+excise	far-termination	gpo	page-3	txt	Paragraphs	12	12	14	12	0.9231
+excise	far-termination	gpo	page-3	txt	Whole	11	8	11	8	0.7273
+excise	far-termination	gpo	page-4	html	Order	116	116	116	116	1.0000
+excise	far-termination	gpo	page-4	html	Words	116	116	116	116	1.0000
+excise	far-termination	gpo	page-4	html	Paragraphs	1	1	1	1	1.0000
+excise	far-termination	gpo	page-4	html	Whole	2	2	2	2	1.0000
+excise	far-termination	gpo	page-4	html	Lists	0	0	0	0	
+excise	far-termination	gpo	page-4	html	Tables	0	0	0	0	
+excise	far-termination	gpo	page-4	html	Emphasis	4	4	4	4	1.0000
+excise	far-termination	gpo	page-4	html	Links	0	0	0	0	
+excise	far-termination	gpo	page-4	rtf	Order	116	116	116	116	1.0000
+excise	far-termination	gpo	page-4	rtf	Words	116	116	116	116	1.0000
+excise	far-termination	gpo	page-4	rtf	Paragraphs	1	1	1	1	1.0000
+excise	far-termination	gpo	page-4	rtf	Whole	2	2	2	2	1.0000
+excise	far-termination	gpo	page-4	rtf	Lists	0	0	0	0	
+excise	far-termination	gpo	page-4	rtf	Tables	0	0	0	0	
+excise	far-termination	gpo	page-4	rtf	Emphasis	4	4	4	4	1.0000
+excise	far-termination	gpo	page-4	rtf	Links	0	0	0	0	
+excise	far-termination	gpo	page-4	txt	Order	116	116	116	116	1.0000
+excise	far-termination	gpo	page-4	txt	Words	116	116	116	116	1.0000
+excise	far-termination	gpo	page-4	txt	Paragraphs	1	1	1	1	1.0000
+excise	far-termination	gpo	page-4	txt	Whole	2	2	2	2	1.0000
+excise	us-executory-contracts	gpo	page-1	html	Order	282	282	282	282	1.0000
+excise	us-executory-contracts	gpo	page-1	html	Words	283	282	283	282	0.9965
+excise	us-executory-contracts	gpo	page-1	html	Paragraphs	5	5	5	5	1.0000
+excise	us-executory-contracts	gpo	page-1	html	Whole	5	5	5	5	1.0000
+excise	us-executory-contracts	gpo	page-1	html	Lists	6	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-1	html	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-1	html	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-1	html	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-1	rtf	Order	282	282	282	282	1.0000
+excise	us-executory-contracts	gpo	page-1	rtf	Words	283	282	283	282	0.9965
+excise	us-executory-contracts	gpo	page-1	rtf	Paragraphs	5	5	5	5	1.0000
+excise	us-executory-contracts	gpo	page-1	rtf	Whole	5	5	5	5	1.0000
+excise	us-executory-contracts	gpo	page-1	rtf	Lists	6	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-1	rtf	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-1	rtf	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-1	rtf	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-1	txt	Order	282	282	282	282	1.0000
+excise	us-executory-contracts	gpo	page-1	txt	Words	283	282	283	282	0.9965
+excise	us-executory-contracts	gpo	page-1	txt	Paragraphs	5	5	5	5	1.0000
+excise	us-executory-contracts	gpo	page-1	txt	Whole	5	5	5	5	1.0000
+excise	us-executory-contracts	gpo	page-2	html	Order	876	874	876	874	0.9977
+excise	us-executory-contracts	gpo	page-2	html	Words	878	876	880	876	0.9966
+excise	us-executory-contracts	gpo	page-2	html	Paragraphs	20	20	20	20	1.0000
+excise	us-executory-contracts	gpo	page-2	html	Whole	18	14	18	14	0.7778
+excise	us-executory-contracts	gpo	page-2	html	Lists	21	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-2	html	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-2	html	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-2	html	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-2	rtf	Order	876	874	876	874	0.9977
+excise	us-executory-contracts	gpo	page-2	rtf	Words	878	876	880	876	0.9966
+excise	us-executory-contracts	gpo	page-2	rtf	Paragraphs	20	20	20	20	1.0000
+excise	us-executory-contracts	gpo	page-2	rtf	Whole	18	14	18	14	0.7778
+excise	us-executory-contracts	gpo	page-2	rtf	Lists	21	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-2	rtf	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-2	rtf	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-2	rtf	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-2	txt	Order	876	874	876	874	0.9977
+excise	us-executory-contracts	gpo	page-2	txt	Words	878	876	880	876	0.9966
+excise	us-executory-contracts	gpo	page-2	txt	Paragraphs	20	20	20	20	1.0000
+excise	us-executory-contracts	gpo	page-2	txt	Whole	18	14	18	14	0.7778
+excise	us-executory-contracts	gpo	page-3	html	Order	87	87	87	87	1.0000
+excise	us-executory-contracts	gpo	page-3	html	Words	88	87	88	87	0.9886
+excise	us-executory-contracts	gpo	page-3	html	Paragraphs	1	1	1	1	1.0000
+excise	us-executory-contracts	gpo	page-3	html	Whole	2	2	2	2	1.0000
+excise	us-executory-contracts	gpo	page-3	html	Lists	2	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-3	html	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-3	html	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-3	html	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-3	rtf	Order	87	87	87	87	1.0000
+excise	us-executory-contracts	gpo	page-3	rtf	Words	88	87	88	87	0.9886
+excise	us-executory-contracts	gpo	page-3	rtf	Paragraphs	1	1	1	1	1.0000
+excise	us-executory-contracts	gpo	page-3	rtf	Whole	2	2	2	2	1.0000
+excise	us-executory-contracts	gpo	page-3	rtf	Lists	2	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-3	rtf	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-3	rtf	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-3	rtf	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-3	txt	Order	87	87	87	87	1.0000
+excise	us-executory-contracts	gpo	page-3	txt	Words	88	87	88	87	0.9886
+excise	us-executory-contracts	gpo	page-3	txt	Paragraphs	1	1	1	1	1.0000
+excise	us-executory-contracts	gpo	page-3	txt	Whole	2	2	2	2	1.0000
+excise	us-executory-contracts	gpo	page-4	html	Order	230	230	230	230	1.0000
+excise	us-executory-contracts	gpo	page-4	html	Words	231	230	231	230	0.9957
+excise	us-executory-contracts	gpo	page-4	html	Paragraphs	5	3	3	3	0.7500
+excise	us-executory-contracts	gpo	page-4	html	Whole	6	2	6	2	0.3333
+excise	us-executory-contracts	gpo	page-4	html	Lists	6	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-4	html	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-4	html	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-4	html	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-4	rtf	Order	230	230	230	230	1.0000
+excise	us-executory-contracts	gpo	page-4	rtf	Words	231	230	231	230	0.9957
+excise	us-executory-contracts	gpo	page-4	rtf	Paragraphs	5	3	3	3	0.7500
+excise	us-executory-contracts	gpo	page-4	rtf	Whole	6	2	6	2	0.3333
+excise	us-executory-contracts	gpo	page-4	rtf	Lists	6	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-4	rtf	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-4	rtf	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-4	rtf	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-4	txt	Order	230	230	230	230	1.0000
+excise	us-executory-contracts	gpo	page-4	txt	Words	231	230	231	230	0.9957
+excise	us-executory-contracts	gpo	page-4	txt	Paragraphs	5	3	3	3	0.7500
+excise	us-executory-contracts	gpo	page-4	txt	Whole	6	2	6	2	0.3333
+excise	us-executory-contracts	gpo	page-5	html	Order	455	454	455	454	0.9978
+excise	us-executory-contracts	gpo	page-5	html	Words	456	455	457	455	0.9967
+excise	us-executory-contracts	gpo	page-5	html	Paragraphs	11	10	10	10	0.9524
+excise	us-executory-contracts	gpo	page-5	html	Whole	12	8	12	8	0.6667
+excise	us-executory-contracts	gpo	page-5	html	Lists	12	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-5	html	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-5	html	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-5	html	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-5	rtf	Order	455	454	455	454	0.9978
+excise	us-executory-contracts	gpo	page-5	rtf	Words	456	455	457	455	0.9967
+excise	us-executory-contracts	gpo	page-5	rtf	Paragraphs	11	10	10	10	0.9524
+excise	us-executory-contracts	gpo	page-5	rtf	Whole	12	8	12	8	0.6667
+excise	us-executory-contracts	gpo	page-5	rtf	Lists	12	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-5	rtf	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-5	rtf	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-5	rtf	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-5	txt	Order	455	454	455	454	0.9978
+excise	us-executory-contracts	gpo	page-5	txt	Words	456	455	457	455	0.9967
+excise	us-executory-contracts	gpo	page-5	txt	Paragraphs	11	10	10	10	0.9524
+excise	us-executory-contracts	gpo	page-5	txt	Whole	12	8	12	8	0.6667
+excise	us-executory-contracts	gpo	page-6	html	Order	426	426	426	426	1.0000
+excise	us-executory-contracts	gpo	page-6	html	Words	428	426	428	426	0.9953
+excise	us-executory-contracts	gpo	page-6	html	Paragraphs	7	6	6	6	0.9231
+excise	us-executory-contracts	gpo	page-6	html	Whole	7	6	7	6	0.8571
+excise	us-executory-contracts	gpo	page-6	html	Lists	8	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-6	html	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-6	html	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-6	html	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-6	rtf	Order	426	426	426	426	1.0000
+excise	us-executory-contracts	gpo	page-6	rtf	Words	428	426	428	426	0.9953
+excise	us-executory-contracts	gpo	page-6	rtf	Paragraphs	7	6	6	6	0.9231
+excise	us-executory-contracts	gpo	page-6	rtf	Whole	7	6	7	6	0.8571
+excise	us-executory-contracts	gpo	page-6	rtf	Lists	8	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-6	rtf	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-6	rtf	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-6	rtf	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-6	txt	Order	426	426	426	426	1.0000
+excise	us-executory-contracts	gpo	page-6	txt	Words	428	426	428	426	0.9953
+excise	us-executory-contracts	gpo	page-6	txt	Paragraphs	7	6	6	6	0.9231
+excise	us-executory-contracts	gpo	page-6	txt	Whole	7	6	7	6	0.8571
+excise	us-executory-contracts	gpo	page-7	html	Order	360	360	360	360	1.0000
+excise	us-executory-contracts	gpo	page-7	html	Words	362	360	362	360	0.9945
+excise	us-executory-contracts	gpo	page-7	html	Paragraphs	13	12	12	12	0.9600
+excise	us-executory-contracts	gpo	page-7	html	Whole	11	10	11	10	0.9091
+excise	us-executory-contracts	gpo	page-7	html	Lists	14	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-7	html	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-7	html	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-7	html	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-7	rtf	Order	360	360	360	360	1.0000
+excise	us-executory-contracts	gpo	page-7	rtf	Words	362	360	362	360	0.9945
+excise	us-executory-contracts	gpo	page-7	rtf	Paragraphs	13	12	12	12	0.9600
+excise	us-executory-contracts	gpo	page-7	rtf	Whole	11	10	11	10	0.9091
+excise	us-executory-contracts	gpo	page-7	rtf	Lists	14	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-7	rtf	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-7	rtf	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-7	rtf	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-7	txt	Order	360	360	360	360	1.0000
+excise	us-executory-contracts	gpo	page-7	txt	Words	362	360	362	360	0.9945
+excise	us-executory-contracts	gpo	page-7	txt	Paragraphs	13	12	12	12	0.9600
+excise	us-executory-contracts	gpo	page-7	txt	Whole	11	10	11	10	0.9091
+excise	us-executory-contracts	gpo	page-8	html	Order	31	31	31	31	1.0000
+excise	us-executory-contracts	gpo	page-8	html	Words	31	31	31	31	1.0000
+excise	us-executory-contracts	gpo	page-8	html	Paragraphs	1	1	1	1	1.0000
+excise	us-executory-contracts	gpo	page-8	html	Whole	1	1	1	1	1.0000
+excise	us-executory-contracts	gpo	page-8	html	Lists	2	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-8	html	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-8	html	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-8	html	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-8	rtf	Order	31	31	31	31	1.0000
+excise	us-executory-contracts	gpo	page-8	rtf	Words	31	31	31	31	1.0000
+excise	us-executory-contracts	gpo	page-8	rtf	Paragraphs	1	1	1	1	1.0000
+excise	us-executory-contracts	gpo	page-8	rtf	Whole	1	1	1	1	1.0000
+excise	us-executory-contracts	gpo	page-8	rtf	Lists	2	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-8	rtf	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-8	rtf	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-8	rtf	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-8	txt	Order	31	31	31	31	1.0000
+excise	us-executory-contracts	gpo	page-8	txt	Words	31	31	31	31	1.0000
+excise	us-executory-contracts	gpo	page-8	txt	Paragraphs	1	1	1	1	1.0000
+excise	us-executory-contracts	gpo	page-8	txt	Whole	1	1	1	1	1.0000
+excise	us-executory-contracts	gpo	page-9	html	Order	358	358	358	358	1.0000
+excise	us-executory-contracts	gpo	page-9	html	Words	360	358	360	358	0.9944
+excise	us-executory-contracts	gpo	page-9	html	Paragraphs	5	5	5	5	1.0000
+excise	us-executory-contracts	gpo	page-9	html	Whole	6	6	6	6	1.0000
+excise	us-executory-contracts	gpo	page-9	html	Lists	6	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-9	html	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-9	html	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-9	html	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-9	rtf	Order	358	358	358	358	1.0000
+excise	us-executory-contracts	gpo	page-9	rtf	Words	360	358	360	358	0.9944
+excise	us-executory-contracts	gpo	page-9	rtf	Paragraphs	5	5	5	5	1.0000
+excise	us-executory-contracts	gpo	page-9	rtf	Whole	6	6	6	6	1.0000
+excise	us-executory-contracts	gpo	page-9	rtf	Lists	6	0	0	0	0.0000
+excise	us-executory-contracts	gpo	page-9	rtf	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	page-9	rtf	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	page-9	rtf	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	page-9	txt	Order	358	358	358	358	1.0000
+excise	us-executory-contracts	gpo	page-9	txt	Words	360	358	360	358	0.9944
+excise	us-executory-contracts	gpo	page-9	txt	Paragraphs	5	5	5	5	1.0000
+excise	us-executory-contracts	gpo	page-9	txt	Whole	6	6	6	6	1.0000
+excise	us-executory-contracts	gpo	section	html	Order	3699	3691	3699	3691	0.9978
+excise	us-executory-contracts	gpo	section	html	Words	3709	3699	3742	3699	0.9929
+excise	us-executory-contracts	gpo	section	html	Paragraphs	92	89	131	89	0.7982
+excise	us-executory-contracts	gpo	section	html	Whole	80	50	80	50	0.6250
+excise	us-executory-contracts	gpo	section	html	Lists	93	0	0	0	0.0000
+excise	us-executory-contracts	gpo	section	html	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	section	html	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	section	html	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	section	rtf	Order	3699	3691	3699	3691	0.9978
+excise	us-executory-contracts	gpo	section	rtf	Words	3709	3699	3742	3699	0.9929
+excise	us-executory-contracts	gpo	section	rtf	Paragraphs	92	89	131	89	0.7982
+excise	us-executory-contracts	gpo	section	rtf	Whole	80	50	80	50	0.6250
+excise	us-executory-contracts	gpo	section	rtf	Lists	93	0	0	0	0.0000
+excise	us-executory-contracts	gpo	section	rtf	Tables	0	0	0	0	
+excise	us-executory-contracts	gpo	section	rtf	Emphasis	0	0	0	0	
+excise	us-executory-contracts	gpo	section	rtf	Links	0	0	0	0	
+excise	us-executory-contracts	gpo	section	txt	Order	3699	3691	3699	3691	0.9978
+excise	us-executory-contracts	gpo	section	txt	Words	3709	3699	3742	3699	0.9929
+excise	us-executory-contracts	gpo	section	txt	Paragraphs	92	89	131	89	0.7982
+excise	us-executory-contracts	gpo	section	txt	Whole	80	50	80	50	0.6250
+excise	us-patent-infringement	gpo	page-2	html	Order	453	453	453	453	1.0000
+excise	us-patent-infringement	gpo	page-2	html	Words	453	453	453	453	1.0000
+excise	us-patent-infringement	gpo	page-2	html	Paragraphs	9	8	8	8	0.9412
+excise	us-patent-infringement	gpo	page-2	html	Whole	9	7	9	7	0.7778
+excise	us-patent-infringement	gpo	page-2	html	Lists	8	0	0	0	0.0000
+excise	us-patent-infringement	gpo	page-2	html	Tables	0	0	0	0	
+excise	us-patent-infringement	gpo	page-2	html	Emphasis	0	0	5	0	0.0000
+excise	us-patent-infringement	gpo	page-2	html	Links	0	0	0	0	
+excise	us-patent-infringement	gpo	page-2	rtf	Order	453	453	453	453	1.0000
+excise	us-patent-infringement	gpo	page-2	rtf	Words	453	453	453	453	1.0000
+excise	us-patent-infringement	gpo	page-2	rtf	Paragraphs	9	8	8	8	0.9412
+excise	us-patent-infringement	gpo	page-2	rtf	Whole	9	7	9	7	0.7778
+excise	us-patent-infringement	gpo	page-2	rtf	Lists	8	0	0	0	0.0000
+excise	us-patent-infringement	gpo	page-2	rtf	Tables	0	0	0	0	
+excise	us-patent-infringement	gpo	page-2	rtf	Emphasis	0	0	5	0	0.0000
+excise	us-patent-infringement	gpo	page-2	rtf	Links	0	0	0	0	
+excise	us-patent-infringement	gpo	page-2	txt	Order	453	453	453	453	1.0000
+excise	us-patent-infringement	gpo	page-2	txt	Words	453	453	453	453	1.0000
+excise	us-patent-infringement	gpo	page-2	txt	Paragraphs	9	8	8	8	0.9412
+excise	us-patent-infringement	gpo	page-2	txt	Whole	9	7	9	7	0.7778
+excise	us-patent-infringement	gpo	page-3	html	Order	840	839	840	839	0.9988
+excise	us-patent-infringement	gpo	page-3	html	Words	841	840	842	840	0.9982
+excise	us-patent-infringement	gpo	page-3	html	Paragraphs	14	13	13	12	0.9258
+excise	us-patent-infringement	gpo	page-3	html	Whole	13	8	13	8	0.6154
+excise	us-patent-infringement	gpo	page-3	html	Lists	14	0	0	0	0.0000
+excise	us-patent-infringement	gpo	page-3	html	Tables	0	0	0	0	
+excise	us-patent-infringement	gpo	page-3	html	Emphasis	0	0	5	0	0.0000
+excise	us-patent-infringement	gpo	page-3	html	Links	0	0	0	0	
+excise	us-patent-infringement	gpo	page-3	rtf	Order	840	839	840	839	0.9988
+excise	us-patent-infringement	gpo	page-3	rtf	Words	841	840	842	840	0.9982
+excise	us-patent-infringement	gpo	page-3	rtf	Paragraphs	14	13	13	12	0.9258
+excise	us-patent-infringement	gpo	page-3	rtf	Whole	13	8	13	8	0.6154
+excise	us-patent-infringement	gpo	page-3	rtf	Lists	14	0	0	0	0.0000
+excise	us-patent-infringement	gpo	page-3	rtf	Tables	0	0	0	0	
+excise	us-patent-infringement	gpo	page-3	rtf	Emphasis	0	0	5	0	0.0000
+excise	us-patent-infringement	gpo	page-3	rtf	Links	0	0	0	0	
+excise	us-patent-infringement	gpo	page-3	txt	Order	840	839	840	839	0.9988
+excise	us-patent-infringement	gpo	page-3	txt	Words	841	840	842	840	0.9982
+excise	us-patent-infringement	gpo	page-3	txt	Paragraphs	14	13	13	12	0.9258
+excise	us-patent-infringement	gpo	page-3	txt	Whole	13	8	13	8	0.6154
+excise	us-patent-infringement	gpo	section	html	Order	1826	1823	1826	1823	0.9984
+excise	us-patent-infringement	gpo	section	html	Words	1827	1826	1836	1826	0.9970
+excise	us-patent-infringement	gpo	section	html	Paragraphs	32	30	30	28	0.9354
+excise	us-patent-infringement	gpo	section	html	Whole	28	17	28	17	0.6071
+excise	us-patent-infringement	gpo	section	html	Lists	30	0	0	0	0.0000
+excise	us-patent-infringement	gpo	section	html	Tables	0	0	0	0	
+excise	us-patent-infringement	gpo	section	html	Emphasis	0	0	10	0	0.0000
+excise	us-patent-infringement	gpo	section	html	Links	0	0	0	0	
+excise	us-patent-infringement	gpo	section	rtf	Order	1826	1823	1826	1823	0.9984
+excise	us-patent-infringement	gpo	section	rtf	Words	1827	1826	1836	1826	0.9970
+excise	us-patent-infringement	gpo	section	rtf	Paragraphs	32	30	30	28	0.9354
+excise	us-patent-infringement	gpo	section	rtf	Whole	28	17	28	17	0.6071
+excise	us-patent-infringement	gpo	section	rtf	Lists	30	0	0	0	0.0000
+excise	us-patent-infringement	gpo	section	rtf	Tables	0	0	0	0	
+excise	us-patent-infringement	gpo	section	rtf	Emphasis	0	0	10	0	0.0000
+excise	us-patent-infringement	gpo	section	rtf	Links	0	0	0	0	
+excise	us-patent-infringement	gpo	section	txt	Order	1826	1823	1826	1823	0.9984
+excise	us-patent-infringement	gpo	section	txt	Words	1827	1826	1836	1826	0.9970
+excise	us-patent-infringement	gpo	section	txt	Paragraphs	32	30	30	28	0.9354
+excise	us-patent-infringement	gpo	section	txt	Whole	28	17	28	17	0.6071
+excise	us-wiretap	gpo	page-1	html	Order	297	297	297	297	1.0000
+excise	us-wiretap	gpo	page-1	html	Words	297	297	297	297	1.0000
+excise	us-wiretap	gpo	page-1	html	Paragraphs	9	9	9	9	1.0000
+excise	us-wiretap	gpo	page-1	html	Whole	9	9	9	9	1.0000
+excise	us-wiretap	gpo	page-1	html	Lists	10	0	0	0	0.0000
+excise	us-wiretap	gpo	page-1	html	Tables	0	0	0	0	
+excise	us-wiretap	gpo	page-1	html	Emphasis	0	0	0	0	
+excise	us-wiretap	gpo	page-1	html	Links	0	0	0	0	
+excise	us-wiretap	gpo	page-1	rtf	Order	297	297	297	297	1.0000
+excise	us-wiretap	gpo	page-1	rtf	Words	297	297	297	297	1.0000
+excise	us-wiretap	gpo	page-1	rtf	Paragraphs	9	9	9	9	1.0000
+excise	us-wiretap	gpo	page-1	rtf	Whole	9	9	9	9	1.0000
+excise	us-wiretap	gpo	page-1	rtf	Lists	10	0	0	0	0.0000
+excise	us-wiretap	gpo	page-1	rtf	Tables	0	0	0	0	
+excise	us-wiretap	gpo	page-1	rtf	Emphasis	0	0	0	0	
+excise	us-wiretap	gpo	page-1	rtf	Links	0	0	0	0	
+excise	us-wiretap	gpo	page-1	txt	Order	297	297	297	297	1.0000
+excise	us-wiretap	gpo	page-1	txt	Words	297	297	297	297	1.0000
+excise	us-wiretap	gpo	page-1	txt	Paragraphs	9	9	9	9	1.0000
+excise	us-wiretap	gpo	page-1	txt	Whole	9	9	9	9	1.0000
+excise	us-wiretap	gpo	page-3	html	Order	674	674	674	674	1.0000
+excise	us-wiretap	gpo	page-3	html	Words	674	674	674	674	1.0000
+excise	us-wiretap	gpo	page-3	html	Paragraphs	17	17	17	17	1.0000
+excise	us-wiretap	gpo	page-3	html	Whole	14	14	14	14	1.0000
+excise	us-wiretap	gpo	page-3	html	Lists	14	0	0	0	0.0000
+excise	us-wiretap	gpo	page-3	html	Tables	0	0	0	0	
+excise	us-wiretap	gpo	page-3	html	Emphasis	0	0	0	0	
+excise	us-wiretap	gpo	page-3	html	Links	0	0	0	0	
+excise	us-wiretap	gpo	page-3	rtf	Order	674	674	674	674	1.0000
+excise	us-wiretap	gpo	page-3	rtf	Words	674	674	674	674	1.0000
+excise	us-wiretap	gpo	page-3	rtf	Paragraphs	17	17	17	17	1.0000
+excise	us-wiretap	gpo	page-3	rtf	Whole	14	14	14	14	1.0000
+excise	us-wiretap	gpo	page-3	rtf	Lists	14	0	0	0	0.0000
+excise	us-wiretap	gpo	page-3	rtf	Tables	0	0	0	0	
+excise	us-wiretap	gpo	page-3	rtf	Emphasis	0	0	0	0	
+excise	us-wiretap	gpo	page-3	rtf	Links	0	0	0	0	
+excise	us-wiretap	gpo	page-3	txt	Order	674	674	674	674	1.0000
+excise	us-wiretap	gpo	page-3	txt	Words	674	674	674	674	1.0000
+excise	us-wiretap	gpo	page-3	txt	Paragraphs	17	17	17	17	1.0000
+excise	us-wiretap	gpo	page-3	txt	Whole	14	14	14	14	1.0000
+excise	us-wiretap	gpo	page-4	html	Order	205	205	205	205	1.0000
+excise	us-wiretap	gpo	page-4	html	Words	205	205	205	205	1.0000
+excise	us-wiretap	gpo	page-4	html	Paragraphs	6	4	4	4	0.8000
+excise	us-wiretap	gpo	page-4	html	Whole	6	2	6	2	0.3333
+excise	us-wiretap	gpo	page-4	html	Lists	4	0	0	0	0.0000
+excise	us-wiretap	gpo	page-4	html	Tables	0	0	0	0	
+excise	us-wiretap	gpo	page-4	html	Emphasis	0	0	0	0	
+excise	us-wiretap	gpo	page-4	html	Links	0	0	0	0	
+excise	us-wiretap	gpo	page-4	rtf	Order	205	205	205	205	1.0000
+excise	us-wiretap	gpo	page-4	rtf	Words	205	205	205	205	1.0000
+excise	us-wiretap	gpo	page-4	rtf	Paragraphs	6	4	4	4	0.8000
+excise	us-wiretap	gpo	page-4	rtf	Whole	6	2	6	2	0.3333
+excise	us-wiretap	gpo	page-4	rtf	Lists	4	0	0	0	0.0000
+excise	us-wiretap	gpo	page-4	rtf	Tables	0	0	0	0	
+excise	us-wiretap	gpo	page-4	rtf	Emphasis	0	0	0	0	
+excise	us-wiretap	gpo	page-4	rtf	Links	0	0	0	0	
+excise	us-wiretap	gpo	page-4	txt	Order	205	205	205	205	1.0000
+excise	us-wiretap	gpo	page-4	txt	Words	205	205	205	205	1.0000
+excise	us-wiretap	gpo	page-4	txt	Paragraphs	6	4	4	4	0.8000
+excise	us-wiretap	gpo	page-4	txt	Whole	6	2	6	2	0.3333
+excise	us-wiretap	gpo	page-5	html	Order	555	555	555	555	1.0000
+excise	us-wiretap	gpo	page-5	html	Words	558	555	558	555	0.9946
+excise	us-wiretap	gpo	page-5	html	Paragraphs	18	15	15	15	0.9091
+excise	us-wiretap	gpo	page-5	html	Whole	15	10	15	10	0.6667
+excise	us-wiretap	gpo	page-5	html	Lists	17	0	0	0	0.0000
+excise	us-wiretap	gpo	page-5	html	Tables	0	0	0	0	
+excise	us-wiretap	gpo	page-5	html	Emphasis	0	0	0	0	
+excise	us-wiretap	gpo	page-5	html	Links	0	0	0	0	
+excise	us-wiretap	gpo	page-5	rtf	Order	555	555	555	555	1.0000
+excise	us-wiretap	gpo	page-5	rtf	Words	558	555	558	555	0.9946
+excise	us-wiretap	gpo	page-5	rtf	Paragraphs	18	15	15	15	0.9091
+excise	us-wiretap	gpo	page-5	rtf	Whole	15	10	15	10	0.6667
+excise	us-wiretap	gpo	page-5	rtf	Lists	17	0	0	0	0.0000
+excise	us-wiretap	gpo	page-5	rtf	Tables	0	0	0	0	
+excise	us-wiretap	gpo	page-5	rtf	Emphasis	0	0	0	0	
+excise	us-wiretap	gpo	page-5	rtf	Links	0	0	0	0	
+excise	us-wiretap	gpo	page-5	txt	Order	555	555	555	555	1.0000
+excise	us-wiretap	gpo	page-5	txt	Words	558	555	558	555	0.9946
+excise	us-wiretap	gpo	page-5	txt	Paragraphs	18	15	15	15	0.9091
+excise	us-wiretap	gpo	page-5	txt	Whole	15	10	15	10	0.6667
+excise	us-wiretap	gpo	section	html	Order	2365	2363	2365	2363	0.9992
+excise	us-wiretap	gpo	section	html	Words	2371	2365	2392	2365	0.9931
+excise	us-wiretap	gpo	section	html	Paragraphs	62	55	94	55	0.7051
+excise	us-wiretap	gpo	section	html	Whole	52	27	52	27	0.5192
+excise	us-wiretap	gpo	section	html	Lists	52	0	0	0	0.0000
+excise	us-wiretap	gpo	section	html	Tables	0	0	0	0	
+excise	us-wiretap	gpo	section	html	Emphasis	0	0	0	0	
+excise	us-wiretap	gpo	section	html	Links	0	0	0	0	
+excise	us-wiretap	gpo	section	rtf	Order	2365	2363	2365	2363	0.9992
+excise	us-wiretap	gpo	section	rtf	Words	2371	2365	2392	2365	0.9931
+excise	us-wiretap	gpo	section	rtf	Paragraphs	62	55	94	55	0.7051
+excise	us-wiretap	gpo	section	rtf	Whole	52	27	52	27	0.5192
+excise	us-wiretap	gpo	section	rtf	Lists	52	0	0	0	0.0000
+excise	us-wiretap	gpo	section	rtf	Tables	0	0	0	0	
+excise	us-wiretap	gpo	section	rtf	Emphasis	0	0	0	0	
+excise	us-wiretap	gpo	section	rtf	Links	0	0	0	0	
+excise	us-wiretap	gpo	section	txt	Order	2365	2363	2365	2363	0.9992
+excise	us-wiretap	gpo	section	txt	Words	2371	2365	2392	2365	0.9931
+excise	us-wiretap	gpo	section	txt	Paragraphs	62	55	94	55	0.7051
+excise	us-wiretap	gpo	section	txt	Whole	52	27	52	27	0.5192
+source	eu-copyright	original	all	rtf	Order	22880	22880	22880	22880	1.0000
+source	eu-copyright	original	all	rtf	Words	22880	22880	22880	22880	1.0000
+source	eu-copyright	original	all	rtf	Paragraphs	392	392	392	392	1.0000
+source	eu-copyright	original	all	rtf	Whole	261	261	261	261	1.0000
+source	eu-copyright	original	all	rtf	Lists	201	199	201	199	0.9900
+source	eu-copyright	original	all	rtf	Tables	0	0	0	0	
+source	eu-copyright	original	all	rtf	Emphasis	0	0	0	0	
+source	eu-copyright	original	all	rtf	Links	0	0	0	0	
+source	eu-data-flow	original	all	rtf	Order	6670	6670	6670	6670	1.0000
+source	eu-data-flow	original	all	rtf	Words	6670	6670	6670	6670	1.0000
+source	eu-data-flow	original	all	rtf	Paragraphs	141	141	141	141	1.0000
+source	eu-data-flow	original	all	rtf	Whole	100	100	100	100	1.0000
+source	eu-data-flow	original	all	rtf	Lists	80	80	80	80	1.0000
+source	eu-data-flow	original	all	rtf	Tables	0	0	0	0	
+source	eu-data-flow	original	all	rtf	Emphasis	0	0	0	0	
+source	eu-data-flow	original	all	rtf	Links	0	0	0	0	
+source	eu-interoperable	original	all	rtf	Order	13991	13991	13991	13991	1.0000
+source	eu-interoperable	original	all	rtf	Words	13991	13991	13991	13991	1.0000
+source	eu-interoperable	original	all	rtf	Paragraphs	393	393	393	393	1.0000
+source	eu-interoperable	original	all	rtf	Whole	248	248	248	248	1.0000
+source	eu-interoperable	original	all	rtf	Lists	273	273	273	273	1.0000
+source	eu-interoperable	original	all	rtf	Tables	0	0	0	0	
+source	eu-interoperable	original	all	rtf	Emphasis	0	0	0	0	
+source	eu-interoperable	original	all	rtf	Links	0	0	0	0	
