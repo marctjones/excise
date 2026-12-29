@@ -1,5 +1,10 @@
 using System.Reactive.Linq;
 using System.Text.RegularExpressions;
+using Avalonia;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
@@ -30,6 +35,65 @@ public sealed class SavePipelineTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
     }
 
+    /// <summary>
+    /// #2890: the file is written beside the window, so nothing the user does there may reach the document until it
+    /// is done, and closing waits for it.
+    /// </summary>
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task WhileASaveWrites_KeysAndClicksDoNothing_AndClosingWaits()
+    {
+        var source = Path.Combine(_dir, "source.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(source, pageCount: 3);
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        var window = new MainWindow { DataContext = vm, Width = 1000, Height = 700 };
+        window.Show();
+        await vm.LoadDocumentAsync(source);
+        var closed = false;
+        window.Closed += (_, _) => closed = true;
+        var pressed = 0;
+        window.AddHandler(InputElement.PointerPressedEvent, (_, _) => pressed++, RoutingStrategies.Bubble);
+        void PressKeyAndClick()
+        {
+            window.KeyPress(Key.F, OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control, PhysicalKey.F, "f");
+            window.MouseDown(new Point(500, 400), MouseButton.Left);
+            window.MouseUp(new Point(500, 400), MouseButton.Left);
+        }
+
+        var writing = new TaskCompletionSource<bool>();
+        var save = vm.Document.WhileBusyAsync(() => writing.Task);
+        PressKeyAndClick();
+        vm.IsSearchVisible.Should().BeFalse();
+        pressed.Should().Be(0);
+        window.Close();
+        Dispatcher.UIThread.RunJobs();
+        closed.Should().BeFalse("the file is still being written");
+        vm.IsDocumentLoaded.Should().BeTrue();
+
+        writing.SetResult(true);
+        await save;
+        for (var i = 0; i < 100 && !closed; i++)
+            await Task.Delay(20);
+        closed.Should().BeTrue("the document had no unsaved changes, so nothing is asked");
+    }
+
+    [FixedAvaloniaFact(Timeout = 60000)]
+    public async Task ASave_WritesOffTheWindowsThread_AndTheWindowGoesOnMeanwhile()
+    {
+        var source = Path.Combine(_dir, "source.pdf");
+        TestPdfGenerator.CreateMultiPagePdf(source, pageCount: 3);
+        var vm = MainWindowViewModelTestFactory.Create(thumbnailPrewarmEnabled: false);
+        await vm.LoadDocumentAsync(source);
+        var writer = 0;
+        vm.PdfCoreDocument!.RegisterPreSaveAction(() => writer = Environment.CurrentManagedThreadId);
+
+        await vm.SaveFileAsAsync(Path.Combine(_dir, "copy.pdf"));
+
+        writer.Should().NotBe(0).And.NotBe(Environment.CurrentManagedThreadId);
+        vm.Document.IsBusy.Should().BeFalse();
+        vm.HasUnsavedDocumentChanges.Should().BeFalse();
+        vm.OperationStatus.Should().BeEmpty();
+    }
+
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task Save_OnACopy_WritesTypedTextAndAnOpenNote_InOneSave_AndShowsTheReopenedFile()
     {
@@ -48,6 +112,7 @@ public sealed class SavePipelineTests : IDisposable
             vm.FileState.CurrentFilePath.Should().Be(copy, "fixture: Save now writes in place");
 
             vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
+            Dispatcher.UIThread.RunJobs(); // the new box reports its empty text first
             vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "TYPEDINPLACE", 1);
             await vm.PlaceStickyNoteAsync(1, 100, 700);
             vm.StickyNotePopup!.Text = "Left open at save";

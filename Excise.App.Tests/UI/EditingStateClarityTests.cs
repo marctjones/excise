@@ -173,6 +173,7 @@ public class EditingStateClarityTests : IDisposable
 
         await vm.ToggleTypewriterModeCommand.Execute();
         vm.OnTypewriterTextCreated(new PdfRectangle(72, 600, 400, 660), 1);
+        Dispatcher.UIThread.RunJobs(); // the new box reports its empty text first
         vm.OnTypewriterTextEdited(vm.TypewriterTextOperations.Single().Id, "TYPEDONCE", 1);
 
         await vm.SaveFileAsAsync(bad);

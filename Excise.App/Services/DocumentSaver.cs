@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Excise.Core.Document;
 using Excise.Core.Signatures;
 using Microsoft.Extensions.Logging;
@@ -31,7 +32,7 @@ internal interface ISaveParticipant
     bool SaveFailed();
 }
 
-/// <summary>What one save did; see <see cref="DocumentSaver.Save"/>.</summary>
+/// <summary>What one save did; see <see cref="DocumentSaver.SaveAsync"/>.</summary>
 /// <param name="Failure">Why the save failed; null when it succeeded.</param>
 /// <param name="ChangedBeforeWrite">A participant changed the document, so the saved pages differ from the ones drawn.</param>
 /// <param name="NeedsRerender">After a failure: the in-memory pages changed and must be drawn again.</param>
@@ -46,10 +47,14 @@ internal sealed record SaveOutcome(Exception? Failure, bool ChangedBeforeWrite, 
     public HeldDocument? Previous { get; init; }
 }
 
+/// <summary>An edit came in while the file was written, so the file may not have it.</summary>
+internal sealed class DocumentChangedDuringSaveException()
+    : InvalidOperationException("The document changed while it was being saved.");
+
 /// <summary>
 /// The write transaction behind Save and Save As (#2381). Every registered
 /// <see cref="ISaveParticipant"/> folds its pending edits into the document, the document is
-/// written and reopened through <see cref="PdfDocumentService.SaveDocument"/>, and then either
+/// written and reopened through <see cref="PdfDocumentService.PlanWrite"/>, and then either
 /// every participant commits or every participant that prepared is told the write failed.
 /// </summary>
 /// <remarks>
@@ -78,8 +83,14 @@ internal sealed class DocumentSaver
     /// Write the open document to <paramref name="filePath"/>, or over its own file when null.
     /// A recoverable failure comes back in the outcome; the edits stay pending and counted.
     /// </summary>
+    /// <remarks>
+    /// Only the write leaves the caller's thread (#2890). The caller keeps the user from changing the document
+    /// meanwhile. A change that happens all the same is never lost: the save then counts as failed.
+    /// </remarks>
     /// <param name="answers">See <see cref="PdfDocumentService.SaveDocument"/>.</param>
-    public SaveOutcome Save(string? filePath, FormAnswers? answers = null)
+    /// <param name="revision">Moves with every edit; null where nothing can edit meanwhile.</param>
+    public async Task<SaveOutcome> SaveAsync(
+        string? filePath, FormAnswers? answers = null, Func<(int, int)>? revision = null)
     {
         var document = _documentService.GetCurrentDocument()
             ?? throw new InvalidOperationException("No document loaded");
@@ -94,9 +105,16 @@ internal sealed class DocumentSaver
                 changed |= participant.PrepareForSave(document);
                 prepared.Add(participant);
             }
+            var before = revision?.Invoke();
+            var written = await Task.Run(_documentService.PlanWrite(filePath, answers));
+            if (revision?.Invoke() != before)
+            {
+                _documentService.KeepInsteadOf(written);
+                throw new DocumentChangedDuringSaveException();
+            }
             saved = new SaveOutcome(null, changed, NeedsRerender: false)
             {
-                Previous = _documentService.SaveKeepingPrevious(filePath, answers),
+                Previous = _documentService.ShowWritten(written),
             };
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))

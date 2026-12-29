@@ -120,6 +120,7 @@ internal partial class MainWindow : Window
         _redactionReview = new MainWindowRedactionReviewSurface(this);
 
         InitializeComponent();
+        InputWhileBusy.Refuse(this, () => DataContext as MainWindowViewModel); // before any other handler
         SelectedTextDrag = new TextDrag();
 
         // #1788: "click away to collapse" for the sticky-note popup. Tunnel so
@@ -244,6 +245,16 @@ internal partial class MainWindow : Window
 
         _preferences.SubscribeAppearance(viewModel, _sessionBinding.Remember);
         _preferences.SubscribePerformance(viewModel, _sessionBinding.Remember);
+
+        // #2890: the Mac's menu bar is not in the window, so its items are turned off while a save or an import works on the document.
+        if (OperatingSystem.IsMacOS())
+        {
+            void TurnMenuBarOffWhileBusy(object? sender, PropertyChangedEventArgs? e) =>
+                MainMenuBar.IsEnabled = !viewModel.Document.IsBusy;
+            TurnMenuBarOffWhileBusy(null, null);
+            viewModel.Document.PropertyChanged += TurnMenuBarOffWhileBusy;
+            _sessionBinding.Remember(() => viewModel.Document.PropertyChanged -= TurnMenuBarOffWhileBusy);
+        }
 
         // Subscribe to toast notifications
         var toasts = viewModel.ToastService;

@@ -10,6 +10,7 @@ namespace Excise.App.ViewModels;
 /// </summary>
 internal sealed class PageTyping
 {
+    private readonly OpenDocument _document;
     private readonly AnnotationToolModes _annotationTools;
     private readonly AnnotationActions _annotations;
     private readonly PlacementActions _placing;
@@ -17,8 +18,9 @@ internal sealed class PageTyping
     private readonly XfaFormRuns _xfaRuns;
 
     internal PageTyping(
-        AnnotationToolModes annotationTools, AnnotationActions annotations, PlacementActions placing, StickyNoteActions stickyNotes, XfaFormRuns xfaRuns)
+        OpenDocument document, AnnotationToolModes annotationTools, AnnotationActions annotations, PlacementActions placing, StickyNoteActions stickyNotes, XfaFormRuns xfaRuns)
     {
+        _document = document;
         _annotationTools = annotationTools;
         _annotations = annotations;
         _placing = placing;
@@ -47,9 +49,12 @@ internal sealed class PageTyping
     /// <returns>
     /// Done when the scripts of an XFA form have finished with what was entered (#2754). Whoever writes or reads
     /// the pages awaits it; the window stays in use meanwhile, and its Stop button ends the scripts.
+    /// Likewise when a save or an import works on the document (#2890): typing goes in after it.
     /// </returns>
     internal Task Finish()
     {
+        if (_document.IsBusy)
+            return FinishWhenReadyAsync();
         CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
         FinishDrawing();
         _annotations.FlushOpenFreeTextEditor();
@@ -58,9 +63,17 @@ internal sealed class PageTyping
         return _xfaRuns.SettledAsync();
     }
 
+    private async Task FinishWhenReadyAsync()
+    {
+        await _document.Ready;
+        await Finish();
+    }
+
     /// <summary>As <see cref="Finish"/>, where the caller can wait for the text box and the note to be written.</summary>
     internal async Task FinishAsync()
     {
+        while (_document.IsBusy)
+            await _document.Ready;
         CommitFormFieldTypingRequested?.Invoke(this, EventArgs.Empty);
         FinishDrawing();
         await CommitOpenEditorsAsync();

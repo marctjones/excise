@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Excise.App.ViewModels;
 
 /// <summary>What <see cref="OutgoingCopyActions"/> needs from the window's view-model.</summary>
-internal interface IOutgoingCopyHost
+internal interface IOutgoingCopyHost : IOperationStatus
 {
     /// <summary>Put a form field, text box or note still being typed into the document.</summary>
     Task FinishTypingOnPage();
@@ -25,8 +25,11 @@ internal interface IOutgoingCopyHost
 
     /// <summary>The saved redaction settings.</summary>
     RedactionOptions RedactionOptions { get; }
+}
 
-    /// <summary>The status bar's progress text.</summary>
+/// <summary>The status bar's progress text.</summary>
+internal interface IOperationStatus
+{
     string OperationStatus { get; set; }
 }
 

@@ -28,6 +28,8 @@ internal sealed class DocumentWriteActions
     private readonly RecentFilesList _recentFiles;
     private readonly IUserDialogService _dialogService;
     private readonly ToastService _toastService;
+    private readonly Func<(int, int)> _editRevision;
+    private readonly IOperationStatus _status;
 
     internal DocumentWriteActions(
         ILogger logger,
@@ -42,7 +44,9 @@ internal sealed class DocumentWriteActions
         XfaNoticeViewModel xfaNotice,
         RecentFilesList recentFiles,
         IUserDialogService dialogService,
-        ToastService toastService)
+        ToastService toastService,
+        Func<(int, int)> editRevision,
+        IOperationStatus status)
     {
         _logger = logger;
         _document = document;
@@ -57,6 +61,8 @@ internal sealed class DocumentWriteActions
         _recentFiles = recentFiles;
         _dialogService = dialogService;
         _toastService = toastService;
+        _editRevision = editRevision;
+        _status = status;
     }
 
     /// <summary>
@@ -80,7 +86,8 @@ internal sealed class DocumentWriteActions
                 return false;
             }
 
-            var outcome = _saver.Save(filePath, answers);
+            var outcome = await _document.WhileBusyAsync(
+                "Saving…", _status, () => _saver.SaveAsync(filePath, answers, _editRevision));
             if (!outcome.Succeeded)
             {
                 // #1803: a failed save was silent. #1989: say why and what to do next.

@@ -84,6 +84,7 @@ public class SaveReloadKeepsPagesOnScreenTests
     {
         using var s = await Session.OpenAsync();
         s.Vm.OnTypewriterTextCreated(new PdfRectangle(72, 100, 300, 140), Page);
+        Dispatcher.UIThread.RunJobs(); // the new box reports its empty text first
         s.Vm.OnTypewriterTextEdited(s.Vm.TypewriterTextOperations.Single().Id, "flattened on save", Page);
         await AnnotationPlacementAccuracyTests.WaitForContinuousPageRendered(s.Window, s.Viewer, Page);
         s.Viewer.ViewMode.Should().Be(PdfViewMode.Continuous, "fixture: the save must happen in the continuous view");

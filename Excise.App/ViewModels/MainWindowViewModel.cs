@@ -397,7 +397,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         FilePicker = new DocumentFilePicker(_filePicker);
         WriteBack = new WriteBackActions(_logger, Document, EditingState, _dialogService, _toastService);
         ReadingPlace = new ReadingPlaceActions(_logger, Document, Navigation, _settingsStore, WriteBack);
-        PageTyping = new PageTyping(AnnotationTools, Annotations, Placing, StickyNotes, FormFields.XfaRuns);
+        PageTyping = new PageTyping(Document, AnnotationTools, Annotations, Placing, StickyNotes, FormFields.XfaRuns);
         AnnotationGestures = new AnnotationGestureActions(
             TextSelection, PageTool, AnnotationTools, Annotations, StickyNotes, Placing, TextCopy, Permissions);
         ContextAnnotation = new ContextAnnotationActions(ContextMenu, Annotations, StickyNotes);
@@ -411,7 +411,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             Document, _documentService, _history, Typewriter, RedactionWorkflow, BookmarksPane, Navigation, DocumentReload);
         var writer = new DocumentWriteActions(
             _logger, Document, _documentService, _saver, WriteBack, EditingState, undoPastSave, DocumentReload,
-            BookmarksPane, XfaNotice, _recentFilesList, _dialogService, _toastService);
+            BookmarksPane, XfaNotice, _recentFilesList, _dialogService, _toastService, () => EditRevision, this);
         DocumentSave = new DocumentSaveActions(
             _logger, Document, writer, WriteBack, OutgoingCopies, CertificateSigning, FilePicker,
             _filenameSuggestionService, _dialogService, _toastService, PageTyping, this);

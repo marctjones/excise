@@ -282,33 +282,69 @@ internal class PdfDocumentService
     /// <see cref="SaveDocument"/>, but the instance that was written comes back open, so that Undo can
     /// return to it (#2617). The caller owns it: <see cref="Exchange"/> it or dispose it.
     /// </summary>
-    internal HeldDocument SaveKeepingPrevious(string? filePath, FormAnswers? answers)
+    internal HeldDocument SaveKeepingPrevious(string? filePath, FormAnswers? answers) =>
+        ShowWritten(PlanWrite(filePath, answers)());
+
+    /// <summary>
+    /// A save in two steps (#2890): the function returned here writes the current document and opens the written
+    /// file. It runs on any thread, and nothing may change the document until it is done.
+    /// <see cref="ShowWritten"/> then makes that file the current document.
+    /// </summary>
+    internal Func<WrittenDocument> PlanWrite(string? filePath, FormAnswers? answers)
     {
-        if (_currentDocument == null)
-            throw new InvalidOperationException("No document loaded");
+        var document = _currentDocument ?? throw new InvalidOperationException("No document loaded");
+        var openPath = _currentFilePath;
+        var savePath = filePath ?? openPath ?? throw new ArgumentException("File path is required");
+        var password = _currentUserPassword;
+        var encryption = GetReEncryptionOptions();
+        return () =>
+        {
+            if (answers != null)
+                answers.Save(openPath!, savePath, document.SourceFileState);
+            else
+                document.Save(savePath, encryption);
+            _logger.LogInformation("PDF saved to: {FilePath}", savePath);
 
-        var savePath = filePath ?? _currentFilePath
-            ?? throw new ArgumentException("File path is required");
+            // Opened again to reset in-memory state from the persisted bytes.
+            var reopened = OpenCurrent(savePath, password);
+            // #1547: the saved copy is marked (so this is a no-op re-check), or a
+            // redaction removed its XFA form (so the result goes back to null).
+            return new WrittenDocument(document, savePath, reopened, LayOutDynamicXfa(reopened));
+        };
+    }
 
-        if (answers != null)
-            answers.Save(_currentFilePath!, savePath, _currentDocument.SourceFileState);
-        else
-            _currentDocument.Save(savePath, GetReEncryptionOptions());
-        _logger.LogInformation("PDF saved to: {FilePath}", savePath);
-        // #2024: read before the reload; the reopened copy no longer carries what was removed.
-        LastSaveCertificationRemovals = _currentDocument.CertificationRemovals?.ToArray() ?? Array.Empty<string>();
-        LastSaveStaleXfaAnswers = _currentDocument.XfaStaticDataSync?.NotUpdated.ToArray() ?? Array.Empty<string>();
+    /// <summary>Make the written file the current document. The instance that was written comes back open.</summary>
+    internal HeldDocument ShowWritten(WrittenDocument written)
+    {
+        if (!ReferenceEquals(written.Source, _currentDocument))
+            throw new InvalidOperationException("Another document was opened during the save.");
 
-        // Reload to reset in-memory state from the persisted bytes.
-        var previous = new HeldDocument(_currentDocument, XfaLayout);
-        _currentDocument = OpenCurrent(savePath, _currentUserPassword);
+        // #2024: the reopened copy no longer carries what was removed.
+        LastSaveCertificationRemovals = written.Source.CertificationRemovals?.ToArray() ?? Array.Empty<string>();
+        LastSaveStaleXfaAnswers = written.Source.XfaStaticDataSync?.NotUpdated.ToArray() ?? Array.Empty<string>();
+
+        var previous = new HeldDocument(written.Source, XfaLayout);
+        _currentDocument = written.Reopened;
         _readFromCurrentFile = _currentDocument;
-        _currentFilePath = savePath;
-        // #1547: the saved copy is marked (so this is a no-op re-check), or a
-        // redaction removed its XFA form (so the result goes back to null).
-        XfaLayout = LayOutDynamicXfa(_currentDocument);
+        _currentFilePath = written.Path;
+        XfaLayout = written.XfaLayout;
         DocumentReleased?.Invoke(DocumentReleaseReason.SaveReload, previous.Document);
         return previous;
+    }
+
+    /// <summary>
+    /// The current document changed while it was written, so it stays open and the next save writes it again. Its own
+    /// file may be the one just written.
+    /// </summary>
+    internal void KeepInsteadOf(WrittenDocument written)
+    {
+        if (ReferenceEquals(written.Source, _currentDocument)
+            && written.Reopened.SourceFileState is { } file && written.Source.SourceFileState?.IsSameFileAs(file.FullPath) == true)
+        {
+            written.Source.SourceFileState = file;
+            _readFromCurrentFile = null;
+        }
+        written.Reopened.Dispose();
     }
 
     /// <summary>
@@ -666,6 +702,9 @@ internal class PdfDocumentService
             DocumentReleased?.Invoke(DocumentReleaseReason.Closed, closed!);
     }
 }
+
+/// <summary>A document written to a file, and that file opened; see <see cref="PdfDocumentService.PlanWrite"/>.</summary>
+internal sealed record WrittenDocument(PdfDocument Source, string Path, PdfDocument Reopened, XfaLayoutResult? XfaLayout);
 
 /// <summary>An open document that is not the current one, kept so that Undo can go back past a save (#2617).</summary>
 internal sealed class HeldDocument(PdfDocument document, XfaLayoutResult? xfaLayout) : IDisposable

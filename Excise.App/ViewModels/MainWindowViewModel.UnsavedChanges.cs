@@ -25,10 +25,11 @@ internal partial class MainWindowViewModel : IUnsavedChangesHost, IUnsavedChange
     /// dirty) must close without a round trip through the dispatcher.
     /// Combines the document-loaded check with
     /// <c>DocumentStateManager.HasUnsavedChanges</c>, whose counters
-    /// deliberately outlive a document close.
+    /// deliberately outlive a document close. A document a save or an import works on
+    /// counts too (#2890), so that closing it waits.
     /// </remarks>
     public bool HasUnsavedDocumentChanges =>
-        _documentService.IsDocumentLoaded && FileState.HasUnsavedChanges;
+        _documentService.IsDocumentLoaded && (FileState.HasUnsavedChanges || Document.IsBusy);
 
     /// <summary>
     /// The text of the system title bar (#1664, #1552/#1553): the document's

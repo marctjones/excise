@@ -48,14 +48,14 @@ public sealed class DocumentSaverTests : IDisposable
     }
 
     [Fact]
-    public void ASave_PreparesInOrder_Writes_ThenCommitsEveryone()
+    public async Task ASave_PreparesInOrder_Writes_ThenCommitsEveryone()
     {
         var (saver, service) = Create();
         saver.Register(new Participant("note", _calls));
         saver.Register(new Participant("typed", _calls, changes: true));
         var target = Path.Combine(_dir, "out.pdf");
 
-        var outcome = saver.Save(target);
+        var outcome = await saver.SaveAsync(target);
 
         outcome.Succeeded.Should().BeTrue();
         outcome.ChangedBeforeWrite.Should().BeTrue("a participant changed the document before the write");
@@ -65,13 +65,13 @@ public sealed class DocumentSaverTests : IDisposable
     }
 
     [Fact]
-    public void AFailedWrite_TellsEveryPreparedParticipant_AndCommitsNone()
+    public async Task AFailedWrite_TellsEveryPreparedParticipant_AndCommitsNone()
     {
         var (saver, service) = Create();
         saver.Register(new Participant("note", _calls));
         saver.Register(new Participant("typed", _calls, changes: true));
 
-        var outcome = saver.Save(Path.Combine(_dir, "no-such-folder", "out.pdf"));
+        var outcome = await saver.SaveAsync(Path.Combine(_dir, "no-such-folder", "out.pdf"));
 
         outcome.Succeeded.Should().BeFalse();
         outcome.Failure.Should().NotBeNull();
@@ -81,18 +81,40 @@ public sealed class DocumentSaverTests : IDisposable
     }
 
     [Fact]
-    public void AParticipantThatRefuses_StopsTheSaveBeforeAnythingIsWritten()
+    public async Task AParticipantThatRefuses_StopsTheSaveBeforeAnythingIsWritten()
     {
         var (saver, service) = Create();
         saver.Register(new Participant("note", _calls));
         saver.Register(new Participant("typed", _calls, throwOnPrepare: true));
         var target = Path.Combine(_dir, "out.pdf");
 
-        var outcome = saver.Save(target);
+        var outcome = await saver.SaveAsync(target);
 
         outcome.Failure.Should().BeOfType<InvalidOperationException>();
         File.Exists(target).Should().BeFalse();
         _calls.Should().Equal("note.prepare", "typed.prepare", "note.failed");
+        service.CloseDocument();
+    }
+
+    /// <summary>#2890: the write is beside the window, and an edit that gets in all the same must not be lost.</summary>
+    [Fact]
+    public async Task AnEditDuringTheWrite_KeepsTheDocumentOpenWithIt_AndTheNextSaveWritesIt()
+    {
+        var (saver, service) = Create();
+        var document = service.GetCurrentDocument()!;
+        saver.Register(new Participant("typed", _calls));
+        var asked = 0;
+
+        var outcome = await saver.SaveAsync(null, revision: () => (asked++, 0));
+
+        outcome.Failure.Should().BeOfType<DocumentChangedDuringSaveException>();
+        _calls.Should().Equal("typed.prepare", "typed.failed");
+        service.GetCurrentDocument().Should().BeSameAs(document);
+        service.ReadsCurrentFile.Should().BeFalse("the file is a newer one than the document was read from");
+
+        service.InsertBlankPage(1, 0);
+        (await saver.SaveAsync(null)).Failure.Should().BeNull("the first save's file is not another program's change");
+        service.PageCount.Should().Be(2);
         service.CloseDocument();
     }
 }
