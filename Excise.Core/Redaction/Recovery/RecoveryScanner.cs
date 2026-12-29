@@ -99,21 +99,27 @@ public static class RecoveryScanner
         ArgumentNullException.ThrowIfNull(builder);
         options ??= RecoveryScanOptions.Default;
 
-        var marks = RedactionMarkDetector.Detect(document);
+        // Each step's share of the time, measured on long documents. A step that goes page by page moves within its share.
+        var steps = new Steps(options.Progress, document.PageCount, cancellationToken);
+        var marks = RedactionMarkDetector.Detect(document, steps.Next(5));
         builder.AddMarks(marks);
 
-        AddHiddenText(document, builder, cancellationToken);
-        AddMarkRegionText(document, marks, builder, cancellationToken);
+        AddHiddenText(document, builder, cancellationToken, steps.Next(25));
+        AddMarkRegionText(document, marks, builder, cancellationToken, steps.Next(2));
+        steps.Next(50);
         var visibleCarrierText = AddCarriers(document, builder, cancellationToken);
-        AddMarkedContent(document, builder, cancellationToken);
-        AddCoveredContent(document, builder, cancellationToken, options);
+        AddMarkedContent(document, builder, cancellationToken, steps.Next(2));
+        AddCoveredContent(document, builder, cancellationToken, options, steps.Next(1));
+        steps.Next(3);
         AddFormFields(document, builder, visibleCarrierText, cancellationToken);
         AddResidualArtefacts(document, builder, cancellationToken);
         AddXfaValues(document, builder, cancellationToken);
         AddImageLayerLeaks(document, builder, cancellationToken, options);
         AddMarkFits(document, marks, builder, dictionary, cancellationToken);
-        AddSpacing(document, marks, builder, cancellationToken);
+        AddSpacing(document, marks, builder, cancellationToken, steps.Next(2));
+        steps.Next(10);
         AddPriorRevision(pdfBytes, builder, cancellationToken);
+        steps.Next(0);
 
         // #2413: no OCR engine, so text inside images is never checked. Declared
         // here, not by each caller, so no report can read as covering it.
@@ -196,11 +202,33 @@ public static class RecoveryScanner
         }
     }
 
+    /// <summary>How far a scan has come, and the place where it can be stopped.</summary>
+    private sealed class Steps(IProgress<int>? progress, int pageCount, CancellationToken cancellationToken)
+    {
+        private int _done;
+        private int _share;
+
+        /// <summary>The step before is done and one with this share of the whole begins. Returns what to call before each page.</summary>
+        public Action<int> Next(int share)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            _done += _share;
+            _share = share;
+            progress?.Report(_done);
+            var done = _done;
+            return page =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                progress?.Report(done + share * (page - 1) / Math.Max(1, pageCount));
+            };
+        }
+    }
+
     private static void AddHiddenText(
-        PdfDocument document, RecoveryReportBuilder builder, CancellationToken cancellationToken)
+        PdfDocument document, RecoveryReportBuilder builder, CancellationToken cancellationToken, Action<int> beforePage)
     {
         builder.ChannelRan(Channels.HiddenText);
-        foreach (var hit in HiddenTextDetector.ScanForAudit(document))
+        foreach (var hit in HiddenTextDetector.ScanForAudit(document, beforePage))
         {
             cancellationToken.ThrowIfCancellationRequested();
             builder.AddFinding(
@@ -223,11 +251,12 @@ public static class RecoveryScanner
         PdfDocument document,
         IReadOnlyList<RedactionMark> marks,
         RecoveryReportBuilder builder,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<int> beforePage)
     {
         builder.ChannelRan(Channels.MarkRegion);
         foreach (var hit in MarkRegionTextRecovery.Scan(
-                     document, marks, reason => builder.ChannelSkipped(Channels.MarkRegion + " (partial)", reason)))
+                     document, marks, reason => builder.ChannelSkipped(Channels.MarkRegion + " (partial)", reason), beforePage))
         {
             cancellationToken.ThrowIfCancellationRequested();
             builder.AddFinding(RecoveredFinding.Certain(
@@ -291,11 +320,11 @@ public static class RecoveryScanner
     }
 
     private static void AddMarkedContent(
-        PdfDocument document, RecoveryReportBuilder builder, CancellationToken cancellationToken)
+        PdfDocument document, RecoveryReportBuilder builder, CancellationToken cancellationToken, Action<int> beforePage)
     {
         builder.ChannelRan(Channels.MarkedContent);
         foreach (var hit in MarkedContentTextRecovery.Scan(
-                     document, reason => builder.ChannelSkipped(Channels.MarkedContent + " (partial)", reason)))
+                     document, reason => builder.ChannelSkipped(Channels.MarkedContent + " (partial)", reason), beforePage))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var carrier = hit.NamedPropertyList
@@ -317,7 +346,7 @@ public static class RecoveryScanner
     /// </summary>
     private static void AddCoveredContent(
         PdfDocument document, RecoveryReportBuilder builder, CancellationToken cancellationToken,
-        RecoveryScanOptions options)
+        RecoveryScanOptions options, Action<int> beforePage)
     {
         builder.ChannelRan(Channels.CoveredVector);
         if (options.IncludeDeferredChannels)
@@ -327,7 +356,7 @@ public static class RecoveryScanner
                 RecoveryChannelTiers.DeferralReason(Channels.CoveredImage));
 
         foreach (var hit in CoveredContentRecovery.Scan(
-                     document, reason => builder.ChannelSkipped(Channels.CoveredVector + " (partial)", reason)))
+                     document, reason => builder.ChannelSkipped(Channels.CoveredVector + " (partial)", reason), beforePage))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var isImage = hit.Kind == "image";
@@ -370,11 +399,12 @@ public static class RecoveryScanner
 
     /// <summary>#1689 — what the spacing on a redacted line can tell about the removed text.</summary>
     private static void AddSpacing(
-        PdfDocument document, IReadOnlyList<RedactionMark> marks, RecoveryReportBuilder builder, CancellationToken cancellationToken)
+        PdfDocument document, IReadOnlyList<RedactionMark> marks, RecoveryReportBuilder builder, CancellationToken cancellationToken,
+        Action<int> beforePage)
     {
         builder.ChannelRan(Channels.Spacing);
         foreach (var finding in LineSpacingRecovery.Scan(
-                     document, marks, reason => builder.ChannelSkipped(Channels.Spacing + " (partial)", reason)))
+                     document, marks, reason => builder.ChannelSkipped(Channels.Spacing + " (partial)", reason), beforePage))
         {
             cancellationToken.ThrowIfCancellationRequested();
             builder.AddFinding(RecoveredFinding.PresentOnly(

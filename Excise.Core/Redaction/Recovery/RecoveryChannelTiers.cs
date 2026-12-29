@@ -163,4 +163,7 @@ public sealed record RecoveryScanOptions(bool IncludeDeferredChannels = false)
 
     /// <summary>Every channel this assembly can run, deferred ones included.</summary>
     public static readonly RecoveryScanOptions IncludingDeferred = new(IncludeDeferredChannels: true);
+
+    /// <summary>Told how much of the scan is done, from 0 to 100.</summary>
+    internal IProgress<int>? Progress { get; init; }
 }

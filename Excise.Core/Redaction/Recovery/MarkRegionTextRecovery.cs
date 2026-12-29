@@ -52,7 +52,7 @@ internal static class MarkRegionTextRecovery
     /// <param name="onIncomplete">Told, once, which marked pages could not be laid out
     /// (#2365): a mark whose page will not read is unexamined, not empty.</param>
     public static IReadOnlyList<MarkRegionText> Scan(
-        PdfDocument document, IReadOnlyList<RedactionMark> marks, Action<string>? onIncomplete = null)
+        PdfDocument document, IReadOnlyList<RedactionMark> marks, Action<string>? onIncomplete = null, Action<int>? beforePage = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(marks);
@@ -65,6 +65,7 @@ internal static class MarkRegionTextRecovery
                                         or RedactionMarkKind.FormXObjectBox)
                      .GroupBy(m => m.PageNumber))
         {
+            beforePage?.Invoke(byPage.Key);
             IReadOnlyList<Graphics.Letter> letters;
             try { letters = document.GetPage(byPage.Key).Letters; }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { unreadable.Add(byPage.Key); continue; }

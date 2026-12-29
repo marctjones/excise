@@ -33,13 +33,16 @@ internal static class LineSpacingRecovery
     /// <param name="document">The document.</param>
     /// <param name="marks">Its redaction marks: only their lines are searched for shifts.</param>
     /// <param name="onIncomplete">Called once with why, when a page could not be read.</param>
+    /// <param name="beforePage">Called with each 1-based page number, for progress and to stop by throwing.</param>
     public static IReadOnlyList<Finding> Scan(
-        PdfDocument document, IReadOnlyList<RedactionMark> marks, Action<string>? onIncomplete = null)
+        PdfDocument document, IReadOnlyList<RedactionMark> marks, Action<string>? onIncomplete = null,
+        Action<int>? beforePage = null)
     {
         var found = new List<Finding>();
         var unread = new List<int>();
         for (var number = 1; number <= document.PageCount; number++)
         {
+            beforePage?.Invoke(number);
             try
             {
                 var page = document.GetPage(number);

@@ -268,7 +268,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         nameof(_windowHost), nameof(_dialogs), nameof(_settingsStore),
         nameof(Certificates), nameof(SignatureNotice), nameof(SignedFileContents), nameof(_recentFilesList),
         nameof(Printing), nameof(PageImageExport), nameof(PageImageCopy), nameof(Links), nameof(Help),
-        nameof(CopyHistory), nameof(TextCopy), nameof(CommentsPane), nameof(HiddenContent),
+        nameof(CopyHistory), nameof(TextCopy), nameof(CommentsPane), nameof(HiddenContent), nameof(RedactionAudit),
         nameof(AnnotationInventory), nameof(Navigation), nameof(PageLayout), nameof(BookmarksPane), nameof(PageOrganization),
         nameof(PageCrop), nameof(FocusPageBoxCommand), nameof(AttachedInvoice))]
     private void ConstructHostOwners(
@@ -327,6 +327,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         HiddenContent = new HiddenContentPaneViewModel(
             _logger, _documentService, OutgoingCopies, _filePicker, _dialogService, _toastService, this, Lifecycle, _uiThread);
         HiddenContent.PropertyChanged += OnHiddenContentPropertyChanged;
+        RedactionAudit = new RedactionAuditPaneViewModel(
+            _logger, _documentService, OutgoingCopies, _toastService, this, Lifecycle, _uiThread);
+        RedactionAudit.PropertyChanged += OnRedactionAuditPropertyChanged;
         AttachedInvoice = new AttachedInvoiceActions(_logger, _documentService, _dialogs, DocumentWork, Lifecycle);
         AttachedInvoice.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(CanShowInvoiceData));
         AnnotationInventory = new AnnotationInventory(_documentService, CommentsPane);
@@ -457,7 +460,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
     {
         Lifecycle.Closing += (_, _) =>
         {
-            Sidebar.WithdrawHiddenContentPane();
+            Sidebar.WithdrawChecks();
             RepairNotice.Clear(); // #2276
             FormScriptsNotice.Clear(); // #2369
             CertificateSigning.ResetSignedDocumentWarning();
@@ -481,9 +484,9 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             RepairNotice.Clear();
             FormScriptsNotice.Clear();
         };
-        // An edit makes the list out of date.
-        FileState.PropertyChanged += (_, _) => HiddenContent.DocumentMayHaveChanged();
-        _history.Changed += (_, _) => HiddenContent.DocumentMayHaveChanged();
+        // An edit makes the lists out of date.
+        FileState.PropertyChanged += (_, _) => TellTheChecks();
+        _history.Changed += (_, _) => TellTheChecks();
         PropertyChanged += RefreshPageBoxWithDocumentState; // #2315
         _documentService.DocumentReleased += OnDocumentReleased;
         RedactionWorkflow.PageIdentityProvider = pageNumber =>

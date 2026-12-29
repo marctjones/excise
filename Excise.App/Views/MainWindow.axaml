@@ -802,6 +802,13 @@
                               IsEnabled="{Binding IsDocumentLoaded}"
                               Command="{Binding ReviewHiddenContentCommand}"
                               access:CommandAccessibility.CommandId="tools.reviewHiddenContent"/>
+                    <!-- #2962: goes from box to box and shows what can still be read. -->
+                    <MenuItem x:Name="ReviewRedactionsMenuItem"
+                              Header="{x:Static l:Strings.RedactionAudit_MenuItem}"
+                              ToolTip.Tip="{x:Static l:Strings.RedactionAudit_MenuToolTip}"
+                              IsEnabled="{Binding IsDocumentLoaded}"
+                              Command="{Binding ReviewRedactionsCommand}"
+                              access:CommandAccessibility.CommandId="tools.reviewRedactions"/>
                     <Separator/>
                     <MenuItem x:Name="RevealHiddenTextMenuItem"
                               Header="{x:Static l:Strings.RevealHiddenTextAuditOverlay_Menu}"
@@ -1941,6 +1948,16 @@
                                 AutomationProperties.Name="{x:Static l:Strings.HiddenContent}">
                             <PathIcon Classes="toolbar-icon" Data="{StaticResource IconHiddenContent}"/>
                         </toolbar:ToolbarToggleButton>
+                        <toolbar:ToolbarToggleButton x:Name="SidebarRedactionAuditButton"
+                                Command="{Binding SelectSidebarPaneCommand}"
+                                CommandParameter="{x:Static vm:SidebarPane.RedactionAudit}"
+                                IsVisible="{Binding IsRedactionAuditOffered}"
+                                Classes="toggle toolbar-button"
+                                IsChecked="{Binding IsRedactionAuditSidebarVisible, Mode=OneWay}"
+                                ToolTip.Tip="{x:Static l:Strings.RedactionAudit_Title}"
+                                AutomationProperties.Name="{x:Static l:Strings.RedactionAudit_Title}">
+                            <PathIcon Classes="toolbar-icon" Data="{StaticResource IconRedact}"/>
+                        </toolbar:ToolbarToggleButton>
                     </StackPanel>
                 </Border>
 
@@ -1968,6 +1985,9 @@
 
                 <views:HiddenContentPaneView x:Name="HiddenContentPanel"
                                             IsVisible="{Binding IsHiddenContentSidebarVisible}"/>
+
+                <views:RedactionAuditPaneView x:Name="RedactionAuditPanel"
+                                             IsVisible="{Binding IsRedactionAuditSidebarVisible}"/>
                 </Grid>
               </Grid>
             </Border>

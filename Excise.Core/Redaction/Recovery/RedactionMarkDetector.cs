@@ -56,12 +56,17 @@ internal static class RedactionMarkDetector
     private const int MaxFormDepth = 8;
 
     /// <summary>Scan every page.</summary>
-    public static IReadOnlyList<RedactionMark> Detect(PdfDocument document)
+    /// <param name="document">The document.</param>
+    /// <param name="beforePage">Called with each 1-based page number, for progress and to stop by throwing.</param>
+    public static IReadOnlyList<RedactionMark> Detect(PdfDocument document, Action<int>? beforePage = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         var marks = new List<RedactionMark>();
         for (var p = 1; p <= document.PageCount; p++)
+        {
+            beforePage?.Invoke(p);
             marks.AddRange(DetectPage(document.GetPage(p), p));
+        }
         return marks;
     }
 

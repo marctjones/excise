@@ -13,6 +13,7 @@ internal enum SidebarPane
     Attachments,
     CopyHistory,
     HiddenContent,
+    RedactionAudit,
     Assistant,
 }
 
@@ -51,6 +52,9 @@ internal partial class MainWindowViewModel
 
     /// <summary>The switcher offers Hidden Content: the user has opened it for this document (#2687).</summary>
     public bool IsHiddenContentOffered => Sidebar.IsHiddenContentOffered;
+
+    /// <summary>The switcher offers Redactions: the user has opened it for this document (#2962).</summary>
+    public bool IsRedactionAuditOffered => Sidebar.IsRedactionAuditOffered;
 
     /// <summary>The title over the pane, for when the switcher is hidden.</summary>
     public string SidebarTitle => Sidebar.SidebarTitle;
@@ -107,6 +111,9 @@ internal partial class MainWindowViewModel
     /// <summary>The sidebar is open on Hidden Content.</summary>
     public bool IsHiddenContentSidebarVisible => Sidebar.IsHiddenContentSidebarVisible;
 
+    /// <summary>The sidebar is open on Redactions.</summary>
+    public bool IsRedactionAuditSidebarVisible => Sidebar.IsRedactionAuditSidebarVisible;
+
     /// <summary>View ▸ Sidebar and the toolbar's sidebar button.</summary>
     public void ToggleSidebar() => Sidebar.ToggleSidebar();
 
@@ -142,7 +149,8 @@ internal partial class MainWindowViewModel
     internal void ApplySidebarPreference(bool open, string? pane) => Sidebar.ApplySidebarPreference(open, pane);
 
     /// <summary>
-    /// The chosen pane, as window.json stores it. Never Hidden Content, which only its menu item opens (#2687).
+    /// The chosen pane, as window.json stores it. Never Hidden Content or Redactions, which only their menu items
+    /// open (#2687, #2962).
     /// </summary>
     internal string ChosenSidebarPaneName => Sidebar.ChosenSidebarPaneName;
 
@@ -163,6 +171,8 @@ internal partial class MainWindowViewModel
         this.RaisePropertyChanged(e.PropertyName);
         if (e.PropertyName == nameof(IsCommentsSidebarVisible))
             this.RaisePropertyChanged(nameof(MarkedCommentArea));
+        else if (e.PropertyName == nameof(IsRedactionAuditSidebarVisible))
+            this.RaisePropertyChanged(nameof(MarkedRedactionAuditArea));
         else if (e.PropertyName == nameof(IsHiddenContentSidebarVisible))
         {
             this.RaisePropertyChanged(nameof(MarkedHiddenContentArea));

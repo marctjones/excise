@@ -142,6 +142,9 @@ internal partial class MainWindowViewModel
     /// <summary>#2687 — Tools ▸ Audit ▸ Review Hidden Content.</summary>
     public ReactiveCommand<Unit, Unit> ReviewHiddenContentCommand { get; private set; } = null!;
 
+    /// <summary>#2962 — Tools ▸ Audit ▸ Review Redactions.</summary>
+    public ReactiveCommand<Unit, Unit> ReviewRedactionsCommand { get; private set; } = null!;
+
     /// <summary>#2762 — Tools ▸ Invoice Data.</summary>
     public ReactiveCommand<Unit, Unit> ShowInvoiceDataCommand { get; private set; } = null!;
 
@@ -405,6 +408,7 @@ internal partial class MainWindowViewModel
         ToggleCoverPageCommand = ReactiveCommand.Create(PageLayout.ToggleCoverPage);
         ToggleRevealHiddenTextCommand = ReactiveCommand.Create(() => { RevealHiddenText = !RevealHiddenText; });
         ReviewHiddenContentCommand = ReactiveCommand.Create(ReviewHiddenContent);
+        ReviewRedactionsCommand = ReactiveCommand.Create(ReviewRedactions);
         ShowInvoiceDataCommand = ReactiveCommand.CreateFromTask(AttachedInvoice.ShowAsync);
         CopyTextCommand = ReactiveCommand.CreateFromTask(ClipboardEdit.CopyAsync);
         SelectAllTextCommand = ReactiveCommand.Create(ClipboardEdit.SelectAllText);

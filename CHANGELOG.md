@@ -6,6 +6,10 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- **Review Redactions** (#2962), in Tools > Audit, goes through every black box and redaction mark in a document and shows the text that can still be read there. Previous and Next go from place to place and mark it on the page. Guesses, such as how many characters fit a gap, are shown apart. Text that is hidden without a box is listed below. The check runs only when you ask for it, and you can stop it. Finding nothing does not prove that a redaction is safe, and the pane says so.
+
 ## [3.49.0] - 2026-12-29
 
 ### Added

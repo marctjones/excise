@@ -213,6 +213,7 @@ public class GuiExpectedEffectTests
         new("ToggleAssistantCommand", null),
         // #2687: Hidden Content takes the sidebar from the Assistant, so no panel listed here changes.
         new("ReviewHiddenContentCommand", null),
+        new("ReviewRedactionsCommand", null), // #2962: nor when Redactions takes it from Hidden Content
         // The find bar brings its results list into the task panel (#2452: nothing else
         // held that panel open any more, so opening search now shows it).
         new("ToggleSearchCommand", Panel.Search, Panel.TaskPanel),

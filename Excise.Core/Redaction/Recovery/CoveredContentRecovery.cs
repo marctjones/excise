@@ -48,13 +48,17 @@ internal static class CoveredContentRecovery
 
     /// <param name="onIncomplete">Told, once, which pages could not be read (#2365): an
     /// unreadable page is unexamined, never evidence that nothing is covered.</param>
-    public static IReadOnlyList<CoveredContent> Scan(PdfDocument document, Action<string>? onIncomplete = null)
+    public static IReadOnlyList<CoveredContent> Scan(
+        PdfDocument document, Action<string>? onIncomplete = null, Action<int>? beforePage = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         var found = new List<CoveredContent>();
         var unreadable = new List<int>();
         for (var p = 1; p <= document.PageCount; p++)
+        {
+            beforePage?.Invoke(p);
             if (!ScanPage(document.GetPage(p), p, found)) unreadable.Add(p);
+        }
         if (unreadable.Count > 0)
             onIncomplete?.Invoke(RecoveryIncomplete.Pages(unreadable, "content would not parse"));
         return found;

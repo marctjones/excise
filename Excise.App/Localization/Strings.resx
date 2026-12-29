@@ -5150,6 +5150,219 @@ Splitting replaces it.</value>
   <data name="RedactionOutputProfile" xml:space="preserve">
     <value>Redaction Output Profile</value>
   </data>
+  <data name="RedactionAudit_Attachment" xml:space="preserve">
+    <value>attachment</value>
+  </data>
+  <data name="RedactionAudit_AttachmentsAndSmallPicturesOfPages" xml:space="preserve">
+    <value>attachments and small pictures of pages</value>
+  </data>
+  <data name="RedactionAudit_BoxesTitle" xml:space="preserve">
+    <value>Boxes and marks</value>
+  </data>
+  <data name="RedactionAudit_CandidatesOnly" xml:space="preserve">
+    <value>Candidates only</value>
+  </data>
+  <data name="RedactionAudit_Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="RedactionAudit_CheckAgain" xml:space="preserve">
+    <value>Check Again</value>
+  </data>
+  <data name="RedactionAudit_CheckFailed" xml:space="preserve">
+    <value>Could not check the redactions</value>
+  </data>
+  <data name="RedactionAudit_Checking" xml:space="preserve">
+    <value>Checking the redactions…</value>
+  </data>
+  <data name="RedactionAudit_Comment" xml:space="preserve">
+    <value>comment</value>
+  </data>
+  <data name="RedactionAudit_ContentSurvivesUndecoded" xml:space="preserve">
+    <value>Content survives undecoded</value>
+  </data>
+  <data name="RedactionAudit_CoveredText" xml:space="preserve">
+    <value>covered text</value>
+  </data>
+  <data name="RedactionAudit_DarkBox" xml:space="preserve">
+    <value>Dark box</value>
+  </data>
+  <data name="RedactionAudit_DarkShapeAddedAsAComment" xml:space="preserve">
+    <value>Dark shape added as a comment</value>
+  </data>
+  <data name="RedactionAudit_DescriptionForScreenReaders" xml:space="preserve">
+    <value>description for screen readers</value>
+  </data>
+  <data name="RedactionAudit_Details" xml:space="preserve">
+    <value>Document details and links</value>
+  </data>
+  <data name="RedactionAudit_DetailsNote" xml:space="preserve">
+    <value>Such as the title, the author and web addresses. Most files have some.</value>
+  </data>
+  <data name="RedactionAudit_EarlierVersionOfTheFile" xml:space="preserve">
+    <value>earlier version of the file</value>
+  </data>
+  <data name="RedactionAudit_EarlierVersionsOfTheFile" xml:space="preserve">
+    <value>earlier versions of the file</value>
+  </data>
+  <data name="RedactionAudit_ElsewhereInTheFile" xml:space="preserve">
+    <value>elsewhere in the file</value>
+  </data>
+  <data name="RedactionAudit_ElsewhereTitle" xml:space="preserve">
+    <value>Not under a box</value>
+  </data>
+  <data name="RedactionAudit_FormData" xml:space="preserve">
+    <value>form data</value>
+  </data>
+  <data name="RedactionAudit_FormField" xml:space="preserve">
+    <value>form field</value>
+  </data>
+  <data name="RedactionAudit_FormFields" xml:space="preserve">
+    <value>form fields</value>
+  </data>
+  <data name="RedactionAudit_Found" xml:space="preserve">
+    <value>“{0}” ({1})</value>
+  </data>
+  <data name="RedactionAudit_GapInTheText" xml:space="preserve">
+    <value>Gap in the text</value>
+  </data>
+  <data name="RedactionAudit_GuessedLength_One" xml:space="preserve">
+    <value>Guess from the width: {0} character</value>
+  </data>
+  <data name="RedactionAudit_GuessedLength_Other" xml:space="preserve">
+    <value>Guess from the width: {0} characters</value>
+  </data>
+  <data name="RedactionAudit_GuessedRange" xml:space="preserve">
+    <value>Guess from the width: {0} to {1} characters</value>
+  </data>
+  <data name="RedactionAudit_GuessedWords" xml:space="preserve">
+    <value>Guess, these fit: {0}</value>
+  </data>
+  <data name="RedactionAudit_HiddenContent" xml:space="preserve">
+    <value>Review Hidden Content</value>
+  </data>
+  <data name="RedactionAudit_HiddenContentToolTip" xml:space="preserve">
+    <value>List everything else that this document holds and does not show.</value>
+  </data>
+  <data name="RedactionAudit_Incomplete" xml:space="preserve">
+    <value>Not read in full: {0}. They may hold more.</value>
+  </data>
+  <data name="RedactionAudit_InvisibleText" xml:space="preserve">
+    <value>invisible text</value>
+  </data>
+  <data name="RedactionAudit_LeftoverData" xml:space="preserve">
+    <value>leftover data</value>
+  </data>
+  <data name="RedactionAudit_Limit" xml:space="preserve">
+    <value>“Nothing recovered” does not prove that a redaction is safe. Pictures under a box, and text inside pictures, are not checked. Dark boxes that only belong to the design are listed too.</value>
+  </data>
+  <data name="RedactionAudit_LinesOrShapes" xml:space="preserve">
+    <value>lines or shapes</value>
+  </data>
+  <data name="RedactionAudit_Link" xml:space="preserve">
+    <value>link</value>
+  </data>
+  <data name="RedactionAudit_MenuItem" xml:space="preserve">
+    <value>Review _Redactions</value>
+  </data>
+  <data name="RedactionAudit_MenuToolTip" xml:space="preserve">
+    <value>Go from box to box and see what can still be read.</value>
+  </data>
+  <data name="RedactionAudit_More_One" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="RedactionAudit_More_Other" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="RedactionAudit_Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="RedactionAudit_NextName" xml:space="preserve">
+    <value>Go to the next one</value>
+  </data>
+  <data name="RedactionAudit_NoBoxes" xml:space="preserve">
+    <value>No dark box or redaction mark was found.</value>
+  </data>
+  <data name="RedactionAudit_NotAsText" xml:space="preserve">
+    <value>It could not be read as text.</value>
+  </data>
+  <data name="RedactionAudit_NotChecked" xml:space="preserve">
+    <value>The document has not been checked.</value>
+  </data>
+  <data name="RedactionAudit_NotText" xml:space="preserve">
+    <value>{0}, not read as text</value>
+  </data>
+  <data name="RedactionAudit_NothingRecovered" xml:space="preserve">
+    <value>Nothing recovered</value>
+  </data>
+  <data name="RedactionAudit_OnlyWithFindings" xml:space="preserve">
+    <value>Hide boxes with nothing recovered</value>
+  </data>
+  <data name="RedactionAudit_OutOfDate" xml:space="preserve">
+    <value>Changed or saved since this check.</value>
+  </data>
+  <data name="RedactionAudit_Page" xml:space="preserve">
+    <value>Page {0}</value>
+  </data>
+  <data name="RedactionAudit_PartiallyRecovered" xml:space="preserve">
+    <value>Partially recovered</value>
+  </data>
+  <data name="RedactionAudit_Position" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="RedactionAudit_Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="RedactionAudit_PreviousName" xml:space="preserve">
+    <value>Go to the previous one</value>
+  </data>
+  <data name="RedactionAudit_Recovered" xml:space="preserve">
+    <value>Recovered</value>
+  </data>
+  <data name="RedactionAudit_RedactionMarkNotApplied" xml:space="preserve">
+    <value>Redaction mark, not applied</value>
+  </data>
+  <data name="RedactionAudit_ScanText" xml:space="preserve">
+    <value>Searchable text of scans</value>
+  </data>
+  <data name="RedactionAudit_ScanTextOn_One" xml:space="preserve">
+    <value>On {0} page. Check that it does not hold words that are blacked out in the picture.</value>
+  </data>
+  <data name="RedactionAudit_ScanTextOn_Other" xml:space="preserve">
+    <value>On {0} pages. Check that it does not hold words that are blacked out in the picture.</value>
+  </data>
+  <data name="RedactionAudit_Script" xml:space="preserve">
+    <value>script</value>
+  </data>
+  <data name="RedactionAudit_SmallPictureOfThePage" xml:space="preserve">
+    <value>small picture of the page</value>
+  </data>
+  <data name="RedactionAudit_SmallShiftsBetweenLetters" xml:space="preserve">
+    <value>small shifts between letters</value>
+  </data>
+  <data name="RedactionAudit_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="RedactionAudit_TextForCopyingAndScreenReaders" xml:space="preserve">
+    <value>text for copying and screen readers</value>
+  </data>
+  <data name="RedactionAudit_TextInNearlyTheColorBehind" xml:space="preserve">
+    <value>text in nearly the color behind it</value>
+  </data>
+  <data name="RedactionAudit_TextInTheMarkedArea" xml:space="preserve">
+    <value>text in the marked area</value>
+  </data>
+  <data name="RedactionAudit_TheContentOfSomePages" xml:space="preserve">
+    <value>the content of some pages</value>
+  </data>
+  <data name="RedactionAudit_Title" xml:space="preserve">
+    <value>Redactions</value>
+  </data>
+  <data name="RedactionAudit_VisibleTextThatASearchCannot" xml:space="preserve">
+    <value>visible text that a search cannot find</value>
+  </data>
+  <data name="RedactionAudit_WidthsOfTheRemovedPieces" xml:space="preserve">
+    <value>widths of the removed pieces</value>
+  </data>
   <data name="Redactions" xml:space="preserve">
     <value>redactions</value>
   </data>
