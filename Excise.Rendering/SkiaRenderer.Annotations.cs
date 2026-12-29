@@ -455,7 +455,7 @@ internal partial class RenderContext : IAnnotationText
 
     /// <summary>
     /// Fills (and strokes) one typeset line from its glyph OUTLINES, through
-    /// the current soft mask, as <see cref="FillTextUsingGlyphPath"/> does for
+    /// the current soft mask, as <see cref="FillText"/> does for
     /// page text (#710). A run whose face has no outlines (bitmap-only) is drawn
     /// as a positioned glyph blob instead.
     /// </summary>
