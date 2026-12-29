@@ -11,7 +11,7 @@ using Excise.Avalonia.Controls;
 using Excise.App.ViewModels;
 using SkiaSharp;
 
-namespace Excise.App.Automation;
+namespace Excise.PerfScenarios;
 
 /// <summary>
 /// Live-driven visual-stability trace (#846 / #695 Phase 3). Runs INSIDE the real

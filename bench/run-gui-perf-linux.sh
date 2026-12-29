@@ -62,7 +62,7 @@ if [ "$SKIP_PUBLISH" -eq 0 ]; then
   rm -rf "$PUB"
   dotnet publish "$ROOT/Excise.Desktop/Excise.Desktop.csproj" \
       -c Release -r "$RID" --self-contained true \
-      -p:PublishSingleFile=false \
+      -p:PublishSingleFile=false -p:PerfScenarios=true \
       -o "$PUB" >"$ROOT/artifacts/linux-perf/publish.log" 2>&1 \
     || { echo "FAIL: publish failed; see artifacts/linux-perf/publish.log" >&2; tail -20 "$ROOT/artifacts/linux-perf/publish.log" >&2; exit 1; }
   [ -x "$PUB/Excise.App" ] || { echo "FAIL: published, but no executable at $PUB/Excise.App" >&2; exit 1; }
