@@ -148,7 +148,7 @@ public class InPageLinkClickTests
         // view mode hides that ScrollViewer (#653), which is what silently
         // degenerates TranslatePoint to null (?? default = window (0,0)),
         // not InteractionLayer's own size.
-        var interaction = viewer!.SinglePagePart.InteractionLayer;
+        var interaction = viewer!.PageLayerCanvas(PageLayer.Tool);
         interaction.Should().NotBeNull("InteractionLayer must exist");
         _out.WriteLine($"InteractionLayer Bounds={interaction!.Bounds}");
 
@@ -249,7 +249,7 @@ public class InPageLinkClickTests
                 double scale = PdfViewerControl.EffectiveSinglePageRenderDpi(page) / 72.0;
                 double top = page.CropBox.Normalize().Top;
                 var local = new Point(((rect.Left + rect.Right) / 2) * scale, (top - (rect.Bottom + rect.Top) / 2) * scale);
-                var overlay = viewer.SinglePagePart.OverlayCanvas!;
+                var overlay = viewer.PageCanvas();
                 var point = overlay.TranslatePoint(local, window)!.Value;
                 // Leave first, so each probe reports its own enter edge.
                 await Dispatcher.UIThread.InvokeAsync(() => window.MouseMove(new Point(2, 2)));

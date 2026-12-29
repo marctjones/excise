@@ -232,7 +232,7 @@ public class MouseInputTests : IDisposable
 
         // Poll on the ScrollViewer that actually gates the click-point
         // translation (IsVisible + laid out), not a fixed number of retries.
-        var scrollViewer = viewer!.SinglePagePart.PdfScrollViewer;
+        var scrollViewer = viewer!.Scroller();
         scrollViewer.Should().NotBeNull();
         var layoutDeadline = DateTime.UtcNow.AddSeconds(10);
         while (DateTime.UtcNow < layoutDeadline &&
@@ -246,7 +246,7 @@ public class MouseInputTests : IDisposable
         scrollViewer.Bounds.Should().NotBe(default(Rect),
             "PdfScrollViewer must be laid out before a click point can be translated through it");
 
-        var interaction = viewer!.SinglePagePart.InteractionLayer;
+        var interaction = viewer!.PageLayerCanvas(PageLayer.Tool);
         interaction.Should().NotBeNull("InteractionLayer must exist");
         var page = vm.PdfCoreDocument!.GetPage(linkPage);
         await ScrollContentRectIntoView(window, scrollViewer!, viewer!, targetLink.Rect, page);
@@ -485,7 +485,7 @@ public class MouseInputTests : IDisposable
         var page = vm.PdfCoreDocument!.GetPage(1);
         var ordered = TextSelectionEngine.SortReadingOrder(page.Letters!.ToList());
         ordered.Count.Should().BeGreaterThanOrEqualTo(5);
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         var anchorWindow = ToWindowPoint(ordered[0], page, overlay, window);
         var focusWindow = ToWindowPoint(ordered[3], page, overlay, window);
 
@@ -647,7 +647,7 @@ public class MouseInputTests : IDisposable
         vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
-        var overlay = viewer!.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer!.PageCanvas();
         var anchorWindow = ToWindowPoint(anchor, page, overlay, window);
         var focusWindow = ToWindowPoint(focus, page, overlay, window);
 
@@ -699,7 +699,7 @@ public class MouseInputTests : IDisposable
         viewer.RedactionDrawn += (_, e) => { redaction = e; };
 
         var page = vm.PdfCoreDocument!.GetPage(targetPageNumber);
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         var (startPoint, endPoint) = ToWindowDragPoints(
             new PdfRectangle(90, 375, 280, 430),
             page,
@@ -760,7 +760,7 @@ public class MouseInputTests : IDisposable
         vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
-        var overlay = viewer!.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer!.PageCanvas();
         var anchorWindow = ToWindowPoint(anchor, page, overlay, window);
         var midWindow = ToWindowPoint(mid, page, overlay, window);
         var focusWindow = ToWindowPoint(focus, page, overlay, window);
@@ -829,7 +829,7 @@ public class MouseInputTests : IDisposable
         vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
-        var overlay = viewer!.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer!.PageCanvas();
         var letterWindow = ToWindowPoint(singleLetter, page, overlay, window);
 
         string? selectedText = null;
@@ -877,7 +877,7 @@ public class MouseInputTests : IDisposable
         vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; these exercise the single-page path
         vm.IsTextSelectionMode = true;
         var viewer = await GetViewerReadyForModeAsync(window, InteractionMode.TextSelection);
-        var overlay = viewer!.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer!.PageCanvas();
         var letterWindow = ToWindowPoint(clickLetter, page, overlay, window);
 
         string? selectedText = null;
@@ -950,7 +950,7 @@ public class MouseInputTests : IDisposable
 
         // Poll on the ScrollViewer that actually gates the click/hover-point
         // translation (IsVisible + laid out), not a fixed number of retries.
-        var scrollViewer = viewer!.SinglePagePart.PdfScrollViewer;
+        var scrollViewer = viewer!.Scroller();
         scrollViewer.Should().NotBeNull();
         var layoutDeadline = DateTime.UtcNow.AddSeconds(10);
         while (DateTime.UtcNow < layoutDeadline &&
@@ -964,7 +964,7 @@ public class MouseInputTests : IDisposable
         scrollViewer.Bounds.Should().NotBe(default(Rect),
             "PdfScrollViewer must be laid out before a hover point can be translated through it");
 
-        var interaction = viewer!.SinglePagePart.InteractionLayer;
+        var interaction = viewer!.PageLayerCanvas(PageLayer.Tool);
         interaction.Should().NotBeNull("InteractionLayer must exist");
         var page = vm.PdfCoreDocument!.GetPage(linkPage);
         await ScrollContentRectIntoView(window, scrollViewer!, viewer!, targetLink.Rect, page);
@@ -1043,7 +1043,7 @@ public class MouseInputTests : IDisposable
         var focus = ordered[4];
         var expectedText = string.Concat(ordered.Take(5).Select(l => l.Value));
 
-        var overlay = viewer!.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer!.PageCanvas();
         var anchorWindow = ToWindowPoint(anchor, page, overlay, window);
         var focusWindow = ToWindowPoint(focus, page, overlay, window);
 
@@ -1102,14 +1102,14 @@ public class MouseInputTests : IDisposable
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
         for (int i = 0; i < maxIterations; i++)
         {
-            var overlay = viewer.SinglePagePart.OverlayCanvas;
+            var overlay = viewer.PageCanvas();
             if (viewer.InteractionMode == mode && overlay is { Bounds.Width: > 0 })
                 break;
             await Task.Delay(delayMs);
             window.UpdateLayout();
         }
         viewer.InteractionMode.Should().Be(mode);
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+        await ViewerPages.WaitForPageShownAsync(window, viewer);
         return viewer;
     }
 

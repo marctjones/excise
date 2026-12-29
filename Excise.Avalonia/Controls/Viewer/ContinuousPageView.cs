@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
@@ -292,6 +293,44 @@ internal sealed class ContinuousPageView : TemplatedControl, IPageHitSurface, IR
             PdfCoordinateSpace.ContinuousDips, PointsToDip * zoom);
         return true;
     }
+
+    public int ToolPageAt(PointerEventArgs e)
+    {
+        if (ContinuousItems is not { } items || Slots is not { } slots)
+            return 0;
+        var at = e.GetPosition(items);
+        double FarFrom(PdfPageSlot slot)
+        {
+            var page = new Rect(SlotLeftInItems(slot), slot.TopDip, slot.DisplayWidth, slot.DisplayHeight);
+            var beside = Math.Max(0, Math.Max(page.X - at.X, at.X - page.Right));
+            var above = Math.Max(0, Math.Max(page.Y - at.Y, at.Y - page.Bottom));
+            return (beside * beside) + (above * above);
+        }
+        return RealizedSlots().MinBy(FarFrom)?.PageNumber ?? 0;
+    }
+
+    public Point ToolPointOn(PointerEventArgs e, int pageNumber)
+    {
+        if (OverlayOn(pageNumber) is not { } overlay)
+            return default;
+        var slot = Slots![pageNumber - 1];
+        var at = e.GetPosition(ContinuousItems) - new Point(SlotLeftInItems(slot) + PageEdgeDip, slot.TopDip + PageEdgeDip);
+        return new Point(at.X / overlay.Scale, at.Y / overlay.Scale);
+    }
+
+    public Canvas? LayerOn(int pageNumber, PageLayer layer) => OverlayOn(pageNumber)?.Layer(layer);
+
+    /// <summary>The page's overlay, made on first use.</summary>
+    internal PageOverlay? OverlayOn(int pageNumber)
+    {
+        if (Document is not { } doc || Slots is not { } slots || pageNumber < 1 || pageNumber > Math.Min(doc.PageCount, slots.Count))
+            return null;
+        var slot = slots[pageNumber - 1];
+        return slot.Overlay ??= new PageOverlay(_state.ShownPage(doc, pageNumber), ZoomLevel);
+    }
+
+    /// <summary>The line around a page, which its content starts inside of; the template's border.</summary>
+    private const double PageEdgeDip = 1;
 
     /// <summary>
     /// The inverse of <see cref="TryMapPointToPage"/> for a whole rect (#2455): where a

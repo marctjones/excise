@@ -86,7 +86,7 @@ public class AnnotationPlacementAccuracyTests
             await KeyboardTestHelpers.FlushDispatcherAsync();
 
             vm.IsShapeAnnotationMode.Should().BeTrue("a real click on the annotation toolbar's Square button arms the tool");
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
             await WaitForIdleLayout(window);
             await WaitForFinalSinglePageRender(window, viewer);
             viewer.CurrentPage.Should().Be(pageNumber, "arming a tool must keep the page the reader was on");

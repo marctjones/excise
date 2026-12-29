@@ -83,10 +83,10 @@ public class RedactionMouseWorkflowTests
             vm.ZoomActualSizeCommand.Execute().Subscribe();
             vm.ZoomInCommand.Execute().Subscribe();
             vm.IsRedactionMode = true;
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
+            await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
             var page = vm.PdfCoreDocument!.GetPage(1);
-            var overlay = viewer!.SinglePagePart.OverlayCanvas!;
+            var overlay = viewer!.PageCanvas();
             var (start, end) = ToWindowDragPoints(scenario.DragArea, page, overlay, window);
 
             await global::Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>

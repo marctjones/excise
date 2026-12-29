@@ -319,6 +319,16 @@ internal sealed partial class SinglePageView : TemplatedControl, IPageHitSurface
         return true;
     }
 
+    public int ToolPageAt(PointerEventArgs e) => CurrentPage;
+    public Point ToolPointOn(PointerEventArgs e, int pageNumber) => GetPressPoint(e);
+    public Canvas? LayerOn(int pageNumber, PageLayer layer) => pageNumber != CurrentPage ? null : layer switch
+    {
+        PageLayer.AppliedRedactions => AppliedRedactionsLayer,
+        PageLayer.HiddenText => HiddenTextRevealLayer,
+        PageLayer.Typewriter => TypewriterLayer,
+        _ => InteractionLayer,
+    };
+
     // ── letter selection, for the viewer's pointer handlers and Select All ───
 
     /// <summary>

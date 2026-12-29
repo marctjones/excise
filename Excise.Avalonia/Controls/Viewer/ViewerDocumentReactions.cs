@@ -85,6 +85,9 @@ internal sealed class ViewerDocumentReactions
     // Guards the scroll -> CurrentPage -> scroll feedback loop.
     private bool _pageFollowsScroll;
 
+    /// <summary>The page is being named after what the view shows, not gone to.</summary>
+    internal bool PageFollowsScroll => _pageFollowsScroll;
+
     /// <summary>The reader scrolled the continuous view to <paramref name="page"/>: name it, without scrolling to it.</summary>
     internal void FollowScroll(int page)
     {

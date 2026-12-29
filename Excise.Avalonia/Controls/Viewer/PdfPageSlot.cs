@@ -100,6 +100,15 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
 
     internal int RedactionMarksVersion { get; set; } = -1;
 
+    /// <summary>What the tools draw on this page; null until one of them needs it.</summary>
+    public PageOverlay? Overlay
+    {
+        get => _overlay;
+        internal set => Set(ref _overlay, value);
+    }
+
+    private PageOverlay? _overlay;
+
     internal double RedactionMarksZoom { get; set; } = double.NaN;
 
     /// <summary>
@@ -169,6 +178,7 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
             TileDisplayWidth *= scale;
             TileDisplayHeight *= scale;
         }
+        Overlay?.ApplyZoom(zoom);
         DisplayWidth = width;
         DisplayHeight = HeightPt * PdfViewerControl.PointsToDip * zoom;
     }

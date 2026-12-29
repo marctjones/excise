@@ -134,9 +134,9 @@ public class PageToolsTests : IDisposable
         await vm.ToggleCropModeCommand.Execute();
         vm.IsCropMode.Should().BeTrue();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+        await ViewerPages.WaitForPageShownAsync(window, viewer);
 
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         var page = vm.PdfCoreDocument!.GetPage(viewer.CurrentPage);
         Point At(double x, double y) => overlay.TranslatePoint(
             new Point(page.VisualWidth * 120 / 72 * x, page.VisualHeight * 120 / 72 * y), window)!.Value;
@@ -144,7 +144,7 @@ public class PageToolsTests : IDisposable
         window.MouseDown(At(left, top), MouseButton.Left);
         window.MouseMove(At(right, bottom));
 
-        var shade = viewer.SinglePagePart.InteractionLayer.Children
+        var shade = viewer.PageLayerCanvas(PageLayer.Tool).Children
             .OfType<global::Avalonia.Controls.Shapes.Path>().Single(p => p.IsVisible).Data!;
         shade.FillContains(new Point(page.VisualWidth * 120 / 72 * (right + 1) / 2, 5))
             .Should().BeTrue("the part that goes is dimmed");

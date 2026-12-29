@@ -138,6 +138,8 @@
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                         </ItemsControl>
+                                        <!-- What the tools draw. -->
+                                        <controls:PageOverlayHost Overlay="{Binding Overlay}" />
                                         <!-- Last: it inverts everything on the page (#2316). -->
                                         <controls:PageInversionLayer PhotoAreas="{Binding PhotoAreas}" />
                                     </Panel>

@@ -96,7 +96,7 @@ public sealed class CopyPageImageTests : IDisposable
         await vm.ToggleCopyAreaModeCommand.Execute();
         vm.IsCopyAreaMode.Should().BeTrue();
         vm.ToolContextHint.Should().StartWith("Copy Area");
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+        await ViewerPages.WaitForPageShownAsync(window, viewer);
 
         var page = vm.PdfCoreDocument!.GetPage(1);
         var box = page.EffectiveCropBox;

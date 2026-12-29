@@ -68,12 +68,12 @@ internal sealed class PageTool
     }
 
     /// <summary>
-    /// The draw and edit tools: each works on one page at a time, so each forces single-page view
-    /// on entry. Text selection is excluded (#815): it works in the continuous reading view.
+    /// The typewriter's boxes are drawn in the single-page view only, so it switches to it. Every other tool
+    /// works in the view the user chose.
     /// </summary>
-    public static bool IsEditing(ActiveTool tool) => tool is not (ActiveTool.None or ActiveTool.TextSelection);
+    public static bool NeedsSinglePage(ActiveTool tool) => tool is ActiveTool.Typewriter;
 
-    public bool IsEditing() => IsEditing(Active);
+    public bool NeedsSinglePage() => NeedsSinglePage(Active);
 
     /// <summary>The gesture the viewer captures for the active tool.</summary>
     public InteractionMode InteractionMode => Active switch

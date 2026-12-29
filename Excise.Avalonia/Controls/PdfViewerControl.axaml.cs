@@ -764,14 +764,10 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             control.OnRenderVersionChanged());
         ReadingOrderStrategyProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
             control.OnReadingOrderStrategyChanged());
-        // Editing interactions are single-page only. If the host turns on an
-        // editing mode while we're in the continuous reading view, switch back
-        // to single-page (at the current page) so the editing overlays line up
-        // with a single rendered page — never a continuous stack.
+        // The typewriter's boxes are drawn in the single-page view only, so its mode switches to it.
         InteractionModeProperty.Changed.AddClassHandler<PdfViewerControl>((control, e) =>
         {
-            if (control.ViewMode == PdfViewMode.Continuous
-                && e.NewValue is InteractionMode m && IsEditingMode(m))
+            if (control.ViewMode == PdfViewMode.Continuous && e.NewValue is InteractionMode.Typewriter)
             {
                 control.ViewMode = PdfViewMode.SinglePage;
             }
@@ -827,12 +823,9 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     }
 
     /// <summary>
-    /// An interaction mode that DRAWS/EDITS onto a single rendered page and
-    /// therefore needs single-page layout, so entering it in the continuous
-    /// reading view auto-switches back to single-page. Text selection is
-    /// deliberately excluded (#815): it is a read affordance like link clicking,
-    /// not an edit, and now works in the continuous view via a per-page selection
-    /// overlay — so it must NOT force single-page.
+    /// An interaction mode that changes what is on the page. It shows the pages as the document has them,
+    /// without the reader's own rotation (<see cref="ViewerViewRotation"/>). Text selection is a reading
+    /// mode (#815).
     /// </summary>
     internal static bool IsEditingMode(InteractionMode m) =>
         m is InteractionMode.Redaction or InteractionMode.FormAuthoring or InteractionMode.Typewriter;

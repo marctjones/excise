@@ -10,6 +10,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
+using Excise.App.Tests.Utilities;
 using Excise.Avalonia.Controls;
 using Excise.Core.Editing;
 using Excise.Core.Primitives;
@@ -259,7 +260,7 @@ public class PdfViewerControlTypewriterTests
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 window.UpdateLayout();
-                layer = control.SinglePagePart.TypewriterLayer;
+                layer = control.PageLayerCanvas(PageLayer.Typewriter);
             });
             if (layer is not null && layer.IsAttachedToVisualTree())
                 break;
@@ -274,7 +275,7 @@ public class PdfViewerControlTypewriterTests
             };
             window.UpdateLayout();
 
-            var currentLayer = control.SinglePagePart.TypewriterLayer!;
+            var currentLayer = control.PageLayerCanvas(PageLayer.Typewriter);
             currentLayer.IsAttachedToVisualTree().Should().BeTrue("the overlay must be attached for the gesture");
 
             var shell = currentLayer.GetVisualDescendants().OfType<Grid>().First();
@@ -361,7 +362,7 @@ public class PdfViewerControlTypewriterTests
                 await Task.Delay(25);
                 window.UpdateLayout();
             }
-            var layer = control.SinglePagePart.TypewriterLayer!;
+            var layer = control.PageLayerCanvas(PageLayer.Typewriter);
             var editor = layer.GetVisualDescendants().OfType<TextBox>().Single();
             window.UpdateLayout();
             var centre = editor.TranslatePoint(new Point(editor.Bounds.Width / 2, editor.Bounds.Height / 2), window);
@@ -406,7 +407,7 @@ public class PdfViewerControlTypewriterTests
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            var layer = control.SinglePagePart.TypewriterLayer;
+            var layer = control.PageLayerCanvas(PageLayer.Typewriter);
             layer.Should().NotBeNull();
             var textBox = layer!.GetVisualDescendants().OfType<TextBox>().Single();
 

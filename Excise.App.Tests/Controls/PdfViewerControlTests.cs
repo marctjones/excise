@@ -417,7 +417,7 @@ public class PdfViewerControlTests
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            var layer = control.SinglePagePart.TypewriterLayer;
+            var layer = control.PageLayerCanvas(PageLayer.Typewriter);
 
             layer.Should().NotBeNull();
             layer!.Children.Should().HaveCount(1);
@@ -756,19 +756,16 @@ public class PdfViewerControlTests
     }
 
     [FixedAvaloniaFact]
-    public void EnteringEditingMode_InContinuous_AutoSwitchesToSinglePage()
+    public void EnteringAnEditingMode_InContinuous_StaysThere()
     {
-        // Text selection is deliberately excluded (#815): it is a read affordance
-        // that now works in the continuous view, so it must NOT force single-page.
-        foreach (var editing in new[] { InteractionMode.Redaction, InteractionMode.FormAuthoring, InteractionMode.Typewriter })
+        // #2873: every tool works in the view the reader is in.
+        foreach (var editing in new[] { InteractionMode.Redaction, InteractionMode.FormAuthoring })
         {
             var control = new PdfViewerControl { ViewMode = PdfViewMode.Continuous };
-            control.ViewMode.Should().Be(PdfViewMode.Continuous);
 
             control.InteractionMode = editing;
 
-            control.ViewMode.Should().Be(PdfViewMode.SinglePage,
-                $"{editing} is an editing interaction and must force single-page");
+            control.ViewMode.Should().Be(PdfViewMode.Continuous);
         }
     }
 

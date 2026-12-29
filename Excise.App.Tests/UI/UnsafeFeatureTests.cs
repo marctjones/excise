@@ -93,7 +93,7 @@ public class UnsafeFeatureTests : IDisposable
         {
             using var scope = new AssertionScope(action.Name);
             await OpenAsync(vm, action.Name, UnsafeFeatureFixtures.Clicks(action, Web));
-            var scroll = viewer.SinglePagePart.PdfScrollViewer!;
+            var scroll = viewer!.Scroller();
             (await UiWait.UntilAsync(() => scroll.IsVisible && scroll.Bounds != default)).Should().BeTrue();
             await PumpAsync(window);
 
@@ -218,7 +218,7 @@ public class UnsafeFeatureTests : IDisposable
         const double y = (UnsafeFeatureFixtures.ButtonBottom + UnsafeFeatureFixtures.ButtonTop) / 2.0;
         var dips = PdfCoordinateMapper.ToViewerDips(
             page, PdfPageRect.FromContentPoints(1, new PdfRectangle(x, y, x, y)), RenderDpi);
-        var point = viewer.SinglePagePart.OverlayCanvas!.TranslatePoint(new Point(dips.X, dips.Y), window);
+        var point = viewer.PageCanvas().TranslatePoint(new Point(dips.X, dips.Y), window);
         point.Should().NotBeNull();
         point!.Value.Y.Should().BeInRange(0, window.Height, "the click must land in the window");
         window.MouseDown(point.Value, MouseButton.Left);

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Excise.Core.Document;
 
@@ -28,4 +29,19 @@ internal interface IPageHitSurface
 
     /// <summary>As the other overload, for a point in the viewer's own coordinates.</summary>
     bool TryMapPointToPage(Point viewerPoint, out int pageNumber, out PdfPageRect point);
+
+    /// <summary>
+    /// The page a tool pressed here works on: the page under the pointer or, beside the pages, the nearest.
+    /// 0 when no page is shown.
+    /// </summary>
+    int ToolPageAt(PointerEventArgs e);
+
+    /// <summary>
+    /// Where the pointer is on a page, in the page's viewer DIPs, which don't change with the zoom. It may
+    /// lie beyond the page's edges.
+    /// </summary>
+    Point ToolPointOn(PointerEventArgs e, int pageNumber);
+
+    /// <summary>Where a page's overlays are drawn, in the same DIPs. Null when this view does not have the page.</summary>
+    Canvas? LayerOn(int pageNumber, PageLayer layer);
 }

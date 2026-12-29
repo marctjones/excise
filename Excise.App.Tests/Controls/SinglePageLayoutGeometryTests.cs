@@ -155,7 +155,7 @@ public class SinglePageLayoutGeometryTests
 
     private static async Task WaitForFinalRenderAsync(Window window, PdfViewerControl viewer)
     {
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+        await ViewerPages.WaitForPageShownAsync(window, viewer);
         var sw = Stopwatch.StartNew();
         while (viewer.SinglePagePart.SinglePagePublishCount == 0 || viewer.IsLoading || viewer.SinglePagePart.SinglePagePlaceholderForTests != null)
         {

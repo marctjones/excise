@@ -70,7 +70,7 @@ public class MarkupAnnotationModeWorkflowTests
         vm.MarkupAnnotationKind.Should().Be(MarkupAnnotationKind.Highlight);
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
+        await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
         // Arming the tool must NOT have left the viewer in some other mode —
         // it's still the ordinary TextSelection gesture underneath.
@@ -84,7 +84,7 @@ public class MarkupAnnotationModeWorkflowTests
 
         var first = letters.First();
         var last = letters.Last();
-        var overlay = viewer!.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer!.PageCanvas();
 
         Point WindowPointFor(Letter l)
         {

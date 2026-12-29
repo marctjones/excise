@@ -66,7 +66,7 @@ public class StickyNotePopupWorkflowTests
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         viewer.Should().NotBeNull();
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
+        await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
         var center = PageCenterInWindow(window, viewer!, vm);
         center.Should().NotBeNull("the overlay must be attached so a page point maps to a window point");
@@ -142,7 +142,7 @@ public class StickyNotePopupWorkflowTests
 
         await vm.ToggleStickyNoteToolCommand.Execute();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
+        await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
         var center = PageCenterInWindow(window, viewer!, vm)!.Value;
         await Dispatcher.UIThread.InvokeAsync(() =>
@@ -204,7 +204,7 @@ public class StickyNotePopupWorkflowTests
 
         await vm.ToggleStickyNoteToolCommand.Execute();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
+        await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
         var center = PageCenterInWindow(window, viewer!, vm)!.Value;
         await Dispatcher.UIThread.InvokeAsync(() =>
@@ -253,7 +253,7 @@ public class StickyNotePopupWorkflowTests
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         vm.ViewMode = PdfViewMode.SinglePage;
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
+        await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
         var noteAnnotation = vm.PdfCoreDocument!.GetPage(1).GetAnnotations()
             .Single(a => a.Subtype == PdfAnnotationSubtype.Text);
@@ -428,7 +428,7 @@ public class StickyNotePopupWorkflowTests
             "a real click on \"Place Sticky Note (click page)\" must enter sticky-note mode");
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
+        await ViewerPages.WaitForPageShownAsync(window, viewer!);
         var center = PageCenterInWindow(window, viewer!, vm)!.Value;
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
@@ -476,7 +476,7 @@ public class StickyNotePopupWorkflowTests
 
         await vm.ToggleStickyNoteToolCommand.Execute();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
+        await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
         var center = PageCenterInWindow(window, viewer!, vm)!.Value;
         await Dispatcher.UIThread.InvokeAsync(() =>
@@ -537,7 +537,7 @@ public class StickyNotePopupWorkflowTests
 
         await vm.ToggleStickyNoteToolCommand.Execute();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
+        await ViewerPages.WaitForPageShownAsync(window, viewer!);
         var center = PageCenterInWindow(window, viewer!, vm)!.Value;
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
@@ -756,7 +756,7 @@ public class StickyNotePopupWorkflowTests
 
         await vm.ToggleStickyNoteToolCommand.Execute();
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+        await ViewerPages.WaitForPageShownAsync(window, viewer);
 
         var center = PageCenterInWindow(window, viewer, vm)!.Value;
         await Dispatcher.UIThread.InvokeAsync(() =>
@@ -809,7 +809,7 @@ public class StickyNotePopupWorkflowTests
     private static Point? PageCenterInWindow(
         Window window, PdfViewerControl viewer, MainWindowViewModel vm)
     {
-        var overlay = viewer.SinglePagePart.OverlayCanvas;
+        var overlay = viewer.PageCanvas();
         if (overlay == null) return null;
         var page = vm.PdfCoreDocument!.GetPage(1);
         var localCenter = new Point(
@@ -835,7 +835,7 @@ public class StickyNotePopupWorkflowTests
     private static Point? PdfPointToWindow(
         Window window, PdfViewerControl viewer, MainWindowViewModel vm, (double X, double Y) pdfPoint)
     {
-        var overlay = viewer.SinglePagePart.OverlayCanvas;
+        var overlay = viewer.PageCanvas();
         if (overlay == null) return null;
         var page = vm.PdfCoreDocument!.GetPage(1);
         const double dpi = 120.0;

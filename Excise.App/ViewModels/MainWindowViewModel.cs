@@ -356,7 +356,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
         });
         Navigation = new PageNavigationViewModel(_viewportSession, _settingsStore, _logger, this);
         Navigation.PropertyChanged += OnNavigationPropertyChanged;
-        PageLayout = new PageLayoutActions(_viewportSession, PageTool, AnnotationTools, Navigation);
+        PageLayout = new PageLayoutActions(_viewportSession, PageTool, Navigation);
         PageLayout.PropertyChanged += OnPageLayoutPropertyChanged;
         BookmarksPane = new BookmarksPaneViewModel(bookmarkStore, _toastService, this, Lifecycle);
         BookmarksPane.PropertyChanged += OnBookmarksPanePropertyChanged;

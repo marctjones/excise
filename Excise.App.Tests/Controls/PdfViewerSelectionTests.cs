@@ -89,7 +89,7 @@ public class PdfViewerSelectionTests
             window.UpdateLayout();
             control.InteractionMode = InteractionMode.TextSelection;
 
-            var overlay = control.SinglePagePart.OverlayCanvas!;
+            var overlay = control.PageCanvas();
             overlay.IsAttachedToVisualTree().Should().BeTrue();
 
             // Press at the visually leftmost glyph, drag to the rightmost. Pointer
@@ -107,7 +107,7 @@ public class PdfViewerSelectionTests
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             var layer = control.SinglePagePart.TextSelectionLayer!;
-            var overlay = control.SinglePagePart.OverlayCanvas!;
+            var overlay = control.PageCanvas();
             var img = control.SinglePagePart.PdfImage!;
 
             var rects = layer.Children.OfType<Rectangle>().ToList();
@@ -235,7 +235,7 @@ public class PdfViewerSelectionTests
         {
             window.UpdateLayout();
             control.InteractionMode = InteractionMode.TextSelection;
-            var overlay = control.SinglePagePart.OverlayCanvas!;
+            var overlay = control.PageCanvas();
             var letters = doc.GetPage(1).Letters;
             var a = control.SinglePagePart.GlyphRectToViewerDipsForTest(letters[0].GlyphRectangle);
             var f = control.SinglePagePart.GlyphRectToViewerDipsForTest(letters[^1].GlyphRectangle);

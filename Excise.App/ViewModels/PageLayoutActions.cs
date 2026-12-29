@@ -11,7 +11,6 @@ internal sealed class PageLayoutActions : ViewModelBase
 {
     private readonly DocumentViewportSession _viewport;
     private readonly PageTool _tool;
-    private readonly AnnotationToolModes _annotationTools;
     private readonly PageNavigationViewModel _navigation;
     private bool _isTwoPageView;
     private bool _showCoverPageAlone;
@@ -19,12 +18,10 @@ internal sealed class PageLayoutActions : ViewModelBase
     internal PageLayoutActions(
         DocumentViewportSession viewport,
         PageTool tool,
-        AnnotationToolModes annotationTools,
         PageNavigationViewModel navigation)
     {
         _viewport = viewport;
         _tool = tool;
-        _annotationTools = annotationTools;
         _navigation = navigation;
     }
 
@@ -39,11 +36,7 @@ internal sealed class PageLayoutActions : ViewModelBase
             this.RaisePropertyChanged(nameof(ViewMode));
             if (value == PdfViewMode.Continuous)
             {
-                // Text selection survives the switch to continuous (#815): it now
-                // works in the reading view. The draw/edit tools, and an armed
-                // markup, still do not.
-                if (_tool.IsEditing()) _tool.Activate(ActiveTool.None);
-                if (_annotationTools.IsMarkupAnnotationMode) _annotationTools.IsMarkupAnnotationMode = false;
+                if (_tool.NeedsSinglePage()) _tool.Activate(ActiveTool.None);
             }
 
             this.RaisePropertyChanged(nameof(IsContinuousView));
@@ -69,18 +62,11 @@ internal sealed class PageLayoutActions : ViewModelBase
     internal void ToggleContinuousView() => ApplyContinuousScrollPreference(!IsContinuousView);
 
     /// <summary>
-    /// Re-applies the saved continuous-scroll preference once the last editing mode
-    /// turns off. Without this the preference is a one-way valve: entering redaction
-    /// (or select-text / forms / typewriter) forces single-page, and leaving it would
-    /// strand the session in single-page for the rest of its life even though the
-    /// user's saved preference — and the state we persist on close — still says
-    /// continuous. Every editing-mode setter calls this on exit.
+    /// Back to the view the user chose, after a tool that needed the single-page view.
     /// </summary>
     internal void RestoreViewModeFromPreference()
     {
-        // Text selection is not an editing mode here (#815): it works in the continuous
-        // reading view, so it neither forces single-page nor blocks restoring continuous.
-        if (ContinuousScrollPreference && !_tool.IsEditing())
+        if (ContinuousScrollPreference && !_tool.NeedsSinglePage())
             ViewMode = PdfViewMode.Continuous;
     }
 

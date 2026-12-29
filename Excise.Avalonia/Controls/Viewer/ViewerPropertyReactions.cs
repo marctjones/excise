@@ -46,7 +46,8 @@ internal sealed class ViewerPropertyReactions
         }
 
         // Turning the page ends a path being clicked out, on the page it was drawn on.
-        if (change.Property == PdfViewerControl.CurrentPageProperty)
+        // Scrolling past a page does not: the path is on its page still.
+        if (change.Property == PdfViewerControl.CurrentPageProperty && !_viewer.PageFollowsScroll)
             _viewer.Pointer.Tool.OnPageTurned();
 
         // Toggling annotations changes the PIXELS, so cached page bands are

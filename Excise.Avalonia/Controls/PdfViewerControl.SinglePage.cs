@@ -120,5 +120,14 @@ public partial class PdfViewerControl
     internal void DiscardEmptyPendingTypewriterText(System.Guid? except = null) =>
         SinglePagePart.DiscardEmptyPendingTypewriterText(except);
     internal Point GetPressPoint(PointerEventArgs e) => SinglePagePart.GetPressPoint(e);
-    internal PdfPageRect ViewerDipsRect(Rect rect, int pageNumber) => SinglePagePart.ViewerDipsRect(rect, pageNumber);
+
+    /// <summary>A rectangle a tool drew on a page, from <see cref="IPageHitSurface.ToolPointOn"/>'s points.</summary>
+    internal PdfPageRect ToolRect(Rect rect, int pageNumber) =>
+        PdfPageRect.ViewerDips(pageNumber, rect.X, rect.Y, rect.Width, rect.Height,
+            EffectiveSinglePageRenderDpi(ShownPage(Document!, pageNumber)));
+
+    internal bool PageFollowsScroll => _documentReactions.PageFollowsScroll;
+
+    /// <summary>A tool was pressed on <paramref name="pageNumber"/>: that is the current page now, and the view stays.</summary>
+    internal void NamePage(int pageNumber) => _documentReactions.FollowScroll(pageNumber);
 }

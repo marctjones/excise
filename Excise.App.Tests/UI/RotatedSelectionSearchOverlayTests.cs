@@ -255,7 +255,7 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
     private static async Task<Image> SinglePageImageAsync(Window window, PdfViewerControl viewer,
         MutoolStextGeometry.StextPage oracle, VisualRegion? inkAt = null)
     {
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+        await ViewerPages.WaitForPageShownAsync(window, viewer);
         var img = viewer.SinglePagePart.PdfImage!;
         double want = oracle.Width / oracle.Height;
         bool Settled() =>
@@ -382,7 +382,7 @@ public sealed class RotatedSelectionSearchOverlayTests : IDisposable
         chars.Should().NotBeEmpty($"MuPDF must find '{term}'");
         vm.IsTextSelectionMode = true;
         window.UpdateLayout();
-        var overlay = viewer.SinglePagePart.OverlayCanvas!;
+        var overlay = viewer.PageCanvas();
         var origin = overlay.TranslatePoint(new Point(0, 0), img)!.Value;
         origin.X.Should().BeApproximately(0, 1.5, "the overlay and the page image share an origin");
         origin.Y.Should().BeApproximately(0, 1.5, "the overlay and the page image share an origin");

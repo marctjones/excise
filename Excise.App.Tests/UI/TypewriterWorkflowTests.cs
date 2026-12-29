@@ -39,10 +39,10 @@ public class TypewriterWorkflowTests
             await vm.LoadDocumentAsync(sourcePath);
             await vm.ToggleTypewriterModeCommand.Execute();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
             vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            var editor = viewer.SinglePagePart.TypewriterLayer.GetVisualDescendants().OfType<TextBox>().Single();
+            var editor = viewer.PageLayerCanvas(PageLayer.Typewriter).GetVisualDescendants().OfType<TextBox>().Single();
             editor.Focus();
             await window.TypeTextAsync("BEFORE");
             await window.TypeTextAsync("AFTER");
@@ -57,7 +57,7 @@ public class TypewriterWorkflowTests
                 await vm.RedoCommand.Execute();
                 await KeyboardTestHelpers.FlushDispatcherAsync();
                 vm.TypewriterTextOperations.Single().Text.Should().Be("BEFOREAFTER");
-                viewer.SinglePagePart.TypewriterLayer.GetVisualDescendants().OfType<TextBox>().Single()
+                viewer.PageLayerCanvas(PageLayer.Typewriter).GetVisualDescendants().OfType<TextBox>().Single()
                     .Text.Should().Be("BEFOREAFTER");
                 await vm.UndoCommand.Execute();
                 await KeyboardTestHelpers.FlushDispatcherAsync();
@@ -145,10 +145,10 @@ public class TypewriterWorkflowTests
             await vm.LoadDocumentAsync(sourcePath);
             await vm.ToggleTypewriterModeCommand.Execute();
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
             vm.OnTypewriterTextCreated(new PdfRectangle(72, 620, 300, 660), 1);
             await KeyboardTestHelpers.FlushDispatcherAsync();
-            var editor = viewer.SinglePagePart.TypewriterLayer.GetVisualDescendants().OfType<TextBox>().Single();
+            var editor = viewer.PageLayerCanvas(PageLayer.Typewriter).GetVisualDescendants().OfType<TextBox>().Single();
             editor.Focus();
             await window.TypeTextAsync("EXCISE QA typew");
             if (OperatingSystem.IsMacOS())
@@ -393,9 +393,9 @@ public class TypewriterWorkflowTests
         // window coords only once the page Image has sized the ZoomHost. The
         // typewriter toggle switches the default continuous view to single-page,
         // which renders the page then (#1473); a user cannot aim at it earlier.
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer!);
+        await ViewerPages.WaitForPageShownAsync(window, viewer!);
 
-        var overlay = viewer!.SinglePagePart.OverlayCanvas;
+        var overlay = viewer!.PageCanvas();
         overlay.Should().NotBeNull();
 
         // Centre of the page in viewer-DIP space (render DPI 120), translated to
@@ -442,16 +442,16 @@ public class TypewriterWorkflowTests
         await vm.ToggleTypewriterModeCommand.Execute();
 
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+        await ViewerPages.WaitForPageShownAsync(window, viewer);
 
         var page = vm.PdfCoreDocument!.GetPage(1);
         var localCenter = new Point(
             page.VisualWidth * 120.0 / 72.0 / 2.0,
             page.VisualHeight * 120.0 / 72.0 / 2.0);
-        var start = viewer.SinglePagePart.OverlayCanvas.TranslatePoint(localCenter, window)!.Value;
+        var start = viewer.PageCanvas().TranslatePoint(localCenter, window)!.Value;
         var end = start + new Point(80, 40);
 
-        bool PreviewVisible() => viewer.SinglePagePart.InteractionLayer.Children
+        bool PreviewVisible() => viewer.PageLayerCanvas(PageLayer.Tool).Children
             .OfType<global::Avalonia.Controls.Shapes.Rectangle>().Any(r => r.IsVisible);
 
         await Dispatcher.UIThread.InvokeAsync(() =>

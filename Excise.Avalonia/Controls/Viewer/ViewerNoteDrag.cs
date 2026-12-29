@@ -60,7 +60,7 @@ internal sealed class ViewerNoteDrag
             _viewer.SelectAnnotation(pageNumber, note);
         var cardRect = note.PopupRect ?? note.Rect;
         _press = _mapping.TryMapPointerToContent(e, out _, out var pressPdfX, out var pressPdfY)
-            ? new NotePress(pageNumber, note.Rect, cardRect, _viewer.GetPressPoint(e), pressPdfX, pressPdfY)
+            ? new NotePress(pageNumber, note.Rect, cardRect, e.GetPosition(_viewer), pressPdfX, pressPdfY)
             : null;
         if (_press == null)
             _viewer.RaiseStickyNoteClicked(new StickyNoteClickedEventArgs(pageNumber, note.Rect));
@@ -105,7 +105,7 @@ internal sealed class ViewerNoteDrag
     /// </remarks>
     private void ResolveDragOrClick(NotePress candidate, PointerEventArgs e)
     {
-        var releaseDips = _viewer.GetPressPoint(e);
+        var releaseDips = e.GetPosition(_viewer);
         var movedPastThreshold =
             Math.Abs(releaseDips.X - candidate.PressDips.X) > StickyNoteDragThreshold ||
             Math.Abs(releaseDips.Y - candidate.PressDips.Y) > StickyNoteDragThreshold;

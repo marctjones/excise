@@ -371,10 +371,10 @@ public class ContinuousLinkInteractionTests
 
             // Single-page: page points → overlay DIPs at the logical render DPI → window.
             viewer.ViewMode = PdfViewMode.SinglePage;
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(window, viewer);
+            await ViewerPages.WaitForPageShownAsync(window, viewer);
             viewer.ZoomLevel.Should().Be(zoom, "fixture: the switch keeps the zoom");
             double singleScale = PdfViewerControl.EffectiveSinglePageRenderDpi(page) / 72.0;
-            var overlay = viewer.SinglePagePart.OverlayCanvas!;
+            var overlay = viewer.PageCanvas();
             var singleWindow = overlay.TranslatePoint(
                 new Point((pdfX - box.Left) * singleScale, (box.Top - pdfY) * singleScale), window);
             singleWindow.Should().NotBeNull();

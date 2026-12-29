@@ -62,9 +62,9 @@ internal partial class MainWindowViewModel : IAnnotationToolHost
         if (next != ActiveTool.TextSelection)
             AnnotationTools.DropMarkupArming();
 
-        if (PageTool.IsEditing(next))
+        if (PageTool.NeedsSinglePage(next))
             ViewMode = PdfViewMode.SinglePage;
-        else if (PageTool.IsEditing(previous))
+        else if (PageTool.NeedsSinglePage(previous))
             PageLayout.RestoreViewModeFromPreference();
 
         if (previous == ActiveTool.Typewriter)

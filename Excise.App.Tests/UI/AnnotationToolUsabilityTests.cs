@@ -505,7 +505,7 @@ public sealed class AnnotationToolUsabilityTests : IDisposable
     {
         await FlushAsync();
         if (_viewer.ViewMode == PdfViewMode.SinglePage)
-            await SinglePageViewerWaits.WaitForSinglePageLaidOutAsync(_window, _viewer);
+            await ViewerPages.WaitForPageShownAsync(_window, _viewer);
         else
             await AnnotationPlacementAccuracyTests.WaitForContinuousPageRendered(_window, _viewer, _viewer.CurrentPage);
         await FlushAsync();

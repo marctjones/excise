@@ -47,7 +47,7 @@ public class ModeSwitchDisplayTests
         // affordance that now works in the continuous reading view and no longer
         // forces single-page, so it does not belong in this single-page battery.
         // Its continuous behavior is covered in PdfViewerSelectionTests.
-        foreach (var mode in new[] { "redact", "typewriter", "form-authoring" })
+        foreach (var mode in new[] { "typewriter" })
             foreach (var dpr in new[] { 1.0, 2.0 })
                 data.Add(mode, dpr);
         return data;
@@ -143,13 +143,13 @@ public class ModeSwitchDisplayTests
         {
             viewer.RenderScalingOverride = dpr;
 
-            ModeCommand(vm, "redact").Execute().Subscribe();
+            vm.ViewMode = PdfViewMode.SinglePage;
             await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null);
             var widthInRedact = SinglePageImage(viewer)!.Width;
 
             // Hop directly between editing modes — no bounce through continuous.
             // (select-text excluded — it is no longer single-page, #815.)
-            foreach (var next in new[] { "typewriter", "form-authoring", "redact" })
+            foreach (var next in new[] { "form-authoring", "redact" })
             {
                 ModeCommand(vm, next).Execute().Subscribe();
                 await PumpUntilAsync(window, () => ModeFlag(vm, next));
@@ -177,7 +177,7 @@ public class ModeSwitchDisplayTests
         try
         {
             viewer.RenderScalingOverride = dpr;
-            ModeCommand(vm, "redact").Execute().Subscribe();
+            vm.ViewMode = PdfViewMode.SinglePage;
             await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null);
 
             var img = SinglePageImage(viewer)!;
@@ -222,9 +222,7 @@ public class ModeSwitchDisplayTests
             vm.SetManualZoom(zoom);
             await Task.Delay(200); window.UpdateLayout();
 
-            // redact is the single-page vehicle here (was select-text, which is
-            // no longer single-page — #815).
-            ModeCommand(vm, "redact").Execute().Subscribe();
+            vm.ViewMode = PdfViewMode.SinglePage;
             await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null);
             window.UpdateLayout();
 
@@ -335,7 +333,7 @@ public class ModeSwitchDisplayTests
     /// #693 (scroll half): the reading position must survive the mode switch.
     /// Before the fix, entering an editing mode dropped the reader at the top
     /// of the page (singleOffset 0/…) and switching back re-anchored to the
-    /// page top. Round-trip: continuous → an editing mode → continuous must come
+    /// page top. Round-trip: continuous → single page → continuous must come
     /// back to (about) the same scroll offset, and the intermediate
     /// single-page view must be scrolled into the page, not at its top.
     /// </summary>
@@ -367,9 +365,7 @@ public class ModeSwitchDisplayTests
             var pageBefore = vm.CurrentPageIndex;
             offBefore.Should().BeGreaterThan(100, "the test must start scrolled into the document");
 
-            // redact is the single-page editing-mode vehicle (was select-text,
-            // which no longer forces single-page — #815).
-            ModeCommand(vm, "redact").Execute().Subscribe();
+            vm.ViewMode = PdfViewMode.SinglePage;
             await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null);
             var single = viewer.SinglePagePart.PdfScrollViewer!;
             // The carried fraction applies via bounded deferred retries once
@@ -394,7 +390,7 @@ public class ModeSwitchDisplayTests
             (single.Offset.Y / single.Extent.Height).Should().BeGreaterThan(0.05,
                 "the single-page view must open at the carried reading position, not the page top (#693)");
 
-            ModeCommand(vm, "redact").Execute().Subscribe();
+            vm.ViewMode = PdfViewMode.Continuous;
             await PumpUntilAsync(window, () => cont.IsVisible);
             await PumpUntilAsync(window, () => Math.Abs(cont.Offset.Y - offBefore) < 40,
                 timeoutMs: 10000);
@@ -438,7 +434,7 @@ public class ModeSwitchDisplayTests
             cont.Offset = new global::Avalonia.Vector(cont.Offset.X, Page2().TopDip + intoContinuous * Page2().DisplayHeight);
             await PumpUntilAsync(window, () => viewer.CurrentPage == 2 && Math.Abs(ContinuousFraction() - intoContinuous) < 0.005);
 
-            ModeCommand(vm, "redact").Execute().Subscribe();
+            vm.ViewMode = PdfViewMode.SinglePage;
             var single = viewer.SinglePagePart.PdfScrollViewer!;
             await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null && single.Extent.Height > 1);
             // The carried fraction lands in a posted retry after the render; give
@@ -466,7 +462,7 @@ public class ModeSwitchDisplayTests
             single.Offset = new global::Avalonia.Vector(single.Offset.X, intoSingle * single.Extent.Height);
             await PumpUntilAsync(window, () => Math.Abs(single.Offset.Y / single.Extent.Height - intoSingle) < 0.001);
 
-            ModeCommand(vm, "redact").Execute().Subscribe();
+            vm.ViewMode = PdfViewMode.Continuous;
             await PumpUntilAsync(window, () => cont.IsVisible && items.ItemsSource != null);
             try
             {
