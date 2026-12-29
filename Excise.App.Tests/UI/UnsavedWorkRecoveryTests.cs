@@ -303,7 +303,7 @@ public sealed class UnsavedWorkRecoveryTests : IDisposable
     public async Task AnImageWithANote_ComesBackAsADocumentOfItsOwn()
     {
         var image = Path.Combine(_dir, "scan.tif");
-        File.Copy(TiffFileTests.Fixture("three-pages.tif"), image);
+        File.Copy(TiffSamples.Fixture("three-pages.tif"), image);
         var vm = NewViewModel();
         await vm.LoadDocumentAsync(image);
         await vm.AddStickyNoteAnnotationAsync(Typed);

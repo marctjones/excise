@@ -167,10 +167,10 @@ public class CidCMapUndefinedCodeOracleTests
         // <05> falls in `<00> <1F> 57`: CID 57, 'X' (gap 2). The twins put, in
         // the same place, the wrong-length <29> (gap 1), the unmapped <60>
         // (gap 3) and the 2-byte H <8148> (control).
-        var notdef = WriteFixture($"BT /F0 24 Tf 72 700 Td <{Keep}05{Done}> Tj ET", notdefCid: 57);
-        var wrongLength = WriteFixture($"BT /F0 24 Tf 72 700 Td <{Keep}29{Done}> Tj ET", notdefCid: 57);
-        var unmapped = WriteFixture($"BT /F0 24 Tf 72 700 Td <{Keep}60{Done}> Tj ET", notdefCid: 57);
-        var letterH = WriteFixture($"BT /F0 24 Tf 72 700 Td <{Keep}8148{Done}> Tj ET", notdefCid: 57);
+        var notdef = WriteFixture($"BT /F0 24 Tf 72 700 Td <{Keep}05{Done}> Tj ET", notdefCid: 57, embedLetters: true);
+        var wrongLength = WriteFixture($"BT /F0 24 Tf 72 700 Td <{Keep}29{Done}> Tj ET", notdefCid: 57, embedLetters: true);
+        var unmapped = WriteFixture($"BT /F0 24 Tf 72 700 Td <{Keep}60{Done}> Tj ET", notdefCid: 57, embedLetters: true);
+        var letterH = WriteFixture($"BT /F0 24 Tf 72 700 Td <{Keep}8148{Done}> Tj ET", notdefCid: 57, embedLetters: true);
         try
         {
             using (var doc = PdfDocument.Open(notdef))
@@ -190,9 +190,8 @@ public class CidCMapUndefinedCodeOracleTests
                 "excise draws the notdef CID, as Ghostscript does");
 
             // What CID 0 looks like is the font's business (§9.7.6.3: "the glyph
-            // for CID 0"): Ghostscript and mutool draw nothing here, excise the
-            // substitute font's .notdef box. So the check is that <29> draws
-            // what the unmapped <60> draws, and not the 'H' of the 2-byte <0029>.
+            // for CID 0"). So the check is that <29> draws what the unmapped <60>
+            // draws, and not the 'H' of the 2-byte <0029>.
             using var exciseWrongLength = RenderWithExcise(wrongLength);
             using var exciseUnmapped = RenderWithExcise(unmapped);
             using var exciseH = RenderWithExcise(letterH);
@@ -223,7 +222,7 @@ public class CidCMapUndefinedCodeOracleTests
         var secretBox = new PdfRectangle(193, 701, 277, 716);
         var path = WriteFixture(
             $"BT /F0 24 Tf 72 700 Td <{Keep}> Tj 120 0 Td <815305814352814554> Tj 180 0 Td <{Done}> Tj ET",
-            notdefCid: 38);
+            notdefCid: 38, embedLetters: true);
         var redacted = Path.Combine(Path.GetTempPath(), $"excise-2181-redacted-{Guid.NewGuid():N}.pdf");
         try
         {
@@ -364,33 +363,60 @@ public class CidCMapUndefinedCodeOracleTests
     /// /Encoding = the embedded CMap above with its notdefrange mapped to
     /// <paramref name="notdefCid"/>, and no /ToUnicode. /W gives CIDs 34..59
     /// width 600; everything else, CID 0 included, takes /DW 1000.
+    /// <paramref name="embedLetters"/> puts a font with the letters of CIDs 34..59 in the file, and nothing for
+    /// the other CIDs, for the tests that look at what Ghostscript draws: on a system without a Japanese
+    /// font it draws a font that isn't in the file as nothing at all.
     /// </summary>
     private static string WriteFixture(
-        string content, int notdefCid, string? encodingCMap = null, bool identityH = false, string? toUnicode = null)
+        string content, int notdefCid, string? encodingCMap = null, bool identityH = false, string? toUnicode = null,
+        bool embedLetters = false)
     {
         var cmap = encodingCMap ?? EncodingCMapTemplate.Replace("NOTDEF", notdefCid.ToString());
         var encoding = identityH ? "/Identity-H" : "6 0 R";
         var toUnicodeEntry = toUnicode != null ? "/ToUnicode 7 0 R" : "";
-        const string descriptor =
+        var descriptor =
             "<</Type/FontDescriptor/FontName/Ryumin-Light/Flags 6/FontBBox[-170 -331 1024 903]" +
-            "/ItalicAngle 0/Ascent 723/Descent -241/CapHeight 709/StemV 69>>";
+            $"/ItalicAngle 0/Ascent 723/Descent -241/CapHeight 709/StemV 69{(embedLetters ? "/FontFile2 7 0 R" : "")}>>";
+        var descendant = embedLetters ? "/Subtype/CIDFontType2/CIDToGIDMap 8 0 R" : "/Subtype/CIDFontType0";
         string[] objects =
         [
             "<</Type/Catalog/Pages 2 0 R>>",
             "<</Type/Pages/Count 1/Kids[3 0 R]>>",
             "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F0 4 0 R>>>>/Contents 5 0 R>>",
             $"<</Type/Font/Subtype/Type0/BaseFont/Ryumin-Light/Encoding {encoding}{toUnicodeEntry}" +
-            "/DescendantFonts[<</Type/Font/Subtype/CIDFontType0/BaseFont/Ryumin-Light" +
+            $"/DescendantFonts[<</Type/Font{descendant}/BaseFont/Ryumin-Light" +
             "/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 2>>" +
             $"/DW 1000/W[34 59 600]/FontDescriptor {descriptor}>>]>>",
             $"<</Length {content.Length}>>\nstream\n{content}\nendstream",
             $"<</Type/CMap/CMapName/Test-2181/CIDSystemInfo<</Registry(Adobe)/Ordering(Japan1)/Supplement 0>>" +
             $"/Length {cmap.Length}>>\nstream\n{cmap}\nendstream",
+            .. (embedLetters ? new[] { Hex(LettersFont()), Hex(GlyphsOfTheLetters()) } : []),
             .. (toUnicode != null ? new[] { $"<</Length {toUnicode.Length}>>\nstream\n{toUnicode}\nendstream" } : []),
         ];
 
         var path = Path.Combine(Path.GetTempPath(), $"excise-2181-{Guid.NewGuid():N}.pdf");
         File.WriteAllBytes(path, RawPdf.FromObjects(objects));
         return path;
+    }
+
+    private static string Hex(byte[] data) =>
+        RawPdf.Stream(Convert.ToHexString(data) + ">", $"/Filter /ASCIIHexDecode /Length1 {data.Length}");
+
+    private static byte[] LettersFont()
+    {
+        using var font = typeof(PdfDocument).Assembly
+            .GetManifestResourceStream("StandardFonts/LiberationSans-Regular.ttf")!;
+        using var bytes = new MemoryStream();
+        font.CopyTo(bytes);
+        return bytes.ToArray();
+    }
+
+    /// <summary>CIDs 34..59 are A..Z, glyphs 36..61 of Liberation Sans. Every other CID is its space, glyph 3.</summary>
+    private static byte[] GlyphsOfTheLetters()
+    {
+        var map = new byte[2 * 256];
+        for (var cid = 0; cid < 256; cid++)
+            map[2 * cid + 1] = (byte)(cid is >= 34 and <= 59 ? cid + 2 : 3);
+        return map;
     }
 }

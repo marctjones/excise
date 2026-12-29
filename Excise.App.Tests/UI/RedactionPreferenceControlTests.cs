@@ -139,7 +139,6 @@ public class RedactionPreferenceControlTests
 
     [FixedAvaloniaTheory(Timeout = 30000)]
     [InlineData("LinkUriCarrierPolicyComboBox")]
-    [InlineData("MetadataCarrierPolicyComboBox")]
     [InlineData("RedactionWidthPolicyComboBox")]
     [InlineData("DocumentOpenModeComboBox")]
     [InlineData("PrintScalingComboBox")]

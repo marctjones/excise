@@ -42,8 +42,8 @@ internal sealed class ShadingColorSpaces(PdfDocument document, ActiveResources r
         source = null;
         try
         {
-            if (shading.GetOptional("ColorSpace") is PdfName name)
-                source = resources.ColorSpaceSource(name.Value, out _);
+            if (shading.ResolveName(document, "ColorSpace") is { } name)
+                source = resources.ColorSpaceSource(name, out _);
             return true;
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))

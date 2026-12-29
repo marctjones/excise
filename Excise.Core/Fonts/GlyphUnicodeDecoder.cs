@@ -1,4 +1,5 @@
 using System.Text;
+using Excise.Core.Document;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Fonts;
@@ -303,7 +304,7 @@ internal sealed class GlyphUnicodeDecoder
 
     private bool UsesStandardMacGlyphOrderFallback(PdfDictionary? font)
     {
-        if (font == null || font.GetNameOrNull("Subtype") != "Type0")
+        if (font == null || font.ResolveName(_resolve!, "Subtype") != "Type0")
             return false;
 
         // A present /ToUnicode is the producer's own declared code→Unicode map —
@@ -362,7 +363,7 @@ internal sealed class GlyphUnicodeDecoder
     /// </summary>
     private Dictionary<int, string>? LoadEmbeddedCidToUnicodeMap(PdfDictionary? font)
     {
-        if (font == null || font.GetNameOrNull("Subtype") != "Type0")
+        if (font == null || font.ResolveName(_resolve!, "Subtype") != "Type0")
             return null;
 
         // A present /ToUnicode (stream or predefined name) is the producer's
@@ -424,7 +425,7 @@ internal sealed class GlyphUnicodeDecoder
     /// </summary>
     private Dictionary<int, string>? LoadSimpleSymbolTrueTypeMap(PdfDictionary? font)
     {
-        if (font == null || font.GetNameOrNull("Subtype") != "TrueType")
+        if (font == null || font.ResolveName(_resolve!, "Subtype") != "TrueType")
             return null;
         // Scope to symbolic fonts with no producer-declared encoding — those are
         // the fonts the WinAnsi fallback silently mis-decodes. A present
@@ -437,7 +438,7 @@ internal sealed class GlyphUnicodeDecoder
         {
             if (_resolve!(font.GetOptional("FontDescriptor") ?? PdfNull.Instance)
                     is PdfDictionary fd
-                && (fd.GetInt("Flags", 0) & 0x4) != 0 // bit 3: Symbolic
+                && (fd.ResolveInt(_resolve!, "Flags", 0) & 0x4) != 0 // bit 3: Symbolic
                 && _resolve!(fd.GetOptional("FontFile2") ?? PdfNull.Instance) is PdfStream ff2)
             {
                 var ttf = TrueTypeFontFile.Parse(ff2.DecodedData);
@@ -550,7 +551,7 @@ internal sealed class GlyphUnicodeDecoder
         // it), and the raw CFF table inside carries the charset/CID data.
         Dictionary<int, int>? gidToCodepoint = null;
         byte[]? cff = fontData;
-        if (fontData.Length >= 4 && IsSfnt(ReadU32(fontData, 0)))
+        if (SfntTables.IsFont(fontData))
         {
             try
             {
@@ -645,14 +646,6 @@ internal sealed class GlyphUnicodeDecoder
     private static bool IsPrivateUse(int cp) =>
         (cp >= 0xE000 && cp <= 0xF8FF) || cp >= 0xF0000;
 
-    private static bool IsSfnt(int sfntVersion) =>
-        sfntVersion == 0x4F54544F   // 'OTTO' (CFF-based OpenType)
-        || sfntVersion == 0x00010000
-        || sfntVersion == 0x74727565; // 'true'
-
-    private static int ReadU32(byte[] data, int offset) =>
-        (data[offset] << 24) | (data[offset + 1] << 16) | (data[offset + 2] << 8) | data[offset + 3];
-
     /// <summary>A PostScript glyph name's Unicode value (<see cref="GlyphNames.ToUnicode"/>).</summary>
     private static string? GlyphNameToUnicode(string glyphName) => GlyphNames.ToUnicode(glyphName);
 
@@ -678,11 +671,11 @@ internal sealed class GlyphUnicodeDecoder
 
     private bool IsSymbolFont(PdfDictionary font)
     {
-        if (NamesSymbol(font.GetNameOrNull("BaseFont")))
+        if (NamesSymbol(font.ResolveName(_resolve!, "BaseFont")))
             return true;
         if (_resolve!(font.GetOptional("DescendantFonts") ?? PdfNull.Instance) is not PdfArray descendants || descendants.Count == 0)
             return false;
-        return _resolve(descendants[0]) is PdfDictionary descendant && NamesSymbol(descendant.GetNameOrNull("BaseFont"));
+        return _resolve(descendants[0]) is PdfDictionary descendant && NamesSymbol(descendant.ResolveName(_resolve!, "BaseFont"));
     }
 
     private static bool NamesSymbol(string? baseFont)

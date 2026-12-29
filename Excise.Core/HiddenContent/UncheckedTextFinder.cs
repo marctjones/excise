@@ -70,13 +70,14 @@ internal sealed class UncheckedTextFinder(
             inner.PushResources(around);
         if ((font ?? stream).ResolveDictionary(_document, "Resources") is { } own)
             inner.PushResources(own);
-        var sink = new TextSink(new TextSearch(inner));
+        var sink = new TextSink(new TextSearch(inner, _document));
         inner.Walk(ref sink, cancellationToken);
         return _drawsText[stream] = sink.Search.Found || sink.Search.Forms.Exists(form => DrawsText(walker, form, depth + 1));
     }
 
-    private sealed class TextSearch(ContentStreamWalker walker)
+    private sealed class TextSearch(ContentStreamWalker walker, PdfDocument document)
     {
+        public PdfDocument Document { get; } = document;
         public ContentStreamWalker Walker { get; } = walker;
         public bool Found { get; set; }
         public List<PdfStream> Forms { get; } = [];
@@ -89,7 +90,7 @@ internal sealed class UncheckedTextFinder(
         public void OnOperator(string name, List<PdfObject> operands)
         {
             if (name == "Do" && operands is [.., PdfName xobject]
-                && Search.Walker.ResolveXObject(xobject.Value) is PdfStream form && form.GetNameOrNull("Subtype") == "Form")
+                && Search.Walker.ResolveXObject(xobject.Value) is PdfStream form && form.ResolveName(Search.Document, "Subtype") == "Form")
                 Search.Forms.Add(form);
         }
 

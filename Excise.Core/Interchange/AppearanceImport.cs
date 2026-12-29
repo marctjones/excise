@@ -78,7 +78,7 @@ internal static class AppearanceImport
     /// </summary>
     internal static void Draw(PdfDocument document, PdfDictionary annotation)
     {
-        var subtype = annotation.GetNameOrNull("Subtype");
+        var subtype = annotation.ResolveName(document, "Subtype");
         // A shape without a color draws nothing on the page. The person asked for this comment, so it is black.
         if (subtype is "Line" or "Square" or "Circle" or "Polygon" or "PolyLine" or "Ink"
             && annotation.GetOptional("C") == null && annotation.GetOptional("IC") == null)
@@ -106,9 +106,9 @@ internal static class AppearanceImport
         var form = comment.Subtype == PdfAnnotationSubtype.Caret
             ? Caret(rect, comment.Color ?? default)
             : PdfAnnotationAppearances.BuildStampAppearanceStream(document, rect,
-                comment.IconName is { Length: > 0 } name && !name.StartsWith('#') ? raw.Get<PdfName>("Name").Text : raw.GetStringOrNull("Subj") ?? "Stamp",
+                comment.IconName is { Length: > 0 } name && !name.StartsWith('#') ? raw.Get<PdfName>("Name").Text : raw.ResolveString(document, "Subj") ?? "Stamp",
                 comment.Color ?? (0.8, 0, 0));
-        AnnotationLook.Fade(form, rect, raw.GetNumber("CA", 1));
+        AnnotationLook.Fade(form, rect, raw.ResolveNumber(document, "CA", 1));
         return new(rect, form);
     }
 

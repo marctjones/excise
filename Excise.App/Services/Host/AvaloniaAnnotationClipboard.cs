@@ -1,7 +1,9 @@
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Input;
 using Avalonia.Input.Platform; // TryGetValueAsync is an extension method here
 using Avalonia.Media.Imaging;
+using Excise.Rendering;
 using SkiaSharp;
 
 namespace Excise.App.Services.Host;
@@ -21,8 +23,7 @@ internal sealed class AvaloniaAnnotationClipboard : IAnnotationClipboard
         item.Set(Format, annotation);
         if (picture != null)
         {
-            using var png = picture.Encode(SKEncodedImageFormat.Png, 100);
-            using var stream = png.AsStream();
+            using var stream = new MemoryStream(BitmapPng.ToArray(picture));
 #pragma warning disable CA2000 // Windows and Linux hand the clipboard's data out when another app pastes it
             item.SetBitmap(new Bitmap(stream));
 #pragma warning restore CA2000

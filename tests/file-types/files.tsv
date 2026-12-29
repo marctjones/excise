@@ -57,7 +57,7 @@ bmp/bmpsuite/pal4rletrns.bmp	1	-	drawn	-	-
 bmp/bmpsuite/pal8.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
 bmp/bmpsuite/pal8nonsquare.bmp	1	-	drawn	-	-
 bmp/bmpsuite/pal8os2.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
-bmp/bmpsuite/pal8os2sp.bmp	0	-	-	-	is not an image Excise can read
+bmp/bmpsuite/pal8os2sp.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
 bmp/bmpsuite/pal8os2v2.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
 bmp/bmpsuite/pal8rle.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-
 bmp/bmpsuite/pal8topdown.bmp	1	-	like:bmp/bmpsuite/expected/pal8.png	-	-

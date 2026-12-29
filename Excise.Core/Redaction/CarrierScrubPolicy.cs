@@ -18,18 +18,18 @@ namespace Excise.Core.Redaction;
 /// text. The residue REVEALS the secret the redaction was for (#1169).
 /// </para>
 /// <para>
-/// ⚠️ The default stays <see cref="Strip"/> on every carrier, because #1187
-/// requires the defaults to reproduce the pre-option behaviour exactly. That
-/// #1169 argues URLs and structured metadata SHOULD default to
-/// <see cref="RemoveWhole"/> is a product decision, not one this type makes
-/// silently.
+/// Link addresses, destination names and scripts therefore default to
+/// <see cref="RemoveWhole"/> (Marc's decision, 2026-12-29), and everything a
+/// person reads as a sentence to <see cref="Strip"/>. Internal names inside a
+/// carrier that also holds sentences (a form field's name beside its tooltip)
+/// go whole under both.
 /// </para>
 /// </remarks>
 public enum CarrierScrubMode
 {
     /// <summary>
     /// Cut the matched substring out and keep the rest of the value. The
-    /// pre-#1188 behaviour and the default. Correct for free-form prose; leaves
+    /// default for free-form prose, for which it is correct; leaves
     /// a length/structure residue in a known string.
     /// </summary>
     Strip,
@@ -76,7 +76,14 @@ public sealed record CarrierScrubResult(
     CarrierScrubMode Mode,
     bool TermFound,
     bool Modified,
-    string? RefusedReason = null);
+    string? RefusedReason = null)
+{
+    /// <summary>
+    /// Where a link address, an internal name or a script was removed whole, one entry for each value.
+    /// It never repeats the value itself, which held the redacted text.
+    /// </summary>
+    public IReadOnlyList<string> RemovedWhole { get; init; } = [];
+}
 
 /// <summary>
 /// The result of one <c>PdfDocumentSanitizer.ScrubTerms</c> pass: whether
@@ -110,9 +117,9 @@ public sealed record CarrierScrubOutcome(
 /// </summary>
 /// <example>
 /// <code>
-/// // Leave a known URL alone and tell me about it instead of shredding it.
+/// // Leave link addresses alone and tell me about them.
 /// var policy = CarrierScrubPolicy.Default
-///     .With(RedactionCarriers.ActionUris, CarrierScrubMode.RemoveWhole);
+///     .With(RedactionCarriers.ActionUris, CarrierScrubMode.ReportOnly);
 /// </code>
 /// </example>
 public sealed class CarrierScrubPolicy : IEquatable<CarrierScrubPolicy>
@@ -138,15 +145,32 @@ public sealed class CarrierScrubPolicy : IEquatable<CarrierScrubPolicy>
         RedactionCarriers.UnexecutedOperands,
     };
 
+    /// <summary>The carriers whose values follow a known pattern, so a cut word can be read back from the rest.</summary>
+    private const RedactionCarriers FixedSyntax =
+        RedactionCarriers.ActionUris | RedactionCarriers.NameTreeKeys | RedactionCarriers.JavaScript;
+
     private readonly CarrierScrubMode[] _modes;
 
-    private CarrierScrubPolicy(CarrierScrubMode[] modes) => _modes = modes;
+    // The carriers that remove whole values only because that is their default.
+    private readonly RedactionCarriers _byDefault;
+
+    private CarrierScrubPolicy(CarrierScrubMode[] modes, RedactionCarriers byDefault = RedactionCarriers.None)
+    {
+        _modes = modes;
+        _byDefault = byDefault;
+    }
 
     /// <summary>
-    /// <see cref="CarrierScrubMode.Strip"/> everywhere — the pre-#1188
-    /// behaviour, unchanged.
+    /// <see cref="CarrierScrubMode.RemoveWhole"/> for link addresses, destination and other name-tree names and
+    /// scripts, where the rest of the value would show the word; <see cref="CarrierScrubMode.Strip"/> elsewhere.
     /// </summary>
-    public static CarrierScrubPolicy Default { get; } = Uniform(CarrierScrubMode.Strip);
+    /// <remarks>
+    /// Terms of one or two characters are left alone in all of them, as under <see cref="CarrierScrubMode.Strip"/>:
+    /// "ny" is in every address with "company". Set a carrier to <see cref="CarrierScrubMode.RemoveWhole"/>
+    /// yourself and short terms count too.
+    /// </remarks>
+    public static CarrierScrubPolicy Default { get; } =
+        new(Uniform(CarrierScrubMode.Strip).With(FixedSyntax, CarrierScrubMode.RemoveWhole)._modes, FixedSyntax);
 
     /// <summary>The same mode on every carrier.</summary>
     public static CarrierScrubPolicy Uniform(CarrierScrubMode mode)
@@ -173,8 +197,12 @@ public sealed class CarrierScrubPolicy : IEquatable<CarrierScrubPolicy>
         for (var i = 0; i < AllCarriers.Count; i++)
             if ((carriers & AllCarriers[i]) != 0)
                 modes[i] = mode;
-        return new CarrierScrubPolicy(modes);
+        return new CarrierScrubPolicy(modes, _byDefault & ~carriers);
     }
+
+    /// <summary>Whether terms under the scrub floor of three characters are acted on in <paramref name="carrier"/>.</summary>
+    internal bool ActsOnShortTerms(RedactionCarriers carrier) =>
+        ModeFor(carrier) == CarrierScrubMode.RemoveWhole && (_byDefault & carrier) == 0;
 
     /// <summary>True when every carrier uses <paramref name="mode"/>.</summary>
     public bool IsUniform(CarrierScrubMode mode) => _modes.All(m => m == mode);
@@ -188,7 +216,7 @@ public sealed class CarrierScrubPolicy : IEquatable<CarrierScrubPolicy>
 
     /// <inheritdoc/>
     public bool Equals(CarrierScrubPolicy? other) =>
-        other != null && _modes.AsSpan().SequenceEqual(other._modes);
+        other != null && _byDefault == other._byDefault && _modes.AsSpan().SequenceEqual(other._modes);
 
     /// <inheritdoc/>
     public override bool Equals(object? obj) => Equals(obj as CarrierScrubPolicy);
@@ -198,6 +226,7 @@ public sealed class CarrierScrubPolicy : IEquatable<CarrierScrubPolicy>
     {
         var hash = new HashCode();
         foreach (var mode in _modes) hash.Add(mode);
+        hash.Add(_byDefault);
         return hash.ToHashCode();
     }
 

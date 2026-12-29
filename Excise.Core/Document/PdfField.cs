@@ -11,6 +11,7 @@ namespace Excise.Core.Document;
 public sealed class PdfField
 {
     private readonly PdfDocument _document;
+    internal PdfDocument Document => _document;
 
     /// <summary>
     /// The fully-qualified field name, formed by concatenating the /T entries
@@ -135,7 +136,7 @@ public sealed class PdfField
     {
         get
         {
-            var flags = (PdfAnnotationFlags)(WidgetDictionaries.Count > 0 ? WidgetDictionaries[0] : RawDictionary).GetInt("F", 0);
+            var flags = (PdfAnnotationFlags)(WidgetDictionaries.Count > 0 ? WidgetDictionaries[0] : RawDictionary).ResolveInt(_document, "F", 0);
             return (flags & (PdfAnnotationFlags.Hidden | PdfAnnotationFlags.NoView)) != 0;
         }
     }
@@ -459,10 +460,7 @@ public sealed class PdfField
         if (Excise.Core.Xfa.XfaDynamicFill.TrySetValue(_document, this, value))
             return;
 
-        if (IsReadOnly)
-            throw new InvalidOperationException(
-                $"Field '{FullName}' is read-only (Ff bit 0 set) and cannot be modified.");
-
+        RefuseIfReadOnly();
         StoreValue(value);
     }
 
@@ -497,7 +495,7 @@ public sealed class PdfField
     /// Undo and redo: put back a value the field held, calculated (and so usually read-only) or not. Nothing is
     /// calculated again.
     /// </summary>
-    internal void RestoreValue(string? value) => StoreValue(value);
+    internal void RestoreValue(string? value) => StoreValue(value, isHeld: true);
 
     /// <summary>
     /// Undo of an edit: <see cref="SetValue"/> with a value the field held before, which a dynamic XFA form
@@ -506,11 +504,50 @@ public sealed class PdfField
     internal void SetHeldValue(string? value)
     {
         CalculationProblems = [];
-        if (!Excise.Core.Xfa.XfaDynamicFill.TrySetValue(_document, this, value, held: true))
+        if (Excise.Core.Xfa.XfaDynamicFill.TrySetValue(_document, this, value, held: true))
+            return;
+        if (FieldType != PdfFieldType.Choice)
+        {
             SetValue(value);
+            return;
+        }
+        RefuseIfReadOnly();
+        StoreValue(value, isHeld: true);
     }
 
-    private void StoreValue(string? value)
+    private void RefuseIfReadOnly()
+    {
+        if (IsReadOnly)
+            throw new InvalidOperationException(
+                $"Field '{FullName}' is read-only (Ff bit 0 set) and cannot be modified.");
+    }
+
+    /// <summary>
+    /// What <c>/V</c> holds for the option a person chose (ISO 32000-2 Table 234): the export value of an
+    /// [export, display] pair, given its display text or the export value itself. Display text comes first,
+    /// because it is what <see cref="Options"/> offers. Null when no option has either.
+    /// </summary>
+    private string? StoredOption(string chosen)
+    {
+        var options = RawDictionary.ResolveArray(_document, "Opt")?.Select(_document.Resolve).ToList() ?? [];
+        foreach (var option in options)
+        {
+            if (option is not PdfArray { Count: >= 2 } pair)
+            {
+                if (ResolveString(option) == chosen)
+                    return chosen;
+            }
+            else if (ResolveString(pair[1]) == chosen)
+            {
+                return ResolveString(pair[0]) ?? chosen;
+            }
+        }
+        return options.Any(o => o is PdfArray { Count: >= 2 } pair && ResolveString(pair[0]) == chosen)
+            || Options?.Contains(chosen) == true ? chosen : null;
+    }
+
+    /// <param name="isHeld">The value is one the field held, and goes back as it was.</param>
+    private void StoreValue(string? value, bool isHeld = false)
     {
         if (FieldType == PdfFieldType.Signature)
             throw new InvalidOperationException(
@@ -526,6 +563,8 @@ public sealed class PdfField
             // For buttons, also reset /AS on widgets to /Off.
             if (FieldType == PdfFieldType.Button)
                 SetButtonAppearanceState("Off");
+            else if (FieldType == PdfFieldType.Choice)
+                RawDictionary.Remove("I");
             RefreshAppearances(null);
             LinkedChanges = Excise.Core.Xfa.XfaStaticDataSync.Apply(_document, this, null);
             return;
@@ -554,12 +593,16 @@ public sealed class PdfField
                 break;
 
             case PdfFieldType.Choice:
-                if (Options != null && Options.Count > 0 && !Options.Contains(value) && !TakesTypedChoice)
-                    throw new ArgumentException(
+                if (!isHeld && Options is { Count: > 0 })
+                {
+                    value = StoredOption(value) ?? (TakesTypedChoice ? value : throw new ArgumentException(
                         $"Value '{value}' is not one of the choice field options for '{FullName}'. " +
                         $"Allowed: {string.Join(", ", Options)}",
-                        nameof(value));
+                        nameof(value)));
+                }
                 RawDictionary.Set("V", new PdfString(value));
+                // The rows chosen before; readers that go by them would still mark those.
+                RawDictionary.Remove("I");
                 break;
 
             case PdfFieldType.Text:

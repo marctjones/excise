@@ -1,5 +1,8 @@
+using System;
+using System.IO;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Formats.Pictures;
 
 namespace Excise.App.Services;
 
@@ -13,8 +16,7 @@ internal sealed record DecodedStampImage(byte[] Rgb, byte[]? Alpha, int Width, i
 
 /// <summary>
 /// Decodes an image file for a stamp (a signature above all) and prepares it for placement. Core takes
-/// raw pixels and never grows an image-format dependency, so SkiaSharp, which the app already ships for
-/// rendering, decodes here at the UI boundary.
+/// raw pixels, so the file is decoded here: PNG, BMP and GIF by Excise's own readers, the rest by SkiaSharp.
 /// </summary>
 internal static class ImageStampDecoder
 {
@@ -28,7 +30,24 @@ internal static class ImageStampDecoder
     public static bool TryDecode(string path, out DecodedStampImage image)
     {
         image = new DecodedStampImage(Array.Empty<byte>(), null, 0, 0);
-        using var codec = SkiaSharp.SKCodec.Create(path);
+        byte[] file;
+        try
+        {
+            file = File.ReadAllBytes(path);
+            if (PixelFile.Open(file) is { } pixels)
+            {
+                if ((long)pixels.Width * pixels.Height > MaxPixels)
+                    return false;
+                var decoded = pixels.Decode();
+                image = new DecodedStampImage(decoded.Rgb, decoded.Alpha, decoded.Width, decoded.Height);
+                return true;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        using var codec = SkiaSharp.SKCodec.Create(new MemoryStream(file, writable: false));
         if (codec == null || (long)codec.Info.Width * codec.Info.Height > MaxPixels)
             return false;
         using var bitmap = SkiaSharp.SKBitmap.Decode(codec);

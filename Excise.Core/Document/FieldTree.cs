@@ -178,7 +178,7 @@ internal static class FieldTree
     {
         var kids = Kids(resolve, field);
         var boxes = new List<PdfDictionary>();
-        if (kids is not { Count: > 0 } || IsBox(field))
+        if (kids is not { Count: > 0 } || IsBox(resolve, field))
             boxes.Add(field);
         foreach (var item in kids ?? [])
         {
@@ -188,7 +188,8 @@ internal static class FieldTree
         return boxes;
     }
 
-    internal static bool IsBox(PdfDictionary dictionary) => dictionary.GetNameOrNull("Subtype") == "Widget";
+    internal static bool IsBox(Func<PdfObject, PdfObject?> resolve, PdfDictionary dictionary) =>
+        dictionary.ResolveName(resolve, "Subtype") == "Widget";
 
     /// <summary>The field's own <c>/T</c>; null when it has none.</summary>
     internal static string? PartialName(Func<PdfObject, PdfObject?> resolve, PdfDictionary field) =>

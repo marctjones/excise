@@ -394,7 +394,12 @@ internal sealed class ContinuousViewPipeline
             {
                 slot.MarkCompositeStale();
                 slot.SelectionRects.Clear();
-                ContinuousPageView.ClearContinuousFormFields(slot);
+                // The page shown alone stays on screen until it is drawn again, and so do its inputs: the
+                // field being filled in keeps the focus until then.
+                if (ReferenceEquals(slot, _layout.Only))
+                    slot.FormFieldsBuiltForZoom = double.NaN;
+                else
+                    ContinuousPageView.ClearContinuousFormFields(slot);
             }
         }
         else

@@ -30,6 +30,9 @@ internal sealed class SigningRules
     /// <summary>DocMDP <c>/P</c> (Table 257): nothing may change.</summary>
     private const int NoChanges = 1;
 
+    /// <summary>Filling in, signing, and comments.</summary>
+    private const int CommentsToo = 3;
+
     private readonly List<FieldLock> _locks = [];
     private readonly HashSet<string> _fieldNames = new(StringComparer.Ordinal);
     private int? _permission;
@@ -85,6 +88,15 @@ internal sealed class SigningRules
         // 3 allows comments too, and this does not tell those from other additions.
         _ => null,
     };
+
+    /// <summary>
+    /// Whether comments may be added, changed and removed: not after a certification that allows only filling in and
+    /// signing, or nothing (Table 257). A lock on fields says nothing about comments.
+    /// </summary>
+    internal bool AllowsComments => _permission is null or CommentsToo;
+
+    /// <summary>Whether a signer said how far the file may change, which leaves out all that is not named.</summary>
+    internal bool IsLimited => _permission != null;
 
     /// <summary>Why a form field cannot be filled in without breaking a signature, or null when it can.</summary>
     internal string? RefusalToFill(string fieldName)
@@ -145,7 +157,7 @@ internal sealed class SigningRules
         foreach (var reference in references.Select(document.Resolve).OfType<PdfDictionary>())
         {
             var parameters = Dictionary(document, reference, "TransformParams");
-            switch (reference.GetNameOrNull("TransformMethod"))
+            switch (reference.ResolveName(document, "TransformMethod"))
             {
                 case "DocMDP":
                     // Table 257: 2 when it does not say.
@@ -175,7 +187,7 @@ internal sealed class SigningRules
     /// <summary>A field lock dictionary (Table 236) and FieldMDP's parameters (Table 258) have the same two keys.</summary>
     private static FieldLock? ReadLock(PdfDocument document, PdfDictionary parameters, string? signer)
     {
-        if (parameters.GetNameOrNull("Action") is not { } action || action is not ("All" or "Include" or "Exclude"))
+        if (parameters.ResolveName(document, "Action") is not { } action || action is not ("All" or "Include" or "Exclude"))
             return null;
         var names = parameters.ResolveArray(document, "Fields") is { } fields
             ? fields.Select(document.Resolve).OfType<PdfString>().Select(s => s.Value).ToList()

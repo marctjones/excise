@@ -49,10 +49,10 @@ public sealed class PdfEncryptionOptions
     public string? UserPassword { get; init; }
 
     /// <summary>
-    /// The owner (permissions) password. <c>null</c> or empty means an
-    /// empty owner password. Per spec an empty owner password paired with
-    /// a non-empty user password is unusual but valid — this is not
-    /// required to be non-empty.
+    /// The owner (permissions) password, which lifts every restriction in <see cref="Permissions"/>.
+    /// <c>null</c> or empty means <see cref="UserPassword"/> is the owner password too, so whoever can open
+    /// the file can also lift its restrictions; with neither password, anyone can. To restrict a file, give
+    /// an owner password that differs from the user password.
     /// </summary>
     public string? OwnerPassword { get; init; }
 

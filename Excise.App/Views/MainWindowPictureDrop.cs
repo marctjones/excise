@@ -9,6 +9,7 @@ using Excise.App.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Excise.Formats.Pictures;
 
 namespace Excise.App.Views;
 

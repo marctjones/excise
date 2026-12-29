@@ -19,6 +19,9 @@ internal static class UnredactCommandHandler
         if (!File.Exists(input.FilePath))
             return UnredactCommandOutcome.Failure(1, $"File not found: {Path.GetFullPath(input.FilePath)}");
 
+        if (input.ComparePath is { } comparePath && !File.Exists(comparePath))
+            return UnredactCommandOutcome.Failure(1, $"File not found: {Path.GetFullPath(comparePath)}");
+
         if (!TryParseMode(input.Mode, out var mode))
             return UnredactCommandOutcome.Failure(2, "--mode must be certain, residue, or both");
 
@@ -51,14 +54,17 @@ internal static class UnredactCommandHandler
             var (words, notRead) = UnredactWordFiles.Read(input.WordFiles, input.FilePath, cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
-            var present = new List<UnredactPresenceFinding>();
-            var duplicates = new List<UnredactCertainFinding>();
-            var certain = CollectCertain(
-                input, mode, builder, words, present, duplicates, cancellationToken);
+            var hits = mode is UnredactMode.Certain or UnredactMode.Both
+                ? ScanDocument(input, builder, words, cancellationToken)
+                : null;
+            var (certain, duplicates, present) = ListHits(hits);
 
             cancellationToken.ThrowIfCancellationRequested();
             var residue = CollectResidue(input, mode, builder, words, cancellationToken);
             DeclareUnrunChannels(input, mode, builder);
+            var comparison = input.ComparePath == null
+                ? null
+                : UnredactComparison.Run(input.FilePath, input.ComparePath, builder, cancellationToken);
 
             var recoveryReport = builder.Build();
             var recovery = UnredactRecoveryMapper.Map(recoveryReport, input.GuessesShown);
@@ -97,12 +103,13 @@ internal static class UnredactCommandHandler
                 input.IncludeVisibleCarriers ? duplicates : null,
                 limitations.Count > 0 ? limitations : null,
                 RecoveryFindingClassifier.RedactedTermsInMetadata(recoveryReport),
-                notRead.Count > 0 ? notRead : null);
+                notRead.Count > 0 ? notRead : null,
+                comparison);
             // The exit code reads EVERY channel, not just the two lists: a
             // model-only channel (a prior revision, an XFA value) is a recovery
             // and must not exit 0. See ExitCodeFor.
             return new UnredactCommandOutcome(
-                ExitCodeFor(recoveryReport, residue, failOn), report, null);
+                ExitCodeFor(recoveryReport, residue, failOn, comparison), report, null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -116,25 +123,19 @@ internal static class UnredactCommandHandler
 #pragma warning restore CA1031
     }
 
-    private static List<UnredactCertainFinding> CollectCertain(
-        UnredactCommandInput input,
-        UnredactMode mode,
-        RecoveryReportBuilder builder,
-        CandidateWords words,
-        List<UnredactPresenceFinding> present,
-        List<UnredactCertainFinding> duplicates,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// Fill the report from the document-only channels. Returns what the hidden text and carrier channels
+    /// found, which <see cref="ListHits"/> lists.
+    /// </summary>
+    private static RecoveryScanner.ScanHits ScanDocument(
+        UnredactCommandInput input, RecoveryReportBuilder builder, CandidateWords words, CancellationToken cancellationToken)
     {
-        var findings = new List<UnredactCertainFinding>();
-        if (mode is not (UnredactMode.Certain or UnredactMode.Both))
-            return findings;
-
         using var document = PdfDocument.Open(input.FilePath);
 
         // #1587: the document-only channels -- hidden text, carriers,
         // marked-content, covered image/vector, form fields -- plus the marks
-        // they were found under. The legacy flat list below is rebuilt from the
-        // same report so the two can never disagree.
+        // they were found under. The legacy flat lists are made from the same
+        // scan so the two can never disagree.
         // #1589: --dictionary already exists for residue mode; the same word
         // list ranks candidates for every mark that held.
         var dictionary = LoadDictionary(input.DictionaryPath);
@@ -147,13 +148,26 @@ internal static class UnredactCommandHandler
         // #1690: the TEXT focus. `--include-deferred` is what brings the image
         // channels back; without it ScanInto declares them skipped WITH their
         // reason, never silently absent.
-        RecoveryScanner.ScanInto(
+        return RecoveryScanner.ScanWithHits(
             document, builder, cancellationToken, dictionary, pdfBytes,
             new RecoveryScanOptions(input.IncludeDeferred) { Words = words, UseOwnWords = true });
+    }
 
-        foreach (var hit in HiddenTextDetector.ScanForAudit(document))
+    /// <summary>
+    /// The report's older flat lists: text a reader cannot see, text that repeats what the reader sees, and
+    /// things that are there without a text. All empty when the document was not scanned.
+    /// </summary>
+    private static (List<UnredactCertainFinding> Certain, List<UnredactCertainFinding> Duplicates, List<UnredactPresenceFinding> Present)
+        ListHits(RecoveryScanner.ScanHits? hits)
+    {
+        var findings = new List<UnredactCertainFinding>();
+        var duplicates = new List<UnredactCertainFinding>();
+        var present = new List<UnredactPresenceFinding>();
+        if (hits == null)
+            return (findings, duplicates, present);
+
+        foreach (var hit in hits.HiddenText)
         {
-            cancellationToken.ThrowIfCancellationRequested();
             findings.Add(new UnredactCertainFinding(
                 hit.PageNumber, hit.Text, hit.HiddenBy,
                 Math.Round(hit.BoundingBox.Left, 1),
@@ -164,9 +178,6 @@ internal static class UnredactCommandHandler
                     RecoveryScanner.Channels.HiddenText, hit.HiddenBy, isLinkedToAMark: false, hit.IsScanText)));
         }
 
-        // #1592: the prior-revision channel needs the file's literal bytes (it
-        // truncates at an earlier %%EOF), which an open PdfDocument cannot give.
-
         // These carriers are physically present and therefore CERTAIN, not a
         // residue estimate (#1179). Only text a reader cannot already see is a
         // finding; a carrier restating visible text (a filled field's value, the
@@ -174,7 +185,7 @@ internal static class UnredactCommandHandler
         // (an opaque attachment, a thumbnail) are listed separately and never
         // counted as recovered text. The scan ranks hidden findings next to a
         // redaction mark first.
-        foreach (var carrier in CarrierTextRecovery.Scan(document, cancellationToken))
+        foreach (var carrier in hits.Carriers)
         {
             int? obj = carrier.ObjectNumber > 0 ? carrier.ObjectNumber : null;
             var proximity = carrier.NearRedaction switch
@@ -203,7 +214,7 @@ internal static class UnredactCommandHandler
                 findings.Add(finding);
         }
 
-        return findings;
+        return (findings, duplicates, present);
     }
 
     /// <summary>
@@ -447,9 +458,12 @@ internal static class UnredactCommandHandler
     private static int ExitCodeFor(
         RecoveryReport report,
         IReadOnlyList<UnredactResidueFinding> residue,
-        UnredactFailOn failOn)
+        UnredactFailOn failOn,
+        UnredactComparison? comparison)
     {
         var breach = Classify(report, residue);
+        if (comparison?.HiddenInOther is { Count: > 0 } inOther && breach != UnredactBreach.TextRecovered)
+            breach = inOther.Any(finding => finding.IsRead) ? UnredactBreach.TextRecovered : UnredactBreach.ConstrainedUnderMark;
         return Tolerates(failOn, breach) ? 0 : (int)breach;
     }
 

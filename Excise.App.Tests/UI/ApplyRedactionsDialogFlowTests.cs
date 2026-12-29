@@ -41,7 +41,7 @@ public class ApplyRedactionsDialogFlowTests
             Redaction = new RedactionPreferences
             {
                 Profile = Excise.Core.Redaction.RedactionProfile.Maximum,
-                MetadataPolicy = Excise.Core.Redaction.CarrierScrubMode.RemoveWhole,
+                LinkUriPolicy = Excise.Core.Redaction.CarrierScrubMode.ReportOnly,
             },
         };
         var store = new InMemorySettingsStore(seed);
@@ -81,7 +81,7 @@ public class ApplyRedactionsDialogFlowTests
         saved.KeepAttachments.Should().BeTrue();
         saved.MatchHyphenAsSpace.Should().BeTrue("an untouched choice keeps its value");
         saved.Profile.Should().Be(Excise.Core.Redaction.RedactionProfile.Maximum);
-        saved.MetadataPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.RemoveWhole);
+        saved.LinkUriPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.ReportOnly);
     }
 
     [FixedAvaloniaFact(Timeout = 60000)]

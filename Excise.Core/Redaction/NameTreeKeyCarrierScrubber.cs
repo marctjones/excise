@@ -3,7 +3,7 @@ using Excise.Core.Primitives;
 
 namespace Excise.Core.Redaction;
 
-/// <summary>Masks name-tree keys that hold a term and rewrites destination references (#1852).</summary>
+/// <summary>Replaces name-tree keys that hold a term and rewrites destination references (#1852).</summary>
 internal static class NameTreeKeyCarrierScrubber
 {
     /// <summary>
@@ -11,8 +11,8 @@ internal static class NameTreeKeyCarrierScrubber
     /// destination after its heading. Every tree under the catalog's /Names is
     /// walked, and the legacy /Dests dictionary, whose keys are names;
     /// /EmbeddedFiles keys belong to <see cref="ScrubEmbeddedFiles"/>, which
-    /// removes the attachment. A key is masked as an outline title is and made
-    /// unique again, and the tree is rewritten as one sorted leaf, so no key is
+    /// removes the attachment. A key that holds the term gets a new, unique name
+    /// (under Strip it keeps the rest of the old one), and the tree is rewritten as one sorted leaf, so no key is
     /// out of order and no /Limits repeats the old key. Renaming keeps every
     /// value: a script, template or named page is not lost with its key.
     /// </summary>
@@ -87,9 +87,10 @@ internal static class NameTreeKeyCarrierScrubber
     {
         if (renames.TryGetValue(key, out var done)) return done;
         if (!scrub.TryApply(key, out var masked)) return null;
-        var stem = masked.Length == 0 ? "[redacted]" : masked;
+        var stem = masked.Length == 0 ? scrub.NeutralName("[redacted]") : masked;
         var unique = stem;
         for (var n = 2; !taken.Add(unique); n++) unique = $"{stem} {n}";
+        if (masked.Length == 0) scrub.RecordWhole($"now \"{unique}\"");
         return renames[key] = unique;
     }
 
@@ -103,7 +104,7 @@ internal static class NameTreeKeyCarrierScrubber
     {
         var changed = false;
         foreach (var dict in Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document))
-            foreach (var slot in dict.GetNameOrNull("S") == "GoTo" ? GoToSlots : DestinationSlots)
+            foreach (var slot in dict.ResolveName(document, "S") == "GoTo" ? GoToSlots : DestinationSlots)
             {
                 switch (document.Resolve(dict.GetOptional(slot) ?? PdfNull.Instance))
                 {

@@ -61,7 +61,7 @@ public sealed class AnnotationSelectionTests : IDisposable
         "Ink" => document.AddInkAnnotation(1, [[(150, 640), (270, 700)]]),
         "Polygon" => document.AddPolygonAnnotation(1, [(150, 640), (270, 640), (210, 700)]),
         "FreeText" => document.AddFreeTextAnnotation(1, Box, "Words"),
-        "Note" => document.AddTextAnnotation(1, new PdfRectangle(150, 640, 167, 657), "A note", withPopup: true, popupRect: new PdfRectangle(300, 560, 500, 650)),
+        "Note" => document.AddTextAnnotation(1, new PdfRectangle(150, 640, 167, 657), "A note", popupRect: new PdfRectangle(300, 560, 500, 650)),
         "Signature" => document.AddSignaturePicture(1, Box, new byte[4 * 2 * 3], 4, 2, null, "Signature"),
         _ => document.AddStampAnnotation(1, Box, "Approved"),
     };

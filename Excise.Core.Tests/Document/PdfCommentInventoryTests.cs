@@ -47,7 +47,7 @@ public class PdfCommentInventoryTests
     {
         using var document = NewDocument(2);
         document.AddHighlightAnnotation(2, Box, "second page");
-        document.AddTextAnnotation(1, Box, "a note", author: "Ann", withPopup: true);
+        document.AddTextAnnotation(1, Box, "a note", author: "Ann", popupRect: Box);
         document.AddSquareAnnotation(1, Box, "a square");
         var mark = RawNote(null, "mark");
         mark.SetName("Subtype", "Redact");
@@ -164,7 +164,7 @@ public class PdfCommentInventoryTests
     public void RemovingAThread_TakesItsRepliesAndStates_AndLeavesOtherComments()
     {
         using var document = NewDocument();
-        var note = document.AddTextAnnotation(1, Box, "question", withPopup: true);
+        var note = document.AddTextAnnotation(1, Box, "question", popupRect: Box);
         var other = document.AddTextAnnotation(1, Box, "other");
         document.AddReply(1, document.AddReply(1, note, "answer"), "nested");
         document.SetReviewState(1, note, PdfReviewState.Accepted);

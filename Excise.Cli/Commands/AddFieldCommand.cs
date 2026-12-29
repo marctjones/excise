@@ -30,11 +30,11 @@ internal static class AddFieldCommand
         };
         var valueOption = new Option<string?>("--value")
         {
-            Description = "Default value (Text/Choice) or 'Yes'/'Off' (Checkbox)",
+            Description = "Default value (Text, Choice, Date), or 'Yes' or 'Off' (Checkbox). Not for Signature.",
         };
         var optionsOption = new Option<string[]>("--option")
         {
-            Description = "Choice option (repeatable). At least one required for --type Choice.",
+            Description = "Choice option (repeatable). At least one required for --type Choice, and only used there.",
             AllowMultipleArgumentsPerToken = false,
         };
         var ignorePermissionsOption = CliPermissionOptions.CreateIgnorePermissionsOption();

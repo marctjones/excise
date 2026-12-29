@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Reads the files that are not PDFs and opens them as PDF pages: XPS, OFD, DjVu and pictures. See README.md. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.Core\Excise.Core.csproj" />
+    <ProjectReference Include="..\Excise.Rendering\Excise.Rendering.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Excise.App.Shared" />
+    <InternalsVisibleTo Include="Excise.App" />
+    <InternalsVisibleTo Include="Excise.App.Tests" />
+    <InternalsVisibleTo Include="Excise.Formats.Tests" />
+    <InternalsVisibleTo Include="Excise.Fuzz" />
+  </ItemGroup>
+
+</Project>

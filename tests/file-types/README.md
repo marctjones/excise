@@ -55,5 +55,4 @@ bytes, so run it only for a file you want to change: `make.py pictures`, `pdfs`,
 
 Without them, those tests are skipped. No real OFD file is used, because the ones there are hold personal data.
 
-What a format can hold is tested beside its reader: `Excise.Xps.Tests`, `Excise.Ofd.Tests`, `Excise.DjVu.Tests`,
-`TiffFileTests` and the PDF tests.
+What a format can hold is tested beside its reader, in `Excise.Formats.Tests` and the PDF tests.

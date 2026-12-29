@@ -158,32 +158,36 @@ internal static class UnexecutedOperandScrubber
     /// <summary>
     /// The backstop: how many content streams still hold the term in their
     /// bytes, read as Latin-1 and UTF-8, after the scrub. A shape this scrubber
-    /// does not reach (a resource name, a marked-content tag, a malformed hex
+    /// does not reach (a resource name, a malformed hex
     /// string, a number) is then reported, never reported clean.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <param name="holds">Whether a text holds the term.</param>
-    /// <param name="ignoreDrawnText">#2567: the reviewer kept matches, so the drawn strings hold the term on
-    /// purpose; count a stream only when something else in it does.</param>
-    internal static int CountStreamsHolding(
-        PdfDocument document, System.Func<string, bool> holds, bool ignoreDrawnText = false)
+    internal static int CountStreamsHolding(PdfDocument document, System.Func<string, bool> holds)
     {
         var count = 0;
-        if (ignoreDrawnText)
-        {
-            MarkedContentCarrierScrubber.RewriteEveryContentStream(document, bytes => TextHolds(bytes, holds), content =>
-            {
-                if (TextHolds(new ContentStreamWriter().Write(WithoutDrawnText(content)), holds)) count++;
-                return null;
-            }, out var unreadable);
-            return count + unreadable;
-        }
         MarkedContentCarrierScrubber.RewriteEveryContentStream(document, bytes =>
         {
             if (TextHolds(bytes, holds)) count++;
             return false;
         }, _ => null, out _);
         return count;
+    }
+
+    /// <summary>
+    /// <see cref="CountStreamsHolding"/> when the reviewer kept matches (#2567): the drawn strings then hold
+    /// the term on purpose, so a stream counts only when something else in it does. That takes parsing the
+    /// stream, and one that cannot be read counts too.
+    /// </summary>
+    internal static int CountStreamsHoldingOutsideDrawnText(PdfDocument document, System.Func<string, bool> holds)
+    {
+        var count = 0;
+        MarkedContentCarrierScrubber.RewriteEveryContentStream(document, bytes => TextHolds(bytes, holds), content =>
+        {
+            if (TextHolds(new ContentStreamWriter().Write(WithoutDrawnText(content)), holds)) count++;
+            return null;
+        }, out var unreadable);
+        return count + unreadable;
     }
 
     /// <summary><paramref name="content"/> with every string a show draws emptied.</summary>
@@ -213,7 +217,7 @@ internal static class UnexecutedOperandScrubber
             {
                 operands[i] = op.Operands[i];
                 if (op.Operands[i] is PdfDictionary parameters)
-                    foreach (var key in parameters.Keys.Select(k => k.Value).Where(k => !InlineImageKeys.Contains(k)).ToList())
+                    foreach (var key in parameters.Keys.Select(k => k.Value).Where(k => !InlineImageNames.IsKey(k)).ToList())
                     {
                         // A key holding the term goes with its value: masked, it
                         // could spell a key the image reads (/WSECRET -> /W).
@@ -268,14 +272,6 @@ internal static class UnexecutedOperandScrubber
         "BDC" or "DP" => slot is 0 or 1,
         "scn" or "SCN" => slot == count - 1,
         _ => false,
-    };
-
-    // ISO 32000-2 Table 91 and its abbreviations (Table 92), and /L (§8.9.7).
-    private static readonly HashSet<string> InlineImageKeys = new(System.StringComparer.Ordinal)
-    {
-        "BPC", "BitsPerComponent", "CS", "ColorSpace", "D", "Decode", "DP", "DecodeParms",
-        "F", "Filter", "H", "Height", "IM", "ImageMask", "Intent", "I", "Interpolate",
-        "W", "Width", "L", "Length",
     };
 
     /// <summary>

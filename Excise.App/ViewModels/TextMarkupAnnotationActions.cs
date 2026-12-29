@@ -42,8 +42,8 @@ internal sealed class TextMarkupAnnotationActions
             : _support.Host.SelectedText.Trim();
 
         await _support.CommitRectAnnotationAsync(
-            new AnnotationRectRequest(
-                AnnotationRectKind.Highlight,
+            new TextMarkupRequest(
+                TextMarkupKind.Highlight,
                 pageNumber,
                 contentRect,
                 contents,
@@ -77,7 +77,7 @@ internal sealed class TextMarkupAnnotationActions
     private async Task AddTextMarkupFromSelectionAsync(
         string kind,
         string name,
-        AnnotationRectKind annotationKind)
+        TextMarkupKind markup)
     {
         if (!_support.Documents.IsDocumentLoaded)
             return;
@@ -98,18 +98,18 @@ internal sealed class TextMarkupAnnotationActions
         var contents = string.IsNullOrWhiteSpace(_support.Host.SelectedText) ? kind : _support.Host.SelectedText.Trim();
 
         await _support.CommitRectAnnotationAsync(
-            new AnnotationRectRequest(
-                annotationKind, pageNumber, contentRect, contents,
+            new TextMarkupRequest(
+                markup, pageNumber, contentRect, contents,
                 LineRects: _support.CurrentTextSelectionLineRectsFor()),
             name);
     }
 
     public Task AddUnderlineAnnotationFromSelectionAsync() =>
-        AddTextMarkupFromSelectionAsync("Underline", Strings.Underline, AnnotationRectKind.Underline);
+        AddTextMarkupFromSelectionAsync("Underline", Strings.Underline, TextMarkupKind.Underline);
 
     public Task AddStrikeOutAnnotationFromSelectionAsync() =>
-        AddTextMarkupFromSelectionAsync("StrikeOut", Strings.Strikethrough2, AnnotationRectKind.StrikeOut);
+        AddTextMarkupFromSelectionAsync("StrikeOut", Strings.Strikethrough2, TextMarkupKind.StrikeOut);
 
     public Task AddSquigglyAnnotationFromSelectionAsync() =>
-        AddTextMarkupFromSelectionAsync("Squiggly", Strings.Squiggly, AnnotationRectKind.Squiggly);
+        AddTextMarkupFromSelectionAsync("Squiggly", Strings.Squiggly, TextMarkupKind.Squiggly);
 }

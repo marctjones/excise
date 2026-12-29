@@ -294,33 +294,33 @@ partial class ContentStreamWalker
         // set the wrong font and glyph cells (#2292).
         if (ResolveResource("ExtGState", gsName) is not PdfDictionary gsDict) return;
 
-        if (gsDict.ContainsKey("LW")) _state.LineWidth = gsDict.GetNumber("LW", _state.LineWidth);
-        if (gsDict.ContainsKey("LC")) _state.LineCap = gsDict.GetInt("LC", _state.LineCap);
-        if (gsDict.ContainsKey("LJ")) _state.LineJoin = gsDict.GetInt("LJ", _state.LineJoin);
-        if (gsDict.ContainsKey("ML")) _state.MiterLimit = gsDict.GetNumber("ML", _state.MiterLimit);
+        if (gsDict.ContainsKey("LW")) _state.LineWidth = gsDict.ResolveNumber(_page?.Document, "LW", _state.LineWidth);
+        if (gsDict.ContainsKey("LC")) _state.LineCap = gsDict.ResolveInt(_page?.Document, "LC", _state.LineCap);
+        if (gsDict.ContainsKey("LJ")) _state.LineJoin = gsDict.ResolveInt(_page?.Document, "LJ", _state.LineJoin);
+        if (gsDict.ContainsKey("ML")) _state.MiterLimit = gsDict.ResolveNumber(_page?.Document, "ML", _state.MiterLimit);
         // §8.4.5 Table 58 /D: [dashArray dashPhase], as the d operator's operands.
         if (Resolve(gsDict.GetOptional("D")) is PdfArray { Count: >= 1 } dash)
             SetDash(Resolve(dash[0]) as PdfArray, dash.Count >= 2 && Resolve(dash[1]) is { } phase ? GetNumber(phase) : 0);
         // Transparency parameters (§11.6.4)
-        if (gsDict.ContainsKey("ca")) _state.FillAlpha = gsDict.GetNumber("ca", _state.FillAlpha);
-        if (gsDict.ContainsKey("CA")) _state.StrokeAlpha = gsDict.GetNumber("CA", _state.StrokeAlpha);
+        if (gsDict.ContainsKey("ca")) _state.FillAlpha = gsDict.ResolveNumber(_page?.Document, "ca", _state.FillAlpha);
+        if (gsDict.ContainsKey("CA")) _state.StrokeAlpha = gsDict.ResolveNumber(_page?.Document, "CA", _state.StrokeAlpha);
         // §11.3.5: a name or an array of names, first recognised one wins (#2230).
         if (gsDict.ContainsKey("BM"))
             _state.BlendMode = ColorSpaces.PdfBlendModes.FromObject(gsDict.GetOptional("BM"), _page?.Document);
-        if (gsDict.ContainsKey("AIS")) _state.AlphaIsShape = gsDict.GetBool("AIS", _state.AlphaIsShape);
+        if (gsDict.ContainsKey("AIS")) _state.AlphaIsShape = gsDict.ResolveBool(_page?.Document, "AIS", _state.AlphaIsShape);
         // Table 58: /OP sets both flags when the same dictionary has no /op; /OPM persists.
         if (gsDict.ContainsKey("OP"))
         {
-            _state.StrokeOverprint = gsDict.GetBool("OP");
+            _state.StrokeOverprint = gsDict.ResolveBool(_page?.Document, "OP");
             if (!gsDict.ContainsKey("op"))
                 _state.FillOverprint = _state.StrokeOverprint;
         }
-        if (gsDict.ContainsKey("op")) _state.FillOverprint = gsDict.GetBool("op");
-        if (gsDict.ContainsKey("OPM")) _state.OverprintMode = (int)gsDict.GetNumber("OPM", 0);
-        if (gsDict.ContainsKey("SA")) _state.StrokeAdjustment = gsDict.GetBool("SA", _state.StrokeAdjustment);
+        if (gsDict.ContainsKey("op")) _state.FillOverprint = gsDict.ResolveBool(_page?.Document, "op");
+        if (gsDict.ContainsKey("OPM")) _state.OverprintMode = (int)gsDict.ResolveNumber(_page?.Document, "OPM", 0);
+        if (gsDict.ContainsKey("SA")) _state.StrokeAdjustment = gsDict.ResolveBool(_page?.Document, "SA", _state.StrokeAdjustment);
         // §8.4.5 Table 58 /RI: the same parameter the `ri` operator sets (#2224).
-        if (gsDict.GetOptional("RI") is PdfName ri)
-            _state.RenderingIntent = ColorSpaces.PdfRenderingIntents.FromName(ri.Value);
+        if (gsDict.ResolveName(_page?.Document, "RI") is { } ri)
+            _state.RenderingIntent = ColorSpaces.PdfRenderingIntents.FromName(ri);
 
         // §8.4.5 Table 58: /Font [ <font-ref> <size> ] sets exactly the two text
         // state parameters `Tf` sets. SkiaRenderer implemented it and NEITHER
@@ -349,7 +349,7 @@ partial class ContentStreamWalker
         if (gsDict.ContainsKey("SMask"))
         {
             var smaskObj = gsDict.GetOptional("SMask");
-            _state.SoftMask = smaskObj == null || smaskObj is PdfName { Value: "None" }
+            _state.SoftMask = smaskObj == null || Resolve(smaskObj) is PdfName { Value: "None" }
                 ? null
                 : new SoftMaskSetting(smaskObj, _state.CtmTransform, CaptureTextState());
             _state.HasSoftMask = _state.SoftMask != null;
@@ -436,7 +436,7 @@ partial class ContentStreamWalker
         if (_currentFont != null)
         {
             // Detect Type0 (composite) fonts
-            var subtype = _currentFont.GetNameOrNull("Subtype");
+            var subtype = _currentFont.ResolveName(_page.Document, "Subtype");
             _is2ByteFont = subtype == "Type0";
             _isCidFont = _is2ByteFont;
 
@@ -681,7 +681,7 @@ partial class ContentStreamWalker
             return cached;
 
         double scale = 1.0;
-        if (font.GetNameOrNull("Subtype") == "Type3")
+        if (font.ResolveName(_page?.Document, "Subtype") == "Type3")
         {
             // /FontMatrix is a direct array on the font dictionary; default per
             // §9.6.5 is [0.001 0 0 0.001 0 0]. The x-advance of the glyph-space
@@ -722,7 +722,7 @@ partial class ContentStreamWalker
         if (font == null) return 1.0;
         if (_type3HeightScaleCache.TryGetValue(font, out var cached)) return cached;
         double scale = 1.0;
-        if (font.GetNameOrNull("Subtype") == "Type3")
+        if (font.ResolveName(_page?.Document, "Subtype") == "Type3")
         {
             var fmObj = _page != null
                 ? _page.Document.Resolve(font.GetOptional("FontMatrix") ?? PdfNull.Instance)
@@ -789,11 +789,11 @@ partial class ContentStreamWalker
         if (_metricsBaseFontCache.TryGetValue(font, out var cached))
             return cached;
 
-        var baseFont = font.GetNameOrNull("BaseFont");
+        var baseFont = font.ResolveName(_page?.Document, "BaseFont");
         var name = baseFont;
         if (baseFont != null
             && !Fonts.SimpleFontWidths.HasStandardMetrics(baseFont)
-            && font.GetNameOrNull("Subtype") != "Type3"
+            && font.ResolveName(_page?.Document, "Subtype") != "Type3"
             && (descriptor == null || !HasFontProgram(descriptor)))
         {
             name = Fonts.SubstituteStandardFace.For(
@@ -828,7 +828,7 @@ partial class ContentStreamWalker
                 ? _currentFont.ResolveDictionary(_page.Document, "FontDescriptor")
                 : _currentFont.GetDirectDictionaryOrNull("FontDescriptor");
             if (descriptor != null && HasFontProgram(descriptor)) return true;
-            return Fonts.SimpleFontWidths.HasStandardMetrics(_currentFont.GetNameOrNull("BaseFont"));
+            return Fonts.SimpleFontWidths.HasStandardMetrics(_currentFont.ResolveName(_page?.Document, "BaseFont"));
         }
     }
 
@@ -855,7 +855,7 @@ partial class ContentStreamWalker
         var descriptor = _page != null
             ? _currentFont!.ResolveDictionary(_page.Document, "FontDescriptor")
             : _currentFont!.GetDirectDictionaryOrNull("FontDescriptor");
-        return descriptor?.GetNumber("MissingWidth", 0) ?? 0;
+        return descriptor?.ResolveNumber(_page?.Document, "MissingWidth", 0) ?? 0;
     }
 
     private double GetCharWidth(int charCode)
@@ -874,8 +874,8 @@ partial class ContentStreamWalker
                 : _currentFont.GetOptional("Widths");
             if (widthsObj is PdfArray widths)
             {
-                var firstChar = _currentFont.GetInt("FirstChar", 0);
-                var lastChar = _currentFont.GetInt("LastChar", 255);
+                var firstChar = _currentFont.ResolveInt(_page?.Document, "FirstChar", 0);
+                var lastChar = _currentFont.ResolveInt(_page?.Document, "LastChar", 255);
 
                 if (charCode >= firstChar && charCode <= lastChar)
                 {
@@ -903,14 +903,14 @@ partial class ContentStreamWalker
                 var descriptor = _page != null
                     ? _currentFont.ResolveDictionary(_page.Document, "FontDescriptor")
                     : _currentFont.GetDirectDictionaryOrNull("FontDescriptor");
-                return (descriptor?.GetNumber("MissingWidth", 0) ?? 0) * Type3WidthScale(_currentFont);
+                return (descriptor?.ResolveNumber(_page?.Document, "MissingWidth", 0) ?? 0) * Type3WidthScale(_currentFont);
             }
 
             // A Type 3 font with no /Widths at all (Table 110 requires them) advances by the
             // glyph procedure's own d0/d1 wx, as the renderer draws it and Ghostscript does
             // (mutool and pdftocairo each guess differently). The fallbacks below are for
             // fonts with a program or a face; a Type 3 font has neither (#2434).
-            if (_currentFont.GetNameOrNull("Subtype") == "Type3")
+            if (_currentFont.ResolveName(_page?.Document, "Subtype") == "Type3")
                 return Type3ProcedureAdvance(charCode) * Type3WidthScale(_currentFont);
 
             // #1050: RESOLVE. /FontDescriptor is almost ALWAYS an indirect
@@ -948,7 +948,7 @@ partial class ContentStreamWalker
             // it, not a flat 600 (SubstituteStandardFace).
             return Fonts.SimpleFontWidths.WithoutWidthsArray(
                 MetricsBaseFont(_currentFont, fontDescriptor),
-                fontDescriptor?.GetNumber("MissingWidth", 0) ?? 0,
+                fontDescriptor?.ResolveNumber(_page?.Document, "MissingWidth", 0) ?? 0,
                 GetSimpleEncoding(_currentFont),
                 charCode);
         }

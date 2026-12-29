@@ -1115,7 +1115,8 @@ internal sealed class PdfDocumentObjectStore : IDisposable
 
     /// <summary>
     /// /Filter, /DecodeParms and their items may be objects of their own (ISO 32000-2 §7.3.8.2). A decode must
-    /// not resolve anything, so their values take the place of the references here. Left alone, the stream
+    /// not resolve anything, so their values take the place of the references here, and so do the numbers,
+    /// names and booleans it reads (#2910). Left alone, the stream
     /// would read as unfiltered and its packed bytes pass for its data.
     /// </summary>
     private void ResolveFilterReferences(PdfStream stream)
@@ -1134,6 +1135,29 @@ internal sealed class PdfDocumentObjectStore : IDisposable
             if (value != null && !ReferenceEquals(value, stream.GetOptional(key)))
                 stream[key] = value;
         }
+        foreach (var key in ReadForDecoding)
+            ResolveInPlace(stream, key);
+        foreach (var parameters in stream.DecodeParams)
+        {
+            if (parameters == null)
+                continue;
+            var wasPristine = parameters.IsPristine;
+            foreach (var key in parameters.Keys.Select(k => k.Value).ToList())
+                ResolveInPlace(parameters, key);
+            if (wasPristine)
+                parameters.MarkPristine();
+        }
+    }
+
+    /// <summary>What says how a stream is decoded, besides its filters (§8.9.5 Table 87).</summary>
+    private static readonly string[] ReadForDecoding = ["Type", "Subtype", "Width", "Height", "BitsPerComponent", "ImageMask"];
+
+    /// <summary>Puts a number, name or boolean in place of the reference to it. Other kinds stay as they are.</summary>
+    private void ResolveInPlace(PdfDictionary dictionary, string key)
+    {
+        if (dictionary.GetOptional(key) is PdfReference reference
+            && ResolveForDecoding(reference) is PdfInteger or PdfReal or PdfName or PdfBoolean)
+            dictionary[key] = GetObject(reference.ObjectNum);
     }
 
     /// <summary>The object, or null when it cannot be read or is what is being resolved already.</summary>

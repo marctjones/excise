@@ -11,7 +11,6 @@ internal static partial class CopiedFormatting
         private readonly string _text;
         private readonly Letter?[] _owners;
         private readonly Style[] _styles;
-        private readonly bool _readLayout;
         private readonly GridCell?[]? _cells;
         private readonly HashSet<(double X, double Y)> _lineNumbers = [];
         /// <summary>The table without tags that the letter at a place belongs to.</summary>
@@ -22,10 +21,9 @@ internal static partial class CopiedFormatting
         private bool _afterGap;
         private bool _afterTable;
 
-        public SelectedLines(CopiedPart part, Letter?[] owners, Style[] styles, bool readLayout)
+        public SelectedLines(CopiedPart part, Letter?[] owners, Style[] styles)
         {
-            (_text, _owners, _styles, _readLayout) = (part.Text, owners, styles, readLayout);
-            if (!readLayout) return;
+            (_text, _owners, _styles) = (part.Text, owners, styles);
             var letters = part.Page.Letters;
             _cells = TableCells(part.Page, _text, owners);
             _lineNumbers = LineNumbers.Find(letters);
@@ -34,7 +32,7 @@ internal static partial class CopiedFormatting
         }
 
         /// <returns>Each a <see cref="Line"/> or a <see cref="Table"/>.</returns>
-        public List<object> Read(Body body, Func<string, bool>? keepsRunningLine)
+        public List<object> Read(Body body, Func<string, bool> keepsRunningLine)
         {
             var start = 0;
             for (var i = 0; i <= _text.Length; i++)
@@ -66,7 +64,7 @@ internal static partial class CopiedFormatting
             (_afterGap, _afterTable) = (false, true);
         }
 
-        private void AddLine(int start, int end, Body body, Func<string, bool>? keepsRunningLine)
+        private void AddLine(int start, int end, Body body, Func<string, bool> keepsRunningLine)
         {
             var from = AfterLineNumber(start, end);
             if (from == end || (_cells != null && IsUnreadable(start, end))) return;
@@ -77,8 +75,8 @@ internal static partial class CopiedFormatting
             };
             // Words taken from inside a line keep the spaces that were selected with them.
             if (from == 0 && end == _text.Length) line = line with { Start = 0, End = end };
-            if (body.Holds(line)) _content.AddRange(_readLayout ? Rows(_text, _owners, line) : [line]);
-            else if (keepsRunningLine?.Invoke(_text[line.Start..line.End]) == true) _content.Add(line with { IsRunning = true });
+            if (body.Holds(line)) _content.AddRange(Rows(_text, _owners, line));
+            else if (keepsRunningLine(_text[line.Start..line.End])) _content.Add(line with { IsRunning = true });
             (_afterGap, _afterTable) = (false, false);
         }
 
@@ -100,7 +98,7 @@ internal static partial class CopiedFormatting
     }
 
     /// <summary>Joins the lines of a page into paragraphs, the first of which may carry on the page before.</summary>
-    private sealed class BlockWriter(string text, Style[] styles, List<Line> lines, Hyphens hyphens, bool readLayout, OpenEnd? end)
+    private sealed class BlockWriter(string text, Style[] styles, List<Line> lines, Hyphens hyphens, OpenEnd? end)
     {
         private readonly List<Block> _blocks = [];
         private OpenEnd? _end = end;
@@ -129,7 +127,7 @@ internal static partial class CopiedFormatting
         }
 
         private bool StartsBlock(int first, int at) =>
-            readLayout ? new BlockStart(text, styles, lines, first, at).Decide() : lines[at].AfterGap;
+            new BlockStart(text, styles, lines, first, at).Decide();
 
         /// <summary>Writes a block: one paragraph, or several where some of its lines were not wrapped.</summary>
         private void AddBlock(int from, int count)
@@ -137,11 +135,11 @@ internal static partial class CopiedFormatting
             var first = lines[from];
             var carriesOn = _end != null && (_blocks.Count == _headers || IsTopOfColumn(_end.Last, first))
                 && Continues(_end, text, styles, lines, from);
-            var wrapped = readLayout && !first.InTable ? WrappedLines(text, lines, from, count) : null;
+            var wrapped = !first.InTable ? WrappedLines(text, lines, from, count) : null;
             if (carriesOn) wrapped ??= new bool[count - 1];
 
             var open = new Paragraph([], RightToLeft: false, first.AfterGap, first.Item);
-            AppendLine(open.Runs, first, first.Item?.TextStart ?? first.Start);
+            AppendWords(open.Runs, text, styles, first.Item?.TextStart ?? first.Start, first.End);
             for (var i = 1; i < count; i++)
             {
                 var line = lines[from + i];
@@ -159,14 +157,9 @@ internal static partial class CopiedFormatting
                 {
                     JoinLines(open.Runs, new(text, styles, lines[from + i - 1]), new(text, styles, line), hyphens);
                 }
-                AppendLine(open.Runs, line, line.Start);
+                AppendWords(open.Runs, text, styles, line.Start, line.End);
             }
             AddParagraph(open, carriesOn, from, count);
-        }
-
-        private void AppendLine(List<Run> runs, Line line, int start)
-        {
-            for (var c = start; c < line.End; c++) Append(runs, text[c], styles[c]);
         }
 
         /// <param name="carriesOn">Add the words to the paragraph at the open end instead.</param>
@@ -183,7 +176,7 @@ internal static partial class CopiedFormatting
             }
             else
             {
-                paragraph = paragraph with { RightToLeft = paragraph.Runs.Any(r => RightToLeftLetters.AreIn(r.Text.ToString())) };
+                paragraph = paragraph with { RightToLeft = HasRightToLeft(paragraph.Runs) };
                 _blocks.Add(paragraph);
             }
             // The text goes on after a header or footer, and after the notes at the foot of the page.
@@ -194,7 +187,7 @@ internal static partial class CopiedFormatting
             }
             _inNotes = _end != null && (IsNote(text, first, _end.Last) || (_inNotes && IsSmallerBelow(first, _end.Last)));
             if (!_inNotes)
-                _end = readLayout ? new OpenEnd(paragraph, text, styles, lines[from + count - 1], lines, from, count) : null;
+                _end = new OpenEnd(paragraph, text, styles, lines[from + count - 1], lines, from, count);
         }
     }
 }

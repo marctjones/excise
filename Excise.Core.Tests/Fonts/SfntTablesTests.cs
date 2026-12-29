@@ -56,6 +56,17 @@ public class SfntTablesTests
         SfntTables.Read(font[..11]).IsDamaged.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("\0\u0001\0\0", true)]
+    [InlineData("OTTO", true)]
+    [InlineData("true", true)]
+    [InlineData("ttcf", false)] // a collection of fonts
+    [InlineData("%!PS", false)]
+    [InlineData("\u0001\0\u0004\u0001", false)] // bare CFF
+    [InlineData("OTT", false)]
+    public void TheStartOfAFile_TellsWhetherItIsAFont(string start, bool isFont) =>
+        SfntTables.IsFont(Encoding.Latin1.GetBytes(start)).Should().Be(isFont);
+
     private static byte[] Font(params (string Tag, uint Offset, uint Length)[] list)
     {
         var font = new byte[DataStart + 8];

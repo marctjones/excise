@@ -85,7 +85,7 @@ internal sealed class AttachedInvoiceActions : ViewModelBase
         // Reading the text of a long document takes a while.
         using (_documentWork.BeginWork(document))
             report = await Task.Run(() => new InvoiceReport(invoice, InvoicePageComparison.Compare(invoice,
-                [.. Enumerable.Range(1, document.PageCount).Select(number => PageWordStore.Get(document.GetPage(number)).Text)])));
+                [.. Enumerable.Range(1, document.PageCount).Select(number => PageTextStore.Get(document.GetPage(number)).Text)])));
         if (request == _showRequest && ReferenceEquals(_documentService.GetCurrentDocument(), document))
             _dialogs.ShowInvoiceData(report);
     }

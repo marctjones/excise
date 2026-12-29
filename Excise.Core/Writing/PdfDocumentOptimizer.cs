@@ -118,7 +118,7 @@ public static class PdfDocumentOptimizer
         }
 
         var skipped = new Dictionary<string, int>(StringComparer.Ordinal);
-        var downsampled = options.TargetImageDpi is { } targetDpi and > 0
+        var downsampled = options.TargetImageDpi is { } targetDpi
             ? DownsampleImages(document, graph, options, targetDpi, skipped, cancellationToken)
             : 0;
 
@@ -188,7 +188,7 @@ public static class PdfDocumentOptimizer
         foreach (var objectNumber in document.ComputeReachableObjects())
         {
             if (TryGetObject(document, objectNumber) is PdfStream { } stream
-                && stream.GetNameOrNull("Subtype") == "Form"
+                && stream.ResolveName(document, "Subtype") == "Form"
                 && stream.Remove("PieceInfo"))
             {
                 removed++;
@@ -238,7 +238,7 @@ public static class PdfDocumentOptimizer
         {
             if (placements.ContainsKey(objectNumber)
                 || obj is not PdfStream stream
-                || stream.GetNameOrNull("Subtype") != "Image"
+                || stream.ResolveName(document, "Subtype") != "Image"
                 || !graph.IsReferencedFromAny(objectNumber, graph.XObjectDictionaries))
                 continue;
 
@@ -292,7 +292,7 @@ public static class PdfDocumentOptimizer
                 MarkAllImages(xobjects, unmeasurable);
 
             var userUnit = page.Dictionary.GetOptional("UserUnit") is { } unit
-                           && unit.TryGetNumber(out var u) && u > 0 ? u : 1.0;
+                           && document.Resolve(unit).TryGetNumber(out var u) && u > 0 ? u : 1.0;
 
             foreach (var op in operators)
             {
@@ -301,11 +301,11 @@ public static class PdfDocumentOptimizer
                 if (xobjects.GetOptional(name.Value) is not PdfReference reference)
                     continue;
                 if (graph.Objects.GetValueOrDefault(reference.ObjectNum) is not PdfStream stream
-                    || stream.GetNameOrNull("Subtype") != "Image")
+                    || stream.ResolveName(document, "Subtype") != "Image")
                     continue;
 
                 var dpi = op.GraphicsTransform is { } ctm
-                    ? EffectiveDpi(stream, ctm, userUnit)
+                    ? EffectiveDpi(document, stream, ctm, userUnit)
                     : null;
                 if (dpi is not { } value)
                 {
@@ -322,10 +322,10 @@ public static class PdfDocumentOptimizer
         return lowest;
     }
 
-    private static double? EffectiveDpi(PdfStream image, Graphics.ContentTransform ctm, double userUnit)
+    private static double? EffectiveDpi(PdfDocument document, PdfStream image, Graphics.ContentTransform ctm, double userUnit)
     {
-        var width = image.GetInt("Width", 0);
-        var height = image.GetInt("Height", 0);
+        var width = image.ResolveInt(document, "Width", 0);
+        var height = image.ResolveInt(document, "Height", 0);
         // The unit square's x axis maps to (A, B) and its y axis to (C, D), in
         // user-space units of 1/72 inch × /UserUnit.
         var placedWidth = Math.Sqrt(ctm.A * ctm.A + ctm.B * ctm.B) * userUnit;
@@ -342,7 +342,7 @@ public static class PdfDocumentOptimizer
         foreach (var (_, value) in xobjects)
         {
             if (document.Resolve(value) is PdfStream form
-                && form.GetNameOrNull("Subtype") == "Form"
+                && form.ResolveName(document, "Subtype") == "Form"
                 && !form.ContainsKey("Resources"))
                 return true;
         }
@@ -353,7 +353,7 @@ public static class PdfDocumentOptimizer
         foreach (var (_, value) in fonts)
         {
             if (document.Resolve(value) is PdfDictionary font
-                && font.GetNameOrNull("Subtype") == "Type3"
+                && font.ResolveName(document, "Subtype") == "Type3"
                 && !font.ContainsKey("Resources"))
                 return true;
         }
@@ -378,13 +378,13 @@ public static class PdfDocumentOptimizer
         int targetDpi,
         PdfOptimizationOptions options)
     {
-        var width = image.GetInt("Width", 0);
-        var height = image.GetInt("Height", 0);
+        var width = image.ResolveInt(document, "Width", 0);
+        var height = image.ResolveInt(document, "Height", 0);
         if (width <= 0 || height <= 0)
             return "invalid dimensions";
-        if (image.GetBool("ImageMask"))
+        if (image.ResolveBool(document, "ImageMask"))
             return "stencil mask";
-        if (image.GetInt("BitsPerComponent", 0) != 8)
+        if (image.ResolveInt(document, "BitsPerComponent", 0) != 8)
             return "not 8 bits per component";
         if (image.ContainsKey("SMask") || image.ContainsKey("Mask") || image.ContainsKey("SMaskInData"))
             return "has a transparency mask";
@@ -431,12 +431,11 @@ public static class PdfDocumentOptimizer
             return "image data could not be decoded";
 
         var resized = ImageResampler.AreaAverage(samples, width, height, components, newWidth, newHeight);
-        var quality = Math.Clamp(options.JpegQuality, 1, 100);
 
         byte[] encoded;
         byte[] decoded;
         string filter;
-        var jpeg = options.JpegCodec?.Encode(resized, newWidth, newHeight, components, quality);
+        var jpeg = options.JpegCodec?.Encode(resized, newWidth, newHeight, components, options.JpegQuality);
         if (isJpeg && jpeg == null)
             return "JPEG encoding failed";
 
@@ -476,7 +475,7 @@ public static class PdfDocumentOptimizer
         if (parms is PdfArray array && array.Count > 0)
             parms = document.Resolve(array[0]);
         return parms is PdfDictionary dict && dict.GetOptional("ColorTransform") is { } ct
-               && ct.TryGetNumber(out var number)
+               && document.Resolve(ct).TryGetNumber(out var number)
             ? (int)number
             : null;
     }
@@ -493,7 +492,7 @@ public static class PdfDocumentOptimizer
                     "DeviceRGB" or "RGB" => 3,
                     _ => null,
                 };
-            case PdfArray { Count: > 0 } array when array[0] is PdfName family:
+            case PdfArray { Count: > 0 } array when document.Resolve(array[0]) is PdfName family:
                 switch (family.Value)
                 {
                     case "CalGray":
@@ -503,7 +502,7 @@ public static class PdfDocumentOptimizer
                     case "ICCBased" when array.Count > 1
                                          && document.Resolve(array[1]) is PdfDictionary profile
                                          && profile.GetOptional("N") is { } n
-                                         && n.TryGetNumber(out var count):
+                                         && document.Resolve(n).TryGetNumber(out var count):
                         return count is 1 or 3 ? (int)count : null;
                     default:
                         return null;

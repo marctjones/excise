@@ -225,7 +225,7 @@ internal sealed class SignedVersionComparer
             return ReferenceEquals(later, _laterForm)
                 && AreSameEntries(earlier, later, ["SigFlags", "Fields"]) && HasOnlyNewSignatures(earlier, later, "Fields");
         }
-        if (earlier.GetNameOrNull("Type") == "Page")
+        if (earlier.ResolveName(_earlier, "Type") == "Page")
             return AreSameEntries(earlier, later, ["Annots", "LastModified"]) && HasOnlyNewSignatures(earlier, later, "Annots");
 
         if (SignedFieldDetector.IsSignatureField(_earlier, earlier)
@@ -280,7 +280,7 @@ internal sealed class SignedVersionComparer
 
     private bool IsNewSignature(PdfDictionary field)
     {
-        if (field.GetNameOrNull("Subtype") != "Widget" || field.GetNameOrNull("FT") != "Sig" || IsNull(_later, field, "V")
+        if (field.ResolveName(_later, "Subtype") != "Widget" || field.ResolveName(_later, "FT") != "Sig" || IsNull(_later, field, "V")
             || field.ContainsKey("Kids") || field.ContainsKey("Parent") || field.ContainsKey("A") || field.ContainsKey("AA"))
             return false;
         _hasNewBox |= !HasNoArea(field);

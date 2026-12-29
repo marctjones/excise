@@ -32,7 +32,7 @@ internal static class HiddenAnnotationRemover
         var removed = 0;
         foreach (var annot in RedactionObjectGraph.Annotations(document))
         {
-            var flags = annot.GetInt("F", 0);
+            var flags = annot.ResolveInt(document, "F", 0);
             var hidden = (flags & (AnnotationFlagHidden | AnnotationFlagNoView)) != 0;
             // An annotation in an OFF layer is hidden the same way, and by the
             // same argument (invisible to the reviewer, readable to every tool).
@@ -73,9 +73,9 @@ internal static class HiddenAnnotationRemover
             foreach (var item in annots)
             {
                 if (RedactionObjectGraph.Resolve(document, item) is not PdfDictionary annot) continue;
-                if ((annot.GetInt("F", 0) & (AnnotationFlagHidden | AnnotationFlagNoView)) == 0) continue;
+                if ((annot.ResolveInt(document, "F", 0) & (AnnotationFlagHidden | AnnotationFlagNoView)) == 0) continue;
 
-                var subtype = annot.GetNameOrNull("Subtype");
+                var subtype = annot.ResolveName(document, "Subtype");
                 var isMarkup = subtype != null && MarkupSubtypes.Contains(subtype);
                 var carriesFile = isMarkup && keepAttachments
                     && (RedactionAttachmentAnchor.FileSpecsUnder(document, annot).Any() || annot.GetOptional("Sound") != null);
@@ -87,7 +87,7 @@ internal static class HiddenAnnotationRemover
                 }
 
                 var any = false;
-                foreach (var key in AnnotationText.KeysOf(annot)) any |= annot.Remove(key);
+                foreach (var key in AnnotationText.KeysOf(document, annot)) any |= annot.Remove(key);
                 if (any) scrubbed++;
             }
             if (removedDicts.Count == 0) continue;

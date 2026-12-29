@@ -22,6 +22,12 @@ internal sealed class UnredactCommandOptions
     internal Option<bool> Verbose { get; }
     internal Option<bool> IncludeDeferred { get; }
     internal Option<string> FailOn { get; }
+    internal Option<FileInfo?> Compare { get; } = new("--compare")
+    {
+        Description =
+            "Another release of the same document, redacted differently. Lists the text that one of the two files " +
+            "hides and the other still has. Scans and pages that are laid out differently give guesses only.",
+    };
 
     private UnredactCommandOptions(
         Argument<FileInfo> file, Option<string> mode, Option<FileInfo?> dictionary,
@@ -133,5 +139,6 @@ internal sealed class UnredactCommandOptions
         command.Options.Add(Verbose);
         command.Options.Add(IncludeDeferred);
         command.Options.Add(FailOn);
+        command.Options.Add(Compare);
     }
 }

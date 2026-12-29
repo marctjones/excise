@@ -1,6 +1,8 @@
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Input.Platform; // SetBitmapAsync is an extension method here
 using Avalonia.Media.Imaging;
+using Excise.Rendering;
 using SkiaSharp;
 
 namespace Excise.App.Services.Host;
@@ -14,8 +16,7 @@ internal sealed class AvaloniaImageClipboard : IImageClipboard
         if (MainTopLevel.Current?.Clipboard is not { } clipboard)
             return false;
 
-        using var png = await Task.Run(() => image.Encode(SKEncodedImageFormat.Png, 100));
-        using var stream = png.AsStream();
+        using var stream = new MemoryStream(await Task.Run(() => BitmapPng.ToArray(image)));
 #pragma warning disable CA2000 // Windows and Linux hand the clipboard's data out when another app pastes it
         var bitmap = new Bitmap(stream);
 #pragma warning restore CA2000

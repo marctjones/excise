@@ -163,7 +163,7 @@ internal static class AppearanceStreamRedactor
     private static bool CodesReadTwice(PdfDocument document, PdfObject? raw, bool asciiTerm)
     {
         if (raw == null || document.Resolve(raw) is not PdfDictionary font) return false;
-        if (font.GetNameOrNull("Subtype") is not ("Type1" or "TrueType" or "MMType1")) return false;
+        if (font.ResolveName(document, "Subtype") is not ("Type1" or "TrueType" or "MMType1")) return false;
         if (font.GetOptional("ToUnicode") == null) return true;
         if (!asciiTerm) return false;
 

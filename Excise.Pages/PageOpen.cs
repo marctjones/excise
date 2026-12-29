@@ -21,7 +21,7 @@ internal static class PageOpen
         List<(double Width, double Height)> sizes;
         try
         {
-            program.DocumentOrNull = PdfDocument.Open(question.Rest, new PdfOpenOptions { UserPassword = asked.TextOrNull("password") });
+            program.FileOrNull = OpenedFile.Open(question.Rest, asked.TextOrNull("password"));
             if (program.Document.PageCount > PageProgram.MaxPages)
                 return program.Fail("too-large");
             sizes = PageSizes(program, program.Document);
@@ -44,17 +44,13 @@ internal static class PageOpen
         if (sizes.Exists(size => size.Width >= PageProgram.MaxPageSide || size.Height >= PageProgram.MaxPageSide))
             return program.Fail("too-large");
 
+        var labels = Labels(program);
+        program.File.Sizes = sizes;
+        program.File.Labels = labels;
+        var canChange = CanChange(program);
         return PageProgram.Ok(json =>
         {
-            json.WriteStartArray("pages");
-            foreach (var (width, height) in sizes)
-            {
-                json.WriteStartArray();
-                json.WriteNumberValue(width);
-                json.WriteNumberValue(height);
-                json.WriteEndArray();
-            }
-            json.WriteEndArray();
+            WritePages(json, sizes, labels);
             json.WriteString("program", $"excise {PageProgram.Version}");
 
             // Said and not enforced: the caller decides what to do about it.
@@ -65,12 +61,51 @@ internal static class PageOpen
             if (!allowed.Allows(DocumentAction.Print))
                 json.WriteStringValue("print");
             json.WriteEndArray();
-            WriteLabels(program, json);
             json.WriteBoolean("turns", true);
+            if (canChange)
+            {
+                json.WriteStartArray("changes");
+                json.WriteStringValue("highlight");
+                json.WriteStringValue("note");
+                json.WriteEndArray();
+            }
         });
     }
 
-    private static void WriteLabels(PageProgram program, Utf8JsonWriter json)
+    /// <summary>The sizes of the pages, and their labels when the file has any.</summary>
+    internal static void WritePages(Utf8JsonWriter json, IReadOnlyList<(double Width, double Height)> sizes, IReadOnlyList<string>? labels)
+    {
+        json.WriteStartArray("pages");
+        foreach (var (width, height) in sizes)
+        {
+            json.WriteStartArray();
+            json.WriteNumberValue(width);
+            json.WriteNumberValue(height);
+            json.WriteEndArray();
+        }
+        json.WriteEndArray();
+        if (labels == null)
+            return;
+        json.WriteStartArray("labels");
+        foreach (var label in labels)
+            json.WriteStringValue(label);
+        json.WriteEndArray();
+    }
+
+    private static bool CanChange(PageProgram program)
+    {
+        try
+        {
+            return program.File.CanChange;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            program.Log("changes", ex);
+            return false;
+        }
+    }
+
+    private static string[]? Labels(PageProgram program)
     {
         try
         {
@@ -87,17 +122,12 @@ internal static class PageOpen
                 any = true;
                 labels[number - 1] = string.Concat(label.EnumerateRunes().Take(PageProgram.MaxLabelLength));
             }
-            if (!any)
-                return;
-
-            json.WriteStartArray("labels");
-            foreach (var label in labels)
-                json.WriteStringValue(label);
-            json.WriteEndArray();
+            return any ? labels : null;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             program.Log("labels", ex);
+            return null;
         }
     }
 

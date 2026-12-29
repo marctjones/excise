@@ -338,9 +338,7 @@ public class TextMarkupAnnotationCommandTests
     }
 
     /// <summary>
-    /// FreeText (#934 row A) — drag plus a text prompt. The overload taking
-    /// contents directly is the test seam; the command supplies null and the
-    /// dialog prompts, exactly as the sticky-note path does.
+    /// FreeText (#934 row A): drag a box, type in the editor that opens over it (#2455) and leave it.
     /// </summary>
     [FixedAvaloniaFact]
     public async Task FreeTextCommand_WithDragAndText_ProducesAFreeTextAnnotationCarryingTheText()
@@ -355,7 +353,7 @@ public class TextMarkupAnnotationCommandTests
             await vm.LoadDocumentAsync(source);
 
             DragABox(vm);
-            await vm.AddFreeTextAnnotationFromDragAsync("Reviewer comment");
+            await TypeInTheBoxAsync(vm, "Reviewer comment");
 
             await vm.SaveFileAsAsync(output);
             using var saved = PdfDocument.Open(output);
@@ -370,7 +368,7 @@ public class TextMarkupAnnotationCommandTests
     }
 
     /// <summary>
-    /// An empty prompt is how a cancelled dialog arrives. A FreeText box with no
+    /// A box left without typing anything. A FreeText box with no
     /// text is not a useful annotation, so nothing should be added.
     /// </summary>
     [FixedAvaloniaFact]
@@ -386,15 +384,25 @@ public class TextMarkupAnnotationCommandTests
             await vm.LoadDocumentAsync(source);
 
             DragABox(vm);
-            await vm.AddFreeTextAnnotationFromDragAsync("   ");
+            await TypeInTheBoxAsync(vm, "   ");
 
             await vm.SaveFileAsAsync(output);
             using var saved = PdfDocument.Open(output);
             saved.GetPage(1).GetAnnotations()
                 .Should().NotContain(a => a.Subtype == PdfAnnotationSubtype.FreeText,
-                    "a cancelled or blank prompt must not leave an empty box on the page");
+                    "a blank box must not leave an empty box on the page");
         }
         finally { Cleanup(dir); }
+    }
+
+    private static async Task TypeInTheBoxAsync(MainWindowViewModel vm, string text)
+    {
+        await vm.AddFreeTextAnnotationFromDragAsync();
+        var editor = vm.Annotations.FreeTextEditor;
+        editor.Should().NotBeNull("the dragged box opens an editor to type in");
+        editor!.Text = text;
+        await vm.Annotations.CommitOpenFreeTextEditorAsync();
+        vm.Annotations.FreeTextEditor.Should().BeNull();
     }
 
     /// <summary>

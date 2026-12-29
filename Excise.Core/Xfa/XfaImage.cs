@@ -185,7 +185,7 @@ internal static class XfaImage
         var (dpiX, dpiY) = format switch
         {
             "BMP" => BmpDensity(bytes),
-            "PNG" => PngDensity(bytes),
+            "PNG" => ImageFileDensity.Read(bytes) ?? (72, 72),
             _ => stated ?? (72, 72),
         };
         return (image, image.Width * 72 / dpiX, image.Height * 72 / dpiY);
@@ -207,8 +207,6 @@ internal static class XfaImage
         return "unrecognised";
     }
 
-    private const double InchesPerMetre = 39.3701;
-
     /// <summary>A BMP's pixels per metre (BITMAPINFOHEADER and later) in dots per inch; 72 when absent.</summary>
     private static (double X, double Y) BmpDensity(byte[] bmp)
     {
@@ -217,31 +215,7 @@ internal static class XfaImage
             int x = BinaryPrimitives.ReadInt32LittleEndian(bmp.AsSpan(38));
             int y = BinaryPrimitives.ReadInt32LittleEndian(bmp.AsSpan(42));
             if (x > 0 && y > 0)
-                return (x / InchesPerMetre, y / InchesPerMetre);
-        }
-        return (72, 72);
-    }
-
-    /// <summary>A PNG's <c>pHYs</c> density (unit: metre) in dots per inch; 72 when absent.</summary>
-    private static (double X, double Y) PngDensity(byte[] png)
-    {
-        // After the 8-byte signature: length(4) type(4) data crc(4), until IDAT.
-        long pos = 8;
-        while (pos + 8 <= png.Length)
-        {
-            long length = BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan((int)pos));
-            var type = png.AsSpan((int)pos + 4, 4);
-            if (type.SequenceEqual("IDAT"u8))
-                break;
-            if (type.SequenceEqual("pHYs"u8) && length == 9 && pos + 17 <= png.Length && png[pos + 16] == 1)
-            {
-                double x = BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan((int)pos + 8));
-                double y = BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan((int)pos + 12));
-                if (x > 0 && y > 0)
-                    return (x / InchesPerMetre, y / InchesPerMetre);
-                break;
-            }
-            pos += 12 + length;
+                return (x * ImageFileDensity.MetresInInch, y * ImageFileDensity.MetresInInch);
         }
         return (72, 72);
     }

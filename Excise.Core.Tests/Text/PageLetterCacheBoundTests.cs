@@ -91,7 +91,7 @@ public class PageLetterCacheBoundTests
     }
 
     [Fact]
-    public void ExtractTextAndWordsWithoutRetainingLetters_MatchesTextAndGetWords_AndCachesNoLetters()
+    public void ReadForFind_ReadsThePagesText_AndCachesNoLetters()
     {
         var bytes = MultiPagePdf(Capacity + 3, p => $"Index{p} alpha beta");
         using var indexed = PdfDocument.Open(bytes);
@@ -99,11 +99,10 @@ public class PageLetterCacheBoundTests
 
         for (int p = 1; p <= indexed.PageCount; p++)
         {
-            var (text, words, _) = indexed.GetPage(p).ExtractTextAndWordsWithoutRetainingLetters();
+            var (text, find, _) = indexed.GetPage(p).ReadForFind();
 
             text.Should().Be(reference.GetPage(p).Text);
-            words.Select(w => (w.Text, Bits(w.BoundingBox))).Should()
-                .Equal(reference.GetPage(p).GetWords().Select(w => (w.Text, Bits(w.BoundingBox))));
+            find.Find(new TermQuery("alpha beta", MatchRules.Default)).Should().ContainSingle();
         }
 
         Enumerable.Range(1, indexed.PageCount).Should()
@@ -203,7 +202,7 @@ public class PageLetterCacheBoundTests
                 {
                     0 => string.Concat(page.Letters.Select(l => l.Value)),
                     1 => string.Concat(page.GetWords().Select(w => w.Text)),
-                    _ => string.Concat(page.ExtractTextAndWordsWithoutRetainingLetters().Words.Select(w => w.Text)),
+                    _ => page.ReadForFind().Text,
                 }).Replace(" ", "");
                 if (text != expected[p])
                     errors.Enqueue($"page {p}: '{text}'");

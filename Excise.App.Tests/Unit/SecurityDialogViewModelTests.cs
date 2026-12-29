@@ -301,6 +301,7 @@ public class SecurityDialogViewModelTests
         vm.AllowCopy = false;
         vm.AllowAssemble = false;
         vm.PermissionsChanged.Should().BeTrue();
+        vm.NewOwnerPassword = "owner";
         await vm.ApplyCommand.Execute();
 
         written.Should().Be(unchecked((int)(0xFFFFFFFCu & ~(16u | 1024u))));
@@ -318,16 +319,46 @@ public class SecurityDialogViewModelTests
     }
 
     [Fact]
-    public void OnAnUnencryptedDocument_ChangingABoxAloneEnablesApply()
+    public void OnAnUnencryptedDocument_ARestrictionNeedsItsOwnPassword()
     {
         var vm = MakeWithPermissions(false, false, -4);
         vm.CanApply.Should().BeFalse();
 
         vm.AllowPrint = false;
 
+        vm.CanApply.Should().BeFalse("without a password to change permissions, anyone could lift the restriction");
+        vm.GetErrors(nameof(vm.NewOwnerPassword)).Cast<object>().Should().ContainSingle();
+        vm.NewOwnerPassword = "owner";
         vm.CanApply.Should().BeTrue();
+        vm.GetErrors(nameof(vm.NewOwnerPassword)).Cast<object>().Should().BeEmpty();
+
+        vm.NewOwnerPassword = "";
         vm.AllowPrint = true;
         vm.CanApply.Should().BeFalse("back to the document's own permissions: nothing to apply");
+        vm.OwnerPasswordMessage.Should().BeNull();
+    }
+
+    [Fact]
+    public void ARestriction_RefusesThePasswordToOpenAsThePasswordToChangePermissions()
+    {
+        var vm = MakeWithPermissions(false, false, -4);
+        vm.AllowCopy = false;
+        vm.NewOwnerPassword = "same";
+        vm.NewUserPassword = vm.ConfirmNewUserPassword = "same";
+
+        vm.CanApply.Should().BeFalse("whoever opens the copy would hold the password that lifts the restriction");
+        vm.NewUserPassword = vm.ConfirmNewUserPassword = "other";
+        vm.CanApply.Should().BeTrue();
+    }
+
+    [Fact]
+    public void WithoutRestrictions_ThePasswordToOpenIsEnough()
+    {
+        var vm = MakeWithPermissions(false, false, -4);
+        vm.NewUserPassword = vm.ConfirmNewUserPassword = "open";
+
+        vm.CanApply.Should().BeTrue();
+        vm.OwnerPasswordMessage.Should().BeNull();
     }
 
     [Fact]

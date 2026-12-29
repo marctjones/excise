@@ -74,6 +74,14 @@ WHOLE, on every entry point, and every removal is in the report.
 | OFF optional-content layers, hidden-annotation `/AP` | invisible to the reviewer, readable by every tool |
 | `/Info`, XMP | §14.3.3 and XMP both admit ARBITRARY keys/schemas, so a targeted scrub must know names a producer is free to invent |
 
+The same reason applies to a value with a fixed syntax: what is left of
+`irs.gov/your-account`, `applicant_name_1` or a JSON key shows which word was
+cut out. By default link addresses, internal names, scripts that are kept, and
+entries in kept data files go whole when they hold the term
+(`CarrierScrubPolicy.Default`, `FormNameScrubber`, `StructureNameScrubber`, `AttachedEntries`), and
+`WholeValueRows` lists them in the report by place, never by value. Sentences,
+such as bookmark titles, tooltips and comments, lose only the term.
+
 Five rules that are load-bearing, each from a measured defect:
 
 1. **Walk the reachable object graph; never enumerate locations.** The old
@@ -136,7 +144,9 @@ A Form XObject is a stream, so it can never sit inside a compressed object strea
 | File | Role |
 |---|---|
 | `Excise.Core/Redaction/PdfDocumentRedactionExtensions.cs` | `RedactText`, the document entry point |
-| `Excise.Core/Redaction/PageTermSearch.cs`, `PageLines.cs`, `PageSearchText.cs` | Find a term in a page's letters, over its line model |
+| `Excise.Core/Redaction/SearchablePage.cs`, `PageLines.cs`, `PageSearchText.cs` | The one search for a term on a page, over its line model. Find uses it too, through `PageFind.cs` |
+| `Excise.Core/Text/WordSpaces.cs`, `Excise.Core/Redaction/WordSpacing.cs` | Where a word ends without a space, and the other spacings a term is searched in besides |
+| `Excise.Core/Redaction/PageTermSearch.cs` | That search as the letters to remove, and what a line break hides from it |
 | `Excise.Core/Redaction/RedactionBoxes.cs` | The area that removes a line of a match, and the box drawn over it |
 | `Excise.Core/Redaction/PdfPageRedactionExtensions.cs` | `RedactArea*`, the page entry points, and their report |
 | `Excise.Core/Redaction/PageAreaRedaction.cs` | The steps that remove a list of areas from a page, for marks and for terms |

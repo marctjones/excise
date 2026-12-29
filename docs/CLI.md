@@ -20,7 +20,7 @@ excise add-field         <input> <output> --type T --name N --page P --rect "l,b
 excise autodetect-fields <input> [output] [--apply]
 excise audit             <file>           [--json]
 excise unredact          <file>           [--mode certain|residue|both] [--dictionary w.txt] [--words-from <file|folder>]...
-                                          [--guesses N] [--images] [--restore out.pdf [--restore-guesses]] [--json]
+                                          [--guesses N] [--compare other.pdf] [--images] [--restore out.pdf [--restore-guesses]] [--json]
 excise demo
 ```
 
@@ -148,6 +148,7 @@ excise unredact filing.pdf --json                       # machine-readable
 excise unredact filing.pdf --mode residue --dictionary names.txt
 excise unredact filing.pdf --words-from other-filings/ --words-from article.html
 excise unredact filing.pdf --restore reconstructed.pdf  # draw it back in place
+excise unredact filing.pdf --compare second-release.pdf # what one release hides and the other still has
 ```
 
 The printed report keeps what was read apart from what only fits:
@@ -226,6 +227,28 @@ exit 0.
 The restored copy has the text that was read, on green. A mark with guesses only keeps its box and
 gets an amber frame and a note that lists them. `--restore-guesses` also draws the best guess, on amber
 and with a question mark.
+
+**Two releases of one document** (`--compare`): when the same document was redacted twice, each
+release can hide what the other still shows. `--compare` lists that text in both directions, with
+its page. Text counts as read only when all of this is true:
+
+- the pages are laid out alike;
+- the two words before it and the two after it stand in the same place in both files;
+- the file shows a mark, a label such as `(b)(6)`, or a hole in a line of text there;
+- the two pages show no different text anywhere else, apart from stamps within an inch of the top
+  and bottom edge, and the two files hardly any.
+
+Anything less is a guess, printed with its reason. Two filled-in copies of one form are the usual
+case: the name in the one isn't the name blacked out in the other. If the hidden text is the only
+difference between two such copies, Excise can't tell and calls it read. Read text gives exit
+status **3** and guesses give **4**, whichever of the two files hides the text.
+
+A shift, a change of size, added pages and another order of pages don't matter. Pages with other
+line breaks, or where a gap was closed up, are compared by the order of their words. That gives
+guesses only, and needs four matching words on each side. Scans are compared by their searchable
+text, also with a page that isn't a scan. They may lie a little turned and be misread in places, so
+that gives guesses only as well. Scans without searchable text aren't compared, and the report
+lists them.
 
 ⚠️ **The reconstruction `--restore` writes CONTAINS the recovered text by
 design.** It is watermarked, and it refuses to overwrite the input. Handle it as

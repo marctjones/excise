@@ -155,7 +155,7 @@ internal sealed class HiddenTextRevealViewModel : ViewModelBase
         var highlights = new List<HiddenTextHighlight>();
 
         // Structural — fast, exact characters, never wrong.
-        foreach (var h in Excise.Core.Redaction.HiddenTextDetector.ScanPage(page, pageNumber, includeVisibleFailedRedactions: true))
+        foreach (var h in Excise.Core.Redaction.HiddenTextDetector.ScanPage(page, includeVisibleFailedRedactions: true))
         {
             cancellationToken.ThrowIfCancellationRequested();
             highlights.Add(new HiddenTextHighlight(

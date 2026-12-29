@@ -1775,9 +1775,6 @@ Nothing was removed and no file was written. Your {0} marked areas are still pen
   <data name="CoveringBoxWidth" xml:space="preserve">
     <value>Covering box width</value>
   </data>
-  <data name="CoversTitleAuthorSubjectAndThe" xml:space="preserve">
-    <value>Covers Title, Author, Subject and the other /Info fields, and the XMP packet. A templated value can give a removed word away, the same way a known URL does.</value>
-  </data>
   <data name="CoversWholeDocument" xml:space="preserve">
     <value>Covers whole document: {0}</value>
   </data>
@@ -2020,9 +2017,6 @@ Nothing was removed and no file was written. Your {0} marked areas are still pen
   </data>
   <data name="DocumentIsDigitallySigned" xml:space="preserve">
     <value>Document Is Digitally Signed</value>
-  </data>
-  <data name="DocumentMetadata" xml:space="preserve">
-    <value>Document metadata</value>
   </data>
   <data name="DocumentProperties" xml:space="preserve">
     <value>Document Properties</value>
@@ -3013,9 +3007,6 @@ Do you want to save the file inside without its signature?</value>
   <data name="HowCopiedTextIsOrderedWhen" xml:space="preserve">
     <value>How copied text is ordered when you select across the page.</value>
   </data>
-  <data name="HowDocumentMetadataContainingTheRedacted" xml:space="preserve">
-    <value>How document metadata containing the redacted text is handled.</value>
-  </data>
   <data name="HowHardExciseWorksToKeep" xml:space="preserve">
     <value>How hard excise works to keep memory and CPU use down. Changes apply as you make them.</value>
   </data>
@@ -3236,9 +3227,6 @@ Splitting replaces it.</value>
   <data name="IsNotAllowedThisDocumentsSecurity" xml:space="preserve">
     <value>{0} is not allowed: this document's security settings do not grant {1}. Turn off Document &gt; Enforce Document Restrictions to do it anyway.</value>
   </data>
-  <data name="IsNotAnImageExciseCan" xml:space="preserve">
-    <value>{0} is not an image Excise can read.</value>
-  </data>
   <data name="IsntAnImageExciseCanRead" xml:space="preserve">
     <value>“{0}” isn't an image Excise can read. Choose a PNG, JPEG or similar picture.</value>
   </data>
@@ -3250,9 +3238,6 @@ Splitting replaces it.</value>
   </data>
   <data name="IssuerEveryCertificateItIssuedIs" xml:space="preserve">
     <value>Issuer: every certificate it issued is trusted.</value>
-  </data>
-  <data name="IsTooLargeXPixels" xml:space="preserve">
-    <value>{0} is too large: {1} x {2} pixels.</value>
   </data>
   <data name="ItCanStillBePlacedNow" xml:space="preserve">
     <value>It can still be placed now, but Excise will not have it next time.</value>
@@ -3409,9 +3394,6 @@ Splitting replaces it.</value>
   </data>
   <data name="LeanUsesTheLeastMemoryAnd" xml:space="preserve">
     <value>Lean uses the least memory and CPU, Responsive the most; Balanced is the default.</value>
-  </data>
-  <data name="LeaveBlankForNone" xml:space="preserve">
-    <value>Leave blank for none</value>
   </data>
   <data name="LeaveBlankSoAnyoneCanOpen" xml:space="preserve">
     <value>Leave blank so anyone can open it</value>
@@ -3698,9 +3680,6 @@ Splitting replaces it.</value>
   <data name="MergeAllWindows" xml:space="preserve">
     <value>Merge All Windows</value>
   </data>
-  <data name="MetadataRedactionPolicy" xml:space="preserve">
-    <value>Metadata Redaction Policy</value>
-  </data>
   <data name="MetadataScrub" xml:space="preserve">
     <value>- Metadata scrub: {0}</value>
   </data>
@@ -3886,6 +3865,9 @@ Splitting replaces it.</value>
   </data>
   <data name="Navigation_Menu" xml:space="preserve">
     <value>_Navigation</value>
+  </data>
+  <data name="NeededToRestrictPermissions" xml:space="preserve">
+    <value>Needed to restrict permissions</value>
   </data>
   <data name="NeedsManualReviewSeeTheSearched" xml:space="preserve">
     <value>needs manual review; see the searched text above and any warnings</value>
@@ -4685,6 +4667,9 @@ Splitting replaces it.</value>
   <data name="Passed" xml:space="preserve">
     <value>passed</value>
   </data>
+  <data name="PasswordThatLiftsTheRestrictionsNeeded" xml:space="preserve">
+    <value>Password that lifts the restrictions. Needed when the copy doesn't allow everything.</value>
+  </data>
   <data name="Password_Menu" xml:space="preserve">
     <value>_Password</value>
   </data>
@@ -4714,9 +4699,6 @@ Splitting replaces it.</value>
   </data>
   <data name="PasswordRequired2" xml:space="preserve">
     <value>Password Required</value>
-  </data>
-  <data name="PasswordRequiredToChangePermissionsLeave" xml:space="preserve">
-    <value>Password required to change permissions. Leave blank for none.</value>
   </data>
   <data name="PasswordRequiredToOpenTheDocument" xml:space="preserve">
     <value>Password required to open the document. Leave blank for none.</value>
@@ -5695,6 +5677,9 @@ Splitting replaces it.</value>
   </data>
   <data name="Restrictions" xml:space="preserve">
     <value>Restrictions</value>
+  </data>
+  <data name="RestrictionsNeedAPasswordToChange" xml:space="preserve">
+    <value>To restrict what others can do, set a password to change permissions. Without one, anyone who can open the copy can lift the restrictions.</value>
   </data>
   <data name="RestrictionsRemoved" xml:space="preserve">
     <value>Restrictions removed</value>
@@ -7097,9 +7082,6 @@ Splitting replaces it.</value>
   <data name="TheImageWasNotCopied" xml:space="preserve">
     <value>The image was not copied</value>
   </data>
-  <data name="TheInfoFieldsTitleAuthorSubject" xml:space="preserve">
-    <value>The /Info fields (Title, Author, Subject…) and the XMP packet.</value>
-  </data>
   <data name="TheInitialsCouldNotBePlaced" xml:space="preserve">
     <value>The initials could not be placed</value>
   </data>
@@ -7141,6 +7123,9 @@ Splitting replaces it.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>The model server wants a password, which Excise can't give it.</value>
+  </data>
+  <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
+    <value>This must differ from the password to open. Otherwise anyone who can open the copy can lift the restrictions.</value>
   </data>
   <data name="ThenAddedTo" xml:space="preserve">
     <value>{0}, then added to</value>

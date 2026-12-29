@@ -1775,9 +1775,6 @@ Es wurde nichts entfernt und keine Datei geschrieben. Ihre {0} markierten Bereic
   <data name="CoveringBoxWidth" xml:space="preserve">
     <value>Breite des Schwärzungsbalkens</value>
   </data>
-  <data name="CoversTitleAuthorSubjectAndThe" xml:space="preserve">
-    <value>Betrifft Titel, Verfasser, Thema und die anderen /Info-Felder sowie das XMP-Paket. Ein Wert nach einer Vorlage kann ein entferntes Wort verraten, so wie eine bekannte URL.</value>
-  </data>
   <data name="CoversWholeDocument" xml:space="preserve">
     <value>Bezieht sich auf das ganze Dokument: {0}</value>
   </data>
@@ -2020,9 +2017,6 @@ Es wurde nichts entfernt und keine Datei geschrieben. Ihre {0} markierten Bereic
   </data>
   <data name="DocumentIsDigitallySigned" xml:space="preserve">
     <value>Das Dokument ist digital signiert</value>
-  </data>
-  <data name="DocumentMetadata" xml:space="preserve">
-    <value>Dokumentmetadaten</value>
   </data>
   <data name="DocumentProperties" xml:space="preserve">
     <value>Dokumenteigenschaften</value>
@@ -3013,9 +3007,6 @@ Möchten Sie die enthaltene Datei ohne die umgebende Signatur speichern?</value>
   <data name="HowCopiedTextIsOrderedWhen" xml:space="preserve">
     <value>In welcher Reihenfolge Text kopiert wird, wenn Sie quer über die Seite auswählen.</value>
   </data>
-  <data name="HowDocumentMetadataContainingTheRedacted" xml:space="preserve">
-    <value>Was mit Dokumentmetadaten geschieht, die den geschwärzten Text enthalten.</value>
-  </data>
   <data name="HowHardExciseWorksToKeep" xml:space="preserve">
     <value>Wie stark Excise Speicher und CPU begrenzt. Änderungen gelten sofort.</value>
   </data>
@@ -3236,9 +3227,6 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="IsNotAllowedThisDocumentsSecurity" xml:space="preserve">
     <value>{0} ist nicht erlaubt: Die Sicherheitseinstellungen dieses Dokuments gewähren dieses Recht nicht: {1}. Schalten Sie „Dokument &gt; Dokumenteinschränkungen durchsetzen“ aus, um es trotzdem zu tun.</value>
   </data>
-  <data name="IsNotAnImageExciseCan" xml:space="preserve">
-    <value>{0} ist kein Bild, das Excise lesen kann.</value>
-  </data>
   <data name="IsntAnImageExciseCanRead" xml:space="preserve">
     <value>„{0}“ ist kein Bild, das Excise lesen kann. Wählen Sie ein PNG, JPEG oder ähnliches Bild.</value>
   </data>
@@ -3250,9 +3238,6 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="IssuerEveryCertificateItIssuedIs" xml:space="preserve">
     <value>Aussteller: Jedem Zertifikat, das er ausgestellt hat, wird vertraut.</value>
-  </data>
-  <data name="IsTooLargeXPixels" xml:space="preserve">
-    <value>{0} ist zu groß: {1} x {2} Pixel.</value>
   </data>
   <data name="ItCanStillBePlacedNow" xml:space="preserve">
     <value>Es kann jetzt noch platziert werden, aber Excise hat es beim nächsten Mal nicht mehr.</value>
@@ -3409,9 +3394,6 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="LeanUsesTheLeastMemoryAnd" xml:space="preserve">
     <value>„Sparsam“ braucht am wenigsten Speicher und CPU, „Reaktionsschnell“ am meisten; „Ausgewogen“ ist der Standard.</value>
-  </data>
-  <data name="LeaveBlankForNone" xml:space="preserve">
-    <value>Für „keine“ leer lassen</value>
   </data>
   <data name="LeaveBlankSoAnyoneCanOpen" xml:space="preserve">
     <value>Leer lassen, damit alle sie öffnen können</value>
@@ -3698,9 +3680,6 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="MergeAllWindows" xml:space="preserve">
     <value>Alle Fenster zusammenführen</value>
   </data>
-  <data name="MetadataRedactionPolicy" xml:space="preserve">
-    <value>Schwärzung von Metadaten</value>
-  </data>
   <data name="MetadataScrub" xml:space="preserve">
     <value>- Bereinigung der Metadaten: {0}</value>
   </data>
@@ -3886,6 +3865,9 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="Navigation_Menu" xml:space="preserve">
     <value>_Navigation</value>
+  </data>
+  <data name="NeededToRestrictPermissions" xml:space="preserve">
+    <value>Nötig, um Rechte einzuschränken</value>
   </data>
   <data name="NeedsManualReviewSeeTheSearched" xml:space="preserve">
     <value>muss von Hand geprüft werden; siehe den gesuchten Text oben und etwaige Warnungen</value>
@@ -4685,6 +4667,9 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="Passed" xml:space="preserve">
     <value>bestanden</value>
   </data>
+  <data name="PasswordThatLiftsTheRestrictionsNeeded" xml:space="preserve">
+    <value>Passwort, das die Einschränkungen aufhebt. Nötig, wenn die Kopie nicht alles erlaubt.</value>
+  </data>
   <data name="Password_Menu" xml:space="preserve">
     <value>_Passwort</value>
   </data>
@@ -4714,9 +4699,6 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="PasswordRequired2" xml:space="preserve">
     <value>Passwort erforderlich</value>
-  </data>
-  <data name="PasswordRequiredToChangePermissionsLeave" xml:space="preserve">
-    <value>Passwort, das zum Ändern der Rechte erforderlich ist. Leer lassen für keines.</value>
   </data>
   <data name="PasswordRequiredToOpenTheDocument" xml:space="preserve">
     <value>Passwort, das zum Öffnen des Dokuments erforderlich ist. Leer lassen für keines.</value>
@@ -5695,6 +5677,9 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="Restrictions" xml:space="preserve">
     <value>Einschränkungen</value>
+  </data>
+  <data name="RestrictionsNeedAPasswordToChange" xml:space="preserve">
+    <value>Um Rechte einzuschränken, legen Sie ein Passwort zum Ändern der Rechte fest. Ohne dieses kann jeder, der die Kopie öffnen kann, die Einschränkungen aufheben.</value>
   </data>
   <data name="RestrictionsRemoved" xml:space="preserve">
     <value>Einschränkungen entfernt</value>
@@ -7097,9 +7082,6 @@ Das Aufteilen ersetzt die Datei.</value>
   <data name="TheImageWasNotCopied" xml:space="preserve">
     <value>Das Bild wurde nicht kopiert</value>
   </data>
-  <data name="TheInfoFieldsTitleAuthorSubject" xml:space="preserve">
-    <value>Die /Info-Felder (Titel, Verfasser, Thema…) und das XMP-Paket.</value>
-  </data>
   <data name="TheInitialsCouldNotBePlaced" xml:space="preserve">
     <value>Die Initialen konnten nicht platziert werden</value>
   </data>
@@ -7141,6 +7123,9 @@ Das Aufteilen ersetzt die Datei.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>Der Modellserver verlangt ein Passwort, das Excise ihm nicht geben kann.</value>
+  </data>
+  <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
+    <value>Dieses Passwort muss sich vom Passwort zum Öffnen unterscheiden. Sonst kann jeder, der die Kopie öffnen kann, die Einschränkungen aufheben.</value>
   </data>
   <data name="ThenAddedTo" xml:space="preserve">
     <value>{0}, danach ergänzt</value>

@@ -50,7 +50,29 @@ internal static class RenderFontBuilder
         return Assemble(font, encoding, null, typeface, diagnostics) with
         {
             FitGlyphsToWidths = !traits.Symbolic && !SubstituteTypefaces.IsSymbolFamilyName(bareBaseFont),
+            ByteToGlyph = SubstituteTypefaces.HasDingbatsAtTheirCodes(typeface)
+                ? DingbatsAtTheirCodes(typeface, encoding.CodeToUnicode)
+                : null,
         };
+    }
+
+    /// <summary>The glyph of each code in a face that keeps its dingbats at their ZapfDingbats codes.</summary>
+    private static ushort[] DingbatsAtTheirCodes(SKTypeface face, char[]? codeToUnicode)
+    {
+        using var font = new SKFont(face, 12f);
+        var glyphOf = new Dictionary<char, ushort>();
+        for (var code = 255; code >= 0; code--)
+            glyphOf[ZapfDingbatsEncoding.Decode(code)] = font.GetGlyph(code);
+        // A code without a character draws nothing (#2208), not the face's missing-glyph box.
+        var blank = font.GetGlyph(' ');
+        var glyphs = new ushort[256];
+        for (var code = 0; code < glyphs.Length; code++)
+        {
+            var character = codeToUnicode?[code] ?? ZapfDingbatsEncoding.Decode(code);
+            glyphs[code] = character != '\0' && glyphOf.TryGetValue(character, out var glyph) ? glyph : blank;
+        }
+
+        return glyphs;
     }
 
     /// <summary>A Type 3 font's glyphs are content streams; the face is only a stand-in.</summary>
@@ -106,12 +128,14 @@ internal static class RenderFontBuilder
         var typeface = embedded?.Typeface
             ?? substitute?.CjkFace
             ?? SubstituteTypefaces.GetTypeface(font.BaseFont, suppressSyntheticStyleForMissingType0: true);
+        if (embedded == null && substitute == null)
+            cidToGidMap = GlyphNumbersIn(typeface, cidToGidMap);
         return Assemble(font, encoding, embedded, typeface, diagnostics) with
         {
             CidMetrics = metrics,
             CidIsVertical = isVertical,
             CidUseUnicodeCmap = cidFont != null && embedded != null && cidToGidMap == null && encodingCMap == null
-                && fontDict.GetNameOrNull("ToUnicode") is "Identity-H" or "Identity-V",
+                && fontDict.ResolveName(document, "ToUnicode") is "Identity-H" or "Identity-V",
             CidEncodingCMap = encodingCMap,
             CidToGidMap = cidToGidMap,
             SubstituteDecoder = substitute?.Decoder,
@@ -143,9 +167,35 @@ internal static class RenderFontBuilder
         // /ToUnicode has none (the decoder would guess Mac glyph order),
         // while its CIDs ARE the named font's GIDs, so CID-as-GID stays
         // right whenever the system has that font (Arial on macOS).
+        // GlyphNumbersIn sees to the faces where it isn't.
         return hasToUnicode || orderingMap != null
             ? new SubstituteDecoding(decoder, orderingMap, ordering != null ? CjkFace(ordering) : null)
             : null;
+    }
+
+    /// <summary>
+    /// The glyphs of <paramref name="face"/> for the glyph numbers of a font that isn't in the file and
+    /// says nothing about its characters. The numbers are those of a TrueType text font, which has its
+    /// Latin letters in the standard Macintosh order; MuPDF and pdf.js read them so, and so does text
+    /// extraction (#532). Many substitutes have that order too, and keep the numbers. In others, such as
+    /// Nimbus Sans on Linux, the same number is another letter, so it goes through the character there.
+    /// </summary>
+    private static ushort[]? GlyphNumbersIn(SKTypeface face, ushort[]? cidToGidMap)
+    {
+        using var font = new SKFont(face, 12f);
+        if (font.GetGlyph('A') == 36 && font.GetGlyph('I') == 44 && font.GetGlyph('z') == 93)
+            return cidToGidMap;
+
+        var glyphs = new ushort[ushort.MaxValue + 1];
+        for (var number = 0; number < glyphs.Length; number++)
+        {
+            if (!StandardMacGlyphOrder.TryGetName(number, out var name))
+                continue;
+            if (GlyphNames.ToUnicode(name) is { Length: > 0 } text && System.Text.Rune.TryGetRuneAt(text, 0, out var rune))
+                glyphs[number] = font.GetGlyph(rune.Value);
+        }
+
+        return cidToGidMap == null ? glyphs : Array.ConvertAll(cidToGidMap, number => glyphs[number]);
     }
 
     private static ResolvedRenderFont Assemble(

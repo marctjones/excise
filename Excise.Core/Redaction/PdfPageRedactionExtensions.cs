@@ -188,10 +188,6 @@ public static class PdfPageRedactionExtensions
         this PdfPage page, PdfRectangle area, RedactionOptions options)
         => page.RedactAreasWithReport(new[] { area }, options);
 
-    internal static RedactionReport RedactAreaWithReport(
-        this PdfPage page, PdfRectangle area, RedactionOptions options, bool listUnexamined)
-        => page.RedactAreasWithReport(new[] { area }, options, listUnexamined);
-
     /// <summary>
     /// Redact multiple areas in one glyph-reconstruction pass.
     /// </summary>
@@ -328,7 +324,38 @@ public static class PdfPageRedactionExtensions
                 query: null, page.Document.ComputeReachableObjects()));
         carriers.AddRange(fontRows);
         page.Document.ReplaceFileId();   // #2662
-        return AreaReport(page.Document, options, metadataRow, removals, carriers, imageCounts, listUnexamined);
+        // #1586 trap: an image was blacked out, and the structure tree
+        // describes an image in an /Alt with NO content link. Neither
+        // StructureTreeRedactionScrubber pass can reach it — pass 1 needs the
+        // structural link, pass 2 matches against removed TEXT and an image
+        // redaction removes none. So it is reported (Standard) or removed
+        // whole (Maximum), never silently left behind while IsCleanSuccess
+        // says the redaction was clean.
+        // #2659: any area, not only one over an image: the words it removed find only text that restates them.
+        var alternateText = RedactionFeatureStripper.ResolveUnlinkedAlternateText(page.Document, options);
+        RecordArea(page.Document.RedactionLedger, imageCounts, alternateText.Refused);
+        // The metadata strip ran first and is reported first.
+        if (metadataRow != null)
+            removals.Insert(0, metadataRow);
+        return AreaReport(page.Document, options, removals, carriers, imageCounts, alternateText, listUnexamined);
+    }
+
+    /// <summary>
+    /// What an area redaction did, for the GUI's redacted-copy dialog: it drops the report
+    /// (<see cref="AreaReport"/>) and reads the document's ledger, through <see cref="RedactedCopySafetyPolicy"/>.
+    /// </summary>
+    private static void RecordArea(PdfDocumentRedactionLedger ledger, ImageRedactionCounts imageCounts, int uncheckableAlternateText)
+    {
+        // #1905: a text selection's word-sized decorations (RedactTextRunsWithReport).
+        if (imageCounts.DecorationsRemoved > 0)
+            ledger.RecordDecorationsRemoved(imageCounts.DecorationsRemoved);
+        // #2142: an image dropped whole is destruction beyond the area.
+        if (imageCounts.RemovedWhole > 0)
+            ledger.RecordImagesDroppedWhole(imageCounts.RemovedWhole);
+        if (uncheckableAlternateText > 0)
+            ledger.RecordUncheckableAlternateText(uncheckableAlternateText);
+        // #2656: the originals, not the report's rows, because a later mark of the batch may cut the other use too.
+        ledger.RecordOriginals(imageCounts.TouchedOriginals);
     }
 
     /// <summary>
@@ -379,64 +406,31 @@ public static class PdfPageRedactionExtensions
     /// <summary>
     /// The report an area redaction returns: no term, no per-page match
     /// counts, and the profile removals plus whatever the XFA/attachment
-    /// passes recorded on the document's redaction ledger.
+    /// passes recorded on the document's redaction ledger. It only reads the
+    /// document, after everything is removed.
     /// </summary>
     private static RedactionReport AreaReport(
         Excise.Core.Document.PdfDocument document,
         RedactionOptions options,
-        RedactedFeatureRemoval? metadataRow,
-        System.Collections.Generic.IReadOnlyList<RedactedFeatureRemoval> removals,
+        System.Collections.Generic.List<RedactedFeatureRemoval> removals,
         System.Collections.Generic.List<CarrierResult> carriers,
         ImageRedactionCounts imageCounts,
+        (int Refused, int Removed) alternateText,
         bool listUnexamined)
     {
-        var all = metadataRow == null
-            ? removals.ToList()
-            : new[] { metadataRow }.Concat(removals).ToList();
-
-        // #1905: a text selection's word-sized decorations (RedactTextRunsWithReport).
-        // On the ledger too: the GUI's dialog reads it, not this report.
         if (imageCounts.DecorationsRemoved > 0)
-        {
-            all.Add(PdfDocumentRedactionExtensions.DecorationRemovalRow(imageCounts.DecorationsRemoved));
-            document.RedactionLedger.RecordDecorationsRemoved(imageCounts.DecorationsRemoved);
-        }
+            removals.Add(PdfDocumentRedactionExtensions.DecorationRemovalRow(imageCounts.DecorationsRemoved));
 
-        // #2142: an image the area cut is counted, and one dropped whole (a
-        // filter excise cannot re-encode) is destruction beyond the area the
-        // user must be told of: on the report and its summary line, and on the
-        // ledger, since the GUI's redacted-copy dialog reads that, not this report.
-        if (imageCounts.RemovedWhole > 0)
-            document.RedactionLedger.RecordImagesDroppedWhole(imageCounts.RemovedWhole);
+        if (alternateText.Removed > 0)
+            removals.Add(new RedactedFeatureRemoval("unlinked alternate-text value(s)", alternateText.Removed,
+                "described content with no structural link, so it could not be checked"));
+        if (alternateText.Refused > 0)
+            carriers.Add(new CarrierResult("structure-tree /Alt", false,
+                $"{alternateText.Refused} alternate-text element(s) have no content link, so they could "
+                + "not be checked against the redacted content — review them by hand, or "
+                + "use the maximum profile to drop them"));
 
-        // #1586 trap: an image was blacked out, and the structure tree
-        // describes an image in an /Alt with NO content link. Neither
-        // StructureTreeRedactionScrubber pass can reach it — pass 1 needs the
-        // structural link, pass 2 matches against removed TEXT and an image
-        // redaction removes none. So it is reported (Standard) or removed
-        // whole (Maximum), never silently left behind while IsCleanSuccess
-        // says the redaction was clean.
-        // #2659: any area, not only one over an image: the words it removed find only text that restates them.
-        {
-            var (refused, removed) =
-                RedactionFeatureStripper.ResolveUnlinkedAlternateText(document, options);
-            if (removed > 0)
-                all.Add(new RedactedFeatureRemoval("unlinked alternate-text value(s)", removed,
-                    "described content with no structural link, so it could not be checked"));
-            // Recorded, not just returned: the GUI calls the void RedactArea
-            // overload and drops this report, and RedactedCopySafetyPolicy
-            // reads the ledger to build the dialog's carrier rows.
-            if (refused > 0) document.RedactionLedger.RecordUncheckableAlternateText(refused);
-            if (refused > 0)
-                carriers.Add(new CarrierResult("structure-tree /Alt", false,
-                    $"{refused} alternate-text element(s) have no content link, so they could "
-                    + "not be checked against the redacted content — review them by hand, or "
-                    + "use the maximum profile to drop them"));
-        }
-
-        // #2656: after the profile pass, which frees what nothing draws any more. The ledger holds the
-        // originals, not these rows, because a later mark of the batch may cut the other use too.
-        document.RedactionLedger.RecordOriginals(imageCounts.TouchedOriginals);
+        // #2656: after the profile pass, which frees what nothing draws any more.
         carriers.AddRange(RetainedOriginals.Report(document, imageCounts.TouchedOriginals));
 
         // #2661: an area has no term to search the rest of the file for, so what was not searched is listed.
@@ -470,8 +464,7 @@ public static class PdfPageRedactionExtensions
             Profile = options.Profile,
             ImageRegionsRedacted = imageCounts.RegionEdited,
             ImagesDroppedWhole = imageCounts.RemovedWhole,
-            // The metadata strip ran first and is reported first.
-            Removals = all,
+            Removals = removals,
             AccessibilityAndInteractivityRemoved =
                 RedactionFeatureStripper.DestroysAccessibility(options),
         };
@@ -534,7 +527,7 @@ internal static class AreaRedactionBatch
             foreach (var mark in marks)
                 reports.Add(mark.IsTextSelection
                     ? mark.Page.RedactTextRunsWithReport(new[] { mark.Area }, perMark, listUnexamined: false)
-                    : mark.Page.RedactAreaWithReport(mark.Area, perMark, listUnexamined: false));
+                    : mark.Page.RedactAreasWithReport(new[] { mark.Area }, perMark, listUnexamined: false));
         }
         var fontRefusals = fontUsageBefore != null
             ? PdfPageRedactionExtensions.ScrubFontGlyphs(document, fontUsageBefore)

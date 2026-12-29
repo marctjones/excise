@@ -181,7 +181,7 @@ internal sealed class FontGlyphUsage
             WalkAppearance(appearance.Stream, defaultResources);
 
         // A FreeText annotation's /Contents is regenerated with its /DA font.
-        if (annot.GetNameOrNull("Subtype") == "FreeText")
+        if (annot.ResolveName(_document, "Subtype") == "FreeText")
             RecordFieldText(annot.GetOptional("DA"), defaultResources, null, annot.GetOptional("Contents"));
     }
 
@@ -285,14 +285,14 @@ internal sealed class FontGlyphUsage
         {
             case "Do":
                 if (operands.Count >= 1 && operands[0] is PdfName xName &&
-                    walker.ResolveXObject(xName.Value) is PdfStream form && form.GetNameOrNull("Subtype") == "Form")
+                    walker.ResolveXObject(xName.Value) is PdfStream form && form.ResolveName(_document, "Subtype") == "Form")
                     RunForm(walker, form, fromIdentityCtm: false);
                 break;
             case "scn":
             case "SCN":
                 if (operands.Count >= 1 && operands[^1] is PdfName patternName &&
                     walker.ResolveResource("Pattern", patternName.Value) is PdfStream pattern &&
-                    pattern.GetInt("PatternType", 0) == 1)
+                    pattern.ResolveInt(_document, "PatternType", 0) == 1)
                     Note(pattern, walker, null);
                 break;
             case "gs":
@@ -308,7 +308,7 @@ internal sealed class FontGlyphUsage
     private void OnTextShow(ContentStreamWalker walker)
     {
         var font = walker.CurrentFont;
-        if (font == null || font.GetNameOrNull("Subtype") != "Type3" || !_type3Seen.Add(font)) return;
+        if (font == null || font.ResolveName(_document, "Subtype") != "Type3" || !_type3Seen.Add(font)) return;
         if (font.ResolveDictionary(_document, "CharProcs") is not { } procs) return;
         var fontResources = font.ResolveDictionary(_document, "Resources");
         foreach (var value in procs.Values)

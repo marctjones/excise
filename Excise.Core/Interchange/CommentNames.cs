@@ -14,7 +14,7 @@ internal static class CommentNames
     /// The comment's name or, when the PDF gives it none, one made from what it says and where, so that
     /// a comment exported and imported again is known to be the same.
     /// </summary>
-    internal static string Of(PdfAnnotation annotation, int pageNumber)
+    internal static string Of(PdfDocument document, PdfAnnotation annotation, int pageNumber)
     {
         if (!string.IsNullOrEmpty(annotation.Name))
             return annotation.Name;
@@ -22,8 +22,8 @@ internal static class CommentNames
         var r = annotation.Rect.Normalize();
         var text = string.Join('\n',
             string.Create(CultureInfo.InvariantCulture, $"{pageNumber} {r.Left:F2} {r.Bottom:F2} {r.Right:F2} {r.Top:F2}"),
-            raw.GetNameOrNull("Subtype"), annotation.Author, raw.GetStringOrNull("CreationDate"), raw.GetStringOrNull("M"),
-            raw.GetStringOrNull("State"), annotation.Contents);
+            raw.ResolveName(document, "Subtype"), annotation.Author, raw.ResolveString(document, "CreationDate"), raw.ResolveString(document, "M"),
+            raw.ResolveString(document, "State"), annotation.Contents);
         return "excise-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)).AsSpan(0, 16));
     }
 }

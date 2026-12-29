@@ -43,7 +43,7 @@ internal sealed class PdfDocumentStructure(PdfDocument document)
             {
                 var markInfo = _document.Catalog.GetOptional("MarkInfo");
                 var markInfoDict = markInfo != null ? (_document.Resolve(markInfo) as PdfDictionary) : null;
-                var markedObj = markInfoDict?.GetOptional("Marked");
+                var markedObj = markInfoDict?.GetOptional("Marked") is { } marked ? _document.Resolve(marked) : null;
                 _isTaggedPdf = (markedObj is PdfName name && name.Value == "true") ||
                                (markedObj is PdfBoolean bool_ && bool_.Value);
             }

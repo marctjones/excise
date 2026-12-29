@@ -80,7 +80,7 @@ internal static class PdfEmbeddedFileParser
             {
                 if (doc.Resolve(annotObj) is not PdfDictionary annot)
                     continue;
-                if (annot.GetNameOrNull("Subtype") != "FileAttachment")
+                if (annot.ResolveName(doc, "Subtype") != "FileAttachment")
                     continue;
                 if (annot.ResolveDictionary(doc, "FS") is not { } fsDict)
                     continue;
@@ -105,10 +105,10 @@ internal static class PdfEmbeddedFileParser
         string name)
     {
         // /UF preferred (Unicode), /F is legacy 7-bit/PDFDocEncoded.
-        var fileName = fsDict.GetStringOrNull("UF") ?? fsDict.GetStringOrNull("F");
+        var fileName = fsDict.ResolveString(doc, "UF") ?? fsDict.ResolveString(doc, "F");
 
         // /Desc (description)
-        var description = fsDict.GetStringOrNull("Desc");
+        var description = fsDict.ResolveString(doc, "Desc");
 
         // Try to extract the embedded file stream from /EF
         byte[]? bytes = null;
@@ -126,13 +126,13 @@ internal static class PdfEmbeddedFileParser
                 try { bytes = doc.IsLocked(stream) ? null : stream.DecodedData; }
                 catch (Exception __ex) when (ExceptionPolicy.IsRecoverable(__ex)) { bytes = null; }
 
-                mimeType = stream.GetNameOrNull("Subtype");
+                mimeType = stream.ResolveName(doc, "Subtype");
 
                 // Extract creation/mod dates from /Params
                 if (stream.ResolveDictionary(doc, "Params") is { } paramsDict)
                 {
-                    creationDate = PdfDate.Parse(paramsDict.GetStringOrNull("CreationDate"));
-                    modDate = PdfDate.Parse(paramsDict.GetStringOrNull("ModDate"));
+                    creationDate = PdfDate.Parse(paramsDict.ResolveString(doc, "CreationDate"));
+                    modDate = PdfDate.Parse(paramsDict.ResolveString(doc, "ModDate"));
                 }
             }
         }

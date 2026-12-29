@@ -22,9 +22,8 @@ internal static class PdfAcroFormParser
 
         // Read NeedAppearances flag (default false). Some old fixtures used
         // the pluralized key; accept both, but prefer the spec key.
-        bool needsAppearances = acroFormDict.GetBool(
-            "NeedAppearances",
-            defaultValue: acroFormDict.GetBool("NeedsAppearances", defaultValue: false));
+        bool needsAppearances = acroFormDict.ResolveBool(doc, "NeedAppearances",
+            defaultValue: acroFormDict.ResolveBool(doc, "NeedsAppearances", defaultValue: false));
 
         // Widget → page association from every page's own /Annots array
         // (#671: /P is optional per spec, so this is the fallback — and for
@@ -50,7 +49,7 @@ internal static class PdfAcroFormParser
         return new PdfAcroForm(fields.AsReadOnly(), needsAppearances);
 
         bool IsOnlyABox(PdfObject kid) =>
-            reads.Resolve(kid) is PdfDictionary box && FieldTree.IsBox(box) && FieldTree.PartialName(reads.Resolve, box) == null;
+            reads.Resolve(kid) is PdfDictionary box && FieldTree.IsBox(reads.Resolve, box) && FieldTree.PartialName(reads.Resolve, box) == null;
     }
 
     /// <summary>
@@ -100,7 +99,7 @@ internal static class PdfAcroFormParser
         var widgetDicts = new List<PdfDictionary>();
         var widgets = new List<PdfFieldWidget>();
 
-        foreach (var widget in FieldTree.Boxes(reads.Resolve, fieldDict).Where(FieldTree.IsBox))
+        foreach (var widget in FieldTree.Boxes(reads.Resolve, fieldDict).Where(box => FieldTree.IsBox(reads.Resolve, box)))
         {
             var (widgetRect, widgetPageNumber) = ExtractWidgetInfo(reads, widget, widgetToPage, consultP);
             if (widgetDicts.Count == 0)
@@ -167,10 +166,10 @@ internal static class PdfAcroFormParser
         if (rectObj != null && reads.Resolve(rectObj) is PdfArray rectArray && rectArray.Count >= 4)
         {
             // Rect = [left bottom right top]
-            if (rectArray[0].TryGetNumber(out var left) &&
-                rectArray[1].TryGetNumber(out var bottom) &&
-                rectArray[2].TryGetNumber(out var right) &&
-                rectArray[3].TryGetNumber(out var top))
+            if (reads.Resolve(rectArray[0]).TryGetNumber(out var left) &&
+                reads.Resolve(rectArray[1]).TryGetNumber(out var bottom) &&
+                reads.Resolve(rectArray[2]).TryGetNumber(out var right) &&
+                reads.Resolve(rectArray[3]).TryGetNumber(out var top))
             {
                 rect = new PdfRectangle(left, bottom, right, top);
             }
@@ -224,9 +223,9 @@ internal static class PdfAcroFormParser
         foreach (var widget in PdfWidgetAnnotationIndex.GetPageAnnotWidgets(reads, pageDict))
         {
             if (alreadyLinked.Contains(widget)) continue;
-            if (widget.GetNameOrNull("FT") == null) continue; // not a merged field/widget
+            if (widget.ResolveName(doc, "FT") == null) continue; // not a merged field/widget
 
-            var partialName = widget.GetStringOrNull("T") ?? "";
+            var partialName = widget.ResolveString(doc, "T") ?? "";
 
             // The widget's page is already known — it came from this page's
             // own /Annots — so a single-entry map is enough for ExtractField's
@@ -284,8 +283,9 @@ internal static class PdfAcroFormParser
             return null;
 
         var options = new List<string>();
-        foreach (var item in optArray)
+        foreach (var entry in optArray)
         {
+            var item = reads.Resolve(entry);
             if (item is PdfString str)
             {
                 options.Add(str.Value);
@@ -294,10 +294,10 @@ internal static class PdfAcroFormParser
             {
                 options.Add(name.Value);
             }
-            else if (reads.Resolve(item) is PdfArray pair && pair.Count >= 2)
+            else if (item is PdfArray pair && pair.Count >= 2)
             {
                 // [exportValue, displayValue] — we want displayValue (index 1)
-                var displayValue = pair[1];
+                var displayValue = reads.Resolve(pair[1]);
                 if (displayValue is PdfString ds)
                     options.Add(ds.Value);
                 else if (displayValue is PdfName dn)

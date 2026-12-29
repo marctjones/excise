@@ -40,33 +40,10 @@ internal sealed class XfaFormNode
     public XElement? RichValue { get; set; }
 
     /// <summary>
-    /// A presence a script set on THIS instance. The template element is shared by every instance of a
-    /// repeated subform, so a script's show or hide must not be written to it.
+    /// What scripts set on THIS instance. The template element is shared by every instance of a repeated
+    /// subform, so a script's changes must not be written to it.
     /// </summary>
-    public string? PresenceOverride { get; set; }
-
-    /// <summary>
-    /// A text color a script set on this instance (<c>font.fill.color.value</c>, #2633), "r,g,b" with 0 to 255 each.
-    /// </summary>
-    public string? TextColorOverride { get; set; }
-
-    /// <summary>The <c>access</c>, null test and tooltip a script set on this instance (#2754); null where none did.</summary>
-    public string? AccessOverride { get; set; }
-
-    /// <inheritdoc cref="AccessOverride"/>
-    public string? NullTestOverride { get; set; }
-
-    /// <inheritdoc cref="AccessOverride"/>
-    public string? ToolTipOverride { get; set; }
-
-    /// <summary>The items a script gave this choice list (<see cref="XfaListItems"/>), and the caption it gave this field (#2924); null where none did.</summary>
-    public string? ItemsOverride { get; set; }
-
-    /// <inheritdoc cref="ItemsOverride"/>
-    public string? CaptionOverride { get; set; }
-
-    /// <summary>What the form's JavaScript keeps on this instance under names of its own (<see cref="XfaOwnValues"/>).</summary>
-    public string? OwnValues { get; set; }
+    public XfaScripted Scripted { get; set; }
 
     /// <summary>
     /// A script that runs when the form opens set this value. It runs again in every layout, so a value a
@@ -74,7 +51,7 @@ internal sealed class XfaFormNode
     /// </summary>
     public bool ValueSetOnOpen { get; set; }
 
-    public string Presence => PresenceOverride ?? Element.Presence();
+    public string Presence => XfaScriptProperty.Presence.Of(this);
 
     /// <summary>Hidden and inactive objects take no space; invisible ones do.</summary>
     public bool TakesNoSpace => Presence is "hidden" or "inactive";
@@ -682,8 +659,8 @@ internal static class XfaValues
     /// </summary>
     public static IReadOnlyList<XfaItem> ChoiceItems(XfaFormNode node)
     {
-        if (node.ItemsOverride != null)
-            return XfaListItems.Read(node.ItemsOverride);
+        if (node.Scripted[XfaScriptProperty.Items] is { } scripted)
+            return XfaListItems.Read(scripted);
         if (node.BoundItems != null)
             return node.BoundItems;
 

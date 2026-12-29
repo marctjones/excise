@@ -36,7 +36,7 @@ internal static class OptionalContentCarrierScrubber
         var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
         var stack = new Stack<(PdfObject Node, string Key)>(
             Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
-                .Where(d => d.GetNameOrNull("Type") == "OCG")
+                .Where(d => d.ResolveName(document, "Type") == "OCG")
                 .Select(d => ((PdfObject)d, "OCG")));
         if (document.Catalog.GetOptional("OCProperties") is { } properties) stack.Push((properties, "OCProperties"));
 
@@ -47,7 +47,7 @@ internal static class OptionalContentCarrierScrubber
             {
                 case PdfStream:
                     break;
-                case PdfDictionary dict when dict.GetNameOrNull("Type") is not ("Page" or "Pages") && visited.Add(dict):
+                case PdfDictionary dict when dict.ResolveName(document, "Type") is not ("Page" or "Pages") && visited.Add(dict):
                     foreach (var (name, value) in dict)
                         if (document.Resolve(value) is PdfString text)
                             found.Add((name.Value, text.Value, s => dict[name] = new PdfString(s)));

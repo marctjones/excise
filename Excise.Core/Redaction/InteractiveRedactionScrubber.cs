@@ -192,7 +192,7 @@ internal static class InteractiveRedactionScrubber
             if (page.Document.RedactionLedger.Kept?.Holds(annot) == true)
                 continue;   // #2567: a comment the reviewer kept
 
-            var subtype = annot.GetNameOrNull("Subtype");
+            var subtype = annot.ResolveName(page.Document, "Subtype");
             if (subtype == "Widget")
             {
                 // AcroForm field values/appearances are scrubbed above while
@@ -212,7 +212,7 @@ internal static class InteractiveRedactionScrubber
             for (var i = annots.Count - 1; i >= 0; i--)
             {
                 if (page.Document.Resolve(annots[i]) is PdfDictionary popup
-                    && popup.GetNameOrNull("Subtype") == "Popup"
+                    && popup.ResolveName(page.Document, "Subtype") == "Popup"
                     && popup.ResolveDictionary(page.Document, "Parent") is { } parent
                     && removedAnnots.Contains(parent))
                 {
@@ -254,10 +254,10 @@ internal static class InteractiveRedactionScrubber
         if (document.Resolve(rectObj) is not PdfArray array || array.Count < 4)
             return false;
 
-        if (!array[0].TryGetNumber(out var left) ||
-            !array[1].TryGetNumber(out var bottom) ||
-            !array[2].TryGetNumber(out var right) ||
-            !array[3].TryGetNumber(out var top))
+        if (!document.Resolve(array[0]).TryGetNumber(out var left) ||
+            !document.Resolve(array[1]).TryGetNumber(out var bottom) ||
+            !document.Resolve(array[2]).TryGetNumber(out var right) ||
+            !document.Resolve(array[3]).TryGetNumber(out var top))
         {
             return false;
         }

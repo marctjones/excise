@@ -75,6 +75,10 @@ partial class Program
         if (workflow == null || workflow.Steps is null || workflow.Steps.Length == 0)
             return CompleteBatchContractError(json, outputFile, "Workflow must contain at least one step.");
 
+        // Before the first step runs, so that a misspelled setting never costs a half-finished workflow.
+        if (FindUnusableSetting(workflow) is { } unusable)
+            return CompleteBatchContractError(json, outputFile, unusable);
+
         var report = RunAutomationBatch(workflow, workflowFile.DirectoryName ?? Directory.GetCurrentDirectory(), progress);
         if (outputFile != null)
         {
@@ -136,6 +140,54 @@ partial class Program
             Console.Error.WriteLine(message);
 
         return AutomationExitContractError;
+    }
+
+    /// <summary>The settings each command reads, besides <c>id</c>, <c>command</c> and <c>input</c>.</summary>
+    private static string[]? SettingsOf(string? command) => command switch
+    {
+        PdfCommandIds.DocumentInfo => ["password"],
+        PdfCommandIds.ExtractText => ["password", "page", "ignorePermissions", "forAccessibility"],
+        PdfCommandIds.RenderPage => ["output", "password", "page", "dpi", "ignorePermissions"],
+        PdfCommandIds.FillForm => ["output", "password", "field", "fields", "flatten", "ignorePermissions"],
+        PdfCommandIds.AddFormField =>
+            ["output", "password", "type", "name", "page", "rect", "value", "option", "ignorePermissions"],
+        PdfCommandIds.ApplyRedaction =>
+            ["output", "password", "text", "caseSensitive", "confirmDestructive", "allowDecrypt", "keepAttachments", "profile"],
+        PdfCommandIds.AuditHiddenText => ["password", "allowFindings"],
+        _ => null,
+    };
+
+    /// <summary>
+    /// What to say about the first setting that Excise doesn't know or that its step doesn't use, or null.
+    /// Names that start with <c>$</c>, such as <c>$schema</c>, are for other programs. An unknown command is
+    /// left to its step.
+    /// </summary>
+    private static string? FindUnusableSetting(AutomationBatchWorkflow workflow)
+    {
+        static string? Unknown(Dictionary<string, JsonElement>? names) =>
+            names?.Keys.FirstOrDefault(name => !name.StartsWith('$'));
+
+        if (Unknown(workflow.OtherNames) is { } unknownInWorkflow)
+            return $"Unknown workflow setting '{unknownInWorkflow}'. Use schemaVersion, stopOnError and steps.";
+
+        for (var i = 0; i < workflow.Steps.Length; i++)
+        {
+            var step = workflow.Steps[i];
+            if (step is null)
+                return $"Step {i + 1} is empty.";
+
+            var place = string.IsNullOrWhiteSpace(step.Id) ? $"Step {i + 1}" : $"Step {i + 1} ('{step.Id}')";
+            var settings = SettingsOf(NormalizeAutomationCommand(step.Command));
+            if (Unknown(step.OtherNames) is { } unknown)
+            {
+                return $"{place}: unknown setting '{unknown}'." +
+                       (settings is null ? string.Empty : $" {step.Command} uses input, {string.Join(", ", settings)}.");
+            }
+            if (settings is not null && step.GivenSettings().FirstOrDefault(name => !settings.Contains(name)) is { } unused)
+                return $"{place}: {step.Command} doesn't use '{unused}'. It uses input, {string.Join(", ", settings)}.";
+        }
+
+        return null;
     }
 
     private static AutomationBatchReport RunAutomationBatch(
@@ -339,7 +391,8 @@ partial class Program
             output,
             fields,
             step.Flatten ?? false,
-            step.IgnorePermissions ?? false));
+            step.IgnorePermissions ?? false,
+            Password: step.Password));
         return new FillFormStepResult(
             result.InputPath, result.OutputPath, result.UpdatedFieldCount, result.Flattened);
     }
@@ -364,7 +417,8 @@ partial class Program
             step.Rect!,
             step.Value,
             step.Option ?? Array.Empty<string>(),
-            step.IgnorePermissions ?? false));
+            step.IgnorePermissions ?? false,
+            Password: step.Password));
 
         return new AddFieldStepResult(
             result.InputPath, result.OutputPath,
@@ -580,7 +634,11 @@ partial class Program
     internal sealed record AutomationBatchWorkflow(
         int? SchemaVersion,
         bool? StopOnError,
-        AutomationBatchStep[] Steps);
+        AutomationBatchStep[] Steps)
+    {
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? OtherNames { get; set; } // not init: the generated reader refuses that
+    }
 
     internal sealed record AutomationBatchStep(
         string? Id,
@@ -608,7 +666,27 @@ partial class Program
         bool? KeepAttachments = null,   // #1572 — redaction.apply opt-out of attachment removal
                                         // #1586 — "standard" (the default) or "maximum". A batch run is
                                         // unattended, so the profile it ran under has to be in the report.
-        string? Profile = null);
+        string? Profile = null)
+    {
+        /// <summary>The names in the file that are none of the settings above.</summary>
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? OtherNames { get; set; } // not init: the generated reader refuses that
+
+        /// <summary>The settings with a value, by their names in the file, without id, command and input.</summary>
+        internal IEnumerable<string> GivenSettings()
+        {
+            (string Name, object? Value)[] all =
+            [
+                ("output", Output), ("password", Password), ("page", Page), ("dpi", Dpi), ("text", Text),
+                ("caseSensitive", CaseSensitive), ("confirmDestructive", ConfirmDestructive),
+                ("allowDecrypt", AllowDecrypt), ("flatten", Flatten), ("field", Field), ("fields", Fields),
+                ("type", Type), ("name", Name), ("rect", Rect), ("value", Value), ("option", Option),
+                ("allowFindings", AllowFindings), ("ignorePermissions", IgnorePermissions),
+                ("forAccessibility", ForAccessibility), ("keepAttachments", KeepAttachments), ("profile", Profile),
+            ];
+            return all.Where(setting => setting.Value is not null).Select(setting => setting.Name);
+        }
+    }
 
     internal sealed record AutomationBatchReport(
         int SchemaVersion,

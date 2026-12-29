@@ -42,7 +42,7 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
             _ => null,
         };
         if (look != null)
-            Fade(look.Form, look.Rect, comment.RawDictionary.GetNumber("CA", 1));
+            Fade(look.Form, look.Rect, comment.RawDictionary.ResolveNumber(document, "CA", 1));
         return look;
     }
 
@@ -190,7 +190,7 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
         {
             var ends = lines.SelectMany(l =>
             {
-                var over = l.Cross * 0.2;
+                var over = HighlightOvershoot(l);
                 return new[] { l.At(-over, 0), l.At(l.Along + over, l.Cross) };
             }).ToList();
             var rect = Around(ends, 0, cover);
@@ -229,13 +229,13 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
     private static AnnotationLook? DrawFreeText(PdfDocument document, PdfAnnotation note)
     {
         var rect = note.Rect.Normalize();
-        var (family, size, color) = TextStyle(document, note.RawDictionary.GetStringOrNull("DA"));
+        var (family, size, color) = TextStyle(document, note.RawDictionary.ResolveString(document, "DA"));
         var text = note.Contents?.Replace('\t', ' ');
         var font = new PdfFont("Helv", family, size);
         var isWritable = string.IsNullOrEmpty(text) || font.CanEncodeFully(text.Replace("\r", "").Replace("\n", ""));
         var form = BuildFreeTextAppearanceStream(rect, isWritable ? text : null, font,
             Fonts.GetOrCreateValue(document).GetOrAdd(family, _ => font.CreateFontDictionary()),
-            color, (PdfFreeTextQuadding)Math.Clamp(note.RawDictionary.GetInt("Q", 0), 0, 2), Width(note), note.Color, Dash(note));
+            color, (PdfFreeTextQuadding)Math.Clamp(note.RawDictionary.ResolveInt(document, "Q", 0), 0, 2), Width(note), note.Color, Dash(note));
         return new(rect, form, isWritable ? null : text);
     }
 
@@ -256,7 +256,7 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
     {
         PdfDictionary? In(PdfDictionary? from, string key) =>
             from?.ResolveDictionary(document, key);
-        var font = In(In(In(In(document.Catalog, "AcroForm"), "DR"), "Font"), name)?.GetNameOrNull("BaseFont") ?? name;
+        var font = In(In(In(In(document.Catalog, "AcroForm"), "DR"), "Font"), name)?.ResolveName(document, "BaseFont") ?? name;
         bool Has(params string[] parts) => parts.Any(p => font.Contains(p, StringComparison.OrdinalIgnoreCase));
         return Has("Cour", "CoBo", "CoOb", "CoBI") ? PdfFont.StandardFonts.Courier
             : Has("Times", "TiRo", "TiBo", "TiIt", "TiBI") ? PdfFont.StandardFonts.TimesRoman : PdfFont.StandardFonts.Helvetica;

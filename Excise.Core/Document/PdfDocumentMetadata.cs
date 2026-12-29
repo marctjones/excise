@@ -102,7 +102,7 @@ internal sealed class PdfDocumentMetadata
             if (obj is not PdfDictionary dict) continue;
 
             // A damaged file can reach a packet through another key only.
-            if (dict is PdfStream packet && packet.GetNameOrNull("Type") == "Metadata" && seen.Add(objNum))
+            if (dict is PdfStream packet && packet.ResolveName(_document, "Type") == "Metadata" && seen.Add(objNum))
                 yield return packet;
 
             var mdRef = dict.GetOptional("Metadata");
@@ -113,11 +113,10 @@ internal sealed class PdfDocumentMetadata
     }
 
     /// <summary>
-    /// Remove all document-level metadata and optionally embedded files.
-    /// Clears the Info dictionary keys, removes catalog and object
-    /// <c>/Metadata</c> packets, and optionally scrubs embedded files.
+    /// Remove all document-level metadata: clears the Info dictionary keys and
+    /// removes catalog and object <c>/Metadata</c> packets. Attachments stay.
     /// </summary>
-    internal void ScrubMetadata(bool scrubAttachments = true)
+    internal void RemoveMetadata()
     {
         // Wipe the legacy Info dictionary in place — keep the dict so xref
         // structure is preserved, just empty it.
@@ -146,14 +145,10 @@ internal sealed class PdfDocumentMetadata
             owner.Remove(key);
         // One that something still reaches under another key loses its content. With the entries
         // gone only a stream typed as metadata can be one, so without any there is no second walk (#2670).
-        if (dictionaries.Any(d => d is PdfStream && d.GetNameOrNull("Type") == "Metadata"))
+        if (dictionaries.Any(d => d is PdfStream && d.ResolveName(_document, "Type") == "Metadata"))
             foreach (var packet in EnumerateMetadataStreams().Where(IsMetadataPacket).ToList())
                 packet.ReplaceEncoding([], [], filter: null);
         _document.InvalidateDerivedState(PdfDocumentDerivedStateScope.Metadata);
-
-        // Optionally scrub embedded files (portfolios, associated files).
-        if (scrubAttachments)
-            _document.ScrubEmbeddedFiles();
     }
 
     /// <summary>
@@ -168,27 +163,27 @@ internal sealed class PdfDocumentMetadata
             .Where(d => d.ResolveStream(_document, "Metadata") is { } packet && IsMetadataPacket(packet))
             .Select(d => (d, "Metadata")).ToList();
 
-    private static bool IsMetadataPacket(PdfStream stream)
+    private bool IsMetadataPacket(PdfStream stream)
     {
-        if (stream.GetNameOrNull("Type") == "Metadata" || stream.GetNameOrNull("Subtype") == "XML") return true;
-        if (stream.GetNameOrNull("Subtype") is "Form" or "Image" || (stream.IsFiltered && !stream.TryEnsureDecoded())) return false;
+        if (stream.ResolveName(_document, "Type") == "Metadata" || stream.ResolveName(_document, "Subtype") == "XML") return true;
+        if (stream.ResolveName(_document, "Subtype") is "Form" or "Image" || (stream.IsFiltered && !stream.TryEnsureDecoded())) return false;
         var data = stream.DecodedData.AsSpan();
         return data.IndexOf("xmpmeta"u8) >= 0 || data.IndexOf("<?xpacket"u8) >= 0 || data.IndexOf("rdf:RDF"u8) >= 0;
     }
 
     /// <summary>
-    /// <see cref="ScrubMetadata"/>, but a document that arrived identifying
+    /// <see cref="RemoveMetadata"/>, but a document that arrived identifying
     /// itself as PDF/A keeps that identification (#1507).
     /// </summary>
     internal bool ScrubMetadataPreservingPdfAIdentity(
-        bool scrubAttachments, string placeholderTitle = PdfUaIdentityXmp.PlaceholderTitle)
+        string placeholderTitle = PdfUaIdentityXmp.PlaceholderTitle)
     {
         // Read BEFORE the strip — afterwards there is no packet to read.
         var identity = PdfAIdentityXmp.TryRead(_document);
         // #1586: the same move for a PDF/UA claim.
         var uaIdentity = PdfUaIdentityXmp.TryRead(_document);
 
-        ScrubMetadata(scrubAttachments);
+        RemoveMetadata();
 
         // No identification, or one we could not validate: leave the document
         // as the wholesale strip left it. Emitting a claim excise could not read

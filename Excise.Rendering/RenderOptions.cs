@@ -55,7 +55,9 @@ public record RenderOptions
     public bool AntiAlias { get; init; } = true;
 
     /// <summary>
-    /// Optional clip rectangle (in page points).
+    /// Optional clip rectangle, in page points counted from the page's bottom left, as in the PDF itself.
+    /// <c>Top</c> is therefore the lower edge. Not together with <see cref="PixelRect"/>, which counts pixels
+    /// from the top left.
     /// </summary>
     public SKRect? ClipRect { get; init; }
 

@@ -72,7 +72,7 @@ internal static class RenderFontCache
     /// </summary>
     internal static Entry? Keep(PdfDocument document, PdfDictionary fontDict, ResolvedRenderFont font, IReadOnlyList<string> reported)
     {
-        if (string.Equals(fontDict.GetNameOrNull("Subtype"), "Type3", StringComparison.Ordinal))
+        if (string.Equals(fontDict.ResolveName(document, "Subtype"), "Type3", StringComparison.Ordinal))
             return null;
         var dependencies = FontDependencies.Capture(document, fontDict);
         if (dependencies == null)

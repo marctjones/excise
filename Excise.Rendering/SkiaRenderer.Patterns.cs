@@ -23,16 +23,16 @@ internal partial class RenderContext
             return false;
 
         if (_canvas.IsCollecting)
-            return FillPatternOnPaper(path, pattern.GetInt("PatternType", 0) == 1, area => FillWithPattern(area, pattern));
+            return FillPatternOnPaper(path, pattern.ResolveInt(_page.Document, "PatternType", 0) == 1, area => FillWithPattern(area, pattern));
         return FillWithPattern(path, pattern);
     }
 
     private bool FillWithPattern(SKPath path, Excise.Core.Primitives.PdfDictionary pattern)
     {
-        if (pattern.GetInt("PatternType", 0) == 1)
+        if (pattern.ResolveInt(_page.Document, "PatternType", 0) == 1)
             return RenderTilingPattern(path, pattern);
 
-        if (pattern.GetInt("PatternType", 0) != 2)
+        if (pattern.ResolveInt(_page.Document, "PatternType", 0) != 2)
             return false;
 
         var shadingObj = pattern.GetOptional("Shading");
@@ -42,7 +42,7 @@ internal partial class RenderContext
         if (shading == null)
             return false;
 
-        var shadingType = shading.GetInt("ShadingType", 0);
+        var shadingType = shading.ResolveInt(_page.Document, "ShadingType", 0);
         if (_shadings.HasUnusableFunction(shading))
             return true;   // handled: the references paint nothing, not a solid fallback
 
@@ -167,7 +167,7 @@ internal partial class RenderContext
         if (Math.Abs(xStep) < 0.001f || Math.Abs(yStep) < 0.001f)
             return false;
 
-        var paintType = pattern.GetInt("PaintType", 1);
+        var paintType = pattern.ResolveInt(_page.Document, "PaintType", 1);
         var patternResources = pattern.GetOptional("Resources") is { } resObj
             ? _page.Document.Resolve(resObj) as Excise.Core.Primitives.PdfDictionary
             : null;
@@ -457,7 +457,7 @@ internal partial class RenderContext
         if (shading == null)
             return;
 
-        var shadingType = shading.GetInt("ShadingType", 0);
+        var shadingType = shading.ResolveInt(_page.Document, "ShadingType", 0);
         if (_shadings.HasUnusableFunction(shading))
             return;
 

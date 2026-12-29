@@ -66,6 +66,21 @@ public class DamagedTailRecoveryTests
         doc.LoadWarnings.Should().ContainSingle().Which.Should().Contain("startxref");
     }
 
+    [Theory]
+    [InlineData(4)]  // "8 0 " is all that is left of the cross-reference stream
+    [InlineData(30)] // inside its dictionary, after /Type /XRef
+    public void UpdateCutOffAtItsCrossReferenceStream_RebuildsTheNewestRevision(int bytesLeft)
+    {
+        var pdf = ObjectStreamUpdate();
+        var damaged = pdf[..(LastIndexOf(pdf, "8 0 obj") + bytesLeft)];
+
+        using var doc = PdfDocument.Open(damaged);
+
+        doc.GetPage(1).CropBox.Width.Should().Be(190, "the update's page is whole in its object stream");
+        Text(doc).Should().Contain(Term);
+        doc.LoadWarnings.Should().ContainSingle().Which.Should().Contain("follow the last startxref");
+    }
+
     [Fact]
     public void TrailingBytesAfterEof_ThatAreNotObjects_StillOpenWithoutWarning()
     {

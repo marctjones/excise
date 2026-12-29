@@ -590,7 +590,7 @@ public class StickyNotePopupWorkflowTests
         var icon = new PdfRectangle(pageBox.Left + 120, pageBox.Top - 330, pageBox.Left + 120 + PdfAnnotation.TextIconSize,
             pageBox.Top - 330 + PdfAnnotation.TextIconSize);
         var card = new PdfRectangle(pageBox.Left + 120, pageBox.Top - 380, pageBox.Left + 200, pageBox.Top - 330);
-        document.AddTextAnnotation(1, icon, contents, withPopup: true, popupRect: card);
+        document.AddTextAnnotation(1, icon, contents, popupRect: card);
 
         var viewer = new PdfViewerControl();
         var window = new Window { Content = viewer, Width = 900, Height = 700 };
@@ -684,7 +684,7 @@ public class StickyNotePopupWorkflowTests
             pageBox.Top - 330 + PdfAnnotation.TextIconSize);
         var card = new PdfRectangle(pageBox.Left + 120, pageBox.Top - 380, pageBox.Left + 200, pageBox.Top - 330);
         var movedIcon = new PdfRectangle(icon.Left + 200, icon.Bottom - 100, icon.Right + 200, icon.Top - 100);
-        document.AddTextAnnotation(1, icon, contents, withPopup: true, popupRect: card);
+        document.AddTextAnnotation(1, icon, contents, popupRect: card);
 
         var viewer = new PdfViewerControl();
         var window = new Window { Content = viewer, Width = 900, Height = 700 };

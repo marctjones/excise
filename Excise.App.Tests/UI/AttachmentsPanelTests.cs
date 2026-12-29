@@ -903,8 +903,9 @@ public class AttachmentsPanelTests : IDisposable
             "pdfdetach (poppler) is not installed [requires: tool:pdfdetach]");
 
         var pdf = PdfWithBothCarriers("both-for-pdfdetach.pdf");
-        PdfdetachList(pdf).Should().Contain(AnnotationFileName,
-            "the independent oracle must see the annotation attachment BEFORE the strip");
+        // By count: not every pdfdetach prints the name of a file that is pinned to a page.
+        PdfdetachList(pdf).Should().Contain("2 embedded files",
+            "the independent oracle must see the document's and the annotation's attachment BEFORE the strip");
         Excise.TestSupport.SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(pdf), AnnotationFileName)
             .Should().NotBeEmpty("guard: the scanner must see the file name before the strip");
 

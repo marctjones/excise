@@ -1,4 +1,5 @@
 using Excise.Core.ColorSpaces;
+using Excise.Core.Document;
 using Excise.Core.Primitives;
 using SkiaSharp;
 using static Excise.Rendering.Images.ImageSizes;
@@ -34,7 +35,7 @@ internal static class StencilMask
         byte[] data,
         int width,
         int height,
-        PdfStream stream,
+        PdfDocument document, PdfStream stream,
         ImageDecodeTarget target,
         CancellationToken cancellationToken)
     {
@@ -43,7 +44,7 @@ internal static class StencilMask
         var (targetWidth, targetHeight) = (target.DeviceWidth, target.DeviceHeight);
         if (targetWidth >= width && targetHeight >= height)
             return null;
-        var paintBits = ResolveImageMaskPaintBits(stream);
+        var paintBits = ResolveImageMaskPaintBits(document, stream);
         if (paintBits.PaintWhenZero == paintBits.PaintWhenOne)
             return null;
         var clearBit = paintBits.PaintWhenZero ? 1 : 0;
@@ -75,13 +76,13 @@ internal static class StencilMask
         byte[] data,
         int width,
         int height,
-        PdfStream stream,
+        PdfDocument document, PdfStream stream,
         ImageDecodeTarget target)
     {
         if (width <= 0 || height <= 0)
             return null;
 
-        return PaintedPixels(data, width, height, stream,
+        return PaintedPixels(data, width, height, document, stream,
             target.FillColor.WithAlpha((byte)Math.Clamp(target.FillAlpha * 255, 0, 255)), new SKColor(0, 0, 0, 0));
     }
 
@@ -89,20 +90,20 @@ internal static class StencilMask
         byte[] data,
         int width,
         int height,
-        PdfStream stream)
+        PdfDocument document, PdfStream stream)
     {
         if (width <= 0 || height <= 0 || IsMostlyMissingStencil(data, width, height))
             return null;
 
-        return PaintedPixels(data, width, height, stream, SKColors.White, SKColors.White.WithAlpha(0));
+        return PaintedPixels(data, width, height, document, stream, SKColors.White, SKColors.White.WithAlpha(0));
     }
 
     /// <summary>A pixel per sample: <paramref name="painted"/> where the stencil paints, else <paramref name="unpainted"/>.</summary>
     private static SKBitmap? PaintedPixels(
-        byte[] data, int width, int height, PdfStream stream, SKColor painted, SKColor unpainted)
+        byte[] data, int width, int height, PdfDocument document, PdfStream stream, SKColor painted, SKColor unpainted)
     {
         var pixels = new byte[width * height * 4];
-        var paintBits = ResolveImageMaskPaintBits(stream);
+        var paintBits = ResolveImageMaskPaintBits(document, stream);
         var rowBytes = (width + 7) / 8;
         var dst = 0;
 
@@ -128,14 +129,14 @@ internal static class StencilMask
     }
 
     internal static SKBitmap? CreateExplicitImageMaskBitmap(
-        PdfStream stream,
+        PdfDocument document, PdfStream stream,
         int width,
         int height)
     {
         if (width <= 0 || height <= 0)
             return null;
 
-        var bitsPerComponent = stream.GetInt("BitsPerComponent", 1);
+        var bitsPerComponent = stream.ResolveInt(document, "BitsPerComponent", 1);
         if (bitsPerComponent != 1)
             return null;
 
@@ -155,7 +156,7 @@ internal static class StencilMask
                 // convention to decide which source-image pixels remain
                 // visible, but the result becomes alpha instead of current
                 // fill color.
-                var opaque = DecodeImageMaskBit(stream, bit);
+                var opaque = DecodeImageMaskBit(document, stream, bit);
                 var alpha = opaque ? (byte)255 : (byte)0;
 
                 pixels[dst++] = 255;
@@ -287,11 +288,11 @@ internal static class StencilMask
         return coveredArea > 0 ? weightedAlpha / coveredArea : 0;
     }
 
-    private static bool DecodeImageMaskBit(PdfStream stream, int bit)
+    private static bool DecodeImageMaskBit(PdfDocument document, PdfStream stream, int bit)
     {
-        var decode = stream.GetOptional("Decode") as PdfArray;
-        var d0 = decode?.Count >= 2 ? decode.NumberAt(0, null) : 0.0;
-        var d1 = decode?.Count >= 2 ? decode.NumberAt(1, null, 1) : 1.0;
+        var decode = stream.ResolveArray(document, "Decode");
+        var d0 = decode?.Count >= 2 ? decode.NumberAt(0, document) : 0.0;
+        var d1 = decode?.Count >= 2 ? decode.NumberAt(1, document, 1) : 1.0;
         // Image masks are stencils: decoded 0 paints with the current color,
         // decoded 1 is transparent. /Decode [1 0] reverses the source-bit
         // polarity while preserving that decoded-value convention.
@@ -309,8 +310,8 @@ internal static class StencilMask
     /// case either. mutool, Ghostscript and pdftocairo agree on all nine
     /// /BlackIs1 x /Decode combinations (ImageMaskPolarityTests).
     /// </summary>
-    private static ImageMaskPaintBits ResolveImageMaskPaintBits(PdfStream stream)
-        => new(DecodeImageMaskBit(stream, 0), DecodeImageMaskBit(stream, 1));
+    private static ImageMaskPaintBits ResolveImageMaskPaintBits(PdfDocument document, PdfStream stream)
+        => new(DecodeImageMaskBit(document, stream, 0), DecodeImageMaskBit(document, stream, 1));
 
     private readonly record struct ImageMaskPaintBits(bool PaintWhenZero, bool PaintWhenOne)
     {

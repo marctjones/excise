@@ -18,14 +18,16 @@ internal static class EncryptCommand
         };
         var ownerPasswordOption = new Option<string?>("--owner-password")
         {
-            Description = "Owner (permissions) password. Omit for no owner password.",
+            Description = "Owner password, which lifts the restrictions of --permissions. If omitted, the user " +
+                "password is the owner password too.",
         };
-        var permissionsOption = new Option<long>("--permissions")
+        var permissionsOption = new Option<string>("--permissions")
         {
-            Description = "Raw /P permission bitmask (ISO 32000-2 Table 22). Default -4 grants every " +
-                "permission bit — excise stores this value correctly but does not yet enforce permissions " +
-                "on read (#642); this is a plumbing-only escape hatch, not a security control yet.",
-            DefaultValueFactory = _ => -4L,
+            Description = "What the copy allows without the owner password: 'all' (default), 'none', or names with " +
+                $"commas between them: {PermissionList.NameList}. Or the raw /P number (ISO 32000-2 Table 22), such as -4 " +
+                "for all. Anything less than all needs --owner-password, different from the user password. " +
+                "Most PDF readers follow these limits, but nothing in the file forces them to.",
+            DefaultValueFactory = _ => "all",
         };
         var algorithmOption = new Option<string>("--algorithm")
         {
@@ -81,6 +83,12 @@ internal static class EncryptCommand
                 return 1;
             }
 
+            if (!PermissionList.TryParse(parseResult.GetValue(permissionsOption)!, out var permissions, out var permissionsError))
+            {
+                Console.Error.WriteLine($"Invalid --permissions: {permissionsError}.");
+                return 1;
+            }
+
             try
             {
                 var result = EncryptionCommandHandler.Encrypt(new EncryptCommandRequest(
@@ -88,7 +96,7 @@ internal static class EncryptCommand
                     output.FullName,
                     userPassword,
                     ownerPassword,
-                    parseResult.GetValue(permissionsOption),
+                    permissions,
                     algorithm,
                     EncryptMetadata: !parseResult.GetValue(noEncryptMetadataOption)));
 

@@ -289,6 +289,11 @@ public class SecurityDialogUiTests
         await ClickAsync(window, Box("AllowPrintCheckBox"));
         Box("AllowPrintHighQualityCheckBox").IsEnabled.Should().BeFalse("high-quality printing needs printing");
 
+        window.GetVisualDescendants().OfType<TextBlock>()
+            .Should().Contain(t => t.Text == vm.OwnerPasswordMessage, "the dialog says why Apply is off");
+        vm.NewOwnerPassword = "owner";
+        await KeyboardTestHelpers.FlushDispatcherAsync();
+        window.UpdateLayout();
         await ClickAsync(window, FindButtonByName(window, "Apply Security Settings")!);
 
         written.Should().Be(-8, "copy now allowed, printing denied, every other bit as -4");

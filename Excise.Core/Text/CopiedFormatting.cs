@@ -46,12 +46,12 @@ internal static partial class CopiedFormatting
     {
         try
         {
-            return BuildFormatted(parts, readLayout);
+            return readLayout ? BuildFromLayout(parts) : BuildAsOnPage(parts);
         }
         // Tags and layouts come from the file and can be anything. The words can still be copied (#2861).
         catch (Exception ex) when (readLayout && ExceptionPolicy.IsRecoverable(ex))
         {
-            return BuildFormatted(parts, readLayout: false);
+            return BuildAsOnPage(parts);
         }
     }
 
@@ -68,15 +68,10 @@ internal static partial class CopiedFormatting
         }
     }
 
-    private static (string Html, string Rtf, string Text) BuildFormatted(IReadOnlyList<CopiedPart> parts, bool readLayout)
+    private static (string Html, string Rtf, string Text) BuildFromLayout(IReadOnlyList<CopiedPart> parts)
     {
         parts = parts.Select(WithStrayLettersInPlace).ToList();
         var hyphens = new Hyphens(parts);
-        if (!readLayout)
-        {
-            var asOnPage = parts.SelectMany(part => Blocks(part, Body.WholePage, null, readLayout: false, hyphens).Blocks).ToList();
-            return (Html(asOnPage), Rtf(asOnPage), string.Join('\n', parts.Select(part => part.Text)));
-        }
         // Headers and footers are copied once, where they first stand (#2795), and all of them when they are all there is.
         // One page keeps its own, but not in the middle of its text. A selection within a line has none to look for.
         var blocks = parts.Count > 1 || parts.Any(part => part.Text.Contains('\n', StringComparison.Ordinal))
@@ -90,7 +85,7 @@ internal static partial class CopiedFormatting
             OpenEnd? end = null;
             foreach (var part in parts)
             {
-                var (own, last) = Blocks(part, running?.BodyOf(part.Page.PageNumber) ?? Body.WholePage, end, readLayout: true, hyphens,
+                var (own, last) = Blocks(part, running?.BodyOf(part.Page.PageNumber) ?? Body.WholePage, end, hyphens,
                     words => parts.Count == 1 || running?.IsNew(part.Page.PageNumber, words) == true, isOnlyPage: parts.Count == 1);
                 all.AddRange(own);
                 // A page with nothing but its header does not come between two halves of a paragraph.
@@ -142,26 +137,29 @@ internal static partial class CopiedFormatting
     }
 
     /// <param name="end">The end of the text before this page, which the page may carry on.</param>
-    /// <param name="keepsRunningLine">Whether to copy a header or footer with these words. Null copies none.</param>
+    /// <param name="keepsRunningLine">Whether to copy a header or footer with these words.</param>
     /// <returns>The page's own blocks, and the end that the next page may carry on.</returns>
     private static (List<Block> Blocks, OpenEnd? End) Blocks(
-        CopiedPart part, Body body, OpenEnd? end, bool readLayout, Hyphens hyphens, Func<string, bool>? keepsRunningLine = null, bool isOnlyPage = false)
+        CopiedPart part, Body body, OpenEnd? end, Hyphens hyphens, Func<string, bool> keepsRunningLine, bool isOnlyPage)
     {
         var text = part.Text;
-        var owners = Match(text, OverprintedGlyphs.Representatives(part.Letters));
-        var styles = Styles(part.Page, text, owners);
-        var content = new SelectedLines(part, owners, styles, readLayout).Read(body, keepsRunningLine);
+        var (owners, styles) = Look(part);
+        var content = new SelectedLines(part, owners, styles).Read(body, keepsRunningLine);
         TakeRunningLinesOutOfText(content, body, isOnlyPage);
-        if (readLayout) LiftUntaggedTables(content, text, owners, styles, TextSelectionEngine.EstimateColumnGap(part.Page.Letters));
-        if (readLayout) SeparateSignatureBlocks(content, text, owners);
+        LiftUntaggedTables(content, text, owners, styles, TextSelectionEngine.EstimateColumnGap(part.Page.Letters));
+        SeparateSignatureBlocks(content, text, owners);
         var lines = content.OfType<Line>().ToList();
-        if (readLayout)
-        {
-            FindLostHyphens(hyphens, text, lines);
-            FindParagraphTags(part.Page, lines, text, owners);
-            FindListItems(part.Page, lines, text, owners, styles);
-        }
-        return new BlockWriter(text, styles, lines, hyphens, readLayout, end).Write(content);
+        FindLostHyphens(hyphens, text, lines);
+        FindParagraphTags(part.Page, lines, text, owners);
+        FindListItems(part.Page, lines, text, owners, styles);
+        return new BlockWriter(text, styles, lines, hyphens, end).Write(content);
+    }
+
+    /// <summary>The letter behind each character of the selected text, and how each looks.</summary>
+    private static (Letter?[] Owners, Style[] Styles) Look(CopiedPart part)
+    {
+        var owners = Match(part.Text, OverprintedGlyphs.Representatives(part.Letters));
+        return (owners, Styles(part.Page, part.Text, owners));
     }
 
     /// <summary>The space, where one is needed, between a line's last character and the next line's first.</summary>
@@ -284,6 +282,13 @@ internal static partial class CopiedFormatting
         runs[^1].Text.Append(c);
     }
 
+    private static void AppendWords(List<Run> runs, string text, Style[] styles, int start, int end)
+    {
+        for (var c = start; c < end; c++) Append(runs, text[c], styles[c]);
+    }
+
+    private static bool HasRightToLeft(List<Run> runs) => runs.Any(r => RightToLeftLetters.AreIn(r.Text.ToString()));
+
     // ── Fonts, sizes and links ──────────────────────────────────────────────
 
     private static Style[] Styles(PdfPage page, string text, Letter?[] owners)
@@ -353,7 +358,7 @@ internal static partial class CopiedFormatting
     /// <summary>What the font calls itself and how it describes itself (ISO 32000-2 §9.8); null for a Type 3 font.</summary>
     private static Font? ReadFont(PdfDocument document, PdfDictionary font)
     {
-        if (font.GetNameOrNull("BaseFont") is not { Length: > 0 } baseFont) return null;
+        if (font.ResolveName(document, "BaseFont") is not { Length: > 0 } baseFont) return null;
         var described = font.ResolveArray(document, "DescendantFonts") is { Count: > 0 } inner
             && document.Resolve(inner[0]) is PdfDictionary descendant ? descendant : font;
         var descriptor = described.ResolveDictionary(document, "FontDescriptor");

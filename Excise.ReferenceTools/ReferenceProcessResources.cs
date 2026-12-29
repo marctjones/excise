@@ -34,27 +34,22 @@ internal readonly record struct ReferenceProcessResources(long? PeakWorkingSetBy
     public static bool WaitForExitAndCapture(Process process, int timeoutMs, out ReferenceProcessResources resources)
     {
         var elapsed = Stopwatch.StartNew();
-        long peakWorkingSetBytes = 0;
-        long cpuMs = 0;
+        var seen = default(ReferenceProcessResources);
         while (elapsed.ElapsedMilliseconds < timeoutMs)
         {
             // Sample FIRST: a process that exits during the wait below leaves nothing
             // readable behind, so anything not captured while it was alive is lost.
-            var sample = Capture(process);
-            peakWorkingSetBytes = Math.Max(peakWorkingSetBytes, sample.PeakWorkingSetBytes ?? 0);
-            cpuMs = Math.Max(cpuMs, sample.CpuMs ?? 0);
+            seen = Merge(seen, Capture(process));
 
             if (process.WaitForExit(SampleIntervalMs))
             {
                 process.WaitForExit(); // flush redirected output before the caller reads it
-                resources = Merge(peakWorkingSetBytes, cpuMs, Capture(process));
+                resources = Merge(seen, Capture(process));
                 return true;
             }
         }
 
-        resources = new ReferenceProcessResources(
-            peakWorkingSetBytes > 0 ? peakWorkingSetBytes : null,
-            cpuMs > 0 ? cpuMs : null);
+        resources = seen;
         return false;
     }
 
@@ -87,10 +82,12 @@ internal readonly record struct ReferenceProcessResources(long? PeakWorkingSetBy
         }
     }
 
-    private static ReferenceProcessResources Merge(long peakWorkingSetBytes, long cpuMs, ReferenceProcessResources final)
-        => new(
-            Math.Max(peakWorkingSetBytes, final.PeakWorkingSetBytes ?? 0) is var peak && peak > 0 ? peak : null,
-            Math.Max(cpuMs, final.CpuMs ?? 0) is var cpu && cpu > 0 ? cpu : null);
+    /// <summary>The higher of the two readings. No reading stays null; 0 ms of CPU is a reading.</summary>
+    private static ReferenceProcessResources Merge(ReferenceProcessResources a, ReferenceProcessResources b)
+        => new(Highest(a.PeakWorkingSetBytes, b.PeakWorkingSetBytes), Highest(a.CpuMs, b.CpuMs));
+
+    private static long? Highest(long? a, long? b)
+        => a is null ? b : b is null ? a : Math.Max(a.Value, b.Value);
 
     private static long? TryReadUnixRssBytes(int processId)
     {

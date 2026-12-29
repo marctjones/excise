@@ -253,17 +253,15 @@ public class CarrierTextRecoveryTrapTests
             .OrderBy(p => p, StringComparer.Ordinal)
             .ToList();
 
-        // Both callers ARE unredact: the CLI handler, and the recovery scan that
-        // backs it (#1587). RecoveryScanner is reached only from `unredact` — no
-        // open, render or redact path constructs one — so the rule this trap
-        // exists to hold is intact. Adding a caller here means proving that
+        // RecoveryScanner is the scan behind `unredact` (#1587) and Review Redactions
+        // (#2962), which runs when the user asks for it — no open, render or redact
+        // path constructs one — so the rule this trap exists to hold is intact. Adding a caller here means proving that
         // again, not widening the list.
         // HiddenContentScanner (#2687) is a check the user asks for, on a background
         // thread. It reads only scripts and document details, not every object and
         // revision, and open, render and redact do not run it.
         callers.Should().Equal(new[]
         {
-            "Excise.Cli/Commands/UnredactCommandHandler.cs",
             "Excise.Core/HiddenContent/HiddenContentScanner.cs",
             "Excise.Core/Redaction/Recovery/RecoveryScanner.cs",
         }, "the carrier scan is an audit, not something open/render/redact may pay for");

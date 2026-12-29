@@ -345,18 +345,18 @@ public sealed class MultiDocumentSessionTests : IDisposable
         using var harness = new Harness();
         var a = harness.OpenWindow();
         var b = harness.OpenWindow();
-        b.ViewModel.RedactionPreferences.LinkUriPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.Strip);
+        b.ViewModel.RedactionPreferences.LinkUriPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.RemoveWhole);
 
         var preferences = new PreferencesViewModel();
         preferences.LoadFromMainViewModel(a.ViewModel);
-        preferences.RedactionPreferences.LinkUriPolicy = Excise.Core.Redaction.CarrierScrubMode.RemoveWhole;
+        preferences.RedactionPreferences.LinkUriPolicy = Excise.Core.Redaction.CarrierScrubMode.Strip;
         preferences.RedactionPreferences.WholeWord = true;
         a.ViewModel.ApplySavedPreferences(preferences);
 
-        b.ViewModel.RedactionPreferences.LinkUriPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.RemoveWhole,
+        b.ViewModel.RedactionPreferences.LinkUriPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.Strip,
             "a redaction policy must never differ between two open windows");
         b.ViewModel.RedactionPreferences.WholeWord.Should().BeTrue();
-        harness.Settings.Current.Redaction.LinkUriPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.RemoveWhole);
+        harness.Settings.Current.Redaction.LinkUriPolicy.Should().Be(Excise.Core.Redaction.CarrierScrubMode.Strip);
         await Task.CompletedTask;
     }
 

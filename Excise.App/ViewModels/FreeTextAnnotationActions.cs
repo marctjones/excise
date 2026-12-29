@@ -45,10 +45,8 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
     /// The drag opens an editor over the box with a caret in it, the way Preview, Acrobat Reader
     /// and Okular do; the annotation is written when the user clicks away or presses Escape
     /// (<see cref="FreeTextEditorViewModel.CommitCommand"/>), and a box left empty is discarded.
-    /// <paramref name="contentsOverride"/> writes the annotation at once: the automation path,
-    /// which has no one to type.
     /// </remarks>
-    public async Task AddFreeTextAnnotationFromDragAsync(string? contentsOverride = null)
+    public async Task AddFreeTextAnnotationFromDragAsync()
     {
         if (!_support.Documents.IsDocumentLoaded)
             return;
@@ -62,12 +60,6 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
         if (!_shapes.TryGetCurrentShapeContentRect(out var pageNumber, out var contentRect))
         {
             _support.Toasts.ShowInfo(Strings.DragABoxOnThePage);
-            return;
-        }
-
-        if (contentsOverride != null)
-        {
-            await CommitFreeTextAsync(pageNumber, contentRect, contentsOverride);
             return;
         }
 
@@ -115,8 +107,7 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
             return;
 
         await _support.CommitRectAnnotationAsync(
-            new AnnotationRectRequest(
-                AnnotationRectKind.FreeText,
+            new TextBoxRequest(
                 pageNumber,
                 FitFreeTextRect(rect, contents.Trim()),
                 contents.Trim(),
@@ -148,8 +139,7 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
         var used = size;
         return new PlacementRequest(Strings.Text2, SignaturePictures.ToPreview(sample.GetPage(1)), width, height,
             (page, rect) => _ = _support.CommitRectAnnotationAsync(
-                new AnnotationRectRequest(
-                    AnnotationRectKind.FreeText, page, rect, text, text, FontSize: used, KeepUpright: true),
+                new TextBoxRequest(page, rect, text, FontSize: used, KeepUpright: true),
                 Strings.Text2))
         {
             SizeUsed = (placed, _) => _placedTextSize = used = size * placed / width,
@@ -183,8 +173,8 @@ internal sealed class FreeTextAnnotationActions : ViewModelBase
 
         try
         {
-            var result = _support.Workflow.AddRect(new AnnotationRectRequest(
-                AnnotationRectKind.FreeText, editor.PageNumber, FitFreeTextRect(editor.Rect, editor.Text.Trim()),
+            var result = _support.Workflow.AddRect(new TextBoxRequest(
+                editor.PageNumber, FitFreeTextRect(editor.Rect, editor.Text.Trim()),
                 editor.Text.Trim(), FontSize: DefaultFreeTextFontSize));
             _support.Host.MarkAnnotationEdited();
             _support.Host.RecordAnnotationAdd(

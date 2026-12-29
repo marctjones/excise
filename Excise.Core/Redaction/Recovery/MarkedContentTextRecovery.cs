@@ -105,7 +105,7 @@ internal static class MarkedContentTextRecovery
                 if (document.Resolve(value) is not PdfDictionary item) continue;
                 var own = item.ResolveDictionary(document, "Resources") ?? resources;
                 if (item is PdfStream s
-                    && (s.GetNameOrNull("Subtype") == "Form" || s.GetOptional("PatternType") is PdfInteger { Value: 1 }))
+                    && (s.ResolveName(document, "Subtype") == "Form" || s.ResolveInt(document, "PatternType", 0) == 1))
                     yield return (s, own);
                 foreach (var (_, proc) in item.ResolveDictionary(document, "CharProcs") ?? new PdfDictionary())
                     if (document.Resolve(proc) is PdfStream glyph) yield return (glyph, own);
@@ -158,8 +158,8 @@ internal static class MarkedContentTextRecovery
             || op.Operands[0] is not PdfName name
             || xobjects?.ResolveStream(document, name.Value) is not { } xobject)
             return null;
-        if (xobject.GetNameOrNull("Subtype") == "Image") return ctm.UnitSquareBounds();
-        if (xobject.GetNameOrNull("Subtype") != "Form"
+        if (xobject.ResolveName(document, "Subtype") == "Image") return ctm.UnitSquareBounds();
+        if (xobject.ResolveName(document, "Subtype") != "Form"
             || xobject.ResolveArray(document, "BBox") is not { Count: 4 } b
             || !document.Resolve(b[0]).TryGetNumber(out var x0) || !document.Resolve(b[1]).TryGetNumber(out var y0)
             || !document.Resolve(b[2]).TryGetNumber(out var x1) || !document.Resolve(b[3]).TryGetNumber(out var y1))

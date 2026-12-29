@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using Excise.Core.Primitives;
 
 namespace Excise.Core.Fonts;
@@ -156,7 +157,7 @@ internal sealed class SimpleFontEncoding
     public static SimpleFontEncoding? Build(Func<PdfObject, PdfObject> resolve, PdfDictionary? font)
     {
         if (font == null) return null;
-        var subtype = font.GetNameOrNull("Subtype");
+        var subtype = font.ResolveName(resolve, "Subtype");
         if (subtype is not ("Type1" or "MMType1" or "TrueType" or "Type3"))
             return null;
 
@@ -164,7 +165,7 @@ internal sealed class SimpleFontEncoding
         string? baseName = encoding switch
         {
             PdfName n => n.Value,
-            PdfDictionary d => d.GetNameOrNull("BaseEncoding"),
+            PdfDictionary d => d.ResolveName(resolve, "BaseEncoding"),
             _ => null,
         };
         var differences = encoding is PdfDictionary dict ? EncodingDifferences.Read(resolve, dict).Entries : [];
@@ -199,7 +200,7 @@ internal sealed class SimpleFontEncoding
                 : (BaseKind.FontProgram, new string?[256]);
         }
 
-        switch (StandardFontFaces.SymbolicFace(font.GetNameOrNull("BaseFont")))
+        switch (StandardFontFaces.SymbolicFace(font.ResolveName(resolve, "BaseFont")))
         {
             case StandardFontFaces.Symbolic.Symbol:
                 return (BaseKind.Symbol, Copy(SymbolEncoding.Names));
@@ -222,7 +223,7 @@ internal sealed class SimpleFontEncoding
         if (SafeResolve(resolve, descriptor.GetOptional("FontFile")) is PdfStream type1)
             return new EmbeddedProgram(ProgramKind.Type1Like, type1, IsCff: false);
         if (SafeResolve(resolve, descriptor.GetOptional("FontFile3")) is PdfStream ff3)
-            return ff3.GetNameOrNull("Subtype") == "Type1C"
+            return ff3.ResolveName(resolve, "Subtype") == "Type1C"
                 ? new EmbeddedProgram(ProgramKind.Type1Like, ff3, IsCff: true)
                 : new EmbeddedProgram(ProgramKind.Other, ff3, IsCff: false);
         if (SafeResolve(resolve, descriptor.GetOptional("FontFile2")) is PdfStream ff2)

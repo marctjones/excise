@@ -71,6 +71,19 @@ internal sealed class DrawnPages(long maxKeptPixels, long maxWholePagePixels, in
         _keptPixels = 0;
     }
 
+    /// <summary>Let go of the drawings of one page, which no longer looks like them.</summary>
+    /// <param name="page">Its number, from 1.</param>
+    public void Forget(int page)
+    {
+        foreach (var key in _kept.Keys.Where(key => key.Page == page).ToList())
+        {
+            _kept.Remove(key, out var drawing);
+            drawing.Bitmap.Dispose();
+            _oldestFirst.Remove(key);
+            _keptPixels -= (long)key.Area.Width * key.Area.Height;
+        }
+    }
+
     public void Dispose() => Clear();
 
     private Drawing Get(PdfPage page, double scale, int turn, SKRectI area, CancellationToken cancellationToken)

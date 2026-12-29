@@ -14,7 +14,7 @@ internal sealed class HiddenContentLayerKeeper(PdfDocument copy, IReadOnlySet<Hi
     {
         var keep = new HashSet<PdfDictionary>(ReferenceEqualityComparer.Instance);
         var entries = Layers().Concat(RedactionFeatureStripper.ReachableDictionaries(copy)
-            .SelectMany(d => d.Values).Where(v => copy.Resolve(v) is PdfDictionary d && d.GetNameOrNull("Type") == "OCMD"));
+            .SelectMany(d => d.Values).Where(v => copy.Resolve(v) is PdfDictionary d && d.ResolveName(copy, "Type") == "OCMD"));
         foreach (var entry in entries.ToList())
             if (!IsChosenLayer(entry) && copy.Resolve(entry) is PdfDictionary layer)
                 keep.UnionWith(layers.Groups(layer));
@@ -32,7 +32,7 @@ internal sealed class HiddenContentLayerKeeper(PdfDocument copy, IReadOnlySet<Hi
     {
         var defined = Layers().Select(copy.Resolve).ToHashSet(ReferenceEqualityComparer.Instance);
         foreach (var layer in RedactionFeatureStripper.ReachableDictionaries(copy))
-            if (layer.GetNameOrNull("Type") == "OCG" && !layersToKeep.Contains(layer) && !defined.Contains(layer))
+            if (layer.ResolveName(copy, "Type") == "OCG" && !layersToKeep.Contains(layer) && !defined.Contains(layer))
                 layer["Name"] = new PdfString("");
     }
 

@@ -116,9 +116,9 @@ internal sealed class StructureTreeContent
         {
             case PdfInteger:
                 return new Item(raw, null, IsRemoved(parent.Page, parent));
-            case PdfDictionary dictionary when dictionary.GetNameOrNull("Type") is "MCR":
+            case PdfDictionary dictionary when dictionary.ResolveName(_document, "Type") is "MCR":
                 return new Item(raw, null, IsRemoved(PageOf(dictionary, parent.Page), parent));
-            case PdfDictionary dictionary when dictionary.GetNameOrNull("Type") is "OBJR":
+            case PdfDictionary dictionary when dictionary.ResolveName(_document, "Type") is "OBJR":
                 return new Item(raw, null,
                     NamesRemovedObject(dictionary) || IsRemoved(PageOf(dictionary, parent.Page), parent));
             case PdfDictionary dictionary when dictionary.ContainsKey("S"):

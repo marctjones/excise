@@ -33,7 +33,7 @@ public static partial class CarrierTextRecovery
         for (var p = 1; p <= doc.PageCount; p++)
             if (doc.GetPage(p).Dictionary.ResolveArray(doc, "Annots") is { } annots)
                 foreach (var item in annots)
-                    if (doc.Resolve(item) is PdfDictionary annot && FieldTree.IsBox(annot))
+                    if (doc.Resolve(item) is PdfDictionary annot && FieldTree.IsBox(doc.Resolve, annot))
                         widgets.Add(item);
         widgets.Reverse();
 
@@ -64,7 +64,7 @@ public static partial class CarrierTextRecovery
                     c.Text($"widget /MK /{key}", ReadText(doc, mk, key), page, objNum, location, area, ownAppearance);
 
             // A widget that no page lists in /Annots still carries an appearance.
-            if (node.GetNameOrNull("Subtype") == "Widget" && index.AnnotationsWithAppearanceScanned.Add(node)
+            if (node.ResolveName(doc, "Subtype") == "Widget" && index.AnnotationsWithAppearanceScanned.Add(node)
                 && doc.PageCount > 0)
             {
                 var host = doc.GetPage(page > 0 ? page : 1);
@@ -115,10 +115,10 @@ public static partial class CarrierTextRecovery
     {
         if (doc.PageCount == 0) return "";
         var widgets = new List<PdfDictionary>();
-        if (node.ContainsKey("AP") || node.GetNameOrNull("Subtype") == "Widget") widgets.Add(node);
+        if (node.ContainsKey("AP") || node.ResolveName(doc, "Subtype") == "Widget") widgets.Add(node);
         if (node.ResolveArray(doc, "Kids") is { } kids)
             foreach (var k in kids)
-                if (doc.Resolve(k) is PdfDictionary kid && (kid.ContainsKey("AP") || kid.GetNameOrNull("Subtype") == "Widget"))
+                if (doc.Resolve(k) is PdfDictionary kid && (kid.ContainsKey("AP") || kid.ResolveName(doc, "Subtype") == "Widget"))
                     widgets.Add(kid);
 
         var parts = new List<string>();
@@ -219,7 +219,7 @@ public static partial class CarrierTextRecovery
             foreach (var annotObj in annots)
             {
                 if (Deref(doc, annotObj, out var annotNum) is not PdfDictionary annot) continue;
-                var owner = annot.GetNameOrNull("Subtype") == "Widget" ? "widget" : "annotation";
+                var owner = annot.ResolveName(doc, "Subtype") == "Widget" ? "widget" : "annotation";
                 var area = RectOf(doc, annot);
                 walker.Walk(annot.GetOptional("A"), $"{owner} /A", i, null, annotNum, area);
                 walker.WalkAdditional(annot.GetOptional("AA"), $"{owner} /AA", i, null, annotNum, area);
@@ -295,9 +295,9 @@ public static partial class CarrierTextRecovery
                     continue;
                 }
                 if (node is not PdfDictionary action || !_visited.Add(action)) continue;
-                if (action.GetNameOrNull("Type") is { } type && type != "Action") continue;
+                if (action.ResolveName(_doc, "Type") is { } type && type != "Action") continue;
 
-                var kind = action.GetNameOrNull("S");
+                var kind = action.ResolveName(_doc, "S");
                 if (kind == "JavaScript" || action.ContainsKey("JS"))
                     _c.Text($"JavaScript ({source})", ReadText(_doc, action, "JS"), page, objNum, location, area);
                 if (action.ContainsKey("URI"))

@@ -28,7 +28,17 @@ internal static class PdfAnnotationAppearances
     ///   height/5      1.6     2     4     8
     /// </code>
     /// </summary>
-    internal static double HighlightOvershoot(PdfRectangle quad) => quad.Height * 0.2;
+    internal static double HighlightOvershoot(MarkedLine line) => line.Cross * 0.2;
+
+    /// <summary>What a Highlight of <paramref name="lines"/> covers, with its rounded ends.</summary>
+    internal static PdfRectangle HighlightArea(IReadOnlyList<MarkedLine> lines)
+    {
+        var ends = lines.SelectMany(l => new[]
+        {
+            l.At(-HighlightOvershoot(l), 0), l.At(l.Along + HighlightOvershoot(l), l.Cross),
+        }).ToList();
+        return new(ends.Min(p => p.X), ends.Min(p => p.Y), ends.Max(p => p.X), ends.Max(p => p.Y));
+    }
 
     private static PdfStream Form(StringBuilder content, PdfRectangle box)
     {
@@ -59,7 +69,7 @@ internal static class PdfAnnotationAppearances
             // A cubic whose control points sit 4/3 of the overshoot out peaks at exactly the overshoot.
             if (line.IsVertical)
             {
-                var rise = line.Cross * 0.2 * 4.0 / 3.0;
+                var rise = HighlightOvershoot(line) * 4.0 / 3.0;
                 sb.Append(CultureInfo.InvariantCulture, $"{Num(q.Left)} {Num(q.Top)} m\n{Num(q.Left)} {Num(q.Bottom)} l\n");
                 sb.Append(CultureInfo.InvariantCulture,
                     $"{Num(q.Left)} {Num(q.Bottom - rise)} {Num(q.Right)} {Num(q.Bottom - rise)} {Num(q.Right)} {Num(q.Bottom)} c\n");
@@ -69,7 +79,7 @@ internal static class PdfAnnotationAppearances
                 sb.Append("f\n");
                 continue;
             }
-            var bulge = HighlightOvershoot(q) * 4.0 / 3.0;
+            var bulge = HighlightOvershoot(line) * 4.0 / 3.0;
             sb.Append(CultureInfo.InvariantCulture, $"{Num(q.Left)} {Num(q.Bottom)} m\n");
             sb.Append(CultureInfo.InvariantCulture, $"{Num(q.Right)} {Num(q.Bottom)} l\n");
             sb.Append(CultureInfo.InvariantCulture,

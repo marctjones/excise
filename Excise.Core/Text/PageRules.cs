@@ -164,7 +164,7 @@ internal sealed class PageRules
 
     private void RunForm(string name)
     {
-        if (_walker.ResolveXObject(name) is not PdfStream form || form.GetNameOrNull("Subtype") != "Form"
+        if (_walker.ResolveXObject(name) is not PdfStream form || form.ResolveName(_document, "Subtype") != "Form"
             || _depth >= MaxFormDepth || ++_formRuns > MaxFormRuns || (form.IsFiltered && !form.TryEnsureDecoded())) return;
         var matrix = AppearanceMapping.TryGetNumbers(_document, form.ResolveArray(_document, "Matrix"), 6, out var numbers) ? numbers : null;
         _depth++;

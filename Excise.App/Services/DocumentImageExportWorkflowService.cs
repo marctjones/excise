@@ -1,4 +1,5 @@
 using Excise.Core.IO;
+using Excise.Rendering;
 using Microsoft.Extensions.Logging;
 using SkiaSharp;
 
@@ -103,38 +104,20 @@ internal sealed class DocumentImageExportWorkflowService
 
     private static void WriteBitmap(SKBitmap bitmap, string outputPath, ImageExportFormat format)
     {
-        using var encodedData = Encode(bitmap, format)
-            ?? throw new InvalidOperationException($"Could not encode image as {format.Extension}.");
-        AtomicFileReplace.Write(outputPath, encodedData.SaveTo);
-    }
-
-    // #1471: PNG uses the Sub row filter at zlib level 6 instead of Skia's
-    // default try-every-filter search, which was measured slower on rendered
-    // pages. Filters are reversible and deflate is lossless, so the decoded
-    // RGBA is unchanged. SKImage.Encode cannot take PNG options, so PNG goes
-    // through the bitmap's pixmap; JPEG keeps the original path untouched.
-    // (Excise.Rendering's SkiaRenderer.EncodePng is internal and not visible
-    // here, hence the local copy.)
-    private static readonly SKPngEncoderOptions PngEncoderOptions =
-        new(SKPngEncoderFilterFlags.Sub, 6);
-
-    private static SKData? Encode(SKBitmap bitmap, ImageExportFormat format)
-    {
-        if (format.SkiaFormat == SKEncodedImageFormat.Png)
+        if (format.IsPng)
         {
-            using var pixmap = bitmap.PeekPixels();
-            var png = pixmap?.Encode(PngEncoderOptions);
-            if (png != null)
-                return png;
+            AtomicFileReplace.Write(outputPath, stream => BitmapPng.Write(bitmap, stream));
+            return;
         }
-
         using var image = SKImage.FromBitmap(bitmap);
-        return image.Encode(format.SkiaFormat, quality: 90);
+        using var jpeg = image.Encode(SKEncodedImageFormat.Jpeg, quality: 90)
+            ?? throw new InvalidOperationException($"Could not encode image as {format.Extension}.");
+        AtomicFileReplace.Write(outputPath, jpeg.SaveTo);
     }
 
     private readonly record struct ImageExportFormat(
         string Extension,
-        SKEncodedImageFormat SkiaFormat)
+        bool IsPng)
     {
         public static ImageExportFormat FromPath(string path) =>
             Parse(Path.GetExtension(path));
@@ -142,8 +125,8 @@ internal sealed class DocumentImageExportWorkflowService
         public static ImageExportFormat Parse(string value) =>
             value.Trim().TrimStart('.').ToLowerInvariant() switch
             {
-                "jpg" or "jpeg" => new("jpg", SKEncodedImageFormat.Jpeg),
-                "png" => new("png", SKEncodedImageFormat.Png),
+                "jpg" or "jpeg" => new("jpg", IsPng: false),
+                "png" => new("png", IsPng: true),
                 _ => throw new ArgumentException(
                     "Image export format must be png, jpg, or jpeg.",
                     nameof(value))

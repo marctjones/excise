@@ -28,7 +28,7 @@ internal sealed class WidgetField(PdfDocument document, PdfDictionary widget)
     /// pdftoppm, and guessing a state is what put a tick in every empty box of
     /// a blank IRS W-9 once already (see <see cref="AnnotationAppearancePolicy"/>).
     /// </summary>
-    internal bool IsOn => widget.GetNameOrNull("AS") is { } state && state != "Off";
+    internal bool IsOn => widget.ResolveName(document, "AS") is { } state && state != "Off";
 
     /// <summary>
     /// A text field's value, or null. A widget apart from its field, as each has when a field shows in
@@ -108,7 +108,7 @@ internal sealed class WidgetField(PdfDocument document, PdfDictionary widget)
     }
 
     private string? InheritedName(string key)
-        => Chain().Select(d => d.GetNameOrNull(key)).FirstOrDefault(name => name != null);
+        => Chain().Select(d => d.ResolveName(document, key)).FirstOrDefault(name => name != null);
 
     private PdfObject? Inherited(string key)
         => Chain().Select(d => d.GetOptional(key)).FirstOrDefault(value => value != null) is { } found

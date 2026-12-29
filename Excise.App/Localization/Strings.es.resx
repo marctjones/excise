@@ -1775,9 +1775,6 @@ No se eliminó nada ni se escribió ningún archivo. Sus {0} áreas marcadas sig
   <data name="CoveringBoxWidth" xml:space="preserve">
     <value>Ancho del recuadro</value>
   </data>
-  <data name="CoversTitleAuthorSubjectAndThe" xml:space="preserve">
-    <value>Abarca Título, Autor, Asunto y los demás campos /Info, y el paquete XMP. Un valor creado a partir de una plantilla puede revelar una palabra eliminada, igual que una URL conocida.</value>
-  </data>
   <data name="CoversWholeDocument" xml:space="preserve">
     <value>Cubre el documento completo: {0}</value>
   </data>
@@ -2020,9 +2017,6 @@ No se eliminó nada ni se escribió ningún archivo. Sus {0} áreas marcadas sig
   </data>
   <data name="DocumentIsDigitallySigned" xml:space="preserve">
     <value>El documento está firmado digitalmente</value>
-  </data>
-  <data name="DocumentMetadata" xml:space="preserve">
-    <value>Metadatos del documento</value>
   </data>
   <data name="DocumentProperties" xml:space="preserve">
     <value>Propiedades del documento</value>
@@ -3013,9 +3007,6 @@ No se eliminó nada ni se escribió ningún archivo. Sus {0} áreas marcadas sig
   <data name="HowCopiedTextIsOrderedWhen" xml:space="preserve">
     <value>Cómo se ordena el texto copiado al seleccionar a lo largo de la página.</value>
   </data>
-  <data name="HowDocumentMetadataContainingTheRedacted" xml:space="preserve">
-    <value>Qué se hace con los metadatos del documento que contienen el texto censurado.</value>
-  </data>
   <data name="HowHardExciseWorksToKeep" xml:space="preserve">
     <value>Hasta qué punto limita Excise el uso de memoria y CPU. Los cambios se aplican de inmediato.</value>
   </data>
@@ -3236,9 +3227,6 @@ Al dividir se reemplaza.</value>
   <data name="IsNotAllowedThisDocumentsSecurity" xml:space="preserve">
     <value>{0}: no permitido. Los ajustes de seguridad de este documento no conceden este permiso: {1}. Desactive Documento &gt; Aplicar restricciones del documento para hacerlo de todos modos.</value>
   </data>
-  <data name="IsNotAnImageExciseCan" xml:space="preserve">
-    <value>{0} no es una imagen que Excise pueda leer.</value>
-  </data>
   <data name="IsntAnImageExciseCanRead" xml:space="preserve">
     <value>«{0}» no es una imagen que Excise pueda leer. Elija una imagen PNG, JPEG o similar.</value>
   </data>
@@ -3250,9 +3238,6 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="IssuerEveryCertificateItIssuedIs" xml:space="preserve">
     <value>Emisor: se confía en todos los certificados que ha emitido.</value>
-  </data>
-  <data name="IsTooLargeXPixels" xml:space="preserve">
-    <value>{0} es demasiado grande: {1} x {2} píxeles.</value>
   </data>
   <data name="ItCanStillBePlacedNow" xml:space="preserve">
     <value>Todavía se puede colocar ahora, pero Excise no la tendrá la próxima vez.</value>
@@ -3409,9 +3394,6 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="LeanUsesTheLeastMemoryAnd" xml:space="preserve">
     <value>Ligero usa la menor memoria y CPU, y Ágil la mayor; Equilibrado es el valor predeterminado.</value>
-  </data>
-  <data name="LeaveBlankForNone" xml:space="preserve">
-    <value>Dejar en blanco para ninguna</value>
   </data>
   <data name="LeaveBlankSoAnyoneCanOpen" xml:space="preserve">
     <value>Dejar en blanco para que cualquiera pueda abrirla</value>
@@ -3698,9 +3680,6 @@ Al dividir se reemplaza.</value>
   <data name="MergeAllWindows" xml:space="preserve">
     <value>Fusionar todas las ventanas</value>
   </data>
-  <data name="MetadataRedactionPolicy" xml:space="preserve">
-    <value>Censura de los metadatos</value>
-  </data>
   <data name="MetadataScrub" xml:space="preserve">
     <value>- Limpieza de metadatos: {0}</value>
   </data>
@@ -3886,6 +3865,9 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="Navigation_Menu" xml:space="preserve">
     <value>Na_vegación</value>
+  </data>
+  <data name="NeededToRestrictPermissions" xml:space="preserve">
+    <value>Necesaria para restringir permisos</value>
   </data>
   <data name="NeedsManualReviewSeeTheSearched" xml:space="preserve">
     <value>requiere revisión manual; consulte el texto buscado más arriba y las advertencias, si las hay</value>
@@ -4685,6 +4667,9 @@ Al dividir se reemplaza.</value>
   <data name="Passed" xml:space="preserve">
     <value>correcto</value>
   </data>
+  <data name="PasswordThatLiftsTheRestrictionsNeeded" xml:space="preserve">
+    <value>Contraseña que quita las restricciones. Es necesaria cuando la copia no permite todo.</value>
+  </data>
   <data name="Password_Menu" xml:space="preserve">
     <value>_Contraseña</value>
   </data>
@@ -4714,9 +4699,6 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="PasswordRequired2" xml:space="preserve">
     <value>Se necesita contraseña</value>
-  </data>
-  <data name="PasswordRequiredToChangePermissionsLeave" xml:space="preserve">
-    <value>Contraseña necesaria para cambiar los permisos. Deje en blanco para ninguna.</value>
   </data>
   <data name="PasswordRequiredToOpenTheDocument" xml:space="preserve">
     <value>Contraseña necesaria para abrir el documento. Deje en blanco para ninguna.</value>
@@ -5695,6 +5677,9 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="Restrictions" xml:space="preserve">
     <value>Restricciones</value>
+  </data>
+  <data name="RestrictionsNeedAPasswordToChange" xml:space="preserve">
+    <value>Para restringir los permisos, defina una contraseña para cambiar permisos. Sin ella, cualquiera que pueda abrir la copia puede quitar las restricciones.</value>
   </data>
   <data name="RestrictionsRemoved" xml:space="preserve">
     <value>Restricciones quitadas</value>
@@ -7097,9 +7082,6 @@ Al dividir se reemplaza.</value>
   <data name="TheImageWasNotCopied" xml:space="preserve">
     <value>La imagen no se copió</value>
   </data>
-  <data name="TheInfoFieldsTitleAuthorSubject" xml:space="preserve">
-    <value>Los campos /Info (Título, Autor, Asunto…) y el paquete XMP.</value>
-  </data>
   <data name="TheInitialsCouldNotBePlaced" xml:space="preserve">
     <value>No se pudieron colocar las iniciales</value>
   </data>
@@ -7141,6 +7123,9 @@ Al dividir se reemplaza.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>El servidor de modelos pide una contraseña, y Excise no puede dársela.</value>
+  </data>
+  <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
+    <value>Debe ser distinta de la contraseña para abrir. De lo contrario, cualquiera que pueda abrir la copia puede quitar las restricciones.</value>
   </data>
   <data name="ThenAddedTo" xml:space="preserve">
     <value>{0}, con añadidos posteriores</value>

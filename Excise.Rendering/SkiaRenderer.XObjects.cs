@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using System.Diagnostics.CodeAnalysis;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
@@ -38,7 +39,7 @@ internal partial class RenderContext
         if (stream.GetOptional("OC") is { } ocObject && !IsOptionalContentObjectVisible(ocObject))
             return;
 
-        var subtype = stream.GetNameOrNull("Subtype");
+        var subtype = stream.ResolveName(_page.Document, "Subtype");
         switch (subtype)
         {
             case "Image":
@@ -62,7 +63,7 @@ internal partial class RenderContext
     private void WalkFormXObjectInHiddenContent(string nameOperand)
     {
         if (_resources.XObject(nameOperand.TrimStart('/')) is not Excise.Core.Primitives.PdfStream stream
-            || stream.GetNameOrNull("Subtype") != "Form")
+            || stream.ResolveName(_page.Document, "Subtype") != "Form")
             return;
         if (stream.GetOptional("OC") is { } ocObject && !IsOptionalContentObjectVisible(ocObject))
             return;
@@ -221,21 +222,20 @@ internal partial class RenderContext
                 };
             }
 
-            RenderWithCurrentSoftMask(
+            RenderGroupWithCurrentSoftMask(
                 drawGroup,
                 paint,
                 layerBounds,
-                // Seed only under a Normal invocation: under any other /BM,
-                // Restore would blend a layer that already holds the
-                // backdrop against that same backdrop (see
-                // RenderWithCurrentSoftMask). The isolated layer is exact
-                // there whenever the group's own contents are Normal.
-                seedBackdrop: !isolated && normalInvocation,
                 // DrawFormContent draws the group at full alpha; the
                 // group's own /ca belongs to the composite of the finished
-                // group (§11.6.6), so it goes on the layer. Every other
-                // caller has its alpha in the content already (#1393).
-                layerAlpha: invocationState.FillAlpha,
+                // group (§11.6.6), so it goes on the layer. Every single
+                // object has its alpha in the content already (#1393).
+                groupAlpha: invocationState.FillAlpha,
+                // Seed only under a Normal invocation: under any other /BM,
+                // Restore would blend a layer that already holds the
+                // backdrop against that same backdrop. The isolated layer is
+                // exact there whenever the group's own contents are Normal.
+                seedBackdrop: !isolated && normalInvocation,
                 removeBackdropUnderBlend: removeBackdropUnderBlend);
             return;
         }
@@ -356,7 +356,7 @@ internal partial class RenderContext
             {
                 if (ResolveOrNull(entries.GetOptional(key)) is Excise.Core.Primitives.PdfStream child &&
                     (category == "Pattern" ||
-                     string.Equals(child.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal)) &&
+                     string.Equals(child.ResolveName(_page.Document, "Subtype"), "Form", StringComparison.Ordinal)) &&
                     StreamResourcesMayBlend(child, visited, depth + 1, inheritsIfMissing: category == "XObject"))
                 {
                     return true;
@@ -402,7 +402,7 @@ internal partial class RenderContext
     private bool IsTransparencyGroupForm(Excise.Core.Primitives.PdfStream formStream)
     {
         var group = ResolveTransparencyGroup(formStream);
-        return string.Equals(group?.GetNameOrNull("S"), "Transparency", StringComparison.Ordinal);
+        return string.Equals(group?.ResolveName(_page.Document, "S"), "Transparency", StringComparison.Ordinal);
     }
 
     private Excise.Core.Primitives.PdfDictionary? ResolveTransparencyGroup(Excise.Core.Primitives.PdfStream formStream)
@@ -679,12 +679,12 @@ internal partial class RenderContext
         if (resolution != SoftMaskResolution.Usable ||
             maskStream == null ||
             maskDictionary == null ||
-            !string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal))
+            !string.Equals(maskStream.ResolveName(_page.Document, "Subtype"), "Form", StringComparison.Ordinal))
         {
             return false;
         }
 
-        var isAlphaMask = string.Equals(maskDictionary.GetNameOrNull("S"), "Alpha", StringComparison.Ordinal);
+        var isAlphaMask = string.Equals(maskDictionary.ResolveName(_page.Document, "S"), "Alpha", StringComparison.Ordinal);
 
         var maskMatrix = invocationState.SoftMaskSpace is { } gsTime
             ? gsTime.DeviceMatrix

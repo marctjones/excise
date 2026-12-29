@@ -105,11 +105,11 @@ internal static class ImageDictionary
     /// transparent, and for a redaction tool dropping ink that should be
     /// visible is worse than keeping ink that should not.
     /// </remarks>
-    internal static int[]? TryGetColorKeyMask(PdfStream stream, int componentsPerPixel)
+    internal static int[]? TryGetColorKeyMask(PdfDocument document, PdfStream stream, int componentsPerPixel)
     {
         if (componentsPerPixel <= 0)
             return null;
-        if (stream.GetOptional("Mask") is not PdfArray maskArray)
+        if (stream.ResolveArray(document, "Mask") is not { } maskArray)
             return null;
         if (maskArray.Count < componentsPerPixel * 2)
             return null;
@@ -119,7 +119,7 @@ internal static class ImageDictionary
         {
             try
             {
-                ranges[i] = (int)maskArray.GetNumber(i);
+                ranges[i] = (int)document.Resolve(maskArray[i]).GetNumber();
             }
             catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
             {
@@ -130,14 +130,14 @@ internal static class ImageDictionary
         return ranges;
     }
 
-    internal static double[]? GetImageDecodeArray(PdfStream stream)
+    internal static double[]? GetImageDecodeArray(PdfDocument document, PdfStream stream)
     {
-        if (stream.GetOptional("Decode") is not PdfArray decodeArray)
+        if (stream.ResolveArray(document, "Decode") is not { } decodeArray)
             return null;
 
         var values = new double[decodeArray.Count];
         for (var i = 0; i < values.Length; i++)
-            values[i] = decodeArray.NumberAt(i, null, i % 2);
+            values[i] = decodeArray.NumberAt(i, document, i % 2);
         return values;
     }
 

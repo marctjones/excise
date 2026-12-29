@@ -52,8 +52,8 @@ internal static class LayerSettings
 
         var off = References(source, sourceConfig.GetOptional("OFF")).ToHashSet();
         var on = References(source, sourceConfig.GetOptional("ON")).ToHashSet();
-        var restAreOff = sourceConfig.GetNameOrNull("BaseState") == "OFF";
-        var targetRestAreOff = config.GetNameOrNull("BaseState") == "OFF";
+        var restAreOff = sourceConfig.ResolveName(source, "BaseState") == "OFF";
+        var targetRestAreOff = config.ResolveName(target, "BaseState") == "OFF";
         foreach (var (group, copy) in groups)
         {
             List(target, properties, "OCGs").Add(copy);

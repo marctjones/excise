@@ -162,6 +162,12 @@ public sealed record RedactedCopySafetyRequest(
     /// against what the reviewer kept, so a match left on purpose is not reported as a failed removal.
     /// </summary>
     internal ReviewedRedaction? Reviewed { get; init; }
+
+    /// <summary>
+    /// The caller writes the file and then runs <see cref="RedactedCopyWholeFileCheck.OfSavedFile"/> on it, so the
+    /// document in memory is not looked through as well.
+    /// </summary>
+    internal bool SavedFileIsChecked { get; init; }
 }
 
 /// <summary>Structured evidence produced before a redacted copy is saved.</summary>

@@ -47,7 +47,7 @@ build() {
   echo "== instrument Excise.Core.dll, Excise.Rendering.dll and the TIFF reader (the published copies only; never the build output)"
   "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Core.dll"
   "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Rendering.dll"
-  "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.App.Shared.dll" Excise.App.Services.TiffFile
+  "$HOME_DIR/tools/sharpfuzz" "$BIN/Excise.Formats.dll" Excise.Formats.Pictures.TiffFile
   echo "== build the libFuzzer driver with $CLANG"
   [[ -x "$CLANG" ]] || die "no clang++ with libFuzzer at $CLANG (brew install llvm, or set EXCISE_FUZZ_CLANG)"
   "$CLANG" -O2 -fsanitize=fuzzer "$ROOT/Excise.Fuzz/native/libfuzzer-dotnet.cc" -o "$DRIVER"
@@ -124,7 +124,7 @@ seed() {
     local src="$raw/pdf"
     [[ -d "$raw/payload/$t" ]] && src="$raw/payload/$t"
     [[ "$t" == encrypt ]] && src="$raw/encrypt"
-    [[ "$t" == tiff ]] && src="$ROOT/Excise.App.Tests/Resources/tiff"
+    [[ "$t" == tiff ]] && src="$ROOT/Excise.Formats.Tests/Pictures/Tiff"
     local corpus="$HOME_DIR/corpus/$t"
     rm -rf "$corpus"; mkdir -p "$corpus"
     apply_limits "$t"

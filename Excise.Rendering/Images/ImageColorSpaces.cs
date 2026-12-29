@@ -15,8 +15,8 @@ internal sealed class ImageColorSpaces(PdfDocument document, Func<string, PdfCol
 {
     internal PdfColorSpace Resolve(PdfObject colorSpaceObject)
     {
-        if (colorSpaceObject is PdfName name)
-            return resolveNamed(name.Value) ?? PdfColorSpace.Parse(colorSpaceObject, document);
+        if (document.Resolve(colorSpaceObject) is PdfName name)
+            return resolveNamed(name.Value) ?? PdfColorSpace.Parse(name, document);
 
         return PdfColorSpace.Parse(colorSpaceObject, document);
     }
@@ -65,12 +65,12 @@ internal sealed class ImageColorSpaces(PdfDocument document, Func<string, PdfCol
                 PdfColorSpaceType.ICCBased when colorSpace.Components == 4 => "DeviceCMYK",
                 PdfColorSpaceType.ICCBased when colorSpace.Components == 1 => "DeviceGray",
                 PdfColorSpaceType.ICCBased => "DeviceRGB",
-                _ => colorSpaceObject is PdfName name ? name.Value : "DeviceRGB"
+                _ => document.Resolve(colorSpaceObject) is PdfName name ? name.Value : "DeviceRGB"
             };
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            return colorSpaceObject is PdfName name ? name.Value : "DeviceRGB";
+            return document.Resolve(colorSpaceObject) is PdfName name ? name.Value : "DeviceRGB";
         }
     }
 
@@ -88,8 +88,8 @@ internal sealed class ImageColorSpaces(PdfDocument document, Func<string, PdfCol
     {
         if (maskStream.GetOptional("Matte") is not { } matteObject ||
             document.Resolve(matteObject) is not PdfArray matte ||
-            maskStream.GetInt("Width", 0) != imageStream.GetInt("Width", -1) ||
-            maskStream.GetInt("Height", 0) != imageStream.GetInt("Height", -1))
+            maskStream.ResolveInt(document, "Width", 0) != imageStream.ResolveInt(document, "Width", -1) ||
+            maskStream.ResolveInt(document, "Height", 0) != imageStream.ResolveInt(document, "Height", -1))
         {
             return null;
         }

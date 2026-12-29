@@ -1,5 +1,6 @@
 using Excise.Core.Content;
 using Excise.Core.Document;
+using Excise.Core.Graphics;
 using Excise.Core.Primitives;
 using Excise.Core.Text;
 
@@ -110,7 +111,7 @@ internal static class StructureTreeRedactionScrubber
         Walk(doc, root.GetOptional("K"), pageRef, affectedMcids, removedText, visited, ref changed);
         // #2659: an element can be left out of /K and still be saved, from the parent tree or the ID tree.
         foreach (var elem in RedactionFeatureStripper.ReachableDictionaries(doc)
-                     .Where(d => d.GetNameOrNull("Type") == "StructElem" && !visited.Contains(d)))
+                     .Where(d => d.ResolveName(doc, "Type") == "StructElem" && !visited.Contains(d)))
             Walk(doc, elem, pageRef, affectedMcids, removedText, visited, ref changed);
         return changed;
     }
@@ -226,7 +227,7 @@ internal static class StructureTreeRedactionScrubber
                 case PdfInteger direct:
                     yield return ((int)direct.Value, null);
                     break;
-                case PdfDictionary mcr when mcr.GetNameOrNull("Type") is "MCR" or null
+                case PdfDictionary mcr when mcr.ResolveName(doc, "Type") is "MCR" or null
                                             && doc.Resolve(mcr.GetOptional("MCID") ?? PdfNull.Instance) is PdfInteger id:
                     yield return ((int)id.Value, mcr.GetOptional("Pg") as PdfReference);
                     break;
@@ -246,7 +247,10 @@ internal static class StructureTreeRedactionScrubber
 
         // #2607: both readings. The words are what /ActualText says; the glyphs
         // may say something else, and a carrier may restate either.
-        foreach (var word in page.GetWords().Concat(TextExtractor.BuildWords(page.Letters)))
+        // And the words cut at a fixed distance besides: a carrier can hold text the way another program cut it, so one
+        // that spells either is removed.
+        foreach (var word in page.GetWords().Concat(TextExtractor.BuildWords(page.Letters))
+                     .Concat(WordsByDistance(ActualTextReading.Read(page.Letters))).Concat(WordsByDistance(page.Letters)))
         {
             if (!word.BoundingBox.IntersectsWith(area)) continue;
             if (string.IsNullOrWhiteSpace(word.Text) || word.Text.Length < MinMatchLength) continue;
@@ -254,5 +258,20 @@ internal static class StructureTreeRedactionScrubber
         }
 
         return removed.ToList();
+    }
+
+    private static IReadOnlyList<Word> WordsByDistance(IReadOnlyList<Letter> letters)
+    {
+        const double wordGap = 3, lineGap = 5; // points
+        letters = OverprintedGlyphs.Representatives(letters);
+        var startsWord = new bool[letters.Count];
+        for (var i = 1; i < letters.Count; i++)
+        {
+            var ((before, baselineBefore), (box, baseline)) = (LetterGeometry.LineFrame(letters[i - 1]), LetterGeometry.LineFrame(letters[i]));
+            startsWord[i] = LetterGeometry.DirectionChanges(letters[i - 1], letters[i]) || Math.Abs(baseline - baselineBefore) > lineGap
+                || box.Left - before.Right > wordGap
+                || LetterGeometry.RightToLeftGap(letters, i) > LetterGeometry.WordGapEmFraction * LetterGeometry.EmSize(letters[i]);
+        }
+        return ExtractedWords.Group(letters, startsWord);
     }
 }

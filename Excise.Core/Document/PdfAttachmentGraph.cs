@@ -139,7 +139,7 @@ internal static class PdfAttachmentGraph
             foreach (var annotObj in annots)
             {
                 if (document.Resolve(annotObj) is not PdfDictionary annot) continue;
-                var subtype = annot.GetNameOrNull("Subtype") ?? "unknown";
+                var subtype = annot.ResolveName(document, "Subtype") ?? "unknown";
                 var where = $"page {pageNumber} ({subtype} annotation)";
 
                 switch (subtype)
@@ -188,7 +188,7 @@ internal static class PdfAttachmentGraph
     /// </summary>
     private static bool AnnotationCarriesEmbeddedFile(PdfDocument document, PdfDictionary annot)
     {
-        switch (annot.GetNameOrNull("Subtype"))
+        switch (annot.ResolveName(document, "Subtype"))
         {
             case "FileAttachment":
             case "RichMedia":
@@ -398,7 +398,7 @@ internal static class PdfAttachmentGraph
             switch (obj)
             {
                 case PdfDictionary dict:
-                    var type = dict.GetNameOrNull("Type");
+                    var type = dict.ResolveName(document, "Type");
                     if (type is "Page" or "Pages" or "Catalog") return;
                     if (ResolveDict(document, dict.GetOptional("EF")) != null && !ReferenceEquals(dict, annot))
                         result.Add(dict);

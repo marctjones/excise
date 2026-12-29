@@ -238,4 +238,19 @@ public class PdfDocumentBuilderTests
         lines.All(l => font.MeasureWidth(l) <= 100 || !l.Contains(' '))
              .Should().BeTrue("each wrapped line fits the column (or is a single oversized word)");
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void Tables_RefuseAnotherNumberOfWidthsThanColumns(int widths)
+    {
+        var weights = Enumerable.Repeat(1.0, widths).ToArray();
+
+        var table = () => PdfDocumentBuilder.Create().Table([["a", "b", "c"]], weights);
+        var fillable = () => PdfDocumentBuilder.Create().FillableTable(["a", "b", "c"], [], weights);
+
+        table.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("columnWeights");
+        fillable.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("columnWeights");
+    }
 }

@@ -62,14 +62,14 @@ internal partial class RenderContext
     /// </summary>
     private bool GoesOnPaperAsPicture(SKRect? localBounds, SKBlendMode blendMode, float alpha)
     {
-        if (!_canvas.IsCollecting ||
-            (CurrentSoftMask == null && blendMode == SKBlendMode.SrcOver && (alpha >= 1 || !_canvas.Page.CompositesInCmyk)))
-        {
+        if (!_canvas.IsCollecting || !NeedsPictureOnPaper(blendMode, alpha))
             return false;
-        }
         _canvas.NeedPicture(localBounds);
         return true;
     }
+
+    private bool NeedsPictureOnPaper(SKBlendMode blendMode, float alpha) =>
+        CurrentSoftMask != null || blendMode != SKBlendMode.SrcOver || (alpha < 1 && _canvas.Page.CompositesInCmyk);
 
     /// <summary>Overprint keeps the inks underneath, which shapes in RGB cannot (§11.7.4).</summary>
     private bool OverprintsOnPaper(SKPath path, DeviceCmykColor? sourceCmyk, StrokeSettings? stroke)
@@ -193,7 +193,7 @@ internal partial class RenderContext
 
         // A mask finer than its picture, as in a scan split into layers, sets how sharp the result is.
         if (image.GetOptional("Mask") is { } value && _page.Document.Resolve(value) is Excise.Core.Primitives.PdfStream mask &&
-            (mask.GetInt("Width", 0) > width || mask.GetInt("Height", 0) > height))
+            (mask.ResolveInt(_page.Document, "Width", 0) > width || mask.ResolveInt(_page.Document, "Height", 0) > height))
         {
             _canvas.DrawAsPicture(unitSquare, PaperPage.MaxDpi, () =>
             {

@@ -62,8 +62,8 @@ internal sealed class AcroFormAppearanceDefaults
             return;
         }
 
-        _defaultAppearance = acroForm.GetStringOrNull("DA");
-        _quadding = acroForm.GetInt("Q", 0);
+        _defaultAppearance = acroForm.ResolveString(_document, "DA");
+        _quadding = acroForm.ResolveInt(_document, "Q", 0);
         var resourcesObject = acroForm.GetOptional("DR");
         if (resourcesObject != null)
             _resources = _document.Resolve(resourcesObject) as PdfDictionary;

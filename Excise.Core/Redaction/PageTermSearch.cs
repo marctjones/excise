@@ -36,6 +36,7 @@ internal sealed class PageTermSearch
     private readonly IReadOnlyList<Letter> _letters;
     private readonly Lazy<PageLines> _lines;
     private readonly Lazy<(ActualTextReading Text, PageLines Lines)?> _reading;
+    private readonly Lazy<SearchablePage> _page;
 
     /// <param name="letters">The letters to search, in the order the page is read.</param>
     public PageTermSearch(IReadOnlyList<Letter> letters)
@@ -43,12 +44,16 @@ internal sealed class PageTermSearch
         _letters = letters;
         _lines = new(() => new PageLines(letters));
         _reading = new(() => ActualTextReading.Of(letters) is { } reading ? (reading, new PageLines(reading.Letters)) : null);
+        _page = new(() => new SearchablePage(letters, Lines, () => Reading));
     }
 
     private PageLines Lines => _lines.Value;
 
     /// <summary>#2607: the page as its <c>/ActualText</c> reads, when it has any.</summary>
     private (ActualTextReading Text, PageLines Lines)? Reading => _reading.Value;
+
+    /// <summary>The page as it is searched.</summary>
+    public static SearchablePage PageOf(IReadOnlyList<Letter> letters) => new PageTermSearch(letters)._page.Value;
 
     /// <summary><see cref="FindMatches"/> for one search of <paramref name="letters"/>, as the letters of each match.</summary>
     public static List<List<Letter>> FindTextMatches(
@@ -57,108 +62,16 @@ internal sealed class PageTermSearch
             .ConvertAll(m => m.Letters);
 
     /// <summary>
-    /// Find every occurrence of <paramref name="query"/> in the
-    /// concatenated letter sequence of the page and return the letter-slices
-    /// that spell each match, with the lines each is split into for removal
-    /// by the same line model that matched it.
+    /// Every occurrence of <paramref name="query"/> on the page (<see cref="SearchablePage.Find"/>), as the letters
+    /// that spell it, with the lines they are split into for removal by the same line model that matched them.
     /// </summary>
-    /// <remarks>
-    /// The letter sequence is already in reading order (rotation-aware via
-    /// <c>TextExtractor</c>). Text is normalized (curly→straight quotes,
-    /// en/em dash→hyphen, whitespace collapse) before comparison so
-    /// typographic variation doesn't block a match. Matches are
-    /// non-overlapping — greedy left-to-right. A match may wrap onto the next
-    /// line of its block (#1791); <see cref="PageLines.LinesOf"/> splits it for removal.
-    /// A block whose lines the stream does not draw one after the other (two
-    /// columns drawn row by row) is searched line after line as well (#1883);
-    /// only a match across such a wrap is taken from that search.
-    /// </remarks>
-    public List<PageTermMatch> FindMatches(TermQuery query)
-    {
-        if (string.IsNullOrEmpty(query.Text) || _letters.Count == 0)
-            return new List<PageTermMatch>();
-        var matches = MatchesOn(Lines, query)
-            .Select(m => new PageTermMatch(m, Lines.LinesOf(m))).ToList();
-        if (Reading is { } reading)
-            AddActualTextMatches(matches, reading.Text, reading.Lines, query);
-        return matches;
-    }
+    public List<PageTermMatch> FindMatches(TermQuery query) =>
+        string.IsNullOrEmpty(query.Text) || _letters.Count == 0
+            ? new List<PageTermMatch>()
+            : _page.Value.Find(query).ConvertAll(match => new PageTermMatch(
+                LettersOf(match.Letters), match.Lines.ConvertAll(LettersOf)));
 
-    /// <summary>
-    /// #2607: the matches only the page's <c>/ActualText</c> reading spells, as the glyphs that
-    /// stand for them. The glyphs' own reading is searched first and all of it is kept, so an
-    /// <c>/ActualText</c> can add a match and never hide one (#1191).
-    /// </summary>
-    /// <remarks>
-    /// A match on text whose glyphs are not known (<see cref="ActualTextReading.Located"/>: one
-    /// <c>/ActualText</c> of several words over glyphs that read otherwise) is not taken. Removing
-    /// a guess would take glyphs nobody asked to remove; the term still leaves the
-    /// <c>/ActualText</c> itself with the marked-content carrier (#1854).
-    /// </remarks>
-    private static void AddActualTextMatches(
-        List<PageTermMatch> matches, ActualTextReading reading, PageLines lines, TermQuery query)
-    {
-        var found = MatchesOn(lines, query);
-        if (found.Count == 0) return;
-
-        var indexOf = new Dictionary<Letter, int>(ReferenceEqualityComparer.Instance);
-        for (var i = 0; i < reading.Letters.Count; i++) indexOf[reading.Letters[i]] = i;
-        List<Letter> Glyphs(List<Letter> read) => read.SelectMany(l => reading.Sources(indexOf[l])).ToList();
-
-        var taken = new HashSet<Letter>(matches.SelectMany(m => m.Letters), ReferenceEqualityComparer.Instance);
-        foreach (var match in found)
-        {
-            if (match.Exists(l => !reading.Located(indexOf[l]))) continue;
-            var glyphs = Glyphs(match);
-            if (glyphs.TrueForAll(taken.Contains)) continue;
-            // The same occurrence, read short by the glyphs alone, is one match.
-            var whole = new HashSet<Letter>(glyphs, ReferenceEqualityComparer.Instance);
-            matches.RemoveAll(m => m.Letters.TrueForAll(whole.Contains));
-            matches.Add(new PageTermMatch(glyphs, lines.LinesOf(match).Select(Glyphs).ToList()));
-            taken.UnionWith(glyphs);
-        }
-    }
-
-    private static List<List<Letter>> MatchesOn(PageLines lines, TermQuery query)
-    {
-        var matches = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: false)
-            .Locate(query, lines.IsSpatiallyCoherent)
-            .Select(m => m.Letters).ToList();
-        // #2067: a form is a whole word, so a word glued to its neighbour by a kerned
-        // gap (#2242) would hide it; under word forms the loose pass runs for every term.
-        var looseGaps = query.Text.Any(char.IsWhiteSpace) || query.Rules.Separators.WordForms;
-        if (lines.OffStreamBlocks.Count == 0 && !looseGaps) return matches;
-
-        var taken = new HashSet<Letter>(matches.SelectMany(m => m), ReferenceEqualityComparer.Instance);
-        void Add(PageSearchText text, Func<List<Letter>, bool> accept)
-        {
-            foreach (var (slice, _, _) in text.Locate(query, accept))
-            {
-                if (slice.Exists(taken.Contains)) continue;
-                matches.Add(slice);
-                taken.UnionWith(slice);
-            }
-        }
-
-        foreach (var block in lines.OffStreamBlocks)
-            Add(PageSearchText.Of(lines, block, joinEveryLineChange: false),
-                m => lines.IsSpatiallyCoherent(m) && lines.CrossesOffStreamWrap(m));
-
-        // #2242: a term with a space in it is searched again with a space at every
-        // gap the independent extractors read as a word break (pdfTeX sets word
-        // space as TJ kerning of about 0.2-0.3 em, below the strict bar). The pass
-        // only adds: a term without a space never reaches it, and every match
-        // above is kept.
-        if (looseGaps)
-        {
-            Add(PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: false, looseWordGaps: true),
-                lines.IsSpatiallyCoherent);
-            foreach (var block in lines.OffStreamBlocks)
-                Add(PageSearchText.Of(lines, block, joinEveryLineChange: false, looseWordGaps: true),
-                    m => lines.IsSpatiallyCoherent(m) && lines.CrossesOffStreamWrap(m));
-        }
-        return matches;
-    }
+    private List<Letter> LettersOf(List<int> numbers) => numbers.ConvertAll(number => _letters[number]);
 
     /// <summary>
     /// Report every occurrence of <paramref name="query"/> still on the
@@ -184,7 +97,7 @@ internal sealed class PageTermSearch
         List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped)
     {
         FindWrappedIn(Lines, query, pageNumber, hyphenated, wordWrapped);
-        FindDrawnApart(Reading?.Lines ?? Lines, query, pageNumber, wordWrapped);
+        FindDrawnApart(query, pageNumber, wordWrapped);
         // #2607: and those only the page's /ActualText reading spells.
         if (Reading is not { } reading) return;
         var readHyphenated = new List<HyphenatedTermCandidate>();
@@ -198,36 +111,48 @@ internal sealed class PageTermSearch
         PageLines lines, TermQuery query, int pageNumber,
         List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped)
     {
-        FindBroken(lines, query, pageNumber, hyphenated, wordWrapped);
+        FindBroken(lines, WordSpacing.Fewest, query, pageNumber, hyphenated, wordWrapped);
+        // And those only the gaps between words show, as a whole word drawn close to the next one.
+        var (inWordsHyphenated, inWordsWrapped) = (new List<HyphenatedTermCandidate>(), new List<WordWrapTermCandidate>());
+        FindBroken(lines, WordSpacing.Words, query, pageNumber, inWordsHyphenated, inWordsWrapped);
+        hyphenated.AddRange(inWordsHyphenated.Where(c => !hyphenated.Exists(h => ReadsTheSame(h.BeforeBreak + h.AfterBreak, c.BeforeBreak + c.AfterBreak))).ToList());
+        wordWrapped.AddRange(inWordsWrapped.Where(c => !wordWrapped.Exists(w => ReadsTheSame(w.BeforeBreak + w.AfterBreak, c.BeforeBreak + c.AfterBreak))).ToList());
         FindBrokenCompounds(lines, query, pageNumber, hyphenated);
         FindBeforeGaps(lines, query, pageNumber, wordWrapped);
     }
+
+    private static bool ReadsTheSame(string a, string b) =>
+        a.Where(c => !char.IsWhiteSpace(c)).SequenceEqual(b.Where(c => !char.IsWhiteSpace(c)));
 
     /// <summary>
     /// Matches that only the places of the letters spell: the page draws them in pieces, in an order that
     /// <see cref="WordParts"/> does not put together.
     /// </summary>
-    private static void FindDrawnApart(PageLines lines, TermQuery query, int pageNumber, List<WordWrapTermCandidate> wordWrapped)
+    private void FindDrawnApart(TermQuery query, int pageNumber, List<WordWrapTermCandidate> wordWrapped)
     {
+        var lines = Reading?.Lines ?? Lines;
         if (lines.ByPlace() is not { } byPlace) return;
         var text = PageSearchText.Of(lines, byPlace, joinEveryLineChange: false);
-        HashSet<Letter>? matched = null;
-        foreach (var (letters, from, to) in text.Locate(query, lines.IsSpatiallyCoherent))
+        HashSet<int>? matched = null;
+        foreach (var (from, to) in text.Matches(query))
         {
-            var broken = Enumerable.Range(text.CharToLetter[from], text.CharToLetter[to] - text.CharToLetter[from])
+            var (first, last) = (text.CharToLetter[from], text.CharToLetter[to]);
+            var broken = Enumerable.Range(first, last - first)
                 .Cast<int?>().FirstOrDefault(v => byPlace[v!.Value + 1] != byPlace[v.Value] + 1);
             if (broken is not { } at || Split(text, from, to, at + 1) is not var (before, after)) continue;
-            matched ??= new HashSet<Letter>(MatchesOn(lines, query).SelectMany(m => m), ReferenceEqualityComparer.Instance);
-            if (!letters.Exists(matched.Contains)) wordWrapped.Add(new WordWrapTermCandidate(pageNumber, before, after));
+            matched ??= new SearchablePage(lines.Letters, lines, () => null).Find(query).SelectMany(m => m.Letters).ToHashSet();
+            var drawn = Enumerable.Range(first, last - first + 1).Select(text.ViewLetter)
+                .SelectMany(v => Enumerable.Range(lines.SpanStart[v], lines.SpanEnd[v] - lines.SpanStart[v] + 1));
+            if (!drawn.Any(matched.Contains)) wordWrapped.Add(new WordWrapTermCandidate(pageNumber, before, after));
         }
     }
 
     /// <summary>Matches with a line-end hyphen in them, or a break that is not a wrap.</summary>
-    private static void FindBroken(PageLines lines, TermQuery query, int pageNumber,
+    private static void FindBroken(PageLines lines, WordSpacing spacing, TermQuery query, int pageNumber,
         List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped)
     {
-        var text = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true);
-        foreach (var (_, from, to) in text.Locate(query, accept: _ => true, formsCrossLines: true))
+        var text = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true, spacing: spacing);
+        foreach (var (from, to) in text.MatchesAnywhere(query))
         {
             var broken = LineBreaks(lines, text, from, to).FirstOrDefault(b => b.IsHyphen || !b.IsWrap);
             if (broken == null || Split(text, from, to, broken.Next) is not var (before, after)) continue;
@@ -249,7 +174,7 @@ internal sealed class PageTermSearch
     {
         if (!TermMatch.IsFlexible(MatchingNormalization.Fold(query.Text).Trim(), query.Rules.Separators)) return;
         var text = PageSearchText.Of(lines, lines.StreamOrder, joinEveryLineChange: true, keepLineEndHyphen: true);
-        foreach (var (_, from, to) in text.Locate(query, accept: _ => true, formsCrossLines: true))
+        foreach (var (from, to) in text.MatchesAnywhere(query))
         {
             // Any break without a hyphen was joined by a space in FindBroken, and reported there.
             if (LineBreaks(lines, text, from, to).FirstOrDefault(b => !b.IsWrap) is not { IsHyphen: true } broken
@@ -271,7 +196,7 @@ internal sealed class PageTermSearch
         foreach (var gap in lines.GapWraps)
         {
             if (GapTextToSearch(lines, gap, query) is not var (text, wrap)) continue;
-            foreach (var (_, from, to) in text.Locate(query, accept: _ => true, formsCrossLines: true))
+            foreach (var (from, to) in text.MatchesAnywhere(query))
                 if (Split(text, from, to, wrap) is var (before, after))
                     wordWrapped.Add(new WordWrapTermCandidate(pageNumber, before, after));
         }
@@ -296,7 +221,7 @@ internal sealed class PageTermSearch
         Letter? previous = null;
         for (var v = text.CharToLetter[from]; v <= text.CharToLetter[to]; v++)
         {
-            var next = text.View[v];
+            var next = lines.View[text.ViewLetter(v)];
             if (string.IsNullOrWhiteSpace(next.Value)) continue;
             if (previous != null && !lines.SameLine(previous, next))
                 yield return new LineBreak(previous, v, lines.IsWrap(previous, next));
@@ -307,7 +232,7 @@ internal sealed class PageTermSearch
     /// <summary>What a match reads before and from the view letter <paramref name="next"/>; null when that is not inside it.</summary>
     private static (string Before, string After)? Split(PageSearchText text, int from, int to, int next)
     {
-        var at = text.CharToLetter.IndexOf(next, from);
+        var at = text.CharacterOf(next, from);
         return at <= from || at > to ? null : (text.Text[from..at].TrimEnd(), text.Text[at..(to + 1)]);
     }
 
@@ -335,7 +260,7 @@ internal sealed class PageTermSearch
             before = Math.Min(before, lineLength);
             var rest = lines.LettersAfter(gap).Take(after).ToList();
             var text = PageSearchText.Of(lines, Enumerable.Range(gap.End - before + 1, before).Concat(rest).ToList(), joinEveryLineChange: true);
-            var at = text.CharToLetter.IndexOf(before + gap.Lead);
+            var at = text.CharacterOf(before + gap.Lead);
 
             var word = at;
             while (word > 0 && TermMatch.IsWordChar(text.Text[word - 1])) word--;
@@ -343,7 +268,7 @@ internal sealed class PageTermSearch
             // The last letter's own characters may still change: a line-end hyphen
             // is dropped once the next line is read.
             var wholeAfter = rest.Count < after;
-            for (var c = at + reach; !wholeAfter && c < text.Text.Length && text.CharToLetter[c] < text.View.Count - 1; c++)
+            for (var c = at + reach; !wholeAfter && c < text.Text.Length && text.CharToLetter[c] < text.LetterCount - 1; c++)
                 wholeAfter = !TermMatch.IsWordChar(text.Text[c]);
             if (!wholeBefore) before *= 2;
             if (!wholeAfter) after *= 2;

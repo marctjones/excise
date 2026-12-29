@@ -1775,9 +1775,6 @@ Rien n'a été supprimé et aucun fichier n'a été écrit. Vos {0} zones marqu�
   <data name="CoveringBoxWidth" xml:space="preserve">
     <value>Largeur du cadre de caviardage</value>
   </data>
-  <data name="CoversTitleAuthorSubjectAndThe" xml:space="preserve">
-    <value>Concerne Titre, Auteur, Objet et les autres champs /Info, ainsi que le paquet XMP. Une valeur construite sur un modèle peut révéler un mot supprimé, tout comme une URL connue.</value>
-  </data>
   <data name="CoversWholeDocument" xml:space="preserve">
     <value>Porte sur tout le document : {0}</value>
   </data>
@@ -2020,9 +2017,6 @@ Rien n'a été supprimé et aucun fichier n'a été écrit. Vos {0} zones marqu�
   </data>
   <data name="DocumentIsDigitallySigned" xml:space="preserve">
     <value>Le document est signé numériquement</value>
-  </data>
-  <data name="DocumentMetadata" xml:space="preserve">
-    <value>Métadonnées du document</value>
   </data>
   <data name="DocumentProperties" xml:space="preserve">
     <value>Propriétés du document</value>
@@ -3013,9 +3007,6 @@ Voulez-vous enregistrer le fichier qu'il contient sans sa signature ?</value>
   <data name="HowCopiedTextIsOrderedWhen" xml:space="preserve">
     <value>Ordre du texte copié lorsque vous sélectionnez à travers la page.</value>
   </data>
-  <data name="HowDocumentMetadataContainingTheRedacted" xml:space="preserve">
-    <value>Traitement des métadonnées du document contenant le texte caviardé.</value>
-  </data>
   <data name="HowHardExciseWorksToKeep" xml:space="preserve">
     <value>À quel point Excise limite l'usage de la mémoire et du processeur. Les changements s'appliquent immédiatement.</value>
   </data>
@@ -3236,9 +3227,6 @@ La division le remplace.</value>
   <data name="IsNotAllowedThisDocumentsSecurity" xml:space="preserve">
     <value>{0} : opération non autorisée. Les réglages de sécurité de ce document n'accordent pas l'autorisation suivante : {1}. Désactivez Document &gt; Appliquer les restrictions du document pour continuer malgré tout.</value>
   </data>
-  <data name="IsNotAnImageExciseCan" xml:space="preserve">
-    <value>{0} n'est pas une image qu'Excise peut lire.</value>
-  </data>
   <data name="IsntAnImageExciseCanRead" xml:space="preserve">
     <value>« {0} » n'est pas une image qu'Excise peut lire. Choisissez une image PNG, JPEG ou similaire.</value>
   </data>
@@ -3250,9 +3238,6 @@ La division le remplace.</value>
   </data>
   <data name="IssuerEveryCertificateItIssuedIs" xml:space="preserve">
     <value>Émetteur : tous les certificats qu'il a émis sont reconnus.</value>
-  </data>
-  <data name="IsTooLargeXPixels" xml:space="preserve">
-    <value>{0} est trop grand : {1} x {2} pixels.</value>
   </data>
   <data name="ItCanStillBePlacedNow" xml:space="preserve">
     <value>L'image peut encore être placée maintenant, mais Excise ne l'aura plus la prochaine fois.</value>
@@ -3409,9 +3394,6 @@ La division le remplace.</value>
   </data>
   <data name="LeanUsesTheLeastMemoryAnd" xml:space="preserve">
     <value>Économe utilise le moins de mémoire et de processeur, Réactif le plus ; Équilibré est la valeur par défaut.</value>
-  </data>
-  <data name="LeaveBlankForNone" xml:space="preserve">
-    <value>Laisser vide pour aucun</value>
   </data>
   <data name="LeaveBlankSoAnyoneCanOpen" xml:space="preserve">
     <value>Laisser vide pour que tout le monde puisse ouvrir</value>
@@ -3698,9 +3680,6 @@ La division le remplace.</value>
   <data name="MergeAllWindows" xml:space="preserve">
     <value>Fusionner toutes les fenêtres</value>
   </data>
-  <data name="MetadataRedactionPolicy" xml:space="preserve">
-    <value>Caviardage des métadonnées</value>
-  </data>
   <data name="MetadataScrub" xml:space="preserve">
     <value>- Nettoyage des métadonnées : {0}</value>
   </data>
@@ -3886,6 +3865,9 @@ La division le remplace.</value>
   </data>
   <data name="Navigation_Menu" xml:space="preserve">
     <value>_Navigation</value>
+  </data>
+  <data name="NeededToRestrictPermissions" xml:space="preserve">
+    <value>Nécessaire pour restreindre les autorisations</value>
   </data>
   <data name="NeedsManualReviewSeeTheSearched" xml:space="preserve">
     <value>à vérifier manuellement ; voir le texte recherché ci-dessus et les avertissements éventuels</value>
@@ -4685,6 +4667,9 @@ La division le remplace.</value>
   <data name="Passed" xml:space="preserve">
     <value>réussi</value>
   </data>
+  <data name="PasswordThatLiftsTheRestrictionsNeeded" xml:space="preserve">
+    <value>Mot de passe qui lève les restrictions. Nécessaire lorsque la copie n’autorise pas tout.</value>
+  </data>
   <data name="Password_Menu" xml:space="preserve">
     <value>_Mot de passe</value>
   </data>
@@ -4714,9 +4699,6 @@ La division le remplace.</value>
   </data>
   <data name="PasswordRequired2" xml:space="preserve">
     <value>Mot de passe requis</value>
-  </data>
-  <data name="PasswordRequiredToChangePermissionsLeave" xml:space="preserve">
-    <value>Mot de passe requis pour modifier les autorisations. Laisser vide pour aucun.</value>
   </data>
   <data name="PasswordRequiredToOpenTheDocument" xml:space="preserve">
     <value>Mot de passe requis pour ouvrir le document. Laisser vide pour aucun.</value>
@@ -5695,6 +5677,9 @@ La division le remplace.</value>
   </data>
   <data name="Restrictions" xml:space="preserve">
     <value>Restrictions</value>
+  </data>
+  <data name="RestrictionsNeedAPasswordToChange" xml:space="preserve">
+    <value>Pour restreindre les autorisations, définissez un mot de passe pour les modifier. Sans lui, toute personne qui peut ouvrir la copie peut lever les restrictions.</value>
   </data>
   <data name="RestrictionsRemoved" xml:space="preserve">
     <value>Restrictions levées</value>
@@ -7097,9 +7082,6 @@ La division le remplace.</value>
   <data name="TheImageWasNotCopied" xml:space="preserve">
     <value>L'image n'a pas été copiée</value>
   </data>
-  <data name="TheInfoFieldsTitleAuthorSubject" xml:space="preserve">
-    <value>Les champs /Info (Titre, Auteur, Objet…) et le paquet XMP.</value>
-  </data>
   <data name="TheInitialsCouldNotBePlaced" xml:space="preserve">
     <value>Les initiales n'ont pas pu être placées</value>
   </data>
@@ -7141,6 +7123,9 @@ La division le remplace.</value>
   </data>
   <data name="TheModelServerWantsAPassword" xml:space="preserve">
     <value>Le serveur de modèles demande un mot de passe, qu'Excise ne peut pas lui donner.</value>
+  </data>
+  <data name="ThePasswordToChangePermissionsMustDiffer" xml:space="preserve">
+    <value>Il doit être différent du mot de passe d’ouverture. Sinon, toute personne qui peut ouvrir la copie peut lever les restrictions.</value>
   </data>
   <data name="ThenAddedTo" xml:space="preserve">
     <value>{0}, puis complété</value>

@@ -51,7 +51,7 @@ public class PermissionEnforcementTests : IDisposable
         var encrypted = TempPath(".pdf");
         File.WriteAllBytes(plain, TestPdfBuilder.SinglePage(text));
         EncryptionCommandTestDriver.RunEncrypt(plain, encrypted, userPassword: null, ownerPassword: "owner-pw",
-            permissions, PdfEncryptionAlgorithm.Aes256, encryptMetadata: true);
+            unchecked((int)permissions), PdfEncryptionAlgorithm.Aes256, encryptMetadata: true);
         return encrypted;
     }
 

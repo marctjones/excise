@@ -10,8 +10,8 @@ semantic versioning.
 
 - **`excise unredact` suggests words from text that looks cut.** When someone removed a word from a link address, a script, an internal name or an attached data file and left the rest, the report shows the place and, where it can, the missing word. The suggestions come from the file itself and from the names JavaScript and Acrobat use. Each is a guess. The exit status changes, to 4, only when a suggested word also fits a black box.
 - **`excise unredact` finds its own words to test.** It tries the words and names of the redacted file itself against each gap, and with `--words-from` those of other PDFs, saved articles (text or HTML) and word lists, or a folder of them. Names that are in several files come first, and the report says where each was found. A word that fits is still a guess, and the report says so. Nothing is downloaded, and `--dictionary` works as before.
-
 - **Review Redactions shows its results on the page.** Text that was read from the file can appear in its box, on solid green (blue on a green page). A box with guesses stays black and gets a tag such as "3 words fit", which opens the words and what speaks for each. A word can be tried in the box, where it is slanted and has a question mark. Both are off until you tick them, and nothing is saved.
+- **`excise unredact --compare` compares two releases of the same document.** When they were redacted differently, it lists the text that one hides and the other still has, in both directions. So you can check a new release against an earlier one before it goes out. Text that may not be what was removed is listed apart as a guess, with the reason. Pages with other line breaks, and scans with searchable text, give guesses only. Pages that can't be compared, such as scans without searchable text, are listed.
 
 ### Changed
 
@@ -20,10 +20,56 @@ semantic versioning.
 - **`excise unredact` prints what it read and what it guesses in separate parts.** Text from the file is in quotation marks, a guess has a question mark, and `--guesses` says how many to print. In the JSON, each mark has its `guesses` with the clues for each word.
 - **A copy written with `--restore` no longer shows guesses as text.** The box stays, with an amber frame and a note that lists them. `--restore-guesses` draws the best one, with a question mark.
 - **A single word that fits a gap is no longer called recovered.** The report says that only this word of the list fits, and the count of recovered texts leaves it out. The exit code is unchanged.
+- **Restrictions need a password of their own.** In Document > Security, a copy that restricts printing, copying or anything else now needs a password to change permissions, and it must differ from the password to open. Without one, anyone who could open the copy could also lift its restrictions. A file that is already set up that way still opens and saves as before. `excise encrypt --permissions` asks for the same, and takes names now, such as `--permissions print,copy`, beside the number.
+- **The Document metadata choice under Redaction in Preferences is gone**, because it never had an effect: a redacted copy never keeps its metadata. For the same reason `excise redact --carrier-policy` refuses `report-only` where the content is removed anyway, as with `info=report-only`.
+- **The command line refuses input that it used to skip or misread:**
+  - `excise split --boundaries` names an entry that is not a page of the document. `1,5x,10` used to lose the `5x`.
+  - `excise add-field --type Checkbox --value` takes `Yes` or `Off`. Anything else, such as `true`, used to add an empty box. `--option` is only for `--type Choice`, and `--value` is not for `--type Signature`.
+  - `excise redact --box-color` can't be combined with `--close-width` or `--quantize-gap`, which draw no box.
+  - `excise batch` refuses a workflow with a setting that it doesn't know or that the step doesn't use, before the first step runs.
+- For programs that use the library:
+  - `PdfDocument.AddTextAnnotation` no longer has `withPopup`: pass `popupRect` to give the note a pop-up.
+  - `PdfPage.GetTextWithPositions(onlyAsShown: true)` is now `GetShownTextWithPositions()`.
+  - `HiddenTextDetector.ScanPage` and `PdfFormAutoDetector.ScanPage` no longer take a page number; they use the page's own.
+  - `PdfPageRect` needs `unitsPerPoint` for the viewer spaces and refuses it for the spaces in points. `WithSpace` is now `Relabel`, because it converts nothing.
+  - Only `PdfOptimizationOptions.ForPreset` sets `Preset`, and `TargetImageDpi` below 1 or `JpegQuality` outside 1 to 100 throws.
+  - `AddTextField` and `PdfDocumentBuilder.TextField` throw for `comb` without `maxLength` or together with `multiline`, and for `maxLength` below 1. They used to ignore `comb`.
+  - `PdfDocumentBuilder.Table` and `FillableTable` throw when `columnWeights` doesn't have one width for each column. A missing one used to hide its column in `Table`.
+  - `PdfDocumentSplitter` throws for a boundary that is not a page of the document.
 
 ### Fixed
 
 - **The bits that a gap gives away were counted the wrong way round** in `excise unredact`: a gap that fits every word scored highest. `bitsLeaked` is now how far the gap narrows the list. The number of words that fit is no longer cut off at 50.
+- **Form steps in `excise batch` use the step's `password`,** so they can fill in and extend a file that needs one to open. The copy stays encrypted.
+
+## [3.51.0] - 2026-12-29
+
+### Added
+
+- **The page program for Rackmac adds highlights and notes** (#2968). It lists the marks of a page, changes and removes them, and gives back the changed file. In a signed file they are added at the end, so the signatures stay valid; where a signature forbids comments, the program says before saving that it will break. Files with a password stay read-only there. Nothing about the person or the computer goes into the file except what Rackmac sends.
+- **After a redaction, Excise looks through the whole saved file once more** (#2970) for the redacted words. The checks before this one know a list of places, such as bookmarks and comments; this one reads every text, name and text stream in the file, and the report says where a word still is, with the page and the object number. It only reports and removes nothing. It skips PDF's own words, fonts, color profiles, certificates and dates, so false alarms are rare: 2 in 744 test redactions. Finding nothing is no proof, because text in pictures or in unusual encodings can't be read this way. `excise redact` prints the same note, and its exit code stays as it was.
+
+### Changed
+
+- **Find shows exactly what redaction removes** (#2969). Both now search a page the same way. Find marks the letters it found, not the whole words around them. It no longer joins a phrase over two table cells, or from the foot of one column to the head of the next.
+- **Find, redaction, copying and word lists agree on where a word ends** (#2969) when a page has no space there. The gap is measured against the size of the letters. Before, words set close together in a small font came out as one, so a search for whole words or by regular expression could miss them.
+- **Numbers, names, texts and yes/no values that a PDF keeps as objects of their own are read everywhere** (#2971). PDF allows that for any value, though few programs write such files. Excise took many of them for missing, so a picture, a comment or a form field could look different or stay out. In a test that stored one kind of entry at a time separately, 34 of 492 kinds were read wrongly before and none after. Of 1,122 sample PDFs, two now use the color calibration they ask for and one shows its hatching; the others look and read as before.
+- **Redaction removes a whole value where the rest of it would show the word.** Cutting "your" out of `irs.gov/your-account` left `irs.gov/-account`, which is easy to complete. The redaction report now lists each of these by its place:
+  - **Link addresses** go whole, so such a link stays on the page but no longer opens anything. To cut only the word as before, choose it under Link URLs in Preferences, or use `--carrier-policy uri=strip`. If Preferences still had the old default, Excise changes it once to the new one.
+  - **Names inside the file**, of form fields, their buttons' values, comments and places that links jump to, are replaced by neutral ones or removed. Links inside the document and buttons that reset or hide fields still work.
+  - **Names in the document structure** that a file's author made up, such as a tag called `ClientTable`, get neutral names too, with their IDs, classes and custom properties. Each tag still leads to its standard type, so the structure stays readable to assistive technology. Standard tags such as `Table` stay.
+  - **Kept attachments**: in JSON, XML, HTML and CSV files the whole entry goes when the word is in a key, a tag, an attribute, a code or an address. The file stays valid. In sentences only the word goes.
+  - **Scripts** that a program using the library keeps go whole.
+  - For programs that use the library, `CarrierScrubPolicy.Default` now sets `RemoveWhole` for link addresses, internal names and scripts. `CarrierScrubPolicy.Uniform(CarrierScrubMode.Strip)` gives the old behavior, except for field names. `CarrierScrubResult.RemovedWhole` lists the places.
+  - Sentences, such as bookmark titles, image descriptions, tooltips and comments, still lose only the word.
+- **PNG, BMP and GIF pictures are read by Excise's own code** (#2974) instead of Skia's, and look the same.
+- **Pictures copied to the clipboard are ready faster** (#2974), because Excise writes PNG files itself.
+
+### Fixed
+
+- **A script of a dynamic XFA form that fails leaves nothing behind** (#2973). Colors, borders and messages it had set, which Excise keeps for scripts but doesn't show, could still be read by the form's next script.
+- **A highlight on a turned page stays on its line** (#2968). On text that runs up or down in the page's own space, as in many landscape scans, its rounded ends were a fifth as long as the line and covered the lines beside it. Highlights, underlines and strikeouts on a turned page whose text can't be read now follow the page as it shows.
+- **Notes stay upright when Rackmac turns a page.** The page program turned their signs with the page.
 
 ## [3.50.0] - 2026-12-29
 
@@ -34,6 +80,16 @@ semantic versioning.
 - **Pictures in the JPEG XR format show in XPS documents** (#2929). A note took their place before. Kinds that XPS documents hardly ever hold still leave the note.
 - **Excise says when an XPS document is digitally signed** (#2930), and that it didn't check the signature. Before, such a file opened without a word about it.
 - **Two more kinds of TIFF scans open** (#2965): those with CMYK JPEG inside, as print shops use, and those with old-style JPEG, which older scanning programs wrote. An old-style file that is too damaged to read is still refused with a message.
+
+### Fixed
+
+- **Some text whose font isn't in the PDF showed the wrong letters.** The file names such letters by number, and Excise took the number for a place in the font it used instead.
+- **ZapfDingbats symbols, such as check marks and arrows, show on Linux computers that have the font under its free name (D050000L).** They were missing or came from another font.
+- **Text in older PostScript fonts (Type 1) is no longer too light on Linux.**
+- **The text in a form field sits at the same height on every computer.** It moved a little with the fonts that were installed.
+- **A PDF that was cut off while its last changes were being saved opens with those changes, as far as they are in the file.** For some newer files Excise showed the version before.
+- **Choice lists in forms store the answer the form expects** (#2966). Some lists show words but store a code, such as "Canada" for CA. Excise stored the words, so a program that reads the form got an answer it doesn't know. The page still shows the words. `excise fill-form` takes either.
+- **A damaged BMP picture no longer closes Excise.** A file whose header points far beyond its end stopped the whole program when it was opened, inserted, or shown in an XPS or OFD document or a form. It gets the usual message now, or is left out of the page.
 
 ## [3.49.0] - 2026-12-29
 

@@ -27,6 +27,24 @@ public class TurnTests
         link.GetProperty("boxes").GetRawText().Should().Be(expected.Ask(About("links", 0))["links"][0].GetProperty("boxes").GetRawText());
     }
 
+    [Theory]
+    [InlineData(0, 90)]
+    [InlineData(0, 180)]
+    [InlineData(0, 270)]
+    [InlineData(90, 90)]
+    [InlineData(270, 180)]
+    public void Marks_AreWhereTheyShowOnTheTurnedPage(int rotation, int turn)
+    {
+        using var asked = Conversation.About(Pdf(rotation));
+        using var expected = Conversation.About(Pdf((rotation + turn) % 360));
+
+        var marks = asked.Ask(About("marks", turn))["marks"];
+
+        marks.GetArrayLength().Should().Be(2);
+        marks.GetRawText().Should().Be(expected.Ask(About("marks", 0))["marks"].GetRawText());
+        marks.GetRawText().Should().NotBe(asked.Marks()["marks"].GetRawText());
+    }
+
     [Fact]
     public void HowFarDownALinkLeads_IsWithoutTheTurn()
     {
@@ -57,7 +75,7 @@ public class TurnTests
     {
         using var program = Conversation.About(Pdf(0));
 
-        foreach (var ask in new[] { "draw", "words", "links" })
+        foreach (var ask in new[] { "draw", "words", "links", "marks" })
             program.Ask($$"""{"ask":"{{ask}}","page":0,"turn":{{turn}},"scale":1,"x":0,"y":0,"width":9,"height":9}""")
                 .Error.Should().Be("unsupported");
     }
@@ -70,7 +88,9 @@ public class TurnTests
     private static byte[] Pdf(int rotation)
     {
         var pdf = new RawPdf();
-        pdf.Set(3, RawPdf.Page($"/Rotate {rotation} /Annots [<< /Type /Annot /Subtype /Link /Rect [72 600 200 620] /Dest [3 0 R /XYZ 0 700 0] >>]"));
+        pdf.Set(3, RawPdf.Page($"/Rotate {rotation} /Annots [<< /Type /Annot /Subtype /Link /Rect [72 600 200 620] /Dest [3 0 R /XYZ 0 700 0] >> 8 0 R 9 0 R]"));
+        pdf.Set(8, "<< /Type /Annot /Subtype /Highlight /C [1 1 0] /Rect [72 700 200 720] /QuadPoints [72 720 200 720 72 700 200 700] >>");
+        pdf.Set(9, "<< /Type /Annot /Subtype /Text /Rect [300 700 318 718] /Contents (A note) >>");
         pdf.SetStream(5, "", RawPdf.ShowText("Some words") + " " + RawPdf.ShowText("in two lines", 700));
         return pdf.Build();
     }

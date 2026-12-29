@@ -25,7 +25,7 @@ namespace Excise.App.Tests.Unit;
 public class RedactionCarrierPolicyPreferenceTests
 {
     [Fact]
-    public void Preferences_OfferEveryMode_AndDefaultToTheUnchangedBehaviour()
+    public void Preferences_OfferEveryMode_AndRemoveAWholeAddressByDefault()
     {
         var vm = new PreferencesViewModel();
 
@@ -35,14 +35,12 @@ public class RedactionCarrierPolicyPreferenceTests
             CarrierScrubMode.RemoveWhole,
             CarrierScrubMode.ReportOnly,
         });
-        vm.RedactionPreferences.LinkUriPolicy.Should().Be(CarrierScrubMode.Strip,
-            "#1187 requires defaults to reproduce the pre-option behaviour; " +
-            "flipping the default to RemoveWhole is a product decision, not a side effect");
-        vm.RedactionPreferences.MetadataPolicy.Should().Be(CarrierScrubMode.Strip);
+        vm.RedactionPreferences.LinkUriPolicy.Should().Be(CarrierScrubMode.RemoveWhole,
+            "owner decision 2026-12-29: what is left of an address can show the word that was cut out");
     }
 
     [Fact]
-    public void EveryDefault_IsThePreOptionBehaviour()
+    public void EveryDefault_IsTheDecidedOne()
     {
         // Pinned per field: the defaults moved from six string fields, three view-model
         // properties and the dialog into one record, and none of them may have drifted.
@@ -54,21 +52,19 @@ public class RedactionCarrierPolicyPreferenceTests
         defaults.Width.Should().Be(WidthPolicy.OvershootPreserveLayout,
             "owner decision 2026-10-10 (Refs #1715): nothing on the page moves; Maximum closes the width");
         defaults.Profile.Should().Be(RedactionProfile.Standard);
-        defaults.LinkUriPolicy.Should().Be(CarrierScrubMode.Strip);
-        defaults.MetadataPolicy.Should().Be(CarrierScrubMode.Strip);
+        defaults.LinkUriPolicy.Should().Be(CarrierScrubMode.RemoveWhole);
         MainWindowViewModelTestFactory.Create().RedactionPreferences.Should().Be(defaults);
         new PreferencesViewModel().RedactionPreferences.Should().Be(defaults);
     }
 
     [Fact]
-    public void ResetToDefaults_RestoresStrip()
+    public void ResetToDefaults_RestoresTheLinkPolicy()
     {
         var vm = new PreferencesViewModel
         {
             RedactionPreferences = new RedactionPreferences
             {
                 LinkUriPolicy = CarrierScrubMode.ReportOnly,
-                MetadataPolicy = CarrierScrubMode.RemoveWhole,
             },
         };
 
@@ -87,18 +83,12 @@ public class RedactionCarrierPolicyPreferenceTests
         main.RedactionPreferences = new RedactionPreferences
         {
             LinkUriPolicy = CarrierScrubMode.RemoveWhole,
-            MetadataPolicy = CarrierScrubMode.ReportOnly,
         };
 
         var options = main.RedactionPreferences.ToOptions();
 
         options.CarrierPolicy.ModeFor(RedactionCarriers.ActionUris)
             .Should().Be(CarrierScrubMode.RemoveWhole);
-        options.CarrierPolicy.ModeFor(RedactionCarriers.Info)
-            .Should().Be(CarrierScrubMode.ReportOnly);
-        options.CarrierPolicy.ModeFor(RedactionCarriers.Xmp)
-            .Should().Be(CarrierScrubMode.ReportOnly,
-                "'document metadata' covers /Info and the XMP packet together");
         options.CarrierPolicy.ModeFor(RedactionCarriers.Outlines)
             .Should().Be(CarrierScrubMode.Strip,
                 "carriers the user did not choose keep the default");
@@ -111,7 +101,7 @@ public class RedactionCarrierPolicyPreferenceTests
 
         main.RedactionPreferences.ToOptions().CarrierPolicy
             .Should().Be(CarrierScrubPolicy.Default,
-                "an unconfigured app redacts exactly as it did before #1188/#1169");
+                "an unconfigured app redacts as the engine does by default");
     }
 
     [Fact]
@@ -129,12 +119,24 @@ public class RedactionCarrierPolicyPreferenceTests
         options.FlattenInteractiveContent.Should().BeTrue();
         options.CarrierPolicy.ModeFor(RedactionCarriers.Outlines).Should().Be(CarrierScrubMode.RemoveWhole);
         options.CarrierPolicy.ModeFor(RedactionCarriers.ActionUris).Should().Be(CarrierScrubMode.RemoveWhole,
-            "link targets and metadata default to Strip, which must not undo Maximum's RemoveWhole");
+            "an untouched preference must not undo what the profile sets");
+        new RedactionPreferences { Profile = RedactionProfile.Maximum, LinkUriPolicy = CarrierScrubMode.Strip }
+            .ToOptions().CarrierPolicy.ModeFor(RedactionCarriers.ActionUris).Should().Be(CarrierScrubMode.RemoveWhole,
+                "cutting is weaker than Maximum and never loosens it");
 
         var standard = new RedactionPreferences().ToOptions();
         standard.RemoveBookmarks.Should().BeFalse();
         standard.FlattenInteractiveContent.Should().BeFalse();
         standard.CarrierPolicy.ModeFor(RedactionCarriers.Outlines).Should().Be(CarrierScrubMode.Strip);
+    }
+
+    [Fact]
+    public void ToOptions_CuttingLinksIsStillAChoice()
+    {
+        var policy = new RedactionPreferences { LinkUriPolicy = CarrierScrubMode.Strip }.ToOptions().CarrierPolicy;
+
+        policy.ModeFor(RedactionCarriers.ActionUris).Should().Be(CarrierScrubMode.Strip);
+        policy.ModeFor(RedactionCarriers.NameTreeKeys).Should().Be(CarrierScrubMode.RemoveWhole);
     }
 
     [Fact]
@@ -273,7 +275,6 @@ public class RedactionCarrierPolicyPreferenceTests
             Width = WidthPolicy.FixedMarker,
             Profile = RedactionProfile.Maximum,
             LinkUriPolicy = CarrierScrubMode.RemoveWhole,
-            MetadataPolicy = CarrierScrubMode.ReportOnly,
         };
 
         // New format: the nested object round-trips, enums by name.
@@ -291,7 +292,7 @@ public class RedactionCarrierPolicyPreferenceTests
         var upgraded = WindowSettings.Load();
         upgraded.Width.Should().Be(900, "fixture: the file was read");
         // Refs #1715: an unversioned file's FixedMarker is the old default, reset once;
-        // everything else (here the Maximum profile and both carrier policies) is kept.
+        // everything else (here the Maximum profile and the link policy) is kept.
         upgraded.Redaction.Should().Be(chosen with { Width = RedactionOptions.Default.Width });
 
         // The restarted window applies what was loaded.
@@ -312,7 +313,6 @@ public class RedactionCarrierPolicyPreferenceTests
 
         loaded.Profile.Should().Be(RedactionProfile.Standard);
         loaded.Width.Should().Be(WidthPolicy.OvershootPreserveLayout, "the unrecognised value falls back to the default");
-        loaded.MetadataPolicy.Should().Be(CarrierScrubMode.Strip, "absent");
         loaded.WholeWord.Should().BeFalse();
         loaded.LinkUriPolicy.Should().Be(CarrierScrubMode.RemoveWhole, "the valid field survives its neighbours");
     }
@@ -368,23 +368,20 @@ public class RedactionCarrierPolicyPreferenceTests
     }
 
     [Fact]
-    public void PreferencesRoundTrip_PreservesBothChoices()
+    public void PreferencesRoundTrip_PreservesTheLinkChoice()
     {
         var main = MainWindowViewModelTestFactory.Create();
         main.RedactionPreferences = new RedactionPreferences
         {
             LinkUriPolicy = CarrierScrubMode.ReportOnly,
-            MetadataPolicy = CarrierScrubMode.RemoveWhole,
         };
 
         var prefs = new PreferencesViewModel();
         prefs.LoadFromMainViewModel(main);
         prefs.RedactionPreferences.LinkUriPolicy.Should().Be(CarrierScrubMode.ReportOnly);
-        prefs.RedactionPreferences.MetadataPolicy.Should().Be(CarrierScrubMode.RemoveWhole);
 
         prefs.RedactionPreferences.LinkUriPolicy = CarrierScrubMode.RemoveWhole;
         prefs.SaveToMainViewModel(main);
         main.RedactionPreferences.LinkUriPolicy.Should().Be(CarrierScrubMode.RemoveWhole);
-        main.RedactionPreferences.MetadataPolicy.Should().Be(CarrierScrubMode.RemoveWhole);
     }
 }

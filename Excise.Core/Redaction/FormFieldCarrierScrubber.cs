@@ -48,9 +48,10 @@ internal static class FormFieldCarrierScrubber
     /// carrier no per-area scrub reaches (the field's widget need not overlap a
     /// redaction).
     ///
-    /// <para>Cut the term out, keeping the rest, like #1038 does for <c>/V</c>.
-    /// <c>/T</c> is referenced by name from <c>/Kids</c> parent chains and JS
-    /// <c>getField()</c>, so excising it can break form logic — but a surviving
+    /// <para>Cut the term out of the tooltip, keeping the rest, like #1038 does for
+    /// <c>/V</c>. The name goes whole (<see cref="FormNameScrubber"/>), because
+    /// <c>applicant_na_</c> still says what was cut. A script's
+    /// <c>getField()</c> no longer finds a renamed field — but a surviving
     /// secret is the failure that matters (the carrier policy: under-redaction
     /// over form fidelity). This is document-level and runs once, so it covers
     /// every field, not only those over a redaction box.</para>
@@ -64,23 +65,23 @@ internal static class FormFieldCarrierScrubber
         // widgets on a page with no /AcroForm, and viewers still show their tooltips.
         var changed = false;
         var starts = Excise.Core.Redaction.RedactionFeatureStripper.ReachableDictionaries(document)
-            .Where(Excise.Core.Redaction.RedactionFeatureStripper.IsFormObject).ToList<PdfObject>();
+            .Where(d => RedactionObjectGraph.IsFormObject(document, d)).ToList<PdfObject>();
         if (FieldTree.FormEntry(document, "Fields") is { } fields)
             starts.Add(fields);
 
-        foreach (var node in FieldTree.Connected(document.Resolve, starts))
+        var nodes = FieldTree.Connected(document.Resolve, starts).ToList();
+        changed |= FormNameScrubber.Scrub(document, nodes, scrub);
+        foreach (var node in nodes)
         {
-            // /T, /TU are labels — trailing residue after a cut is noise, so trim.
-            foreach (var key in new[] { "T", "TU" })
+            // A label: trailing residue after a cut is noise, so trim.
+            if (document.Resolve(node.GetOptional("TU") ?? PdfNull.Instance) is PdfString tooltip
+                && scrub.TryApply(tooltip.Value, out var scrubbed))
             {
-                if (document.Resolve(node.GetOptional(key) ?? PdfNull.Instance) is not PdfString str)
-                    continue;
-                if (!scrub.TryApply(str.Value, out var scrubbed)) continue;
-                node.SetString(key, scrubbed);
+                node.SetString("TU", scrubbed);
                 changed = true;
             }
 
-            // #2567: a field the reviewer kept keeps its value; its name and tooltip were cut above.
+            // #2567: a field the reviewer kept keeps its value; its name and tooltip were scrubbed above.
             var keptField = document.RedactionLedger.Kept?.Holds(node) == true;
 
             // #1151: /V and /DV (the field VALUE and default value) are carriers
@@ -151,16 +152,48 @@ internal static class FormFieldCarrierScrubber
                 }
                 else if (item is PdfArray pair)   // [export, display]
                 {
+                    var export = pair.Count >= 2 ? document.Resolve(pair[0]) as PdfString : null;
+                    var wordsCut = false;
                     for (var pi = 0; pi < pair.Count; pi++)
                         if (document.Resolve(pair[pi]) is PdfString ps
                             && scrub.TryApply(ps.Value, out var sp))
                         {
                             pair[pi] = new PdfString(sp);
                             changed = true;
+                            wordsCut |= pi == 1;
                         }
+                    if (wordsCut && export is { Bytes.Length: > 0 })
+                    {
+                        pair[0] = new PdfString(string.Empty);
+                        ForgetChoice(document, optHolder, export.Value);
+                    }
                 }
             }
         }
         return changed;
+    }
+
+    /// <summary>
+    /// #2966: an answer names its option by the export value, as plainly as by the words that were cut
+    /// (see <see cref="TermFieldCut"/>, which does this where the page shows them). So the answer goes too.
+    /// </summary>
+    private static void ForgetChoice(PdfDocument document, PdfDictionary field, string export)
+    {
+        bool Names(PdfObject value) => document.Resolve(value) is PdfString text && text.Value == export;
+
+        foreach (var holder in FieldTree.SelfAndAbove(document.Resolve, field))
+        {
+            foreach (var key in new[] { "V", "DV" })
+            {
+                if (holder.GetOptional(key) is not { } raw) continue;
+                if (document.Resolve(raw) is PdfArray several && several.Any(Names))
+                    holder[key] = new PdfArray(several.Where(v => !Names(v)).ToArray());
+                else if (Names(raw))
+                    holder.Remove(key);
+                else
+                    continue;
+                holder.Remove("I");
+            }
+        }
     }
 }

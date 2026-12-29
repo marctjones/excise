@@ -121,7 +121,7 @@ internal sealed class NotePainter
         }
         if (_renderer.PlainTypeface is not { } typeface)
             return;
-        var stated = note.RawDictionary.GetStringOrNull("DA") ?? "";
+        var stated = note.RawDictionary.ResolveString(_document, "DA") ?? "";
         var size = PdfField.ParseDefaultAppearanceFontSize(stated) is { } given ? (float)given : (float)AnnotationLook.DefaultTextSize;
         using var font = new SKFont(typeface, size) { Subpixel = true };
         using var paint = new SKPaint();

@@ -7,7 +7,7 @@ namespace Excise.Core.Text;
 /// drawn whole four times to look bold, or once more as its shadow, then reads once.
 /// </summary>
 /// <remarks>
-/// Only for text that is shown to someone (<see cref="Document.PdfPageTextFacade.GetTextWithPositions"/>).
+/// Only for text that is shown to someone (<see cref="Document.PdfPageTextFacade.GetShownTextWithPositions"/>).
 /// Page text, Find and redaction read each copy, except those that follow one another letter by letter
 /// (<see cref="OverprintedGlyphs"/>).
 /// </remarks>

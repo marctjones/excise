@@ -135,7 +135,8 @@ public sealed class AttachmentRemovalOracleTests : IDisposable
         Excise.TestSupport.OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf is not installed");
 
         // Guards: every oracle sees the leak before the redaction.
-        before.Should().Contain("doc.txt").And.Contain("annot.txt");
+        // By count: not every pdfdetach prints the name of a file that is pinned to a page.
+        before.Should().Contain("2 embedded files", "guard: poppler sees the document's and the annotation's file");
         QpdfReferenceTool.ListAnnotations(inputPath)!.Should().Contain(a => a.Subtype == "FileAttachment");
         foreach (var secret in Secrets)
             SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(inputPath), secret).Should().NotBeEmpty($"guard: {secret}");

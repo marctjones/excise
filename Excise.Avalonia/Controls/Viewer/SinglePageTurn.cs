@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using global::Avalonia;
+using global::Avalonia.Controls;
+using global::Avalonia.Threading;
 using static Excise.Avalonia.Controls.PdfViewerControl;
 
 namespace Excise.Avalonia.Controls;
@@ -55,7 +57,22 @@ internal sealed class SinglePageTurn(ContinuousPageView view, ContinuousSlotLayo
         // With nothing on screen yet, there is nothing to keep.
         if (layout.Only?.Bitmap != null && !IsDrawn(slot))
             return;
+        if (layout.Only?.FormFieldControls.OfType<Button>().FirstOrDefault(b => b.IsPressed) is { } pressed)
+        {
+            // A click needs its release on the input it started on.
+            pressed.PropertyChanged -= ShowOnceReleased; // every part drawn asks
+            pressed.PropertyChanged += ShowOnceReleased;
+            return;
+        }
         Show();
+    }
+
+    private void ShowOnceReleased(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != Button.IsPressedProperty)
+            return;
+        ((Button)sender!).PropertyChanged -= ShowOnceReleased;
+        Dispatcher.UIThread.Post(ShowIfDrawn);
     }
 
     /// <summary>Turn now, drawn or not.</summary>
@@ -64,7 +81,19 @@ internal sealed class SinglePageTurn(ContinuousPageView view, ContinuousSlotLayo
         if (Awaited is not { } slot)
             return;
         Awaited = null;
+        // The same page, drawn again after an edit: the field being filled in is still on the drawing that
+        // leaves, so its focus, and what is typed in it, go to its new input here.
+        var focused = layout.Only?.PageNumber == slot.PageNumber
+            ? FormFieldInputFactory.CaptureFocus(layout.Only.FormFieldControls)
+            : null;
+        if (focused is { PendingText: null }) // a box left commits what is typed in it
+            view.Viewer.HoldFocus();
         view.Pipeline.ShowOnly(slot);
+        if (focused != null)
+        {
+            view.SyncContinuousSlotFormFields(slot);
+            FormFieldInputFactory.RestoreFocus(slot.FormFieldControls, focused);
+        }
         GoToFraction(slot);
         ReportLoading();
     }

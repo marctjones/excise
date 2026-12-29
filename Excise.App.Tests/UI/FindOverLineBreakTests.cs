@@ -1,3 +1,5 @@
+using System.Text;
+using Excise.Core.Redaction;
 using Excise.Core.Text;
 using AwesomeAssertions;
 using Excise.App.Models;
@@ -8,6 +10,7 @@ using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Microsoft.Extensions.Logging.Abstractions;
 using Avalonia.Controls;
+using Excise.TestSupport;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
@@ -64,10 +67,18 @@ public sealed class FindOverLineBreakTests : IDisposable
     public void AWordEndDrawnAfterTheRestOfItsLine_DoesNotPartAPhrase()
     {
         // LibreOffice draws an accented word's end last: "אאא", "גג", and then the "ה" of "אאאה".
-        const string content = "1 0 0 1 300 700 Tm (AAA) Tj 1 0 0 1 214 700 Tm (CC) Tj 1 0 0 1 286.66 700 Tm (E) Tj "
+        const string content = "1 0 0 1 300 700 Tm (AAA) Tj 1 0 0 1 252 700 Tm (CC) Tj 1 0 0 1 286.66 700 Tm (E) Tj "
             + "1 0 0 1 296.68 676 Tm (DDD) Tj";
-        Boxes(Find(content, "גג דדד")).Should().Equal((214, 243, 700), (297, 340, 676));
-        Boxes(Find(content, "אאאה גג")).Should().Equal((214, 340, 700));
+        Boxes(Find(content, "גג דדד")).Should().Equal((252, 281, 700), (297, 340, 676));
+        Boxes(Find(content, "אאאה גג")).Should().Equal((252, 340, 700));
+
+        // What Find shows is what redaction removes.
+        using var doc = PdfDocument.Open(new MemoryStream(Page(content, hebrew: true)));
+        doc.RedactText("אאאה גג", RedactionOptions.Default);
+        var left = Encoding.Latin1.GetString(doc.GetPage(1).GetContentStreamBytes());
+        left.Should().Contain("DDD").And.NotContainAny("AAA", "CC", "(E)");
+        var saved = string.Concat(SavedPdfLeakScanner.StreamBodies(doc.SaveToBytes()));
+        saved.Should().Contain("DDD").And.NotContainAny("AAA", "(CC)", "(E)");
     }
 
     [FixedAvaloniaFact]

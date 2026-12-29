@@ -111,16 +111,19 @@ public class MetadataAndFieldOptionsTests
         (ff & 0x1000000).Should().Be(0x1000000, "comb flag (bit 25) must be set");
     }
 
-    [Fact]
-    public void TextField_CombWithoutMaxLen_IsIgnored()
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(9, true)]
+    [InlineData(0, false)]
+    public void TextField_CombThatCantWork_IsRefused_AndAddsNothing(int? maxLength, bool multiline)
     {
         var doc = BlankOnePage();
-        doc.AddTextField(1, new PdfRectangle(72, 700, 300, 720), "x", comb: true);
-        using var re = RoundTrip(doc);
-        var d = re.GetAcroForm()!.FindField("x")!.RawDictionary;
-        var ffObj = d.GetOptional("Ff");
-        var ff = ffObj is PdfInteger pi ? pi.Value : 0;
-        (ff & 0x1000000).Should().Be(0, "comb must be ignored without /MaxLen");
+
+        var add = () => doc.AddTextField(1, new PdfRectangle(72, 700, 300, 720), "x",
+            multiline: multiline, maxLength: maxLength, comb: true);
+
+        add.Should().Throw<ArgumentException>();
+        doc.GetAcroForm().Should().BeNull();
     }
 
     [Fact]

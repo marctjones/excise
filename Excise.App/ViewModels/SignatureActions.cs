@@ -317,7 +317,7 @@ internal sealed class SignatureActions
         flags = dictionary.GetOptional("F");
         if (preview != null)
         {
-            dictionary.SetInt("F", dictionary.GetInt("F", 0) | (int)PdfAnnotationFlags.Hidden);
+            dictionary.SetInt("F", dictionary.ResolveInt(document, "F", 0) | (int)PdfAnnotationFlags.Hidden);
             _window.RedrawPages();
         }
     }

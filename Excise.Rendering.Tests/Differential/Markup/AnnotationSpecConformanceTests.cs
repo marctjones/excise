@@ -50,7 +50,7 @@ public sealed partial class AnnotationSpecConformanceTests : IDisposable
         OracleTools.Require(QpdfReferenceTool.IsAvailable, "qpdf not installed");
         var path = Save(doc => doc.AddTextAnnotation(
             1, new PdfRectangle(400, 700, 417, 717), "note body", "Reviewer", open: false,
-            withPopup: true, popupRect: new PdfRectangle(420, 600, 620, 717)));
+            popupRect: new PdfRectangle(420, 600, 620, 717)));
 
         var objects = QpdfObjects.Read(path);
         var note = objects.Annotations("Text").Single();
@@ -230,7 +230,7 @@ public sealed partial class AnnotationSpecConformanceTests : IDisposable
     {
         var path = Save(doc => doc.AddTextAnnotation(
             1, new PdfRectangle(100, 500, 300, 650), "A long comment that would fill a card", open: false,
-            withPopup: true));
+            popupRect: new PdfRectangle(100, 500, 300, 650)));
 
         var ink = InkBounds(path, dpi: 72, rotate: 0, IsNotWhite);
         ink.Width.Should().BeLessThanOrEqualTo(32, "a closed note is an icon, about 20 pt square in every reader");
@@ -344,7 +344,7 @@ public sealed partial class AnnotationSpecConformanceTests : IDisposable
     {
         switch (kind)
         {
-            case "Text": doc.AddTextAnnotation(1, new PdfRectangle(400, 700, 417, 717), "x", withPopup: true); break;
+            case "Text": doc.AddTextAnnotation(1, new PdfRectangle(400, 700, 417, 717), "x", popupRect: new PdfRectangle(400, 700, 417, 717)); break;
             case "Highlight": doc.AddHighlightAnnotation(1, Box, "x"); break;
             case "HighlightLines": doc.AddHighlightAnnotation(1, [Box, new PdfRectangle(72, 560, 200, 590)], "x"); break;
             case "Underline": doc.AddUnderlineAnnotation(1, Box, "x"); break;

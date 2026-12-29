@@ -69,7 +69,7 @@ internal static class FieldAppearanceRegenerator
 
         var cells = CombCells(document, field, widget);
         var layout = new FieldTextLayout(width, height, border.Style is "B" or "I" ? 2 * border.Width : border.Width,
-            metrics, InheritedInt(document, widget, "Q") ?? acroForm?.GetInt("Q", 0) ?? 0);
+            metrics, InheritedInt(document, widget, "Q") ?? acroForm?.ResolveInt(document, "Q", 0) ?? 0);
         if (fit != Fit.AsSet)
         {
             // A rich answer has a layout of its own, which the plain text would lose. A comb and an open size always fit.
@@ -347,7 +347,7 @@ internal static class FieldAppearanceRegenerator
         if (ResolveDict(document, widget.GetOptional("BS")) is { } bs)
         {
             if (bs.GetOptional("W") is { } w && document.Resolve(w).TryGetNumber(out var bw)) width = Math.Max(0, bw);
-            style = bs.GetNameOrNull("S") ?? "S";
+            style = bs.ResolveName(document, "S") ?? "S";
             if (style == "D")
             {
                 var parts = new List<string>();

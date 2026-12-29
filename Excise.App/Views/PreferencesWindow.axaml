@@ -432,28 +432,6 @@
                                                Classes="help"/>
                             </StackPanel>
                         </Border>
-
-                        <Border Classes="settings-row">
-                            <StackPanel>
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <StackPanel VerticalAlignment="Center">
-                                        <Label Content="{x:Static l:Strings.DocumentMetadata}" Target="{Binding #MetadataCarrierPolicyComboBox}" Classes="field-label"/>
-                                        <TextBlock Text="{x:Static l:Strings.TheInfoFieldsTitleAuthorSubject}" Classes="help"/>
-                                    </StackPanel>
-                                    <ComboBox x:Name="MetadataCarrierPolicyComboBox" Grid.Column="1"
-                                              Classes="enum-labels"
-                                              ItemsSource="{Binding CarrierScrubModeOptions}"
-                                              SelectedItem="{Binding RedactionMetadataPolicy}"
-                                              AutomationProperties.Name="{x:Static l:Strings.MetadataRedactionPolicy}"
-                                              AutomationProperties.HelpText="{x:Static l:Strings.HowDocumentMetadataContainingTheRedacted}"/>
-                                </Grid>
-                                <ToggleButton x:Name="DetailsToggle11" Content="{x:Static l:Strings.Details}" Classes="details-toggle"
-                                              AutomationProperties.Name="{x:Static l:Strings.Details}"
-                                              AutomationProperties.HelpText="{x:Static l:Strings.ShowOrHideTheFullExplanation}"/>
-                                <TextBlock IsVisible="{Binding #DetailsToggle11.IsChecked}" Text="{x:Static l:Strings.CoversTitleAuthorSubjectAndThe}"
-                                               Classes="help"/>
-                            </StackPanel>
-                        </Border>
                     </StackPanel>
                 </Border>
 

@@ -24,7 +24,7 @@ internal static class RedactionPieceInfoRemover
         // of those is a no-op on the output, and re-walking to avoid it would
         // cost the walk this sharing exists to save.
         foreach (var dict in reachable)
-            if (dict.GetNameOrNull("Subtype") == "Form" && dict.Remove("PieceInfo"))
+            if (dict.ResolveName(document, "Subtype") == "Form" && dict.Remove("PieceInfo"))
                 removed++;
 
         return removed;

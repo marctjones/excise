@@ -10,12 +10,12 @@ using Excise.App.Tests.Utilities;
 using Excise.App.Views;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
-using Excise.Xps.Tests;
+using Excise.Formats.Tests.Xps;
 using Xunit;
 
 namespace Excise.App.Tests.UI;
 
-/// <summary>An XPS document opens like a PDF, is never written to, and Save makes a PDF. What the pages hold is tested in Excise.Xps.Tests.</summary>
+/// <summary>An XPS document opens like a PDF, is never written to, and Save makes a PDF. What the pages hold is tested in Excise.Formats.Tests.Xps.</summary>
 [Collection("AvaloniaTests")]
 public sealed class OpenXpsTests
 {
@@ -58,7 +58,7 @@ public sealed class OpenXpsTests
     [Fact]
     public void APictureInTiff_IsReadByTheAppsOwnReader()
     {
-        using var file = new XpsFile().Part("/Resources/fax.tif", File.ReadAllBytes(TiffFileTests.Fixture("g4.tif")))
+        using var file = new XpsFile().Part("/Resources/fax.tif", File.ReadAllBytes(TiffSamples.Fixture("g4.tif")))
             .Page("<Path Data=\"M 0,0 H 400 V 300 H 0 z\"><Path.Fill><ImageBrush ImageSource=\"/Resources/fax.tif\" ViewboxUnits=\"Absolute\" ViewportUnits=\"Absolute\" Viewbox=\"0,0,100,100\" Viewport=\"0,0,400,300\"/></Path.Fill></Path>");
         using var document = PageFiles.ToDocument(file.Save())!;
         document.Save(file.PdfPath);

@@ -39,7 +39,9 @@ internal sealed record UnredactCommandInput(
     /// <summary>How many guesses the printed report shows for a mark. The JSON has the first ten.</summary>
     int GuessesShown = UnredactCommandInput.DefaultGuessesShown,
     /// <summary>Also draw the best guess of each mark into the restored copy.</summary>
-    bool RestoreGuesses = false)
+    bool RestoreGuesses = false,
+    /// <summary>Another release of the same document, or null.</summary>
+    string? ComparePath = null)
 {
     internal const int DefaultGuessesShown = 5;
 }
@@ -256,7 +258,9 @@ internal sealed record UnredactReport(
     [property: JsonIgnore]
     IReadOnlyList<string>? RedactedTermsInMetadata = null,
     /// <summary>Files given for their words that gave none, and why.</summary>
-    IReadOnlyList<string>? WordFilesNotRead = null);
+    IReadOnlyList<string>? WordFilesNotRead = null,
+    /// <summary>What the comparison with another release found. Null without <c>--compare</c>.</summary>
+    UnredactComparison? Comparison = null);
 
 /// <summary>#1704 — the machine contract around one unredact run.</summary>
 internal sealed record UnredactJsonEnvelope(
@@ -281,7 +285,8 @@ internal sealed record UnredactOptionsIdentity(
     bool CarriersAll,
     bool Images,
     string FailOn,
-    IReadOnlyList<string> WordsFrom);
+    IReadOnlyList<string> WordsFrom,
+    string? Compare = null);
 
 internal sealed record UnredactCommandOutcome(
     int ExitCode,

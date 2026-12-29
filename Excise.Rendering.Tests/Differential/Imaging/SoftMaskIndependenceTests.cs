@@ -149,9 +149,9 @@ public class SoftMaskIndependenceTests : IDisposable
     }
 
     /// <summary>
-    /// The independent witnesses. All three reference engines agree on this
-    /// behaviour — including pdftocairo, unlike #1373 and #1394 — so all three
-    /// are asserted.
+    /// The independent witnesses. Current versions of all three reference engines
+    /// agree on this behaviour — including pdftocairo, unlike #1373 and #1394; the
+    /// target is what at least two of the installed ones draw.
     /// </summary>
     [Theory]
     [InlineData(null, "1", false, LeftX)]      // plain
@@ -161,24 +161,14 @@ public class SoftMaskIndependenceTests : IDisposable
     public void MaskedFill_AgreesWithIndependentRenderers(
         string? backdrop, string callerAlpha, bool invertTransfer, int sampleX)
     {
-        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable, "mutool not installed");
-        Excise.TestSupport.OracleTools.Require(GhostscriptReferenceRenderer.IsAvailable, "ghostscript not installed");
-
         var path = WriteTemp(MaskFixture(backdrop, callerAlpha, invertTransfer));
 
-        using var mutool = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
-        using var gs = GhostscriptReferenceRenderer.RenderPage(path, 1, Dpi);
-        mutool.Should().NotBeNull();
-        gs.Should().NotBeNull();
-
-        var m = mutool!.GetPixel(sampleX, SampleY).Green;
-        var g = gs!.GetPixel(sampleX, SampleY).Green;
-        ((int)m).Should().BeCloseTo(g, 6,
-            "MuPDF and Ghostscript must agree before their answer is used as the target");
+        using var references = AgreeingRenderers.Render(path, Dpi);
+        var (target, readings) = references.ColourAt(sampleX, SampleY, tolerance: 6);
 
         using var excise = RenderWithExcise(path);
-        ((int)excise.GetPixel(sampleX, SampleY).Green).Should().BeCloseTo(g, 8,
-            "excise matches the independent renderers on the mask value");
+        ((int)excise.GetPixel(sampleX, SampleY).Green).Should().BeCloseTo(target.Green, 8,
+            $"excise matches the independent renderers on the mask value ({readings})");
     }
 
     /// <summary>

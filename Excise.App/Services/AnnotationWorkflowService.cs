@@ -83,9 +83,8 @@ internal sealed class AnnotationWorkflowService
     {
         ArgumentNullException.ThrowIfNull(request);
         var saveDocument = GetLoadedDocument();
-        var annotation = AddRectToDocument(saveDocument, request);
+        var annotation = request.AddTo(saveDocument, AuthorName);
 
-        var (successMessage, historyDescription) = RectMessages(request);
         _logger.LogInformation(
             "Added {Kind} annotation to page {PageNumber}",
             request.Kind,
@@ -93,8 +92,8 @@ internal sealed class AnnotationWorkflowService
         return new AnnotationRectResult(
             request,
             annotation,
-            successMessage,
-            historyDescription);
+            request.SuccessMessage,
+            request.HistoryDescription);
     }
 
     internal PdfAnnotation ReplayRect(AnnotationRectRequest request) =>
@@ -150,18 +149,26 @@ internal sealed class AnnotationWorkflowService
 
     /// <summary>
     /// Gives a note's card a new rectangle (#1647), with a <c>/Popup</c> to keep it in when the
-    /// note has none. Null takes that <c>/Popup</c> away again, for undo.
+    /// note has none. <see cref="RemoveTextNoteCard"/> undoes that.
     /// </summary>
-    internal void SetTextNoteCard(int pageNumber, PdfRectangle iconRect, PdfRectangle? cardRect)
+    internal void SetTextNoteCard(int pageNumber, PdfRectangle iconRect, PdfRectangle cardRect)
     {
         var saveDocument = GetLoadedDocument();
-        var saveAnnotation = FindTextAnnotationAt(saveDocument, pageNumber, iconRect)
-            ?? throw new InvalidOperationException(
-                $"No sticky note found at the given rect on page {pageNumber}.");
-
-        saveDocument.SetTextAnnotationPopupRect(pageNumber, saveAnnotation, cardRect);
+        saveDocument.PlaceTextAnnotationPopup(pageNumber, TextNoteAt(saveDocument, pageNumber, iconRect), cardRect);
         _logger.LogInformation("Resized sticky note's card on page {PageNumber}", pageNumber);
     }
+
+    /// <summary>Takes away the <c>/Popup</c> that <see cref="SetTextNoteCard"/> gave a note that had none.</summary>
+    internal void RemoveTextNoteCard(int pageNumber, PdfRectangle iconRect)
+    {
+        var saveDocument = GetLoadedDocument();
+        saveDocument.RemoveTextAnnotationPopup(pageNumber, TextNoteAt(saveDocument, pageNumber, iconRect));
+        _logger.LogInformation("Removed sticky note's card on page {PageNumber}", pageNumber);
+    }
+
+    private static PdfAnnotation TextNoteAt(PdfDocument document, int pageNumber, PdfRectangle iconRect) =>
+        FindTextAnnotationAt(document, pageNumber, iconRect)
+        ?? throw new InvalidOperationException($"No sticky note found at the given rect on page {pageNumber}.");
 
     /// <summary>
     /// Drag-to-move a note by its icon (#2455): its own <c>/Rect</c> moves to
@@ -200,78 +207,6 @@ internal sealed class AnnotationWorkflowService
             Math.Abs(a.Rect.Bottom - rect.Bottom) < RectMatchTolerance &&
             Math.Abs(a.Rect.Right - rect.Right) < RectMatchTolerance &&
             Math.Abs(a.Rect.Top - rect.Top) < RectMatchTolerance);
-
-    /// <summary>As <see cref="PdfSignaturePictures.AddSignaturePicture"/> does for a picture.</summary>
-    private PdfAnnotation AddUprightText(PdfDocument document, AnnotationRectRequest request)
-    {
-        var rotation = document.GetPage(request.PageNumber).Rotation;
-        var box = request.Rect.Normalize();
-        var sideways = rotation is 90 or 270;
-        var annotation = document.AddFreeTextAnnotation(
-            request.PageNumber,
-            sideways ? new PdfRectangle(box.Left, box.Bottom, box.Left + box.Height, box.Bottom + box.Width) : box,
-            request.Value ?? string.Empty,
-            author: AuthorName,
-            fontSize: request.FontSize);
-        if (sideways)
-            PdfSignaturePictures.MoveTo(annotation, box);
-        PdfSignaturePictures.KeepUpright(document, annotation, rotation);
-        return annotation;
-    }
-
-    private PdfAnnotation AddRectToDocument(
-        PdfDocument document,
-        AnnotationRectRequest request) => request.Kind switch
-        {
-            AnnotationRectKind.TextNote => document.AddTextAnnotation(
-                request.PageNumber, request.Rect, request.Value ?? string.Empty,
-                author: AuthorName, open: request.Open, withPopup: true, popupRect: request.PopupRect),
-            AnnotationRectKind.Highlight => request.LineRects is { Count: > 0 } lines
-                ? document.AddHighlightAnnotation(request.PageNumber, lines, request.Value ?? string.Empty, AuthorName)
-                : document.AddHighlightAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty, AuthorName),
-            AnnotationRectKind.Underline => request.LineRects is { Count: > 0 } lines
-                ? document.AddUnderlineAnnotation(request.PageNumber, lines, request.Value ?? string.Empty, AuthorName)
-                : document.AddUnderlineAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty, AuthorName),
-            AnnotationRectKind.StrikeOut => request.LineRects is { Count: > 0 } lines
-                ? document.AddStrikeOutAnnotation(request.PageNumber, lines, request.Value ?? string.Empty, AuthorName)
-                : document.AddStrikeOutAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty, AuthorName),
-            AnnotationRectKind.Squiggly => request.LineRects is { Count: > 0 } lines
-                ? document.AddSquigglyAnnotation(request.PageNumber, lines, request.Value ?? string.Empty, AuthorName)
-                : document.AddSquigglyAnnotation(request.PageNumber, request.Rect, request.Value ?? string.Empty, AuthorName),
-            AnnotationRectKind.Square => document.AddSquareAnnotation(
-                request.PageNumber, request.Rect, request.Value, AuthorName),
-            AnnotationRectKind.Circle => document.AddCircleAnnotation(
-                request.PageNumber, request.Rect, request.Value, AuthorName),
-            AnnotationRectKind.FreeText when request.KeepUpright => AddUprightText(document, request),
-            AnnotationRectKind.FreeText => document.AddFreeTextAnnotation(
-                request.PageNumber,
-                request.Rect,
-                request.Value ?? string.Empty,
-                author: AuthorName,
-                fontSize: request.FontSize),
-            AnnotationRectKind.Stamp => document.AddStampAnnotation(
-                request.PageNumber,
-                request.Rect,
-                request.Value ?? throw new ArgumentException("Stamp name is required.", nameof(request)),
-                request.Contents,
-                AuthorName),
-            _ => throw new ArgumentOutOfRangeException(nameof(request))
-        };
-
-    private static (string SuccessMessage, string HistoryDescription) RectMessages(
-        AnnotationRectRequest request) => request.Kind switch
-        {
-            AnnotationRectKind.TextNote => (Strings.StickyNoteAdded, Strings.AddStickyNote),
-            AnnotationRectKind.Highlight => (Strings.HighlightAdded, Strings.AddHighlight),
-            AnnotationRectKind.Underline => (Strings.UnderlineAdded, Strings.AddUnderline),
-            AnnotationRectKind.StrikeOut => (Strings.StrikethroughAdded, Strings.AddStrikethrough),
-            AnnotationRectKind.Squiggly => (Strings.SquigglyAdded, Strings.AddSquiggly),
-            AnnotationRectKind.Square => (Strings.SquareAdded, Strings.AddSquare),
-            AnnotationRectKind.Circle => (Strings.CircleAdded, Strings.AddCircle),
-            AnnotationRectKind.FreeText => (Strings.TextBoxAdded, Strings.AddTextBox),
-            AnnotationRectKind.Stamp => (UiText.Format(Strings.StampAdded, request.Value), UiText.Format(Strings.AddStamp, request.Value)),
-            _ => throw new ArgumentOutOfRangeException(nameof(request))
-        };
 
     /// <summary>
     /// Validate and apply one path-capture transaction to the authoritative
@@ -367,37 +302,6 @@ internal enum AnnotationPathKind
     Polygon,
     PolyLine
 }
-
-internal enum AnnotationRectKind
-{
-    TextNote,
-    Highlight,
-    Underline,
-    StrikeOut,
-    Squiggly,
-    Square,
-    Circle,
-    FreeText,
-    Stamp
-}
-
-internal sealed record AnnotationRectRequest(
-    AnnotationRectKind Kind,
-    int PageNumber,
-    PdfRectangle Rect,
-    string? Value = null,
-    string? Contents = null,
-    double FontSize = 12,
-    bool Open = false,
-    // #1797: TextNote only — the linked /Popup's own /Rect (the draggable
-    // CARD), independent of Rect (the note's true, never-moving anchor).
-    // Null defaults to Rect itself: the popup starts where the note is placed.
-    PdfRectangle? PopupRect = null,
-    // #2009: Highlight / Underline / StrikeOut / Squiggly only — one rectangle per selected
-    // line run, written as one quad per line. Null means Rect is the single run.
-    IReadOnlyList<PdfRectangle>? LineRects = null,
-    // #2693: FreeText only — on a page with /Rotate, turn the text so that it is upright as the page is seen.
-    bool KeepUpright = false);
 
 internal sealed record AnnotationRectResult(
     AnnotationRectRequest Request,

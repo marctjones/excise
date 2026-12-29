@@ -399,6 +399,9 @@
   <data name="Enter" xml:space="preserve">
     <value>Geben Sie Folgendes ein: {0}.</value>
   </data>
+  <data name="EntriesRemovedWhole" xml:space="preserve">
+    <value>{0}; ganz entfernte Einträge, weil der Rest den Begriff verraten würde: {1}</value>
+  </data>
   <data name="ExciseCantAddAnswersToAn" xml:space="preserve">
     <value>Excise kann einem XFA-Formular keine Antworten hinzufügen, ohne es neu zu schreiben.</value>
   </data>
@@ -617,6 +620,12 @@
   </data>
   <data name="IsAlreadyInThisFolderSplitting" xml:space="preserve">
     <value>„{0}“ gibt es in diesem Ordner schon. Beim Aufteilen wird die Datei nicht ersetzt.</value>
+  </data>
+  <data name="IsNotAnImageExciseCan" xml:space="preserve">
+    <value>{0} ist kein Bild, das Excise lesen kann.</value>
+  </data>
+  <data name="IsTooLargeXPixels" xml:space="preserve">
+    <value>{0} ist zu groß: {1} x {2} Pixel.</value>
   </data>
   <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
     <value>er beschreibt entfernten Text und wird auch von Inhalt verwendet, der bleibt</value>
@@ -1767,6 +1776,9 @@
   <data name="TheValueMustBeOrMore" xml:space="preserve">
     <value>Der Wert muss mindestens {0} sein.</value>
   </data>
+  <data name="TheWholeContentWasRemoved" xml:space="preserve">
+    <value>der gesamte Inhalt wurde entfernt, weil der Rest nach einem Schnitt den Begriff verraten könnte oder nicht lesbar wäre</value>
+  </data>
   <data name="ThisCommandIsNotAvailableIn" xml:space="preserve">
     <value>Dieser Befehl ist im aktuellen Zustand des Dokuments nicht verfügbar.</value>
   </data>
@@ -1925,6 +1937,84 @@
   </data>
   <data name="WasRefused" xml:space="preserve">
     <value>{0} wurde abgelehnt. {1}</value>
+  </data>
+  <data name="WholeFileCheckFailed" xml:space="preserve">
+    <value>Excise konnte die Suche nach dem geschwärzten Text in der ganzen Datei nicht abschließen.</value>
+  </data>
+  <data name="WholeFileMore" xml:space="preserve">
+    <value>und {0} weitere</value>
+  </data>
+  <data name="WholeFileObject" xml:space="preserve">
+    <value>{0} (Objekt {1})</value>
+  </data>
+  <data name="WholeFileObjectEntry" xml:space="preserve">
+    <value>{0} (Objekt {1}, /{2})</value>
+  </data>
+  <data name="WholeFileOnPage" xml:space="preserve">
+    <value>{0} auf Seite {1}</value>
+  </data>
+  <data name="WholeFilePlaceAttachment" xml:space="preserve">
+    <value>ein Anhang</value>
+  </data>
+  <data name="WholeFilePlaceBookmark" xml:space="preserve">
+    <value>ein Lesezeichen</value>
+  </data>
+  <data name="WholeFilePlaceColor" xml:space="preserve">
+    <value>der Name einer Farbe</value>
+  </data>
+  <data name="WholeFilePlaceComment" xml:space="preserve">
+    <value>ein Kommentar oder Link</value>
+  </data>
+  <data name="WholeFilePlaceDestination" xml:space="preserve">
+    <value>der Name eines Linkziels</value>
+  </data>
+  <data name="WholeFilePlaceDocumentProperties" xml:space="preserve">
+    <value>die Dokumenteigenschaften</value>
+  </data>
+  <data name="WholeFilePlaceFont" xml:space="preserve">
+    <value>eine Schriftart</value>
+  </data>
+  <data name="WholeFilePlaceFormField" xml:space="preserve">
+    <value>ein Formularfeld</value>
+  </data>
+  <data name="WholeFilePlaceLayer" xml:space="preserve">
+    <value>eine Ebene</value>
+  </data>
+  <data name="WholeFilePlaceMetadata" xml:space="preserve">
+    <value>XMP-Metadaten</value>
+  </data>
+  <data name="WholeFilePlaceOther" xml:space="preserve">
+    <value>ein anderer Teil der Datei</value>
+  </data>
+  <data name="WholeFilePlacePageContent" xml:space="preserve">
+    <value>verborgene Daten im Seiteninhalt</value>
+  </data>
+  <data name="WholeFilePlacePageLabel" xml:space="preserve">
+    <value>eine Seitenbezeichnung</value>
+  </data>
+  <data name="WholeFilePlacePicture" xml:space="preserve">
+    <value>Daten in einem Bild</value>
+  </data>
+  <data name="WholeFilePlaceProgramData" xml:space="preserve">
+    <value>private Daten eines anderen Programms</value>
+  </data>
+  <data name="WholeFilePlaceScript" xml:space="preserve">
+    <value>ein Skript</value>
+  </data>
+  <data name="WholeFilePlaceSignature" xml:space="preserve">
+    <value>eine Signatur</value>
+  </data>
+  <data name="WholeFilePlaceTag" xml:space="preserve">
+    <value>ein Tag für Screenreader</value>
+  </data>
+  <data name="WholeFilePlaceXfaForm" xml:space="preserve">
+    <value>das XFA-Formular</value>
+  </data>
+  <data name="WholeFileStillHolds_One" xml:space="preserve">
+    <value>Excise hat die ganze Datei durchsucht und findet den geschwärzten Text noch an {0} Stelle: {1}. Es kann zufällig dasselbe Wort sein. Prüfen Sie sie, bevor Sie diese Kopie weitergeben.</value>
+  </data>
+  <data name="WholeFileStillHolds_Other" xml:space="preserve">
+    <value>Excise hat die ganze Datei durchsucht und findet den geschwärzten Text noch an {0} Stellen: {1}. Manches kann zufällig dasselbe Wort sein. Prüfen Sie sie, bevor Sie diese Kopie weitergeben.</value>
   </data>
   <data name="WriteASmallerCopyOfThe" xml:space="preserve">
     <value>Eine kleinere Kopie des Dokuments schreiben: neu komprimieren, Dubletten zusammenlegen und auf Wunsch Bilder herunterrechnen. Das Original wird nie überschrieben.</value>

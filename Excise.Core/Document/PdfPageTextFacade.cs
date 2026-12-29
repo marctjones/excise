@@ -215,20 +215,16 @@ public partial class PdfPage
     }
 
     /// <summary>
-    /// Page text and words for a caller that keeps its own compact copy and
-    /// must not leave this page's letters cached behind it — the App's
-    /// document text index, which visits every page (#1485).
+    /// The page's text, and the page as Find searches it, for a caller that keeps them for every page and must not
+    /// leave the page's letters cached behind it (#1485).
     /// </summary>
     /// <remarks>
-    /// Same bytes, same walker, same word builder and the same text as
-    /// <see cref="Text"/> and <see cref="GetWords"/>: when the page's letters
-    /// are already cached they are reused, otherwise the page is walked and the
-    /// letters are dropped after the words are built. Neither path touches the
-    /// document's most-recently-used order, so a background build does not
-    /// evict the pages a reader is working on. The text is cached (it is one
-    /// string); the letters and words are not.
+    /// Same bytes, same walker and the same text as <see cref="Text"/>: when the page's letters are already cached they
+    /// are reused, otherwise the page is walked and the letters are dropped. Neither path touches the document's
+    /// most-recently-used order, so a background build does not evict the pages a reader is working on. The text is
+    /// cached (it is one string); the letters are not.
     /// </remarks>
-    internal (string Text, IReadOnlyList<Excise.Core.Text.Word> Words, int Generation) ExtractTextAndWordsWithoutRetainingLetters(
+    internal (string Text, Excise.Core.Redaction.PageFind Find, int Generation) ReadForFind(
         CancellationToken cancellationToken = default)
     {
         // Read BEFORE the letters, and returned: a rewrite that lands during
@@ -241,9 +237,6 @@ public partial class PdfPage
             Interlocked.Increment(ref _textWalkCount);
             letters = new Excise.Core.Text.TextExtractor(this).ExtractLetters(cancellationToken);
         }
-        var words = _cachedWords is { } cachedWords && ReferenceEquals(letters, _cachedLetters)
-            ? cachedWords
-            : Excise.Core.Text.TextExtractor.BuildWords(Excise.Core.Text.ActualTextReading.Read(letters));
 
         var text = _cachedText;
         if (text == null)
@@ -251,7 +244,7 @@ public partial class PdfPage
             text = BuildPageText(letters);
             StoreText(text, generation);
         }
-        return (text, words, generation);
+        return (text, new Excise.Core.Redaction.PageFind(letters), generation);
     }
 
     /// <summary>
@@ -362,13 +355,9 @@ public partial class PdfPage
     }
 
     /// <summary>
-    /// <see cref="Text"/>, and where on the page each character of it stands (#2782).
+    /// <see cref="Text"/>, and where on the page each character of it stands (#2782). This is what the
+    /// file holds; <see cref="GetShownTextWithPositions"/> reads what the page shows.
     /// </summary>
-    /// <param name="onlyAsShown">
-    /// For a reader of the page rather than of the file. Text in layers that are off is left out, text
-    /// painted several times in one place to look bold is read once, and a form field or note reads as
-    /// what it draws, without its stored value. Never use it to decide what the file holds.
-    /// </param>
     /// <param name="cancellationToken">Gives up reading a very large page.</param>
     /// <returns>
     /// The text, and one entry for each Unicode code point of it (<c>string.EnumerateRunes</c>, which
@@ -378,16 +367,27 @@ public partial class PdfPage
     /// end has null, and so has a space where the letters around it leave no gap.
     /// </returns>
     public (string Text, IReadOnlyList<PdfRectangle?> Positions) GetTextWithPositions(
-        bool onlyAsShown = false, CancellationToken cancellationToken = default)
-    {
-        var letters = onlyAsShown
-            ? Excise.Core.Text.RepeatedLetters.LeaveOut(
-                Excise.Core.Text.TextExtractor.AsDrawn(this)
-                    .ExtractLetters(cancellationToken)
-                    .Where(letter => !letter.IsInHiddenOptionalContent))
-            : GetLetters(cancellationToken);
-        return Excise.Core.Text.TextPositions.Join(InPageTextOrder(Excise.Core.Text.ActualTextReading.Read(letters)));
-    }
+        CancellationToken cancellationToken = default) =>
+        JoinWithPositions(GetLetters(cancellationToken));
+
+    /// <summary>
+    /// The text a reader of the page sees, and where each character of it stands (#2782). Text in layers
+    /// that are off is left out, text painted several times in one place to look bold is read once, and a
+    /// form field or note reads as what it draws, without its stored value. Never use it to decide what
+    /// the file holds; that is <see cref="GetTextWithPositions"/>.
+    /// </summary>
+    /// <param name="cancellationToken">Gives up reading a very large page.</param>
+    /// <returns>The text and its positions, as <see cref="GetTextWithPositions"/> returns them.</returns>
+    public (string Text, IReadOnlyList<PdfRectangle?> Positions) GetShownTextWithPositions(
+        CancellationToken cancellationToken = default) =>
+        JoinWithPositions(Excise.Core.Text.RepeatedLetters.LeaveOut(
+            Excise.Core.Text.TextExtractor.AsDrawn(this)
+                .ExtractLetters(cancellationToken)
+                .Where(letter => !letter.IsInHiddenOptionalContent)));
+
+    private (string Text, IReadOnlyList<PdfRectangle?> Positions) JoinWithPositions(
+        IReadOnlyList<Excise.Core.Graphics.Letter> letters) =>
+        Excise.Core.Text.TextPositions.Join(InPageTextOrder(Excise.Core.Text.ActualTextReading.Read(letters)));
 
     private void StoreText(string text, int generation)
     {

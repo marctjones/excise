@@ -78,8 +78,7 @@ internal sealed class AnnotationActions : ViewModelBase, Services.ISaveParticipa
     /// <inheritdoc cref="FreeTextAnnotationActions.FreeTextEditor"/>
     public FreeTextEditorViewModel? FreeTextEditor => _freeText.FreeTextEditor;
 
-    public Task AddFreeTextAnnotationFromDragAsync(string? contentsOverride = null)
-        => _freeText.AddFreeTextAnnotationFromDragAsync(contentsOverride);
+    public Task AddFreeTextAnnotationFromDragAsync() => _freeText.AddFreeTextAnnotationFromDragAsync();
 
     internal void OpenFreeTextEditor(int pageNumber, PdfRectangle rect, string typed)
         => _freeText.OpenFreeTextEditor(pageNumber, rect, typed);

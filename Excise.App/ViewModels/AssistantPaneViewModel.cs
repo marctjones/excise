@@ -346,7 +346,7 @@ internal sealed class AssistantPaneViewModel : ViewModelBase
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                var page = PageWordStore.Get(document.GetPage(number), cancellationToken);
+                var page = PageTextStore.Get(document.GetPage(number), cancellationToken);
                 if (page.HasText)
                     text.Append(UiText.Format(Strings.Page7, number) + "\n").Append(page.Text.Trim()).Append("\n\n");
                 else if (page.ShowsOnlyPictures)

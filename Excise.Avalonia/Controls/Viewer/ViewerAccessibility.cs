@@ -896,7 +896,7 @@ internal sealed class ViewerAccessibility
         foreach (var item in items)
         {
             if (doc.Resolve(item) is not PdfDictionary kid
-                || kid.GetNameOrNull("Type") != "OBJR" || !kid.TryGetValue("Obj", out var obj))
+                || kid.ResolveName(doc, "Type") != "OBJR" || !kid.TryGetValue("Obj", out var obj))
                 continue;
             if (doc.Resolve(obj) is PdfDictionary target)
                 yield return target;

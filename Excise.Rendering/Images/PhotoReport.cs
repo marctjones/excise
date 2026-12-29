@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Rendering.Paper;
 using SkiaSharp;
@@ -26,14 +27,14 @@ internal static class PhotoReport
     /// <param name="mayBePart">The decoded picture may hold only the part the canvas shows.</param>
     internal static void Add(
         ICollection<DrawnPicture> sink, SKRect page, PageCanvas canvas,
-        PdfStream imageStream, int bitsPerComponent, SKBitmap? bitmap, bool mayBePart)
+        PdfDocument document, PdfStream imageStream, int bitsPerComponent, SKBitmap? bitmap, bool mayBePart)
     {
         var placed = MapRect(canvas.TotalMatrix, new SKRect(0, 0, 1, 1));
         var onPage = SKRect.Intersect(placed, page);
         var share = (double)onPage.Width * onPage.Height / ((double)page.Width * page.Height);
         if (!(share >= SmallestPhotoShare && share < PageSizedPictureShare)
             || bitsPerComponent == 1
-            || imageStream.GetBool("ImageMask")
+            || imageStream.ResolveBool(document, "ImageMask")
             || imageStream.Filters.Any(f => f is "CCITTFaxDecode" or "CCF" or "JBIG2Decode"))
             return;
 

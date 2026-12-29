@@ -68,7 +68,7 @@ internal static class ImageLayerRecovery
         // read as "no orphaned images".
         var reachable = document.ComputeReachableObjects();
         var images = document.GetAllObjects()
-            .Where(o => o.Object is PdfStream s && s.GetNameOrNull("Subtype") == "Image")
+            .Where(o => o.Object is PdfStream s && s.ResolveName(document, "Subtype") == "Image")
             .Select(o => (Number: o.ObjectNumber, Image: (PdfStream)o.Object))
             .ToList();
 
@@ -79,13 +79,13 @@ internal static class ImageLayerRecovery
         {
             if (reachable.Contains(number)) continue;
 
-            var (width, height) = Dimensions(image);
+            var (width, height) = Dimensions(document, image);
             if (width < MinPixelDimension || height < MinPixelDimension) continue;
 
             // The swap signature: a referenced image of the same pixel size.
             // Without it, an orphan is ordinary incremental-update debris and
             // belongs to the prior-revision channel, not here.
-            if (!referenced.Any(r => Dimensions(r.Image) == (width, height))) continue;
+            if (!referenced.Any(r => Dimensions(document, r.Image) == (width, height))) continue;
 
             found.Add(new ImageLayerLeak(
                 "orphaned-image", number, width, height,
@@ -98,13 +98,13 @@ internal static class ImageLayerRecovery
     {
         foreach (var (number, _, obj) in document.GetAllObjects())
         {
-            if (obj is not PdfStream image || image.GetNameOrNull("Subtype") != "Image") continue;
+            if (obj is not PdfStream image || image.ResolveName(document, "Subtype") != "Image") continue;
 
             if (image.ResolveStream(document, "SMask") is not { } mask)
                 continue;
-            if (!IsFullyTransparent(mask)) continue;
+            if (!IsFullyTransparent(document, mask)) continue;
 
-            var (width, height) = Dimensions(image);
+            var (width, height) = Dimensions(document, image);
             if (width < MinPixelDimension || height < MinPixelDimension) continue;
 
             found.Add(new ImageLayerLeak(
@@ -120,7 +120,7 @@ internal static class ImageLayerRecovery
     /// treated as NOT fully transparent, so the channel stays quiet rather than
     /// guessing — a false positive here would accuse an ordinary design idiom.
     /// </summary>
-    private static bool IsFullyTransparent(PdfStream mask)
+    private static bool IsFullyTransparent(PdfDocument document, PdfStream mask)
     {
         byte[] data;
         try { data = mask.DecodedData; }
@@ -129,14 +129,14 @@ internal static class ImageLayerRecovery
 
         // Only the simple 8-bit grey case is judged; anything else is left
         // alone rather than approximated.
-        if (mask.GetOptional("BitsPerComponent") is not PdfInteger { Value: 8 }) return false;
+        if (mask.ResolveInt(document, "BitsPerComponent", 0) != 8) return false;
         return data.All(b => b == 0);
     }
 
-    private static (int Width, int Height) Dimensions(PdfStream image)
+    private static (int Width, int Height) Dimensions(PdfDocument document, PdfStream image)
     {
-        var w = image.GetOptional("Width") is PdfInteger width ? (int)width.Value : 0;
-        var h = image.GetOptional("Height") is PdfInteger height ? (int)height.Value : 0;
+        var w = image.ResolveInt(document, "Width", 0);
+        var h = image.ResolveInt(document, "Height", 0);
         return (w, h);
     }
 }

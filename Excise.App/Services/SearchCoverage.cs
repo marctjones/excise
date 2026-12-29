@@ -35,7 +35,7 @@ internal sealed class SearchCoverage
     }
 
     /// <summary>Records a page that was read.</summary>
-    internal void AddRead(int pageIndex, PageWordStore.PageText page, bool hasAnnotationText)
+    internal void AddRead(int pageIndex, PageTextStore.PageText page, bool hasAnnotationText)
     {
         _foundText |= page.HasText || hasAnnotationText;
         if (page.ShowsOnlyPictures)

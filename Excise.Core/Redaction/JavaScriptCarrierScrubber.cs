@@ -7,44 +7,21 @@ namespace Excise.Core.Redaction;
 internal static class JavaScriptCarrierScrubber
 {
     /// <summary>
-    /// #1151 — JavaScript actions carry text in their <c>/JS</c> source. A
-    /// document-level <c>/Names/JavaScript</c> name tree, plus <c>/OpenAction</c>
-    /// and catalog <c>/AA</c>, can restate a redacted string; cut it out (the
-    /// source is plain text, unlike an embedded binary).
+    /// #1151 — JavaScript actions carry text in their <c>/JS</c> source, a string or a stream, wherever an action
+    /// can be. A word cut out of code can be read back from the rest, so by default the whole script goes and
+    /// leaves an action that does nothing.
     /// </summary>
     internal static bool ScrubJavaScript(PdfDocument document, CarrierScrub scrub)
     {
         var changed = false;
-        // #2647: arrays too, since one can hold itself. Each node is then read once, so the walk ends
-        // without a limit that could stop it before the last script.
-        var visited = new HashSet<PdfObject>(ReferenceEqualityComparer.Instance);
-        var stack = new Stack<PdfObject>();
-
-        var names = document.Catalog?.ResolveDictionary(document, "Names");
-        if (names != null) stack.Push(names.GetOptional("JavaScript") ?? PdfNull.Instance);
-        if (document.Catalog?.GetOptional("OpenAction") is { } oa) stack.Push(oa);
-        if (document.Catalog?.GetOptional("AA") is { } aa) stack.Push(aa);
-
-        while (stack.Count > 0)
+        foreach (var action in RedactionFeatureStripper.ReachableDictionaries(document))
         {
-            var obj = document.Resolve(stack.Pop());
-            if (obj is PdfDictionary node)
-            {
-                if (!visited.Add(node)) continue;
-                if (document.Resolve(node.GetOptional("JS") ?? PdfNull.Instance) is PdfString js
-                    && scrub.TryApply(js.Value, out var scrubbedJs))
-                {
-                    node.SetString("JS", scrubbedJs);
-                    changed = true;
-                }
-                // Name-tree nodes (/Names, /Kids) and action chains (/Next).
-                foreach (var key in new[] { "Names", "Kids", "Next" })
-                    if (node.GetOptional(key) is { } sub) stack.Push(sub);
-            }
-            else if (obj is PdfArray a && visited.Add(a))
-            {
-                foreach (var e in a) stack.Push(e);
-            }
+            var source = MarkupText.StringOrStream(document, action.GetOptional("JS"), out var unreadable);
+            if (unreadable) scrub.Unexamined = "a script could not be decoded, so it was not examined and may still hold the term";
+            if (!scrub.TryApply(source, out var scrubbed)) continue;
+            action.SetString("JS", scrubbed);
+            if (scrubbed.Length == 0) scrub.RecordWhole("a script");
+            changed = true;
         }
         return changed;
     }

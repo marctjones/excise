@@ -136,20 +136,12 @@ internal static partial class XfaScripts
             {
                 if (ClientSource(script) is not { JavaScript: true } || !budget.Scripts.MayRun())
                     continue;
-                budget.Scripts.Running = $"the form's own script '{script.AttrOr("name", "")}'";
-                model.BeginScript();
-                try
+                // One that does not run is reported by the scripts that use it.
+                Attempt(model, budget, $"the form's own script '{script.AttrOr("name", "")}'", () =>
                 {
-                    // One that does not run is reported by the scripts that use it.
-                    if (JsEngine.Start(model.Library(node, script), new JavaScriptHost(model, node), LimitsFor(budget.Scripts), budget.Scripts.Stop).Ran)
-                        model.EndScript();
-                    else
-                        model.AbortScript();
-                }
-                catch (FormCalcRuntimeException)
-                {
-                    model.AbortScript();
-                }
+                    if (!JsEngine.Start(model.Library(node, script), new JavaScriptHost(model, node), LimitsFor(budget.Scripts), budget.Scripts.Stop).Ran)
+                        throw new FormCalcRuntimeException("it did not run.");
+                });
                 budget.CheckTimeAndCancellation();
             }
         }
@@ -201,57 +193,75 @@ internal static partial class XfaScripts
         return type.Contains("javascript", StringComparison.OrdinalIgnoreCase) ? new XfaScriptSource(script.Value, JavaScript: true) : null;
     }
 
-    /// <summary>Run one script; true when it changed the form. Failure undoes the script's writes.</summary>
-    private static bool RunOne(ScriptModel model, ScriptNode node, XfaScriptSource source, string activity,
-        XfaBudget budget, XfaReport report, bool store, out bool ok)
+    /// <summary>
+    /// Run a script and what follows from it as one change to the form: when it fails, all of it is taken back.
+    /// Null when it is done, else why not.
+    /// </summary>
+    private static ScriptFailure? Attempt(ScriptModel model, XfaBudget budget, string what, Action run)
     {
-        ok = true;
-        budget.Scripts.Running = $"{activity} on '{node.Name}'";
+        budget.Scripts.Running = what;
         model.BeginScript();
         try
         {
-            if (source.JavaScript)
-            {
-                var answer = RunJavaScript(model, node, source.Text, budget.Scripts);
-                // A calculation's result is the field's value. Most scripts set the value themselves, and one that
-                // sets something else ends with that value, which is not this field's.
-                if (store && answer != null && !model.ChangedAnything && !node.SetValue(answer))
-                    throw new FormCalcRuntimeException("what it works out is not a value the field can hold.");
-            }
-            else if (EvaluateFormula(source.Text, new Host(model, node), budget.Scripts.Stop, model.CheckDeadline) is { } scalar && store)
-            {
-                var text = scalar is double d ? FormCalcValue.NumberToText(d) : (string)scalar;
-                model.Write(node, text);
-            }
-            var changed = model.EndScript();
-            report.ScriptRan(activity, (model.PageNumber == null ? (object)node.Form! : node.Form!.Element, source.Text));
-            foreach (var message in model.Messages)
-                report.Message(message);
-            foreach (var note in model.Notes)
-                report.Note(note);
-            return changed;
+            run();
+            return null;
         }
         catch (Exception ex) when (ex is FormCalcSyntaxException or FormCalcRuntimeException)
         {
             model.AbortScript();
             budget.Scripts.MayRun();
-            ok = false;
-            report.ScriptFailed($"{activity} on '{node.Name}': {ex.Message}");
-            return false;
+            return new ScriptFailure($"{what}: {ex.Message}", Stopped: false);
         }
         catch (OperationCanceledException) when (!budget.Cancelled)
         {
             // Only the scripts were stopped, and MayRun keeps that for the layout.
             model.AbortScript();
             budget.Scripts.MayRun();
-            ok = false;
-            return false;
+            return new ScriptFailure($"{what}: it was stopped.", Stopped: true);
         }
         catch (Exception ex) when (ex is OperationCanceledException or XfaLayoutException)
         {
             model.AbortScript();
             throw;
         }
+    }
+
+    /// <param name="Stopped">The person, or the limit for all scripts together, ended it.</param>
+    private sealed record ScriptFailure(string Why, bool Stopped);
+
+    private static object? Evaluate(ScriptModel model, ScriptNode node, XfaScriptSource source, XfaBudget budget, EventObject? ev = null) =>
+        source.JavaScript ? RunJavaScript(model, node, source.Text, budget.Scripts)
+            : EvaluateFormula(source.Text, new Host(model, node, ev), budget.Scripts.Stop, model.CheckDeadline);
+
+    /// <summary>Run one script of the form's opening; true when it changed the form.</summary>
+    private static bool RunOne(ScriptModel model, ScriptNode node, XfaScriptSource source, string activity,
+        XfaBudget budget, XfaReport report, bool store, out bool ok)
+    {
+        var failure = Attempt(model, budget, $"{activity} on '{node.Name}'", () =>
+        {
+            var answer = Evaluate(model, node, source, budget);
+            if (!store || answer == null)
+                return;
+            // A calculation's result is the field's value. Most of those in JavaScript set the value themselves, and one that
+            // sets something else ends with that value, which is not this field's.
+            if (!source.JavaScript)
+                model.Write(node, answer is double d ? FormCalcValue.NumberToText(d) : (string)answer);
+            else if (!model.ChangedAnything && !node.SetValue(answer))
+                throw new FormCalcRuntimeException("what it works out is not a value the field can hold.");
+        });
+        ok = failure == null;
+        if (failure != null)
+        {
+            if (!failure.Stopped)
+                report.ScriptFailed(failure.Why);
+            return false;
+        }
+        report.ScriptRan(activity, (model.PageNumber == null ? (object)node.Form! : node.Form!.Element, source.Text));
+        foreach (var message in model.Messages)
+            report.Message(message);
+        foreach (var note in model.Notes)
+            report.Note(note);
+        return model.HasChanged;
     }
 
     private static object? EvaluateFormula(string source, Host host, CancellationToken stop, Action checkDeadline) =>
@@ -295,32 +305,12 @@ internal static partial class XfaScripts
     /// <paramref name="typed"/> is the entry as the person typed it; null when nothing was typed.
     /// </summary>
     public static XfaEventRun RunEvent(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? newText, string? oldText,
-        XfaBudget budget, string? typed = null, int? pages = null, Func<XElement, XfaFormNode>? newRow = null, XElement? data = null) =>
-        RunOnce(root, libraries, script, newText, oldText, budget, keep: true, out _, typed, pages, newRow, data);
-
-    /// <summary>
-    /// Ask a <c>validate</c> script whether the form's value is good. Whatever it writes is undone. A script
-    /// that gives no answer does not object. <paramref name="run"/> says why a script did not finish.
-    /// </summary>
-    public static bool RunCheck(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? text, XfaBudget budget,
-        out XfaEventRun run)
+        XfaBudget budget, string? typed = null, int? pages = null, Func<XElement, XfaFormNode>? newRow = null, XElement? data = null)
     {
-        run = RunOnce(root, libraries, script, text, text, budget, keep: false, out var answer);
-        if (run.Failure != null || answer == null)
-            return true;
-        return script.Source.JavaScript
-            ? answer switch { bool b => b, double d => d != 0 && !double.IsNaN(d), string s => s.Length > 0, _ => true }
-            : FormCalcValue.IsTrue(answer);
-    }
-
-    private static XfaEventRun RunOnce(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? newText, string? oldText,
-        XfaBudget budget, bool keep, out object? answer, string? typed = null, int? pages = null,
-        Func<XElement, XfaFormNode>? newRow = null, XElement? data = null)
-    {
-        answer = null;
         using var counting = budget.Scripts.Count();
         var paths = XfaFormSom.Paths(root, budget);
-        var ev = new EventObject(newText ?? "", oldText ?? "");
+        var isChange = script.Activity == "change";
+        var ev = new EventObject(newText ?? "", oldText ?? "") { IsChange = isChange, CanType = typed != null && isChange };
         var model = new ScriptModel(root, new XfaReport(), ev, dataRoot: data)
         {
             Libraries = libraries,
@@ -330,84 +320,29 @@ internal static partial class XfaScripts
             CheckDeadline = () => CheckDeadline(budget),
             Clock = budget.Scripts,
         };
-        if (model.Nodes.FirstOrDefault(n => paths.GetValueOrDefault(n.Form!) == script.Path) is not { } node)
-            return XfaEventRun.Failed($"{script.Activity} on '{script.Path}': the object is no longer in the form.");
-        ev.Target = node;
-        ev.CanType = typed != null && script.Activity == "change";
-        ev.IsChange = script.Activity == "change";
-        // What the person sees of a chosen item is its text, not the value saved for it.
-        ev.ShownText = node.Form!.Kind == XfaNodeKind.Field
-            ? XfaValues.ChoiceItems(node.Form).Where(i => i.Save == ev.NewText).Select(i => i.Display).FirstOrDefault(ev.NewText)
-            : ev.NewText;
+        if (TargetOf(model, ev, script, paths) is not { } node)
+            return Gone(script);
 
-        var what = $"{script.Activity} on '{(node.Name.Length > 0 ? node.Name : script.Path)}'";
-        budget.Scripts.Running = what;
-        model.BeginScript();
-        string? left = null;
-        try
+        XfaEventRun? run = null;
+        var failure = Attempt(model, budget, Name(script, node), () =>
         {
-            answer = script.Source.JavaScript
-                ? RunChange(out left)
-                : EvaluateFormula(script.Source.Text, new Host(model, node, ev), budget.Scripts.Stop, () => CheckDeadline(budget));
-            var values = new List<XfaValueChange>();
-            var state = new List<(string, string)>();
-            var moved = new Dictionary<string, string?>(StringComparer.Ordinal);
-            var now = paths;
-            if (model.Rows.Count > 0)
-            {
-                now = XfaFormSom.Paths(root, budget);
-                foreach (var (form, path) in paths)
-                {
-                    if (now.GetValueOrDefault(form) is var place && place != path)
-                        moved[path] = place;
-                }
-            }
-            foreach (var (written, before) in model.Written)
-            {
-                var form = written.Form!;
-                if (!now.TryGetValue(form, out var path) && model.Rows.Count > 0)
-                    continue;   // its row is gone
-                if (string.IsNullOrEmpty(path))
-                    throw new FormCalcRuntimeException("it changes a part of the form that has no name.");
-                if (!string.Equals(form.Value ?? "", before.Value ?? "", StringComparison.Ordinal))
-                    values.Add(new XfaValueChange(path, before.Value, form.Value));
-                state.AddRange(XfaScriptState.Changes(path, before, form));
-                // The row's own scripts run next, and must not take the value back.
-                if (form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup && model.IsInAddedRow(written))
-                    state.Add((XfaScriptState.Filled(written.Parent is ScriptNode { Form: { Kind: XfaNodeKind.ExclGroup } group } ? now[group] : path), "1"));
-            }
-            var run = new XfaEventRun(values, state, null) { Records = model.Records(), Rows = [.. model.Rows], Moved = moved, Messages = [.. model.Messages], Notes = [.. model.Notes], Left = left == typed ? null : left };
-            if (keep)
-                model.EndScript();
+            string? left = null;
+            if (script.Source.JavaScript)
+                RunChange(out left);
             else
-                model.AbortScript();
-            return run;
-        }
-        catch (Exception ex) when (ex is FormCalcSyntaxException or FormCalcRuntimeException)
-        {
-            model.AbortScript();
-            budget.Scripts.MayRun();
-            return XfaEventRun.Failed($"{what}: {ex.Message}");
-        }
-        catch (OperationCanceledException) when (!budget.Cancelled)
-        {
-            model.AbortScript();
-            budget.Scripts.MayRun();
-            return XfaEventRun.Failed($"{what}: it was stopped.");
-        }
-        catch (Exception ex) when (ex is OperationCanceledException or XfaLayoutException)
-        {
-            model.AbortScript();
-            throw;
-        }
+                Evaluate(model, node, script.Source, budget, ev);
+            run = Outcome(model, paths, budget) with { Left = left == typed ? null : left };
+        });
+        return failure == null ? run! : XfaEventRun.Failed(failure.Why);
 
         // Most scripts only want to know what the field holds now. One that asks for the letter typed is undone and run for each letter.
-        object? RunChange(out string? textLeft)
+        void RunChange(out string? textLeft)
         {
             textLeft = null;
             try
             {
-                return RunJavaScript(model, node, script.Source.Text, budget.Scripts);
+                RunJavaScript(model, node, script.Source.Text, budget.Scripts);
+                return;
             }
             catch (TypingWantedException)
             {
@@ -420,8 +355,99 @@ internal static partial class XfaScripts
                 CheckDeadline(budget);
                 RunJavaScript(model, node, script.Source.Text, budget.Scripts);
             });
-            return null;
         }
+    }
+
+    /// <summary>
+    /// Ask a <c>validate</c> script whether the form's value is good. Whatever it writes is undone. A script
+    /// that gives no answer does not object. <paramref name="run"/> says why a script did not finish.
+    /// </summary>
+    public static bool RunCheck(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? text, XfaBudget budget,
+        out XfaEventRun run)
+    {
+        using var counting = budget.Scripts.Count();
+        var paths = XfaFormSom.Paths(root, budget);
+        var ev = new EventObject(text ?? "", text ?? "");
+        var model = new ScriptModel(root, new XfaReport(), ev)
+        {
+            Libraries = libraries,
+            Questions = budget.Scripts.Questions,
+            CheckDeadline = () => CheckDeadline(budget),
+            Clock = budget.Scripts,
+        };
+        if (TargetOf(model, ev, script, paths) is not { } node)
+        {
+            run = Gone(script);
+            return true;
+        }
+
+        object? answer = null;
+        XfaEventRun? done = null;
+        var failure = Attempt(model, budget, Name(script, node), () =>
+        {
+            answer = Evaluate(model, node, script.Source, budget, ev);
+            done = Outcome(model, paths, budget);
+        });
+        model.AbortScript();
+        run = failure == null ? done! : XfaEventRun.Failed(failure.Why);
+        if (failure != null || answer == null)
+            return true;
+        return script.Source.JavaScript
+            ? answer switch { bool b => b, double d => d != 0 && !double.IsNaN(d), string s => s.Length > 0, _ => true }
+            : FormCalcValue.IsTrue(answer);
+    }
+
+    /// <summary>The object the script belongs to, which <paramref name="ev"/> then speaks of; null when the form no longer has it.</summary>
+    private static ScriptNode? TargetOf(ScriptModel model, EventObject ev, XfaEventScript script, IReadOnlyDictionary<XfaFormNode, string> paths)
+    {
+        if (model.Nodes.FirstOrDefault(n => paths.GetValueOrDefault(n.Form!) == script.Path) is not { } node)
+            return null;
+        ev.Target = node;
+        // What the person sees of a chosen item is its text, not the value saved for it.
+        if (node.Form!.Kind == XfaNodeKind.Field)
+            ev.ShownText = XfaValues.ChoiceItems(node.Form).Where(i => i.Save == ev.NewText).Select(i => i.Display).FirstOrDefault(ev.NewText);
+        return node;
+    }
+
+    private static XfaEventRun Gone(XfaEventScript script) =>
+        XfaEventRun.Failed($"{script.Activity} on '{script.Path}': the object is no longer in the form.");
+
+    /// <summary>What a failure calls the script.</summary>
+    private static string Name(XfaEventScript script, ScriptNode node) =>
+        $"{script.Activity} on '{(node.Name.Length > 0 ? node.Name : script.Path)}'";
+
+    /// <summary>What the script that has just run did to the form, by path.</summary>
+    /// <param name="paths">Where the form's parts were before it ran.</param>
+    private static XfaEventRun Outcome(ScriptModel model, IReadOnlyDictionary<XfaFormNode, string> paths, XfaBudget budget)
+    {
+        var values = new List<XfaValueChange>();
+        var state = new List<(string, string)>();
+        var moved = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var now = paths;
+        if (model.Rows.Count > 0)
+        {
+            now = XfaFormSom.Paths(model.Merged, budget);
+            foreach (var (form, path) in paths)
+            {
+                if (now.GetValueOrDefault(form) is var place && place != path)
+                    moved[path] = place;
+            }
+        }
+        foreach (var (written, before) in model.Written)
+        {
+            var form = written.Form!;
+            if (!now.TryGetValue(form, out var path) && model.Rows.Count > 0)
+                continue;   // its row is gone
+            if (string.IsNullOrEmpty(path))
+                throw new FormCalcRuntimeException("it changes a part of the form that has no name.");
+            if (!string.Equals(form.Value ?? "", before.Value ?? "", StringComparison.Ordinal))
+                values.Add(new XfaValueChange(path, before.Value, form.Value));
+            state.AddRange(XfaScriptState.Changes(path, before, form));
+            // The row's own scripts run next, and must not take the value back.
+            if (form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup && model.IsInAddedRow(written))
+                state.Add((XfaScriptState.Filled(written.Parent is ScriptNode { Form: { Kind: XfaNodeKind.ExclGroup } group } ? now[group] : path), "1"));
+        }
+        return new XfaEventRun(values, state, null) { Records = model.Records(), Rows = [.. model.Rows], Moved = moved, Messages = [.. model.Messages], Notes = [.. model.Notes] };
     }
 
     // The form as a script sees it ---------------------------------------------------------------
@@ -452,13 +478,22 @@ internal static partial class XfaScripts
         private readonly XfaReport _report;
         private EventObject? _event;
         private readonly XfaPageCount? _pageCount;
-        private readonly List<(ScriptNode Node, XfaNodeState State)> _undo = new();
-        private readonly HashSet<ScriptNode> _remembered = new();
+
+        /// <summary>What takes back all that the running script changed, run from last to first.</summary>
+        private readonly List<Action> _undo = new();
+
+        /// <summary>What <see cref="_undo"/> has a step for already.</summary>
+        private readonly HashSet<object> _undoable = new();
+
+        /// <summary>The parts of the form the running script changed, with what they were before it.</summary>
+        private readonly OrderedDictionary<ScriptNode, XfaNodeState> _written = new();
+
+        /// <summary>The same for the form's data beside its fields.</summary>
+        private readonly OrderedDictionary<XElement, (string? TypeName, string Value)> _writtenRecords = new();
+
         private readonly List<string> _messages = new();
         private readonly HashSet<string> _notes = new(StringComparer.Ordinal);
         private readonly Dictionary<(ScriptNode, string), object?> _unshown = new();
-        private readonly List<(XElement Element, string? TypeName, string Value)> _recordUndo = new();
-        private bool _changed;
 
         public ScriptModel(XfaFormNode root, XfaReport report, EventObject? ev, XfaPageCount? pageCount)
             : this(root, report, ev, pageCount, dataRoot: null)
@@ -500,7 +535,10 @@ internal static partial class XfaScripts
         public bool ForEvents { get; }
 
         /// <summary>What the running script has changed: each object once, with what it held before.</summary>
-        public IEnumerable<(ScriptNode Node, XfaNodeState Before)> Written => _undo;
+        public IReadOnlyDictionary<ScriptNode, XfaNodeState> Written => _written;
+
+        /// <summary>The running script has changed something of the form.</summary>
+        public bool HasChanged { get; private set; }
 
         /// <summary>The running script has written something, be it what was there already.</summary>
         public bool ChangedAnything { get; private set; }
@@ -539,43 +577,37 @@ internal static partial class XfaScripts
 
         public void BeginScript()
         {
-            _undo.Clear();
-            _remembered.Clear();
-            _recordUndo.Clear();
-            _libraryUndo.Clear();
-            _variableUndo.Clear();
+            ForgetChanges();
             _messages.Clear();
             _notes.Clear();
-            BeginRows();
-            _changed = ChangedAnything = Recalculated = false;
         }
 
-        public bool EndScript() => _changed;
-
+        /// <summary>Take back what the running script changed.</summary>
         public void AbortScript()
         {
-            UndoRows();
             for (var i = _undo.Count - 1; i >= 0; i--)
-            {
-                var (node, state) = _undo[i];
-                state.PutBack(node.Form!);
-            }
-            for (var i = _recordUndo.Count - 1; i >= 0; i--)
-            {
-                var (element, typeName, value) = _recordUndo[i];
-                if (typeName == null) element.SetAttributeValue("typeName", null);
-                else element.SetAttributeValue("typeName", typeName);
-                if (!element.HasElements && element.Value != value) element.Value = value;
-            }
-            foreach (var (library, remembered) in _libraryUndo)
-                library.Restore(remembered);
-            foreach (var (place, value) in _variableUndo)
-                Libraries.SetVariable(place, value);
-            _variableUndo.Clear();
+                _undo[i]();
+            ForgetChanges();
+        }
+
+        private void ForgetChanges()
+        {
             _undo.Clear();
-            _recordUndo.Clear();
-            _libraryUndo.Clear();
-            _changed = false;
+            _undoable.Clear();
+            _written.Clear();
+            _writtenRecords.Clear();
+            ForgetRows();
+            HasChanged = ChangedAnything = Recalculated = false;
+        }
+
+        /// <summary>
+        /// Before a change that lasts beyond the running script: what makes it undone when the script fails. Only the first
+        /// one for the same <paramref name="what"/> counts, because it goes back to before the script.
+        /// </summary>
+        private void Undoable(object what, Action takeBack)
+        {
+            if (_undoable.Add(what))
+                _undo.Add(takeBack);
         }
 
         /// <summary>The fields and groups each data node is shown in, for event scripts: the two are one value.</summary>
@@ -585,18 +617,18 @@ internal static partial class XfaScripts
         /// <summary>The field that shows a data node, to use in its place; null when none does. Ends the script when that is no plain text field.</summary>
         public ScriptNode? ShownBy(XElement element, bool written)
         {
-            if (!ForEvents || !ShownIn.TryGetValue(element, out var shown) || (!written && !shown.Exists(n => _remembered.Contains(n)
-                || n.Children.OfType<ScriptNode>().Any(_remembered.Contains))))
+            if (!ForEvents || !ShownIn.TryGetValue(element, out var shown) || (!written && !shown.Exists(n => _written.ContainsKey(n)
+                || n.Children.OfType<ScriptNode>().Any(_written.ContainsKey))))
                 return null;
             return shown is [{ Form: { Kind: XfaNodeKind.Field } form } only] && XfaBindPicture.TryCreate(form.Element) == null && XfaFieldMap.UiKind(form.Element) is "textEdit" or "numericEdit" or "dateTimeEdit" or "choiceList" ? only
                 : throw new FormCalcRuntimeException($"it uses the form's data '{element.Name.LocalName}', which a field shows in another way. Excise can't keep the two together.");
         }
 
         /// <summary>What the running script did to the data that no field shows, by place: the index at each level.</summary>
-        public IReadOnlyList<XfaRecordChange> Records() => !ForEvents ? [] : [.. _recordUndo
-            .Where(u => u.Element.Value != u.Value || u.Element.Attribute("typeName")?.Value != u.TypeName)
-            .Select(u => new XfaRecordChange([.. u.Element.AncestorsAndSelf().TakeWhile(e => e != RecordRoot!.Element).Reverse().Select(e => e.ElementsBeforeSelf().Count())],
-                u.Element.Name.LocalName, u.Element.Attribute("typeName")?.Value, u.Element.HasElements ? null : u.Element.Value))];
+        public IReadOnlyList<XfaRecordChange> Records() => !ForEvents ? [] : [.. _writtenRecords
+            .Where(w => w.Key.Value != w.Value.Value || w.Key.Attribute("typeName")?.Value != w.Value.TypeName).Select(w => w.Key)
+            .Select(e => new XfaRecordChange([.. e.AncestorsAndSelf().TakeWhile(at => at != RecordRoot!.Element).Reverse().Select(at => at.ElementsBeforeSelf().Count())],
+                e.Name.LocalName, e.Attribute("typeName")?.Value, e.HasElements ? null : e.Value))];
 
         public bool WriteRecord(XElement element, string? typeName, string? value)
         {
@@ -607,13 +639,19 @@ internal static partial class XfaScripts
             bool typeSame = typeName == null || string.Equals(currentType, typeName, StringComparison.Ordinal);
             bool valueSame = value == null || string.Equals(currentValue, value, StringComparison.Ordinal);
             if (typeSame && valueSame) return true;
-            if (_recordUndo.TrueForAll(u => u.Element != element))
-                _recordUndo.Add((element, currentType, currentValue));
+            if (_writtenRecords.TryAdd(element, (currentType, currentValue)))
+            {
+                Undoable(element, () =>
+                {
+                    element.SetAttributeValue("typeName", currentType);
+                    if (!element.HasElements && element.Value != currentValue) element.Value = currentValue;
+                });
+            }
             RecordChanged = true;
-            _recordWrites++;
+            _countedWrites++;
             if (typeName != null) element.SetAttributeValue("typeName", typeName);
             if (value != null) element.Value = value;
-            _changed = true;
+            HasChanged = true;
             return true;
         }
 
@@ -634,40 +672,35 @@ internal static partial class XfaScripts
             form.Value = value;
             form.RichValue = null;
             form.ValueSetOnOpen |= !ForEvents;
-            _changed = true;
+            HasChanged = true;
             _report.ScriptWrote(node.Name);
             return true;
         }
 
-        public bool WritePresence(ScriptNode node, string presence)
-        {
-            var form = node.Form;
-            if (form == null || !XfaScriptState.IsPresence(presence)) return false;
-            return Change(node, form.Presence == presence, f => f.PresenceOverride = presence);
-        }
-
-        public bool WriteTextColor(ScriptNode node, string color)
-        {
-            if (node.Form is not { } form || !XfaColor.TryParse(color, out _)) return false;
-            return Change(node, form.TextColorOverride == color, f => f.TextColorOverride = color);
-        }
-
-        /// <summary>Make a change that a failing script takes back; nothing to do when it <paramref name="stands"/> already.</summary>
-        public bool Change(ScriptNode node, bool stands, Action<XfaFormNode> make)
+        /// <summary>Set a property to a value it can have.</summary>
+        public bool Set(ScriptNode node, XfaScriptProperty property, string value)
         {
             ChangedAnything = true;
-            if (stands) return true;
-            Remember(node, node.Form!);
-            make(node.Form!);
-            _changed = true;
+            var form = node.Form!;
+            if ((property.TemplateCounts ? property.Of(form) : form.Scripted[property]) == value)
+                return true;
+            Remember(node, form);
+            form.Scripted = form.Scripted.With(property, value);
+            HasChanged = true;
             return true;
         }
 
         private void Remember(ScriptNode node, XfaFormNode form)
         {
             // What it held before the script, however often the script writes it.
-            if (_remembered.Add(node))
-                _undo.Add((node, XfaNodeState.Of(form)));
+            var (before, setOnOpen) = (XfaNodeState.Of(form), form.ValueSetOnOpen);
+            if (!_written.TryAdd(node, before))
+                return;
+            Undoable(node, () =>
+            {
+                before.PutBack(form);
+                form.ValueSetOnOpen = setOnOpen;
+            });
         }
     }
 
@@ -717,20 +750,14 @@ internal static partial class XfaScripts
                     if (Form is not { Kind: XfaNodeKind.Field or XfaNodeKind.Draw }) return false;
                     value = Form.Value;
                     return true;
-                case "presence":
-                    if (Form == null) return false;
-                    value = Form.Presence;
-                    return true;
-                // The color of the text only: an event script's writes are stored, and a color has nowhere to be.
-                case "font" when !_model.ForEvents && Form is { Kind: XfaNodeKind.Field or XfaNodeKind.Draw }:
-                    value = new TextColor(this, "font");
-                    return true;
-                case "fontColor" when !_model.ForEvents && Form is { Kind: XfaNodeKind.Field or XfaNodeKind.Draw }:
-                    value = Color;
-                    return true;
                 case "name": value = Name; return true;
                 case "className": value = ClassName; return true;
                 default:
+                    if (Form != null && Formula(name) is { } found)
+                    {
+                        value = found;
+                        return true;
+                    }
                     if (_model.ForEvents && (Form == null || UnsupportedProperties.Contains(name)))
                         throw NotAvailable(name);
                     return false;
@@ -746,40 +773,36 @@ internal static partial class XfaScripts
                 string s => s,
                 _ => null,
             }),
-            "presence" => _model.WritePresence(this, FormCalcValue.ToText(value)),
-            "fontColor" when !_model.ForEvents && Form is { Kind: XfaNodeKind.Field or XfaNodeKind.Draw } => SetColor(value),
-            _ => false,
+            _ => SetFormula(name, value),
         };
 
-        public string Color => Form?.TextColorOverride
-            ?? Form?.Element.Child("font")?.Child("fill")?.Child("color")?.Attr("value") ?? "0,0,0";
+        /// <summary>What a formula finds at a name of <see cref="XfaScriptProperty"/>: its value, a step on the way to it, or null.</summary>
+        public object? Formula(string path) =>
+            XfaScriptProperty.InFormula(path, Form!.Kind, _model.ForEvents) is { } property ? property.Of(Form)
+                : XfaScriptProperty.IsFormulaStep(path, Form.Kind, _model.ForEvents) ? new FormulaStep(this, path) : null;
 
-        public bool SetColor(object? value) => _model.WriteTextColor(this, value as string ?? FormCalcValue.ToText(value));
+        public bool SetFormula(string path, object? value) => Form != null
+            && XfaScriptProperty.InFormula(path, Form.Kind, _model.ForEvents) is { } property
+            && Set(property, FormCalcValue.ToText(value));
+
+        private bool Set(XfaScriptProperty property, string value) =>
+            property.IsValid(value) && property.CanSet(Form!.Element) && _model.Set(this, property, value);
     }
 
     /// <summary>
-    /// The way to an object's text color, <c>font.fill.color.value</c> (#2633), one object for each step. Nothing
-    /// else about the font can be read or changed.
+    /// A step on the way to a property of an object, as <c>font.fill</c> is to <c>font.fill.color.value</c> (#2633).
+    /// Nothing else beside the way can be read or changed.
     /// </summary>
-    private sealed class TextColor(ScriptNode owner, string step) : IFcObject
+    private sealed class FormulaStep(ScriptNode owner, string path) : IFcObject
     {
-        public string Name => step;
-        public string ClassName => step;
+        public string Name => path[(path.LastIndexOf('.') + 1)..];
+        public string ClassName => Name;
         public IFcObject? Parent => null;
         public IReadOnlyList<IFcObject> Children => [];
 
-        public bool TryGetProperty(string name, out object? value)
-        {
-            value = (step, name) switch
-            {
-                ("font", "fill") or ("fill", "color") => new TextColor(owner, name),
-                ("color", "value") => owner.Color,
-                _ => null,
-            };
-            return value != null;
-        }
+        public bool TryGetProperty(string name, out object? value) => (value = owner.Formula($"{path}.{name}")) != null;
 
-        public bool TrySetProperty(string name, object? value) => (step, name) == ("color", "value") && owner.SetColor(value);
+        public bool TrySetProperty(string name, object? value) => owner.SetFormula($"{path}.{name}", value);
     }
 
     /// <summary><c>xfa.layout</c>: how many pages the form takes (#2633), and nothing else about the layout.</summary>
@@ -818,13 +841,13 @@ internal static partial class XfaScripts
         public string ShownText { get; set; } = newText;
 
         /// <summary>It is a <c>change</c> event, which comes before the field is left.</summary>
-        public bool IsChange { get; set; }
+        public bool IsChange { get; init; }
 
         /// <summary>Another script started this one (<c>execEvent</c>), so nothing was entered.</summary>
         public bool IsStarted { get; init; }
 
         /// <summary>The entry was typed, so a script can ask for it letter by letter (#2878).</summary>
-        public bool CanType { get; set; }
+        public bool CanType { get; init; }
 
         /// <summary>The keystroke the script runs for; null while it runs for the whole entry.</summary>
         public XfaTyping? Typing { get; set; }

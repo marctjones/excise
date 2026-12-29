@@ -176,7 +176,7 @@ internal static class ImageRedactor
             var xobject = xobjects.GetOptional(key);
             if (xobject == null ||
                 page.Document.Resolve(xobject) is not PdfStream stream ||
-                !string.Equals(stream.GetNameOrNull("Subtype"), "Image", StringComparison.Ordinal))
+                !string.Equals(stream.ResolveName(page.Document, "Subtype"), "Image", StringComparison.Ordinal))
             {
                 continue;
             }
@@ -226,7 +226,7 @@ internal static class ImageRedactor
         var name = op.GetName(0);
         if (string.IsNullOrEmpty(name)) return null;
         if (page.GetXObject(name) is not PdfStream stream) return null;
-        return string.Equals(stream.GetNameOrNull("Subtype"), "Image", StringComparison.Ordinal)
+        return string.Equals(stream.ResolveName(page.Document, "Subtype"), "Image", StringComparison.Ordinal)
             ? stream : null;
     }
 }

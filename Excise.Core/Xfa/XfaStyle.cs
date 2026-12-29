@@ -111,12 +111,11 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
     /// The text is set in a base-14 font that only stands in for the form's: neither the face itself nor
     /// its widths are known, so a line can come out wider than its author saw it.
     /// </summary>
-    public bool IsStandIn => FormFont == null && !IsMyriad
-        && Typeface.Trim().ToLowerInvariant() is not ("arial" or "helvetica" or "times" or "times new roman" or "courier" or "courier new");
+    public bool IsStandIn => FormFont == null && !IsMyriad && !XfaTypeface.HasStandInsWidths(Typeface);
 
     /// <summary>A base-14 font for this spec at <paramref name="size"/> points.</summary>
     public PdfFont ToPdfFont(double? size = null)
-        => new("F1", BaseFontName(Typeface, Bold, Italic), size ?? Size);
+        => new("F1", XfaTypeface.BaseFontName(Typeface, Bold, Italic), size ?? Size);
 
     /// <summary>The distance from one line to the next. The first line of a block is only <see cref="Size"/> high.</summary>
     public double LineHeight => Size * 1.2;
@@ -143,29 +142,12 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
         get
         {
             var own = FormFont?.VerticalMetrics;
-            foreach (var (name, descent, extent) in KnownMetrics)
-            {
-                if (Typeface.Contains(name, StringComparison.OrdinalIgnoreCase))
-                    return (descent, own?.Extent ?? extent);
-            }
-            if (own is { } metrics)
-                return metrics;
-            return BaseFontName(Typeface, bold: false, italic: false) switch
-            {
-                PdfFont.StandardFonts.Courier => (0.19, 1.133),
-                PdfFont.StandardFonts.TimesRoman => (0.216, 1.107),
-                _ => (0.212, 1.117),
-            };
+            return XfaTypeface.LinesOf(Typeface) is { } known ? (known.Descent, own?.Extent ?? known.Extent)
+                : own ?? XfaTypeface.StandInsLinesOf(Typeface);
         }
     }
 
-    private static readonly (string Name, double Descent, double Extent)[] KnownMetrics =
-    {
-        ("myriad", 0.25, 1), ("calibri", 0.25, 1), ("source sans", 0.25, 1), ("minion", 0.27, 1),
-        ("arial", 0.212, 1.117), ("times", 0.216, 1.107), ("courier", 0.19, 1.133), ("tahoma", 0.207, 1.207),
-    };
-
-    private bool IsMyriad => Typeface.Contains("myriad", StringComparison.OrdinalIgnoreCase);
+    private bool IsMyriad => XfaTypeface.IsMyriad(Typeface);
 
     /// <summary>
     /// The drawn width of <paramref name="text"/>. Characters base-14 cannot draw are measured in
@@ -211,57 +193,6 @@ internal sealed record XfaFontSpec(string Typeface, double Size, bool Bold, bool
         double substitute = font.MeasureWidth(text);
         double width = BaseWidth(text, font);
         return substitute > 0 && width > 0 ? width / substitute : HorizontalScale;
-    }
-
-    /// <summary>
-    /// Map an XFA typeface to a base-14 family. Real forms name fonts excise
-    /// does not embed (Myriad Pro, Minion Pro, Arial); the family class is the
-    /// most that base-14 can honour.
-    /// </summary>
-    internal static string BaseFontName(string typeface, bool bold, bool italic)
-    {
-        var t = typeface.ToLowerInvariant();
-        if (t.Contains("symbol", StringComparison.Ordinal))
-            return PdfFont.StandardFonts.Symbol;
-        if (t.Contains("dingbat", StringComparison.Ordinal) || t.Contains("wingding", StringComparison.Ordinal))
-            return PdfFont.StandardFonts.ZapfDingbats;
-
-        string family;
-        if (t.Contains("courier", StringComparison.Ordinal) || t.Contains("mono", StringComparison.Ordinal)
-            || t.Contains("consol", StringComparison.Ordinal) || t.Contains("ocr", StringComparison.Ordinal)
-            || t.Contains("letter gothic", StringComparison.Ordinal))
-        {
-            family = "Courier";
-        }
-        else if (t.Contains("times", StringComparison.Ordinal) || t.Contains("minion", StringComparison.Ordinal)
-            || t.Contains("garamond", StringComparison.Ordinal) || t.Contains("georgia", StringComparison.Ordinal)
-            || t.Contains("palatino", StringComparison.Ordinal) || t.Contains("antiqua", StringComparison.Ordinal)
-            || t.Contains("cambria", StringComparison.Ordinal) || t.Contains("baskerville", StringComparison.Ordinal)
-            || t.Contains("century", StringComparison.Ordinal)
-            || (t.Contains("serif", StringComparison.Ordinal) && !t.Contains("sans", StringComparison.Ordinal)))
-        {
-            family = "Times";
-        }
-        else
-        {
-            family = "Helvetica";
-        }
-
-        return family switch
-        {
-            "Courier" => bold && italic ? PdfFont.StandardFonts.CourierBoldOblique
-                : bold ? PdfFont.StandardFonts.CourierBold
-                : italic ? PdfFont.StandardFonts.CourierOblique
-                : PdfFont.StandardFonts.Courier,
-            "Times" => bold && italic ? PdfFont.StandardFonts.TimesBoldItalic
-                : bold ? PdfFont.StandardFonts.TimesBold
-                : italic ? PdfFont.StandardFonts.TimesItalic
-                : PdfFont.StandardFonts.TimesRoman,
-            _ => bold && italic ? PdfFont.StandardFonts.HelveticaBoldOblique
-                : bold ? PdfFont.StandardFonts.HelveticaBold
-                : italic ? PdfFont.StandardFonts.HelveticaOblique
-                : PdfFont.StandardFonts.Helvetica,
-        };
     }
 }
 

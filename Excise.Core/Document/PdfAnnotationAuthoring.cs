@@ -36,23 +36,12 @@ public static class PdfAnnotationAuthoring
     /// <summary>
     /// Add a sticky-note Text annotation to a page.
     /// </summary>
-    /// <param name="withPopup">
-    /// Also author a linked <c>/Popup</c> annotation (§12.5.6.14) — the actual
-    /// pop-up comment WINDOW a note's icon opens in every interactive viewer,
-    /// as opposed to the icon itself. Defaults to false so every existing
-    /// caller (including <c>Excise.Core/Redaction/Recovery/RestoredCopyBuilder</c>,
-    /// which must not gain a second unexpected <c>/Annots</c> entry) is
-    /// byte-for-byte unaffected; the interactive sticky-note workflow in
-    /// <c>Excise.App</c> is the one caller that opts in. Without it, a note
-    /// authored here is UI-only in every OTHER reader — Acrobat, Preview and
-    /// the rest all render a /Text annotation's icon fine, but its "comment"
-    /// is only readable as a real pop-up when /Popup exists (#TODO issue).
-    /// </param>
     /// <param name="popupRect">
-    /// The linked <c>/Popup</c>'s own <c>/Rect</c> (§12.5.6.14, ignored unless
-    /// <paramref name="withPopup"/> is true) — independent of <paramref name="rect"/>
-    /// by spec design (#1797). Defaults to <paramref name="rect"/> itself, i.e.
-    /// the popup starts exactly where the note's anchor is.
+    /// Also author a linked <c>/Popup</c> annotation (§12.5.6.14) with this
+    /// <c>/Rect</c>: the comment WINDOW a note's icon opens in every interactive
+    /// viewer. It is independent of <paramref name="rect"/> by spec design
+    /// (#1797). Null authors the note alone, whose comment other readers may
+    /// then show only as an icon.
     /// </param>
     public static PdfAnnotation AddTextAnnotation(
         this PdfDocument document,
@@ -62,13 +51,12 @@ public static class PdfAnnotationAuthoring
         string? author = null,
         bool open = false,
         string iconName = "Note",
-        bool withPopup = false,
         PdfRectangle? popupRect = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         ValidateRect(rect);
-        if (withPopup && popupRect is { } explicitPopupRect)
-            ValidateRect(explicitPopupRect);
+        if (popupRect is { } givenPopupRect)
+            ValidateRect(givenPopupRect);
 
         if (string.IsNullOrWhiteSpace(contents))
             throw new ArgumentException("Annotation contents must not be empty.", nameof(contents));
@@ -95,9 +83,8 @@ public static class PdfAnnotationAuthoring
         ap["N"] = document.AddIndirectObject(PdfAnnotationAppearances.BuildTextIconAppearanceStream(normalized));
         annot["AP"] = ap;
 
-        return withPopup
-            ? AttachTextAnnotationWithPopup(
-                document, pageNumber, annot, open, (popupRect ?? rect).Normalize())
+        return popupRect is { } card
+            ? AttachTextAnnotationWithPopup(document, pageNumber, annot, open, card.Normalize())
             : AttachAnnotation(document, pageNumber, annot);
     }
 
@@ -230,40 +217,24 @@ public static class PdfAnnotationAuthoring
 
     /// <summary>
     /// Give a note's card the rectangle <paramref name="popupRect"/>, creating its <c>/Popup</c>
-    /// (§12.5.6.14) when another program saved the note without one (#1647). Null takes the
-    /// <c>/Popup</c> away again, which undoes creating it.
+    /// (§12.5.6.14) when another program saved the note without one (#1647).
+    /// <see cref="RemoveTextAnnotationPopup"/> undoes creating it.
     /// </summary>
-    internal static void SetTextAnnotationPopupRect(
+    internal static void PlaceTextAnnotationPopup(
         this PdfDocument document,
         int pageNumber,
         PdfAnnotation existing,
-        PdfRectangle? popupRect)
+        PdfRectangle popupRect)
     {
         var raw = existing.RawDictionary;
-        var linked = raw.ResolveDictionary(document, "Popup") is not null;
-        if (popupRect is { } rect && linked)
+        if (raw.ResolveDictionary(document, "Popup") is not null)
         {
-            document.MoveTextAnnotationPopup(existing, rect);
+            document.MoveTextAnnotationPopup(existing, popupRect);
             return;
         }
 
         var annots = GetOrCreateAnnotsArray(document, document.GetPage(pageNumber).Dictionary);
-        if (popupRect is not { } newRect)
-        {
-            if (linked)
-            {
-                var popup = document.Resolve(raw.GetOptional("Popup")!);
-                for (var i = annots.Count - 1; i >= 0; i--)
-                {
-                    if (ReferenceEquals(document.Resolve(annots[i]), popup))
-                        annots.RemoveAt(i);
-                }
-                raw.Remove("Popup");
-            }
-            return;
-        }
-
-        var normalized = newRect.Normalize();
+        var normalized = popupRect.Normalize();
         ValidateRect(normalized);
         for (var i = 0; i < annots.Count; i++)
         {
@@ -275,6 +246,22 @@ public static class PdfAnnotationAuthoring
             annots.Add(AddPopup(document, raw, annots[i], normalized, open: false, document.GetPageReference(pageNumber)));
             return;
         }
+    }
+
+    /// <summary>Take a note's <c>/Popup</c> away, when it has one. The note itself stays.</summary>
+    internal static void RemoveTextAnnotationPopup(this PdfDocument document, int pageNumber, PdfAnnotation existing)
+    {
+        var raw = existing.RawDictionary;
+        if (raw.ResolveDictionary(document, "Popup") is not { } popup)
+            return;
+
+        var annots = GetOrCreateAnnotsArray(document, document.GetPage(pageNumber).Dictionary);
+        for (var i = annots.Count - 1; i >= 0; i--)
+        {
+            if (ReferenceEquals(document.Resolve(annots[i]), popup))
+                annots.RemoveAt(i);
+        }
+        raw.Remove("Popup");
     }
 
     /// <summary>
@@ -319,13 +306,11 @@ public static class PdfAnnotationAuthoring
         ValidateColor(green, nameof(green));
         ValidateColor(blue, nameof(blue));
 
-        var quads = lineRects.Select(r => r.Normalize()).ToList();
-        // The rounded ends overshoot each quad by a fifth of its height (#1004's measurement of
+        var lines = MarkedLines(document, pageNumber, lineRects);
+        // The rounded ends overshoot each quad by a fifth of the text's height (#1004's measurement of
         // what mutool, poppler and pdfbox draw), so /Rect is the union of the quads widened by
-        // that much: the appearance must fit inside /Rect (§12.5.5).
-        var union = new PdfRectangle(
-            quads.Min(q => q.Left - PdfAnnotationAppearances.HighlightOvershoot(q)), quads.Min(q => q.Bottom),
-            quads.Max(q => q.Right + PdfAnnotationAppearances.HighlightOvershoot(q)), quads.Max(q => q.Top));
+        // that much along the text: the appearance must fit inside /Rect (§12.5.5).
+        var union = PdfAnnotationAppearances.HighlightArea(lines);
         var annot = NewAnnotationDict("Highlight", union);
 
         if (!string.IsNullOrWhiteSpace(contents))
@@ -338,21 +323,13 @@ public static class PdfAnnotationAuthoring
             new PdfReal(green),
             new PdfReal(blue));
 
-        var points = new List<PdfObject>(quads.Count * 8);
-        foreach (var q in quads)
-        {
-            points.Add(new PdfReal(q.Left)); points.Add(new PdfReal(q.Top));
-            points.Add(new PdfReal(q.Right)); points.Add(new PdfReal(q.Top));
-            points.Add(new PdfReal(q.Left)); points.Add(new PdfReal(q.Bottom));
-            points.Add(new PdfReal(q.Right)); points.Add(new PdfReal(q.Bottom));
-        }
-        annot["QuadPoints"] = new PdfArray(points);
+        annot["QuadPoints"] = QuadPoints(lines);
         // Markup annotations carry /CreationDate (§12.5.6.2 Table 172).
         annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
 
         var ap = new PdfDictionary();
         ap["N"] = document.AddIndirectObject(PdfAnnotationAppearances.BuildHighlightAppearanceStream(
-            union, quads.Select(q => new PdfAnnotationAppearances.MarkedLine(q)).ToList(), (red, green, blue)));
+            union, lines, (red, green, blue)));
         annot["AP"] = ap;
 
         return AttachAnnotation(document, pageNumber, annot);
@@ -785,16 +762,8 @@ public static class PdfAnnotationAuthoring
         ValidateColor(green, nameof(green));
         ValidateColor(blue, nameof(blue));
 
-        // #2009: one quad and one stroke per line. Each line measures its own text direction, so a selection
-        // across differently turned runs still follows each. #1984: on text whose baseline does not run along
-        // +x in user space (the scanned-landscape shape: a /Rotate 90 page whose text matrix turns the other
-        // way, so it reads upright on screen) the line follows the text, on its own baseline side.
-        var lines = lineRects.Select(r =>
-        {
-            var line = r.Normalize();
-            var (x, y) = TextDirectionIn(document, pageNumber, line);
-            return new PdfAnnotationAppearances.MarkedLine(line, x, y);
-        }).ToList();
+        // #2009: one quad and one stroke per line.
+        var lines = MarkedLines(document, pageNumber, lineRects);
         var (apRect, stream) = PdfAnnotationAppearances.BuildTextMarkupAppearance(
             lines, subtype, (red, green, blue), PdfAnnotationAppearances.MarkupLine.UnderBaseline);
 
@@ -807,11 +776,8 @@ public static class PdfAnnotationAuthoring
         annot.SetString("CreationDate", PdfDate.Format(DateTimeOffset.UtcNow));
         annot["C"] = new PdfArray(new PdfReal(red), new PdfReal(green), new PdfReal(blue));
         // #1796: the quads mark up the SELECTED TEXT; only /Rect and the appearance grow below it, or the
-        // annotation's own box would clip a line drawn below the baseline. In the text's own frame, the
-        // first edge is the text's top edge in reading direction (§12.5.6.10).
-        annot["QuadPoints"] = new PdfArray(lines
-            .SelectMany(l => new[] { l.At(0, l.Cross), l.At(l.Along, l.Cross), l.At(0, 0), l.At(l.Along, 0) })
-            .SelectMany(p => new PdfObject[] { new PdfReal(p.X), new PdfReal(p.Y) }).ToArray());
+        // annotation's own box would clip a line drawn below the baseline.
+        annot["QuadPoints"] = QuadPoints(lines);
 
         // Baked normal appearance so third-party viewers draw the same pixels.
         annot["AP"] = new PdfDictionary { ["N"] = document.AddIndirectObject(stream) };
@@ -819,17 +785,39 @@ public static class PdfAnnotationAuthoring
     }
 
     /// <summary>
+    /// The lines a text markup covers. Each measures its own text direction, so a selection across differently
+    /// turned runs still follows each. #1984: on text whose baseline does not run along +x in user space (the
+    /// scanned-landscape shape: a /Rotate 90 page whose text matrix turns the other way, so it reads upright on
+    /// screen) the markup follows the text, on its own baseline side. #2968: a highlight does too.
+    /// </summary>
+    private static List<PdfAnnotationAppearances.MarkedLine> MarkedLines(
+        PdfDocument document, int pageNumber, IReadOnlyList<PdfRectangle> lineRects) =>
+        lineRects.Select(r =>
+        {
+            var line = r.Normalize();
+            var (x, y) = TextDirectionIn(document, pageNumber, line);
+            return new PdfAnnotationAppearances.MarkedLine(line, x, y);
+        }).ToList();
+
+    /// <summary>In the text's own frame, the first edge of each is the text's top edge in reading direction (§12.5.6.10).</summary>
+    private static PdfArray QuadPoints(List<PdfAnnotationAppearances.MarkedLine> lines) => new(lines
+        .SelectMany(l => new[] { l.At(0, l.Cross), l.At(l.Along, l.Cross), l.At(0, 0), l.At(l.Along, 0) })
+        .SelectMany(p => new PdfObject[] { new PdfReal(p.X), new PdfReal(p.Y) }).ToArray());
+
+    /// <summary>
     /// The baseline direction, snapped to a quarter turn in user space, of the page's
     /// text inside <paramref name="rect"/>: a majority vote over the pen advance between
     /// consecutive letters (content order) whose glyph centres lie in it. Pairs further
-    /// apart than three font sizes (a line break) do not vote. (1, 0) — upright text,
-    /// the path every existing caller takes — when nothing votes or the vote ties.
+    /// apart than three font sizes (a line break) do not vote. When nothing votes, as on a
+    /// scan, or the vote ties, it is the way that runs from left to right on the page as it shows.
     /// </summary>
     private static (int X, int Y) TextDirectionIn(PdfDocument document, int pageNumber, PdfRectangle rect)
     {
+        var page = document.GetPage(pageNumber);
+        (int, int) asShown = page.Rotation switch { 90 => (0, 1), 180 => (-1, 0), 270 => (0, -1), _ => (1, 0) };
         IReadOnlyList<Graphics.Letter> letters;
-        try { letters = document.GetPage(pageNumber).Letters; }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return (1, 0); }
+        try { letters = page.Letters; }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex)) { return asShown; }
 
         var votes = new Dictionary<(int, int), int>();
         Graphics.Letter? previous = null;
@@ -852,9 +840,9 @@ public static class PdfAnnotationAuthoring
             previous = l;
         }
         if (votes.Count == 0)
-            return (1, 0);
+            return asShown;
         var ranked = votes.OrderByDescending(v => v.Value).ToList();
-        return ranked.Count > 1 && ranked[0].Value == ranked[1].Value ? (1, 0) : ranked[0].Key;
+        return ranked.Count > 1 && ranked[0].Value == ranked[1].Value ? asShown : ranked[0].Key;
     }
 
     // ── Line / Arrow (#626, ISO 32000-2 §12.5.6.7) ───────────────────────────
@@ -1339,7 +1327,7 @@ public static class PdfAnnotationAuthoring
     public static int SetAnnotationLocked(this PdfAnnotation annotation, bool locked)
     {
         ArgumentNullException.ThrowIfNull(annotation);
-        var before = annotation.RawDictionary.GetInt("F", 0);
+        var before = (int)annotation.CurrentFlags;
         const int lockBits = (int)(PdfAnnotationFlags.Locked | PdfAnnotationFlags.LockedContents);
         annotation.RawDictionary.SetInt("F", locked ? before | lockBits : before & ~lockBits);
         annotation.RawDictionary.SetString("M", PdfDate.Format(DateTimeOffset.UtcNow));
@@ -1384,7 +1372,7 @@ public static class PdfAnnotationAuthoring
             return false;
 
         // A /Text annotation's linked /Popup (§12.5.6.14, AddTextAnnotation's
-        // withPopup:true) is a SEPARATE /Annots entry. Removing only the note
+        // popupRect) is a SEPARATE /Annots entry. Removing only the note
         // would leave an orphaned Popup with a dangling /Parent — collect both
         // dictionaries up front so undoing a placed sticky note removes it
         // whole, not half of it.
@@ -1480,7 +1468,7 @@ public static class PdfAnnotationAuthoring
         var parent = target;
         // States are appended, so one pass in document order follows the author's chain to its end.
         foreach (var candidate in document.GetPage(pageNumber).GetAnnotations())
-            if (PdfCommentInventory.ReviewStateOf(candidate) != null && candidate.Author == by
+            if (PdfCommentInventory.ReviewStateOf(document, candidate) != null && candidate.Author == by
                 && candidate.RawDictionary.ResolveDictionary(document, "IRT") is { } inReplyTo
                 && ReferenceEquals(inReplyTo, parent.RawDictionary))
             {
@@ -1682,8 +1670,9 @@ public static class PdfAnnotationAuthoring
     internal static PdfAnnotation AttachAnnotation(PdfDocument document, int pageNumber, PdfDictionary annot)
     {
         ListOnPage(document, pageNumber, annot);
-        var annotations = document.GetPage(pageNumber).GetAnnotations();
-        return annotations.LastOrDefault(a => ReferenceEquals(a.RawDictionary, annot)) ?? annotations[^1];
+        // Not the whole list: many on one page would take the square of the time.
+        var page = document.GetPage(pageNumber);
+        return page.ReadAnnotation(annot) ?? page.GetAnnotations()[^1];
     }
 
     /// <summary>
@@ -1698,7 +1687,7 @@ public static class PdfAnnotationAuthoring
         PdfRectangle popupRect)
     {
         ListOnPage(document, pageNumber, textAnnot, popupRect, open);
-        return document.GetPage(pageNumber).GetAnnotations().Last(a => ReferenceEquals(a.RawDictionary, textAnnot));
+        return document.GetPage(pageNumber).ReadAnnotation(textAnnot)!;
     }
 
     /// <summary>

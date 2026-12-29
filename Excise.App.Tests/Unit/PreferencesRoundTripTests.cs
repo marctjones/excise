@@ -72,7 +72,6 @@ public class PreferencesRoundTripTests
         Check("KeepAttachments", new[] { true, false }, (p, v) => p.KeepAttachments = v, p => p.KeepAttachments);
         Check("Width", Enum.GetValues<WidthPolicy>(), (p, v) => p.Width = v, p => p.Width);
         Check("LinkUriPolicy", Enum.GetValues<CarrierScrubMode>(), (p, v) => p.LinkUriPolicy = v, p => p.LinkUriPolicy);
-        Check("MetadataPolicy", Enum.GetValues<CarrierScrubMode>(), (p, v) => p.MetadataPolicy = v, p => p.MetadataPolicy);
 
         failures.Should().BeEmpty();
     }
@@ -173,7 +172,6 @@ public class PreferencesRoundTripTests
                 KeepAttachments = true,
                 Width = WidthPolicy.CloseGap,
                 LinkUriPolicy = CarrierScrubMode.RemoveWhole,
-                MetadataPolicy = CarrierScrubMode.ReportOnly,
             };
             p.SelectedReadingOrderStrategy = ReadingOrderStrategy.Simple;
             p.SelectedWhitespaceMode = WhitespaceMode.LineFaithful;

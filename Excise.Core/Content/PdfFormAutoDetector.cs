@@ -42,10 +42,11 @@ public static class PdfFormAutoDetector
     private const double CheckboxAspectTolerance = 0.4;   // 0 = exact square; 0.4 = pretty loose
 
     /// <summary>
-    /// Scan one page. Returns suggested fields in stream order.
+    /// Scan one page. Returns suggested fields in stream order, with the page's <see cref="PdfPage.PageNumber"/>.
     /// </summary>
-    public static IReadOnlyList<SuggestedField> ScanPage(PdfPage page, int pageNumber = 1)
+    public static IReadOnlyList<SuggestedField> ScanPage(PdfPage page)
     {
+        int pageNumber = page.PageNumber;
         var ops = page.GetContentStream().Operators;
         if (ops.Count == 0) return Array.Empty<SuggestedField>();
 
@@ -115,12 +116,22 @@ public static class PdfFormAutoDetector
                 case "S":
                 case "s":
                     // Stroke-only paint — what underline/outline glyphs use.
-                    AnalysePaintedPath(
-                        suggestions, pageNumber,
-                        isSimpleLine, hasNonLineOp,
-                        startX, startY, curX, curY,
-                        rectPath, op.GraphicsTransform!.Value,
-                        ref textCounter, ref checkCounter);
+                    var ctm = op.GraphicsTransform!.Value;
+                    if (rectPath.Count == 1 && !hasNonLineOp && !isSimpleLine)
+                    {
+                        var (x, y, w, h) = rectPath[0];
+                        if (SuggestCheckBox(new PdfRectangle(x, y, x + w, y + h), ctm, pageNumber, checkCounter) is { } checkBox)
+                        {
+                            suggestions.Add(checkBox);
+                            checkCounter++;
+                        }
+                    }
+                    else if (isSimpleLine && !hasNonLineOp && rectPath.Count == 0 &&
+                        SuggestTextField(startX, startY, curX, curY, ctm, pageNumber, textCounter) is { } textField)
+                    {
+                        suggestions.Add(textField);
+                        textCounter++;
+                    }
                     ResetPath();
                     break;
 
@@ -147,7 +158,7 @@ public static class PdfFormAutoDetector
     {
         var all = new List<SuggestedField>();
         for (int p = 1; p <= doc.PageCount; p++)
-            all.AddRange(ScanPage(doc.GetPage(p), p));
+            all.AddRange(ScanPage(doc.GetPage(p)));
         return all;
     }
 
@@ -179,58 +190,42 @@ public static class PdfFormAutoDetector
         return count;
     }
 
-    private static void AnalysePaintedPath(
-        List<SuggestedField> suggestions,
-        int pageNumber,
-        bool isSimpleLine, bool hasNonLineOp,
-        double mX, double mY, double endX, double endY,
-        List<(double x, double y, double w, double h)> rectPath,
-        ContentTransform ctm,
-        ref int textCounter, ref int checkCounter)
+    /// <summary>A checkbox where one rectangle was outlined, or null when it isn't a small square.</summary>
+    private static SuggestedField? SuggestCheckBox(PdfRectangle outline, ContentTransform ctm, int pageNumber, int number)
     {
-        // Single rectangle stroke → checkbox candidate.
-        if (rectPath.Count == 1 && !hasNonLineOp && !isSimpleLine)
-        {
-            var (x, y, w, h) = rectPath[0];
-            var transformed = ctm.TransformBounds(new PdfRectangle(x, y, x + w, y + h));
-            if (LooksLikeCheckbox(transformed))
-            {
-                suggestions.Add(new SuggestedField(
-                    PdfFieldType.Button,
-                    transformed,
-                    pageNumber,
-                    SuggestedName: $"Checkbox{checkCounter++}",
-                    Reason: $"square outline {transformed.Width:0.#}x{transformed.Height:0.#}pt"));
-            }
-            return;
-        }
+        var box = ctm.TransformBounds(outline);
+        if (!LooksLikeCheckbox(box))
+            return null;
+        return new SuggestedField(
+            PdfFieldType.Button,
+            box,
+            pageNumber,
+            SuggestedName: $"Checkbox{number}",
+            Reason: $"square outline {box.Width:0.#}x{box.Height:0.#}pt");
+    }
 
-        // Single horizontal line → text-field candidate.
-        if (isSimpleLine && !hasNonLineOp && rectPath.Count == 0)
-        {
-            var (a, b) = ctm.TransformPoint(mX, mY);
-            var (c, d) = ctm.TransformPoint(endX, endY);
-            double minX = Math.Min(a, c), maxX = Math.Max(a, c);
-            double minY = Math.Min(b, d), maxY = Math.Max(b, d);
-            double length = maxX - minX;
-            double thickness = maxY - minY;
+    /// <summary>A text field just above one drawn line, or null when the line is short or not level.</summary>
+    private static SuggestedField? SuggestTextField(
+        double startX, double startY, double endX, double endY, ContentTransform ctm, int pageNumber, int number)
+    {
+        var (a, b) = ctm.TransformPoint(startX, startY);
+        var (c, d) = ctm.TransformPoint(endX, endY);
+        double minX = Math.Min(a, c), maxX = Math.Max(a, c);
+        double minY = Math.Min(b, d), maxY = Math.Max(b, d);
+        double length = maxX - minX;
+        if (!(length >= MinTextFieldLineLength && maxY - minY <= MaxTextFieldLineHeight))
+            return null;
 
-            if (length >= MinTextFieldLineLength && thickness <= MaxTextFieldLineHeight)
-            {
-                // Place the editable rect just above the line.
-                var rect = new PdfRectangle(
-                    Left: minX,
-                    Bottom: maxY + 1,
-                    Right: maxX,
-                    Top: maxY + 1 + TextFieldHeightAboveLine);
-                suggestions.Add(new SuggestedField(
-                    PdfFieldType.Text,
-                    rect,
-                    pageNumber,
-                    SuggestedName: $"Text{textCounter++}",
-                    Reason: $"underline {length:0.#}pt long"));
-            }
-        }
+        return new SuggestedField(
+            PdfFieldType.Text,
+            new PdfRectangle(
+                Left: minX,
+                Bottom: maxY + 1,
+                Right: maxX,
+                Top: maxY + 1 + TextFieldHeightAboveLine),
+            pageNumber,
+            SuggestedName: $"Text{number}",
+            Reason: $"underline {length:0.#}pt long");
     }
 
     private static bool LooksLikeCheckbox(PdfRectangle r)

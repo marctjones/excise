@@ -534,6 +534,31 @@ public sealed class RedactionWorkflowServiceTests : IDisposable
         reopened.GetPage(1).Text.Should().Contain("TYPEWRITER1288");
     }
 
+    /// <summary>A place no scrub knows. The report the user sees names it, whether the file is written or handed on.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ARedactedCopy_SaysWhereTheTextStillIs(bool writesTheFile)
+    {
+        var sourcePath = Path.Combine(_tempDir, "left-source.pdf");
+        TestPdfGenerator.CreateSimpleTextPdf(sourcePath, "PREVIEWSECRET1288");
+        using var document = PdfDocument.Open(sourcePath);
+        document.Catalog["Acme_Client"] = document.AddIndirectObject(new PdfString("for PREVIEWSECRET1288"));
+        var request = new RedactionApplicationRequest(
+            document,
+            [new RedactionAreaTransaction(1, PdfPageRect.FromContentPoints(1, new PdfRectangle(0, 0, 612, 792)), "PREVIEWSECRET1288")],
+            [],
+            RedactionOptions.Default);
+
+        var report = writesTheFile
+            ? CreateWorkflow().CreateRedactedCopy(new RedactedCopyRequest(
+                request, Path.Combine(_tempDir, "left-copy.pdf"), EncryptionOptions: null)).Application.SafetyReport
+            : CreateWorkflow().ApplyToDocument(request).SafetyReport;
+
+        report.Warnings.Should().ContainSingle(w => w.Contains("whole file", StringComparison.Ordinal))
+            .Which.Should().Contain("another part of the file").And.NotContain("PREVIEWSECRET1288");
+    }
+
     public void Dispose()
     {
         try

@@ -7,8 +7,7 @@ namespace Excise.Core.Xfa;
 /// </summary>
 internal static class XfaScriptState
 {
-    private const string Access = "@access", NullTest = "@nullTest", TextColor = "@textColor", IsFilled = "@filled", Own = "@own", Items = "@items", Caption = "@caption";
-    private const int MaxCaption = 10_000;
+    private const string IsFilled = "@filled";
 
     /// <summary>
     /// The entry for a value a person or an event script gave a field that a script also sets when the form
@@ -38,20 +37,12 @@ internal static class XfaScriptState
     public static IEnumerable<(string Key, string Value)> Changes(string path, in XfaNodeState before, XfaFormNode now)
     {
         var changes = new List<(string, string)>();
-        Add("", before.Presence, now.PresenceOverride);
-        Add(Access, before.Access, now.AccessOverride);
-        Add(NullTest, before.NullTest, now.NullTestOverride);
-        Add(TextColor, before.TextColor, now.TextColorOverride);
-        Add(Items, before.Items, now.ItemsOverride);
-        Add(Caption, before.Caption, now.CaptionOverride);
-        Add(Own, before.OwnValues, now.OwnValues);
-        return changes;
-
-        void Add(string property, string? old, string? value)
+        foreach (var property in XfaScriptProperty.All)
         {
-            if (value != null && value != old)
-                changes.Add((path + property, value));
+            if (property.Key != null && now.Scripted[property] is { } value && value != before.Scripted[property])
+                changes.Add((path + property.Key, value));
         }
+        return changes;
     }
 
     /// <summary>Set on the form what <paramref name="state"/> records; an entry for a part that is not there is passed over.</summary>
@@ -61,13 +52,11 @@ internal static class XfaScriptState
             return;
         foreach (var (node, path) in XfaFormSom.Paths(root, budget))
         {
-            node.PresenceOverride = state.GetValueOrDefault(path, node.PresenceOverride!);
-            node.AccessOverride = state.GetValueOrDefault(path + Access, node.AccessOverride!);
-            node.NullTestOverride = state.GetValueOrDefault(path + NullTest, node.NullTestOverride!);
-            node.TextColorOverride = state.GetValueOrDefault(path + TextColor, node.TextColorOverride!);
-            node.ItemsOverride = state.GetValueOrDefault(path + Items, node.ItemsOverride!);
-            node.CaptionOverride = state.GetValueOrDefault(path + Caption, node.CaptionOverride!);
-            node.OwnValues = state.GetValueOrDefault(path + Own, node.OwnValues!);
+            foreach (var property in XfaScriptProperty.All)
+            {
+                if (property.Key != null && state.TryGetValue(path + property.Key, out var value))
+                    node.Scripted = node.Scripted.With(property, value);
+            }
         }
     }
 
@@ -110,54 +99,31 @@ internal static class XfaScriptState
         return values;
     }
 
-    /// <summary>An entry that goes into the file. What scripts keep under names of their own does not: it can hold what was answered.</summary>
-    public static bool IsSaved(string key) => !key.EndsWith(Own, StringComparison.Ordinal);
+    /// <summary>An entry that goes into the file.</summary>
+    public static bool IsSaved(string key) => PropertyOf(key) is not { IsSaved: false };
 
-    /// <summary>An entry read from a file, which may be anyone's: whether its value is one the property can have.</summary>
-    public static bool IsValid(string key, string value)
+    /// <summary>An entry read from a file, which may be anyone's: whether excise writes such an entry, with a value the property can have.</summary>
+    public static bool IsValid(string key, string value) => key.EndsWith(IsFilled, StringComparison.Ordinal)
+        ? value == "1"
+        : PropertyOf(key) is { IsSaved: true } property && property.IsValid(value);
+
+    private static XfaScriptProperty? PropertyOf(string key)
     {
         var at = key.LastIndexOf('@');
-        return (at > key.LastIndexOf(']') ? key[at..] : "") switch
-        {
-            Access => IsAccess(value),
-            NullTest => IsNullTest(value),
-            TextColor => XfaColor.TryParse(value, out _),
-            Items => XfaListItems.IsValid(value),
-            Caption => IsCaption(value),
-            IsFilled => value == "1",
-            _ => IsPresence(value),
-        };
+        var end = at > key.LastIndexOf(']') ? key[at..] : "";
+        return XfaScriptProperty.All.FirstOrDefault(p => p.Key == end);
     }
-
-    public static bool IsCaption(string value) => value.Length <= MaxCaption;
-
-    public static bool IsPresence(string value) => value is "visible" or "hidden" or "invisible" or "inactive";
-
-    public static bool IsAccess(string value) => value is "open" or "readOnly" or "protected" or "nonInteractive";
-
-    public static bool IsNullTest(string value) => value is "disabled" or "warning" or "error";
 }
 
-/// <summary>What a script can change about one object of the form, to put it back when the script fails.</summary>
-internal readonly record struct XfaNodeState(
-    string? Value, System.Xml.Linq.XElement? Rich, string? Presence, string? TextColor, string? Access, string? NullTest, string? ToolTip, string? OwnValues,
-    string? Items, string? Caption)
+/// <summary>What a script can change about one object of the form, to compare it and to put it back when the script fails.</summary>
+internal readonly record struct XfaNodeState(string? Value, System.Xml.Linq.XElement? Rich, XfaScripted Scripted)
 {
-    public static XfaNodeState Of(XfaFormNode node) => new(node.Value, node.RichValue, node.PresenceOverride,
-        node.TextColorOverride, node.AccessOverride, node.NullTestOverride, node.ToolTipOverride, node.OwnValues,
-        node.ItemsOverride, node.CaptionOverride);
+    public static XfaNodeState Of(XfaFormNode node) => new(node.Value, node.RichValue, node.Scripted);
 
     public void PutBack(XfaFormNode node)
     {
         PutValueBack(node);
-        node.PresenceOverride = Presence;
-        node.TextColorOverride = TextColor;
-        node.AccessOverride = Access;
-        node.NullTestOverride = NullTest;
-        node.ToolTipOverride = ToolTip;
-        node.OwnValues = OwnValues;
-        node.ItemsOverride = Items;
-        node.CaptionOverride = Caption;
+        node.Scripted = Scripted;
     }
 
     public void PutValueBack(XfaFormNode node)

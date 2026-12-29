@@ -195,14 +195,14 @@ public sealed class PdfColorSpace
 
         if (resolved is PdfArray arr && arr.Count >= 1)
         {
-            var typeName = (arr[0] as PdfName)?.Value ?? "";
+            var typeName = (doc.Resolve(arr[0]) as PdfName)?.Value ?? "";
             return typeName switch
             {
                 "ICCBased" => ParseICCBased(arr, doc),
                 "Indexed" => ParseIndexed(arr, doc, depth),
-                "CalGray" => ParseCalGray(arr),
-                "CalRGB" => ParseCalRgb(arr),
-                "Lab" => ParseLab(arr),
+                "CalGray" => ParseCalGray(arr, doc),
+                "CalRGB" => ParseCalRgb(arr, doc),
+                "Lab" => ParseLab(arr, doc),
                 "Separation" => ParseSeparation(arr, doc, depth),
                 "DeviceN" => ParseDeviceN(arr, doc, depth),
                 "Pattern" => new PdfColorSpace(PdfColorSpaceType.Pattern, 0),
@@ -259,7 +259,7 @@ public sealed class PdfColorSpace
 
     private static PdfColorSpace ParseICCBasedStream(PdfStream iccStream, PdfDocument doc)
     {
-        var n = iccStream.GetInt("N", 3);
+        var n = iccStream.ResolveInt(doc, "N", 3);
         var iccProfile = PdfIccProfile.TryParse(iccStream.DecodedDataOrEmpty);
         if (iccProfile != null)
             return new PdfColorSpace(
@@ -283,7 +283,7 @@ public sealed class PdfColorSpace
         if (arr.Count < 4) return DeviceRGB;
 
         var baseCs = Parse(arr[1], doc, depth + 1);
-        var hival = (arr[2] as PdfInteger)?.Value ?? 255;
+        var hival = (doc.Resolve(arr[2]) as PdfInteger)?.Value ?? 255;
 
         byte[] lookup;
         var lookupObj = doc.Resolve(arr[3]);
@@ -297,39 +297,39 @@ public sealed class PdfColorSpace
         return new PdfColorSpace(PdfColorSpaceType.Indexed, 1, baseCs, lookup);
     }
 
-    private static PdfColorSpace ParseCalGray(PdfArray arr)
+    private static PdfColorSpace ParseCalGray(PdfArray arr, PdfDocument doc)
     {
-        var dict = arr.Count >= 2 ? arr[1] as PdfDictionary : null;
+        var dict = arr.Count >= 2 ? doc.Resolve(arr[1]) as PdfDictionary : null;
         if (dict == null)
             return new PdfColorSpace(PdfColorSpaceType.CalGray, 1);
 
-        var whitePoint = GetNumberArray(dict, "WhitePoint", UnitTriple, expected: 3);
-        var gamma = dict?.GetNumber("Gamma", 1.0) ?? 1.0;
+        var whitePoint = GetNumberArray(doc, dict, "WhitePoint", UnitTriple, expected: 3);
+        var gamma = dict.ResolveNumber(doc, "Gamma", 1.0);
         return new PdfColorSpace(PdfColorSpaceType.CalGray, 1,
             whitePoint: whitePoint,
             calGamma: new[] { gamma });
     }
 
-    private static PdfColorSpace ParseCalRgb(PdfArray arr)
+    private static PdfColorSpace ParseCalRgb(PdfArray arr, PdfDocument doc)
     {
-        var dict = arr.Count >= 2 ? arr[1] as PdfDictionary : null;
+        var dict = arr.Count >= 2 ? doc.Resolve(arr[1]) as PdfDictionary : null;
         if (dict == null)
             return new PdfColorSpace(PdfColorSpaceType.CalRGB, 3);
 
-        var whitePoint = GetNumberArray(dict, "WhitePoint", UnitTriple, expected: 3);
-        var gamma = GetNumberArray(dict, "Gamma", UnitTriple, expected: 3);
-        var matrix = GetNumberArray(dict, "Matrix", IdentityMatrix3, expected: 9);
+        var whitePoint = GetNumberArray(doc, dict, "WhitePoint", UnitTriple, expected: 3);
+        var gamma = GetNumberArray(doc, dict, "Gamma", UnitTriple, expected: 3);
+        var matrix = GetNumberArray(doc, dict, "Matrix", IdentityMatrix3, expected: 9);
         return new PdfColorSpace(PdfColorSpaceType.CalRGB, 3,
             whitePoint: whitePoint,
             calGamma: gamma,
             calMatrix: matrix);
     }
 
-    private static PdfColorSpace ParseLab(PdfArray arr)
+    private static PdfColorSpace ParseLab(PdfArray arr, PdfDocument doc)
     {
-        var dict = arr.Count >= 2 ? arr[1] as PdfDictionary : null;
-        var whitePoint = GetNumberArray(dict, "WhitePoint", DefaultLabWhitePoint(), expected: 3);
-        var range = GetNumberArray(dict, "Range", DefaultLabRange(), expected: 4);
+        var dict = arr.Count >= 2 ? doc.Resolve(arr[1]) as PdfDictionary : null;
+        var whitePoint = GetNumberArray(doc, dict, "WhitePoint", DefaultLabWhitePoint(), expected: 3);
+        var range = GetNumberArray(doc, dict, "Range", DefaultLabRange(), expected: 4);
         return new PdfColorSpace(PdfColorSpaceType.Lab, 3, whitePoint: whitePoint, labRange: range);
     }
 
@@ -346,7 +346,7 @@ public sealed class PdfColorSpace
     private static PdfColorSpace ParseDeviceN(PdfArray arr, PdfDocument doc, int depth)
     {
         int n = 1;
-        if (arr.Count >= 2 && arr[1] is PdfArray names)
+        if (arr.Count >= 2 && doc.Resolve(arr[1]) is PdfArray names)
             n = names.Count;
 
         PdfColorSpace? alternateSpace = null;
@@ -728,17 +728,18 @@ public sealed class PdfColorSpace
     private static double[] DefaultLabRange() => new[] { -100.0, 100.0, -100.0, 100.0 };
 
     private static double[] GetNumberArray(
+        PdfDocument doc,
         PdfDictionary? dict,
         string key,
         double[] fallback,
         int expected)
     {
-        if (dict?.GetOptional(key) is not PdfArray arr || arr.Count < expected)
+        if (dict?.ResolveArray(doc, key) is not { } arr || arr.Count < expected)
             return fallback;
 
         var values = new double[expected];
         for (int i = 0; i < expected; i++)
-            values[i] = arr.NumberAt(i, null, fallback[i]);
+            values[i] = arr.NumberAt(i, doc, fallback[i]);
         return values;
     }
 }

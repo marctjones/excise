@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Excise.Core.Primitives;
 using Excise.Core.Signatures;
+using Excise.Formats.Pictures;
 
 namespace Excise.App.Services;
 

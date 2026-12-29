@@ -66,7 +66,7 @@ public static class PdfUaValidator
     // 7.1 — the document must be tagged and have a structure tree.
     private static void CheckTagged(PdfDocument doc, bool hasStructTree, List<ValidationResult> results)
     {
-        bool marked = doc.Catalog.ResolveDictionary(doc, "MarkInfo") is { } mi && mi.GetBool("Marked");
+        bool marked = doc.Catalog.ResolveDictionary(doc, "MarkInfo") is { } mi && mi.ResolveBool(doc, "Marked");
         results.Add(new ValidationResult(
             "UA-Marked",
             "Document is marked as tagged (/MarkInfo /Marked true).",
@@ -114,7 +114,7 @@ public static class PdfUaValidator
     private static void CheckDisplayDocTitle(PdfDocument doc, List<ValidationResult> results)
     {
         bool display = doc.Catalog.ResolveDictionary(doc, "ViewerPreferences")
-            is { } vp && vp.GetBool("DisplayDocTitle");
+            is { } vp && vp.ResolveBool(doc, "DisplayDocTitle");
         results.Add(new ValidationResult(
             "UA-DisplayDocTitle",
             "/ViewerPreferences /DisplayDocTitle is true.",

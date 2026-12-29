@@ -98,7 +98,7 @@ internal static class WordParts
         int? OnlyStart(int part, Letter last)
         {
             var (box, baseline) = LetterGeometry.LineFrame(last);
-            var reach = 0.15 * LetterGeometry.DrawnEm(last);
+            var reach = LetterGeometry.WordGapEmFraction * LetterGeometry.DrawnEm(last);
             int? found = null;
             for (var x = CellOf(box.Right - reach); x <= CellOf(box.Right + reach); x++)
                 for (var y = CellOf(baseline - reach); y <= CellOf(baseline + reach); y++)
@@ -127,14 +127,12 @@ internal static class WordParts
         return Math.Abs(baseline - nextBaseline) < em && nextBox.Left - box.Right < em && box.Left - nextBox.Right < em;
     }
 
-    /// <summary>Whether a letter goes on right after another one on the same line, as inside a word.</summary>
-    internal static bool Touches(Letter letter, Letter next)
-    {
-        if (LetterGeometry.WritingModeChanges(letter, next) || letter.IsInvisible != next.IsInvisible
-            || letter.IsInHiddenOptionalContent != next.IsInHiddenOptionalContent) return false;
-        var ((box, baseline), (nextBox, nextBaseline)) = (LetterGeometry.LineFrame(letter), LetterGeometry.LineFrame(next));
-        var em = LetterGeometry.DrawnEm(letter);
-        return Math.Abs(baseline - nextBaseline) < 0.1 * em && Math.Abs(nextBox.Left - box.Right) < 0.15 * em
-            && nextBox.Left > box.Left;
-    }
+    /// <summary>
+    /// <see cref="LetterGeometry.Touches"/> for two letters that can be of one word: both shown or both not, and the
+    /// second one farther along the line.
+    /// </summary>
+    internal static bool Touches(Letter letter, Letter next) =>
+        letter.IsInvisible == next.IsInvisible && letter.IsInHiddenOptionalContent == next.IsInHiddenOptionalContent
+        && LetterGeometry.Touches(letter, next)
+        && LetterGeometry.LineFrame(next).Box.Left > LetterGeometry.LineFrame(letter).Box.Left;
 }

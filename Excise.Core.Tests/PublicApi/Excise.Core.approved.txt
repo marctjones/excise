@@ -307,7 +307,7 @@ namespace Excise.Core.Content
     {
         public static int Apply(Excise.Core.Document.PdfDocument document, System.Collections.Generic.IEnumerable<Excise.Core.Content.SuggestedField> suggestions) { }
         public static System.Collections.Generic.IReadOnlyList<Excise.Core.Content.SuggestedField> Scan(Excise.Core.Document.PdfDocument doc) { }
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Content.SuggestedField> ScanPage(Excise.Core.Document.PdfPage page, int pageNumber = 1) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Content.SuggestedField> ScanPage(Excise.Core.Document.PdfPage page) { }
     }
     public sealed class SuggestedField : System.IEquatable<Excise.Core.Content.SuggestedField>
     {
@@ -501,7 +501,7 @@ namespace Excise.Core.Document
         public static Excise.Core.Document.PdfAnnotation AddStampAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string stampName, string? contents = null, string? author = null) { }
         public static Excise.Core.Document.PdfAnnotation AddStrikeOutAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
         public static Excise.Core.Document.PdfAnnotation AddStrikeOutAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
-        public static Excise.Core.Document.PdfAnnotation AddTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string contents, string? author = null, bool open = false, string iconName = "Note", bool withPopup = false, Excise.Core.Primitives.PdfRectangle? popupRect = default) { }
+        public static Excise.Core.Document.PdfAnnotation AddTextAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string contents, string? author = null, bool open = false, string iconName = "Note", Excise.Core.Primitives.PdfRectangle? popupRect = default) { }
         public static Excise.Core.Document.PdfAnnotation AddUnderlineAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, Excise.Core.Primitives.PdfRectangle rect, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
         public static Excise.Core.Document.PdfAnnotation AddUnderlineAnnotation(this Excise.Core.Document.PdfDocument document, int pageNumber, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle> lineRects, string? contents = null, string? author = null, double red = 1, double green = 0, double blue = 0) { }
         public static double FreeTextHeightToFit(string text, double width, double fontSize = 12, double borderWidth = 0) { }
@@ -851,7 +851,11 @@ namespace Excise.Core.Document
         [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
                 "Text",
                 "Positions"})]
-        public System.ValueTuple<string, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle?>> GetTextWithPositions(bool onlyAsShown = false, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.ValueTuple<string, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle?>> GetShownTextWithPositions(System.Threading.CancellationToken cancellationToken = default) { }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Text",
+                "Positions"})]
+        public System.ValueTuple<string, System.Collections.Generic.IReadOnlyList<Excise.Core.Primitives.PdfRectangle?>> GetTextWithPositions(System.Threading.CancellationToken cancellationToken = default) { }
         public System.Collections.Generic.IReadOnlyList<Excise.Core.Text.Word> GetWords() { }
         public Excise.Core.Primitives.PdfObject? GetXObject(string name) { }
         public Excise.Core.Primitives.PdfObject? GetXObject(string name, Excise.Core.Primitives.PdfDictionary? containingStream) { }
@@ -880,7 +884,7 @@ namespace Excise.Core.Document
     public readonly struct PdfPageRect : System.IEquatable<Excise.Core.Document.PdfPageRect>
     {
         public const double PdfPointsPerInch = 72D;
-        public PdfPageRect(int pageNumber, double x, double y, double width, double height, Excise.Core.Document.PdfCoordinateSpace space, double unitsPerPoint = 1) { }
+        public PdfPageRect(int pageNumber, double x, double y, double width, double height, Excise.Core.Document.PdfCoordinateSpace space, double? unitsPerPoint = default) { }
         public double Dpi { get; }
         public double Height { get; }
         public int PageNumber { get; }
@@ -891,11 +895,11 @@ namespace Excise.Core.Document
         public double X { get; }
         public double Y { get; }
         public double Y2 { get; }
+        public Excise.Core.Document.PdfPageRect Relabel(Excise.Core.Document.PdfCoordinateSpace space, double? unitsPerPoint = default) { }
         public Excise.Core.Primitives.PdfRectangle ToPdfRectangle() { }
         public override string ToString() { }
-        public Excise.Core.Document.PdfPageRect WithSpace(Excise.Core.Document.PdfCoordinateSpace space, double unitsPerPoint = 1) { }
         public static Excise.Core.Document.PdfPageRect FromContentPoints(int pageNumber, Excise.Core.Primitives.PdfRectangle rect) { }
-        public static Excise.Core.Document.PdfPageRect FromPdfRectangle(int pageNumber, Excise.Core.Primitives.PdfRectangle rect, Excise.Core.Document.PdfCoordinateSpace space, double unitsPerPoint = 1) { }
+        public static Excise.Core.Document.PdfPageRect FromPdfRectangle(int pageNumber, Excise.Core.Primitives.PdfRectangle rect, Excise.Core.Document.PdfCoordinateSpace space, double? unitsPerPoint = default) { }
         public static Excise.Core.Document.PdfPageRect ViewerDips(int pageNumber, double x, double y, double width, double height, double renderDpi) { }
         public static Excise.Core.Document.PdfPageRect VisualPoints(int pageNumber, double x, double y, double width, double height) { }
     }
@@ -1815,6 +1819,7 @@ namespace Excise.Core.Redaction
         public Excise.Core.Redaction.CarrierScrubMode Mode { get; init; }
         public bool Modified { get; init; }
         public string? RefusedReason { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> RemovedWhole { get; init; }
         public bool TermFound { get; init; }
     }
     public static class CarrierTextRecovery
@@ -1849,7 +1854,7 @@ namespace Excise.Core.Redaction
     public static class HiddenTextDetector
     {
         public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HiddenTextRecord> Scan(Excise.Core.Document.PdfDocument document, bool includeVisibleFailedRedactions = false) { }
-        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HiddenTextRecord> ScanPage(Excise.Core.Document.PdfPage page, int pageNumber = 1, bool includeVisibleFailedRedactions = false) { }
+        public static System.Collections.Generic.IReadOnlyList<Excise.Core.Redaction.HiddenTextRecord> ScanPage(Excise.Core.Document.PdfPage page, bool includeVisibleFailedRedactions = false) { }
     }
     public sealed class HiddenTextRecord : System.IEquatable<Excise.Core.Redaction.HiddenTextRecord>
     {
@@ -2538,7 +2543,7 @@ namespace Excise.Core.Writing
         public int ImageDpiThreshold { get; init; }
         public Excise.Core.Writing.IPdfJpegCodec? JpegCodec { get; init; }
         public int JpegQuality { get; init; }
-        public Excise.Core.Writing.PdfOptimizationPreset Preset { get; init; }
+        public Excise.Core.Writing.PdfOptimizationPreset Preset { get; }
         public bool RecompressStreams { get; init; }
         public bool RemovePrivateApplicationData { get; init; }
         public bool RemoveThumbnails { get; init; }

@@ -199,11 +199,18 @@ internal static class TermMatch
         if (rules.Separators.IgnoreAccents && start > 0 && MatchingKey.IsStrippedAccent(text[start])) return -1;
         // Nor, when separators are left out, on a separator: the span starts at the letter.
         if (rules.Separators.IgnoreSeparators && IsSeparator(text[start])) return -1;
-        // Nearly every position ends here: a plain letter before plain text folds to itself.
-        if (char.IsAsciiLetterOrDigit(text[start])
-            && (start + 1 == text.Length || char.IsAscii(text[start + 1]))
-            && (rules.CaseSensitive ? text[start] : char.ToLowerInvariant(text[start])) != needle[0])
-            return -1;
+        // Nearly every position ends here: a plain character before plain text folds to itself,
+        // and so does a plain letter or digit after it. The needle does not start with a space.
+        char Folded(int at) => rules.CaseSensitive ? text[at] : char.ToLowerInvariant(text[at]);
+        bool BeforePlain(int at) => at + 1 == text.Length || char.IsAscii(text[at + 1]);
+        if (char.IsAscii(text[start]) && BeforePlain(start))
+        {
+            if (Folded(start) != needle[0]) return -1;
+            if (needle.Length > 1 && start + 1 < text.Length && char.IsAsciiLetterOrDigit(text[start + 1])
+                && BeforePlain(start + 1) && Folded(start + 1) != needle[1]
+                && (rules.Separators.IsExact || !IsSeparator(needle[1])))
+                return -1;
+        }
         var flexible = IsFlexible(needle, rules.Separators);
 
         // A window of 4× the needle is the safe upper bound on the raw text that

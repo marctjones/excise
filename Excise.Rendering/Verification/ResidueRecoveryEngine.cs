@@ -115,7 +115,7 @@ internal static partial class ResidueRecoveryEngine
         var baseFontOf = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (name, font) in page.GetFonts())
         {
-            var bf = font.GetNameOrNull("BaseFont");
+            var bf = font.ResolveName(page.Document, "BaseFont");
             if (bf != null) baseFontOf[name] = bf;
         }
         var rulers = new Dictionary<string, FontRuler?>(StringComparer.Ordinal);

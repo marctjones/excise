@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using System;
 using System.Collections.Generic;
 using Excise.App.Models;
@@ -214,7 +215,7 @@ internal sealed class SidebarActions : ViewModelBase
     /// </summary>
     internal void ApplyDocumentPageMode()
     {
-        var requested = _document.Pdf?.Catalog.GetNameOrNull("PageMode") switch
+        var requested = _document.Pdf?.Catalog.ResolveName(_document.Pdf, "PageMode") switch
         {
             "UseOutlines" => SidebarPane.Outline,
             "UseThumbs" => SidebarPane.Thumbnails,
@@ -227,7 +228,7 @@ internal sealed class SidebarActions : ViewModelBase
     /// <summary>The same for a document that asks for its attachments, once they are listed.</summary>
     internal void ShowAttachmentsIfRequested()
     {
-        if (_document.Pdf?.Catalog.GetNameOrNull("PageMode") == "UseAttachments"
+        if (_document.Pdf?.Catalog.ResolveName(_document.Pdf, "PageMode") == "UseAttachments"
             && IsSidebarPaneAvailable(SidebarPane.Attachments))
             SetSidebarPaneShown(SidebarPane.Attachments, true);
     }

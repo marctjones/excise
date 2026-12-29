@@ -399,6 +399,9 @@
   <data name="Enter" xml:space="preserve">
     <value>Escriba {0}.</value>
   </data>
+  <data name="EntriesRemovedWhole" xml:space="preserve">
+    <value>{0}; entradas eliminadas por completo, porque el resto revelaría el término: {1}</value>
+  </data>
   <data name="ExciseCantAddAnswersToAn" xml:space="preserve">
     <value>Excise no puede agregar respuestas a un formulario XFA sin reescribirlo.</value>
   </data>
@@ -617,6 +620,12 @@
   </data>
   <data name="IsAlreadyInThisFolderSplitting" xml:space="preserve">
     <value>«{0}» ya está en esta carpeta. Dividir no lo reemplaza.</value>
+  </data>
+  <data name="IsNotAnImageExciseCan" xml:space="preserve">
+    <value>{0} no es una imagen que Excise pueda leer.</value>
+  </data>
+  <data name="IsTooLargeXPixels" xml:space="preserve">
+    <value>{0} es demasiado grande: {1} x {2} píxeles.</value>
   </data>
   <data name="ItDescribesRemovedTextAndIs" xml:space="preserve">
     <value>describe texto eliminado y también lo usa contenido que permanece</value>
@@ -1767,6 +1776,9 @@
   <data name="TheValueMustBeOrMore" xml:space="preserve">
     <value>El valor debe ser {0} o más.</value>
   </data>
+  <data name="TheWholeContentWasRemoved" xml:space="preserve">
+    <value>se eliminó todo el contenido, porque lo que dejaría un corte podría revelar el término o ser ilegible</value>
+  </data>
   <data name="ThisCommandIsNotAvailableIn" xml:space="preserve">
     <value>Este comando no está disponible en el estado actual del documento.</value>
   </data>
@@ -1925,6 +1937,84 @@
   </data>
   <data name="WasRefused" xml:space="preserve">
     <value>{0} se rechazó. {1}</value>
+  </data>
+  <data name="WholeFileCheckFailed" xml:space="preserve">
+    <value>Excise no pudo terminar de buscar el texto censurado en todo el archivo.</value>
+  </data>
+  <data name="WholeFileMore" xml:space="preserve">
+    <value>y {0} más</value>
+  </data>
+  <data name="WholeFileObject" xml:space="preserve">
+    <value>{0} (objeto {1})</value>
+  </data>
+  <data name="WholeFileObjectEntry" xml:space="preserve">
+    <value>{0} (objeto {1}, /{2})</value>
+  </data>
+  <data name="WholeFileOnPage" xml:space="preserve">
+    <value>{0} en la página {1}</value>
+  </data>
+  <data name="WholeFilePlaceAttachment" xml:space="preserve">
+    <value>un archivo adjunto</value>
+  </data>
+  <data name="WholeFilePlaceBookmark" xml:space="preserve">
+    <value>un marcador</value>
+  </data>
+  <data name="WholeFilePlaceColor" xml:space="preserve">
+    <value>el nombre de un color</value>
+  </data>
+  <data name="WholeFilePlaceComment" xml:space="preserve">
+    <value>un comentario o enlace</value>
+  </data>
+  <data name="WholeFilePlaceDestination" xml:space="preserve">
+    <value>el nombre de un destino de enlace</value>
+  </data>
+  <data name="WholeFilePlaceDocumentProperties" xml:space="preserve">
+    <value>las propiedades del documento</value>
+  </data>
+  <data name="WholeFilePlaceFont" xml:space="preserve">
+    <value>una fuente</value>
+  </data>
+  <data name="WholeFilePlaceFormField" xml:space="preserve">
+    <value>un campo de formulario</value>
+  </data>
+  <data name="WholeFilePlaceLayer" xml:space="preserve">
+    <value>una capa</value>
+  </data>
+  <data name="WholeFilePlaceMetadata" xml:space="preserve">
+    <value>los metadatos XMP</value>
+  </data>
+  <data name="WholeFilePlaceOther" xml:space="preserve">
+    <value>otra parte del archivo</value>
+  </data>
+  <data name="WholeFilePlacePageContent" xml:space="preserve">
+    <value>datos ocultos en el contenido de la página</value>
+  </data>
+  <data name="WholeFilePlacePageLabel" xml:space="preserve">
+    <value>una etiqueta de página</value>
+  </data>
+  <data name="WholeFilePlacePicture" xml:space="preserve">
+    <value>datos dentro de una imagen</value>
+  </data>
+  <data name="WholeFilePlaceProgramData" xml:space="preserve">
+    <value>datos privados de otro programa</value>
+  </data>
+  <data name="WholeFilePlaceScript" xml:space="preserve">
+    <value>un script</value>
+  </data>
+  <data name="WholeFilePlaceSignature" xml:space="preserve">
+    <value>una firma</value>
+  </data>
+  <data name="WholeFilePlaceTag" xml:space="preserve">
+    <value>una etiqueta para lectores de pantalla</value>
+  </data>
+  <data name="WholeFilePlaceXfaForm" xml:space="preserve">
+    <value>el formulario XFA</value>
+  </data>
+  <data name="WholeFileStillHolds_One" xml:space="preserve">
+    <value>Excise revisó todo el archivo y todavía encuentra el texto censurado en {0} lugar: {1}. Puede ser la misma palabra por casualidad. Revíselo antes de compartir esta copia.</value>
+  </data>
+  <data name="WholeFileStillHolds_Other" xml:space="preserve">
+    <value>Excise revisó todo el archivo y todavía encuentra el texto censurado en {0} lugares: {1}. Alguno puede ser la misma palabra por casualidad. Revíselos antes de compartir esta copia.</value>
   </data>
   <data name="WriteASmallerCopyOfThe" xml:space="preserve">
     <value>Escribir una copia más pequeña del documento: volver a comprimir, eliminar duplicados y, si se quiere, reducir las imágenes. El original nunca se sobrescribe.</value>

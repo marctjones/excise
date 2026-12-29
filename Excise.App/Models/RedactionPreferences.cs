@@ -91,15 +91,11 @@ internal sealed record RedactionPreferences
     /// How a link's <c>/A /URI</c> holding the redacted term is handled (#1169).
     /// ⚠️ A SECURITY choice: cutting the term out of a URL whose shape is public
     /// knowledge can hand it back (<c>https://www.irs.gov/your-account</c> minus
-    /// <c>your</c>). RemoveWhole drops the whole target; ReportOnly changes
+    /// <c>your</c>). RemoveWhole, the default, drops the whole target; ReportOnly changes
     /// nothing and lists the carrier in the redacted-copy report.
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter<CarrierScrubMode>))]
-    public CarrierScrubMode LinkUriPolicy { get; set; } = CarrierScrubMode.Strip;
-
-    /// <summary>The same for /Info and the XMP packet (#1169).</summary>
-    [JsonConverter(typeof(JsonStringEnumConverter<CarrierScrubMode>))]
-    public CarrierScrubMode MetadataPolicy { get; set; } = CarrierScrubMode.Strip;
+    public CarrierScrubMode LinkUriPolicy { get; set; } = CarrierScrubMode.RemoveWhole;
 
     /// <summary>
     /// The options these preferences describe, for the engine pass and the
@@ -114,14 +110,12 @@ internal sealed record RedactionPreferences
         var policy = options.CarrierPolicy;
 
         // ⚠️ A per-carrier preference overrides the profile only when the user
-        // MOVED it off Strip. Both default to Strip, so applying them
-        // unconditionally would put link targets and metadata back to Strip
-        // under Maximum. The enum has no "follow the profile" value, so "still
-        // at the default" means exactly that.
-        if (LinkUriPolicy != CarrierScrubMode.Strip)
+        // MOVED it off its default. The enum has no "follow the profile" value,
+        // so "still at the default" means exactly that. Cutting is weaker than
+        // what Maximum does, so it never loosens that profile.
+        if (LinkUriPolicy == CarrierScrubMode.ReportOnly
+            || (LinkUriPolicy == CarrierScrubMode.Strip && Profile != RedactionProfile.Maximum))
             policy = policy.With(RedactionCarriers.ActionUris, LinkUriPolicy);
-        if (MetadataPolicy != CarrierScrubMode.Strip)
-            policy = policy.With(RedactionCarriers.Info | RedactionCarriers.Xmp, MetadataPolicy);
 
         return options with
         {

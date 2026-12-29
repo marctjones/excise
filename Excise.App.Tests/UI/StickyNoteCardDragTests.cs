@@ -53,7 +53,7 @@ public sealed class StickyNoteCardDragTests : IDisposable
         {
             if (rotate != 0)
                 document.GetPage(1).Dictionary.SetInt("Rotate", rotate);
-            var made = document.AddTextAnnotation(1, Icon, "Existing text", withPopup: card != null, popupRect: card);
+            var made = document.AddTextAnnotation(1, Icon, "Existing text", popupRect: card);
             made.RawDictionary.SetInt("F", (int)flags);
             document.Save(path);
         }

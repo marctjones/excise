@@ -1,3 +1,4 @@
+using Excise.Rendering.Fonts;
 using SkiaSharp;
 
 namespace Excise.Rendering.Annotations;
@@ -89,8 +90,8 @@ internal static class AnnotationTextLayout
         using var probe = new SKFont(typeface, 1f);
         using var paint = new SKPaint();
 
-        var metrics = probe.Metrics;            // per em, Ascent is negative
-        float lineBox = metrics.Descent - metrics.Ascent;
+        var (ascent, descent) = LineBox(probe);
+        float lineBox = ascent + descent;
         float byHeight = lineBox > 0.001f ? rect.Height / lineBox : rect.Height * 0.85f;
 
         float unitWidth = probe.MeasureText(value, paint);
@@ -101,6 +102,25 @@ internal static class AnnotationTextLayout
         // is drawn at 4 pt and clipped to the field, which is what the
         // caller's clip is for.
         return Math.Max(Math.Min(byHeight, byWidth), 4f);
+    }
+
+    /// <summary>
+    /// How far a line reaches above and below its baseline, per em. The standard fonts have one answer
+    /// whichever face draws them, that of Arial, Times New Roman and Courier New: Helvetica and Nimbus
+    /// Sans state other heights for letters of the same size, so a field's value sat up to 4 px higher or
+    /// lower from one computer to the next.
+    /// </summary>
+    private static (float Ascent, float Descent) LineBox(SKFont onePointFont)
+    {
+        var family = onePointFont.Typeface.FamilyName;
+        if (BundledStandardFonts.IsAcceptedSystemMatch(BundledStandardFonts.Family.Helvetica, family))
+            return (0.905f, 0.212f);
+        if (BundledStandardFonts.IsAcceptedSystemMatch(BundledStandardFonts.Family.Times, family))
+            return (0.891f, 0.216f);
+        if (BundledStandardFonts.IsAcceptedSystemMatch(BundledStandardFonts.Family.Courier, family))
+            return (0.833f, 0.300f);
+        var metrics = onePointFont.Metrics; // Ascent is negative
+        return (-metrics.Ascent, metrics.Descent);
     }
 
     /// <summary>
@@ -118,9 +138,7 @@ internal static class AnnotationTextLayout
             return rect.Top + (rect.Height + fontSize * 0.7f) * 0.5f - fontSize * 0.5f;
 
         using var probe = new SKFont(typeface, 1f);
-        var metrics = probe.Metrics;           // per em; Ascent is negative
-        float ascent = -metrics.Ascent;
-        float descent = metrics.Descent;
+        var (ascent, descent) = LineBox(probe);
         float lineBox = ascent + descent;
         if (lineBox <= 0.001f)
             return rect.Top + (rect.Height + fontSize * 0.7f) * 0.5f - fontSize * 0.5f;
@@ -150,7 +168,7 @@ internal static class AnnotationTextLayout
             return rect.Bottom - padY - fontSize * 0.75f;
 
         using var probe = new SKFont(typeface, 1f);
-        float ascent = -probe.Metrics.Ascent;      // per em; Ascent is negative
+        var (ascent, _) = LineBox(probe);
         if (ascent <= 0.001f)
             return rect.Bottom - padY - fontSize * 0.75f;
 

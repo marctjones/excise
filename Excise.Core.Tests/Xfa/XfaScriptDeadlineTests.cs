@@ -20,7 +20,7 @@ public class XfaScriptDeadlineTests
         {
             Value = "original",
             RichValue = rich,
-            PresenceOverride = "visible"
+            Scripted = default(XfaScripted).With(XfaScriptProperty.Presence, "visible")
         };
         root.Children.Add(field);
         var report = new XfaReport();
@@ -32,7 +32,7 @@ public class XfaScriptDeadlineTests
         var nodes = (IList)modelType.GetProperty("Nodes")!.GetValue(model)!;
         Action deadline = () =>
         {
-            if (field.Value != "changed" || field.PresenceOverride != "hidden") return;
+            if (field.Value != "changed" || field.Scripted[XfaScriptProperty.Presence] != "hidden") return;
             if (cancellation)
             {
                 cancelled.Cancel();
@@ -53,7 +53,7 @@ public class XfaScriptDeadlineTests
         report.ScriptWrites.Should().Contain("target", "the interruption must occur after a real write");
         field.Value.Should().Be("original");
         field.RichValue.Should().BeSameAs(rich);
-        field.PresenceOverride.Should().Be("visible");
+        field.Scripted[XfaScriptProperty.Presence].Should().Be("visible");
         report.ScriptsRun.Should().BeEmpty();
     }
 

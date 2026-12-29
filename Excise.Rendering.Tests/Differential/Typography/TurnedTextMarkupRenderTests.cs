@@ -23,6 +23,46 @@ public class TurnedTextMarkupRenderTests
 {
     private const int Dpi = 144;
 
+    /// <summary>#2968: the rounded ends were a fifth of the word's length, and covered the lines beside it.</summary>
+    [Fact]
+    public void Highlight_OnTextTurnedInUserSpace_StaysOnTheWord()
+    {
+        Excise.TestSupport.OracleTools.Require(MutoolReferenceRenderer.IsAvailable && MutoolStextGeometry.IsAvailable,
+            "mutool is not installed; it is the render and glyph-region oracle.");
+
+        var bytes = RotationFixtures.TryLoad(RotationFixtures.Get("probe-r90-textccw"), out _)!;
+        var path = Path.Combine(Path.GetTempPath(), $"excise-2968-{Guid.NewGuid():N}.pdf");
+        PdfRectangle box;
+        using (var doc = PdfDocument.Open(bytes))
+        {
+            var cells = doc.GetPage(1).Letters.Take(5).Select(l => l.GlyphRectangle).ToList();
+            box = new PdfRectangle(cells.Min(c => c.Left), cells.Min(c => c.Bottom), cells.Max(c => c.Right), cells.Max(c => c.Top));
+            doc.AddHighlightAnnotation(1, box);
+            File.WriteAllBytes(path, doc.SaveToBytes());
+        }
+        try
+        {
+            var stext = MutoolStextGeometry.Read(path, 1);
+            var word = stext.Find("ALPHA")[0];
+            using var bmp = MutoolReferenceRenderer.RenderPage(path, 1, Dpi);
+            double scale = bmp!.Width / stext.Width;
+            var yellow = (from py in Enumerable.Range(0, bmp.Height)
+                          from px in Enumerable.Range(0, bmp.Width)
+                          let c = bmp.GetPixel(px, py)
+                          where c.Red > 200 && c.Green > 200 && c.Blue < 60
+                          select (X: px / scale, Y: py / scale)).ToList();
+
+            // The box is as long as it is tall on the page, and as high as it is wide.
+            (yellow.Max(p => p.Y) - yellow.Min(p => p.Y)).Should().BeApproximately(box.Width, 1.5);
+            (yellow.Max(p => p.X) - yellow.Min(p => p.X)).Should().BeApproximately(box.Height + box.Width * 0.4, 1.5);
+            yellow.Average(p => p.X).Should().BeApproximately((word.Left + word.Right) / 2, 3);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Theory]
     [InlineData("Underline")]
     [InlineData("StrikeOut")]

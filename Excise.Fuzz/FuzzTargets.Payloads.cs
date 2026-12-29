@@ -5,6 +5,7 @@ using Excise.Core.Fonts;
 using Excise.Core.Redaction;
 using Excise.Core.Text;
 using Excise.Core.Xfa;
+using Excise.Formats.Pictures;
 
 namespace Excise.Fuzz;
 

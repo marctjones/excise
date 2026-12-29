@@ -107,7 +107,7 @@ internal sealed class PdfObjectCloner
         var resolved = sourceDocument.Resolve(reference);
         if (resolved is PdfDictionary dict)
         {
-            var type = dict.GetNameOrNull("Type");
+            var type = dict.ResolveName(sourceDocument, "Type");
             if (type == "Page")
             {
                 if (PageMap != null && PageMap.TryGetValue(dict, out var mappedPageRef))
@@ -147,7 +147,7 @@ internal sealed class PdfObjectCloner
         Dictionary<(int ObjectNumber, int GenerationNumber), PdfReference> clonedRefs)
     {
         var clone = new PdfDictionary();
-        var isAnnotation = source.GetNameOrNull("Type") == "Annot";
+        var isAnnotation = source.ResolveName(sourceDocument, "Type") == "Annot";
 
         // No blanket "Parent" exclusion here: CloneReference already nulls
         // any reference that resolves to a /Type Page or /Type Pages dict

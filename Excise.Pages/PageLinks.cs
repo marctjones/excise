@@ -24,17 +24,7 @@ internal static class PageLinks
                     break;
 
                 json.WriteStartObject();
-                json.WriteStartArray("boxes");
-                foreach (var box in boxes)
-                {
-                    json.WriteStartArray();
-                    json.WriteNumberValue(box.Left);
-                    json.WriteNumberValue(box.Top);
-                    json.WriteNumberValue(box.Right);
-                    json.WriteNumberValue(box.Bottom);
-                    json.WriteEndArray();
-                }
-                json.WriteEndArray();
+                PageShown.WriteBoxes(json, boxes);
                 if (link.Kind == PdfLinkKind.InternalDestination)
                     PageShown.WriteDestination(program, json, link.DestinationPage, link.DestinationLeft, link.DestinationTop);
                 else if (link.Address is { Length: <= PageProgram.MaxAddressLength } address)

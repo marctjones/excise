@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using Excise.Core.Primitives;
 
@@ -109,38 +110,56 @@ internal static class PdfPredictor
     /// calls, which under tiered JIT would run at tier 0 for most of a page render.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void UnfilterPngRow(int filter, ReadOnlySpan<byte> raw, Span<byte> current, ReadOnlySpan<byte> prev, int bytesPerPixel)
+    internal static void UnfilterPngRow(int filter, ReadOnlySpan<byte> raw, Span<byte> current, ReadOnlySpan<byte> prev, int bytesPerPixel)
     {
-        for (int i = 0; i < raw.Length; i++)
+        // The first pixel has nothing to its left.
+        int first = Math.Min(bytesPerPixel, raw.Length);
+        current = current[..raw.Length];
+        prev = prev[..raw.Length];
+        switch (filter)
         {
-            byte left = i >= bytesPerPixel ? current[i - bytesPerPixel] : (byte)0;
-            byte up = prev[i];
-            byte upLeft = i >= bytesPerPixel ? prev[i - bytesPerPixel] : (byte)0;
-
-            current[i] = filter switch
-            {
-                0 => raw[i],
-                1 => (byte)(raw[i] + left),
-                2 => (byte)(raw[i] + up),
-                3 => (byte)(raw[i] + (left + up) / 2),
-                4 => (byte)(raw[i] + PaethPredictor(left, up, upLeft)),
-                _ => raw[i]
-            };
+            case 1:
+                raw[..first].CopyTo(current);
+                for (int i = first; i < raw.Length; i++)
+                    current[i] = (byte)(raw[i] + current[i - bytesPerPixel]);
+                break;
+            case 2:
+                {
+                    int i = 0;
+                    for (; i <= raw.Length - Vector<byte>.Count; i += Vector<byte>.Count)
+                        (new Vector<byte>(raw[i..]) + new Vector<byte>(prev[i..])).CopyTo(current[i..]);
+                    for (; i < raw.Length; i++)
+                        current[i] = (byte)(raw[i] + prev[i]);
+                    break;
+                }
+            case 3:
+                for (int i = 0; i < first; i++)
+                    current[i] = (byte)(raw[i] + prev[i] / 2);
+                for (int i = first; i < raw.Length; i++)
+                    current[i] = (byte)(raw[i] + (current[i - bytesPerPixel] + prev[i]) / 2);
+                break;
+            case 4:
+                for (int i = 0; i < first; i++)
+                    current[i] = (byte)(raw[i] + prev[i]);
+                for (int i = first; i < raw.Length; i++)
+                    current[i] = (byte)(raw[i] + PaethPredictor(current[i - bytesPerPixel], prev[i], prev[i - bytesPerPixel]));
+                break;
+            default:
+                raw.CopyTo(current);
+                break;
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static byte PaethPredictor(byte a, byte b, byte c)
     {
-        int p = a + b - c;
-        int pa = Math.Abs(p - a);
-        int pb = Math.Abs(p - b);
-        int pc = Math.Abs(p - c);
+        int pa = Math.Abs(b - c);
+        int pb = Math.Abs(a - c);
+        int pc = Math.Abs(a + b - 2 * c);
 
-        if (pa <= pb && pa <= pc)
-            return a;
-        if (pb <= pc)
-            return b;
-        return c;
+        // Which one is nearest can't be foreseen, so there is no branch on it.
+        int nearest = pb <= pc ? b : c;
+        return (byte)(pa <= Math.Min(pb, pc) ? a : nearest);
     }
 
     /// <summary>

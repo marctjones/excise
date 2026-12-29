@@ -240,7 +240,7 @@ public partial class SkiaRenderer
         if (document.Resolve(groupObject) is not PdfDictionary group)
             return false;
 
-        if (!string.Equals(group.GetNameOrNull("S"), "Transparency", StringComparison.Ordinal))
+        if (!string.Equals(group.ResolveName(document, "S"), "Transparency", StringComparison.Ordinal))
             return false;
 
         var colorSpaceObject = group.GetOptional("CS");
@@ -286,34 +286,7 @@ public partial class SkiaRenderer
         CancellationToken cancellationToken = default)
     {
         using var bitmap = RenderPage(page, options ?? new RenderOptions(), cancellationToken);
-        using var data = EncodePng(bitmap)
-            ?? throw new InvalidOperationException("Could not encode the rendered page as PNG.");
-        data.SaveTo(destination);
-    }
-
-    // #1471: Skia's default PNG encoder tries every row filter and keeps the
-    // best; on rendered pages the Sub filter alone at zlib level 6 was measured
-    // faster (49.2 -> 36.0 ms/page) and smaller. PNG filters are reversible and
-    // deflate is lossless, so the decoded RGBA cannot change. SKImage.Encode
-    // cannot take PNG options, hence the pixmap. The bitmap's pixels are encoded
-    // exactly as they are (premultiplied RGBA with its real alpha): nothing here
-    // assumes the page is opaque — a ClipRect render is not (see RenderPage).
-    private static readonly SKPngEncoderOptions PngEncoderOptions =
-        new(SKPngEncoderFilterFlags.Sub, 6);
-
-    internal static SKData? EncodePng(SKBitmap bitmap)
-    {
-        using (var pixmap = bitmap.PeekPixels())
-        {
-            var data = pixmap?.Encode(PngEncoderOptions);
-            if (data != null)
-                return data;
-        }
-
-        // No direct pixel access (PeekPixels returned null) or the options
-        // encoder refused: fall back to the previous default-settings encode.
-        using var image = SKImage.FromBitmap(bitmap);
-        return image?.Encode(SKEncodedImageFormat.Png, 100);
+        BitmapPng.Write(bitmap, destination);
     }
 }
 
@@ -397,6 +370,7 @@ internal partial class RenderContext : IDisposable
 
     internal PageCanvas DrawCanvas => _canvas;
     internal RenderOptions DrawOptions => _options;
+    internal PdfDocument Document => _page.Document;
     internal Fonts.ResolvedRenderFont? DrawFont => CurrentFont;
     internal bool InTextBlock => _inTextBlock;
     internal bool DrawTextMarksPage => !IsOptionalContentSuppressed && !_type3ClipOnlyPass;
@@ -542,7 +516,7 @@ internal partial class RenderContext : IDisposable
             _canvas, page.Document, options, resourceScope, _resources, cancellationToken);
         _imageColorSpaces = new ImageColorSpaces(page.Document, ResolveColorSpace);
         _jpxImages = new JpxImages(page.Document, options, resourceScope, _imageColorSpaces, cancellationToken);
-        _softMasks = new SoftMaskDecoder(options, resourceScope, cancellationToken);
+        _softMasks = new SoftMaskDecoder(_page.Document, options, resourceScope, cancellationToken);
         _images = new ImagePainter(
             _canvas, page.Document, options, resourceScope, _imageColorSpaces,
             new ImageDecoder(page.Document, options, resourceScope, _imageColorSpaces, _jpxImages, cancellationToken),
@@ -1205,7 +1179,7 @@ internal partial class RenderContext : IDisposable
         if (resolvedSoftMask is Excise.Core.Primitives.PdfDictionary softMaskDictionary)
         {
             maskDictionary = softMaskDictionary;
-            var smaskMode = softMaskDictionary.GetNameOrNull("S");
+            var smaskMode = softMaskDictionary.ResolveName(_page.Document, "S");
             if (string.Equals(smaskMode, "None", StringComparison.Ordinal))
                 return SoftMaskResolution.Disabled;
 
@@ -1225,29 +1199,14 @@ internal partial class RenderContext : IDisposable
     }
 
     /// <summary>
-    /// Draw <paramref name="drawAction"/> through the current soft mask.
-    ///
-    /// <para><paramref name="layerAlpha"/> is the constant alpha the finished
-    /// layer is composited back with. It defaults to 1 because every path and
-    /// text caller passes the SAME <see cref="SKPaint"/> it draws with, so the
-    /// object's <c>/ca</c> is already inside the layer — putting it on the
-    /// layer as well applied it TWICE (#1393). Measured on a red rect under a
-    /// 0.25 luminosity mask with <c>/ca 0.5</c>: excise produced alpha 0.0625
-    /// where Ghostscript, mutool and pdftocairo all produce 0.125.</para>
-    ///
-    /// <para>The form-group caller is the exception and passes it explicitly:
-    /// there the group's contents are drawn at full alpha (its
-    /// <c>DrawFormContent</c> resets <c>FillAlpha</c>/<c>StrokeAlpha</c> to 1)
-    /// precisely because the group's alpha applies to the composited group as a
-    /// whole, not per object inside it.</para>
+    /// Draw one object through the current soft mask. Its <c>/ca</c> is already in what
+    /// <paramref name="drawAction"/> draws, because callers pass the SAME <see cref="SKPaint"/> they draw
+    /// with. So the layer has none: putting it there as well applied it TWICE (#1393). Measured on a red
+    /// rect under a 0.25 luminosity mask with <c>/ca 0.5</c>: excise produced alpha 0.0625 where
+    /// Ghostscript, mutool and pdftocairo all produce 0.125. A group is the other way round, see
+    /// <see cref="RenderGroupWithCurrentSoftMask"/>.
     /// </summary>
-    internal void RenderWithCurrentSoftMask(
-        Action drawAction,
-        SKPaint sourcePaint,
-        SKRect? preferredBounds = null,
-        bool seedBackdrop = false,
-        float layerAlpha = 1f,
-        bool removeBackdropUnderBlend = false)
+    internal void RenderWithCurrentSoftMask(Action drawAction, SKPaint sourcePaint, SKRect? preferredBounds = null)
     {
         if (GoesOnPaperAsPicture(preferredBounds ?? CurrentInkBounds(sourcePaint), sourcePaint.BlendMode, sourcePaint.Color.Alpha / 255f))
             return;
@@ -1258,33 +1217,133 @@ internal partial class RenderContext : IDisposable
             return;
         }
 
+        using var mask = PrepareSoftMask(CurrentSoftMask, preferredBounds);
+        if (mask == null)
+            drawAction();
+        else
+            DrawLayerThroughSoftMask(drawAction, sourcePaint, mask);
+    }
+
+    /// <summary>
+    /// Draw a transparency group through the current soft mask. The group's own <c>/ca</c>,
+    /// <paramref name="groupAlpha"/>, goes on the finished layer: its contents are drawn at full alpha,
+    /// because the alpha applies to the composited group as a whole, not to each object inside it.
+    /// </summary>
+    /// <param name="seedBackdrop">The group isn't isolated and is drawn with Normal: its objects see what is under it.</param>
+    /// <param name="removeBackdropUnderBlend">The group isn't isolated, is drawn with another blend mode, and its contents blend too.</param>
+    private void RenderGroupWithCurrentSoftMask(
+        Action drawGroup,
+        SKPaint groupPaint,
+        SKRect? groupBounds,
+        float groupAlpha,
+        bool seedBackdrop,
+        bool removeBackdropUnderBlend)
+    {
+        using var mask = CurrentSoftMask == null ? null : PrepareSoftMask(CurrentSoftMask, groupBounds);
+        if (mask == null)
+        {
+            drawGroup();
+            return;
+        }
+
+        void DrawMask(SKBlendMode blendMode, SKBlender? blender) => DrawSoftMask(mask, blendMode, blender);
+
+        // #2244: a non-isolated group under a non-Normal invocation /BM
+        // whose contents blend too. The mask is applied to the
+        // backdrop-removed group like any isolated group's.
+        if (removeBackdropUnderBlend)
+        {
+            using var invocationPaint = SoftMaskLayerPaint(groupPaint, groupAlpha);
+            if (TryRenderNonIsolatedGroupUnderBlend(drawGroup, mask.Bounds, invocationPaint, DrawMask))
+                return;
+        }
+
+        // A non-isolated group's backdrop is the PARENT layer's pixels in
+        // the mask's bounds: the backdrop of a nested group as well as of a
+        // page-level one (#2234).
+        if (seedBackdrop &&
+            SoftMaskBackdropLerp.TryCreateRestoreBlender(groupAlpha, out var restoreBlender))
+        {
+            RenderNonIsolatedThroughSoftMask(drawGroup, mask.Bounds, restoreBlender!, DrawMask);
+            return;
+        }
+
+        // The seed is only reached when the lerp blenders failed to compile, and
+        // then over-covers a partial backdrop.
+        DrawLayerThroughSoftMask(drawGroup, groupPaint, mask, groupAlpha, seedBackdrop);
+    }
+
+    /// <summary>
+    /// Soft-mask compositing is the same as images: draw content in an offscreen layer, then apply mask
+    /// luminance with DstIn. For an isolated group SrcOver of the masked layer is §11.4.4.
+    /// </summary>
+    private void DrawLayerThroughSoftMask(
+        Action drawContent, SKPaint sourcePaint, PreparedSoftMask mask, float layerAlpha = 1f, bool seedBackdrop = false)
+    {
+        using var layerPaint = SoftMaskLayerPaint(sourcePaint, layerAlpha);
+        var layerSaveCount = SaveGroupLayer(mask.Bounds, layerPaint, seedBackdrop);
+        try
+        {
+            drawContent();
+            DrawSoftMask(mask, SKBlendMode.DstIn, blender: null);
+        }
+        finally
+        {
+            _canvas.RestoreToCount(layerSaveCount);
+        }
+    }
+
+    private static SKPaint SoftMaskLayerPaint(SKPaint sourcePaint, float alpha) => new()
+    {
+        BlendMode = sourcePaint.BlendMode,
+        // Only the ALPHA of a SaveLayer paint matters; the RGB is unused.
+        Color = SKColors.White.WithAlpha((byte)Math.Clamp(alpha * 255f, 0f, 255f)),
+        IsAntialias = sourcePaint.IsAntialias,
+    };
+
+    /// <summary>The mask value reaches the blend as the source ALPHA of this draw.</summary>
+    private void DrawSoftMask(PreparedSoftMask mask, SKBlendMode blendMode, SKBlender? blender)
+    {
+        // The plane is the mask value as alpha (black, so only alpha reaches the blend).
+        using var maskPaint = new SKPaint
+        {
+            BlendMode = blendMode,
+            IsAntialias = _options.AntiAlias
+        };
+        // Setting a null Blender would reset the mode to SrcOver.
+        if (blender != null)
+            maskPaint.Blender = blender;
+        _canvas.DrawBitmap(mask.Bitmap, mask.Bounds, maskPaint);
+    }
+
+    /// <summary>A soft mask's values over the part of the page that is drawn, disposed only when it isn't kept for reuse.</summary>
+    private sealed record PreparedSoftMask(SKBitmap Bitmap, SKRect Bounds, bool OwnsBitmap) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (OwnsBitmap)
+                Bitmap.Dispose();
+        }
+    }
+
+    /// <summary>The soft mask's values, or null when there is nothing to mask with and the content is drawn as it is.</summary>
+    private PreparedSoftMask? PrepareSoftMask(Excise.Core.Primitives.PdfObject softMask, SKRect? preferredBounds)
+    {
         var resolution = ResolveSoftMask(
-            CurrentSoftMask,
+            softMask,
             out var maskLookupObject,
             out var resolvedMaskStream,
             out var maskDictionary);
-        if (resolution == SoftMaskResolution.Disabled)
-        {
-            drawAction();
-            return;
-        }
-
         if (resolution != SoftMaskResolution.Usable ||
-            resolvedMaskStream is not Excise.Core.Primitives.PdfStream maskStream)
+            resolvedMaskStream is not Excise.Core.Primitives.PdfStream maskStream ||
+            !TryGetLayerBounds(preferredBounds, out var maskBounds))
         {
-            drawAction();
-            return;
-        }
-
-        if (!TryGetLayerBounds(preferredBounds, out var maskBounds))
-        {
-            drawAction();
-            return;
+            return null;
         }
 
         var (maskWidth, maskHeight) = EstimateSoftMaskBitmapSize(maskBounds);
         var maskKey = new SoftMaskBitmapKey(
-            CurrentSoftMask,
+            softMask,
             maskStream,
             maskDictionary,
             maskWidth,
@@ -1297,7 +1356,7 @@ internal partial class RenderContext : IDisposable
         // transparent backdrop); only a /Luminosity mask needs the luma
         // conversion (#2172).
         var isAlphaMask = IsAlphaSoftMask(maskDictionary) &&
-            string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal);
+            string.Equals(maskStream.ResolveName(_page.Document, "Subtype"), "Form", StringComparison.Ordinal);
         var maskBitmap = _softMaskReuse.AcquireSoftMaskBitmap(
             maskKey,
             () =>
@@ -1316,78 +1375,7 @@ internal partial class RenderContext : IDisposable
                     : CreateSoftMaskAlphaPlane(decoded, luminosity: !isAlphaMask, CreateSoftMaskTransferTable(maskDictionary));
             },
             out var ownsMaskBitmap);
-        using var ownedMaskBitmap = ownsMaskBitmap ? maskBitmap : null;
-
-        if (maskBitmap == null)
-        {
-            drawAction();
-            return;
-        }
-
-        // The mask value reaches the blend as the source ALPHA of this draw.
-        void DrawMask(SKBlendMode blendMode, SKBlender? blender = null)
-        {
-            // The plane is the mask value as alpha (black, so only alpha reaches the blend).
-            using var maskPaint = new SKPaint
-            {
-                BlendMode = blendMode,
-                IsAntialias = _options.AntiAlias
-            };
-            // Setting a null Blender would reset the mode to SrcOver.
-            if (blender != null)
-                maskPaint.Blender = blender;
-            _canvas.DrawBitmap(maskBitmap, maskBounds, maskPaint);
-        }
-
-        // #2244: a non-isolated group under a non-Normal invocation /BM
-        // whose contents blend too. The mask is applied to the
-        // backdrop-removed group like any isolated group's.
-        if (removeBackdropUnderBlend)
-        {
-            using var invocationPaint = new SKPaint
-            {
-                BlendMode = sourcePaint.BlendMode,
-                Color = SKColors.White.WithAlpha((byte)Math.Clamp(layerAlpha * 255f, 0f, 255f)),
-                IsAntialias = sourcePaint.IsAntialias,
-            };
-            if (TryRenderNonIsolatedGroupUnderBlend(drawAction, maskBounds, invocationPaint, DrawMask))
-                return;
-        }
-
-        // A non-isolated group's backdrop is the PARENT layer's pixels in
-        // maskBounds: the backdrop of a nested group as well as of a
-        // page-level one (#2234).
-        if (seedBackdrop &&
-            SoftMaskBackdropLerp.TryCreateRestoreBlender(layerAlpha, out var restoreBlender))
-        {
-            RenderNonIsolatedThroughSoftMask(drawAction, maskBounds, restoreBlender!, DrawMask);
-            return;
-        }
-
-        using var layerPaint = new SKPaint
-        {
-            BlendMode = sourcePaint.BlendMode,
-            // Only the ALPHA of a SaveLayer paint matters; the RGB is unused.
-            Color = SKColors.White.WithAlpha(
-                (byte)Math.Clamp(layerAlpha * 255f, 0f, 255f)),
-            IsAntialias = sourcePaint.IsAntialias
-        };
-
-        // Soft-mask compositing is the same as images: draw content in an
-        // offscreen layer, then apply mask luminance with DstIn. For an
-        // isolated group SrcOver of the masked layer is §11.4.4. The seed is
-        // only reached when the lerp blenders failed to compile, and then
-        // over-covers a partial backdrop as described above.
-        var layerSaveCount = SaveGroupLayer(maskBounds, layerPaint, seedBackdrop);
-        try
-        {
-            drawAction();
-            DrawMask(SKBlendMode.DstIn);
-        }
-        finally
-        {
-            _canvas.RestoreToCount(layerSaveCount);
-        }
+        return maskBitmap == null ? null : new PreparedSoftMask(maskBitmap, maskBounds, ownsMaskBitmap);
     }
 
     /// <summary>
@@ -1896,7 +1884,7 @@ internal partial class RenderContext : IDisposable
         var dict = new PdfDictionary();
         foreach (var (keyObj, value) in imageParams)
         {
-            var key = NormalizeInlineKey(keyObj.Value);
+            var key = InlineImageNames.FullKey(keyObj.Value);
             dict[key] = NormalizeInlineImageValue(key, value);
         }
         return dict;
@@ -1908,8 +1896,8 @@ internal partial class RenderContext : IDisposable
         {
             var expanded = key switch
             {
-                "Filter" => ExpandInlineFilter(name.Value),
-                "ColorSpace" => ExpandInlineColorSpace(name.Value),
+                "Filter" => InlineImageNames.FullFilter(name.Value),
+                "ColorSpace" => InlineImageNames.FullColorSpace(name.Value),
                 _ => name.Value,
             };
             return new PdfName(expanded);
@@ -1933,48 +1921,6 @@ internal partial class RenderContext : IDisposable
 
         return value;
     }
-
-    /// <summary>
-    /// Per Table 91, inline image dicts may use one-or-two-letter
-    /// abbreviations in place of the full names — normalize to full so
-    /// downstream code (which expects /Width, /Filter, etc.) works.
-    /// </summary>
-    private static string NormalizeInlineKey(string abbr) => abbr switch
-    {
-        "W" => "Width",
-        "H" => "Height",
-        "CS" => "ColorSpace",
-        "BPC" => "BitsPerComponent",
-        "F" => "Filter",
-        "DP" => "DecodeParms",
-        "D" => "Decode",
-        "IM" => "ImageMask",
-        "I" => "Interpolate",
-        "L" => "Length",
-        _ => abbr,
-    };
-
-    private static string ExpandInlineFilter(string abbr) => abbr switch
-    {
-        "A" => "ASCIIHexDecode",
-        "AHx" => "ASCIIHexDecode",
-        "A85" => "ASCII85Decode",
-        "LZW" => "LZWDecode",
-        "Fl" => "FlateDecode",
-        "RL" => "RunLengthDecode",
-        "CCF" => "CCITTFaxDecode",
-        "DCT" => "DCTDecode",
-        _ => abbr,
-    };
-
-    private static string ExpandInlineColorSpace(string abbr) => abbr switch
-    {
-        "G" => "DeviceGray",
-        "RGB" => "DeviceRGB",
-        "CMYK" => "DeviceCMYK",
-        "I" => "Indexed",
-        _ => abbr,
-    };
 
     #endregion
 

@@ -61,7 +61,8 @@ internal sealed class XfaFormFont
         _metricsRead = true;
         try
         {
-            if ((Program("FontFile2") ?? Program("FontFile3")) is not { } program || !IsSfnt(program))
+            // A bare CFF program states no line metrics; a TrueType or OpenType file does, in hhea.
+            if ((Program("FontFile2") ?? Program("FontFile3")) is not { } program || !SfntTables.IsFont(program))
                 return null;
             var font = TrueTypeFontFile.Parse(program);
             double descent = -(double)font.Descent / font.UnitsPerEm, ascent = (double)font.Ascent / font.UnitsPerEm;
@@ -72,10 +73,6 @@ internal sealed class XfaFormFont
             return null;
         }
     }
-
-    /// <summary>A bare CFF program states no line metrics; a TrueType or OpenType file does, in <c>hhea</c>.</summary>
-    private static bool IsSfnt(byte[] program)
-        => program.AsSpan().StartsWith("OTTO"u8) || program.AsSpan().StartsWith("true"u8) || program.AsSpan().StartsWith((ReadOnlySpan<byte>)[0, 1, 0, 0]);
 
     private bool _metricsRead;
 
@@ -125,7 +122,7 @@ internal sealed class XfaFormFont
 
     private byte[]? Program(string key)
         => _descriptor?.ResolveStream(_document, key) is { } stream
-            && stream.GetNameOrNull("Subtype") is null or "Type1C" or "OpenType"
+            && stream.ResolveName(_document, "Subtype") is null or "Type1C" or "OpenType"
             ? stream.DecodedData
             : null;
 }
@@ -178,8 +175,8 @@ internal sealed class XfaFormFonts
 
     private void Add(PdfDocument document, PdfObject resource, PdfDictionary font)
     {
-        if (font.GetNameOrNull("BaseFont") is not { } baseFont
-            || font.GetNameOrNull("Subtype") is not ("TrueType" or "Type1")
+        if (font.ResolveName(document, "BaseFont") is not { } baseFont
+            || font.ResolveName(document, "Subtype") is not ("TrueType" or "Type1")
             || (document.Resolve(font.GetOptional("Encoding") ?? PdfNull.Instance) as PdfName)?.Value != "WinAnsiEncoding"
             || font.ResolveArray(document, "Widths") is not { } widths)
         {
@@ -191,10 +188,10 @@ internal sealed class XfaFormFonts
         int split = name.AsSpan().IndexOfAny('-', ',');
         var style = split < 0 ? string.Empty : name[(split + 1)..];
         bool bold = descriptor != null && descriptor.ContainsKey("FontWeight")
-            ? descriptor.GetNumber("FontWeight", 400) >= 600
+            ? descriptor.ResolveNumber(document, "FontWeight", 400) >= 600
             : style.Contains("Bold", StringComparison.OrdinalIgnoreCase);
         bool italic = style.Contains("It", StringComparison.Ordinal) || style.Contains("Oblique", StringComparison.OrdinalIgnoreCase)
-            || (descriptor?.GetNumber("ItalicAngle", 0) ?? 0) != 0;
+            || (descriptor?.ResolveNumber(document, "ItalicAngle", 0) ?? 0) != 0;
 
         var family = (document.Resolve(descriptor?.GetOptional("FontFamily") ?? PdfNull.Instance) as PdfString)?.Value;
         if (string.IsNullOrWhiteSpace(family))
@@ -212,9 +209,9 @@ internal sealed class XfaFormFonts
         var (key, namedItalic) = Family(family);
 
         // A code the font gives no width keeps the substitute's.
-        var substitute = new PdfFont("F1", XfaFontSpec.BaseFontName(family, bold, italic), 1000);
+        var substitute = new PdfFont("F1", XfaTypeface.BaseFontName(family, bold, italic), 1000);
         var table = new double[256];
-        int first = font.GetInt("FirstChar", 0);
+        int first = font.ResolveInt(document, "FirstChar", 0);
         foreach (var (c, code) in XfaFormFont.Encodable)
         {
             if (table[code] > 0)

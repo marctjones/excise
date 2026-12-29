@@ -22,6 +22,6 @@ internal static class AnnotationText
     /// <see cref="Keys"/> without the name of a form field, for a caller that must leave the field its
     /// name or that would report it as an author.
     /// </summary>
-    internal static IEnumerable<string> KeysOf(PdfDictionary annotation) =>
-        RedactionObjectGraph.IsFormObject(annotation) ? Keys.Where(key => key != Author) : Keys;
+    internal static IEnumerable<string> KeysOf(PdfDocument document, PdfDictionary annotation) =>
+        RedactionObjectGraph.IsFormObject(document, annotation) ? Keys.Where(key => key != Author) : Keys;
 }

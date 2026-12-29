@@ -47,7 +47,7 @@ internal static class UnlinkedAlternateText
                 continue;
 
             var kids = node.GetOptional("K");
-            if (node.GetNameOrNull("Type") == "StructElem"
+            if (node.ResolveName(document, "Type") == "StructElem"
                 && (node.GetOptional("Alt") != null || node.GetOptional("ActualText") != null)
                 && !HasContentLink(document, kids))
             {
@@ -115,7 +115,7 @@ internal static class UnlinkedAlternateText
                     foreach (var item in array) pending.Push(item);
                     break;
                 case PdfDictionary dict when visited.Add(dict):
-                    var type = dict.GetNameOrNull("Type");
+                    var type = dict.ResolveName(document, "Type");
                     if (type is "MCR" or "OBJR") return true;
                     if (dict.GetOptional("MCID") != null) return true;
                     // A nested StructElem is a link only if ITS kids reach content.

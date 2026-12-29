@@ -257,8 +257,8 @@ public static partial class CarrierTextRecovery
             var page = doc.GetPage(i);
             var thumbObj = Deref(doc, page.Dictionary.GetOptional("Thumb"), out var objNum);
             if (thumbObj is not PdfStream thumb) continue;
-            var w = thumb.GetOptional("Width").TryGetNumber(out var wn) ? (int)wn : 0;
-            var h = thumb.GetOptional("Height").TryGetNumber(out var hn) ? (int)hn : 0;
+            var w = thumb.ResolveInt(doc, "Width", 0);
+            var h = thumb.ResolveInt(doc, "Height", 0);
             c.Presence("page /Thumb", $"{w}x{h} thumbnail image — may show content as it was before redaction", i, objNum);
         }
     }
@@ -393,7 +393,7 @@ public static partial class CarrierTextRecovery
                 case PdfStream stream:
                     ReportOrphanStream(doc, c, stream, n, contextPage);
                     break;
-                case PdfDictionary dict when IsStructuralOnly(dict):
+                case PdfDictionary dict when IsStructuralOnly(doc, dict):
                     continue;
                 default:
                     ReportLooseStrings(doc, c, obj, "orphan object", 0, n, null, followReferences: false);
@@ -403,14 +403,14 @@ public static partial class CarrierTextRecovery
     }
 
     /// <summary>Unreachable by design: cross-reference and object streams, linearization.</summary>
-    private static bool IsStructuralOnly(PdfDictionary dict) =>
-        dict.GetNameOrNull("Type") is "XRef" or "ObjStm" || dict.ContainsKey("Linearized");
+    private static bool IsStructuralOnly(PdfDocument doc, PdfDictionary dict) =>
+        dict.ResolveName(doc, "Type") is "XRef" or "ObjStm" || dict.ContainsKey("Linearized");
 
     private static void ReportOrphanStream(PdfDocument doc, Collector c, PdfStream stream, int n, PdfPage? contextPage)
     {
-        if (IsStructuralOnly(stream)) return;
-        var type = stream.GetNameOrNull("Type");
-        var subtype = stream.GetNameOrNull("Subtype");
+        if (IsStructuralOnly(doc, stream)) return;
+        var type = stream.ResolveName(doc, "Type");
+        var subtype = stream.ResolveName(doc, "Subtype");
 
         // Dictionary entries of the stream first (a /Metadata name, a title).
         foreach (var v in stream.Values)

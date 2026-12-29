@@ -51,7 +51,7 @@ public sealed class SymbolCmapHiddenTextDetectorTests
         var pdf = BuildSymbolFontPdf(DivergentMapping, includeEncoding: true);
         using var doc = PdfDocument.Open(pdf);
 
-        var records = HiddenTextDetector.ScanPage(doc.GetPage(1), 1);
+        var records = HiddenTextDetector.ScanPage(doc.GetPage(1));
 
         records.Should().ContainSingle(r =>
             r.HiddenBy.Contains("(3,0) symbol cmap") && r.HiddenBy.Contains("redaction may not reach"),
@@ -68,7 +68,7 @@ public sealed class SymbolCmapHiddenTextDetectorTests
         var pdf = BuildNormalWinAnsiPdf();
         using var doc = PdfDocument.Open(pdf);
 
-        HiddenTextDetector.ScanPage(doc.GetPage(1), 1)
+        HiddenTextDetector.ScanPage(doc.GetPage(1))
             .Where(r => r.HiddenBy == HiddenTextDetectorSymbolCmapMessage)
             .Should().BeEmpty("a normal WinAnsi font has no (3,0) symbol-cmap gap");
     }
@@ -81,7 +81,7 @@ public sealed class SymbolCmapHiddenTextDetectorTests
         var pdf = BuildSymbolFontPdf(DivergentMapping, includeEncoding: false);
         using var doc = PdfDocument.Open(pdf);
 
-        HiddenTextDetector.ScanPage(doc.GetPage(1), 1)
+        HiddenTextDetector.ScanPage(doc.GetPage(1))
             .Where(r => r.HiddenBy == HiddenTextDetectorSymbolCmapMessage)
             .Should().BeEmpty("without /Encoding, #791 recovers the text — no gap");
     }
@@ -94,7 +94,7 @@ public sealed class SymbolCmapHiddenTextDetectorTests
         var pdf = BuildSymbolFontPdf(NonDivergentMapping, includeEncoding: true);
         using var doc = PdfDocument.Open(pdf);
 
-        HiddenTextDetector.ScanPage(doc.GetPage(1), 1)
+        HiddenTextDetector.ScanPage(doc.GetPage(1))
             .Where(r => r.HiddenBy == HiddenTextDetectorSymbolCmapMessage)
             .Should().BeEmpty("(3,0) decode equals extraction — no divergence, no flag");
     }

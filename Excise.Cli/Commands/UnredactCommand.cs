@@ -44,7 +44,8 @@ internal static class UnredactCommand
             FailOn: parseResult.GetValue(options.FailOn),
             WordFiles: parseResult.GetValue(options.WordsFrom),
             GuessesShown: parseResult.GetValue(options.Guesses),
-            RestoreGuesses: parseResult.GetValue(options.RestoreGuesses));
+            RestoreGuesses: parseResult.GetValue(options.RestoreGuesses),
+            ComparePath: parseResult.GetValue(options.Compare)?.FullName);
 
         var outcome = UnredactCommandHandler.Execute(input, cancellationToken);
         UnredactCommandOutput.Write(

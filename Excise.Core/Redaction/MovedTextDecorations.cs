@@ -136,10 +136,10 @@ internal static class MovedTextDecorations
         foreach (var entry in annots)
         {
             if (document.Resolve(entry) is not PdfDictionary annot) continue;
-            if (annot.GetNameOrNull("Subtype") is not { } subtype || !AnnotationDecorations.Contains(subtype)) continue;
+            if (annot.ResolveName(document, "Subtype") is not { } subtype || !AnnotationDecorations.Contains(subtype)) continue;
             if (Resolve(annot.GetOptional("Rect")) is not PdfArray rect || rect.Count < 4 ||
-                !rect[0].TryGetNumber(out var x0) || !rect[1].TryGetNumber(out var y0) ||
-                !rect[2].TryGetNumber(out var x1) || !rect[3].TryGetNumber(out var y1))
+                !document.Resolve(rect[0]).TryGetNumber(out var x0) || !document.Resolve(rect[1]).TryGetNumber(out var y0) ||
+                !document.Resolve(rect[2]).TryGetNumber(out var x1) || !document.Resolve(rect[3]).TryGetNumber(out var y1))
                 continue;
             var box = new PdfRectangle(x0, y0, x1, y1).Normalize();
             if (ledger.DecorationShift(box) is not var (alongY, shiftAt)) continue;
@@ -155,7 +155,7 @@ internal static class MovedTextDecorations
                 var moved = new List<PdfObject>(quads.Count);
                 var axis = alongY ? 1 : 0;
                 for (var k = 0; k < quads.Count; k++)
-                    moved.Add(k % 2 == axis && quads[k].TryGetNumber(out var v) ? new PdfReal(Moved(v)) : quads[k]);
+                    moved.Add(k % 2 == axis && document.Resolve(quads[k]).TryGetNumber(out var v) ? new PdfReal(Moved(v)) : quads[k]);
                 annot.Set("QuadPoints", new PdfArray(moved));
             }
         }

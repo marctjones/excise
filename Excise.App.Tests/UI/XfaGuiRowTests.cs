@@ -65,12 +65,7 @@ public sealed class XfaGuiRowTests : IDisposable
     }
 
     private static string Corpus(string name)
-    {
-        var path = TestRepoLayout.FindFile("test-pdfs", "xfa-real", name);
-        OracleTools.Require(path != null && File.Exists(path),
-            $"xfa-real corpus (scripts/download-xfa-real-corpus.sh): test-pdfs/xfa-real/{name}");
-        return path!;
-    }
+        => TestRepoLayout.CorpusFile("xfa-real", name, "download-xfa-real-corpus.sh");
 
     private static async Task<(MainWindowViewModel Vm, List<ToastService.ToastEventArgs> Toasts)> OpenPath(string path)
     {

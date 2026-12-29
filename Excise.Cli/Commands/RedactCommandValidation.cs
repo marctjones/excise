@@ -80,6 +80,13 @@ internal static class RedactCommandValidation
             return false;
         }
 
+        if ((closeWidth || quantizeGap) && boxColorSpec != null)
+        {
+            Console.Error.WriteLine(
+                $"--box-color can't be used with {(closeWidth ? "--close-width" : "--quantize-gap")}, which draws no box to colour.");
+            return false;
+        }
+
         var keepAttachments = parseResult.GetValue(options.KeepAttachments);
         var profileName = parseResult.GetValue(options.Profile) ?? "standard";
         var profile = profileName == "maximum"
@@ -92,6 +99,12 @@ internal static class RedactCommandValidation
                 Excise.Core.Redaction.RedactionOptions.ForProfile(profile).CarrierPolicy))
         {
             Console.Error.WriteLine($"Invalid --carrier-policy: {policyError}");
+            return false;
+        }
+        var removals = Excise.Core.Redaction.RedactionOptions.ForProfile(profile) with { KeepAttachments = keepAttachments };
+        if (RedactCommand.ReportOnlyWithoutEffect(carrierPolicySpecs, removals) is { } noEffect)
+        {
+            Console.Error.WriteLine($"Invalid --carrier-policy: {noEffect}.");
             return false;
         }
         Excise.Core.Redaction.CarrierScrubPolicy? carrierPolicy =

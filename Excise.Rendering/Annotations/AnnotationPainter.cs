@@ -109,9 +109,9 @@ internal sealed class AnnotationPainter
         return paint;
     }
 
-    private static byte AnnotationOpacityAlpha(PdfAnnotation annot)
+    private byte AnnotationOpacityAlpha(PdfAnnotation annot)
     {
-        var opacity = annot.RawDictionary.GetNumber("CA", 1.0);
+        var opacity = annot.RawDictionary.ResolveNumber(_document, "CA", 1.0);
         if (double.IsNaN(opacity) || double.IsInfinity(opacity))
             opacity = 1.0;
         opacity = Math.Clamp(opacity, 0.0, 1.0);

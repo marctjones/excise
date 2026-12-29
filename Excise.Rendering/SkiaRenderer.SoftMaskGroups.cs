@@ -1,3 +1,4 @@
+using Excise.Core.Document;
 using Excise.Core;
 using Excise.Core.ColorSpaces;
 using Excise.Core.Primitives;
@@ -46,14 +47,14 @@ internal partial class RenderContext
         SKRect? maskBounds = null,
         PdfDictionary? maskDictionary = null)
     {
-        if (string.Equals(maskStream.GetNameOrNull("Subtype"), "Form", StringComparison.Ordinal))
+        if (string.Equals(maskStream.ResolveName(_page.Document, "Subtype"), "Form", StringComparison.Ordinal))
             return maskBounds.HasValue
                 ? RenderFormSoftMaskBitmap(
                     maskStream, targetWidth, targetHeight, maskBounds.Value, maskDictionary)
                 : null;
 
-        var width = maskStream.GetInt("Width", 0);
-        var height = maskStream.GetInt("Height", 0);
+        var width = maskStream.ResolveInt(_page.Document, "Width", 0);
+        var height = maskStream.ResolveInt(_page.Document, "Height", 0);
         if (width <= 0 || height <= 0)
             return null;
 
@@ -136,9 +137,9 @@ internal partial class RenderContext
     /// luminosity. Reading luminosity instead turned an opaque
     /// <c>0 0.4 0.6 rg</c> mask shape into a 0.33 mask (#2172).
     /// </summary>
-    private static bool IsAlphaSoftMask(PdfDictionary? maskDictionary)
+    private bool IsAlphaSoftMask(PdfDictionary? maskDictionary)
         => maskDictionary != null &&
-           string.Equals(maskDictionary.GetNameOrNull("S"), "Alpha", StringComparison.Ordinal);
+           string.Equals(maskDictionary.ResolveName(_page.Document, "S"), "Alpha", StringComparison.Ordinal);
 
     /// <summary>
     /// The shared core of soft-mask group rasterisation: render <paramref name="maskStream"/>
@@ -228,7 +229,7 @@ internal partial class RenderContext
         // §11.6.5.2: "This entry shall be consulted only if the subtype S is
         // Luminosity." An /Alpha mask has no backdrop colour.
         if (maskDictionary == null ||
-            !string.Equals(maskDictionary.GetNameOrNull("S"), "Luminosity", StringComparison.Ordinal))
+            !string.Equals(maskDictionary.ResolveName(_page.Document, "S"), "Luminosity", StringComparison.Ordinal))
         {
             return SKColors.Black;
         }
