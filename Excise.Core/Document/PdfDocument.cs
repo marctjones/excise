@@ -60,6 +60,13 @@ public partial class PdfDocument : IDisposable
     internal PdfReference AddIndirectObject(PdfObject obj)
         => _objectStore.AddIndirectObject(obj);
 
+    /// <inheritdoc cref="PdfDocumentObjectStore.Parts"/>
+    internal Writing.PdfFileInParts? Parts
+    {
+        get => _objectStore.Parts;
+        set => _objectStore.Parts = value;
+    }
+
     /// <inheritdoc cref="PdfDocumentObjectStore.NextFreeObjectNumber"/>
     internal int NextFreeObjectNumber => _objectStore.NextFreeObjectNumber;
 

@@ -37,8 +37,14 @@ internal sealed class DocumentAcquirer
     /// Open <paramref name="filePath"/>, asking for a password when it needs one.
     /// <paramref name="reportStatus"/> receives the status-bar text while the password prompt shows.
     /// </summary>
-    internal async Task<PdfCoreDocument> AcquireAsync(string filePath, Action<string> reportStatus)
+    /// <param name="opened">The file, when it is open already (<see cref="OpenedImage.TakeDocument"/>).</param>
+    internal async Task<PdfCoreDocument> AcquireAsync(string filePath, Action<string> reportStatus, PdfCoreDocument? opened = null)
     {
+        if (opened != null)
+        {
+            await Task.Run(() => _documentService.LoadDocument(filePath, opened));
+            return opened;
+        }
         try
         {
             var document = await LoadAsync(filePath, userPassword: null);

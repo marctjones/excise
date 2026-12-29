@@ -26,6 +26,7 @@ public sealed class HiddenTextRevealViewModelTests : IDisposable
 
     private sealed class FakeHost : IHiddenTextHost
     {
+        public Task WaitForAllPagesAsync() => Task.CompletedTask;
         public bool IsDocumentLoaded { get; set; }
         public string CurrentFilePath { get; set; } = string.Empty;
         public int CurrentPageIndex { get; set; }

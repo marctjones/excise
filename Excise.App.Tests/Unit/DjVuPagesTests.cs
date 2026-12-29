@@ -4,12 +4,14 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
 using Excise.Core.Redaction;
 using Excise.Core.Text;
+using Excise.DjVu;
 using Excise.ReferenceTools;
 using Excise.Rendering;
 using Excise.TestSupport;
@@ -178,6 +180,65 @@ public sealed class DjVuPagesTests : IDisposable
 
         document.GetPageLabel(1).Should().Be("1");
         document.GetPageLabel(2).Should().Be("ii");
+    }
+
+    [Fact]
+    public async Task A_book_opens_before_its_pages_are_made_and_ends_up_the_same()
+    {
+        var path = Path.Combine(_dir, "book.pdf");
+        using var whole = Convert("book.djvu");
+        using var document = PageFiles.KindOf("book.djvu")!.Open!(Sample("book.djvu"), path);
+
+        document.PageCount.Should().Be(3);
+        document.GetPage(3).Text.Should().Be(whole.GetPage(3).Text);
+        PdfOutlineParser.Parse(document).Should().HaveCount(3);
+        document.GetPage(3).GetLinks().Should().HaveCount(2);
+
+        await document.Parts!.Whole.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        document.Parts.Failures.Should().BeEmpty();
+        using var file = PdfDocument.Open(path);
+        for (var number = 1; number <= 3; number++)
+            file.GetPage(number).Text.Should().Be(whole.GetPage(number).Text);
+        OracleTools.Require(PdftotextTextExtractor.IsAvailable, "pdftotext not installed");
+        PdftotextTextExtractor.ExtractPage(path, 2).Should().Contain("Вторая страница");
+    }
+
+    [Fact]
+    public async Task A_damaged_later_page_is_empty_and_told_but_not_inserted_elsewhere()
+    {
+        // The shapes of the second page, cut to nothing that can be read.
+        var bytes = File.ReadAllBytes(Sample("book.djvu"));
+        var shapes = Enumerable.Range(0, bytes.Length - 4).Where(i => bytes.AsSpan(i, 4).SequenceEqual("Sjbz"u8)).ElementAt(1);
+        bytes.AsSpan(shapes + 8, 40).Fill(0xFF);
+        var damaged = Path.Combine(_dir, "damaged.djvu");
+        File.WriteAllBytes(damaged, bytes);
+
+        using var document = DjVuPages.Open(damaged, Path.Combine(_dir, "damaged.pdf"));
+        await document.Parts!.Whole.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+
+        document.Parts.Failures.Should().ContainSingle().Which.Part.Should().Be(1);
+        document.GetPage(2).Text.Should().BeEmpty();
+        document.GetPage(3).Text.Should().NotBeEmpty();
+        document.DescribeUnreadableObjects().Should().NotBeNull();
+        var insert = () => PageFiles.ToDocument(damaged);
+        insert.Should().Throw<InvalidDataException>().WithMessage("damaged.djvu*Page 2*");
+    }
+
+    [Fact]
+    public void Characters_beyond_the_first_plane_keep_their_text()
+    {
+        using var document = PdfDocument.CreateNew();
+        document.Pages.AddBlank(200, 100);
+        var font = new HiddenTextFont(document);
+        var text = font.NewPage();
+        var content = new System.Text.StringBuilder();
+        text.Write(content, new DjVuTextZone(DjVuZoneKind.Word, 10, 10, 90, 20, "a𝔸𠀀я", []), 1, 0).Should().BeTrue();
+        var page = document.GetPage(1).Dictionary;
+        page["Resources"] = new PdfDictionary { ["Font"] = new PdfDictionary { [HiddenTextFont.Name] = text.Font(document.AddIndirectObject) } };
+        page["Contents"] = document.AddIndirectObject(new PdfStream(System.Text.Encoding.ASCII.GetBytes(content.ToString())));
+
+        using var saved = PdfDocument.Open(document.SaveToBytes());
+        saved.GetPage(1).Text.Trim().Should().Be("a𝔸𠀀я");
     }
 
     [Fact]

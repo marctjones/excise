@@ -1,3 +1,5 @@
+using System.Threading.Tasks;
+
 namespace Excise.App.ViewModels;
 
 /// <summary>
@@ -9,4 +11,7 @@ internal interface IHiddenTextHost
     bool IsDocumentLoaded { get; }
     string CurrentFilePath { get; }
     int CurrentPageIndex { get; }
+
+    /// <inheritdoc cref="Services.PdfDocumentService.WaitForAllPagesAsync"/>
+    Task WaitForAllPagesAsync();
 }

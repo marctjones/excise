@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using Excise.Core.Document;
 using Excise.Core.Primitives;
+using Excise.Core.Writing;
 using Excise.DjVu;
 
 namespace Excise.App.Services;
@@ -22,14 +24,38 @@ internal static class DjVuPages
     /// <summary>How many pages <see cref="ToDocument"/> makes, without decoding them.</summary>
     public static int CountPages(string path) => Read(path, file => file.Pages.Count);
 
+    /// <summary>
+    /// The file as a document to read at once: a new PDF at <paramref name="pdfPath"/>, which gets its pages in the
+    /// background, or when one is needed. The first is there.
+    /// </summary>
+    /// <remarks>A later page that is damaged is empty, and <see cref="PdfFileInParts.Failures"/> says so.</remarks>
+    /// <exception cref="InvalidDataException">The file is not a DjVu file, is too large, or its first page is damaged.</exception>
+    public static PdfDocument Open(string path, string pdfPath) =>
+        Read(path, file =>
+        {
+            // Drawing the page on screen needs a processor too.
+            var document = Start(file, pdfPath, Math.Max(1, Workers - 1));
+            if (document.Parts!.Failures is [{ Part: 0, Reason: var reason }, ..])
+            {
+                document.Dispose();
+                ExceptionDispatchInfo.Throw(reason);
+            }
+            return document;
+        });
+
+    /// <summary>The whole file as a document.</summary>
     /// <exception cref="InvalidDataException">The file is not a DjVu file, is damaged or is too large.</exception>
     public static PdfDocument ToDocument(string path, CancellationToken cancellation) =>
         Read(path, file =>
         {
-            var document = PdfDocument.CreateNew();
+            // The document reads the PDF for as long as it is open, also after the file has lost its name.
+            using var copy = new PrivateTempFile("excise-pages-", "pages.pdf");
+            var document = Start(file, copy.Path, Workers);
             try
             {
-                Fill(document, file, cancellation);
+                document.Parts!.Whole.WaitAsync(cancellation).GetAwaiter().GetResult();
+                if (document.Parts.Failures is [{ Reason: var reason }, ..])
+                    ExceptionDispatchInfo.Throw(reason);
                 return document;
             }
             catch
@@ -60,39 +86,36 @@ internal static class DjVuPages
         return File.Exists(file) ? File.ReadAllBytes(file) : null;
     }
 
-    private static void Fill(PdfDocument document, DjVuDocument file, CancellationToken cancellation)
+    private static PdfDocument Start(DjVuDocument file, string pdfPath, int workers)
     {
-        var text = new HiddenTextFont(document);
+        using var document = PdfDocument.CreateNew();
+        var font = new HiddenTextFont(document);
+        var numbers = new (int First, int Count)[file.Pages.Count];
         var kids = new PdfArray();
-        var pages = new List<PdfDictionary>();
-        // A range of its own per worker would put whole parts of a book in memory: hand pages out one by one, in order.
-        var converted = file.Pages.Select((page, index) => (page, index))
-            .AsParallel().AsOrdered().WithDegreeOfParallelism(Workers).WithMergeOptions(ParallelMergeOptions.NotBuffered)
-            .WithCancellation(cancellation)
-            .Select(item => Convert(item.page, item.index));
-        try
-        {
-            foreach (var layers in converted)
-            {
-                var page = layers.ToPage(document, text);
-                page["Parent"] = document.Catalog.GetReference("Pages");
-                pages.Add(page);
-                kids.Add(document.AddIndirectObject(page));
-            }
-        }
-        catch (AggregateException ex) when (ex.InnerExceptions.OfType<DjVuFormatException>().FirstOrDefault() is { } damaged)
-        {
-            throw new DjVuFormatException(damaged.Message);
-        }
+        var parent = document.Catalog.GetReference("Pages");
+        var pages = file.Pages.Select(page => DjVuPageLayers.Page(page.Info, parent)).ToList();
+        foreach (var page in pages)
+            kids.Add(document.AddIndirectObject(page));
 
         // All at once: adding pages one at a time reads the page tree again for each.
-        var tree = (PdfDictionary)document.Resolve(document.Catalog.GetReference("Pages"));
+        var tree = (PdfDictionary)document.Resolve(parent);
         tree["Kids"] = kids;
         tree.SetInt("Count", kids.Count);
-        text.Finish();
-        AddLinks(document, file, pages, kids, cancellation);
+        // A save leaves out what nothing names, and the pages that will use the font come later.
+        tree["Resources"] = new PdfDictionary { ["Font"] = new PdfDictionary { [HiddenTextFont.Name] = font.Reference } };
+        AddLinks(document, file, pages, kids);
         AddBookmarks(document, file, file.Bookmarks, null);
         AddLabels(document, file);
+
+        var next = document.NextFreeObjectNumber;
+        for (var i = 0; i < numbers.Length; i++)
+        {
+            numbers[i] = (next, DjVuPageLayers.MostObjects(file.Pages[i]));
+            DjVuPageLayers.Connect(pages[i], next);
+            next += numbers[i].Count;
+        }
+        return PdfFileInParts.Open(pdfPath, document, numbers, 
+            part => Convert(file.Pages[part], part).ToObjects(numbers[part].First, font), workers);
     }
 
     private static DjVuPageLayers Convert(DjVuPage page, int index)
@@ -108,11 +131,10 @@ internal static class DjVuPages
     }
 
     private static void AddLinks(
-        PdfDocument document, DjVuDocument file, List<PdfDictionary> pages, PdfArray references, CancellationToken cancellation)
+        PdfDocument document, DjVuDocument file, List<PdfDictionary> pages, PdfArray references)
     {
         for (var i = 0; i < pages.Count; i++)
         {
-            cancellation.ThrowIfCancellationRequested();
             var annotations = new PdfArray();
             foreach (var link in file.Pages[i].ReadLinks())
             {

@@ -255,6 +255,8 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
         _finding = finding;
         try
         {
+            await _host.WaitForAllPagesAsync();
+            if (!ReferenceEquals(_finding, finding)) return;
             // The snapshot is taken here, on the UI thread, so it is consistent.
             var bytes = document.SaveToBytes();
             var profile = _host.RedactionOptions;
@@ -374,6 +376,7 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
         IReadOnlyList<FoundTextMatch> found;
         try
         {
+            await _host.WaitForAllPagesAsync();
             var bytes = document.SaveToBytes();
             var profile = _host.RedactionOptions;
             found = await Task.Run(() => RedactionReviewFinder.FindOnPage(bytes, term, profile, result.PageNumber));

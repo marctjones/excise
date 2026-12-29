@@ -63,9 +63,55 @@ internal sealed class DjVuPageLayers
         return layers;
     }
 
-    /// <summary>The page, without its parent.</summary>
-    public PdfDictionary ToPage(PdfDocument document, HiddenTextFont text)
+    /// <summary>The page, without what is on it.</summary>
+    public static PdfDictionary Page(DjVuPageInfo info, PdfReference parent)
     {
+        var points = 72.0 / info.Dpi;
+        var page = new PdfDictionary();
+        page.SetName("Type", "Page");
+        page["MediaBox"] = new PdfArray(
+            new PdfInteger(0), new PdfInteger(0), new PdfReal(info.Width * points), new PdfReal(info.Height * points));
+        if (info.Rotation != 0)
+            page.SetInt("Rotate", info.Rotation);
+        page["Parent"] = parent;
+        return page;
+    }
+
+    /// <summary>Name the objects that <see cref="ToObjects"/> makes, the first of which gets the number <paramref name="first"/>.</summary>
+    public static void Connect(PdfDictionary page, int first)
+    {
+        page["Contents"] = new PdfReference(first, 0);
+        page["Resources"] = new PdfReference(first + 1, 0);
+    }
+
+    /// <summary>The most objects <see cref="ToObjects"/> makes of a page.</summary>
+    public static int MostObjects(DjVuPage page)
+    {
+        // The content, the resources and a text font; then a background, and a foreground with its mask.
+        const int others = 6;
+        try
+        {
+            return others + (page.ReadPalette() is { } palette ? ColoredPictures + palette.Colors.Count + 1 : 0);
+        }
+        catch (DjVuFormatException)
+        {
+            return others; // Reading the page says so.
+        }
+    }
+
+    /// <summary>The page's content, its resources, and what these name.</summary>
+    /// <param name="first">The number of the first.</param>
+    /// <param name="font">The document's font for text behind pictures.</param>
+    public IReadOnlyList<PdfObject> ToObjects(int first, HiddenTextFont font)
+    {
+        var resources = new PdfDictionary();
+        var objects = new List<PdfObject> { PdfNull.Instance, resources };
+        PdfReference Add(PdfObject added)
+        {
+            objects.Add(added);
+            return new PdfReference(first + objects.Count - 1, 0);
+        }
+
         var points = 72.0 / _info.Dpi;
         var content = new StringBuilder();
         content.Append(CultureInfo.InvariantCulture, $"q {points:0.########} 0 0 {points:0.########} 0 0 cm\n");
@@ -73,9 +119,9 @@ internal sealed class DjVuPageLayers
         foreach (var picture in _pictures)
         {
             if (picture.Mask != null)
-                picture.Image["Mask"] = document.AddIndirectObject(picture.Mask);
+                picture.Image["Mask"] = Add(picture.Mask);
             var name = $"Im{images.Count + 1}";
-            images[name] = document.AddIndirectObject(picture.Image);
+            images[name] = Add(picture.Image);
             content.Append("q ");
             if (picture.Color is var (red, green, blue))
                 content.Append(CultureInfo.InvariantCulture, $"{red / 255.0:0.####} {green / 255.0:0.####} {blue / 255.0:0.####} rg ");
@@ -84,25 +130,17 @@ internal sealed class DjVuPageLayers
 
         content.Append("Q\n");
 
-        var resources = new PdfDictionary();
         if (images.Count > 0)
             resources["XObject"] = images;
+        var text = font.NewPage();
         if (_text?.Page is { } zone && text.Write(content, zone, points, _info.Rotation))
         {
             var fonts = new PdfDictionary();
-            fonts[HiddenTextFont.Name] = text.Reference;
+            fonts[HiddenTextFont.Name] = text.Font(Add);
             resources["Font"] = fonts;
         }
-
-        var page = new PdfDictionary();
-        page.SetName("Type", "Page");
-        page["MediaBox"] = new PdfArray(
-            new PdfInteger(0), new PdfInteger(0), new PdfReal(_info.Width * points), new PdfReal(_info.Height * points));
-        if (_info.Rotation != 0)
-            page.SetInt("Rotate", _info.Rotation);
-        page["Resources"] = resources;
-        page["Contents"] = document.AddIndirectObject(PdfStream.CreateCompressed(Encoding.ASCII.GetBytes(content.ToString())));
-        return page;
+        objects[0] = PdfStream.CreateCompressed(Encoding.ASCII.GetBytes(content.ToString()));
+        return objects;
     }
 
     /// <summary>A link's area on the PDF page. DjVu gives it on the page as shown, PDF on the page before turning.</summary>

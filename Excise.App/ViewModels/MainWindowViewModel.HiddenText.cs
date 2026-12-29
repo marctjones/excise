@@ -34,4 +34,5 @@ internal partial class MainWindowViewModel : IHiddenTextHost
     bool IHiddenTextHost.IsDocumentLoaded => _documentService.IsDocumentLoaded;
     string IHiddenTextHost.CurrentFilePath => Document.WorkingPath;
     int IHiddenTextHost.CurrentPageIndex => CurrentPageIndex;
+    Task IHiddenTextHost.WaitForAllPagesAsync() => _documentService.WaitForAllPagesAsync();
 }

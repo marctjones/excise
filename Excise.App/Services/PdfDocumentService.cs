@@ -111,6 +111,24 @@ internal class PdfDocumentService
     }
 
     /// <summary>
+    /// Returns once every page of the current document is in its file, which it is at once for any file but a long
+    /// one that is not a PDF (<see cref="PageFileKind.Open"/>). Await it before work on the whole document that
+    /// would hold up the window, or that reads the file by its path.
+    /// </summary>
+    /// <exception cref="OperationCanceledException">The document was closed or replaced meanwhile.</exception>
+    internal async Task WaitForAllPagesAsync()
+    {
+        if (_currentDocument is not { Parts: { Whole.IsCompletedSuccessfully: false } parts } document)
+            return;
+        await parts.Whole;
+        if (!ReferenceEquals(document, _currentDocument))
+            throw new OperationCanceledException("The document was closed.");
+    }
+
+    /// <summary>The file at <see cref="CurrentFilePath"/> has every page.</summary>
+    internal bool HasAllPages => _currentDocument?.Parts is not { Whole.IsCompletedSuccessfully: false };
+
+    /// <summary>
     /// The password the current document was successfully opened with
     /// (null for none/empty). Needed since #643 because a preserving save
     /// writes ENCRYPTED output, so the app's own post-save reload paths
@@ -142,7 +160,24 @@ internal class PdfDocumentService
     public void LoadDocument(string filePath, string? userPassword = null) => LoadDocument(filePath, userPassword, changes: null);
 
     /// <summary>Load a PDF with the unsaved changes a crash left behind put back (#2664).</summary>
-    internal void LoadDocument(string filePath, string? userPassword, DocumentChanges? changes)
+    internal void LoadDocument(string filePath, string? userPassword, DocumentChanges? changes) =>
+        LoadDocument(filePath, userPassword, changes, opened: null);
+
+    /// <summary>Take over a document that is open already and reads <paramref name="filePath"/>. It is disposed also when this fails.</summary>
+    internal void LoadDocument(string filePath, PdfDocument opened)
+    {
+        try
+        {
+            LoadDocument(filePath, userPassword: null, changes: null, opened);
+        }
+        catch when (!ReferenceEquals(_currentDocument, opened))
+        {
+            opened.Dispose();
+            throw;
+        }
+    }
+
+    private void LoadDocument(string filePath, string? userPassword, DocumentChanges? changes, PdfDocument? opened)
     {
         _logger.LogInformation("Loading PDF document from: {FilePath}", filePath);
         if (!File.Exists(filePath))
@@ -151,10 +186,10 @@ internal class PdfDocumentService
         var previous = _currentDocument;
         bool replacing = DisposeIfLoaded(previous);
         XfaLayout = null;
-        var prefetched = userPassword == null && changes == null ? StartupDocumentPrefetch.TryTake(filePath) : null;
+        var prefetched = opened == null && userPassword == null && changes == null ? StartupDocumentPrefetch.TryTake(filePath) : null;
         if (prefetched != null)
             _logger.LogInformation("Using the document parsed during start-up (#2520)");
-        _currentDocument = prefetched ?? OpenCurrent(filePath, userPassword, changes);
+        _currentDocument = opened ?? prefetched ?? OpenCurrent(filePath, userPassword, changes);
         _readFromCurrentFile = _currentDocument;
         _currentFilePath = filePath;
         _currentUserPassword = userPassword;

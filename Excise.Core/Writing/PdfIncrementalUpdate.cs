@@ -114,13 +114,25 @@ internal sealed class PdfIncrementalUpdate : IDisposable
             WriteObject(destination, number, generation, Document.GetObject(number));
         }
 
-        var section = destination.Position - start;
-        if (_previousIsStream)
-            WriteCrossReferenceStream(destination, section, offsets);
-        else
-            WriteCrossReferenceTable(destination, section, offsets);
-        Write(destination, $"startxref\n{section}\n%%EOF\n");
+        WriteSection(destination, destination.Position - start, offsets, TrailerEntries(), (_previousSection, _previousIsStream), _firstNewObject);
         return originalLength;
+    }
+
+    /// <summary>
+    /// End a file with the cross-reference section and trailer for objects just written to it, of the kind the
+    /// file had already.
+    /// </summary>
+    /// <param name="section">Where <paramref name="destination"/> stands, counted from the start of the PDF.</param>
+    /// <param name="trailer">The last trailer. Its entries about its own section are left out.</param>
+    internal static void WriteSection(
+        Stream destination, long section, SortedDictionary<int, (long Offset, int Generation)> offsets,
+        PdfDictionary trailer, (long Offset, bool IsStream) previous, int firstNewObject)
+    {
+        if (previous.IsStream)
+            WriteCrossReferenceStream(destination, section, offsets, trailer, previous.Offset, firstNewObject);
+        else
+            WriteCrossReferenceTable(destination, section, offsets, trailer, previous.Offset, firstNewObject);
+        Write(destination, $"startxref\n{section}\n%%EOF\n");
     }
 
     public void Dispose()
@@ -154,7 +166,7 @@ internal sealed class PdfIncrementalUpdate : IDisposable
         return numbers;
     }
 
-    private static void WriteObject(Stream destination, int number, int generation, PdfObject obj)
+    internal static void WriteObject(Stream destination, int number, int generation, PdfObject obj)
     {
         Write(destination, $"{number} {generation} obj\n");
         var text = new StringBuilder();
@@ -176,8 +188,9 @@ internal sealed class PdfIncrementalUpdate : IDisposable
         Write(destination, "\nendobj\n");
     }
 
-    private void WriteCrossReferenceTable(
-        Stream destination, long section, SortedDictionary<int, (long Offset, int Generation)> offsets)
+    private static void WriteCrossReferenceTable(
+        Stream destination, long section, SortedDictionary<int, (long Offset, int Generation)> offsets,
+        PdfDictionary trailer, long previous, int firstNewObject)
     {
         if (section > LargestTableOffset)
             throw new CannotAppendException(CannotAppendReason.TooLarge, "The file is too large for its cross-reference table.");
@@ -190,16 +203,17 @@ internal sealed class PdfIncrementalUpdate : IDisposable
                 table.Append(CultureInfo.InvariantCulture, $"{offsets[number].Offset:D10} {offsets[number].Generation:D5} n \n");
         }
         table.Append("trailer\n");
-        PdfObjectWriter.SerializeObject(NewTrailer(offsets.Keys.LastOrDefault()), table);
+        PdfObjectWriter.SerializeObject(NewTrailer(trailer, previous, Math.Max(firstNewObject, offsets.Keys.LastOrDefault() + 1)), table);
         table.Append('\n');
         destination.Write(Encoding.Latin1.GetBytes(table.ToString()));
     }
 
-    private void WriteCrossReferenceStream(
-        Stream destination, long section, SortedDictionary<int, (long Offset, int Generation)> offsets)
+    private static void WriteCrossReferenceStream(
+        Stream destination, long section, SortedDictionary<int, (long Offset, int Generation)> offsets,
+        PdfDictionary trailer, long previous, int firstNewObject)
     {
         // The section lists itself (§7.5.8.1).
-        var own = Math.Max(_firstNewObject, offsets.Keys.LastOrDefault() + 1);
+        var own = Math.Max(firstNewObject, offsets.Keys.LastOrDefault() + 1);
         offsets[own] = (section, 0);
 
         var offsetWidth = PdfDocumentWriter.BytesNeeded(section);
@@ -215,7 +229,7 @@ internal sealed class PdfIncrementalUpdate : IDisposable
                 PdfDocumentWriter.WriteXRefRow(rows, 1, offsets[number].Offset, offsets[number].Generation, offsetWidth, generationWidth);
         }
 
-        var dictionary = NewTrailer(own);
+        var dictionary = NewTrailer(trailer, previous, own + 1);
         dictionary["Type"] = new PdfName("XRef");
         dictionary["Index"] = index;
         dictionary["W"] = new PdfArray(new PdfInteger(1), new PdfInteger(offsetWidth), new PdfInteger(generationWidth));
@@ -223,22 +237,35 @@ internal sealed class PdfIncrementalUpdate : IDisposable
         WriteObject(destination, own, 0, new PdfStream(dictionary, BasicStreamFilters.EncodeFlate(rows.ToArray())));
     }
 
-    /// <summary>§7.5.6: every entry of the last trailer, except those about its own section, then <c>/Prev</c>.</summary>
-    private PdfDictionary NewTrailer(int highestWritten)
+    /// <summary>The last trailer, with its identifier read from wherever the file keeps it.</summary>
+    private PdfDictionary TrailerEntries()
     {
         var trailer = new PdfDictionary();
         foreach (var (key, value) in Document.Trailer)
+            trailer[key] = value;
+        if (Document.Resolve(Document.Trailer.GetOptional("ID") ?? PdfNull.Instance) is PdfArray { Count: > 0 } id
+            && Document.Resolve(id[0]) is PdfString original)
+            trailer["ID"] = new PdfArray(original);
+        else
+            trailer.Remove("ID");
+        return trailer;
+    }
+
+    /// <summary>§7.5.6: every entry of the last trailer, except those about its own section, then <c>/Prev</c>.</summary>
+    private static PdfDictionary NewTrailer(PdfDictionary last, long previous, int size)
+    {
+        var trailer = new PdfDictionary();
+        foreach (var (key, value) in last)
         {
             if (!NotCarriedToNewTrailer.Contains(key.Value))
                 trailer[key] = value;
         }
-        trailer["Size"] = new PdfInteger(Math.Max(_firstNewObject, highestWritten + 1));
-        trailer["Prev"] = new PdfInteger(_previousSection);
+        trailer["Size"] = new PdfInteger(size);
+        trailer["Prev"] = new PdfInteger(previous);
 
         // §14.4: the first identifier stays, the second changes with the file.
         var changed = new PdfString(RandomNumberGenerator.GetBytes(16), isHex: true);
-        var first = Document.Resolve(Document.Trailer.GetOptional("ID") ?? PdfNull.Instance) is PdfArray { Count: > 0 } id
-                    && Document.Resolve(id[0]) is PdfString original
+        var first = last.GetOptional("ID") is PdfArray { Count: > 0 } id && id[0] is PdfString original
             ? new PdfString(original.Bytes, isHex: true)
             : changed;
         trailer["ID"] = new PdfArray(first, changed);
@@ -263,7 +290,7 @@ internal sealed class PdfIncrementalUpdate : IDisposable
             yield return (first, count);
     }
 
-    private static (long Offset, bool IsStream) LastSection(Stream source)
+    internal static (long Offset, bool IsStream) LastSection(Stream source)
     {
         using var parser = new XRefParser(source);
         var offset = parser.FindStartXRef();

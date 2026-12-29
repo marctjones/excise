@@ -30,5 +30,7 @@ internal partial class MainWindowViewModel : IRedactionReviewHost
 
     Task IRedactionReviewHost.FinishTypingOnPage() => FinishTypingOnPage();
 
+    Task IRedactionReviewHost.WaitForAllPagesAsync() => _documentService.WaitForAllPagesAsync();
+
     bool IRedactionReviewHost.RejectEditWhileApplyingRedactions() => RejectEditWhileApplyingRedactions();
 }

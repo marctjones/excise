@@ -34,6 +34,8 @@ semantic versioning.
 
 ### Changed
 
+- **Long DjVu books show their first page at once.** A dictionary of 1,702 pages opens in about 1 second; it took 16. The other pages are prepared in the background, and one you go to comes first. The status bar shows how far it is. Search looks through the whole book, and saving, printing, sharing and signing wait until every page is ready, while the window keeps working. Closing the book stops the work. It also takes about a third less memory for that dictionary.
+- **A DjVu book with a damaged page opens without that page.** Before, it didn't open at all. Excise says which pages are empty, and asks before it saves the book without them.
 - **Redaction, form fields, crop, shapes, lines, notes and text boxes work in the scrolling view** (#2873). Picking one of these tools switched to single page, which drew the page again. It now stays in the view you chose and works on the page you press. Text boxes, revealed hidden text and the black boxes of an applied redaction show there too.
 - **Pages stay sharp above 250 % zoom in the scrolling view,** up to 500 %.
 - **Single page and continuous are now one page view** (#2873), which only lays the pages out differently. Single page still keeps the page you leave on screen until the next one is drawn.

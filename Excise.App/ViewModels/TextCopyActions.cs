@@ -159,7 +159,7 @@ internal sealed class TextCopyActions
             {
                 // No live selection — fall back to whole-page extraction.
                 _logger.LogInformation("No live selection; extracting all text from page {PageIndex}", _navigation.CurrentPageIndex + 1);
-                textToCopy = _textExtractionService.ExtractTextFromPage(_document.WorkingPath, _navigation.CurrentPageIndex);
+                textToCopy = _document.ReadPageText(_textExtractionService, _navigation.CurrentPageIndex);
             }
 
             if (string.IsNullOrEmpty(textToCopy))

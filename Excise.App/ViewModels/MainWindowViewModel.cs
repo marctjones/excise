@@ -427,6 +427,7 @@ internal partial class MainWindowViewModel : ViewModelBase, IDisposable, IPageIm
             AnnotationInventory, AttachmentsPane, Navigation, ViewTurn, ReadingPlace, EditingState, WriteBack, _recentFilesList,
             Lifecycle, this);
         DocumentLoad.PropertyChanged += (_, _) => this.RaisePropertyChanged(nameof(LastDocumentOpenTiming));
+        _ = new PagesUnderwayNotice(Document, Thumbnails, _toastService, Lifecycle, () => OperationStatus, status => OperationStatus = status);
         DocumentOpen = new DocumentOpenActions(
             _logger, DocumentLoad, FilePicker, Session, WriteBack, _recentFilesList, _toastService, this);
         FileDrop = new FileDropActions(

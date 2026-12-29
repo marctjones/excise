@@ -228,6 +228,7 @@ internal sealed class PrintActions : ViewModelBase
 
     private async Task<DocumentPrintJob> CaptureJobAsync(PdfDocument document)
     {
+        await _documentService.WaitForAllPagesAsync();
         await _host.FinishTypingOnPage(); // #2561: print what is on the screen
         _host.SyncPendingRedactionPages();
         return DocumentPrintJob.Capture(

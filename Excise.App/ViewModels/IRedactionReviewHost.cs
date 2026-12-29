@@ -26,6 +26,9 @@ internal interface IRedactionReviewHost
     /// <summary>Put a form field, text box or note still being typed into the document.</summary>
     Task FinishTypingOnPage();
 
+    /// <inheritdoc cref="Services.PdfDocumentService.WaitForAllPagesAsync"/>
+    Task WaitForAllPagesAsync();
+
     /// <summary>True, after telling the user, while redactions are being applied.</summary>
     bool RejectEditWhileApplyingRedactions();
 }

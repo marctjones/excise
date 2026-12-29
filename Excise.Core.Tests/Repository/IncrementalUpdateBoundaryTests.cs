@@ -5,7 +5,7 @@ namespace Excise.Core.Tests.Repository;
 
 /// <summary>
 /// Adding to the end of a file keeps the old bytes in it (#2592), so a redaction must never be saved
-/// that way. Only signing and filling in a signed form use it; a new user has to be added here on purpose.
+/// that way. Only signing, filling in a signed form and making a new PDF use it; a new user has to be added here on purpose.
 /// </summary>
 public class IncrementalUpdateBoundaryTests
 {
@@ -14,6 +14,7 @@ public class IncrementalUpdateBoundaryTests
         "Excise.Core/Writing/PdfIncrementalUpdate.cs",
         "Excise.Core/Signatures/SignatureApplicationService.cs",
         "Excise.Core/Signatures/FormAnswers.cs",
+        "Excise.Core/Writing/PdfFileInParts.cs", // the pages of a PDF that Excise itself is still making
     ];
 
     [Fact]

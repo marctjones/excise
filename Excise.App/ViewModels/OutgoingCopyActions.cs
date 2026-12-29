@@ -144,6 +144,9 @@ internal sealed class OutgoingCopyActions
         if (decision == MarkedAreasDecision.Cancel)
             throw new ArgumentException("A cancelled command writes no file.", nameof(decision));
 
+        // A few pages without anything pending are read from the open document, which has them when they are needed.
+        if (pageIndices == null || alwaysCopy || CountMarks(pageIndices) > 0 || TypedText().Length > 0)
+            await _documentService.WaitForAllPagesAsync();
         var original = RequireDocument();
         var marks = decision == MarkedAreasDecision.Redact
             ? MarksOn(pageIndices).Select(RedactionAreaTransaction.FromPending).ToArray()
