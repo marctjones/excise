@@ -35,6 +35,26 @@ public sealed class OrdinaryPagesTests
     public void TextThatABoxHides_StaysAFinding(string content) =>
         Scan(content).AllFindings.Where(f => RecoveryFindingClassifier.IndicatesAFailedRedaction(RecoveryFindingClassifier.Classify(f))).Should().NotBeEmpty();
 
+    // #3010: a white box hides text as well as a black one.
+    [Theory]
+    [InlineData("0 g " + Text + WhiteBox)]
+    [InlineData("0 g " + Text + "0.96 0.97 0.95 rg 98 696 110 14 re f ")]                                   // nearly white
+    public void TextUnderAWhiteBox_IsAFinding_WithItsMark(string content)
+    {
+        var report = Scan(content);
+        report.Marks.Should().ContainSingle().Which.Outcome.Should().Be(MarkRecoveryOutcome.Recovered);
+        report.AllFindings.Should().ContainSingle().Which.Text.Should().Be("Margaret Holloway");
+    }
+
+    [Theory]
+    [InlineData(WhiteBox + "0 g " + Text)]                                                                  // a background, drawn first
+    [InlineData("0 g " + Text + "1 g 0 0 612 792 re f 0 g " + Text)]                                        // the page painted over and written again
+    [InlineData("0 g " + Text + WhiteBox + "0 g BT /F1 12 Tf 100 700 Td (Eleanor Whitcombe) Tj ET ")]       // a corrected line
+    [InlineData("0 g " + Text + "1 g 40 600 500 150 re f ")]                                                // far larger than the text
+    [InlineData("1 g " + Text + WhiteBox)]                                                                  // white text, not seen before either
+    public void AWhiteBackgroundOrACorrection_IsNoFinding(string content) =>
+        Scan(content).AllFindings.Where(f => f.Location?.Provenance == "glyph boxes" && f.MarkId != null).Should().BeEmpty();
+
     [Fact]
     public void TextUnderAHalfSeeThroughBox_IsReadable_AndNoFinding() =>
         Scan("0 g " + Text + "/Half gs " + BlackBox).AllFindings.Should().BeEmpty();
