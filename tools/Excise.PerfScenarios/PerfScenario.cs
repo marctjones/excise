@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 
-namespace Excise.App.Automation;
+namespace Excise.PerfScenarios;
 
 /// <summary>
 /// One operation in a live GUI performance scenario (#1497).

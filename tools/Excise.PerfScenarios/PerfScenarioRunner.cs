@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Excise.App.Services;
 
-namespace Excise.App.Automation;
+namespace Excise.PerfScenarios;
 
 /// <summary>Knobs the outer harness passes in through the environment.</summary>
 internal sealed record PerfScenarioOptions(
@@ -318,7 +318,7 @@ internal static class PerfScenarioRunner
     {
         // Marker first, so the metrics JSONL and the journal agree on the
         // boundary even if the ack wait times out.
-        AppMetrics.RecordScenarioStep(scenario.Id, stepName, op, wallMs);
+        ScenarioMetrics.RecordStep(scenario.Id, stepName, op, wallMs);
 
         var sample = target.Sample();
         var boundaryClock = Stopwatch.StartNew();
@@ -338,7 +338,7 @@ internal static class PerfScenarioRunner
 
         // The time spent holding still for the harness is recorded separately
         // and is never charged to the step it follows.
-        AppMetrics.RecordScenarioSampleWindow(
+        ScenarioMetrics.RecordSampleWindow(
             scenario.Id, stepName, boundaryClock.Elapsed.TotalMilliseconds);
     }
 }

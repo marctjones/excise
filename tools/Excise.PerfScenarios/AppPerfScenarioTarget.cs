@@ -13,7 +13,7 @@ using Excise.App.Views;
 using Excise.App.Workspace;
 using Excise.Avalonia.Controls;
 
-namespace Excise.App.Automation;
+namespace Excise.PerfScenarios;
 
 /// <summary>
 /// Drives a performance scenario against the real view model and viewer (#1497).

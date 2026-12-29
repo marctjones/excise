@@ -55,6 +55,7 @@
     <!-- Reference to main project -->
     <ProjectReference Include="..\Excise.App\Excise.App.csproj" />
     <ProjectReference Include="..\Excise.Desktop\Excise.Desktop.csproj" />
+    <ProjectReference Include="..\tools\Excise.PerfScenarios\Excise.PerfScenarios.csproj" />
     <!-- Started by the printing tests on a Mac. -->
     <ProjectReference Include="..\tools\Excise.MacPrint\Excise.MacPrint.csproj" />
     <!-- Direct ref so tests can use the extracted viewer control + its InternalsVisibleTo. -->

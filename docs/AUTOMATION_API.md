@@ -313,10 +313,21 @@ CPU and allocation rate. dotnet-counters attaches over EventPipe, and a Native
 AOT publish omits EventSource support unless it is built with
 `-p:EventSourceSupport=true`. On the AOT lane, use the JSONL file instead.
 
+## Launch check
+
+With `EXCISE_LAUNCH_CHECK` set to a file name, the app opens the PDF named on its
+command line, writes `runtimeMode` (`jit` or `aot`), `documentOpened` and `pages` to that
+file, and quits: exit code 0 when the PDF opened. The release and platform workflows use
+it to prove that the built or installed app starts. Without the variable nothing happens.
+
 ## In-app performance scenarios (#1497)
 
-The GUI can drive a scripted interaction sequence against itself and quit,
-so a live memory or CPU measurement needs nobody sitting in front of the app.
+A build of the app made for measuring can drive a scripted interaction sequence
+against itself and quit, so a live memory or CPU measurement needs nobody sitting
+in front of the app. **The app that ships can't:** the runner is in
+`tools/Excise.PerfScenarios`, which is part of the app only when `Excise.Desktop` is
+built with `-p:PerfScenarios=true` (#2877). The scripts below build it that way, and
+refuse an app without it. Releases up to 3.43.0 still contain the runner.
 
 ```bash
 bench/run-gui-perf-scenarios.sh --scenario altona-close --repeats 5
@@ -331,7 +342,7 @@ synthetic input and never accessibility, because an accessibility
 `entire contents` query pegs the app at ~96% CPU and would perturb the numbers
 being taken.
 
-Environment variables, all read only by the outer harness's launch:
+Environment variables, which only such a build reads:
 
 | Variable | Meaning |
 | --- | --- |
@@ -359,8 +370,8 @@ out at each boundary and records that the boundary has no outer sample.
 **Security posture.** This is not an exception to the Security Boundary above.
 The runner starts no listener and opens no port; it reads one local file whose
 path the user supplied through the environment, performs the steps in it, and
-quits. Without `EXCISE_PERF_SCENARIO` the code is inert — the same posture as
-`EXCISE_VISUAL_TRACE_OUT`.
+quits. Without `EXCISE_PERF_SCENARIO` it does nothing, and the app that ships
+does not contain it. `EXCISE_VISUAL_TRACE_OUT` works the same way.
 
 **What the output supports, and what it does not.** The harness reports every
 number beside a floor of

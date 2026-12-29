@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics;
 using Avalonia.Threading;
 
-namespace Excise.App.Automation;
+namespace Excise.PerfScenarios;
 
 /// <summary>
 /// What the UI thread did between two scenario boundaries: the worst stall and how many were
