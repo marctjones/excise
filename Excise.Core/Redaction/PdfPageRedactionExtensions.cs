@@ -30,18 +30,24 @@ namespace Excise.Core.Redaction;
 /// </param>
 /// <param name="DecorationsRemoved">#1753: underlines, boxes and highlights
 /// (drawn or annotated) removed because they were sized to a redacted word.</param>
+/// <param name="DrawingsRemoved">Lines, shapes and shadings removed from an area or cut at its edge.</param>
+/// <param name="DrawingRefusals">Those under an area that could not be cut (<see cref="AreaDrawingRemover"/>).</param>
 internal readonly record struct ImageRedactionCounts(
     int RegionEdited,
     int RemovedWhole,
     IReadOnlyList<Excise.Core.Primitives.PdfStream>? TouchedOriginals = null,
     IReadOnlyList<string>? UnscrubbedSharedMarkedContentCarriers = null,
-    int DecorationsRemoved = 0)
+    int DecorationsRemoved = 0,
+    int DrawingsRemoved = 0,
+    IReadOnlyList<CarrierResult>? DrawingRefusals = null)
 {
     public static ImageRedactionCounts operator +(ImageRedactionCounts a, ImageRedactionCounts b)
         => new(a.RegionEdited + b.RegionEdited, a.RemovedWhole + b.RemovedWhole,
             Concat(a.TouchedOriginals, b.TouchedOriginals),
             ConcatNames(a.UnscrubbedSharedMarkedContentCarriers, b.UnscrubbedSharedMarkedContentCarriers),
-            a.DecorationsRemoved + b.DecorationsRemoved);
+            a.DecorationsRemoved + b.DecorationsRemoved,
+            a.DrawingsRemoved + b.DrawingsRemoved,
+            [.. a.DrawingRefusals ?? [], .. b.DrawingRefusals ?? []]);
 
     private static IReadOnlyList<Excise.Core.Primitives.PdfStream>? Concat(
         IReadOnlyList<Excise.Core.Primitives.PdfStream>? a,
@@ -376,6 +382,11 @@ public static class PdfPageRedactionExtensions
         return refused;
     }
 
+    /// <summary>The report row for the drawings an area redaction took out.</summary>
+    internal static RedactedFeatureRemoval DrawingRemovalRow(int count) => new(
+        "line, shape or shading under a marked area", count,
+        "removed, or cut at the edge of the area where it reached beyond it");
+
     /// <summary>
     /// The report an area redaction returns: no term, no per-page match
     /// counts, and the profile removals plus whatever the XFA/attachment
@@ -401,6 +412,15 @@ public static class PdfPageRedactionExtensions
             all.Add(PdfDocumentRedactionExtensions.DecorationRemovalRow(imageCounts.DecorationsRemoved));
             document.RedactionLedger.RecordDecorationsRemoved(imageCounts.DecorationsRemoved);
         }
+
+        // On the ledger for the same reason.
+        if (imageCounts.DrawingsRemoved > 0)
+        {
+            all.Add(DrawingRemovalRow(imageCounts.DrawingsRemoved));
+            document.RedactionLedger.RecordDrawingsRemoved(imageCounts.DrawingsRemoved);
+        }
+        carriers.AddRange(imageCounts.DrawingRefusals ?? []);
+        document.RedactionLedger.RecordDrawingRefusals(imageCounts.DrawingRefusals ?? []);
 
         // #2142: an image the area cut is counted, and one dropped whole (a
         // filter excise cannot re-encode) is destruction beyond the area the

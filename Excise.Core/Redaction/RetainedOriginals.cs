@@ -43,6 +43,8 @@ internal static class RetainedOriginals
         {
             var kind = stream.ResolveName(document, "Subtype") switch
             {
+                _ when stream.ContainsKey("PatternType") => "pattern",
+                _ when stream.ContainsKey("ShadingType") => "shading",
                 "Image" => "image XObject", "Form" => "form XObject", _ => "XFA form packet",
             };
             var row = new CarrierResult(
@@ -52,7 +54,8 @@ internal static class RetainedOriginals
                 {
                     "image XObject" => "an image this redaction region-edited or removed is shared, and the original, including the "
                         + "redacted area's pixels, is still in the saved file",
-                    "form XObject" => "a form this redaction removed text or images from is shared, and the original is still in the saved file",
+                    "pattern" or "shading" => "a drawing this redaction removed was painted with it, and it is still in the saved file",
+                    "form XObject" => "a form this redaction removed text, images or drawings from is shared, and the original is still in the saved file",
                     _ => "the XFA form was removed, but something else in the file still points to this part of it, which restates form values",
                 } + (pages.Count > 0 ? "; redact those pages too (#1493)" : ""));
             if (!rows.Contains(row)) rows.Add(row);

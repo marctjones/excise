@@ -159,6 +159,19 @@ internal sealed class PdfDocumentRedactionLedger
 
     internal void RecordImagesDroppedWhole(int count) => ImagesDroppedWhole += count;
 
+    /// <summary>Lines, shapes and shadings area redactions removed or cut.</summary>
+    internal int DrawingsRemoved { get; private set; }
+
+    internal void RecordDrawingsRemoved(int count) => DrawingsRemoved += count;
+
+    private readonly List<Excise.Core.Redaction.CarrierResult> _drawingRefusals = new();
+
+    /// <summary>What an area redaction left under a mark because it also paints elsewhere. The GUI drops the area report.</summary>
+    internal IReadOnlyList<Excise.Core.Redaction.CarrierResult> DrawingRefusals => _drawingRefusals;
+
+    internal void RecordDrawingRefusals(IEnumerable<Excise.Core.Redaction.CarrierResult> refusals) =>
+        _drawingRefusals.AddRange(refusals.Except(_drawingRefusals).ToList());
+
     private readonly HashSet<PdfStream> _originals = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>

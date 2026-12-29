@@ -148,10 +148,10 @@ public class NestedContentTextCarrierRedactionTests : IDisposable
         var saved = Redact(source,
             d => d.Pages[0].RedactAreaWithReport(Drawn, RedactionOptions.Default with { DrawBox = false }), out var report);
 
-        var isLetter = carrier == "type3-charproc";
-        if (isLetter)
+        if (carrier != "smask-group")
         {
-            SavedPdfLeakScanner.FindTerm(saved, term).Should().BeEmpty("the letter that draws it was removed, and its drawing with it (#2944)");
+            SavedPdfLeakScanner.FindTerm(saved, term).Should().BeEmpty(
+                "the letter or shape that draws it was removed, and what it is drawn with too (#2944)");
             report.IsCleanSuccess.Should().BeTrue(report.ToString());
         }
         else
@@ -164,10 +164,7 @@ public class NestedContentTextCarrierRedactionTests : IDisposable
 
         using var after = MutoolReferenceRenderer.RenderPage(WriteTemp(saved), 1, Dpi);
         var inkAfter = InkFractionIn(after!, Drawn);
-        if (isLetter)
-            inkAfter.Should().BeLessThan(0.001, "the Type3 glyph show is page content and is removed");
-        else
-            inkAfter.Should().BeApproximately(before, 0.005, $"mutool still paints the {kind}: it was covered by nothing and removed by nothing");
+        inkAfter.Should().BeLessThan(0.001, "the letter or shape is page content and is removed, also where its mask stays");
     }
 
     public static TheoryData<string> TextFreeCarriers() => new() { "tiling-pattern", "smask-group", "type3-charproc" };

@@ -97,6 +97,8 @@ public class ContentOperator
         set => _enclosingSpans = value;
     }
 
+    internal bool HasEnclosingSpans => _enclosingSpans != null;
+
     private IReadOnlyList<ContentOperator>? _enclosingSpans;
 
     /// <summary>

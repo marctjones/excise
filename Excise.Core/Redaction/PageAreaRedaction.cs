@@ -81,14 +81,18 @@ internal sealed class PageAreaRedaction(
         // #1905: read before the glyph pass removes them.
         var words = WordsWithDecorations(letters);
         var ledger = RemoveGlyphs(letters);
-        var decorations = RemoveDecorations(words, ledger);
+        var decorations = RemoveWordDecorationsAt(words);
+        var drawings = RemoveDrawings();
+        MoveDecorations(ledger);
         var images = RemoveImages();
 
+        if (drawings != null) _originals.AddRange(drawings.ReleaseResources(ref _working));
         page.SetContentStream(_content.With(_working));
         if (MarkerIsArea && ledger != null)
             RecordMarkedLettersLeft(letters);
 
-        return new ImageRedactionCounts(0, 0, _originals, sharedCarriers, decorations) + images;
+        return new ImageRedactionCounts(0, 0, _originals, sharedCarriers, decorations,
+            drawings?.Count ?? 0, drawings?.Refusals) + images;
     }
 
     private void RemoveDocumentCarriers()
@@ -242,19 +246,33 @@ internal sealed class PageAreaRedaction(
 
     /// <summary>#1753: remove the drawn and annotated decorations sized to one of <paramref name="words"/>.</summary>
     /// <returns>How many were removed.</returns>
-    private int RemoveDecorations(IReadOnlyList<PdfRectangle> words, WidthClosureLedger? ledger)
+    private int RemoveWordDecorationsAt(IReadOnlyList<PdfRectangle> words)
     {
-        var removed = 0;
-        if (words.Count > 0)
-        {
-            _working = WordDecorationRemover.Remove(_working, words, out var drawn);
-            removed = drawn + InteractiveRedactionScrubber.RemoveWordSizedAnnotations(page, words);
-        }
+        if (words.Count == 0) return 0;
+        _working = WordDecorationRemover.Remove(_working, words, out var drawn);
+        return drawn + InteractiveRedactionScrubber.RemoveWordSizedAnnotations(page, words);
+    }
 
-        // #1906: what is left of the decorations follows the text it was drawn for.
+    /// <summary>
+    /// Lines, shapes and shadings, for marked areas. Before <see cref="MoveDecorations"/>, because the areas are
+    /// places on the page as it was marked. A term's matches are letters, and leave the drawings around them alone.
+    /// </summary>
+    private AreaDrawingRemover? RemoveDrawings()
+    {
+        if (!MarkerIsArea) return null;
+        var remover = new AreaDrawingRemover(page);
+        var closes = Width is WidthPolicy.CloseGap or WidthPolicy.FixedMarker or WidthPolicy.QuantizeGap;
+        foreach (var area in _glyphAreas)
+            _working = remover.Remove(_working, area.Box,
+                keepWhatSpans: closes && TextRunAreas.Contains(area.Box));
+        return remover;
+    }
+
+    /// <summary>#1906: what is left of the decorations follows the text it was drawn for.</summary>
+    private void MoveDecorations(WidthClosureLedger? ledger)
+    {
         if (ledger != null)
             _working = MovedTextDecorations.Shift(page, _working, ledger);
-        return removed;
     }
 
     /// <summary>
