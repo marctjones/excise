@@ -46,6 +46,14 @@ public class CopiedParagraphsTests
             (96, 672, "The tenant pays the rent on the first day of the month"), (72, 658, Two)))
             .Should().Be($"The tenant keeps the garden in order and asks the lord {Two}\nThe tenant pays the rent on the first day of the month {Two}");
 
+    [Theory]
+    [InlineData("1.")]
+    [InlineData("(a)")]
+    [InlineData("2.1")]
+    public void AWideTabAfterTheNumber_KeepsTheParagraphWhole(string number) => // #2797
+        Copy(Page((99, 700, number), (144, 700, "The tenant keeps the garden in order and asks the lord"), (72, 686, Two)))
+            .Should().Be($"{number} The tenant keeps the garden in order and asks the lord {Two}");
+
     [Fact]
     public void AWideLineSpacing_IsNoGap() =>
         Copy(Page((72, 700, One), (72, 672, Two), (72, 644, Three))).Should().Be($"{One} {Two} {Three}");

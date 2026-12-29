@@ -21,6 +21,10 @@ internal static partial class CopiedFormatting
     [GeneratedRegex(@"^(\((?<own>\d{1,3}|[A-Za-z]{1,2}|[ivxlcIVXLC]{1,6})\)\s*|(?<above>(\d{1,3}\.)+)(?<own>\d{1,3})\.?\s+)(?=\S)")]
     private static partial Regex ClauseNumber();
 
+    // The first word of a numbered paragraph: "1.", "12.3", "(iv)".
+    [GeneratedRegex(@"^(\d{1,3}(\.\d{1,3})*\.|\d{1,3}(\.\d{1,3})+|\(?(\d{1,3}|[A-Za-z]|[ivxlc]+|[IVXLC]+)\)|([A-Za-z]|[IVXLC]+)\.)$")]
+    private static partial Regex ParagraphNumber();
+
     [GeneratedRegex(@"[.!?:;—–][""'”’)\]]*$|; (and|or)$")]
     private static partial Regex SentenceEnd();
 
