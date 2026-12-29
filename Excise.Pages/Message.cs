@@ -8,6 +8,15 @@ namespace Excise.Pages;
 /// </summary>
 internal readonly record struct Message(ReadOnlyMemory<byte> Json, byte[] Rest, bool RestWasTooLarge = false)
 {
+    /// <summary>How long the rest is.</summary>
+    public long RestLength { get; init; } = Rest.Length;
+
+    /// <summary>
+    /// Writes a rest that is too large to be held beside everything else, in place of <see cref="Rest"/>. It has to
+    /// write <see cref="RestLength"/> bytes, which were counted before.
+    /// </summary>
+    public Action<Stream>? WriteRest { get; init; }
+
     /// <summary>The most JSON in one message, either way.</summary>
     public const int MaxJsonBytes = 16 * 1024 * 1024;
 
@@ -44,10 +53,21 @@ internal readonly record struct Message(ReadOnlyMemory<byte> Json, byte[] Rest, 
     {
         Span<byte> lengths = stackalloc byte[8];
         BinaryPrimitives.WriteUInt32LittleEndian(lengths, (uint)Json.Length);
-        BinaryPrimitives.WriteUInt32LittleEndian(lengths[4..], (uint)Rest.Length);
+        BinaryPrimitives.WriteUInt32LittleEndian(lengths[4..], (uint)RestLength);
         output.Write(lengths);
         output.Write(Json.Span);
-        output.Write(Rest);
+        if (WriteRest == null)
+        {
+            output.Write(Rest);
+        }
+        else
+        {
+            using var counted = new CountedStream(output);
+            WriteRest(counted);
+            // The caller already has the other length, so nothing after this could be read.
+            if (counted.Length != RestLength)
+                throw new InvalidDataException($"The rest was {counted.Length} bytes and not {RestLength}.");
+        }
         output.Flush();
     }
 

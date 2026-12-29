@@ -70,6 +70,10 @@ public partial class PdfPage
         return PdfAnnotationParser.ParseWithLazyDestinations(_document, _pageDict, LazyNamedDestinations());
     }
 
+    /// <summary>One of this page's annotations as <see cref="GetAnnotations"/> reads it, without reading the others.</summary>
+    internal PdfAnnotation? ReadAnnotation(PdfDictionary annotation) =>
+        PdfAnnotationParser.ParseOne(_document, annotation, LazyNamedDestinations());
+
     /// <summary>The annotations a comment list reads, each with its position in <see cref="GetAnnotations"/> (#2372).</summary>
     internal IReadOnlyList<(int Index, PdfAnnotation Annotation)> GetReviewAnnotations() =>
         PdfAnnotationParser.ParseReviewAnnotations(_document, _pageDict);

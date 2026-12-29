@@ -88,6 +88,9 @@
       Excise.TestSupport  the shared test fixtures (see the grant below)
       Excise.Fuzz        the fuzz targets reach XRefParser, the object store's object numbers and the
                          content-stream walker's sinks directly (#2117), below what PdfDocument.Open shows
+      Excise.Pages       AnnotationLook, PdfAnnotationParser.ParseOne, PdfCommentInventory.IsReviewSubtype, SigningRules and
+                         PdfIncrementalUpdate, to
+                         change and list comments for another program as the app does (assembly excise-pages)
     Types that are real extension points are public instead (PdfCommandMetadata, IXfaImageDecoder,
     PageAnnotationsSnapshot). Adding a project to this list needs the reason added here.
   -->
@@ -100,6 +103,7 @@
     <InternalsVisibleTo Include="Excise.Fuzz" />
     <InternalsVisibleTo Include="Excise.Benchmarks" />
     <InternalsVisibleTo Include="excise" />
+    <InternalsVisibleTo Include="excise-pages" />
     <InternalsVisibleTo Include="Excise.RenderTools" />
     <InternalsVisibleTo Include="Excise.ReferenceTools" />
     <InternalsVisibleTo Include="Excise.Rendering" />

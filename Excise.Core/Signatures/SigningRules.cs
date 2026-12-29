@@ -30,6 +30,9 @@ internal sealed class SigningRules
     /// <summary>DocMDP <c>/P</c> (Table 257): nothing may change.</summary>
     private const int NoChanges = 1;
 
+    /// <summary>Filling in, signing, and comments.</summary>
+    private const int CommentsToo = 3;
+
     private readonly List<FieldLock> _locks = [];
     private readonly HashSet<string> _fieldNames = new(StringComparer.Ordinal);
     private int? _permission;
@@ -85,6 +88,15 @@ internal sealed class SigningRules
         // 3 allows comments too, and this does not tell those from other additions.
         _ => null,
     };
+
+    /// <summary>
+    /// Whether comments may be added, changed and removed: not after a certification that allows only filling in and
+    /// signing, or nothing (Table 257). A lock on fields says nothing about comments.
+    /// </summary>
+    internal bool AllowsComments => _permission is null or CommentsToo;
+
+    /// <summary>Whether a signer said how far the file may change, which leaves out all that is not named.</summary>
+    internal bool IsLimited => _permission != null;
 
     /// <summary>Why a form field cannot be filled in without breaking a signature, or null when it can.</summary>
     internal string? RefusalToFill(string fieldName)

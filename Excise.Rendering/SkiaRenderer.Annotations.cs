@@ -67,14 +67,14 @@ internal partial class RenderContext : IAnnotationText
     }
 
     /// <summary>
-    /// Undo the page's rotation and the viewer's magnification about the annotation's
+    /// Undo the page's rotation, with any extra turn, and the viewer's magnification about the annotation's
     /// /Rect upper-left corner, for a NoRotate or NoZoom appearance (§12.5.3 Table 167). The
     /// canvas here is default user space with /Rotate already applied. Returns whether the
     /// canvas was saved, so the caller restores it.
     /// </summary>
     private bool PinToUpperLeftCorner(PdfAnnotation annot)
     {
-        var rotation = annot.IsNoRotate ? ((_page.Rotation % 360) + 360) % 360 : 0;
+        var rotation = annot.IsNoRotate ? (((_page.Rotation + _options.Turn) % 360) + 360) % 360 : 0;
         var scale = annot.IsNoZoom && _options.AnnotationMagnification is > 0
             ? (float)(1 / _options.AnnotationMagnification.Value)
             : 1f;
