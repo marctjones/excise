@@ -35,6 +35,7 @@ internal partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        Localization.ToolkitTexts.Apply(Resources);
         Controls.ToolTipDismissal.Install(); // #2555
 
         // #834: set the macOS application menu here, during Initialize — BEFORE

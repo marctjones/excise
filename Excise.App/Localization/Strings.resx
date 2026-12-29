@@ -1195,6 +1195,9 @@ The saved file would still contain what is under them.</value>
   <data name="CheckMark" xml:space="preserve">
     <value>check mark</value>
   </data>
+  <data name="CheckMarkStamp" xml:space="preserve">
+    <value>Check</value>
+  </data>
   <data name="CheckPageMayBeTheSame" xml:space="preserve">
     <value>- Check page {0}: {1} may be the same text split across lines. It was not removed.</value>
   </data>
@@ -2419,9 +2422,6 @@ Nothing was removed and no file was written. Your {0} marked areas are still pen
   <data name="Expired2" xml:space="preserve">
     <value>expired {0:d}</value>
   </data>
-  <data name="ExpiredOn" xml:space="preserve">
-    <value>expired on {0:d}</value>
-  </data>
   <data name="Expires" xml:space="preserve">
     <value>expires {0:d}</value>
   </data>
@@ -3257,6 +3257,9 @@ Splitting replaces it.</value>
   <data name="ItCanStillBePlacedNow" xml:space="preserve">
     <value>It can still be placed now, but Excise will not have it next time.</value>
   </data>
+  <data name="ItExpiredOn" xml:space="preserve">
+    <value>{0} expired on {1:d}</value>
+  </data>
   <data name="ItIsExperimentalNewAndLittle" xml:space="preserve">
     <value>It is experimental: new, and little tested with real models. It is off until you set it up, and nothing is sent before that.</value>
   </data>
@@ -3376,6 +3379,12 @@ Splitting replaces it.</value>
   </data>
   <data name="Keywords_Menu" xml:space="preserve">
     <value>_Keywords</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="LanguageHelp" xml:space="preserve">
+    <value>For the menus, windows and messages. A change shows the next time you start Excise.</value>
   </data>
   <data name="LastKept" xml:space="preserve">
     <value>Last kept {0}</value>
@@ -5141,15 +5150,6 @@ Splitting replaces it.</value>
   <data name="Redaction_Menu" xml:space="preserve">
     <value>_Redaction</value>
   </data>
-  <data name="RedactionMode" xml:space="preserve">
-    <value>Redaction Mode</value>
-  </data>
-  <data name="RedactionMode_Menu" xml:space="preserve">
-    <value>_Redaction Mode</value>
-  </data>
-  <data name="RedactionOutputProfile" xml:space="preserve">
-    <value>Redaction Output Profile</value>
-  </data>
   <data name="RedactionAudit_Attachment" xml:space="preserve">
     <value>attachment</value>
   </data>
@@ -5288,11 +5288,11 @@ Splitting replaces it.</value>
   <data name="RedactionAudit_NotChecked" xml:space="preserve">
     <value>The document has not been checked.</value>
   </data>
-  <data name="RedactionAudit_NotText" xml:space="preserve">
-    <value>{0}, not read as text</value>
-  </data>
   <data name="RedactionAudit_NothingRecovered" xml:space="preserve">
     <value>Nothing recovered</value>
+  </data>
+  <data name="RedactionAudit_NotText" xml:space="preserve">
+    <value>{0}, not read as text</value>
   </data>
   <data name="RedactionAudit_OnlyWithFindings" xml:space="preserve">
     <value>Hide boxes with nothing recovered</value>
@@ -5362,6 +5362,15 @@ Splitting replaces it.</value>
   </data>
   <data name="RedactionAudit_WidthsOfTheRemovedPieces" xml:space="preserve">
     <value>widths of the removed pieces</value>
+  </data>
+  <data name="RedactionMode" xml:space="preserve">
+    <value>Redaction Mode</value>
+  </data>
+  <data name="RedactionMode_Menu" xml:space="preserve">
+    <value>_Redaction Mode</value>
+  </data>
+  <data name="RedactionOutputProfile" xml:space="preserve">
+    <value>Redaction Output Profile</value>
   </data>
   <data name="Redactions" xml:space="preserve">
     <value>redactions</value>
@@ -6780,7 +6789,7 @@ Splitting replaces it.</value>
     <value>The certificate is saved, but it could not be added to {0}. Choose its file when you sign.</value>
   </data>
   <data name="TheCertificateOfTheIssuerOf" xml:space="preserve">
-    <value>the certificate of the issuer of {0} {1}</value>
+    <value>the certificate of the issuer of {0} expired on {1:d}</value>
   </data>
   <data name="TheCertificatesOnThisComputerCould" xml:space="preserve">
     <value>The certificates on this computer could not be read.</value>
@@ -7012,6 +7021,9 @@ Splitting replaces it.</value>
   </data>
   <data name="TheFormsXFACopyMayStill" xml:space="preserve">
     <value>The form's XFA copy may still hold older answers</value>
+  </data>
+  <data name="TheGuideIsInEnglish" xml:space="preserve">
+    <value>This guide is in English only.</value>
   </data>
   <data name="TheHandwritingFontHasNoUse" xml:space="preserve">
     <value>The handwriting font has no {0}. Use Draw instead.</value>
@@ -7606,6 +7618,69 @@ Import them anyway?</value>
   <data name="Toolbars_Menu" xml:space="preserve">
     <value>Tool_bars</value>
   </data>
+  <data name="Toolkit_Bottom" xml:space="preserve">
+    <value>Bottom</value>
+  </data>
+  <data name="Toolkit_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Toolkit_Cut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="Toolkit_DateModified" xml:space="preserve">
+    <value>Date modified</value>
+  </data>
+  <data name="Toolkit_FileExists" xml:space="preserve">
+    <value>{0} already exists. Do you want to replace it?</value>
+  </data>
+  <data name="Toolkit_FileName" xml:space="preserve">
+    <value>File name</value>
+  </data>
+  <data name="Toolkit_LeftEdge" xml:space="preserve">
+    <value>Left edge</value>
+  </data>
+  <data name="Toolkit_PageDown" xml:space="preserve">
+    <value>Page down</value>
+  </data>
+  <data name="Toolkit_PageLeft" xml:space="preserve">
+    <value>Page left</value>
+  </data>
+  <data name="Toolkit_PageRight" xml:space="preserve">
+    <value>Page right</value>
+  </data>
+  <data name="Toolkit_PageUp" xml:space="preserve">
+    <value>Page up</value>
+  </data>
+  <data name="Toolkit_Paste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="Toolkit_RightEdge" xml:space="preserve">
+    <value>Right edge</value>
+  </data>
+  <data name="Toolkit_ScrollDown" xml:space="preserve">
+    <value>Scroll down</value>
+  </data>
+  <data name="Toolkit_ScrollHere" xml:space="preserve">
+    <value>Scroll here</value>
+  </data>
+  <data name="Toolkit_ScrollLeft" xml:space="preserve">
+    <value>Scroll left</value>
+  </data>
+  <data name="Toolkit_ScrollRight" xml:space="preserve">
+    <value>Scroll right</value>
+  </data>
+  <data name="Toolkit_ScrollUp" xml:space="preserve">
+    <value>Scroll up</value>
+  </data>
+  <data name="Toolkit_ShowHiddenFiles" xml:space="preserve">
+    <value>Show hidden files</value>
+  </data>
+  <data name="Toolkit_Top" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="Toolkit_Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
   <data name="ToolOptions" xml:space="preserve">
     <value>Tool options</value>
   </data>
@@ -7916,7 +7991,7 @@ Import them anyway?</value>
     <value>Whether the removed text's width can be measured from what is left.</value>
   </data>
   <data name="Which" xml:space="preserve">
-    <value>{0}, which {1}</value>
+    <value>{0}, which expired on {1:d}</value>
   </data>
   <data name="Whitespace" xml:space="preserve">
     <value>Whitespace</value>

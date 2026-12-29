@@ -76,6 +76,22 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Language (#2947) -->
+                        <Border Classes="settings-row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel VerticalAlignment="Center">
+                                    <Label Content="{x:Static l:Strings.Language}" Target="{Binding #LanguageComboBox}" Classes="field-label"/>
+                                    <TextBlock Text="{x:Static l:Strings.LanguageHelp}" Classes="help"/>
+                                </StackPanel>
+                                <ComboBox x:Name="LanguageComboBox" Grid.Column="1"
+                                          Classes="enum-labels"
+                                          ItemsSource="{Binding LanguageOptions}"
+                                          SelectedItem="{Binding SelectedLanguage}"
+                                          AutomationProperties.Name="{x:Static l:Strings.Language}"
+                                          AutomationProperties.HelpText="{x:Static l:Strings.LanguageHelp}"/>
+                            </Grid>
+                        </Border>
+
                         <!-- Motion (#2546) -->
                         <Border Classes="settings-row">
                             <Grid ColumnDefinitions="*,Auto">

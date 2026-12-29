@@ -1335,7 +1335,7 @@
                         <Flyout>
                             <!-- A choice closes the list, so the next click reaches the page. -->
                             <StackPanel Spacing="2" Width="168" Button.Click="OnStampChosen">
-                                <Button Content="{x:Static l:Strings.Check}" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Check" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
+                                <Button Content="{x:Static l:Strings.CheckMarkStamp}" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Check" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
                                 <Button Content="{x:Static l:Strings.Cross}" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Cross" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
                                 <Button Content="{x:Static l:Strings.Dot}" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Dot" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>
                                 <Button Content="{x:Static l:Strings.TodaysDate}" Command="{Binding PlaceQuickMarkCommand}" CommandParameter="Date" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" access:CommandAccessibility.CommandId="annotation.placeQuickMark"/>

@@ -16,6 +16,8 @@ class Program
         if (Excise.App.Workspace.SingleInstanceChannel.TryForwardStartupDocuments(args))
             return;
 
+        InterfaceLanguages.Start(Excise.App.Models.WindowSettings.Load().Language);
+
         // #2522: list the installed fonts while Avalonia starts, ahead of the
         // first render that names a non-embedded font.
         Excise.Rendering.SkiaRenderer.WarmInstalledFontFamiliesInBackground();

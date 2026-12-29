@@ -8,6 +8,7 @@ semantic versioning.
 
 ### Added
 
+- **Excise speaks French, German, Spanish, Italian and Brazilian Portuguese** (#2946 to #2952). It follows the computer's language, and Language in Preferences > General picks another, from the next start on. On Android it is in Settings. Dates and numbers follow the language too. A computer set to Portugal's Portuguese shows the Brazilian texts. The user guide, what Excise writes into a PDF, and the command line stay in English. No native speaker has checked the translations yet.
 - **Review Redactions** (#2962), in Tools > Audit, goes through every black box and redaction mark in a document and shows the text that can still be read there. Previous and Next go from place to place and mark it on the page. Guesses, such as how many characters fit a gap, are shown apart. Text that is hidden without a box is listed below. The check runs only when you ask for it, and you can stop it. Finding nothing does not prove that a redaction is safe, and the pane says so.
 - **Pictures in the JPEG XR format show in XPS documents** (#2929). A note took their place before. Kinds that XPS documents hardly ever hold still leave the note.
 

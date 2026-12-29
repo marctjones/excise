@@ -112,6 +112,9 @@ internal class WindowSettings
     /// </summary>
     public string Appearance { get; set; } = "System";
 
+    /// <summary>The language of the interface (#2947), an <see cref="Localization.InterfaceLanguage"/> name.</summary>
+    public string Language { get; set; } = "Computer";
+
     /// <summary>
     /// Run a dynamic XFA form's FormCalc initialize and calculate scripts when it opens (#1570).
     /// On by default; see docs/architecture/xfa-rendering.md, "FormCalc threat model".

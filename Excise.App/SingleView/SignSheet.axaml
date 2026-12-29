@@ -40,10 +40,10 @@
                         <TextBlock Text="{x:Static l:Strings.Text}"/>
                     </StackPanel>
                 </Button>
-                <Button Classes="choice" Height="76" AutomationProperties.Name="{x:Static l:Strings.Check}" Tag="Check" Click="OnMarkClicked">
+                <Button Classes="choice" Height="76" AutomationProperties.Name="{x:Static l:Strings.CheckMarkStamp}" Tag="Check" Click="OnMarkClicked">
                     <StackPanel Spacing="8">
                         <PathIcon Data="{StaticResource IconCheck}"/>
-                        <TextBlock Text="{x:Static l:Strings.Check}"/>
+                        <TextBlock Text="{x:Static l:Strings.CheckMarkStamp}"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="choice" Height="76" AutomationProperties.Name="{x:Static l:Strings.Cross}" Tag="Cross" Click="OnMarkClicked">

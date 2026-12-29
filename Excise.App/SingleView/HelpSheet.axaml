@@ -11,6 +11,8 @@
     <ScrollViewer>
         <StackPanel Margin="8,0,8,16">
             <TextBlock Classes="dialog-title" Margin="8,0,8,8" Text="{x:Static l:Strings.Help}" AutomationProperties.HeadingLevel="1"/>
+            <TextBlock x:Name="GuideLanguage" Classes="help" Margin="8,0" Text="{x:Static l:Strings.TheGuideIsInEnglish}" TextWrapping="Wrap"
+                       IsVisible="False"/>
             <StackPanel x:Name="Topics"/>
         </StackPanel>
     </ScrollViewer>

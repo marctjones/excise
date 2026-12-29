@@ -55,6 +55,8 @@ unless Marc asks for the full run. The tag is the one package build.
 - Texts a person reads: `Excise.App/Localization/Strings.resx`; what the engine and the viewer say is in
   `Excise.Core/Localization/Messages.resx`. Code uses `Strings.Name`, `UiText.Format` and `UiText.Plural`, XAML
   `{x:Static l:Strings.Name}`. Text written into a PDF, logs and the command line stay English in the code.
+- Translations: `Strings.fr.resx` and `Messages.fr.resx` beside the English files, and the same for de, es, it and pt.
+  A text without a translation shows in English. The language choice is `Excise.App/Localization/InterfaceLanguage.cs`.
 - Spacing and corners: use the scale at the top of `Excise.App/Styles/Sizes.axaml`. A panel sets one
   gap; items carry no margin, padding or corner numbers.
 - Design: `docs/architecture/README.md`. Redaction in depth: `REDACTION_AI_GUIDELINES.md`.

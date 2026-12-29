@@ -13,6 +13,7 @@ internal partial class UserGuideWindow : Window
     public UserGuideWindow()
     {
         InitializeComponent();
+        GuideLanguage.IsVisible = InterfaceLanguages.IsTranslated;
         TopicList.SelectionChanged += (_, _) => ShowTopic(TopicList.SelectedItem as UserGuideTopic);
         SearchBox.TextChanged += (_, _) => Filter();
         DataContextChanged += (_, _) => Filter();
