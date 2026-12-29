@@ -72,6 +72,9 @@ internal static class RedactCommandHandler
                 "--no-box and --box-color are mutually exclusive: --no-box draws no box to colour.");
         }
 
+        if ((request.CloseWidth || request.QuantizeGap) && request.BoxColor != null)
+            throw new ArgumentException("--box-color can't be used with --close-width or --quantize-gap, which draw no box to colour.");
+
         // #1755/#1754/#1715: --close-width, --overshoot-box, --fixed-marker,
         // --quantize-gap and --preserve-layout are different, mutually
         // exclusive answers to the same width-policy question; picking more

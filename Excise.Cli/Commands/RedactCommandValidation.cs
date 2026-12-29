@@ -80,6 +80,13 @@ internal static class RedactCommandValidation
             return false;
         }
 
+        if ((closeWidth || quantizeGap) && boxColorSpec != null)
+        {
+            Console.Error.WriteLine(
+                $"--box-color can't be used with {(closeWidth ? "--close-width" : "--quantize-gap")}, which draws no box to colour.");
+            return false;
+        }
+
         var keepAttachments = parseResult.GetValue(options.KeepAttachments);
         var profileName = parseResult.GetValue(options.Profile) ?? "standard";
         var profile = profileName == "maximum"

@@ -41,7 +41,7 @@ internal static class RedactCommandOutputOptions
         var boxColorOption = new Option<string?>("--box-color")
         {
             Description = "Covering-box fill color: 'black' (default), 'white', or 'R,G,B' with each " +
-                "component 0-255. Ignored with --no-box.",
+                "component 0-255. Not with --no-box, --close-width or --quantize-gap, which draw no box.",
         };
         var carrierPolicyOption = new Option<string[]>("--carrier-policy")
         {
