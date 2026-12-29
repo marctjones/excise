@@ -150,7 +150,7 @@ A Form XObject is a stream, so it can never sit inside a compressed object strea
 | `Excise.Core/Redaction/RedactionBoxes.cs` | The area that removes a line of a match, and the box drawn over it |
 | `Excise.Core/Redaction/PdfPageRedactionExtensions.cs` | `RedactArea*`, the page entry points, and their report |
 | `Excise.Core/Redaction/PageAreaRedaction.cs` | The steps that remove a list of areas from a page, for marks and for terms |
-| `Excise.Core/Redaction/AreaDrawingRemover.cs`, `AreaPath.cs` | Lines, shapes and shadings in a marked area: cut, or reported when they can't be |
+| `Excise.Core/Redaction/AreaDrawingRemover.cs`, `AreaPath.cs` | Lines, shapes and shadings in a marked area or under a removed word: cut, or reported when they can't be |
 | `Excise.Core/Redaction/GlyphRemover.cs` | The glyph pass, in the three steps below |
 | `Excise.Core/Redaction/GlyphSelection.cs`, `TextObjectRange.cs`, `LetterFinder.cs` | Choose the glyphs that go |
 | `Excise.Core/Redaction/WidthClosureLedger.cs`, `TextPen.cs` | Plan and place the text that stays when a width policy closes gaps |

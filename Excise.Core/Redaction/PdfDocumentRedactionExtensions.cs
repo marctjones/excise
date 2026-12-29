@@ -748,6 +748,9 @@ public static partial class PdfDocumentRedactionExtensions
             // #1753: an underline, box or highlight sized to a removed word went with it.
             if (_imageCounts.DecorationsRemoved > 0)
                 _profileRemovals.Add(DecorationRemovalRow(_imageCounts.DecorationsRemoved));
+            if (_imageCounts.DrawingsRemoved > 0)
+                _profileRemovals.Add(PdfPageRedactionExtensions.DrawingRemovalRow(_imageCounts.DrawingsRemoved));
+            _carrierResults.AddRange((_imageCounts.DrawingRefusals ?? []).Distinct());
 
             // #2045: an annotation the page loop removed is out of the file only once
             // the structure tree stops naming it; one the graph still reaches is refused.

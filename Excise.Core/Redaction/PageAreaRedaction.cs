@@ -100,13 +100,13 @@ internal sealed class PageAreaRedaction(
         MoveDecorations(ledger);
         var images = RemoveImages();
 
-        if (drawings != null) _originals.AddRange(drawings.ReleaseResources(ref _working));
+        _originals.AddRange(drawings.ReleaseResources(ref _working));
         page.SetContentStream(_content.With(_working));
         if (MarkerIsArea && ledger != null)
             RecordMarkedLettersLeft(letters);
 
         return new ImageRedactionCounts(0, 0, _originals, sharedCarriers, decorations,
-            drawings?.Count ?? 0, drawings?.Refusals) + images;
+            drawings.Count, drawings.Refusals) + images;
     }
 
     private void RemoveDocumentCarriers()
@@ -267,17 +267,14 @@ internal sealed class PageAreaRedaction(
     }
 
     /// <summary>
-    /// Lines, shapes and shadings, for marked areas. Before <see cref="MoveDecorations"/>, because the areas are
-    /// places on the page as it was marked. A term's matches are letters, and leave the drawings around them alone.
+    /// Lines, shapes and shadings. Before <see cref="MoveDecorations"/>, because the areas are places on the page as it
+    /// was. By the image areas, for the same reason as the images.
     /// </summary>
-    private AreaDrawingRemover? RemoveDrawings()
+    private AreaDrawingRemover RemoveDrawings()
     {
-        if (!MarkerIsArea) return null;
         var remover = new AreaDrawingRemover(page);
-        var closes = Width is WidthPolicy.CloseGap or WidthPolicy.FixedMarker or WidthPolicy.QuantizeGap;
-        foreach (var area in _glyphAreas)
-            _working = remover.Remove(_working, area.Box,
-                keepWhatSpans: closes && TextRunAreas.Contains(area.Box));
+        foreach (var area in _imageAreas)
+            _working = remover.Remove(_working, area, isWord: !MarkerIsArea || TextRunAreas.Contains(area));
         return remover;
     }
 

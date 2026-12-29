@@ -152,6 +152,47 @@ public class AreaDrawingRemovalTests
         report.Carriers.Any(c => c.Carrier.Contains("still drawn", StringComparison.Ordinal)).Should().Be(reported);
     }
 
+    /// <summary>A word found by search, whose letters the page may draw as shapes under text that doesn't show.</summary>
+    [Theory]
+    [InlineData("105 201 m 125 201 l 116.37 208 l f", false)]
+    [InlineData("105 201 m 125 201 l 116.37 208 l f 20 201 m 30 208 l 40 201 l f", false)]
+    [InlineData("105 201 m 125 201 l 116.37 208 l h 20 201 m 30 208 l 300 201 l f", false)]   // one path for the sentence
+    [InlineData("108 194 m 119 206 l 116.37 206 l f", false)]                  // hangs out of the word's box
+    [InlineData("108 194 m 119 206 l 116.37 206 l h 110 195 m 112 196 l 111.37 195.5 l f", false)]
+    [InlineData("20 196 m 390 196 l S 116.37 300 m 200 300 l S", true)]
+    [InlineData("20 201.5 m 390 201.5 l S 116.37 300 m 200 300 l S", true)]    // struck through as a whole sentence
+    [InlineData("20 197 370 9 re f 116.37 300 m 200 300 l S", true)]           // a highlight of it
+    public void ASearchedWord_TakesItsDrawingsAlongAndNoOthers(string drawing, bool stays)
+    {
+        foreach (var options in new[] { RedactionOptions.ForProfile(RedactionProfile.Standard), RedactionOptions.ForProfile(RedactionProfile.Maximum) })
+        {
+            using var document = PdfDocument.Open(PdfOf(drawing + " BT 3 Tr /F1 12 Tf 60 200 Td (Buyer Quigley signs) Tj ET",
+                "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>"));
+
+            var report = document.RedactText("Quigley", options);
+
+            var saved = document.SaveToBytes();
+            SavedPdfLeakScanner.FindTerm(saved, "116.37").Any().Should().Be(stays);
+            SavedPdfLeakScanner.FindTerm(saved, "111.37").Should().BeEmpty("the hole in a letter goes with it");
+            report.Removals.Any(r => r.Feature.Contains("shape")).Should().Be(!stays);
+            if (stays) Numbers(document)[0].Should().Be(20, "the line of the whole sentence isn't cut");
+        }
+    }
+
+    [Fact]
+    public void APatternUnderASearchedWord_IsReported()
+    {
+        using var document = PdfDocument.Open(PdfOf(
+            "/Pattern cs /P scn 0 0 400 400 re f 0 g BT /F1 12 Tf 60 200 Td (Buyer Quigley signs, says Quigley) Tj ET",
+            "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> /Pattern << /P 5 0 R >>",
+            RawPdf.Stream("0 0 m 7.77 20 l S", "/PatternType 1 /PaintType 1 /TilingType 1 /Resources << >> /BBox [0 0 300 300] /XStep 300 /YStep 300")));
+
+        var report = document.RedactText("Quigley", RedactionOptions.Default);
+
+        report.Carriers.Should().ContainSingle(c => !c.Scrubbed && c.Carrier.StartsWith("pattern", StringComparison.Ordinal));
+        SavedPdfLeakScanner.FindTerm(document.SaveToBytes(), "7.77").Should().NotBeEmpty();
+    }
+
     private static List<double> Numbers(PdfDocument document) =>
         document.GetPage(1).GetContentStream().Operators.Where(op => op.Name is "m" or "l" or "c" or "re")
             .SelectMany(op => Enumerable.Range(0, op.Operands.Count).Select(op.GetNumber)).ToList();
