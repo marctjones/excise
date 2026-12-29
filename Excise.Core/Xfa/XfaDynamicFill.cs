@@ -275,7 +275,7 @@ internal static class XfaDynamicFill
         try
         {
             var scriptNotes = new List<string>();
-            scripted = runScripts && RunEventScripts(document, session, info, data, scriptNotes, messages, cancellationToken);
+            scripted = runScripts && RunEventScripts(document, session, info, value, ref data, scriptNotes, messages, cancellationToken);
             layoutNotes = LayOutFilled(document, session, entered, ref scripted, cancellationToken);
             if (scripted)
                 notes.AddRange(scriptNotes);
@@ -322,9 +322,10 @@ internal static class XfaDynamicFill
     /// <summary>
     /// #2690: run the scripts the fill of <paramref name="info"/> sets off and store what each writes. Each is
     /// a transaction, its storing included. The next one runs on the form as the last one left it, calculated
-    /// again. Returns whether any changed the form.
+    /// again. Returns whether any changed the form. A script may let only part of <paramref name="value"/>, the text
+    /// typed, through; <paramref name="data"/> is then what the field holds instead.
     /// </summary>
-    private static bool RunEventScripts(PdfDocument document, XfaFillSession session, XfaFieldInfo info, string? data, List<string> notes, List<string> messages,
+    private static bool RunEventScripts(PdfDocument document, XfaFillSession session, XfaFieldInfo info, string? value, ref string? data, List<string> notes, List<string> messages,
         CancellationToken cancellationToken)
     {
         var scripts = XfaEventScripts.After(session, info, data);
@@ -335,6 +336,8 @@ internal static class XfaDynamicFill
         var budget = new XfaBudget(limit, cancellationToken, session.Scripts);
         bool changed = false;
         XfaFormNode? form = null;
+        var typed = info.UiKind is "textEdit" or "numericEdit" or "dateTimeEdit" or "passwordEdit"
+            ? (value ?? "").Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n') : null;
         foreach (var script in scripts)
         {
             // Out of time or stopped: LayOutFilled drops what the scripts before this one changed.
@@ -344,7 +347,7 @@ internal static class XfaDynamicFill
             try
             {
                 form ??= PdfXfaLayout.MergeForEvents(document, session, budget);
-                var run = XfaScripts.RunEvent(form, session.Libraries, script, data, info.Value, budget);
+                var run = XfaScripts.RunEvent(form, session.Libraries, script, data, info.Value, budget, typed);
                 if (run.Failure != null)
                     session.EventFailed(run.Failure);
                 if (!run.ChangedAnything)
@@ -356,13 +359,19 @@ internal static class XfaDynamicFill
                 }
                 form = null;
                 var scriptNotes = new List<string>();
-                if (Store(document, session, run, scriptNotes) is { } problem)
+                var problem = TakeLeft(session, info, ref run, out var left, scriptNotes) ?? Store(document, session, run, scriptNotes);
+                if (problem != null)
                 {
                     before.PutBack(document);
                     session.EventFailed($"{script.Activity} on '{script.Path}': {problem}");
                     continue;
                 }
                 messages.AddRange(run.Messages);
+                if (run.Left != null)
+                {
+                    messages.Add(LeftMessage(info, typed!, run.Left));
+                    (typed, data) = (run.Left, left);
+                }
                 notes.AddRange(scriptNotes);
                 notes.AddRange(run.Notes.Select(n => $"XFA: {n}"));
                 changed = true;
@@ -376,6 +385,37 @@ internal static class XfaDynamicFill
         }
         return changed;
     }
+
+    /// <summary>
+    /// Make what a script let through of the text typed the field's value, in place of the entry. Returns why the
+    /// field can't take it, or null.
+    /// </summary>
+    private static string? TakeLeft(XfaFillSession session, XfaFieldInfo info, ref XfaEventRun run, out string? data, List<string> notes)
+    {
+        data = null;
+        if (run.Left == null)
+            return null;
+        try
+        {
+            data = DataFor(session, info, run.Left, info.SomPath, held: false, notes);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return $"it leaves \"{Short(run.Left)}\" of what was typed, which the field does not take. {ex.Message}";
+        }
+        run = run with { Values = [.. run.Values.Where(v => v.Path != info.SomPath), new XfaValueChange(info.SomPath, info.Value, data)] };
+        return null;
+    }
+
+    private static string LeftMessage(XfaFieldInfo info, string typed, string left)
+    {
+        var field = info.Label ?? info.Node.Element.AttrOr("name", info.SomPath);
+        return info.UiKind == "passwordEdit" ? $"The form does not accept all you typed in '{Short(field)}'."
+            : left.Length == 0 ? $"The form does not accept \"{Short(typed)}\" in '{Short(field)}'."
+            : $"The form changed \"{Short(typed)}\" in '{Short(field)}' to \"{Short(left)}\".";
+    }
+
+    private static string Short(string text) => text.Length <= 60 ? text : text[..60] + "…";
 
     /// <summary>Store what one script wrote; null when all of it was, else why not (the caller puts the data back).</summary>
     private static string? Store(PdfDocument document, XfaFillSession session, XfaEventRun run, List<string> notes)

@@ -249,6 +249,10 @@ named below), not to this page.
       also ends. Then nothing the scripts changed is kept, the entry is, and the form shows the results from before,
       with a notice that they may be out of date. The next entry runs them again. Calculations that set each other off stop as soon
       as their values repeat.
+    - *What was just typed.* A `change` script runs once for the whole entry. When it reads or sets `xfa.event.change`, `selStart` or
+      `selEnd`, that run is undone and `XfaTyping` goes through the entry letter by letter, as if typed without a mistake or a paste.
+      What the script lets through replaces the entry, and the person is told. `fullText` is the field's whole text, as Adobe's
+      scripting guide uses it. After `change`, these names end the script, because excise doesn't know which key left the field.
     - *Text patterns.* `JsPattern` reads a regular expression into steps and `JsPatternMatcher` follows them, with a list of ways to go
       back to in place of calls inside each other. Each step counts toward the script's limits, and at most a million ways are kept, so
       `/^(a+)+$/` on 40 letters ends as "too long". .NET's `Regex` is not used: only a clock stops it, it can't be

@@ -97,13 +97,15 @@ internal static partial class XfaScripts
 
         /// <summary>All that the running script can have changed, at one moment.</summary>
         public sealed record Moment(Dictionary<ScriptNode, XfaNodeState> Written, Dictionary<(ScriptNode, string), object?> Unshown,
-            int RecordWrites, int Messages, int Notes);
+            int RecordWrites, int Messages, int Notes, (string?, int?, int?) Key);
 
         public Moment CaptureState() => new(
-            _undo.ToDictionary(u => u.Node, u => XfaNodeState.Of(u.Node.Form!)), new(_unshown), _recordWrites, _messages.Count, _notes.Count);
+            _undo.ToDictionary(u => u.Node, u => XfaNodeState.Of(u.Node.Form!)), new(_unshown), _recordWrites, _messages.Count, _notes.Count, KeyNow);
+
+        private (string?, int?, int?) KeyNow => (_event?.Typing?.Change, _event?.Typing?.Start, _event?.Typing?.End);
 
         public bool IsInState(Moment then) => then.RecordWrites == _recordWrites && then.Messages == _messages.Count
-            && then.Notes == _notes.Count && then.Written.Count == _undo.Count && then.Unshown.Count == _unshown.Count
+            && then.Notes == _notes.Count && then.Key == KeyNow && then.Written.Count == _undo.Count && then.Unshown.Count == _unshown.Count
             && then.Written.All(w => XfaNodeState.Of(w.Key.Form!) == w.Value)
             && then.Unshown.All(u => _unshown.TryGetValue(u.Key, out var now) && Equals(now, u.Value));
 
@@ -170,10 +172,37 @@ internal static partial class XfaScripts
         private JsPart? JsEvent => _event == null ? null : field ??= new JsPart("xfa.event",
             name => name switch
             {
-                "newText" => _event.ShownText,
-                "prevText" => _event.PrevText,
+                "newText" or "fullText" => _event.Typing?.NewText ?? _event.ShownText,
+                "prevText" => _event.Typing?.Text ?? _event.PrevText,
                 "target" => _event.Target,
+                // The field has not been left yet. Afterwards excise doesn't know by which key it was.
+                "commitKey" when _event.IsChange => 0d,
+                "change" => _event.Key?.Change,
+                "selStart" => (double?)_event.Key?.Start,
+                "selEnd" => (double?)_event.Key?.End,
                 _ => null,
+            },
+            (name, value) =>
+            {
+                if (name is not ("change" or "selStart" or "selEnd") || _event.Key is not { } key)
+                    return false;
+                switch (name, value)
+                {
+                    case ("change", null or string):
+                        key.Change = (string?)value ?? "";
+                        return true;
+                    case ("change", double number):
+                        key.Change = JsEngine.NumberText(number);
+                        return true;
+                    case ("selStart", double at):
+                        key.Start = Math.Max(0, (int)Math.Min(at, int.MaxValue));
+                        return true;
+                    case ("selEnd", double at):
+                        key.End = Math.Max(0, (int)Math.Min(at, int.MaxValue));
+                        return true;
+                    default:
+                        return false;
+                }
             });
 
         /// <summary>The page the page area being filled is on, from 1; null in the form's body, whose pages are not known yet.</summary>

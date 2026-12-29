@@ -16,9 +16,12 @@ internal sealed record XfaEventRun(
     /// <summary>What it did that the page does not show.</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
 
+    /// <summary>What a <c>change</c> script let through of the text typed (<see cref="XfaTyping"/>); null when all of it.</summary>
+    public string? Left { get; init; }
+
     public static XfaEventRun Failed(string why) => new([], [], why);
 
-    public bool ChangedAnything => Values.Count > 0 || State.Count > 0;
+    public bool ChangedAnything => Values.Count > 0 || State.Count > 0 || Left != null;
 }
 
 /// <summary>A value an event script set, and what the object held before.</summary>

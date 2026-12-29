@@ -289,10 +289,11 @@ internal static partial class XfaScripts
     /// <summary>
     /// Run one event script on <paramref name="root"/>, a merged form with its calculations done. When it
     /// fails the form is as it was; else the form holds what it wrote, which the result lists.
+    /// <paramref name="typed"/> is the entry as the person typed it; null when nothing was typed.
     /// </summary>
     public static XfaEventRun RunEvent(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? newText, string? oldText,
-        XfaBudget budget) =>
-        RunOnce(root, libraries, script, newText, oldText, budget, keep: true, out _);
+        XfaBudget budget, string? typed = null) =>
+        RunOnce(root, libraries, script, newText, oldText, budget, keep: true, out _, typed);
 
     /// <summary>
     /// Ask a <c>validate</c> script whether the form's value is good. Whatever it writes is undone. A script
@@ -310,7 +311,7 @@ internal static partial class XfaScripts
     }
 
     private static XfaEventRun RunOnce(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? newText, string? oldText,
-        XfaBudget budget, bool keep, out object? answer)
+        XfaBudget budget, bool keep, out object? answer, string? typed = null)
     {
         answer = null;
         using var counting = budget.Scripts.Count();
@@ -320,6 +321,8 @@ internal static partial class XfaScripts
         if (model.Nodes.FirstOrDefault(n => paths.GetValueOrDefault(n.Form!) == script.Path) is not { } node)
             return XfaEventRun.Failed($"{script.Activity} on '{script.Path}': the object is no longer in the form.");
         ev.Target = node;
+        ev.CanType = typed != null && script.Activity == "change";
+        ev.IsChange = script.Activity == "change";
         // What the person sees of a chosen item is its text, not the value saved for it.
         ev.ShownText = node.Form!.Kind == XfaNodeKind.Field
             ? XfaValues.ChoiceItems(node.Form).Where(i => i.Save == ev.NewText).Select(i => i.Display).FirstOrDefault(ev.NewText)
@@ -328,10 +331,11 @@ internal static partial class XfaScripts
         var what = $"{script.Activity} on '{(node.Name.Length > 0 ? node.Name : script.Path)}'";
         budget.Scripts.Running = what;
         model.BeginScript();
+        string? left = null;
         try
         {
             answer = script.Source.JavaScript
-                ? RunJavaScript(model, node, script.Source.Text, budget.Scripts)
+                ? RunChange(out left)
                 : FormCalcValue.Scalar(FormCalcInterpreter.Evaluate(
                     script.Source.Text, new Host(model, node, ev), new FcLimits(), budget.Scripts.Stop, () => CheckDeadline(budget)));
             var values = new List<XfaValueChange>();
@@ -345,7 +349,7 @@ internal static partial class XfaScripts
                     values.Add(new XfaValueChange(path, before.Value, form.Value));
                 state.AddRange(XfaScriptState.Changes(path, before, form));
             }
-            var run = new XfaEventRun(values, state, null) { Messages = [.. model.Messages], Notes = [.. model.Notes] };
+            var run = new XfaEventRun(values, state, null) { Messages = [.. model.Messages], Notes = [.. model.Notes], Left = left == typed ? null : left };
             if (keep)
                 model.EndScript();
             else
@@ -368,6 +372,28 @@ internal static partial class XfaScripts
         {
             model.AbortScript();
             throw;
+        }
+
+        // Most scripts only want to know what the field holds now. One that asks for the letter typed is undone and run for each letter.
+        object? RunChange(out string? textLeft)
+        {
+            textLeft = null;
+            try
+            {
+                return RunJavaScript(model, node, script.Source.Text, budget.Scripts);
+            }
+            catch (TypingWantedException)
+            {
+                model.AbortScript();
+                model.BeginScript();
+            }
+            var typing = ev.Typing = new XfaTyping();
+            textLeft = typing.Replay(ev.PrevText, typed!, () =>
+            {
+                CheckDeadline(budget);
+                RunJavaScript(model, node, script.Source.Text, budget.Scripts);
+            });
+            return null;
         }
     }
 
@@ -707,6 +733,9 @@ internal static partial class XfaScripts
         }
     }
 
+    /// <summary>A script that ran for the whole entry asked for the letter typed.</summary>
+    private sealed class TypingWantedException : Exception;
+
     /// <summary><c>$event</c>: the text the person entered and what was there before. Read-only.</summary>
     private sealed class EventObject(string newText, string prevText) : IFcObject
     {
@@ -715,6 +744,18 @@ internal static partial class XfaScripts
 
         /// <summary>The new text as the person sees it (#2754).</summary>
         public string ShownText { get; set; } = newText;
+
+        /// <summary>It is a <c>change</c> event, which comes before the field is left.</summary>
+        public bool IsChange { get; set; }
+
+        /// <summary>The entry was typed, so a script can ask for it letter by letter (#2878).</summary>
+        public bool CanType { get; set; }
+
+        /// <summary>The keystroke the script runs for; null while it runs for the whole entry.</summary>
+        public XfaTyping? Typing { get; set; }
+
+        /// <summary>The keystroke, or the end of this run when the script has to run for each. Null when nothing was typed.</summary>
+        public XfaTyping? Key => Typing ?? (CanType ? throw new TypingWantedException() : null);
 
         /// <summary>The object whose event it is.</summary>
         public ScriptNode? Target { get; set; }
