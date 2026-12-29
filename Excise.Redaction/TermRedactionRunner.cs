@@ -187,7 +187,7 @@ public static class TermRedactionRunner
             carrierNotes.Add(
                 $"NOT REMOVED (line-wrapped): page {candidate.PageNumber} reads {candidate} — " +
                 $"'{request.Text}' continues across a line break that is not the next line of " +
-                "its block, so excise did not match it. It is still fully readable in the output.");
+                "its block, or is drawn in parts, so excise did not match it. It is still fully readable in the output.");
         }
 
         foreach (var carrier in redaction.Carriers)

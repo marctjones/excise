@@ -358,6 +358,30 @@ internal sealed class PageLines
         }
     }
 
+    /// <summary>
+    /// The view letters by where they stand: line by line, and along each line. Null when that is the order they are
+    /// drawn in. Of letters that stand on each other only the first is in it. A line that runs from right to left is left out.
+    /// </summary>
+    public List<int>? ByPlace()
+    {
+        var inked = StreamOrder.Where(v => !View[v].IsVerticalWriting && !RightToLeftLetters.AreIn(View[v].Value))
+            .OrderBy(v => _dirAt[v]).ThenByDescending(v => _rectAt[v].Bottom).ToList();
+        var order = new List<int>(inked.Count);
+        for (int start = 0, end; start < inked.Count; start = end)
+        {
+            for (end = start + 1; end < inked.Count && _dirAt[inked[end]] == _dirAt[inked[start]]
+                 && _rectAt[inked[start]].Bottom - _rectAt[inked[end]].Bottom < 0.1 * SizeAt(inked[start]);) end++;
+            var last = -1;
+            foreach (var v in inked.GetRange(start, end - start).OrderBy(v => _rectAt[v].Left).ThenBy(v => v))
+            {
+                if (last >= 0 && View[v].Value == View[last].Value
+                    && _rectAt[v].Left - _rectAt[last].Left < 0.3 * (_rectAt[last].Right - _rectAt[last].Left)) continue;
+                order.Add(last = v);
+            }
+        }
+        return Enumerable.Range(1, Math.Max(order.Count - 1, 0)).All(i => order[i] > order[i - 1]) ? null : order;
+    }
+
     /// <summary>Whether <paramref name="next"/> is the first glyph of the line the
     /// line ending in <paramref name="last"/> wraps onto.</summary>
     public bool IsWrap(Letter last, Letter next) =>
