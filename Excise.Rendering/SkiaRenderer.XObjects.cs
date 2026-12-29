@@ -14,7 +14,7 @@ internal partial class RenderContext
     /// <summary>Which invocation reached <see cref="TryRenderDeviceCmykFormGroup"/>.</summary>
     private enum DeviceCmykGroupEntry
     {
-        /// <summary>A <c>/CS /DeviceCMYK</c> group with no soft mask — the pre-#1395 entry, behaviour unchanged.</summary>
+        /// <summary>A <c>/CS /DeviceCMYK</c> group with no soft mask.</summary>
         UnmaskedDeviceCmykGroup,
 
         /// <summary>A group invoked under a <c>/SMask</c> on a DeviceCMYK page (#1395).</summary>
@@ -302,7 +302,7 @@ internal partial class RenderContext
         _canvas.SaveLayer(bounds, paint);
         try
         {
-            DrawFormContent();
+            _pixels.DrawInLayer(DrawFormContent);
         }
         finally
         {
@@ -488,9 +488,7 @@ internal partial class RenderContext
     /// <c>/BM</c> as the CMYK blend against this context's backdrop.</para>
     ///
     /// <para>Every entry starts the child at Normal / alpha 1 / no mask
-    /// (§11.6.6). The two #1395 entries (<see cref="DeviceCmykGroupEntry.SoftMaskedGroup"/>,
-    /// <see cref="DeviceCmykGroupEntry.PlainGroup"/>) additionally clip the
-    /// group region to the device clip.</para>
+    /// (§11.6.6).</para>
     /// </summary>
     private bool TryRenderDeviceCmykFormGroup(
         Excise.Core.Primitives.PdfStream formStream,
@@ -500,7 +498,7 @@ internal partial class RenderContext
     {
         // Inside a contained Skia layer nothing may bypass the layer,
         // including a nested CMYK group (#1395).
-        if (group == null || !_pixels.WritesDirectly)
+        if (group == null || !_pixels.WritesDirectly || !_pixels.CanApplyClip)
             return false;
 
         // #1426: a degenerate/no-op form still gets a full group-bitmap
@@ -521,17 +519,10 @@ internal partial class RenderContext
             return false;
 
         var parentMatrix = _canvas.TotalMatrix;
-        var region = _pixels.PixelsAround(parentMatrix.MapRect(invocationBounds.Value));
+        // The child canvas does not inherit this canvas's clip and the composite writes pixels
+        // directly, so the group is cut to the clip here and to its shape by WithClipShape below.
+        var region = _pixels.WithinClip(_pixels.PixelsAround(parentMatrix.MapRect(invocationBounds.Value)));
         var isContained = entry != DeviceCmykGroupEntry.UnmaskedDeviceCmykGroup;
-        if (isContained)
-        {
-            // The child canvas does not inherit this canvas's clip and the
-            // composite writes pixels directly, so without this a group drawn
-            // inside `re W n` would composite outside it. The device clip
-            // bounds are the clip's bounding box: exact for the rectangular
-            // clips producers wrap groups in, conservative for path clips.
-            region = _pixels.WithinClip(region);
-        }
 
         if (PagePixels.HasNoPixels(region))
             return true;
@@ -551,6 +542,7 @@ internal partial class RenderContext
             return false;
         }
 
+        maskPlane = _pixels.WithClipShape(maskPlane, region);
         var isIsolated = IsIsolatedTransparencyGroup(group);
 
         // A non-isolated group composited with a non-Normal invocation /BM

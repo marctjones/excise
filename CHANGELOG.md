@@ -24,6 +24,7 @@ semantic versioning.
 
 ### Fixed
 
+- **See-through groups on CMYK pages stay inside their clip.** They were cut to a box around it, or not cut at all when the group declared CMYK colors, and painted over what lies next to it.
 - **Text that relies on a font chosen earlier is drawn in that font** (#2813). In a see-through group it was missing or in another font; in a repeating pattern or a soft mask it could take a later font. A form field without a font of its own took the last font of the page, and now takes Helvetica.
 - **Going to a far page no longer shows a white page** in a document whose pages differ in size, such as one with a few landscape pages. The page box, bookmarks, search results and the scroll bar could all stop at the white part of another page in continuous view. This was already so in 3.36.0.
 - **A form answer keeps its non-breaking spaces.** They were stored as a euro sign.
