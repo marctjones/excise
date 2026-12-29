@@ -61,14 +61,17 @@ def run_unredact(command, pdf, other):
         return "no report"
 
 
-def findings(report, compared):
-    """(page or None, text) of what unredact reads as hidden, without a scan's own searchable text."""
+def findings(report, compared, confidence="certain"):
+    """(page or None, text) of what unredact reads as hidden, without a scan's own searchable text.
+
+    For two releases, confidence "candidate" gives the guesses instead.
+    """
     recovery = report.get("recovery") or {}
     if compared:
         for group in ("linked", "unlinked", "documentLevel"):
             for item in recovery.get(group) or []:
-                if item.get("channel") == "other-release" and item.get("confidence") == "certain":
-                    yield item.get("page"), item.get("text") or ""
+                if item.get("channel") == "other-release" and item.get("confidence") == confidence:
+                    yield item.get("page"), item.get("text") or " ".join(item.get("candidates") or [])
         return
     for item in report.get("certain") or []:
         if item.get("class") not in ("ScanText", "DocumentFurniture"):
@@ -78,8 +81,8 @@ def findings(report, compared):
             yield item.get("page"), item.get("text") or ""
 
 
-def holds(report, compared, page, length, wanted):
-    single = [letters_of(text) for where, text in findings(report, compared) if page is None or where in (page, None, 0)]
+def holds(report, compared, page, length, wanted, confidence="certain"):
+    single = [letters_of(text) for where, text in findings(report, compared, confidence) if page is None or where in (page, None, 0)]
     # A sentence over several lines is several findings, so also read them in order as one.
     for text in single + ["".join(single)]:
         for start in range(len(text) - length + 1):
@@ -112,7 +115,10 @@ def score(command):
                 result = "right" if read_under_marks(report) == 0 else "WRONG, read something"
             else:
                 page = None if row["page"] == "-" else int(row["page"])
-                result = "right" if holds(report, other is not None, page, int(row["letters"]), row["sha256"]) else "MISSED"
+                wanted = (report, other is not None, page, int(row["letters"]), row["sha256"])
+                result = ("right" if holds(*wanted)
+                          else "right, as a guess" if other and holds(*wanted, confidence="candidate")
+                          else "MISSED")
         counts[result] = counts.get(result, 0) + 1
         print(f"{result:<24} {row['id']}  page {row['page']}  technique {row['technique']}  {row['expect']}")
     print()
