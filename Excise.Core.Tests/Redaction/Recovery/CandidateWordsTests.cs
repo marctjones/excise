@@ -78,6 +78,15 @@ public class CandidateWordsTests
     }
 
     [Fact]
+    public void AFileWithANameOnEachLine_IsAListAndNoRunningText()
+    {
+        var words = new CandidateWords();
+        words.AddFileText("# my names\nAnna Quill\r\nHarper\nvan der Berg\n", "names.txt");
+
+        words.Words.Select(w => w.Text).Should().BeEquivalentTo("Anna Quill", "Harper", "van der Berg");
+    }
+
+    [Fact]
     public void APdf_GivesTheTextOfItsPages()
     {
         using var document = PdfDocument.Open(new RawPdf("Signed by Anna Quill").Build());

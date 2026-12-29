@@ -120,8 +120,8 @@ public sealed class CandidateWords
     }
 
     /// <summary>
-    /// Add a saved text or word list by what it holds: a word list that starts with <see cref="ListHeader"/>, a web page,
-    /// or running text.
+    /// Add a saved text or word list by what it holds: a word list, which starts with <see cref="ListHeader"/> or has a
+    /// word or name on each line, a web page, or running text.
     /// </summary>
     public void AddFileText(string text, string source)
     {
@@ -131,7 +131,25 @@ public sealed class CandidateWords
         else if (start.StartsWith("<!DOCTYPE html", StringComparison.OrdinalIgnoreCase) || start.StartsWith("<html", StringComparison.OrdinalIgnoreCase)
                  || start.StartsWith("<?xml", StringComparison.Ordinal))
             AddHtml(text, source);
+        else if (IsPlainList(text)) AddList(text.Split('\n'), source);
         else AddText(text, source);
+    }
+
+    /// <summary>Whether nearly all lines are a word or name. Read as running text, the names of two lines would join to one.</summary>
+    private static bool IsPlainList(string text)
+    {
+        int lines = 0, entries = 0;
+        foreach (var raw in text.AsSpan().EnumerateLines())
+        {
+            var line = raw.Trim();
+            if (line.IsEmpty || line[0] == '#') continue;
+            lines++;
+            var blanks = 0;
+            foreach (var c in line)
+                if (char.IsWhiteSpace(c)) blanks++;
+            if (blanks < LongestName && line[^1] is not (',' or ';' or ':' or '!' or '?')) entries++;
+        }
+        return lines > 1 && entries >= lines * 0.95;
     }
 
     /// <summary>
