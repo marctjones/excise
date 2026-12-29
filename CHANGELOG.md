@@ -20,6 +20,7 @@ semantic versioning.
 - **A script of a dynamic XFA form that fails leaves nothing behind.** Colors, borders and messages it had set, which Excise keeps for scripts but doesn't show, could still be read by the form's next script.
 - **A highlight on a turned page stays on its line** (#2968). On text that runs up or down in the page's own space, as in many landscape scans, its rounded ends were a fifth as long as the line and covered the lines beside it. Highlights, underlines and strikeouts on a turned page whose text can't be read now follow the page as it shows.
 - **Notes stay upright when Rackmac turns a page.** The page program turned their signs with the page.
+- **After a redaction, Excise looks through the whole saved file once more** for the redacted words. The checks before this one know a list of places, such as bookmarks and comments; this one reads every text, name and text stream in the file, and the report says where a word still is, with the page and the object number. It only reports and removes nothing. It skips PDF's own words, fonts, color profiles, certificates and dates, so false alarms are rare: 5 in 744 test redactions. Finding nothing is no proof, because text in pictures or in unusual encodings can't be read this way. `excise redact` prints the same note, and its exit code stays as it was.
 
 ## [3.50.0] - 2026-12-29
 

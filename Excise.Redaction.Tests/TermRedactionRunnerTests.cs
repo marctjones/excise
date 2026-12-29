@@ -51,6 +51,34 @@ public class TermRedactionRunnerTests
         }
     }
 
+    /// <summary>A place no scrub knows: the file is written, and the note says where the word still is.</summary>
+    [Fact]
+    public void Execute_NamesAPlaceThatStillHoldsTheTerm()
+    {
+        var directory = Directory.CreateTempSubdirectory("excise-term-runner-");
+        try
+        {
+            var input = Path.Combine(directory.FullName, "in.pdf");
+            var output = Path.Combine(directory.FullName, "out.pdf");
+            var pdf = new RawPdf(Term);
+            pdf.Set(1, $"<< /Type /Catalog /Pages 2 0 R /Acme_Client 10 0 R >>");
+            pdf.Set(10, $"({Term})");
+            File.WriteAllBytes(input, pdf.Build());
+
+            var result = TermRedactionRunner.Execute(new TermRedactionRequest(
+                input, output, Term, RedactionOptions.Default),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            SavedPdfLeakScanner.FindTerm(File.ReadAllBytes(output), Term).Should().NotBeEmpty();
+            result.CarrierNotes.Should().ContainSingle(note => note.Contains("whole file", StringComparison.Ordinal))
+                .Which.Should().Contain("another part of the file (object 10)");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public void Execute_MissingInput_ThrowsAndWritesNothing()
     {

@@ -1926,6 +1926,84 @@
   <data name="WasRefused" xml:space="preserve">
     <value>{0} was refused. {1}</value>
   </data>
+  <data name="WholeFileCheckFailed" xml:space="preserve">
+    <value>Excise could not finish looking through the whole file for the redacted text.</value>
+  </data>
+  <data name="WholeFileMore" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="WholeFileObject" xml:space="preserve">
+    <value>{0} (object {1})</value>
+  </data>
+  <data name="WholeFileObjectEntry" xml:space="preserve">
+    <value>{0} (object {1}, /{2})</value>
+  </data>
+  <data name="WholeFileOnPage" xml:space="preserve">
+    <value>{0} on page {1}</value>
+  </data>
+  <data name="WholeFilePlaceAttachment" xml:space="preserve">
+    <value>an attachment</value>
+  </data>
+  <data name="WholeFilePlaceBookmark" xml:space="preserve">
+    <value>a bookmark</value>
+  </data>
+  <data name="WholeFilePlaceColor" xml:space="preserve">
+    <value>the name of a color</value>
+  </data>
+  <data name="WholeFilePlaceComment" xml:space="preserve">
+    <value>a comment or link</value>
+  </data>
+  <data name="WholeFilePlaceDestination" xml:space="preserve">
+    <value>the name of a link target</value>
+  </data>
+  <data name="WholeFilePlaceDocumentProperties" xml:space="preserve">
+    <value>the document properties</value>
+  </data>
+  <data name="WholeFilePlaceFont" xml:space="preserve">
+    <value>a font</value>
+  </data>
+  <data name="WholeFilePlaceFormField" xml:space="preserve">
+    <value>a form field</value>
+  </data>
+  <data name="WholeFilePlaceLayer" xml:space="preserve">
+    <value>a layer</value>
+  </data>
+  <data name="WholeFilePlaceMetadata" xml:space="preserve">
+    <value>XMP metadata</value>
+  </data>
+  <data name="WholeFilePlaceOther" xml:space="preserve">
+    <value>another part of the file</value>
+  </data>
+  <data name="WholeFilePlacePageContent" xml:space="preserve">
+    <value>hidden data in the page content</value>
+  </data>
+  <data name="WholeFilePlacePageLabel" xml:space="preserve">
+    <value>a page label</value>
+  </data>
+  <data name="WholeFilePlacePicture" xml:space="preserve">
+    <value>data inside a picture</value>
+  </data>
+  <data name="WholeFilePlaceProgramData" xml:space="preserve">
+    <value>private data of another program</value>
+  </data>
+  <data name="WholeFilePlaceScript" xml:space="preserve">
+    <value>a script</value>
+  </data>
+  <data name="WholeFilePlaceSignature" xml:space="preserve">
+    <value>a signature</value>
+  </data>
+  <data name="WholeFilePlaceTag" xml:space="preserve">
+    <value>a tag for screen readers</value>
+  </data>
+  <data name="WholeFilePlaceXfaForm" xml:space="preserve">
+    <value>the XFA form</value>
+  </data>
+  <data name="WholeFileStillHolds_One" xml:space="preserve">
+    <value>Excise looked through the whole file and still finds the redacted text in {0} place: {1}. It may be the same word by chance. Check it before you share this copy.</value>
+  </data>
+  <data name="WholeFileStillHolds_Other" xml:space="preserve">
+    <value>Excise looked through the whole file and still finds the redacted text in {0} places: {1}. Some may be the same word by chance. Check them before you share this copy.</value>
+  </data>
   <data name="WriteASmallerCopyOfThe" xml:space="preserve">
     <value>Write a smaller copy of the document: recompress, deduplicate, and optionally downsample images. The original is never overwritten.</value>
   </data>
