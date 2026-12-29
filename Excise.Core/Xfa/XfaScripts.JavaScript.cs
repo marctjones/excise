@@ -92,6 +92,23 @@ internal static partial class XfaScripts
         private int _recordWrites;
         private int _visits;
 
+        /// <summary>The pages the form takes as it is shown; null when that is not known.</summary>
+        public int? ShownPages { get; init; }
+
+        /// <summary>For a script that asks the person something; null where it can't.</summary>
+        public XfaQuestions? Questions { get; init; }
+
+        /// <summary>
+        /// The running script asked for the calculations. They run when it is done, so until then it can't read what they work out.
+        /// </summary>
+        public bool Recalculated { get; private set; }
+
+        public object Recalculate()
+        {
+            Recalculated = true;
+            return JsUndefined.Value;
+        }
+
         /// <summary>The form's own functions and variables (#2878).</summary>
         public required XfaLibraries Libraries { get; set; }
 
@@ -148,19 +165,98 @@ internal static partial class XfaScripts
                 "layout" => JsLayout,
                 "event" => Root("$event"),
                 "record" => Root("$record"),
+                "connectionSet" => throw Online(),
                 _ => null,
             },
             call: (name, args) => ResolveCall(FormRoot, name, args));
 
-        public JsPart JsApp => field ??= new JsPart("app", call: (name, args) => name == "alert" ? Alert(args) : null);
+        public JsPart JsApp => field ??= new JsPart("app", call: (name, args) => name == "alert" ? Alert(args) : throw Outside(name, args));
 
-        private JsPart JsHostObject => field ??= new JsPart("xfa.host", call: (name, args) => name switch
+        private JsPart JsHostObject => field ??= new JsPart("xfa.host", name => name switch
+        {
+            "name" => "Excise",
+            // Forms ask this to work around old versions of Acrobat, up to 9.
+            "version" => 11d,
+            "numPages" when _pageCount != null => (double)_pageCount.Ask(),
+            // An event's script runs on the pages as they are, until it changes the form.
+            "numPages" when ShownPages is { } pages && !ChangedAnything => (double)pages,
+            _ => null,
+        },
+        call: (name, args) => name switch
         {
             "messageBox" => ShowMessage(args, buttons: 3),
             // Where the cursor goes and a sound change nothing the form holds.
             "setFocus" or "beep" => JsUndefined.Value,
-            _ => null,
+            "resetData" when ForEvents => Reset(args),
+            _ => throw Outside(name, args),
         });
+
+        private static FormCalcRuntimeException Online() => new("it goes online, which a form can't do in excise.");
+
+        /// <summary>What a form's script can't do here, in words for the person who pressed its button.</summary>
+        private static FormCalcRuntimeException Outside(string name, IReadOnlyList<object?> args) => name switch
+        {
+            "gotoURL" or "launchURL" when args is [string address, ..] =>
+                new($"it opens a web page, which a form can't do in excise: {(address.Length > 200 ? address[..200] + "…" : address)}"),
+            "submitForm" or "mailForm" or "mailMsg" or "mailDoc" => new("it sends the form, which excise never does."),
+            "print" => new("it prints the form. Use Print instead."),
+            "execMenuItem" when args is [string item, ..] => new($"it uses a command of Acrobat's menu ({item})."),
+            "exportData" or "importData" or "openDoc" => new("it reads or writes a file, which a form can't do in excise."),
+            _ => NotAvailable(name + "()"),
+        };
+
+        /// <summary>
+        /// <c>resetData</c>: give the fields of the objects named, or all, the value the form was made with. What a
+        /// calculation works out follows by itself.
+        /// </summary>
+        private object Reset(IReadOnlyList<object?> args)
+        {
+            var whole = args is [] or [null or JsUndefined or "", ..];
+            if (!whole && args[0] is not string)
+                throw NotAvailable("resetData() for that");
+            var named = whole ? [FormRoot] : ((string)args[0]!).Split(',').SelectMany(e => Resolve(FormRoot, e)).OfType<ScriptNode>().ToList();
+            foreach (var node in named)
+                ResetIn(node, 0);
+            return JsUndefined.Value;
+
+            void ResetIn(ScriptNode node, int depth)
+            {
+                XfaBudget.CheckDepth(depth);
+                Visit();
+                if (node.Form is { Kind: XfaNodeKind.Field or XfaNodeKind.ExclGroup } form)
+                    ResetOne(node, form);
+                else
+                {
+                    foreach (var child in node.Children.OfType<ScriptNode>())
+                        ResetIn(child, depth + 1);
+                }
+            }
+
+            void ResetOne(ScriptNode node, XfaFormNode form)
+            {
+                var kind = form.Kind == XfaNodeKind.ExclGroup ? "exclGroup" : XfaFieldMap.UiKind(form.Element);
+                if (kind == "signature" && !whole)
+                    throw new FormCalcRuntimeException("it clears a signature.");
+                if (kind is "button" or "barcode" or "signature" || form.Element.Child("calculate") != null || !XfaFieldMap.IsBound(form.Element))
+                    return;
+                var first = Default(form);
+                var now = form.Kind == XfaNodeKind.ExclGroup ? GroupValue(form) : kind == "checkButton" && !XfaValues.IsOn(form) ? first : form.Value;
+                if (string.Equals(now ?? "", first ?? "", StringComparison.Ordinal))
+                    return;
+                if (kind == "imageEdit")
+                    throw new FormCalcRuntimeException("it clears a picture.");
+                Write(node, first);
+            }
+
+            static string? Default(XfaFormNode form)
+            {
+                if (form.Kind == XfaNodeKind.ExclGroup)
+                    return form.Children.Where(m => m.Kind == XfaNodeKind.Field && Default(m) == XfaValues.OnValue(m)).Select(XfaValues.OnValue).FirstOrDefault();
+                var made = new XfaFormNode(XfaNodeKind.Field, form.Element);
+                XfaValues.ReadTemplateValue(form.Element, made);
+                return made.Value;
+            }
+        }
 
         private JsPart JsLayout => field ??= new JsPart("xfa.layout", call: (name, args) => name switch
         {
@@ -207,6 +303,15 @@ internal static partial class XfaScripts
 
         /// <summary>The page the page area being filled is on, from 1; null in the form's body, whose pages are not known yet.</summary>
         public int? PageNumber { get; init; }
+
+        private Dictionary<XfaFormNode, string>? _paths;
+
+        /// <summary>Where an object is, as <c>somExpression</c> says it and <c>resolveNode</c> reads it.</summary>
+        public string ExpressionOf(ScriptNode node)
+        {
+            _paths ??= XfaFormSom.Paths(FormRoot.Children.OfType<ScriptNode>().First().Form!, new XfaBudget(XfaEventScripts.TimeLimit, CancellationToken.None));
+            return "xfa[0].form[0]." + _paths[node.Form!];
+        }
 
         /// <summary>An object a name with <c>$</c> stands for.</summary>
         public object Root(string name) => name switch
@@ -417,13 +522,11 @@ internal static partial class XfaScripts
             : ShowMessage(args, buttons: 2);
 
         /// <summary>
-        /// Keep a message for the person. One with a choice of buttons ends the script: the script needs the
-        /// answer to go on, and excise has nobody to ask while it runs.
+        /// Keep a message for the person. One with a choice of buttons is a question, which ends the script where
+        /// nobody can be asked: it needs the answer to go on.
         /// </summary>
         private object ShowMessage(IReadOnlyList<object?> args, int buttons)
         {
-            if (args.Count > buttons && args[buttons] is not (null or JsUndefined or 0d))
-                throw new FormCalcRuntimeException("it asks a question, which excise can't show.");
             var text = args.Count == 0 ? "" : args[0] switch
             {
                 string s => s,
@@ -432,8 +535,16 @@ internal static partial class XfaScripts
                 _ => "",
             };
             text = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (text.Length > MaxMessageLength)
+                text = text[..MaxMessageLength] + "…";
+            if (args.Count > buttons && args[buttons] is not (null or JsUndefined or 0d))
+            {
+                return args[buttons] is 1d or 2d or 3d && Questions != null
+                    ? (double)Questions.Ask(new XfaQuestion(text, (XfaQuestionButtons)(int)(double)args[buttons]!))
+                    : throw new FormCalcRuntimeException("it asks a question, which excise can't show.");
+            }
             if (text.Length > 0 && _messages.Count < XfaReport.MaxMessages)
-                _messages.Add(text.Length > MaxMessageLength ? text[..MaxMessageLength] + "…" : text);
+                _messages.Add(text);
             return 1d;   // OK
         }
 
@@ -475,6 +586,8 @@ internal static partial class XfaScripts
                 case "className": return ClassName;
                 case "parent" when Parent != null: return Parent;
                 case "nodes": return new JsNodeList(Children);
+                // Many forms leave out the brackets, and then nothing happens in Acrobat either.
+                case "recalculate" when this == _model.FormRoot: return new JsPart(name, call: (_, _) => _model.Recalculate());
             }
             if (Form == null)
                 throw NotAvailable(name);
@@ -487,6 +600,7 @@ internal static partial class XfaScripts
                 case "isNull" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup:
                     return Value() == null;
                 case "presence": return Form.Presence;
+                case "somExpression" when _model.ForEvents: return _model.ExpressionOf(this);
                 case "access": return Form.AccessOverride ?? Template.AttrOr("access", "open");
                 case "mandatory" when Form.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup:
                     return Form.NullTestOverride ?? Template!.Child("validate").AttrOr("nullTest", "disabled");
@@ -513,6 +627,8 @@ internal static partial class XfaScripts
         /// </summary>
         private object? Value()
         {
+            if (_model.Recalculated && Form!.Element.Child("calculate") != null)
+                throw new FormCalcRuntimeException($"it reads '{Name}' right after asking for it to be worked out again.");
             var text = Form!.Kind == XfaNodeKind.ExclGroup ? GroupValue(Form) : Form.Value;
             if (string.IsNullOrEmpty(text))
                 return null;
@@ -580,6 +696,7 @@ internal static partial class XfaScripts
                 "getSaveItem" when IsChoiceList && args is [double i, ..] => ItemAt(i)?.Save ?? ScriptModel.JsNull,
                 "boundItem" when IsChoiceList && args is [string shown, ..] =>
                     Items.Where(i => i.Display == shown).Select(i => i.Save).FirstOrDefault(shown),
+                "recalculate" when this == _model.FormRoot => _model.Recalculate(),
                 _ => _model.ResolveCall(this, name, args),
             };
             if (result == null)

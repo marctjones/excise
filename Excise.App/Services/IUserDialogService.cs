@@ -32,6 +32,13 @@ internal interface IUserDialogService
         Task.FromResult<int?>(null);
 
     /// <summary>
+    /// Show a question a script of the form asks (#2878), and answer as the script expects it. The default agrees
+    /// to nothing.
+    /// </summary>
+    Task<int> AskForFormAsync(string title, string message, Excise.Core.Xfa.XfaQuestionButtons buttons) =>
+        Task.FromResult(new Excise.Core.Xfa.XfaQuestion(message, buttons).Refusal);
+
+    /// <summary>
     /// Ask what to do about unsaved document changes before a close, quit, or
     /// document replacement (#1233).
     /// </summary>

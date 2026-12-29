@@ -69,6 +69,15 @@ internal sealed class XfaFormWork
             XfaDynamicFill.Fill(copy, session, info, value, fieldName, held, cancellation);
         });
 
+    /// <summary>Press the button named <paramref name="fieldName"/>: run its script (#2878).</summary>
+    public static XfaFormWork Press(PdfDocument document, string fieldName) =>
+        new(document, (copy, session, cancellation) =>
+        {
+            var button = session.Find(fieldName)
+                ?? throw new InvalidOperationException($"The button '{fieldName}' is no longer in the form.");
+            XfaDynamicFill.Press(copy, session, button, cancellation);
+        });
+
     /// <summary>Add a row to the section, or remove a row, that <paramref name="expression"/> names.</summary>
     public static XfaFormWork ChangeRow(PdfDocument document, string expression, bool add) =>
         new(document, (copy, _, cancellation) => XfaDynamicFill.ChangeInstances(copy, [expression], add, cancellation));
@@ -80,6 +89,12 @@ internal sealed class XfaFormWork
             foreach (var note in PdfXfaLayout.Relayout(copy, session, cancellation))
                 session.Note(note);
         }, snapshot);
+
+    /// <summary>What the person answered to the questions of the form's scripts so far; null when nobody can be asked.</summary>
+    public IReadOnlyList<(XfaQuestion Question, int Answer)>? Answers { get; set; }
+
+    /// <summary>The question that ended <see cref="Run"/>. There is nothing to apply: ask it, and start again with the answer.</summary>
+    public XfaQuestion? Question { get; private set; }
 
     /// <summary>Why the scripts were ended before they were done; null when they ran.</summary>
     public string? ScriptsEnded => _worked?.Scripts.Ended;
@@ -93,11 +108,19 @@ internal sealed class XfaFormWork
     public void Run(CancellationToken stopScripts, CancellationToken cancellation)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(stopScripts, cancellation);
-        var worked = _session.ForCopy(_facts, new XfaScriptClock(stop.Token));
+        var worked = _session.ForCopy(_facts, new XfaScriptClock(stop.Token) { Questions = Answers is { } answers ? new XfaQuestions(answers) : null });
         worked.Presence = Presence;
         worked.Libraries = Libraries;
         _copy.XfaFillSession = worked;
-        _change(_copy, worked, cancellation);
+        try
+        {
+            _change(_copy, worked, cancellation);
+        }
+        catch (XfaQuestionException ex)
+        {
+            Question = ex.Question;
+            return;
+        }
         cancellation.ThrowIfCancellationRequested();
         _worked = worked;
     }
@@ -105,14 +128,20 @@ internal sealed class XfaFormWork
     /// <summary>
     /// Put the result in the document. Null when the form's data changed since the copy was made: nothing was done,
     /// and the change can be worked out again. Throws <see cref="InvalidOperationException"/> when the pages can't take it;
-    /// the document is then unchanged.
+    /// the document is then unchanged. After a button that changed nothing <see cref="XfaFillSession.LastChange"/> is null.
     /// </summary>
     public XfaFillChange? Apply()
     {
-        if (_worked is not { } worked || _facts.Computed is not { } computed)
+        if (_worked is not { } worked || (_facts.Computed == null && !worked.Unchanged))
             throw new InvalidOperationException("the form was not worked out.");
         if (!ReferenceEquals(_document.XfaFillSession, _session) || !_start.IsCurrent(_document))
             return null;
+        if (worked.Unchanged)
+        {
+            _session.Adopt(worked);
+            _session.LastChange = null;
+            return new XfaFillChange(_start, _start);
+        }
         if (PdfXfaLayout.PagesProblem(_document) is { } problem)
             throw new InvalidOperationException($"the form cannot be laid out again: {problem}");
 
@@ -122,7 +151,7 @@ internal sealed class XfaFormWork
         IReadOnlyList<string> notes;
         try
         {
-            notes = PdfXfaLayout.WritePages(_document, _session, computed, _facts.Report!, new XfaBudget(_session.Options.TimeLimit, CancellationToken.None));
+            notes = PdfXfaLayout.WritePages(_document, _session, _facts.Computed!, _facts.Report!, new XfaBudget(_session.Options.TimeLimit, CancellationToken.None));
         }
         catch
         {

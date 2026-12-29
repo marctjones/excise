@@ -231,7 +231,12 @@ named below), not to this page.
     - *Reach.* `XfaScripts.JavaScript.cs` is the whole of it: the merged form's objects, `$record` for
       reading, `xfa.layout.page` and `pageCount`, and `xfa.host.messageBox`, whose text becomes a notice. A
       script can set a value, `presence`, `access`, `mandatory` and a text color. Any other name ends the script; nothing
-      reads as blank. A message box with a choice of buttons ends it too, because nobody answers.
+      reads as blank.
+    - *Buttons (#2920).* A press runs the `click` scripts as an entry does, with the same clock, transaction and one Undo.
+      A message box with a choice of buttons is a question: it ends the work on the copy, the person is asked, and the work
+      is run again with the answer (`XfaQuestions`, ten questions at most). So the window never waits for a
+      script nor a script for the window. Where nobody can be asked, a question ends the script. A button with `submit` or
+      `execute`, in a header or footer, or without a script that runs here says why it does nothing (`XfaFieldInfo.WhyNoPress`).
     - *The form's own functions.* A `script` in `variables` is a library (`XfaLibraries`) that scripts reach by its name.
       Its variables last while the form is open: text and numbers a script leaves there are kept, and a changed list or
       object is not, so a later script that needs it is stopped and named. Every layout runs the opening scripts again. They get fresh
@@ -239,7 +244,7 @@ named below), not to this page.
       `$` and `resolveNode` mean the object whose script called, as forms that pass `"this"` rely on.
     - *Failure.* A script that ends early is undone and named, like a formula. A value it should have worked
       out is not guessed.
-    - *Not run.* Buttons, `enter`, `full`, `docReady`, and every event for printing, saving, submitting and signing.
+    - *Not run.* `enter`, `mouseUp`, `mouseDown`, `full`, `docReady`, and every event for printing, saving, submitting and signing.
       A script cannot add or remove rows, go online, open a file or run another object's script.
     - *Beside the window.* `XfaFormWork` copies the form's data, does the entry, the scripts and the layout on
       the copy, and then puts data and pages in the document in one go, on the thread that owns it. `XfaFormRuns` in the app

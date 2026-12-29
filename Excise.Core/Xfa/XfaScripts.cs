@@ -292,8 +292,8 @@ internal static partial class XfaScripts
     /// <paramref name="typed"/> is the entry as the person typed it; null when nothing was typed.
     /// </summary>
     public static XfaEventRun RunEvent(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? newText, string? oldText,
-        XfaBudget budget, string? typed = null) =>
-        RunOnce(root, libraries, script, newText, oldText, budget, keep: true, out _, typed);
+        XfaBudget budget, string? typed = null, int? pages = null) =>
+        RunOnce(root, libraries, script, newText, oldText, budget, keep: true, out _, typed, pages);
 
     /// <summary>
     /// Ask a <c>validate</c> script whether the form's value is good. Whatever it writes is undone. A script
@@ -311,13 +311,19 @@ internal static partial class XfaScripts
     }
 
     private static XfaEventRun RunOnce(XfaFormNode root, XfaLibraries libraries, XfaEventScript script, string? newText, string? oldText,
-        XfaBudget budget, bool keep, out object? answer, string? typed = null)
+        XfaBudget budget, bool keep, out object? answer, string? typed = null, int? pages = null)
     {
         answer = null;
         using var counting = budget.Scripts.Count();
         var paths = XfaFormSom.Paths(root, budget);
         var ev = new EventObject(newText ?? "", oldText ?? "");
-        var model = new ScriptModel(root, new XfaReport(), ev) { Libraries = libraries, CheckDeadline = () => CheckDeadline(budget) };
+        var model = new ScriptModel(root, new XfaReport(), ev)
+        {
+            Libraries = libraries,
+            Questions = budget.Scripts.Questions,
+            ShownPages = pages,
+            CheckDeadline = () => CheckDeadline(budget),
+        };
         if (model.Nodes.FirstOrDefault(n => paths.GetValueOrDefault(n.Form!) == script.Path) is not { } node)
             return XfaEventRun.Failed($"{script.Activity} on '{script.Path}': the object is no longer in the form.");
         ev.Target = node;
@@ -517,7 +523,7 @@ internal static partial class XfaScripts
             _libraryUndo.Clear();
             _messages.Clear();
             _notes.Clear();
-            _changed = ChangedAnything = false;
+            _changed = ChangedAnything = Recalculated = false;
         }
 
         public bool EndScript() => _changed;
@@ -566,6 +572,13 @@ internal static partial class XfaScripts
             ChangedAnything = true;
             var form = node.Form;
             if (form is not { Kind: XfaNodeKind.Field } && !(ForEvents && form is { Kind: XfaNodeKind.ExclGroup })) return false;
+            // A group is cleared by switching off the member that is on.
+            if (form.Kind == XfaNodeKind.ExclGroup && string.IsNullOrEmpty(value))
+            {
+                foreach (var member in node.Children.OfType<ScriptNode>().Where(m => m.Form is { Kind: XfaNodeKind.Field } field && XfaValues.IsOn(field)))
+                    Write(member, XfaValues.OffValue(member.Form!));
+                value = null;
+            }
             if (string.Equals(form.Value, value, StringComparison.Ordinal) && form.RichValue == null) return true;
             Remember(node, form);
             form.Value = value;

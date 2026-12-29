@@ -8,6 +8,7 @@ using AwesomeAssertions;
 using Excise.App.Services;
 using Excise.App.Tests.Utilities;
 using Excise.App.ViewModels;
+using Excise.Avalonia.Controls;
 using Excise.Core.Document;
 using Excise.Core.Encryption;
 using Excise.TestSupport;
@@ -169,5 +170,80 @@ public sealed class XfaGuiScriptTests : IDisposable
 
         await vm.RedoCommand.Execute();
         (Value(vm, "A"), Value(vm, "B")).Should().Be(("x", "set by script"));
+    }
+
+    private sealed class Answers(int answer) : IUserDialogService
+    {
+        public List<string> Asked { get; } = [];
+        public Task ShowMessageAsync(string title, string message) => Task.CompletedTask;
+        public Task<int> AskForFormAsync(string title, string message, Excise.Core.Xfa.XfaQuestionButtons buttons)
+        {
+            Asked.Add($"{title}: {message} {buttons}");
+            return Task.FromResult(answer);
+        }
+    }
+
+    private sealed class ViewModelSink(MainWindowViewModel vm) : IFormFieldEditSink
+    {
+        public Task Pressed { get; private set; } = Task.CompletedTask;
+        public bool AdmitEdit() => vm.FormFieldEditGate();
+        public Task? StoreInHost(PdfField field, string? value) => Pressed = vm.FormFields.StoreXfaValue(field, value)!;
+        public void EditStored(PdfField field, string? newValue, string? oldValue) => throw new InvalidOperationException("a button has no value");
+        public void EditRejected(string fieldName, string message) => vm.OnFormFieldEditRejected(fieldName, message);
+    }
+
+    private static string Button(string name, int row, string script) =>
+        $"<field name=\"{name}\" x=\"5in\" y=\"{row}in\" w=\"1in\" h=\"0.3in\"><ui><button/></ui><caption><value><text>Do {name}</text></value></caption>{script}</field>";
+
+    /// <summary>Click the input the viewer puts over a button of the form.</summary>
+    private static Task Click(MainWindowViewModel vm, string name)
+    {
+        var sink = new ViewModelSink(vm);
+        var field = vm.PdfCoreDocument!.GetAcroForm()!.FindField($"form1[0].{name}[0]")!;
+        FormFieldInputFactory.TakesInput(field).Should().BeTrue();
+        var button = FormFieldInputFactory.Build(field, 40, 20, 0, sink).Should().BeOfType<global::Avalonia.Controls.Button>().Subject;
+        button.IsEnabled.Should().BeTrue();
+        button.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(global::Avalonia.Controls.Button.ClickEvent));
+        return sink.Pressed;
+    }
+
+    [FixedAvaloniaFact]
+    public async Task AButton_RunsItsScript_AsksWhatItAsks_AndOneUndoTakesItBack()
+    {
+        var path = Path.Combine(_dir, "button.pdf");
+        File.WriteAllBytes(path, XfaTestForms.BuildPdf(XfaTestForms.Template(Text("A", 1)
+            + Button("Clear", 1, $"<event activity=\"click\">{JavaScript("if (xfa.host.messageBox('Clear A?', '', 0, 2) == 4) A.rawValue = 'cleared';")}</event>"), layout: "position"),
+            XfaTestForms.Data("<A>mine</A>")));
+        var answers = new Answers(Excise.Core.Xfa.XfaQuestion.Yes);
+        var vm = MainWindowViewModelTestFactory.Create(dialogService: answers);
+        await vm.LoadDocumentAsync(path);
+
+        await Click(vm, "Clear");
+        answers.Asked.Should().Equal("The form asks: Clear A? YesNo");
+        Value(vm, "A").Should().Be("cleared");
+        vm.FileState.HasUnsavedChanges.Should().BeTrue();
+
+        await vm.UndoCommand.Execute();
+        Value(vm, "A").Should().Be("mine");
+        vm.FileState.HasUnsavedChanges.Should().BeFalse();
+        await vm.RedoCommand.Execute();
+        Value(vm, "A").Should().Be("cleared");
+    }
+
+    [FixedAvaloniaFact]
+    public async Task AButtonThatChangesNothing_IsNoEdit_AndSaysWhatItCannotDo()
+    {
+        var (vm, toasts) = await Open(Text("A", 1)
+            + Button("Web", 1, $"<event activity=\"click\">{JavaScript("A.rawValue = 'x'; xfa.host.gotoURL('https://example.org');")}</event>")
+            + Button("Send", 2, "<event activity=\"click\"><submit format=\"xml\" target=\"https://example.org\"/></event>"), "");
+        await Click(vm, "Web");
+        toasts.Should().ContainSingle(t => t.Message == FormFieldActions.ButtonProblemToastTitle && t.Details!.Contains("https://example.org"));
+        Value(vm, "A").Should().BeEmpty();
+        vm.FileState.HasUnsavedChanges.Should().BeFalse();
+
+        var send = vm.PdfCoreDocument!.GetAcroForm()!.FindField("form1[0].Send[0]")!;
+        var input = FormFieldInputFactory.Build(send, 40, 20, 0, new ViewModelSink(vm))!;
+        input.IsEnabled.Should().BeFalse();
+        global::Avalonia.Controls.ToolTip.GetTip(input).Should().BeOfType<string>().Which.Should().Contain("sends the form");
     }
 }

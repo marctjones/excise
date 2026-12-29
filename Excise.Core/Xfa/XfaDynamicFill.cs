@@ -60,6 +60,12 @@ internal sealed class XfaFillSession
     /// <summary>The message of each <c>validate</c> script that did not accept the last fill (#2690).</summary>
     public IReadOnlyList<string> LastCheckProblems { get; set; } = [];
 
+    /// <summary>A button was pressed, not a field filled: each press says what went wrong, also when the one before said it.</summary>
+    public bool Pressed { get; set; }
+
+    /// <summary>The button pressed changed nothing about the form, so it was not laid out again.</summary>
+    public bool Unchanged { get; set; }
+
     /// <summary>A session for working on a copy of the form, which reports back through <see cref="Adopt"/>.</summary>
     public XfaFillSession ForCopy(XfaFormCopy copy, XfaScriptClock scripts) => new(Options, Form, Fields)
     {
@@ -77,7 +83,7 @@ internal sealed class XfaFillSession
         Libraries = worked.Libraries;
         LastCheckProblems = worked.LastCheckProblems;
         foreach (var problem in worked._toldEventProblems)
-            EventFailed(problem);
+            EventFailed(problem, again: worked.Pressed);
         foreach (var note in worked.Notes)
             Note(note);
         TellMessages(worked._newMessages);
@@ -104,10 +110,10 @@ internal sealed class XfaFillSession
         CalculationProblems = problems;
     }
 
-    /// <summary>A script a fill set off did not finish. Said once: the same field may be filled many times.</summary>
-    public void EventFailed(string problem)
+    /// <summary>A script a fill set off did not finish. Said once, but for <paramref name="again"/>: the same field may be filled many times.</summary>
+    public void EventFailed(string problem, bool again = false)
     {
-        if (!_toldEventProblems.Add(problem))
+        if (!_toldEventProblems.Add(problem) && !again)
             return;
         _newScriptProblems.Add(problem);
         Note($"XFA: a script of the form did not finish: {problem}");
@@ -296,6 +302,46 @@ internal static class XfaDynamicFill
     }
 
     /// <summary>
+    /// Run the <c>click</c> scripts of <paramref name="button"/> on a copy of the form (#2878), as an entry's scripts
+    /// run: each is a transaction, all of them share one time limit, and one Undo takes everything back.
+    /// </summary>
+    internal static void Press(PdfDocument document, XfaFillSession session, XfaFieldInfo button, CancellationToken cancellationToken)
+    {
+        if (button.WhyNoPress is { } reason)
+            throw new InvalidOperationException($"The button '{button.SomPath}' was not pressed: {reason}.");
+        var before = CaptureData(document);
+        session.Pressed = true;
+        session.LastChange = null;
+        session.LastCheckProblems = [];
+        var notes = new List<string>();
+        var messages = new List<string>();
+        string? data = null;
+        var changed = RunEventScripts(document, session, button, null, ref data, notes, messages, cancellationToken);
+        if (changed)
+        {
+            try
+            {
+                foreach (var note in PdfXfaLayout.Relayout(document, session, cancellationToken, eventScripts: true).Concat(notes))
+                    session.Note(note);
+            }
+            catch (InvalidOperationException ex)
+            {
+                before.PutBack(document);
+                session.EventFailed($"what the button changed was undone: {ex.Message}");
+                changed = false;
+            }
+        }
+        else if (session.Scripts.Ended is { } ended)
+        {
+            session.EventFailed(ended);
+        }
+        session.TellMessages(messages);
+        session.Unchanged = !changed;
+        if (changed)
+            session.LastChange = new XfaFillChange(before, CaptureData(document));
+    }
+
+    /// <summary>
     /// Lay the form out after a fill. When it cannot be with what the scripts changed (a page more, where a
     /// page holds the user's annotation), their changes are dropped and the person's value alone is laid out.
     /// </summary>
@@ -347,7 +393,8 @@ internal static class XfaDynamicFill
             try
             {
                 form ??= PdfXfaLayout.MergeForEvents(document, session, budget);
-                var run = XfaScripts.RunEvent(form, session.Libraries, script, data, info.Value, budget, typed);
+                var run = XfaScripts.RunEvent(form, session.Libraries, script, data, info.Value, budget, typed,
+                    pages: changed || info.UiKind != "button" ? null : document.PageCount);
                 if (run.Failure != null)
                     session.EventFailed(run.Failure);
                 if (!run.ChangedAnything)
@@ -619,6 +666,8 @@ internal static class XfaDynamicFill
                 new[] { $"the form excise saved cannot be filled again: {document.XfaFillRefusal ?? "it was not laid out on open"}" },
                 Array.Empty<string>());
         }
+        if (info.UiKind == "button")
+            return new XfaFieldEditInfo(info.WhyNoPress is { } reason ? [reason] : [], [], info.UiRect?.ToPdfRectangle(), info.Label);
         return new XfaFieldEditInfo(info.ShownReadOnlyReasons, info.Editable ? XfaValidation.Hints(info) : Array.Empty<string>(),
             info.UiRect?.ToPdfRectangle(), info.Label);
     }

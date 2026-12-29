@@ -466,7 +466,7 @@ internal static class XfaWidgetWriter
             Register(field.SomPath, dict, reference, parent);
             FieldCount++;
 
-            int flags = field.Editable ? 0 : ReadOnly;   // #2029: editable fields are filled through the datasets
+            int flags = field.Editable || (field.UiKind == "button" && field.WhyNoPress == null) ? 0 : ReadOnly;   // #2029: editable fields are filled through the datasets
             switch (field.UiKind)
             {
                 case "exclGroup":

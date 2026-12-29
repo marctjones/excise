@@ -211,13 +211,20 @@ internal sealed class FormFieldActions : ViewModelBase
 
     /// <summary>
     /// Bound to PdfViewerControl.FormFieldStore: a value for a field of a dynamic XFA form, whose scripts and layout
-    /// can take a while, is worked out beside the document (#2754). Null for any other field.
+    /// can take a while, is worked out beside the document (#2754). A push button of such a form is pressed, and has no
+    /// value (#2878). Null for any other field.
     /// </summary>
     internal Task? StoreXfaValue(PdfField field, string? value)
     {
         if (_host.PdfCoreDocument is not { XfaFillSession: { } session } document || !IsDynamicXfaField(field))
             return null;
         var name = field.FullName;
+        if (field.IsPushButton)
+        {
+            if (!FormFieldEditGate())
+                return Task.CompletedTask;
+            return _host.RefusalToFill(field) is { } locked ? throw new InvalidOperationException(locked) : PressXfaButtonAsync(document, name);
+        }
         // The fields on screen may be the ones from before the last change, so ask the form itself.
         var now = document.GetAcroForm()?.FindField(name) ?? field;
         var held = _xfaValuesOnTheWay.TryGetValue(name, out var onTheWay) ? onTheWay : now.Value;
@@ -274,14 +281,70 @@ internal sealed class FormFieldActions : ViewModelBase
         }
     }
 
+    private readonly HashSet<string> _xfaPressed = new(StringComparer.Ordinal);
+    private bool _xfaDrawingOwed;
+
+    /// <summary>
+    /// Run a button's script as an entry's scripts run: beside the window, with Stop, and one Undo for all it changed.
+    /// A press that changes nothing is no edit. A second press while the first one waits or runs is a double click.
+    /// </summary>
+    private async Task PressXfaButtonAsync(PdfDocument document, string name)
+    {
+        if (!_xfaPressed.Add(name))
+            return;
+        try
+        {
+            await XfaRuns.RunAsync(
+                () => Excise.Core.Xfa.XfaFormWork.Press(document, name),
+                async done =>
+                {
+                    if (document.XfaFillSession?.LastChange == null)
+                    {
+                        AfterXfaLayout(document, null, [], pressed: true);
+                        if (_xfaDrawingOwed)
+                            await DrawXfaChangeAsync();
+                        return;
+                    }
+                    _fileState.FormFieldEditsCount++;
+                    NotifyFormDirtyStateChanged();
+                    _history.Push(
+                        $"Press '{ShownFieldName(name)}'",
+                        undo: () => RestoreXfaDataAsync(document, done.Before, dirtyDelta: -1),
+                        redo: () => RestoreXfaDataAsync(document, done.After, dirtyDelta: +1),
+                        isFormAnswer: true);
+                    await ShowXfaChangeAsync(document, pressed: true);
+                });
+        }
+        catch (OperationCanceledException)
+        {
+            // The document was closed.
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _logger.LogWarning(ex, "A button of the XFA form did not run");
+            _toastService.ShowError(ButtonProblemToastTitle, Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(ex.Message));
+            await _host.RefreshAfterContentChangeAsync();
+        }
+        finally
+        {
+            _xfaPressed.Remove(name);
+        }
+    }
+
     /// <summary>The form was changed: say what its scripts have to say, and draw it, unless another change will.</summary>
-    private async Task ShowXfaChangeAsync(PdfDocument document, string? filled = null, IReadOnlyList<string>? warnings = null)
+    private async Task ShowXfaChangeAsync(PdfDocument document, string? filled = null, IReadOnlyList<string>? warnings = null, bool pressed = false)
     {
         // Not inside the input's own LostFocus or KeyDown handler: drawing the form replaces that input and the
         // one a Tab just focused, and the overlay gives the focus back by field name.
         await Task.Yield();
-        AfterXfaLayout(document, filled, warnings ?? []);
-        if (!XfaRuns.MoreWaiting)
+        AfterXfaLayout(document, filled, warnings ?? [], pressed);
+        await DrawXfaChangeAsync();
+    }
+
+    private async Task DrawXfaChangeAsync()
+    {
+        _xfaDrawingOwed = XfaRuns.MoreWaiting;
+        if (!_xfaDrawingOwed)
             await _host.RefreshAfterContentChangeAsync();
     }
 
@@ -553,7 +616,8 @@ internal sealed class FormFieldActions : ViewModelBase
     /// date, and say which of its scripts did not finish since the last time (#2689).
     /// </summary>
     /// <param name="warnings">What the form's checks say about the value just given to <paramref name="filled"/>.</param>
-    private void AfterXfaLayout(PdfDocument document, string? filled, IReadOnlyList<string> warnings)
+    /// <param name="pressed">A button was pressed; no field was filled.</param>
+    private void AfterXfaLayout(PdfDocument document, string? filled, IReadOnlyList<string> warnings, bool pressed = false)
     {
         RefreshXfaRowSections();
         _host.RefreshXfaWarnings();
@@ -572,7 +636,7 @@ internal sealed class FormFieldActions : ViewModelBase
         }
         else if (problems.Count > 0)
         {
-            _toastService.ShowWarning(ScriptProblemToastTitle, Lines([.. problems, .. Titled(FormMessageToastTitle, messages)]));
+            _toastService.ShowWarning(pressed ? ButtonProblemToastTitle : ScriptProblemToastTitle, Lines([.. problems, .. Titled(FormMessageToastTitle, messages)]));
         }
         else if (messages.Count > 0)
         {
@@ -593,6 +657,12 @@ internal sealed class FormFieldActions : ViewModelBase
 
     /// <summary>#2754: what a script of the form shows the person.</summary>
     internal const string FormMessageToastTitle = "The form says";
+
+    /// <summary>#2878: the title of a question a script of the form asks.</summary>
+    internal const string FormQuestionTitle = "The form asks";
+
+    /// <summary>#2878: the script of a button pressed failed, and what it changed was undone.</summary>
+    internal const string ButtonProblemToastTitle = "This button did not finish its work";
 
     /// <summary>#2689: a formula, or a script a fill set off (#2690), failed.</summary>
     internal const string ScriptProblemToastTitle = "Part of the form may not be up to date: one of its scripts failed";

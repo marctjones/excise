@@ -151,7 +151,7 @@ internal static class FormFieldInputFactory
     /// <summary>Whether the field's input can be typed in or set: the ones Tab stops at.</summary>
     internal static bool TakesInput(PdfField field) =>
         field.FieldType is PdfFieldType.Text or PdfFieldType.Choice or PdfFieldType.Button
-        && !field.IsPushButton && !field.IsReadOnly && field.XfaEditInfo is not { Editable: false };
+        && !(field.IsPushButton && field.XfaEditInfo == null) && !field.IsReadOnly && field.XfaEditInfo is not { Editable: false };
 
     /// <summary>The form input <paramref name="source"/> is, or is a part of; null when it is in none.</summary>
     internal static Control? InputOf(object? source) => FormFieldInputFocus.InputOf(source);
