@@ -8,6 +8,47 @@ semantic versioning.
 
 ### Added
 
+- **More scripts in dynamic XFA forms run** (#2920, #2633, #2924).
+  - Buttons run their scripts too, for example to clear a section (#2920). When the script asks something, such as "Remove this row?", Excise shows the question with its buttons, and one Undo takes back all that the button did. A button that sends the form does nothing here and says so when you point at it. One that opens a web page or prints is stopped, and the notice says what it wanted to do.
+  - Scripts add and remove rows (#2920), so a form's own "Add row" and "Delete" buttons work. The rows are saved in the form's data, and one Undo takes them back. Rows that the form's data has no place for can't be added, and neither can rows that a script adds by itself when the form opens.
+  - A script can start another field's or button's script, remember a result while the form is open, and write to the form's data (#2633). An insurance form and two Indian company forms do this. One Undo still takes everything back, and scripts that start each other without end are stopped.
+  - Scripts fill choice lists, set captions, and check dates with Acrobat's own date functions (#2924). In an Indian company form, for example, choosing a state now lists its registrars.
+  - Not every script runs yet. Excise names a script that did not run after an entry.
+- **OFD documents open like PDFs** (#2760), from File > Open, a drop on the window or the command line, and Insert Pages and Combine Files take them too. OFD is China's own page format, in which its tax invoices and official papers come. Text can be searched and copied, and links and bookmarks work. The original is never changed, and Save as PDF writes a new file.
+  - Electronic seals are shown where they are. A notice says when a file holds signatures or seals, and that Excise can't check them.
+  - Chinese text whose font isn't in the file needs a Chinese font on the computer.
+- **Print as image** in Preferences, under Printing, sends whole pages to the printer as pictures (#2374), for a printer that prints letters or lines wrong. On the Mac and Linux; Windows always prints pictures.
+- **Comments and form data go in and out on Android too** (#2933), as FDF and XFDF files, under Comments and Form Data in More.
+
+### Changed
+
+- **Links and bookmarks go to the place on the page that they name** (#2781), not only to the top of that page, also when it is the page you are on. A link that runs over two lines is only where its words are.
+- **Long XFA forms no longer hold the window after each entry** (#2925). Excise wrote all pages of the form while the window waited, up to 0.7 seconds for a form of 82 pages. It now writes them beside the window and only puts them in place, which takes about 0.03 seconds.
+- **Long DjVu books show their first page at once** (#2922). A dictionary of 1,702 pages opens in about 1 second; it took 16. The other pages are prepared in the background, and one you go to comes first. The status bar shows how far it is. Search looks through the whole book, and saving, printing, sharing and signing wait until every page is ready, while the window keeps working. Closing the book stops the work. It also takes about a third less memory for that dictionary.
+- **A DjVu book with a damaged page opens without that page** (#2922). Before, it didn't open at all. Excise says which pages are empty, and asks before it saves the book without them.
+- **Copying documents with many tables is faster** (#2921). Most of the time that reading tables without tags took in 3.48.0 is won back, and what is pasted is the same.
+
+### Fixed
+
+- **Detailed map pages get ready for printing in about 40% less time** (#2941). A map page that took 12 seconds takes 7, and needs a third less memory. Only the parts that have to go in as pictures are drawn as pictures, and large CMYK areas are drawn on all processors, on screen too.
+- **TIFF pictures that store their bits in reverse order show the right shades** (#2964). Only black and white ones did, such as faxes. A BigTIFF file still doesn't open, but the message now says that this is why.
+- **Selecting in a table without tags goes cell by cell** (#2927). A cell with several lines is highlighted whole before the next one, as copying pastes it. The highlight ran through each line of the row before.
+- **Fee tables in federal regulations no longer take in text from the column beside them** when copied, and keep the letter that starts each entry, such as "(e)".
+- **Signature blocks that stand side by side copy one after the other** (#2926), as at the end of EU acts and contracts. The names and titles of the two sides were mixed row by row.
+- **A numbered paragraph with a wide space after its number copies whole** (#2797), as orders of the Federal Communications Commission and many contracts set them. Its first line was cut off.
+- **The page program says when it can't draw text for want of a font** (#2940). The answer to `draw` names the fonts in `missing-fonts`, and standard error names each once. Before, Japanese text in a PDF without its font was blank on a system without fonts, and nothing said so.
+- **Opening a PDF with a very large attachment holds the window about half as long** (#2932). With a 200 MB attachment the longest wait was about 0.4 seconds, and is now about 0.2.
+- **The window stays usable while a document is saved** (#2890), which shows on a slow or network drive and with large files. Scrolling works meanwhile; editing and closing wait for the save.
+- **The window stays usable during a large import of comments or form data, and while Auto-detect Form Fields reads the pages** (#2896).
+- **Blend modes on a page set up for print colors (CMYK) draw on empty paper** (#2935). Text, gray and RGB colors with a blend mode such as Screen or Overlay vanished there, or changed color, because Excise mixed them with white. The page now starts empty, as the PDF standard says and as other readers do.
+- **Patterns and gradients painted through a stencil picture are sharp and have the right strength** (#2934). A small stencil drawn large was blurred, opacity counted twice, a blend mode was ignored, and on a CMYK page a repeating pattern ignored the stencil altogether.
+
+## [3.48.0] - 2026-12-29
+
+There are no versions 3.40.0 to 3.47.0. What was planned for them is in this version. 3.37.0 and 3.39.0 were not published on their own, so this version brings their changes as well: read the two sections below, first the one on redaction in 3.37.0.
+
+### Added
+
 - **Scripts in dynamic XFA forms run in JavaScript too, not only in FormCalc** (#2754, #2878). When the form opens and when you fill a field, they work out totals, check answers, show or hide fields, and lock or require them. What a script wants to tell you is shown as a notice, and one Undo takes back your answer with everything the scripts changed.
   - Scripts reach nothing outside the form: no files, no network, no submitting, no printing. Preferences turns them off, together with FormCalc.
   - They run beside the window, so a slow form doesn't hold it up. After a second a Stop button appears, and all scripts of one entry together get five seconds. Your entry is kept either way, and Excise says when the form's results may be out of date. Saving and printing wait for them.
@@ -15,11 +56,7 @@ semantic versioning.
   - Text patterns (regular expressions) run, for checks such as a postal code or an email address. Excise has its own matcher, so a pattern that would take almost forever is stopped like any other script.
   - Scripts that check each letter as you type run when you finish the entry. When the form lets only digits through, for example, the other characters are taken out then, and a notice says so.
   - Dates work, for checks such as "not after today". They read this computer's clock and time zone and nothing else.
-  - Buttons run their scripts too, for example to clear a section (#2920). When the script asks something, such as "Remove this row?", Excise shows the question with its buttons, and one Undo takes back all that the button did. A button that sends the form does nothing here and says so when you point at it. One that opens a web page or prints is stopped, and the notice says what it wanted to do.
-  - Scripts add and remove rows (#2920), so a form's own "Add row" and "Delete" buttons work. The rows are saved in the form's data, and one Undo takes them back. Rows that the form's data has no place for can't be added, and neither can rows that a script adds by itself when the form opens.
-  - A script can start another field's or button's script, remember a result while the form is open, and write to the form's data (#2633). An insurance form and two Indian company forms do this. One Undo still takes everything back, and scripts that start each other without end are stopped.
-  - Scripts fill choice lists, set captions, and check dates with Acrobat's own date functions (#2924). In an Indian company form, for example, choosing a state now lists its registrars.
-  - Not every script runs yet. Excise names a script that did not run after an entry.
+  - Not every script runs yet. Buttons don't work, and scripts can't add rows. Excise names a script that did not run after an entry.
 - **Signed .p7m files open.** They are common in Italy: a signature wrapped around a document, usually a PDF. Excise shows the PDF, and says who signed it and whether it has changed, as for a signed PDF.
   - It reads binary and base64 files, several signers, and signed files inside each other. Signatures in the PDF itself are listed too.
   - The .p7m file is never changed. Save makes a PDF without the signature around it, and says so.
@@ -29,27 +66,17 @@ semantic versioning.
 - **XPS and OXPS documents open like PDFs** (#2543), from File > Open, a drop on the window or the command line, and Insert Pages and Combine Files take them too. Windows writes these files when it prints to a file. Text can be searched and copied, and links and bookmarks work. The original is never changed, and Save as PDF writes a new file.
   - Pictures in the JPEG XR format aren't shown yet; the page says so in their place.
   - Digital signatures in an XPS document aren't shown or checked.
-- **OFD documents open like PDFs** (#2760), from File > Open, a drop on the window or the command line, and Insert Pages and Combine Files take them too. OFD is China's own page format, in which its tax invoices and official papers come. Text can be searched and copied, and links and bookmarks work. The original is never changed, and Save as PDF writes a new file.
-  - Electronic seals are shown where they are. A notice says when a file holds signatures or seals, and that Excise can't check them.
-  - Chinese text whose font isn't in the file needs a Chinese font on the computer.
 - **Excise for Android comes with each release** (#2826), as an app file to download and install on phones and tablets with Android 12 or later. It reads, searches, copies, fills in forms, signs with a picture of your signature, shares and prints. It cannot go online at all, because it does not ask Android for the network. The assistant, page tools, redaction and certificates are not in it.
 - **A PDF that another app shares can be sent to Excise on Android.** Before, only apps that offer to open a PDF could.
 - **Help > About on Android lists the libraries that the Android app is made with,** with their licenses. It showed the desktop's list. The app also has an icon in Android's own shape.
 - **On a phone, a document opens with its first lines in view.** They were under the bar at the top until a tap hid it. An error about a file that could not be read also goes when another document opens.
 - **Tables without tags paste as tables** (#2621). Copying reads them from the lines drawn around or between their cells, also when there are lines only above and below, as in Federal Register rules, or only dots, as in the tax tables of the US Code. Headings over several columns keep their width, wrapped cells become one line of text, and the dots between columns are left out. Text-only tables, EU correlation tables and the penalty tables of federal regulations used to paste as loose lines, sometimes column after column. What isn't clearly a table still pastes as text.
 - **Excise uses the larger screen of an Android tablet** (#2879). Pages, bookmarks and search stay beside the page while you read, and the edge between them can be dragged. Two pages can be shown side by side. With a keyboard, the shortcuts of the desktop app work, such as Ctrl+F and Ctrl+S; with a mouse, a right click opens the menu for the selected text. Attaching either one no longer interrupts reading.
-- **Print as image** in Preferences, under Printing, sends whole pages to the printer as pictures (#2374), for a printer that prints letters or lines wrong. On the Mac and Linux; Windows always prints pictures.
-- **Comments and form data go in and out on Android too** (#2933), as FDF and XFDF files, under Comments and Form Data in More.
 
 ### Changed
 
-- **Links and bookmarks go to the place on the page that they name** (#2781), not only to the top of that page, also when it is the page you are on. A link that runs over two lines is only where its words are.
 - **Long forms are read faster** (#2889). The whole form was read again for every page whose text or fields were needed. It is now read once, and again only after a change. In a test form of 300 pages with 6,000 fields, finding the fields of all pages took 0.2 seconds instead of 2, and reading the text 0.7 instead of 2.4.
 - **`excise unredact` ends with code 3 only for text that a redaction left behind** (#1704). Ordinary metadata, such as a title, an author or a link's address, is still listed, but it no longer sets the code. Other text that the page doesn't show still does, such as the description of a picture, so many files that nobody redacted still end with 3. A script that relied on 3 for a name in the metadata should read the list, or name the words with `--dictionary`: one that fits a redaction mark and stands in the metadata still gives 3. The JSON output is unchanged, and a searchable scan still ends with 3.
-- **Long XFA forms no longer hold the window after each entry** (#2925). Excise wrote all pages of the form while the window waited, up to 0.7 seconds for a form of 82 pages. It now writes them beside the window and only puts them in place, which takes about 0.03 seconds.
-- **Long DjVu books show their first page at once** (#2922). A dictionary of 1,702 pages opens in about 1 second; it took 16. The other pages are prepared in the background, and one you go to comes first. The status bar shows how far it is. Search looks through the whole book, and saving, printing, sharing and signing wait until every page is ready, while the window keeps working. Closing the book stops the work. It also takes about a third less memory for that dictionary.
-- **A DjVu book with a damaged page opens without that page** (#2922). Before, it didn't open at all. Excise says which pages are empty, and asks before it saves the book without them.
-- **Copying documents with many tables is faster** (#2921). Most of the time that reading tables without tags took since 3.45.0 is won back, and what is pasted is the same.
 - **Redaction, form fields, crop, shapes, lines, notes and text boxes work in the scrolling view** (#2873). Picking one of these tools switched to single page, which drew the page again. It now stays in the view you chose and works on the page you press. Text boxes, revealed hidden text and the black boxes of an applied redaction show there too.
 - **Pages stay sharp above 250 % zoom in the scrolling view,** up to 500 %.
 - **Single page and continuous are now one page view** (#2873), which only lays the pages out differently. Single page still keeps the page you leave on screen until the next one is drawn.
@@ -63,26 +90,19 @@ semantic versioning.
 ### Fixed
 
 - **Redaction removes text that a damaged command shows** (#2943). Some damaged files show text with a command whose spacing values are missing or are not numbers. Excise found a word there, left it in the file and said so. It now removes the word and keeps the text beside it. If such a command ever can't be taken apart, all of its text goes.
-- **Detailed map pages get ready for printing in about 40% less time** (#2941). A map page that took 12 seconds takes 7, and needs a third less memory. Only the parts that have to go in as pictures are drawn as pictures, and large CMYK areas are drawn on all processors, on screen too.
-- **TIFF pictures that store their bits in reverse order show the right shades** (#2964). Only black and white ones did, such as faxes. A BigTIFF file still doesn't open, but the message now says that this is why.
 - **A no-break space no longer turns into a euro sign** (#2891) in text that Excise writes: comments, bookmarks, document titles, form fields, attachment names, and what redaction leaves of them.
 - **`PdfDocumentBuilder` in `Excise.Core` writes every part of a document where it belongs** (#2945).
   - Long labels of checkboxes and of rows in a fillable table wrap; they ran off the page. Table rows and answers taller than a page continue on the next one; the rest of the text was lost below the page. The label of a form field stays on the page of its box.
   - The numbers of a long list no longer touch the text, a tab no longer joins two words, and an automatic field name no longer collides with one of yours.
   - A fillable table uses the default font for its row labels, so they can hold any script the font has, and passes PDF/UA with cells left empty or without a tooltip.
   - A tagged PDF/A file says that it is PDF/UA too. PDF/A-1b files with an author, subject or keywords conform. Content added after a first save is in the structure of the next one.
-- **Selecting in a table without tags goes cell by cell** (#2927). A cell with several lines is highlighted whole before the next one, as copying pastes it. The highlight ran through each line of the row before.
-- **Fee tables in federal regulations no longer take in text from the column beside them** when copied, and keep the letter that starts each entry, such as "(e)".
-- **Signature blocks that stand side by side copy one after the other** (#2926), as at the end of EU acts and contracts. The names and titles of the two sides were mixed row by row.
-- **A numbered paragraph with a wide space after its number copies whole** (#2797), as orders of the Federal Communications Commission and many contracts set them. Its first line was cut off.
 - **A first letter that a PDF draws on its own is copied with its word** (#2928). In a tagged table turned on its side, "Expand" was pasted as "xpand", with the E on a line below the table. Rows of unreadable signs that stand for dots between the cells are left out too.
 - **Scrolling right after a document opens stays where you scrolled** (#2937). The page jumped back to its top.
 - **Text in Symbol and in unknown fonts shows on systems without a matching font** (#2829). On some Linux systems it was blank.
 - **The page no longer moves by a pixel when the status bar shows a change** (#2831, #2832), as it did with some system fonts.
+- **A word that a PDF draws in separate parts is read as one word** in Find, copied text and everything else that reads a page.
 - **Paging through a document no longer adds the drawing instructions of every page to memory** (#2919). The scrolling view kept them until the document closed, up to 8 MB a page in one contract. Single page also keeps the finished pictures of four pages at most, and stops drawing a page you have already turned past.
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.
-- **The page program says when it can't draw text for want of a font** (#2940). The answer to `draw` names the fonts in `missing-fonts`, and standard error names each once. Before, Japanese text in a PDF without its font was blank on a system without fonts, and nothing said so.
-- **Opening a PDF with a very large attachment holds the window about half as long** (#2932). With a 200 MB attachment the longest wait was about 0.4 seconds, and is now about 0.2.
 - **Opening a long PDF no longer freezes the window while Excise looks for attached files** (#2886). It looked at every page first: about 3 seconds in a test file with 5,000 pages and 50,000 links.
 - **Ctrl+Enter stores what you typed in a form field with several lines.** It added a line instead.
 - **A word in capitals that a table cell breaks over two lines pastes whole:** "CONTROL ACT", not "CON-TROL ACT".
@@ -115,10 +135,6 @@ semantic versioning.
 - **Switching between one and two pages side by side keeps the page you are on** (#2936), also when the window or tablet becomes too narrow for two pages.
 - **Text in newer right-to-left scripts, such as Adlam, is treated as right to left everywhere.** Copying, reading order and typed comments each had their own list of these letters, and some lists left those scripts out. (#2914)
 - **Text in some embedded fonts is no longer drawn too large and overlapping.** Some fonts measure their letters on a finer grid than usual, and Excise ignored that. (#2717)
-- **The window stays usable while a document is saved** (#2890), which shows on a slow or network drive and with large files. Scrolling works meanwhile; editing and closing wait for the save.
-- **The window stays usable during a large import of comments or form data, and while Auto-detect Form Fields reads the pages** (#2896).
-- **Blend modes on a page set up for print colors (CMYK) draw on empty paper** (#2935). Text, gray and RGB colors with a blend mode such as Screen or Overlay vanished there, or changed color, because Excise mixed them with white. The page now starts empty, as the PDF standard says and as other readers do.
-- **Patterns and gradients painted through a stencil picture are sharp and have the right strength** (#2934). A small stencil drawn large was blurred, opacity counted twice, a blend mode was ignored, and on a CMYK page a repeating pattern ignored the stencil altogether.
 
 ## [3.39.0] - 2026-12-28
 
