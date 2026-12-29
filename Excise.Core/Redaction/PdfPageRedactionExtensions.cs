@@ -290,6 +290,7 @@ public static class PdfPageRedactionExtensions
         var letters = page.Letters;
         var nestedTextCarriers = page.NestedTextCarriers;
         var lettersLeftBefore = page.Document.RedactionLedger.MarkedLettersLeft.Count;
+        var uncertainScansBefore = page.Document.RedactionLedger.UncertainScanPages.Count;
         var redaction = new PageAreaRedaction(page, GlyphArea.Of(list), list)
         {
             Strategy = options.Strategy,
@@ -304,6 +305,7 @@ public static class PdfPageRedactionExtensions
         var carriers = new System.Collections.Generic.List<CarrierResult>();
         carriers.AddRange(page.Document.RedactionLedger.MarkedLettersLeft.Skip(lettersLeftBefore)
             .Select(left => new CarrierResult("marked text", false, left)));
+        carriers.AddRange(page.Document.RedactionLedger.UncertainScanRows(uncertainScansBefore));
         // #2037: what this call's XFA pass did (decision 17's flatten, decision 5's removal), as
         // RedactText reports it; a library caller has no other way to learn of it.
         foreach (var xfaRow in page.Document.RedactionLedger.XfaRemovals.Skip(xfaRowsBefore))

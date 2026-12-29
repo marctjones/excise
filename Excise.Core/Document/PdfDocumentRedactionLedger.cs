@@ -106,6 +106,21 @@ internal sealed class PdfDocumentRedactionLedger
     internal void RecordMarkedLettersLeft(int page, int count) => _markedLettersLeft.Add(
         MessageText.Plural(nameof(Messages.MarkedCharactersStillOnPage_Other), count, page));
 
+    private readonly List<int> _uncertainScanPages = new();
+
+    /// <summary>
+    /// The page of each redacted word of a scan whose searchable text doesn't fit the ink under it, so parts of the
+    /// word may still be visible. Recorded here because the GUI drops the area report.
+    /// </summary>
+    internal IReadOnlyList<int> UncertainScanPages => _uncertainScanPages;
+
+    internal void RecordUncertainScanWord(int page) => _uncertainScanPages.Add(page);
+
+    /// <summary>One row for each page of <see cref="UncertainScanPages"/> after the first <paramref name="already"/>.</summary>
+    internal IEnumerable<Excise.Core.Redaction.CarrierResult> UncertainScanRows(int already = 0) =>
+        _uncertainScanPages.Skip(already).Distinct().Select(page => new Excise.Core.Redaction.CarrierResult(
+            "scanned page", false, MessageText.Format(Messages.ScanTextBesideItsPicture, page)));
+
     private readonly List<Excise.Core.Redaction.CarrierResult> _annotationCutRefusals = new();
 
     /// <summary>

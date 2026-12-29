@@ -176,7 +176,7 @@ public class DecodedImageReleaseTests
         var image = GetImage(doc);
 
         ImageRegionRedactor.TryRegionRedact(
-                page, image, 40, 0, 0, 40, 10, 10, new PdfRectangle(15, 15, 30, 30), out var newName)
+                page, image, new(40, 0, 0, 40, 10, 10), [new PdfRectangle(15, 15, 30, 30)], out var newName)
             .Should().BeTrue("precondition: the redactor handled this Flate DeviceRGB image");
 
         var redacted = page.GetXObject(newName).Should().BeOfType<PdfStream>().Subject;
@@ -217,7 +217,7 @@ public class DecodedImageReleaseTests
                 image.TryReleaseDecoded().Should().BeTrue("precondition: the render released them");
 
             ImageRegionRedactor.TryRegionRedact(
-                    page, image, 40, 0, 0, 40, 10, 10, new PdfRectangle(15, 15, 30, 30), out _)
+                    page, image, new(40, 0, 0, 40, 10, 10), [new PdfRectangle(15, 15, 30, 30)], out _)
                 .Should().BeTrue();
             return doc.SaveToBytes();
         }
@@ -462,7 +462,7 @@ public class DecodedImageReleaseTests
         doc.GetPage(2).GetXObject("Im0").Should().BeSameAs(shared, "precondition: both pages draw one image object");
 
         ImageRegionRedactor.TryRegionRedact(
-                page1, shared, 40, 0, 0, 40, 10, 10, new PdfRectangle(15, 15, 30, 30), out var newName)
+                page1, shared, new(40, 0, 0, 40, 10, 10), [new PdfRectangle(15, 15, 30, 30)], out var newName)
             .Should().BeTrue("precondition: the redactor handled this Flate DeviceRGB image");
         var redacted = page1.GetXObject(newName).Should().BeOfType<PdfStream>().Subject;
 
@@ -513,7 +513,7 @@ public class DecodedImageReleaseTests
             try
             {
                 redactedOk = ImageRegionRedactor.TryRegionRedact(
-                    page1, shared, 40, 0, 0, 40, 10, 10, new PdfRectangle(15, 15, 30, 30), out newName);
+                    page1, shared, new(40, 0, 0, 40, 10, 10), [new PdfRectangle(15, 15, 30, 30)], out newName);
             }
             finally
             {
