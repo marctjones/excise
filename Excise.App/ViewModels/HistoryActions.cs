@@ -30,17 +30,23 @@ internal sealed class HistoryActions
         // deliberately avoided — it forces ReactiveUI's global initialization,
         // which the rest of the view-model (and the headless test host) does not rely
         // on, and an empty undo/redo is a harmless no-op regardless.
-        UndoCommand = ReactiveCommand.CreateFromTask(() => ReplayAsync(Store.UndoAsync, "undo", Store.UndoDescription));
-        RedoCommand = ReactiveCommand.CreateFromTask(() => ReplayAsync(Store.RedoAsync, "redo", Store.RedoDescription));
+        UndoCommand = ReactiveCommand.CreateFromTask(() => ReplayAsync(Store.UndoAsync, "undo", () => Store.UndoDescription));
+        RedoCommand = ReactiveCommand.CreateFromTask(() => ReplayAsync(Store.RedoAsync, "redo", () => Store.RedoDescription));
     }
 
     internal EditHistoryService Store { get; } = new();
 
+    /// <summary>Awaited before a step: a change to an XFA form that is still being worked out is part of what Undo takes back (#2754).</summary>
+    internal Func<Task>? BeforeReplay { get; set; }
+
     internal ReactiveCommand<Unit, Unit> UndoCommand { get; }
     internal ReactiveCommand<Unit, Unit> RedoCommand { get; }
 
-    private async Task ReplayAsync(Func<Task> replay, string verb, string? description)
+    private async Task ReplayAsync(Func<Task> replay, string verb, Func<string?> describe)
     {
+        if (BeforeReplay != null)
+            await BeforeReplay();
+        var description = describe();
         try
         {
             await replay();

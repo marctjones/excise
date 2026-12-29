@@ -55,6 +55,11 @@
     <PackageReference Include="BouncyCastle.Cryptography" />
   </ItemGroup>
 
+  <!-- #2754: the scripts of dynamic XFA forms. Managed code that reaches only what Core hands it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Excise.XfaJavaScript\Excise.XfaJavaScript.csproj" />
+  </ItemGroup>
+
   <!--
     The friend list (#2156, decided 2026-12-10: keep the grants). These assemblies are trusted with
     Core's internals on purpose; the list is not a to-do. What each one needs, measured by removing its

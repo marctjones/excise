@@ -60,6 +60,9 @@ internal partial class MainWindowViewModel : IXfaNoticeHost
     /// <inheritdoc cref="FormFieldActions.XfaRowSections"/>
     public IReadOnlyList<XfaRowSection> XfaRowSections => FormFields.XfaRowSections;
 
+    /// <inheritdoc cref="XfaFormRuns.IsNoticeOpen"/>
+    public bool IsXfaScriptNoticeOpen => FormFields.XfaRuns.IsNoticeOpen;
+
     /// <inheritdoc cref="FormFieldActions.HasXfaRowSections"/>
     public bool HasXfaRowSections => FormFields.HasXfaRowSections;
 

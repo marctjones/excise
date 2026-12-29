@@ -72,7 +72,7 @@ internal partial class MainWindowViewModel : ICertificateSigningHost, ISignature
 
     (int, int) ICertificateSigningHost.EditRevision => EditRevision;
 
-    void ICertificateSigningHost.FinishTypingOnPage() => FinishTypingOnPage();
+    Task ICertificateSigningHost.FinishTypingOnPage() => FinishTypingOnPage();
 
     (FormAnswers? Answers, string? Reason) ICertificateSigningHost.AnswersForSignedFile() => Document.AnswersForSignedFile();
 

@@ -5,9 +5,8 @@ namespace Excise.Core.Xfa;
 
 /// <summary>
 /// #2030 (XFA Phase 3 S3): the declarative validation tests of a field or exclusion group (XFA 3.3
-/// p381-386), as hints the form overlay shows and warnings it gives after a value is stored. A FormCalc
-/// <c>scriptTest</c> runs after a fill (#2690, <see cref="XfaEventScripts.Checks"/>), a JavaScript one never
-/// (#1571), and nothing here refuses a value or a save: the spec recommends an interactive application let
+/// p381-386), as hints the form overlay shows and warnings it gives after a value is stored. A
+/// <c>scriptTest</c> runs after a fill (#2690, <see cref="XfaEventScripts.Checks"/>), and nothing here refuses a value or a save: the spec recommends an interactive application let
 /// the user leave a field with an invalid value (p383), and blocking a save is the application's choice
 /// (p384), which excise does not make.
 /// </summary>
@@ -120,6 +119,8 @@ internal static class XfaValidation
     private static string NullTest(XfaFieldInfo info)
     {
         var element = info.Node.Element;
+        if (info.Node.NullTestOverride is { } scripted)
+            return scripted;
         var test = element.Child("validate").AttrOr("nullTest", "disabled");
         if (test == "disabled")
             return test;
@@ -130,7 +131,7 @@ internal static class XfaValidation
     }
 
     /// <summary>The restrictive value type (<c>integer</c>, <c>float</c>, <c>decimal</c>); null otherwise.</summary>
-    private static string? DataType(XElement element)
+    internal static string? DataType(XElement element)
     {
         var value = element.Child("value");
         if (value == null)

@@ -1,30 +1,37 @@
 namespace Excise.Core.Xfa;
 
-/// <summary>One FormCalc script a fill sets off: the object it belongs to, by SOM path, and the event that runs it.</summary>
-internal sealed record XfaEventScript(string Path, string Activity, string Source);
+/// <summary>One script a fill sets off: the object it belongs to, by SOM path, and the event that runs it.</summary>
+internal sealed record XfaEventScript(string Path, string Activity, XfaScriptSource Source);
 
 /// <summary>
 /// What an event script changed, by SOM path, or why it did not finish. A failed script changed nothing.
+/// <paramref name="State"/> holds entries of <see cref="XfaScriptState"/>.
 /// </summary>
 internal sealed record XfaEventRun(
-    IReadOnlyList<XfaValueChange> Values, IReadOnlyList<(string Path, string Presence)> Presence, string? Failure)
+    IReadOnlyList<XfaValueChange> Values, IReadOnlyList<(string Key, string Value)> State, string? Failure)
 {
+    /// <summary>The messages it shows (#2754).</summary>
+    public IReadOnlyList<string> Messages { get; init; } = [];
+
+    /// <summary>What it did that the page does not show.</summary>
+    public IReadOnlyList<string> Notes { get; init; } = [];
+
     public static XfaEventRun Failed(string why) => new([], [], why);
 
-    public bool ChangedAnything => Values.Count > 0 || Presence.Count > 0;
+    public bool ChangedAnything => Values.Count > 0 || State.Count > 0;
 }
 
 /// <summary>A value an event script set, and what the object held before.</summary>
 internal readonly record struct XfaValueChange(string Path, string? Old, string? New);
 
 /// <summary>
-/// #2690: the FormCalc scripts a person sets off by filling a field: its <c>change</c>, <c>click</c> and
+/// #2690: the scripts, FormCalc and JavaScript (#2754), a person sets off by filling a field: its <c>change</c>, <c>click</c> and
 /// <c>exit</c> events and its <c>validate</c> script. They run once each, in that order, on the form as it is
 /// after the entry, and only for the field that was filled and the exclusion group around it: a value a script
 /// sets is no user action, so it sets off no further event and nothing can loop.
 /// </summary>
 /// <remarks>
-/// The same interpreter, limits and transaction as a calculation. Two things are stricter, because what these
+/// The same interpreters, limits and transaction as a calculation. Two things are stricter, because what these
 /// scripts write is stored as an answer and not worked out again: a root or property excise does not provide
 /// (<c>$host</c>, <c>$record</c>, <c>access</c>...) ends the script instead of reading as blank, and the
 /// caller undoes the script when a value it wrote has nowhere to be stored.

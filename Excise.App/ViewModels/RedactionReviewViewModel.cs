@@ -239,7 +239,7 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
     internal async Task StartAsync()
     {
         if (Term() is not { } term || _host.RejectEditWhileApplyingRedactions()) return;
-        _host.FinishTypingOnPage();
+        await _host.FinishTypingOnPage();
         if (_host.ReviewedDocument is not { } document) return;
 
         Close();
@@ -366,7 +366,7 @@ internal sealed class RedactionReviewViewModel : ViewModelBase
     private async Task MarkOneAsync(SearchMatch result)
     {
         if (result == null || Term() is not { } term || _host.RejectEditWhileApplyingRedactions()) return;
-        _host.FinishTypingOnPage();
+        await _host.FinishTypingOnPage();
         if (_host.ReviewedDocument is not { } document) return;
 
         // Results share a box when one word holds the text twice.

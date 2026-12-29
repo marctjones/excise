@@ -124,7 +124,9 @@ public class XfaEventScriptTests
     }
 
     [Theory]
-    [InlineData("<event activity=\"exit\"><script contentType=\"application/x-javascript\">B.rawValue = 1</script></event>")]
+    [InlineData("<event activity=\"exit\"><script contentType=\"application/x-perl\">B.rawValue = 1</script></event>")]
+    [InlineData("<event activity=\"exit\"><script contentType=\"application/x-javascript\" runAt=\"server\">B.rawValue = 1</script></event>")]
+    [InlineData("<event activity=\"docReady\"><script contentType=\"application/x-javascript\">B.rawValue = 1</script></event>")]
     [InlineData("<event activity=\"exit\"><script contentType=\"application/x-formcalc\" runAt=\"server\">B.rawValue = 1</script></event>")]
     [InlineData("<event activity=\"exit\" ref=\"$host\"><script contentType=\"application/x-formcalc\">B.rawValue = 1</script></event>")]
     [InlineData("<event activity=\"enter\"><script contentType=\"application/x-formcalc\">B.rawValue = 1</script></event>")]

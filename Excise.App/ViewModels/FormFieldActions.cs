@@ -59,7 +59,11 @@ internal sealed class FormFieldActions : ViewModelBase
         _outgoing = outgoing;
         _host = host;
         if (lifecycle != null)
-            lifecycle.Closing += (_, _) => ClearXfaRowSections(); // #2032
+            lifecycle.Closing += (_, _) =>
+            {
+                XfaRuns.Close();
+                ClearXfaRowSections(); // #2032
+            };
 
         EditedCommand = ViewerEventCommand.Create<FormFieldEditedEventArgs>(
             e => OnFormFieldEdited(e.Field, e.NewValue, e.OldValue));
@@ -68,6 +72,9 @@ internal sealed class FormFieldActions : ViewModelBase
         RectDrawnCommand = ViewerEventCommand.Create<FormFieldRectDrawnEventArgs>(
             e => OnFormFieldRectDrawn(e.Rect, e.PageNumber));
     }
+
+    /// <summary>Changes to a dynamic XFA form that are being worked out (#2754).</summary>
+    internal XfaFormRuns XfaRuns { get; } = new();
 
     // The viewer's form-field events, bound in MainWindow.axaml (#2431).
     public ReactiveCommand<FormFieldEditedEventArgs, Unit> EditedCommand { get; }
@@ -200,6 +207,113 @@ internal sealed class FormFieldActions : ViewModelBase
             .ToList();
     }
 
+    private readonly Dictionary<string, string?> _xfaValuesOnTheWay = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Bound to PdfViewerControl.FormFieldStore: a value for a field of a dynamic XFA form, whose scripts and layout
+    /// can take a while, is worked out beside the document (#2754). Null for any other field.
+    /// </summary>
+    internal Task? StoreXfaValue(PdfField field, string? value)
+    {
+        if (_host.PdfCoreDocument is not { XfaFillSession: { } session } document || !IsDynamicXfaField(field))
+            return null;
+        var name = field.FullName;
+        // The fields on screen may be the ones from before the last change, so ask the form itself.
+        var now = document.GetAcroForm()?.FindField(name) ?? field;
+        var held = _xfaValuesOnTheWay.TryGetValue(name, out var onTheWay) ? onTheWay : now.Value;
+        if (string.Equals(held ?? "", value ?? "", StringComparison.Ordinal)
+            || (now.FieldType == PdfFieldType.Choice && value != null && string.Equals(now.OptionShowing(held), value, StringComparison.Ordinal))
+            || !FormFieldEditGate())
+        {
+            return Task.CompletedTask;
+        }
+        if (_host.RefusalToFill(now) is { } refusal)
+            throw new InvalidOperationException(refusal);
+        Excise.Core.Xfa.XfaDynamicFill.Check(session, name, value);
+        return FillXfaAsync(document, name, value);
+    }
+
+    /// <summary>Counted as an edit at once: a window closed meanwhile asks, and its Save waits for the value.</summary>
+    private async Task FillXfaAsync(PdfDocument document, string name, string? value)
+    {
+        string? oldValue = null;
+        _xfaValuesOnTheWay[name] = value;
+        _fileState.FormFieldEditsCount++;
+        NotifyFormDirtyStateChanged();
+        try
+        {
+            await XfaRuns.RunAsync(
+                () =>
+                {
+                    // Read when its turn comes: the scripts of an entry before it may have set this field.
+                    oldValue = document.GetAcroForm()?.FindField(name)?.Value;
+                    return Excise.Core.Xfa.XfaFormWork.Fill(document, name, value);
+                },
+                async _ =>
+                {
+                    RecordXfaFill(document, name, value, oldValue);
+                    await ShowXfaChangeAsync(document, name, ValidationWarnings(document, name, value));
+                });
+        }
+        catch (OperationCanceledException)
+        {
+            // The document was closed, and its count of edits with it.
+        }
+        catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
+        {
+            _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount - 1);
+            NotifyFormDirtyStateChanged();
+            _logger.LogWarning(ex, "A value of the XFA form was not stored");
+            OnFormFieldEditRejected(name, ex.Message);
+            await _host.RefreshAfterContentChangeAsync(); // the input still shows the value
+        }
+        finally
+        {
+            if (_xfaValuesOnTheWay.TryGetValue(name, out var last) && ReferenceEquals(last, value))
+                _xfaValuesOnTheWay.Remove(name);
+        }
+    }
+
+    /// <summary>The form was changed: say what its scripts have to say, and draw it, unless another change will.</summary>
+    private async Task ShowXfaChangeAsync(PdfDocument document, string? filled = null, IReadOnlyList<string>? warnings = null)
+    {
+        // Not inside the input's own LostFocus or KeyDown handler: drawing the form replaces that input and the
+        // one a Tab just focused, and the overlay gives the focus back by field name.
+        await Task.Yield();
+        AfterXfaLayout(document, filled, warnings ?? []);
+        if (!XfaRuns.MoreWaiting)
+            await _host.RefreshAfterContentChangeAsync();
+    }
+
+    private void RecordXfaFill(PdfDocument document, string name, string? value, string? oldValue)
+    {
+        var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(name);
+        // #2690: the form's own scripts changed more than this field, so the step puts all of the form's data back.
+        var scripted = document.XfaFillSession?.LastChange;
+        _history.Push(
+            $"Edit field '{shownName}'",
+            undo: () => scripted != null
+                ? RestoreXfaDataAsync(document, scripted.Before, dirtyDelta: -1)
+                : RefillXfaAsync(name, oldValue, dirtyDelta: -1, held: true),
+            redo: () => scripted != null
+                ? RestoreXfaDataAsync(document, scripted.After, dirtyDelta: +1)
+                : RefillXfaAsync(name, value, dirtyDelta: +1, held: false),
+            isFormAnswer: true);
+        _logger.LogInformation("Form field '{Field}' set to '{Value}'", shownName, value);
+    }
+
+    /// <summary>Undo or redo of a fill no script added to. By name: the document may have been saved since, and read again.</summary>
+    private async Task RefillXfaAsync(string name, string? value, int dirtyDelta, bool held)
+    {
+        if (_host.PdfCoreDocument is not { } document)
+            return;
+        if (document.GetAcroForm()?.FindField(name) is { } field && !string.Equals(field.Value, value, StringComparison.Ordinal))
+            await XfaRuns.RunAsync(() => Excise.Core.Xfa.XfaFormWork.Fill(document, name, value, held), _ => Task.CompletedTask);
+        _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
+        NotifyFormDirtyStateChanged();
+        await ShowXfaChangeAsync(document);
+    }
+
     /// <summary>
     /// Called by MainWindow when PdfViewerControl raises FormFieldEdited.
     /// <see cref="FormFieldEditGate"/> admitted the edit and the viewer has
@@ -214,49 +328,32 @@ internal sealed class FormFieldActions : ViewModelBase
     /// <param name="oldValue">What the field held before; what Undo puts back.</param>
     public void OnFormFieldEdited(PdfField field, string? newValue, string? oldValue)
     {
-        if (_host.PdfCoreDocument is not { } document) return;
+        if (_host.PdfCoreDocument is null) return;
 
-        // #2030: a field of a dynamic XFA form was filled through its datasets and the form was laid
-        // out again, which replaced every generated field: setting this one again would set a stale
-        // field. The pages and fields changed, so the view is rebuilt.
-        var xfa = Excise.Core.Xfa.XfaDynamicFill.IsSessionField(document, field);
-        if (!xfa)
-            ApplyFormFieldValue(field, newValue);
+        // A field of a dynamic XFA form never gets here: StoreXfaValue takes it (#2754).
+        ApplyFormFieldValue(field, newValue);
         // #2285: boxes a static XFA form binds to one value changed with this one; Undo puts them back.
         // #2369: so did the totals the form calculates from it; Redo sets those again, without the check boxes.
-        var linked = xfa ? Array.Empty<PdfFieldLinkedChange>() : field.LinkedChanges;
+        var linked = field.LinkedChanges;
         var totals = linked.Where(c => c.Field.FieldType != PdfFieldType.Button)
             .Select(c => (c.Field, c.Field.Value)).ToList();
         _fileState.FormFieldEditsCount++;
         NotifyFormDirtyStateChanged();
         var shownName = Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(field.FullName);
-        // #2690: the form's own scripts changed more than this field, so the step puts all of the form's data back.
-        var scripted = xfa ? document.XfaFillSession?.LastChange : null;
         _history.Push(
             $"Edit field '{shownName}'",
-            undo: () => scripted != null
-                ? RestoreXfaDataAsync(document, scripted.Before, dirtyDelta: -1)
-                : ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1,
-                    linked.Select(c => (c.Field, c.OldValue)).ToList(), held: true),
-            redo: () => scripted != null
-                ? RestoreXfaDataAsync(document, scripted.After, dirtyDelta: +1)
-                : ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1, totals),
+            undo: () => ApplyFormFieldValueAsync(field, oldValue, dirtyDelta: -1,
+                linked.Select(c => (c.Field, c.OldValue)).ToList(), held: true),
+            redo: () => ApplyFormFieldValueAsync(field, newValue, dirtyDelta: +1, totals),
             isFormAnswer: true);
         _logger.LogInformation("Form field '{Field}' set to '{Value}'", shownName, newValue);
 
-        if (!xfa && field.CalculationProblems.Count > 0)
+        if (field.CalculationProblems.Count > 0)
             _toastService.ShowWarning("A calculated field was not updated",
                 string.Join(Environment.NewLine, field.CalculationProblems));
 
-        if (xfa)
-        {
-            WarnAboutValidation(document, field.FullName, newValue);
-            XfaRefresh = RefreshAfterXfaFillAsync(document);
-        }
-        else if (field.FieldType == PdfFieldType.Button)
-        {
+        if (field.FieldType == PdfFieldType.Button)
             CheckBoxRedraw = RedrawAfterCheckBoxEditAsync();
-        }
     }
 
     /// <summary>
@@ -264,7 +361,7 @@ internal sealed class FormFieldActions : ViewModelBase
     /// leaving the field would have.
     /// </summary>
     /// <returns>Why the field did not take it, or null.</returns>
-    internal string? FillWithTypedText(string fieldName, int? objectNumber, string text)
+    internal async Task<string?> FillWithTypedTextAsync(string fieldName, int? objectNumber, string text)
     {
         if (_host.PdfCoreDocument is not { } document)
             return "No document is open.";
@@ -278,6 +375,11 @@ internal sealed class FormFieldActions : ViewModelBase
             return "The field is not in the document.";
         try
         {
+            if (StoreXfaValue(field, text) is { } storing)
+            {
+                await storing;
+                return null;
+            }
             var before = field.Value;
             field.Fill(text);
             OnFormFieldEdited(field, field.Value, before);
@@ -307,40 +409,16 @@ internal sealed class FormFieldActions : ViewModelBase
         await _host.RefreshAfterContentChangeAsync();
     }
 
-    /// <summary>
-    /// The view rebuild after the latest fill of a dynamic XFA form (#2030); completed when there is
-    /// none. Tests await it.
-    /// </summary>
-    internal Task XfaRefresh { get; private set; } = Task.CompletedTask;
-
-    /// <summary>
-    /// Rebuild the view after an XFA fill: pages, inputs, thumbnails and the text index. Posted, not
-    /// run inside the input's LostFocus or KeyDown handler: the rebuild replaces that input and the one
-    /// a Tab just focused, and the overlay gives the focus back by field name.
-    /// </summary>
-    private async Task RefreshAfterXfaFillAsync(PdfDocument document)
-    {
-        await Task.Yield();
-        AfterXfaLayout(document);
-        await _host.RefreshAfterContentChangeAsync();
-    }
+    /// <summary>What follows from the changes to a dynamic XFA form so far, the view rebuilt included. Tests await it.</summary>
+    internal Task XfaRefresh => XfaRuns.SettledAsync();
 
     /// <summary>
     /// #2030: the form's declarative validation tests (nullTest, the datatype, formatTest; XFA 3.3
-    /// p381-386) the stored value fails, as a warning. Never a refusal: the value is kept and the
+    /// p381-386) the stored value fails, and its own checks (#2690). Never a refusal: the value is kept and the
     /// document saves (p383 recommends letting the user move on).
     /// </summary>
-    private void WarnAboutValidation(PdfDocument document, string fullName, string? value)
-    {
-        var problems = Excise.Core.Xfa.XfaDynamicFill.ValidationWarnings(document, fullName, value);
-        if (problems.Count == 0)
-            return;
-        var shownName = ShownFieldName(fullName);
-        _toastService.ShowWarning(
-            $"'{shownName}': {Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay(problems[0])}",
-            string.Join(Environment.NewLine, problems.Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay))
-            + Environment.NewLine + "The value is kept; the form can still be saved.");
-    }
+    private static IReadOnlyList<string> ValidationWarnings(PdfDocument document, string fullName, string? value) =>
+        [.. Excise.Core.Xfa.XfaDynamicFill.ValidationWarnings(document, fullName, value).Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay)];
 
     // ------------------------------------------------------------ XFA rows (#2032)
 
@@ -394,7 +472,7 @@ internal sealed class FormFieldActions : ViewModelBase
     /// </summary>
     internal async Task AddXfaRowAsync(Excise.App.Models.XfaRowSection section)
     {
-        if (!await ChangeXfaRowsAsync($"Add a row to '{section.Title}'", document => XfaRowService.AddRow(document, section.Expression)))
+        if (!await ChangeXfaRowsAsync($"Add a row to '{section.Title}'", document => Excise.Core.Xfa.XfaFormWork.ChangeRow(document, section.Expression, add: true)))
             return;
         // A section with no rows yet is named without an index, and one with rows by its first row.
         var name = WithoutIndex(section.Expression);
@@ -416,7 +494,7 @@ internal sealed class FormFieldActions : ViewModelBase
 
     /// <summary>Remove <paramref name="row"/> and its values (#2032).</summary>
     internal Task RemoveXfaRowAsync(Excise.App.Models.XfaRow row)
-        => ChangeXfaRowsAsync($"Remove {row.Label} of '{row.SectionTitle}'", document => XfaRowService.RemoveRow(document, row.SomPath));
+        => ChangeXfaRowsAsync($"Remove {row.Label} of '{row.SectionTitle}'", document => Excise.Core.Xfa.XfaFormWork.ChangeRow(document, row.SomPath, add: false));
 
     /// <summary>
     /// One row change, as a field fill of the form is made: the /P fill gate, the engine's change and
@@ -424,35 +502,39 @@ internal sealed class FormFieldActions : ViewModelBase
     /// changes nothing and says why. Undo and redo put the form data back exactly as it was before and
     /// after the change. Returns whether the rows changed.
     /// </summary>
-    private async Task<bool> ChangeXfaRowsAsync(string description, Func<PdfDocument, XfaRowService.Change> change)
+    private async Task<bool> ChangeXfaRowsAsync(string description, Func<PdfDocument, Excise.Core.Xfa.XfaFormWork> change)
     {
         if (_host.PdfCoreDocument is not { } document)
             return false;
         if (!_host.EnsureDocumentPermission(DocumentAction.FillForms, "Changing form rows"))
             return false;
 
-        XfaRowService.Change done;
         try
         {
-            done = change(document);
+            await XfaRuns.RunAsync(() => change(document), async done =>
+            {
+                _fileState.FormFieldEditsCount++;
+                NotifyFormDirtyStateChanged();
+                _history.Push(
+                    description,
+                    undo: () => RestoreXfaDataAsync(document, done.Before, dirtyDelta: -1),
+                    redo: () => RestoreXfaDataAsync(document, done.After, dirtyDelta: +1));
+                _logger.LogInformation("{Change}", description);
+                await ShowXfaChangeAsync(document);
+            });
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false; // the document was closed
         }
         catch (InvalidOperationException ex)
         {
             _logger.LogWarning(ex, "XFA row change refused");
             _toastService.ShowError("The form rows were NOT changed", ex.Message);
+            await _host.RefreshAfterContentChangeAsync(); // an entry before this one left the drawing to it
             return false;
         }
-
-        _fileState.FormFieldEditsCount++;
-        NotifyFormDirtyStateChanged();
-        _history.Push(
-            description,
-            undo: () => RestoreXfaDataAsync(document, done.Before, dirtyDelta: -1),
-            redo: () => RestoreXfaDataAsync(document, done.After, dirtyDelta: +1));
-        _logger.LogInformation("{Change}", description);
-        AfterXfaLayout(document);
-        await _host.RefreshAfterContentChangeAsync();
-        return true;
     }
 
     /// <summary>Undo or redo of a row change, or of a fill whose scripts changed other fields (#2690).</summary>
@@ -460,33 +542,57 @@ internal sealed class FormFieldActions : ViewModelBase
     {
         if (!ReferenceEquals(_host.PdfCoreDocument, document))
             throw new InvalidOperationException("The form has been closed or saved since.");
-        XfaRowService.Restore(document, snapshot);
+        await XfaRuns.RunAsync(() => Excise.Core.Xfa.XfaFormWork.Restore(document, snapshot), _ => Task.CompletedTask);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
-        AfterXfaLayout(document);
-        await _host.RefreshAfterContentChangeAsync();
+        await ShowXfaChangeAsync(document);
     }
 
     /// <summary>
     /// The form was laid out again, which ran its calculations: list its rows again, bring its notice up to
     /// date, and say which of its scripts did not finish since the last time (#2689).
     /// </summary>
-    private void AfterXfaLayout(PdfDocument document)
+    /// <param name="warnings">What the form's checks say about the value just given to <paramref name="filled"/>.</param>
+    private void AfterXfaLayout(PdfDocument document, string? filled, IReadOnlyList<string> warnings)
     {
         RefreshXfaRowSections();
         _host.RefreshXfaWarnings();
 
-        const int shown = 5;
-        var problems = document.XfaFillSession?.TakeNewScriptProblems() ?? [];
-        if (problems.Count == 0)
-            return;
-        // Script errors quote the form's own names.
-        var lines = problems.Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay).ToList();
-        _logger.LogWarning("XFA form scripts did not finish: {Problems}", string.Join("; ", lines));
-        if (lines.Count > shown)
-            lines = [.. lines.Take(shown), $"and {lines.Count - shown} more"];
-        _toastService.ShowWarning(ScriptProblemToastTitle, string.Join(Environment.NewLine, lines));
+        // One notice for all of it, because the next one takes its place. All of this is the form's own text.
+        var session = document.XfaFillSession;
+        var problems = Shown(session?.TakeNewScriptProblems());
+        var messages = Shown(session?.TakeNewMessages());
+        if (problems.Count > 0)
+            _logger.LogWarning("XFA form scripts did not finish: {Problems}", string.Join("; ", problems));
+        string kept = "The value is kept; the form can still be saved.";
+        if (warnings.Count > 0)
+        {
+            _toastService.ShowWarning($"'{ShownFieldName(filled!)}': {warnings[0]}",
+                Lines([.. warnings, kept, .. Titled(ScriptProblemToastTitle, problems), .. Titled(FormMessageToastTitle, messages)]));
+        }
+        else if (problems.Count > 0)
+        {
+            _toastService.ShowWarning(ScriptProblemToastTitle, Lines([.. problems, .. Titled(FormMessageToastTitle, messages)]));
+        }
+        else if (messages.Count > 0)
+        {
+            _toastService.ShowInfo(FormMessageToastTitle, Lines(messages));
+        }
+
+        static IEnumerable<string> Titled(string title, IReadOnlyList<string> lines) => lines.Count == 0 ? [] : [title + ":", .. lines];
+        static string Lines(IEnumerable<string> lines) => string.Join(Environment.NewLine, lines);
     }
+
+    /// <summary>Text of the form for a notice: made safe to show, and only the first few lines.</summary>
+    internal static IReadOnlyList<string> Shown(IReadOnlyList<string>? lines)
+    {
+        const int shown = 5;
+        var safe = (lines ?? []).Select(Excise.Core.Primitives.UnicodeTextSafety.EscapeForDisplay).ToList();
+        return safe.Count > shown ? [.. safe.Take(shown), $"and {safe.Count - shown} more"] : safe;
+    }
+
+    /// <summary>#2754: what a script of the form shows the person.</summary>
+    internal const string FormMessageToastTitle = "The form says";
 
     /// <summary>#2689: a formula, or a script a fill set off (#2690), failed.</summary>
     internal const string ScriptProblemToastTitle = "Part of the form may not be up to date: one of its scripts failed";
@@ -696,27 +802,24 @@ internal sealed class FormFieldActions : ViewModelBase
     private async Task ApplyFormFieldValueAsync(PdfField field, string? value, int dirtyDelta,
         IReadOnlyList<(PdfField Field, string? Value)> linked, bool held = false)
     {
-        var xfa = SetFormFieldValue(field, value, held: held);
+        SetFormFieldValue(field, value, held: held);
         // #2285: Undo of a check box edit also puts back the boxes it switched off. Each goes
         // through SetValue, so the form's shared XFA value follows the last one restored.
         foreach (var (other, otherValue) in linked)
             ApplyFormFieldValue(other, otherValue, calculated: other.IsReadOnly);
         _fileState.FormFieldEditsCount = Math.Max(0, _fileState.FormFieldEditsCount + dirtyDelta);
         NotifyFormDirtyStateChanged();
-        if (xfa && _host.PdfCoreDocument is { } document)
-            AfterXfaLayout(document);
         // The page draws a check box's state (#2286) and a field's text (#2537).
         await _host.RefreshAfterContentChangeAsync();
     }
 
-    /// <returns>Whether the field is one of a dynamic XFA form, whose fill lays the form out again.</returns>
     /// <param name="calculated">A total the form calculated (#2369): it is set although the user may not type in it.</param>
     /// <param name="held">The value is what the field held before (Undo), not text a person typed.</param>
-    private bool ApplyFormFieldValue(PdfField field, string? value, bool calculated = false, bool held = false)
+    private void ApplyFormFieldValue(PdfField field, string? value, bool calculated = false, bool held = false)
     {
         try
         {
-            return SetFormFieldValue(field, value, calculated, held);
+            SetFormFieldValue(field, value, calculated, held);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
@@ -726,10 +829,8 @@ internal sealed class FormFieldActions : ViewModelBase
             // #1671: an ArgumentException here is the field refusing text it
             // cannot represent — the saved file will hold the OLD value, and a
             // log line is not telling the user that.
-            var xfa = IsDynamicXfaField(field);
-            if (ex is ArgumentException || xfa)
+            if (ex is ArgumentException)
                 OnFormFieldEditRejected(field.FullName, ex.Message);
-            return xfa;
         }
     }
 
@@ -737,22 +838,17 @@ internal sealed class FormFieldActions : ViewModelBase
         _host.PdfCoreDocument is { } document && Excise.Core.Xfa.XfaDynamicFill.IsSessionField(document, field);
 
     /// <summary><see cref="ApplyFormFieldValue"/>, throwing when the field refuses the value.</summary>
-    private bool SetFormFieldValue(PdfField field, string? value, bool calculated = false, bool held = false)
+    private static void SetFormFieldValue(PdfField field, string? value, bool calculated = false, bool held = false)
     {
-        // #2030: every fill of a dynamic XFA form replaces its generated fields, so the field an
-        // undo step kept is read again by name (its SOM path). Any other field is the object
-        // itself, never looked up by name (#1865).
-        var xfa = IsDynamicXfaField(field);
-        var target = xfa ? _host.PdfCoreDocument!.GetAcroForm()?.FindField(field.FullName) ?? field : field;
-        if (string.Equals(target.Value, value, StringComparison.Ordinal))
-            return xfa;
-        if (calculated && !xfa)
-            target.RestoreValue(value);
+        // The object itself, never looked up by name (#1865).
+        if (string.Equals(field.Value, value, StringComparison.Ordinal))
+            return;
+        if (calculated)
+            field.RestoreValue(value);
         else if (held)
-            target.SetHeldValue(value);
+            field.SetHeldValue(value);
         else
-            target.SetValue(value);
-        return xfa;
+            field.SetValue(value);
     }
 
     internal async Task SaveFlattenedFormCopyAsync()

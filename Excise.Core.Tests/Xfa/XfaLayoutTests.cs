@@ -212,7 +212,7 @@ public class XfaLayoutTests
     }
 
     [Fact]
-    public void FormCalcCalculate_Runs_ByDefault_WhileJavaScriptStaysNotRun()
+    public void FormCalcAndJavaScript_Run_ByDefault()
     {
         var template = XfaTestForms.Template(
             "<field name=\"A\" w=\"2in\" h=\"0.3in\"><ui><textEdit/></ui>"
@@ -223,8 +223,8 @@ public class XfaLayoutTests
         var result = document.ApplyXfaLayout(cancellationToken: TestContext.Current.CancellationToken);
 
         result.ScriptsRun.Should().ContainKey("calculate");
-        result.ScriptsNotRun.Should().Contain(new KeyValuePair<string, int>("initialize", 1));
-        result.ScriptsNotRun.Should().NotContainKey("calculate");
+        result.ScriptsRun.Should().ContainKey("initialize");
+        result.ScriptsNotRun.Should().BeEmpty();
         result.FieldsWrittenByScripts.Should().Contain("A");
     }
 

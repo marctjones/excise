@@ -54,7 +54,7 @@ public class JsCorpusTests
     }
 
     [Fact]
-    public void NothingElseInExciseReferencesTheLibrary()
+    public void OnlyTheEngineReferencesTheLibrary()
     {
         var root = TestRepoLayout.LocalCheckoutRoot;
         Assert.SkipWhen(root == null, TestRepoLayout.AbsenceReason("checkout", "repository root"));
@@ -62,7 +62,7 @@ public class JsCorpusTests
             .Where(p =>
             {
                 var dir = Path.GetFileName(Path.GetDirectoryName(p));
-                return dir is not ("Excise.XfaJavaScript" or "Excise.XfaJavaScript.Tests")
+                return dir is not ("Excise.Core" or "Excise.XfaJavaScript" or "Excise.XfaJavaScript.Tests")
                        && File.ReadAllText(p).Contains("Excise.XfaJavaScript.csproj", StringComparison.Ordinal);
             })
             .ToList();

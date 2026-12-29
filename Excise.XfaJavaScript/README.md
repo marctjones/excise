@@ -1,7 +1,8 @@
 # Excise.XfaJavaScript
 
 A small interpreter for the part of JavaScript that simple XFA form scripts use (#2754).
-This library is only for XFA forms. Nothing else in Excise depends on it, and it does not
+This library is only for XFA forms. `Excise.Core/Xfa/XfaScripts.JavaScript.cs` connects it to them
+and decides what a script reaches; the library itself does not
 open a PDF, talk to a form, or reach a file, the network or the computer.
 
 ## What it runs
@@ -33,5 +34,3 @@ would go on with a wrong answer. `JsLimits` bounds time, steps, text, objects an
 `Excise.XfaJavaScript.Tests` checks every stage 1 value against Node, runs the scripts of the
 collected XFA forms when they are in `test-pdfs/`, and fails if a loop, a function, a pattern,
 a date, or a reach outside the process starts running.
-
-Connecting this library to forms is a later issue.

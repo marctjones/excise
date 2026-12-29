@@ -47,6 +47,9 @@ public static class JsEngine
         }
     }
 
+    /// <summary>A number as JavaScript writes it in text: 0.1, 1e+21, NaN.</summary>
+    public static string NumberText(double value) => JsNumberText.Format(value);
+
     private static string? TryParse(string source, JsLimits limits, out JsScript? script)
     {
         script = null;

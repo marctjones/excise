@@ -36,7 +36,7 @@ internal sealed class MainWindowCloseGuard
     internal void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
         if (!_closeApproved)
-            (_window.DataContext as MainWindowViewModel)?.FinishTypingOnPage();
+            _ = (_window.DataContext as MainWindowViewModel)?.FinishTypingOnPage();
 
         if (!_closeApproved && HasUnsavedChanges)
         {

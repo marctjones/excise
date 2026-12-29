@@ -56,7 +56,7 @@ internal partial class MainWindowViewModel : IPrintHost
 
     RedactionOptions IPrintHost.PrintRedactionOptions => RedactionPreferences.ToOptions();
 
-    void IPrintHost.FinishTypingOnPage() => FinishTypingOnPage();
+    Task IPrintHost.FinishTypingOnPage() => FinishTypingOnPage();
 
     void IPrintHost.SyncPendingRedactionPages() => SyncPendingRedactionPages();
 

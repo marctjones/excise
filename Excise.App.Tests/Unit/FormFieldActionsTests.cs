@@ -52,6 +52,8 @@ public sealed class FormFieldActionsTests : IDisposable
             return Permit;
         }
 
+        public string? RefusalToFill(PdfField field) => null;
+
         public void RaiseDirtyStateChanged() => DirtyRaises++;
 
         public Task RefreshKeepingReadingPositionAsync()

@@ -11,7 +11,7 @@ internal static class OutgoingCopyTestFactory
 {
     private sealed class Host : IOutgoingCopyHost
     {
-        public void FinishTypingOnPage() { }
+        public System.Threading.Tasks.Task FinishTypingOnPage() => System.Threading.Tasks.Task.CompletedTask;
 
         public void SyncPendingRedactionPages() { }
 

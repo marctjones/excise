@@ -868,6 +868,17 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
     string? IFormFieldEditSink.RefusalFor(Excise.Core.Document.PdfField field) => FormFieldRefusal?.Invoke(field);
 
+    /// <summary>
+    /// Asked first for every edit: a host that stores the value itself, later and off this thread, answers with a
+    /// task that ends when the value is in the document or was refused (#2754). It then asks
+    /// <see cref="FormFieldEditGate"/> and <see cref="FormFieldRefusal"/> itself, and
+    /// <see cref="FormFieldEdited"/> is not raised. Null, or no function: the viewer stores the value.
+    /// </summary>
+    public Func<Excise.Core.Document.PdfField, string?, System.Threading.Tasks.Task?>? FormFieldStore { get; set; }
+
+    System.Threading.Tasks.Task? IFormFieldEditSink.StoreInHost(Excise.Core.Document.PdfField field, string? value) =>
+        FormFieldStore?.Invoke(field, value);
+
     void IFormFieldEditSink.EditStored(Excise.Core.Document.PdfField field, string? newValue, string? oldValue) =>
         _formFieldNavigation.EditStored(field, newValue, oldValue);
 

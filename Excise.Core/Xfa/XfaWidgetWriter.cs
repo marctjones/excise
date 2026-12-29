@@ -306,7 +306,7 @@ internal static class XfaWidgetWriter
     }
 
     /// <summary>
-    /// #2690: record what event scripts showed or hid. The form data has no place for it, and a copy reopened
+    /// #2690: record what event scripts showed, hid or locked (<see cref="XfaScriptState"/>). The form data has no place for it, and a copy reopened
     /// without it would describe other places than its pages show.
     /// </summary>
     public static void WritePresence(PdfDocument document, PdfPage firstPage, IReadOnlyDictionary<string, string> presence)
@@ -325,7 +325,7 @@ internal static class XfaWidgetWriter
         record[PresenceKey] = pairs;
     }
 
-    /// <summary>What <see cref="WritePresence"/> recorded; an entry that is not a presence is passed over, the file may be anyone's.</summary>
+    /// <summary>What <see cref="WritePresence"/> recorded; an entry it would not write is passed over, the file may be anyone's.</summary>
     public static IReadOnlyDictionary<string, string> ReadPresence(PdfDocument document, PdfPage firstPage)
     {
         var presence = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -335,7 +335,7 @@ internal static class XfaWidgetWriter
             for (int i = 0; i + 1 < pairs.Count; i += 2)
             {
                 if (document.Resolve(pairs[i]) is PdfString path
-                    && document.Resolve(pairs[i + 1]) is PdfString { Value: "visible" or "hidden" or "invisible" or "inactive" } value)
+                    && document.Resolve(pairs[i + 1]) is PdfString value && XfaScriptState.IsValid(path.Value, value.Value))
                     presence[path.Value] = value.Value;
             }
         }

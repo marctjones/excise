@@ -17,6 +17,13 @@ internal interface IFormFieldEditSink
     string? RefusalFor(PdfField field) => null;
 
     /// <summary>
+    /// Offer the edit to a host that stores it itself, in its own time (#2754): null when it does not, for the
+    /// input to store. A finished task means there is nothing to store or it was refused. Throws as
+    /// <see cref="PdfField.Fill(string?)"/> does for a value the field does not take.
+    /// </summary>
+    System.Threading.Tasks.Task? StoreInHost(PdfField field, string? value) => null;
+
+    /// <summary>
     /// The value was stored. The sink resolves the page it reports (the field's
     /// own, else the viewer's current page) when this is called, never when the
     /// input was built: a continuous slot's inputs outlive page changes.

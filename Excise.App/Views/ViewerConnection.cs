@@ -36,6 +36,7 @@ internal sealed class ViewerConnection
 
         viewer.DocumentWorkTracker = viewModel.DocumentWork;
         viewer.FormFieldRefusal = viewModel.RefusalToFill;
+        viewer.FormFieldStore = viewModel.FormFields.StoreXfaValue;
         ConnectViewport(remember);
         ConnectDocument(remember);
         ConnectTyping(remember);

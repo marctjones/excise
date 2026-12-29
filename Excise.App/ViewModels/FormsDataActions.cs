@@ -182,7 +182,7 @@ internal sealed class FormsDataActions
     {
         try
         {
-            _outgoing.FinishTyping();
+            await _outgoing.FinishTyping();
             var (data, file) = await Task.Run(() => Load(path));
             using (file)
                 await ImportAsync(data, file);

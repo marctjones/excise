@@ -188,7 +188,7 @@ internal sealed class PrintActions : ViewModelBase
         try
         {
             result = await _printWorkflow.PrintAsync(
-                CaptureJob(document),
+                await CaptureJobAsync(document),
                 new Progress<string>(status => _host.OperationStatus = status),
                 cancellation.Token);
         }
@@ -226,9 +226,9 @@ internal sealed class PrintActions : ViewModelBase
         }
     }
 
-    private DocumentPrintJob CaptureJob(PdfDocument document)
+    private async Task<DocumentPrintJob> CaptureJobAsync(PdfDocument document)
     {
-        _host.FinishTypingOnPage(); // #2561: print what is on the screen
+        await _host.FinishTypingOnPage(); // #2561: print what is on the screen
         _host.SyncPendingRedactionPages();
         return DocumentPrintJob.Capture(
             document,
@@ -279,7 +279,7 @@ internal sealed class PrintActions : ViewModelBase
         try
         {
             safety = await _printWorkflow.SaveAsPdfAsync(
-                CaptureJob(document),
+                await CaptureJobAsync(document),
                 path,
                 _documentService.GetReEncryptionOptions(),
                 new Progress<string>(status => _host.OperationStatus = status),

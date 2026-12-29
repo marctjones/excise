@@ -18,11 +18,11 @@
                 <TextBlock Classes="help" Text="For the bars and panels. Dark Pages, in More, is for the pages."/>
             </StackPanel>
             <CheckBox IsChecked="{Binding RunFormCalc}" MinHeight="48"
-                      AutomationProperties.Name="Run form calculations"
-                      AutomationProperties.HelpText="Some forms work out their own totals and show the fields that apply. JavaScript never runs.">
+                      AutomationProperties.Name="Run form calculations and scripts"
+                      AutomationProperties.HelpText="Some forms work out their own totals and show the fields that apply. Their scripts can't reach anything outside the form.">
                 <StackPanel Spacing="2">
-                    <TextBlock Text="Run form calculations"/>
-                    <TextBlock Classes="help" Text="Some forms work out their own totals and show the fields that apply. JavaScript never runs."/>
+                    <TextBlock Text="Run form calculations and scripts"/>
+                    <TextBlock Classes="help" Text="Some forms work out their own totals and show the fields that apply. Their scripts can't reach anything outside the form."/>
                 </StackPanel>
             </CheckBox>
             <CheckBox IsChecked="{Binding EnforceDocumentRestrictions}" MinHeight="48"

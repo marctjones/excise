@@ -15,7 +15,7 @@ namespace Excise.App.ViewModels;
 internal interface IOutgoingCopyHost
 {
     /// <summary>Put a form field, text box or note still being typed into the document.</summary>
-    void FinishTypingOnPage();
+    Task FinishTypingOnPage();
 
     /// <summary>Bring the pending marks' page numbers up to date before they are read.</summary>
     void SyncPendingRedactionPages();
@@ -71,7 +71,7 @@ internal sealed class OutgoingCopyActions
     /// <param name="pageIndices">The 0-based pages going into the new file; null for all.</param>
     internal async Task<MarkedAreasDecision> AskAsync(IReadOnlyCollection<int>? pageIndices = null)
     {
-        _host.FinishTypingOnPage();
+        await _host.FinishTypingOnPage();
         var count = CountMarks(pageIndices);
         if (count == 0)
             return MarkedAreasDecision.Keep;
@@ -206,7 +206,7 @@ internal sealed class OutgoingCopyActions
     }
 
     /// <summary>Count what is still being typed on the page as part of the document.</summary>
-    internal void FinishTyping() => _host.FinishTypingOnPage();
+    internal Task FinishTyping() => _host.FinishTypingOnPage();
 
     private OutgoingCopy Unchanged(PdfDocument original) =>
         new(original, original, _documentService.CurrentFilePath, _documentService.GetReEncryptionOptions(), safetyReport: null);

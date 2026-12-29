@@ -22,7 +22,7 @@ internal static class FormButtonFieldInput
         bool IsOn(string? value) => member != null
             ? value == member.State
             : !string.IsNullOrEmpty(value) && !string.Equals(value, "Off", StringComparison.OrdinalIgnoreCase);
-        bool FieldIsOn() => IsOn(field.Value);
+        bool FieldIsOn() => IsOn(FormFieldInputSupport.Value(field));
         // A radio button only takes its siblings' place when clicked, and a screen reader says so. The
         // group is ours (MemberGroup): Avalonia's own would take every radio on the page for one group.
         global::Avalonia.Controls.Primitives.ToggleButton checkBox = field.IsRadioButton
@@ -100,7 +100,7 @@ internal static class FormButtonFieldInput
             var stored = FormFieldInputSupport.CommitFieldEdit(field, value, sink);
             // A fill of a dynamic XFA form replaced this field, whose own value is the old one.
             if (member != null)
-                member.Group.Show(stored ? value : field.Value);
+                member.Group.Show(stored ? value : FormFieldInputSupport.Value(field));
             else if (!stored)
                 checkBox.IsChecked = FieldIsOn();
         };

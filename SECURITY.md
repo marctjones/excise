@@ -30,8 +30,9 @@ These are the promises a report can hold excise to. A break in any of them is a 
 - **Encryption round-trips.** A document opened encrypted saves encrypted. The password is used only to decrypt and
   re-encrypt, and it is not written into the saved file.
 - **Untrusted input fails safely.** A malformed or hostile PDF is refused with an error, within a time and memory
-  bound, rather than hanging, exhausting memory or crashing. excise does not run document JavaScript. It runs only a
-  restricted FormCalc subset for XFA forms, with budgets, and that can be turned off in Preferences.
+  bound, rather than hanging, exhausting memory or crashing. excise runs scripts only in dynamic XFA
+  forms: restricted subsets of FormCalc and JavaScript in its own interpreters, with budgets and no reach outside the
+  form. Preferences turns them off. No other JavaScript in a document runs.
 
 ## What does not count
 

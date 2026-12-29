@@ -226,7 +226,7 @@ internal sealed record XfaFieldInfo
         get
         {
             var text = OneLine(Node.Element.Child("caption") is { } caption && caption.AttrOr("presence", "visible") == "visible"
-                ? caption.Child("value")?.Value : null) ?? OneLine(Node.Element.Child("assist")?.Child("toolTip")?.Value);
+                ? caption.Child("value")?.Value : null) ?? OneLine(Node.ToolTipOverride ?? Node.Element.Child("assist")?.Child("toolTip")?.Value);
             return text is { Length: > 80 } ? text[..79].TrimEnd() + "…" : text;
 
             static string? OneLine(string? raw)
@@ -271,7 +271,7 @@ internal static class XfaFieldMap
         var context = new Context(placements, documentPages, xmlSignature, budget, result);
 
         var paths = XfaFormSom.Paths(root, budget);
-        context.Walk(root, paths, AccessOf(root.Element), new List<XfaFormNode> { root }, groupPath: null,
+        context.Walk(root, paths, AccessOf(root), new List<XfaFormNode> { root }, groupPath: null,
             pageArea: false, onPage: -1, depth: 0);
 
         // Page-area content is laid out on every page that uses the area: one entry per page.
@@ -282,7 +282,7 @@ internal static class XfaFieldMap
             var area = pages[i].Area;
             occurrences.TryGetValue(area, out var k);
             occurrences[area] = k + 1;
-            if (area.Fixed?.Node is not { } areaNode)
+            if (pages[i].Fixed?.Node is not { } areaNode)
                 continue;
 
             var areaPaths = XfaFormSom.Paths(areaNode, budget, rootIsEntered: true);
@@ -295,7 +295,7 @@ internal static class XfaFieldMap
             var rebased = new Dictionary<XfaFormNode, string>(ReferenceEqualityComparer.Instance);
             foreach (var (node, path) in areaPaths)
                 rebased[node] = prefix + path[areaRoot.Length..];
-            context.Walk(areaNode, rebased, AccessOf(root.Element), new List<XfaFormNode> { root, areaNode },
+            context.Walk(areaNode, rebased, AccessOf(root), new List<XfaFormNode> { root, areaNode },
                 groupPath: null, pageArea: true, onPage: i, depth: 0);
         }
 
@@ -338,7 +338,7 @@ internal static class XfaFieldMap
             foreach (var child in node.Children)
             {
                 _budget.Tick();
-                var access = Restrict(inherited, AccessOf(child.Element));
+                var access = Restrict(inherited, AccessOf(child));
                 chain.Add(child);
                 if (child.Kind is XfaNodeKind.Field or XfaNodeKind.ExclGroup && paths.TryGetValue(child, out var path))
                     _result.Add(Describe(child, path, access, chain, groupPath, pageArea, onPage));
@@ -449,7 +449,10 @@ internal static class XfaFieldMap
     private static XElement? Widget(XElement field)
         => field.Child("ui")?.Elements().FirstOrDefault(w => w.Name.LocalName is not ("extras" or "picture"));
 
-    public static XfaAccess AccessOf(XElement element) => element.Attr("access")?.Trim() switch
+    /// <summary>The object's own access: what a script set, else the template's.</summary>
+    public static XfaAccess AccessOf(XfaFormNode node) => AccessOf(node.AccessOverride ?? node.Element.Attr("access"));
+
+    public static XfaAccess AccessOf(string? access) => access?.Trim() switch
     {
         "readOnly" => XfaAccess.ReadOnly,
         "protected" => XfaAccess.Protected,

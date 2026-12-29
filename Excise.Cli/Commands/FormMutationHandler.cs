@@ -29,7 +29,7 @@ internal static class FormMutationHandler
             request.IgnorePermissions);
 
         // #2029: a dynamic XFA form (catalog /NeedsRendering true) is laid out as opening it in the GUI
-        // does, FormCalc included (JavaScript never runs), so its fields exist to be filled; each value
+        // does, its scripts included, so its fields exist to be filled; each value
         // set then writes the form's datasets and lays it out again. Any other document: one catalog read.
         var layoutNotes = new List<string>();
         var layout = Excise.Core.Xfa.PdfXfaLayout.ApplyXfaLayout(document, cancellationToken: cancellationToken);
@@ -75,7 +75,7 @@ internal static class FormMutationHandler
             // Only the last fill's totals are what the saved form holds (#2369).
             formNotes.Clear();
             formNotes.AddRange(field.CalculationProblems);
-            // #2690: a dynamic XFA form's own FormCalc check of the value, which is kept either way.
+            // #2690: a dynamic XFA form's own check of the value, which is kept either way.
             checkNotes.AddRange((document.XfaFillSession?.LastCheckProblems ?? []).Select(p => $"XFA: '{name}': {p}"));
             updated++;
         }
@@ -104,7 +104,9 @@ internal static class FormMutationHandler
                 ?? Enumerable.Empty<string>())
             // #2689: as the form is after the last fill; an earlier one may have left a formula without its values.
             .Concat((document.XfaFillSession?.CalculationProblems ?? [])
-                .Select(p => p.StartsWith("FormCalc:", StringComparison.Ordinal) ? $"XFA: {p}" : $"XFA: a formula of the form failed: {p}"))
+                .Select(p => p.StartsWith(Excise.Core.Xfa.XfaReport.LimitNote, StringComparison.Ordinal) ? $"XFA: {p}" : $"XFA: a script of the form failed: {p}"))
+            // #2754: what the form's scripts tell the person who fills it.
+            .Concat(layout.ScriptMessages.Concat(document.XfaFillSession?.TakeNewMessages() ?? []).Select(m => $"The form says: {m}"))
             .Concat(checkNotes)
             .Concat(formNotes)
             .Distinct()

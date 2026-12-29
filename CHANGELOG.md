@@ -8,6 +8,10 @@ semantic versioning.
 
 ### Added
 
+- **Scripts in dynamic XFA forms run in JavaScript too, not only in FormCalc** (#2754, #2878). When the form opens and when you fill a field, they work out totals, check answers, show or hide fields, and lock or require them. What a script wants to tell you is shown as a notice, and one Undo takes back your answer with everything the scripts changed.
+  - Scripts reach nothing outside the form: no files, no network, no submitting, no printing. Preferences turns them off, together with FormCalc.
+  - They run beside the window, so a slow form doesn't hold it up. After a second a Stop button appears, and all scripts of one entry together get five seconds. Your entry is kept either way, and Excise says when the form's results may be out of date. Saving and printing wait for them.
+  - Not every script runs yet. Those with functions, loops, dates or patterns don't, buttons don't work, and scripts can't add rows. Excise names a script that did not run after an entry.
 - **Signed .p7m files open.** They are common in Italy: a signature wrapped around a document, usually a PDF. Excise shows the PDF, and says who signed it and whether it has changed, as for a signed PDF.
   - It reads binary and base64 files, several signers, and signed files inside each other. Signatures in the PDF itself are listed too.
   - The .p7m file is never changed. Save makes a PDF without the signature around it, and says so.

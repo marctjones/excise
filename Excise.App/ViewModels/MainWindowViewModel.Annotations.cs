@@ -207,7 +207,7 @@ internal partial class MainWindowViewModel : IAnnotationHost, IAnnotationSelecti
     public void FinishDrawing() => PageTyping.FinishDrawing();
 
     /// <inheritdoc cref="PageTyping.Finish"/>
-    internal void FinishTypingOnPage() => PageTyping.Finish();
+    internal Task FinishTypingOnPage() => PageTyping.Finish();
 
     /// <summary>Re-raises the annotation commands' property changes (the text box being typed) under the same names.</summary>
     private void OnAnnotationsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

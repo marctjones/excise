@@ -67,7 +67,7 @@ internal class PreferencesViewModel : ViewModelBase
 
     private bool _runFormCalc = true;
 
-    /// <summary>Run a dynamic XFA form's FormCalc calculations when it opens.</summary>
+    /// <summary>Run a dynamic XFA form's calculations and scripts.</summary>
     public bool RunFormCalc
     {
         get => _runFormCalc;
