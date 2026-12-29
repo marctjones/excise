@@ -58,7 +58,8 @@ internal static class MarkedContentTextRecovery
 
     /// <param name="onIncomplete">Told, once, which pages and drawn forms could not be
     /// read (#2365): unreadable content is unexamined, not free of marked-content text.</param>
-    public static IReadOnlyList<MarkedContentText> Scan(PdfDocument document, Action<string>? onIncomplete = null)
+    public static IReadOnlyList<MarkedContentText> Scan(
+        PdfDocument document, Action<string>? onIncomplete = null, Action<int>? beforePage = null)
     {
         ArgumentNullException.ThrowIfNull(document);
         var found = new List<MarkedContentText>();
@@ -67,6 +68,7 @@ internal static class MarkedContentTextRecovery
         var unreadableForms = 0;
         for (var p = 1; p <= document.PageCount; p++)
         {
+            beforePage?.Invoke(p);
             var page = document.GetPage(p);
             if (!ScanPage(document, page, p, found)) unreadablePages.Add(p);
             var pending = new Stack<(PdfStream Stream, PdfDictionary? Resources)>(

@@ -79,11 +79,16 @@ public static class HiddenTextDetector
     /// legible box is not hidden, and folding it in broke the #1131 negative
     /// controls. De-redaction AUDITS opt in; a hidden-text query does not.</param>
     public static IReadOnlyList<HiddenTextRecord> Scan(PdfDocument document,
-        bool includeVisibleFailedRedactions = false)
+        bool includeVisibleFailedRedactions = false) => Scan(document, includeVisibleFailedRedactions, beforePage: null);
+
+    private static List<HiddenTextRecord> Scan(PdfDocument document, bool includeVisibleFailedRedactions, Action<int>? beforePage)
     {
         var all = new List<HiddenTextRecord>();
         for (int p = 1; p <= document.PageCount; p++)
+        {
+            beforePage?.Invoke(p);
             all.AddRange(ScanPage(document.GetPage(p), p, includeVisibleFailedRedactions));
+        }
         return all;
     }
 
@@ -91,8 +96,10 @@ public static class HiddenTextDetector
     /// What an audit reports: also readable text on a redaction-shaped box, and nothing without a letter or a
     /// digit. The ruled line under a signature, "______", is text to a PDF (#1669).
     /// </summary>
-    internal static IEnumerable<HiddenTextRecord> ScanForAudit(PdfDocument document) =>
-        Scan(document, includeVisibleFailedRedactions: true)
+    /// <param name="document">The document.</param>
+    /// <param name="beforePage">Called with each 1-based page number, for progress and to stop by throwing.</param>
+    internal static IEnumerable<HiddenTextRecord> ScanForAudit(PdfDocument document, Action<int>? beforePage = null) =>
+        Scan(document, includeVisibleFailedRedactions: true, beforePage)
             .Where(hit => !hit.Text.All(c => char.IsPunctuation(c) || char.IsWhiteSpace(c)));
 
     /// <summary>
