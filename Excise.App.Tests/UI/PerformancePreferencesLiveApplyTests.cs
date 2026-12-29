@@ -46,7 +46,6 @@ public class PerformancePreferencesLiveApplyTests
         var balanced = PerformanceSettings.Balanced;
 
         viewer.ContinuousTileCacheByteBudget.Should().Be(balanced.TileCacheBudgetMb * MiB);
-        viewer.SinglePageCacheCapacity.Should().Be(balanced.SinglePageCachedPages);
         viewer.ContinuousRenderConcurrency.Should().Be(balanced.RenderThreads);
         viewer.GetRenderDiagnostics().ContinuousByteBudget.Should().Be(balanced.TileCacheBudgetMb * MiB);
     }
@@ -89,115 +88,6 @@ public class PerformancePreferencesLiveApplyTests
             dropped.Should().OnlyContain(e => !band.Contains(e.Key));
             dropped.Should().OnlyContain(e => IsDisposed(e.Bitmap), "an evicted tile's native pixels are released at once (#1467)");
             after.Should().OnlyContain(e => !IsDisposed(e.Bitmap));
-        }
-        finally
-        {
-            window.Close();
-            viewer.Document?.Dispose();
-        }
-    }
-
-    [FixedAvaloniaFact(Timeout = 120_000)]
-    public async Task LoweringThePageCache_DisposesTheExtras_ButNotTheBitmapOnScreen()
-    {
-        var viewer = new PdfViewerControl();
-        var window = new Window { Content = viewer, Width = 900, Height = 700 };
-        window.Show();
-        viewer.Document = PdfCoreDocument.Open(MultiPagePdfBytes(8));
-        var image = viewer.SinglePagePart.PdfImage!;
-        try
-        {
-            var published = new List<WriteableBitmap>();
-            for (int page = 1; page <= 7; page++)
-            {
-                long publishes = viewer.SinglePagePart.SinglePagePublishCount;
-                if (page > 1)
-                    viewer.CurrentPage = page;
-                published.Add(await WaitForSinglePagePublishAsync(window, viewer, image, publishes));
-            }
-            viewer.GetRenderDiagnostics().SinglePageEntryCount.Should().BeGreaterThan(1, "fixture: several pages are cached");
-            var shown = (WriteableBitmap)image.Source!;
-            shown.Should().BeSameAs(published[^1]);
-
-            viewer.SinglePageCacheCapacity = 1;
-
-            var diagnostics = viewer.GetRenderDiagnostics();
-            diagnostics.SinglePageCapacity.Should().Be(1);
-            diagnostics.SinglePageEntryCount.Should().Be(1);
-            IsDisposed(shown).Should().BeFalse("the bitmap on screen is never disposed");
-            image.Source.Should().BeSameAs(shown);
-            for (int i = 0; i < published.Count - 1; i++)
-                IsDisposed(published[i]).Should().BeTrue($"page {i + 1} is no longer cached, so its pixels are released");
-
-            // Still navigates and publishes under the new capacity.
-            long before = viewer.SinglePagePart.SinglePagePublishCount;
-            viewer.CurrentPage = 8;
-            var page8 = await WaitForSinglePagePublishAsync(window, viewer, image, before);
-            IsDisposed(page8).Should().BeFalse();
-        }
-        finally
-        {
-            window.Close();
-            viewer.Document?.Dispose();
-        }
-    }
-
-    /// <summary>
-    /// #1614: the single-page cache's byte budget, the second bound next to the page count.
-    /// Lowering it evicts down to it at once, keeps the bitmap on screen, and disposes what
-    /// it drops.
-    /// </summary>
-    [FixedAvaloniaFact(Timeout = 120_000)]
-    public async Task LoweringThePageCacheByteBudget_EvictsToItAtOnce_KeepsTheBitmapOnScreen_AndDisposesWhatItDrops()
-    {
-        var viewer = new PdfViewerControl();
-        var window = new Window { Content = viewer, Width = 900, Height = 700 };
-        window.Show();
-        viewer.Document = PdfCoreDocument.Open(MultiPagePdfBytes(8));
-        var image = viewer.SinglePagePart.PdfImage!;
-        try
-        {
-            var published = new List<WriteableBitmap>();
-            for (int page = 1; page <= 5; page++)
-            {
-                long publishes = viewer.SinglePagePart.SinglePagePublishCount;
-                if (page > 1)
-                    viewer.CurrentPage = page;
-                published.Add(await WaitForSinglePagePublishAsync(window, viewer, image, publishes));
-            }
-            var shown = (WriteableBitmap)image.Source!;
-            long pageBytes = Bytes(shown);
-            var before = viewer.GetRenderDiagnostics();
-            before.SinglePageByteBudget.Should().Be(viewer.SinglePageCacheByteBudget);
-            before.SinglePageCacheResidentBytes.Should().BeGreaterThan(2 * pageBytes, "fixture: several pages are cached");
-
-            long budget = 2 * pageBytes;
-            viewer.SinglePageCacheByteBudget = budget;
-
-            // Read at once: no further insert may do the eviction for us.
-            var after = viewer.GetRenderDiagnostics();
-            after.SinglePageByteBudget.Should().Be(budget);
-            after.SinglePageCacheResidentBytes.Should().BeLessThanOrEqualTo(budget, "lowering the budget evicts down to it immediately");
-            after.SinglePageEntryCount.Should().BeLessThanOrEqualTo(2);
-            image.Source.Should().BeSameAs(shown);
-            IsDisposed(shown).Should().BeFalse("the bitmap on screen is never disposed");
-            viewer.SinglePagePart.SinglePageCacheContainsForTests(5).Should().BeTrue("the page on screen stays cached");
-            int dropped = 0;
-            for (int i = 0; i < published.Count - 1; i++)
-            {
-                if (viewer.SinglePagePart.SinglePageCacheContainsForTests(i + 1))
-                    continue;
-                dropped++;
-                IsDisposed(published[i]).Should().BeTrue($"page {i + 1} is no longer cached, so its pixels are released");
-            }
-            dropped.Should().BeGreaterThan(0);
-
-            // Still navigates and publishes under the new budget.
-            long publishesBefore = viewer.SinglePagePart.SinglePagePublishCount;
-            viewer.CurrentPage = 8;
-            var page8 = await WaitForSinglePagePublishAsync(window, viewer, image, publishesBefore);
-            IsDisposed(page8).Should().BeFalse();
-            viewer.GetRenderDiagnostics().SinglePageCacheResidentBytes.Should().BeLessThanOrEqualTo(budget);
         }
         finally
         {
@@ -368,14 +258,12 @@ public class PerformancePreferencesLiveApplyTests
 
             vm.ApplyPerformanceSettings(PerformanceSettings.Responsive);
             viewer.ContinuousTileCacheByteBudget.Should().Be(400 * MiB);
-            viewer.SinglePageCacheCapacity.Should().Be(12);
             viewer.ContinuousRenderConcurrency.Should().Be(PerformanceSettings.Responsive.RenderThreads);
             coordinator.IdleTimerArmed.Should().BeFalse("Responsive turns soft triggers off in the live coordinator");
             window.CacheTrimTarget().Policy.SoftTriggers.Should().BeFalse();
 
             vm.ApplyPerformanceSettings(PerformanceSettings.Lean);
             viewer.ContinuousTileCacheByteBudget.Should().Be(64 * MiB);
-            viewer.SinglePageCacheCapacity.Should().Be(2);
             viewer.ContinuousRenderConcurrency.Should().Be(2);
             window.CacheTrimTarget().Policy.IdleDelay.Should().Be(TimeSpan.FromSeconds(15));
             coordinator.OnActivity();
@@ -421,7 +309,6 @@ public class PerformancePreferencesLiveApplyTests
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
             viewer.ContinuousTileCacheByteBudget.Should().Be(64 * MiB);
-            viewer.SinglePageCacheCapacity.Should().Be(2);
 
             WindowSettings.Load().PerformancePreset.Should().Be("Lean", "Save persists immediately");
 
@@ -485,7 +372,6 @@ public class PerformancePreferencesLiveApplyTests
             try
             {
                 viewer.ContinuousTileCacheByteBudget = settings.TileCacheBudgetMb * MiB;
-                viewer.SinglePageCacheCapacity = settings.SinglePageCachedPages;
                 viewer.ContinuousRenderConcurrency = settings.RenderThreads;
                 await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 1);
                 var sw = Stopwatch.StartNew();
@@ -545,22 +431,6 @@ public class PerformancePreferencesLiveApplyTests
         catch (ObjectDisposedException)
         {
             return true;
-        }
-    }
-
-    private static async Task<WriteableBitmap> WaitForSinglePagePublishAsync(
-        Window window, PdfViewerControl viewer, Image image, long publishesBefore)
-    {
-        var sw = Stopwatch.StartNew();
-        while (true)
-        {
-            await Dispatcher.UIThread.InvokeAsync(window.UpdateLayout, DispatcherPriority.Background);
-            Dispatcher.UIThread.RunJobs();
-            if (viewer.SinglePagePart.SinglePagePublishCount > publishesBefore && !viewer.IsLoading && image.Source is WriteableBitmap shown)
-                return shown;
-            if (sw.Elapsed > TimeSpan.FromSeconds(60))
-                throw new TimeoutException($"page {viewer.CurrentPage} did not publish");
-            await Task.Delay(20);
         }
     }
 

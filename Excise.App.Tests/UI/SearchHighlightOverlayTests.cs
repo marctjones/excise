@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Headless.XUnit;
@@ -65,21 +67,22 @@ public class SearchHighlightOverlayTests : IDisposable
         vm.ViewMode = PdfViewMode.SinglePage;
         vm.SearchText = "Page";
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        var layer = viewer.SinglePagePart.SearchHighlightsLayer!;
+        IReadOnlyList<PdfSearchHighlight> Shown() => viewer.PageSlot()?.SearchRects ?? [];
+        Rect At100(PdfSearchHighlight r) => new Rect(r.X, r.Y, r.Width, r.Height) * (1 / viewer.ZoomLevel);
         var deadline = DateTime.UtcNow.AddSeconds(15);
-        while (DateTime.UtcNow < deadline && layer.Highlights.Count() != 2)
+        while (DateTime.UtcNow < deadline && Shown().Count() != 2)
             await Task.Delay(50);
-        layer.Highlights.Should().HaveCount(2);
-        var original = layer.Highlights
-            .Select(r => new global::Avalonia.Rect(r.X, r.Y, r.Width, r.Height))
+        Shown().Should().HaveCount(2);
+        var original = Shown()
+            .Select(At100)
             .ToArray();
-        var pageHeight = vm.PdfCoreDocument!.GetPage(1).MediaBox.Height * DipsPerPoint;
+        var pageHeight = vm.PdfCoreDocument!.GetPage(1).MediaBox.Height * (96.0 / 72.0);
 
         await vm.RotatePageRightCommand.Execute();
         await Task.Delay(300);
         window.UpdateLayout();
         vm.PdfCoreDocument!.GetPage(1).Rotation.Should().Be(90);
-        var rotated = layer.Highlights.ToArray();
+        var rotated = Shown().Select(At100).ToArray();
         rotated.Should().HaveCount(2);
         foreach (var before in original)
         {
@@ -119,19 +122,17 @@ public class SearchHighlightOverlayTests : IDisposable
         // A timeout is not swallowed: the assertions below fail on whatever is missing.
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
         viewer.Should().NotBeNull("MainWindow exposes PdfViewerControl by name");
-        var searchLayer = viewer!.SinglePagePart.SearchHighlightsLayer;
-        searchLayer.Should().NotBeNull("SearchHighlightsLayer must exist in PdfViewerControl");
-
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < deadline &&
-               (vm.SearchMatches.Count < 8 || searchLayer!.Highlights.Count() < 2))
+               (vm.SearchMatches.Count < 8 || (viewer!.PageSlot()?.SearchRects.Count ?? 0) < 2))
             await Task.Delay(50);
 
         vm.SearchMatches.Should().HaveCount(8, "'Page' occurs twice on each of the 4 pages");
         vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Should().HaveCount(2,
             "the search gives highlights page by page: 'Page 1 Content' and 'Secret on Page 1'");
 
-        var rectangleChildren = searchLayer!.Highlights.ToList();
+        var rectangleChildren = viewer!.PageSlot()!.SearchRects
+            .Select(r => new Rect(r.X, r.Y, r.Width, r.Height) * (1 / viewer.PageCanvasScale())).ToList();
         _out.WriteLine($"SearchHighlightsLayer has {rectangleChildren.Count} highlights");
         rectangleChildren.Should().HaveCount(vm.Search.GetPageSearchHighlights(vm.DisplayPageNumber).Count,
             "every VM highlight should map to one highlight in the layer — " +
@@ -177,18 +178,9 @@ public class SearchHighlightOverlayTests : IDisposable
         }
     }
 
-    /// <summary>
-    /// #1842 step 0 (f): pinned AS IT BEHAVES TODAY, not as it should. The host's
-    /// overlay methods (<c>AddSearchHighlight</c>, and the redaction ones beside it)
-    /// draw on canvases inside the single-page <c>PdfScrollViewer</c>, which is
-    /// hidden in continuous view — the app's default — and the continuous slots
-    /// draw nothing for them. So in continuous view a search highlight is added and
-    /// is visible nowhere. The split moves these canvases into the single-page
-    /// view; this pins that the move neither drops the call nor silently starts
-    /// drawing it somewhere, until the behaviour is changed on purpose (#1631).
-    /// </summary>
+    /// <summary>A highlight the host adds by itself shows in the scrolling view too.</summary>
     [FixedAvaloniaFact]
-    public async Task AddSearchHighlight_InContinuousView_LandsOnTheHiddenSinglePageLayer_AndDrawsNothingVisible()
+    public async Task AddSearchHighlight_ShowsInTheScrollingView()
     {
         var viewer = new PdfViewerControl();
         var window = _windows.Show(new Window { Content = viewer, Width = 900, Height = 700 });
@@ -198,21 +190,14 @@ public class SearchHighlightOverlayTests : IDisposable
         {
             var items = viewer.ContinuousPart.ContinuousItems!;
             await Controls.ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 1);
-            var searchLayer = viewer.SinglePagePart.SearchHighlightsLayer!;
-            var continuousScroller = viewer.ContinuousPart.ContinuousScrollViewer!;
-            int continuousRectangles = continuousScroller.GetVisualDescendants().OfType<Rectangle>().Count();
-            int layerRectangles = searchLayer.Highlights.Count;
-
             viewer.AddSearchHighlight(PdfPageRect.FromContentPoints(1, new PdfRectangle(100, 600, 200, 620)));
             window.UpdateLayout();
 
-            searchLayer.Highlights.Count.Should().Be(layerRectangles + 1,
-                "the call still adds its rectangle to the single-page search layer");
-            searchLayer.IsEffectivelyVisible.Should().BeFalse(
-                "that layer is inside the hidden single-page scroller in continuous view");
-            continuousScroller.IsEffectivelyVisible.Should().BeTrue("fixture: continuous view is showing");
-            continuousScroller.GetVisualDescendants().OfType<Rectangle>().Count().Should().Be(continuousRectangles,
-                "continuous view draws nothing for a search highlight today");
+            var scale = 96.0 / 72.0 * viewer.ZoomLevel;
+            var shown = viewer.SearchLayer().Highlights.Should().ContainSingle().Subject;
+            shown.X.Should().BeApproximately(100 * scale, 0.5);
+            shown.Width.Should().BeApproximately(100 * scale, 0.5);
+            viewer.SearchLayer().IsEffectivelyVisible.Should().BeTrue();
         }
         finally
         {

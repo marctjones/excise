@@ -83,7 +83,7 @@ internal sealed class ViewerPageBoxes
     private Canvas? LayerFor(PdfPageRect area, PageLayer layer)
     {
         if (_viewer.Document is not { } document || area.PageNumber < 1 || area.PageNumber > document.PageCount
-            || _viewer.Pointer.Mapping.ActiveHitSurface.LayerOn(area.PageNumber, layer) is not { } canvas)
+            || _viewer.ContinuousPart.LayerOn(area.PageNumber, layer) is not { } canvas)
             return null;
         _drawnOn.Add(canvas);
         return canvas;

@@ -217,9 +217,7 @@ public sealed class ToolsInScrollingViewTests : IDisposable
     private static (Point Start, Point End) WindowPoints(MainWindow window, PdfViewerControl viewer, int page, PdfRectangle area)
     {
         var at = viewer.GetViewerPositionForPageRect(page, area)!.Value;
-        // The page is drawn inside the line around it.
-        var edge = new Point(1, 1);
-        return (viewer.TranslatePoint(at.TopLeft + edge, window)!.Value, viewer.TranslatePoint(at.BottomRight + edge, window)!.Value);
+        return (viewer.TranslatePoint(at.TopLeft, window)!.Value, viewer.TranslatePoint(at.BottomRight, window)!.Value);
     }
 
     private static void ShouldBeNear(PdfRectangle actual, PdfRectangle expected, double within = 0.5)

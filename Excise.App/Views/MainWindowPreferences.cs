@@ -11,7 +11,7 @@ namespace Excise.App.Views;
 
 /// <summary>
 /// Apply this window's persisted preferences and Preferences → Performance
-/// to the viewer: tile budget, single-page cache, render concurrency, and the
+/// to the viewer: tile budget, render concurrency, and the
 /// cache-trim policy App wires.
 /// </summary>
 internal sealed class MainWindowPreferences
@@ -69,7 +69,7 @@ internal sealed class MainWindowPreferences
 
     /// <summary>
     /// Push performance settings into the viewer (UI thread): tile budget,
-    /// single-page cache, render concurrency; then the trim policy to App.
+    /// render concurrency; then the trim policy to App.
     /// </summary>
     internal void OnPerformanceSettingsApplied(object? sender, PerformanceSettings settings)
     {

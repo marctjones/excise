@@ -30,8 +30,6 @@ internal sealed class ViewerGestureZoom
     internal bool PinchActive => _pinchActive;
     private bool _pinchActive;
 
-    private bool _pinchDeferredTiles;
-
     private DispatcherTimer? _pinchIdleTimer;
     internal void StopPinchIdleTimer() => _pinchIdleTimer?.Stop();
     internal void StartPinchIdleTimer() => _pinchIdleTimer?.Start();
@@ -60,12 +58,9 @@ internal sealed class ViewerGestureZoom
         var oldZoom = _viewer.ZoomLevel;
         if (Math.Abs(zoom - oldZoom) < 1e-6)
         {
-            if (point == to || _viewport.Offset is not { } offset)
+            if (point == to)
                 return;
-            if (_viewer.ViewMode == PdfViewMode.Continuous)
-                _viewer.ContinuousPart.ScrollWithFinger(to - point);
-            else
-                _viewport.ScrollTo(offset - (to - point));
+            _viewer.ContinuousPart.ScrollWithFinger(to - point);
             return;
         }
 
@@ -76,21 +71,10 @@ internal sealed class ViewerGestureZoom
             return;
         }
 
-        if (_viewer.ViewMode == PdfViewMode.Continuous)
-        {
-            // The continuous view re-lays its slots and restores the anchor once the new
-            // extent is measured, the same path every other zoom takes (#700).
-            _viewer.ContinuousPart.Position.ZoomNextAround(p, p + (to - point));
-            _viewer.SetCurrentValue(PdfViewerControl.ZoomLevelProperty, zoom);
-        }
-        else
-        {
-            _viewport.ZoomCentredAround(p, p + (to - point), () =>
-            {
-                _viewer.SetCurrentValue(PdfViewerControl.ZoomLevelProperty, zoom);
-                return _viewer.ZoomLevel / oldZoom;
-            });
-        }
+        // The view re-lays its pages and restores the anchor once the new extent is measured,
+        // the same path every other zoom takes (#700).
+        _viewer.ContinuousPart.Position.ZoomNextAround(p, p + (to - point));
+        _viewer.SetCurrentValue(PdfViewerControl.ZoomLevelProperty, zoom);
 
         _viewer.UpdateViewerAutomationProperties();
     }
@@ -155,11 +139,7 @@ internal sealed class ViewerGestureZoom
             _pinchIdleTimer.Tick += (_, _) => EndPinch();
         }
         _pinchIdleTimer.Start();
-        if (_viewer.ViewMode == PdfViewMode.Continuous)
-        {
-            _viewer.ContinuousPart.DeferTileRenders = true;
-            _pinchDeferredTiles = true;
-        }
+        _viewer.ContinuousPart.DeferTileRenders = true;
     }
 
 
@@ -169,12 +149,6 @@ internal sealed class ViewerGestureZoom
         if (!_pinchActive)
             return;
         _pinchActive = false;
-        if (_pinchDeferredTiles)
-        {
-            _pinchDeferredTiles = false;
-            _viewer.ContinuousPart.DeferTileRenders = false;
-        }
-        if (_viewer.ViewMode != PdfViewMode.Continuous && _viewer.Document != null)
-            _ = _viewer.RenderCurrentPageAsync();
+        _viewer.ContinuousPart.DeferTileRenders = false;
     }
 }

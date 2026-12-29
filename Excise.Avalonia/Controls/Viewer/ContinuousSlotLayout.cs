@@ -1,17 +1,25 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using global::Avalonia.Layout;
 using static Excise.Avalonia.Controls.PdfViewerControl;
 
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// Where each page of the continuous view stands at the current zoom, and whether the page list has
-/// measured that yet. It knows nothing of the scroller: <see cref="ContinuousScrollPosition"/> does.
+/// Where each page stands at the current zoom, one below the other or alone in the view, and whether the
+/// page list has measured that yet. It knows nothing of the scroller: <see cref="ContinuousScrollPosition"/> does.
 /// </summary>
 internal sealed class ContinuousSlotLayout
 {
     internal List<PdfPageSlot>? Slots { get; private set; }
+
+    /// <summary>The page shown where one page shows at a time; null where they follow each other.</summary>
+    /// <remarks>Not in <see cref="Slots"/> when the list was rebuilt and the new page is not drawn yet.</remarks>
+    internal PdfPageSlot? Only { get; private set; }
+
+    /// <summary>The height that a page shown alone is centred in.</summary>
+    private double _viewportHeight;
 
     // #2313: the two-page rows the page list shows, or null in the one-page layout.
     private List<PdfSpreadRow>? _rows;
@@ -29,10 +37,13 @@ internal sealed class ContinuousSlotLayout
     internal double Scale { get; private set; } = 1;
 
     /// <summary>The page list was given <paramref name="slots"/>, to lay out at <paramref name="zoom"/>.</summary>
-    internal void Replace(List<PdfPageSlot> slots, List<PdfSpreadRow>? rows, double zoom, double scale)
+    internal void Replace(
+        List<PdfPageSlot> slots, List<PdfSpreadRow>? rows, PdfPageSlot? only, double viewportHeight, double zoom, double scale)
     {
         Slots = slots;
         _rows = rows;
+        Only = only;
+        _viewportHeight = viewportHeight;
         ApplyZoom(zoom, scale);
     }
 
@@ -40,6 +51,27 @@ internal sealed class ContinuousSlotLayout
     {
         Slots = null;
         _rows = null;
+        Only = null;
+    }
+
+    /// <summary>Show another page alone.</summary>
+    internal void ShowOnly(PdfPageSlot slot) => Only = slot;
+
+    /// <summary>The view has another height: a page shown alone stays in its middle. False when nothing moved.</summary>
+    internal bool Centre(double viewportHeight)
+    {
+        if (Only == null || _viewportHeight.Equals(viewportHeight))
+            return false;
+        _viewportHeight = viewportHeight;
+        CentrePages();
+        return true;
+    }
+
+    private void CentrePages()
+    {
+        // All of them: what a turn will show is worked out before the page is on screen.
+        foreach (var slot in Slots!.Append(Only!))
+            slot.PlaceAlone(Math.Max(0, Math.Floor((_viewportHeight - slot.DisplayHeight) / 2 * Scale) / Scale));
     }
 
     internal void Measured() => AwaitsMeasure = false;
@@ -51,6 +83,15 @@ internal sealed class ContinuousSlotLayout
             return;
         AwaitsMeasure = true;
         Scale = scale;
+        if (Only != null)
+        {
+            foreach (var slot in slots)
+                slot.ApplyLayout(0, zoom);
+            if (!slots.Contains(Only))
+                Only.ApplyLayout(0, zoom);
+            CentrePages();
+            return;
+        }
         if (_rows is { } rows)
         {
             ApplySpreadLayout(rows, zoom, scale);
@@ -108,7 +149,9 @@ internal sealed class ContinuousSlotLayout
     internal double ContentWidth(double viewportWidth)
     {
         double widest = 0;
-        if (Slots != null)
+        if (Only != null)
+            widest = Only.RowWidthDip;
+        else if (Slots != null)
         {
             foreach (var slot in Slots)
                 widest = Math.Max(widest, slot.RowWidthDip);
@@ -121,6 +164,8 @@ internal sealed class ContinuousSlotLayout
     {
         if (Slots == null || Slots.Count == 0)
             return 0;
+        if (Only != null)
+            return Math.Max(_viewportHeight, Only.TopDip + Only.RowHeightDip);
         var last = Slots[^1];
         return last.TopDip + last.RowHeightDip + PageGapDip;
     }

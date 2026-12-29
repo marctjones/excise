@@ -43,7 +43,6 @@ internal static class VisualTraceRunner
         Directory.CreateDirectory(outDir);
         var csv = new StringBuilder(
             "phase,frame,ms,offsetY,inkFraction,centroidX,centroidY," +
-            "singlePageEntries,singlePageHits,singlePageMisses," +
             "continuousEntries,continuousResidentBytes,continuousHits,continuousInFlight\n");
 
         try
@@ -187,9 +186,6 @@ internal static class VisualTraceRunner
            .Append(ink.ToString("F5", CultureInfo.InvariantCulture)).Append(',')
            .Append(cx.ToString("F1", CultureInfo.InvariantCulture)).Append(',')
            .Append(cy.ToString("F1", CultureInfo.InvariantCulture)).Append(',')
-           .Append(rendering.SinglePageEntryCount).Append(',')
-           .Append(rendering.SinglePageHits).Append(',')
-           .Append(rendering.SinglePageMisses).Append(',')
            .Append(rendering.ContinuousEntryCount).Append(',')
            .Append(rendering.ContinuousResidentBytes).Append(',')
            .Append(rendering.ContinuousHits).Append(',')

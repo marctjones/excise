@@ -99,14 +99,11 @@ internal sealed class ViewerToolDrag
     {
         _running = true;
         _textPress = e.GetPosition(_viewer);
-        if (_viewer.ViewMode == PdfViewMode.Continuous)
-            _viewer.ContinuousPart.BeginContinuousTextSelection(e);
-        else
-            _viewer.SinglePagePart.BeginLetterSelection(_viewer.GetPressPoint(e));
+        _viewer.ContinuousPart.BeginContinuousTextSelection(e);
         e.Handled = true;
     }
 
-    private IPageHitSurface Surface => _viewer.Pointer.Mapping.ActiveHitSurface;
+    private ContinuousPageView Surface => _viewer.ContinuousPart;
 
     internal void Move(PointerEventArgs e)
     {
@@ -118,10 +115,7 @@ internal sealed class ViewerToolDrag
 
         if (SelectsText)
         {
-            if (_viewer.ViewMode == PdfViewMode.Continuous)
-                _viewer.ContinuousPart.UpdateContinuousTextSelection(e);
-            else if (!_viewer.SinglePagePart.ExtendLetterSelection(_viewer.GetPressPoint(e)))
-                return;
+            _viewer.ContinuousPart.UpdateContinuousTextSelection(e);
             e.Handled = true;
             return;
         }
@@ -221,13 +215,9 @@ internal sealed class ViewerToolDrag
         {
             _selection.ClearTextSelectionAfterClick();
         }
-        else if (selectingText && _viewer.ViewMode == PdfViewMode.Continuous)
+        else if (selectingText)
         {
             _viewer.ContinuousPart.EndContinuousTextSelection();
-        }
-        else if (selectingText && _viewer.SinglePagePart.HasLetterSelection)
-        {
-            _viewer.SinglePagePart.FinishLetterSelection();
         }
         else
         {

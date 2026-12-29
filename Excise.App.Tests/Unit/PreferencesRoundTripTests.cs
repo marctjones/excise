@@ -133,9 +133,9 @@ public class PreferencesRoundTripTests
             ("Lean", PerformanceSettings.Lean),
             ("Balanced", PerformanceSettings.Balanced),
             ("Responsive", PerformanceSettings.Responsive),
-            ("smallest values", new PerformanceSettings(TileCacheBudgetMb: 1, SinglePageCachedPages: 1, ThumbnailPrewarm: false,
+            ("smallest values", new PerformanceSettings(TileCacheBudgetMb: 1, ThumbnailPrewarm: false,
                 ThumbnailKeepMargin: 0, SoftCacheTrims: true, IdleTrimSeconds: 1, RenderThreads: 1).Clamped()),
-            ("largest values", new PerformanceSettings(TileCacheBudgetMb: 100_000, SinglePageCachedPages: 1_000, ThumbnailPrewarm: true,
+            ("largest values", new PerformanceSettings(TileCacheBudgetMb: 100_000, ThumbnailPrewarm: true,
                 ThumbnailKeepMargin: 10_000, SoftCacheTrims: false, IdleTrimSeconds: 100_000, RenderThreads: 1_000).Clamped()),
         };
 

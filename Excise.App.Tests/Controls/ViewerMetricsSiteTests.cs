@@ -90,39 +90,6 @@ public class ViewerMetricsSiteTests
         }
     }
 
-    [FixedAvaloniaFact]
-    public async Task Metrics_SinglePageRender_RecordsDuration_AndCacheCounters()
-    {
-        using var capture = new ViewerMeterCapture();
-        var viewer = new PdfViewerControl();
-        var window = new Window { Content = viewer, Width = 900, Height = 700 };
-        window.Show();
-        try
-        {
-            viewer.Document = PdfCoreDocument.Open(TestPdfGenerator.CreateSimplePdf("metrics page"));
-            var deadline = Stopwatch.StartNew();
-            while (viewer.SinglePagePart.SinglePagePublishCount == 0 && deadline.Elapsed < TimeSpan.FromSeconds(30))
-            {
-                Dispatcher.UIThread.RunJobs();
-                await Task.Delay(25);
-            }
-            viewer.SinglePagePart.SinglePagePublishCount.Should().BeGreaterThan(0, "fixture: the page must render");
-
-            capture.Of("excise.viewer.single_page.render.duration").Should().ContainSingle()
-                .Which.Dpi.Should().NotBeNull();
-
-            capture.Listener.RecordObservableInstruments();
-            var diagnostics = viewer.GetRenderDiagnostics();
-            capture.ForViewer("excise.viewer.single_page.cache.entries", viewer).Should().Be(diagnostics.SinglePageEntryCount);
-            capture.ForViewer("excise.viewer.single_page.cache.misses", viewer).Should().Be(diagnostics.SinglePageMisses);
-        }
-        finally
-        {
-            window.Close();
-            viewer.Document?.Dispose();
-        }
-    }
-
     private readonly record struct Captured(string Instrument, double Value, string? Dpi, string? Viewer, string? Reason = null);
 
     private sealed class ViewerMeterCapture : IDisposable

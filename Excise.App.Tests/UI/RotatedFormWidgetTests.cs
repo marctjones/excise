@@ -199,25 +199,15 @@ public sealed class RotatedFormWidgetTests : IDisposable
         await WaitAsync(() =>
         {
             window.UpdateLayout();
-            Visual? host;
-            if (view == RotationView.SinglePage)
-            {
-                host = viewer.SinglePagePart.FormFieldsLayer;
-                page = viewer.SinglePagePart.PdfImage;
-            }
-            else
-            {
-                var container = viewer.ContinuousPart.ContinuousItems?.GetRealizedContainers()
-                    .FirstOrDefault(c => (c.DataContext as PdfPageSlot)?.PageNumber == 1);
-                // Until the zoom's render pass rebuilds them, the inputs on screen are the previous
-                // zoom's, about to be replaced.
-                if ((container?.DataContext as PdfPageSlot)?.FormFieldsBuiltForZoom != viewer.ZoomLevel)
-                    return false;
-                host = container;
-                page = container?.GetVisualDescendants().OfType<Border>().FirstOrDefault();
-            }
-            text = host?.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
-            check = host?.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault();
+            var container = viewer.ContinuousPart.ContinuousItems?.GetRealizedContainers()
+                .FirstOrDefault(c => (c.DataContext as PdfPageSlot)?.PageNumber == 1);
+            // Until the zoom's render pass rebuilds them, the inputs on screen are the previous
+            // zoom's, about to be replaced.
+            if ((container?.DataContext as PdfPageSlot)?.FormFieldsBuiltForZoom != viewer.ZoomLevel)
+                return false;
+            page = container?.GetVisualDescendants().OfType<Border>().FirstOrDefault();
+            text = container?.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
+            check = container?.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault();
             return !viewer.IsLoading && page is { Bounds.Height: > 1 } && text != null && check != null &&
                    Math.Abs(page.Bounds.Width / page.Bounds.Height - aspect) < 0.01;
         }, "the page and its two field editors at MuPDF's displayed aspect");

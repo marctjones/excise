@@ -164,7 +164,7 @@ internal sealed class ContinuousFormFieldOverlay
     /// </summary>
     internal void RefreshContinuousFormFieldsIfChanged()
     {
-        if (_view.ViewMode != PdfViewMode.Continuous || _view.ContinuousItems == null || _view.Slots == null)
+        if (_view.ContinuousItems == null || _view.Slots == null)
             return;
 
         var provider = _view.PageFormFieldsProvider;
@@ -206,6 +206,7 @@ internal sealed class ContinuousFormFieldOverlay
         var slot = _view.Slots[pageNumber - 1];
         if (!RevealField(field.FieldName, pageNumber))
             _view.ScrollToPageContinuous(pageNumber);
+        _view.Turn.Show(); // what is typed next goes to that field, so its page can't wait
         _view.UpdateLayout();
         if (!_view.IsSlotRealized(slot))
             return false;

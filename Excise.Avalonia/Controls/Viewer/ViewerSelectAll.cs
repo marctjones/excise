@@ -16,8 +16,10 @@ internal sealed class ViewerSelectAll
     {
         if (_viewer.Document == null) return false;
         _viewer.SelectedAnnotation = null;
-        return _viewer.ViewMode == PdfViewMode.Continuous
-            ? _viewer.ContinuousPart.SelectAll(pageNumber > 0 ? pageNumber : _viewer.ContextMenuPageNumber)
-            : _viewer.SinglePagePart.SelectAll();
+        if (_viewer.ViewMode == PdfViewMode.SinglePage)
+            pageNumber = 0; // the page shown
+        else if (pageNumber <= 0)
+            pageNumber = _viewer.ContextMenuPageNumber;
+        return _viewer.ContinuousPart.SelectAll(pageNumber);
     }
 }

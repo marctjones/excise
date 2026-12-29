@@ -29,9 +29,7 @@ namespace Excise.Avalonia.Controls;
 
 /// <summary>
 /// Reusable PDF viewer control with zoom, pan, and overlay support.
-/// Viewing is one control: continuous and single-page modes share this type's
-/// document, zoom and selection (#2814). The continuous pipeline is the
-/// render-virtualized scroll of that same view.
+/// One view, <see cref="ContinuousPageView"/>, draws the pages in both view modes (#2814, #2873).
 /// </summary>
 public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewerState, IDisposable
 {
@@ -108,13 +106,9 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     }
 
     /// <summary>
-    /// View mode: <see cref="PdfViewMode.SinglePage"/> (this control's own default — one page at
-    /// a time, with all editing/redaction/selection interactions) or
-    /// <see cref="PdfViewMode.Continuous"/> (a scrollable reading view of all
-    /// pages, render-virtualized, with NO editing). Entering an editing
-    /// interaction mode auto-switches back to SinglePage so the editing overlays
-    /// (which are single-page by design, incl. security-critical redaction) are
-    /// never driven against a continuous layout. The application does not rely on the control's
+    /// How the pages are laid out: <see cref="PdfViewMode.SinglePage"/>, one at a time (this control's own
+    /// default), or <see cref="PdfViewMode.Continuous"/>, one below the other. Both show, select and edit the
+    /// same way. The application does not rely on the control's
     /// default: <c>DocumentViewportSession</c> starts every document in Continuous.
     /// </summary>
     public static readonly StyledProperty<PdfViewMode> ViewModeProperty =
@@ -127,8 +121,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     }
 
     /// <summary>
-    /// One or two pages across in the continuous view (#2313). The single-page view, which
-    /// every editing tool uses, always shows one page.
+    /// One or two pages across in the continuous view (#2313). Single page always shows one.
     /// </summary>
     public static readonly StyledProperty<PdfPageSpread> PageSpreadProperty =
         AvaloniaProperty.Register<PdfViewerControl, PdfPageSpread>(nameof(PageSpread), defaultValue: PdfPageSpread.Single);
@@ -597,23 +590,13 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
     #region Fields
 
-    // The single-page view's LOGICAL layout DPI: the Image is laid out at
-    // pt × 120/72 DIPs, and the overlay, hit-testing and every redaction,
-    // typewriter and form rect map through it. Despite the name it has not
-    // been the render DPI since #682 made the raster follow the display, and
-    // since #1487 the raster is at the device resolution, 96 × zoom × dpr
-    // (SinglePageRenderPlan). It began as a render DPI, chosen over 200 for
-    // 3× less rasterisation work; changing it now would move input mapping.
+    // The scale of viewer DIPs, pt × 120/72: the space the tools, their overlays and the rectangles given to a
+    // host are in, whatever the zoom. No page is drawn at it.
     internal const int DefaultRenderDpi = 120;
-    // One raster pixel per device pixel per unit of zoom × dpr (#1487): an
-    // Avalonia DIP is 1/96 inch. Same basis as ContinuousBaseDpi (#1480).
-    internal const int SinglePageDeviceBaseDpi = 96;
     internal const int MinSinglePageRenderDpi = 12;
     internal const long MaxSinglePagePreviewPixels = 64L * 1024L * 1024L;
 
-    // Per-page link and annotation lists for hit-testing, both views (#1842).
-    // The single-page view drops the links when its page changes, as it
-    // always has.
+    // Per-page link and annotation lists for hit-testing (#1842).
     private readonly ViewerPageCaches _pageCaches;
     internal ViewerPageCaches PageCaches => _pageCaches;
     private readonly ViewerAccessibility _accessibility;
@@ -635,7 +618,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     private readonly ViewerViewRotation _viewRotation;
     private readonly ViewerSelectAll _selectAll;
     private readonly ViewerCacheGovernance _cacheGovernance;
-    private readonly ViewerViewModeSwitch _viewModeSwitch;
     private readonly ViewerViewport _viewport;
     private readonly ViewerZoom _zoom;
     private readonly ViewerPageRefresh _pageRefresh;
@@ -678,7 +660,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         _viewRotation = new ViewerViewRotation(this);
         _selectAll = new ViewerSelectAll(this);
         _cacheGovernance = new ViewerCacheGovernance(this);
-        _viewModeSwitch = new ViewerViewModeSwitch(this, _documentReactions);
         _zoom = new ViewerZoom(this);
         _pageRefresh = new ViewerPageRefresh(this);
         InitializeComponent();
@@ -694,13 +675,11 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     }
 
     /// <summary>
-    /// The mirror of <see cref="OnDetachedFromVisualTreeHandler"/> (#1929): restore the
-    /// viewport subscription and re-arm the continuous view, so a viewer moved to another
-    /// host keeps reporting its viewport and following scrolls.
+    /// The mirror of <see cref="OnDetachedFromVisualTreeHandler"/> (#1929): re-arm the page view, so a
+    /// viewer moved to another host keeps reporting its viewport and following scrolls.
     /// </summary>
     private void OnAttachedToVisualTreeHandler(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        _viewport.SubscribeSinglePage();
         ContinuousPart.OnAttached();
     }
 
@@ -723,17 +702,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
             control.OnCurrentPageChanged());
         ZoomLevelProperty.Changed.AddClassHandler<PdfViewerControl>((control, e) =>
             control.OnZoomLevelChanged());
-        IsLoadingProperty.Changed.AddClassHandler<PdfViewerControl>((control, e) =>
-            control.SinglePagePart.OnLoadingStateChanged());
-        HasErrorProperty.Changed.AddClassHandler<PdfViewerControl>((control, e) =>
-            control.SinglePagePart.OnErrorStateChanged());
-        ErrorMessageProperty.Changed.AddClassHandler<PdfViewerControl>((control, e) =>
-            control.SinglePagePart.OnErrorMessageChanged());
         FormFieldsProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
-        {
-            control.SinglePagePart.RedrawFormFieldsLayer();
-            control.ContinuousPart.RefreshContinuousFormFieldsIfChanged();
-        });
+            control.ContinuousPart.RefreshContinuousFormFieldsIfChanged());
         PageFormFieldsProviderProperty.Changed.AddClassHandler<PdfViewerControl>((control, _) =>
             control.ContinuousPart.RefreshContinuousFormFieldsIfChanged());
 
@@ -790,24 +760,18 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     }
 
     /// <summary>
-    /// End of life (#2165): releases what the two views own (render gate, token source, bitmap
-    /// caches). The viewer has no other end-of-life hook; the host calls this when its window
+    /// End of life (#2165): releases what the page view owns (render gate, token source, bitmap
+    /// cache). The viewer has no other end-of-life hook; the host calls this when its window
     /// closes. A viewer that may be re-attached must not be disposed.
     /// </summary>
     public void Dispose()
     {
-        _viewport.Unsubscribe();
-        SinglePagePart.Dispose();
         ContinuousPart.Dispose();
         GC.SuppressFinalize(this);
     }
 
     private void OnDetachedFromVisualTreeHandler(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        // A detached single-page viewer must not publish an in-flight result
-        // into controls that are no longer attached (the view's Detach).
-        SinglePagePart.Detach();
-
         // A detached viewer (e.g. a closed window during a test) must do NO more
         // continuous rendering: a queued render pass / in-flight cell completion
         // touching the now-disposed document would throw and destabilise the
@@ -815,7 +779,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         // cleanup-failure cascade). The continuous view's Detach sets the flag
         // that hard-stops all continuous work, drops its scroll subscriptions and
         // container hooks, and cancels in-flight cell renders (#848).
-        _viewport.Unsubscribe();
         ContinuousPart.Detach();
         _renderLoopWarmth.Detach();
     }
@@ -847,11 +810,11 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     internal ViewerPointerInteraction Pointer => _pointer;
 
 
-    // #1842: the facade is the one state both views read (IViewerState); the
+    // #1842: the facade is the state the page view reads (IViewerState); the
     // interface is implemented by the styled properties above, except this one.
     double IViewerState.RenderScaling => EffectiveRenderScaling;
 
-    // #1842: the facade is the sink every form-field input reports to, in both views.
+    // #1842: the facade is the sink every form-field input reports to.
     bool IFormFieldEditSink.AdmitEdit() => FormFieldEditGate?.Invoke() != false;
 
     /// <summary>Asked for one field after <see cref="FormFieldEditGate"/>: why it may not change, or null (#2593).</summary>
@@ -872,37 +835,32 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
 
     /// <summary>
-    /// Give the two views their templates now (#1842 Phase B). A <c>TemplatedControl</c> is
+    /// Give the page view its template now (#1842 Phase B). A <c>TemplatedControl</c> is
     /// otherwise templated when it is first styled and measured, which for a viewer outside a
-    /// window never happens; the wiring below, the viewer's API and its tests use the views'
-    /// parts from construction on, as they did when the views were <c>UserControl</c>s.
-    /// <c>ApplyStyling</c> finds each view's ControlTheme in this control's own resources
+    /// window never happens; the wiring below, the viewer's API and its tests use the view's
+    /// parts from construction on.
+    /// <c>ApplyStyling</c> finds the view's ControlTheme in this control's own resources
     /// (PdfViewerControl.axaml) through the view's logical parent, before the viewer has a
     /// window; attaching to one later keeps the same template.
     /// </summary>
     private void ApplyViewTemplates()
     {
-        foreach (var view in new global::Avalonia.Controls.Primitives.TemplatedControl[] { ContinuousPart, SinglePagePart })
-        {
-            view.ApplyStyling();
-            if (view.Template is null)
-                throw new InvalidOperationException(
-                    $"{view.GetType().Name} has no ControlTheme in reach; PdfViewerControl.axaml merges it (#1842).");
-            view.ApplyTemplate();
-        }
+        ContinuousPart.ApplyStyling();
+        if (ContinuousPart.Template is null)
+            throw new InvalidOperationException(
+                $"{nameof(ContinuousPageView)} has no ControlTheme in reach; PdfViewerControl.axaml merges it (#1842).");
+        ContinuousPart.ApplyTemplate();
     }
 
     /// <summary>
     /// Wire the template parts after the generated <c>InitializeComponent</c> has
-    /// loaded the XAML (once) and <see cref="ApplyViewTemplates"/> has given the two
-    /// views their parts (#1842). The thirteen root
+    /// loaded the XAML (once) and <see cref="ApplyViewTemplates"/> has given the
+    /// page view its parts (#1842). The thirteen root
     /// <c>AddHandler</c> registrations below must stay in this file: the GUI
     /// interaction registry keys its viewer rows on it.
     /// </summary>
     private void WireTemplateParts()
     {
-        WireSinglePageView();
-
         // Pointer handlers — attached at the UserControl root level using
         // AddHandler with handledEventsToo:true so they fire even when an
         // intermediate control (e.g. an invisible-but-hit-testable
@@ -910,8 +868,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         // was on _interactionLayer (zero-sized — never received events)
         // and then on ZoomHost (skipped when ErrorOverlay sat as a
         // sibling above it). Listening at the UserControl root catches
-        // everything; the handlers compute pointer coords relative to
-        // the ZoomHost wrapper themselves.
+        // everything.
         // Register on a SINGLE routing pass (Bubble). handledEventsToo:true
         // still delivers the event even when an intermediate control marked it
         // handled, so the root handler catches everything — but only ONCE.
@@ -985,8 +942,8 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
         WireTouch();
 
-        // Surface viewport changes (scrollbars appearing/disappearing,
-        // sidebars toggling, window resizes). Subscribe directly to the
+        // The page view also reports viewport changes (scrollbars appearing/disappearing,
+        // sidebars toggling, window resizes). It subscribes directly to the
         // ScrollViewer's Viewport AvaloniaProperty — it raises only on
         // actual value changes. Initial implementation used LayoutUpdated,
         // which fires on EVERY layout pass of the whole tree and created a
@@ -995,8 +952,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
         // (sometimes oscillating sub-pixel) to the VM, ReapplyFitModeIfNeeded
         // re-set ZoomLevel, triggering yet more layout. Result: button
         // tooltips flickered and the button was unclickable.
-        _viewport.SubscribeSinglePage();
-
         WireContinuousView();
     }
 
@@ -1023,7 +978,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     internal void OnScrollViewerViewportChanged(Size newViewport) =>
         _viewport.OnScrollViewerViewportChanged(newViewport);
 
-    internal void ReportActiveViewport() => _viewport.ReportActiveViewport();
 
     private void OnViewerKeyDown(object? sender, KeyEventArgs e) =>
         _keyboard.OnKeyDown(sender, e);
@@ -1047,7 +1001,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     /// <summary>
     /// Bring the form field being filled in into view, zoomed in to <paramref name="minimumZoom"/> when the
     /// page is smaller than that; it never zooms out (#2680). For a host whose keyboard covers the page.
-    /// Continuous view only.
     /// </summary>
     public void ShowFocusedFormField(double minimumZoom = 0) =>
         _formFieldNavigation.ShowFocusedFormField(minimumZoom);
@@ -1062,12 +1015,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
     /// <summary>Text not yet committed is committed, as whenever a field is left.</summary>
     internal bool HoldFocus() => _formFieldNavigation.HoldFocus();
-
-    /// <summary>
-    /// Single-page view: the field on another page that Tab goes to, until that page's inputs are drawn (#2634).
-    /// The host hands over the page's fields some time after the page has changed.
-    /// </summary>
-    internal (int Page, FormFieldInputFactory.FocusedInput Field)? TabbedToField { get; set; }
 
     internal void UpdateViewerAutomationProperties() =>
         _automationProperties.Update();
@@ -1087,7 +1034,7 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     private void OnZoomLevelChanged() => _zoom.OnZoomLevelChanged();
 
 
-    #region Property reactions and the single-page render plan
+    #region Property reactions
 
     private void OnDocumentChanged() => _documentReactions.OnDocumentChanged();
 
@@ -1105,16 +1052,10 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     internal static int EffectiveSinglePageRenderDpi(PdfPage page) =>
         ViewerSinglePageRenderPlan.EffectiveSinglePageRenderDpi(page);
 
-    internal static (int DeviceDpi, double BitmapDpi) SinglePageRenderPlan(int logicalDpi, double scale, double maxScale) =>
-        ViewerSinglePageRenderPlan.SinglePageRenderPlan(logicalDpi, scale, maxScale);
-
     internal static Size SinglePageLayoutSize(double widthPt, double heightPt, int logicalDpi) =>
         ViewerSinglePageRenderPlan.SinglePageLayoutSize(widthPt, heightPt, logicalDpi);
 
-    internal static double MaxSinglePageRenderScale(double widthPt, double heightPt, int logicalDpi) =>
-        ViewerSinglePageRenderPlan.MaxSinglePageRenderScale(widthPt, heightPt, logicalDpi);
-
-    /// <summary>Drop the cached bitmaps — call when document changes or content edits invalidate prior renders.</summary>
+    /// <summary>Forget the annotations read of the pages: call it when a page's annotations changed in place.</summary>
     public void InvalidatePageCache() => _pageRefresh.InvalidatePageCache();
 
 
@@ -1124,19 +1065,10 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
 
     /// <summary>
     /// The document's page structure changed in place (rotate, move, insert, delete) on
-    /// the same <see cref="Document"/> instance, so no property change tells the views.
-    /// Continuous view rebuilds its layout (<see cref="RefreshContinuousLayout"/>). Single
-    /// page drops the selection, whose letters were mapped for the old geometry, and
-    /// re-renders the displayed page.
+    /// the same <see cref="Document"/> instance, so no property change tells the view. The pages are laid
+    /// out and drawn again (<see cref="RefreshContinuousLayout"/>), and the selection goes, whose letters
+    /// were mapped for the old geometry (#1983).
     /// </summary>
-    /// <remarks>
-    /// #1983: single page used to do nothing here. At an unchanged zoom the Image kept the
-    /// pre-rotation bitmap while search highlights were placed for the new rotation, so
-    /// every highlight sat off its text. The re-render cannot reuse the old bitmap because
-    /// the single-page cache is keyed by rotation as well as page and DPI; the bitmap on
-    /// screen is replaced when the new one lands, not disposed first (the hazard the
-    /// view model's reload comment warns about).
-    /// </remarks>
     public void RefreshAfterStructureChange() => _pageRefresh.RefreshAfterStructureChange();
 
     /// <summary>
@@ -1222,7 +1154,6 @@ public partial class PdfViewerControl : UserControl, IFormFieldEditSink, IViewer
     internal bool IsPointerOverSelection(PointerEventArgs e) => _pointer.Selection.IsPointerOverSelection(e);
     internal bool MayDragSelection(PointerPressedEventArgs e) => _pointer.Selection.MayDragSelection(e);
     internal PdfAnnotation? StickyNoteAt(int pageNumber, double pdfX, double pdfY) => _pointer.Annotations.StickyNoteAt(pageNumber, pdfX, pdfY);
-    internal Rect? ViewerPositionOf(int pageNumber, PdfRectangle rect, bool exact) => _pointer.Mapping.ViewerPositionOf(pageNumber, rect, exact);
     internal bool PressIsNoteOverFormField => _pointer.Notes.TookPressFromField;
     internal static bool IsFormFieldInputEvent(global::Avalonia.Interactivity.RoutedEventArgs e) => ViewerNoteDrag.IsFormFieldInputEvent(e);
     internal void StopPinchIdleTimer() => _gestureZoom.StopPinchIdleTimer();

@@ -60,14 +60,8 @@ internal interface IViewerState
     // Not an annotation flag: the #2088 extended optional-content view, captured the same way.
     bool ShowExtendedOptionalContent { get; }
 
-    // The host's per-page collections the single-page overlays draw (#1842 step 7).
+    // The host's own collections, drawn over the pages (#1842 step 7).
     IReadOnlyList<PdfField>? FormFields { get; }
     IEnumerable<HiddenTextHighlight>? HiddenTextHighlights { get; }
     IEnumerable<PdfTypewriterTextOperation>? TypewriterTextOperations { get; }
-
-    // The single-page render state the viewer publishes as styled properties. The
-    // single-page view is the only writer (through the viewer's own setters).
-    bool IsLoading { get; }
-    bool HasError { get; }
-    string? ErrorMessage { get; }
 }

@@ -1,5 +1,4 @@
 using System;
-using System.Threading.Tasks;
 using Excise.Core.Document;
 
 namespace Excise.Avalonia.Controls;
@@ -14,34 +13,23 @@ internal sealed class ViewerDocumentReactions
 
     internal ViewerDocumentReactions(PdfViewerControl viewer) => _viewer = viewer;
 
-    // An exception escaping an async void handler is unhandled and ends the process,
-    // so each one reports through the viewer's own error state instead (#2151).
-    internal async void OnDocumentChanged() => await RunGuardedAsync(OnDocumentChangedCoreAsync);
-
-    internal async Task RunGuardedAsync(Func<Task> action)
+    /// <summary>A page that can't be read shows an error over the pages instead of ending the process (#2151).</summary>
+    private void RunGuarded(Action action)
     {
         try
         {
-            await action();
+            action();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _viewer.SetHasErrorFromSinglePageView(true);
-            _viewer.SetErrorMessageFromSinglePageView($"Failed to update the view: {ex.Message}");
+            _viewer.SetError($"Failed to update the view: {ex.Message}");
         }
     }
 
-    private async Task OnDocumentChangedCoreAsync()
+    internal void OnDocumentChanged() => RunGuarded(() =>
     {
-        // Drop cached bitmaps from the prior document (would render at wrong
-        // pages otherwise) and cancel any render that was still finishing
-        // for that document. Same for the page-letters cache used by
-        // text-selection — if it referenced a page from the old document
-        // we'd hit-test against stale glyphs.
+        // Everything read from or drawn of the prior document would be wrong for this one.
         _viewer.InvalidatePageCache();
-        _viewer.SinglePagePart.CancelRender();
-        _viewer.SetIsLoadingFromSinglePageView(false);
-        _viewer.SinglePagePart.ForgetPageLetters();
         _viewer.PageCaches.ClearLinks();
         _viewer.ClearSelectionHighlight();
 
@@ -51,36 +39,21 @@ internal sealed class ViewerDocumentReactions
         {
             RefreshPageAnnotations();
             _viewer.RedrawPageOverlays();
-            if (_viewer.ViewMode == PdfViewMode.Continuous)
-            {
-                // #1876: a save's reload renders into the slots it kept.
-                if (keepPagesOnScreen)
-                    _viewer.ContinuousPart.RenderVisibleContinuousTiles();
-                else
-                    _viewer.ContinuousPart.RebuildContinuous();
-                // #1473: the single-page Image is hidden in continuous view, so
-                // rendering it here was a full page render nobody saw, plus a
-                // bitmap held in the single-page cache. OnViewModeChanged renders
-                // the current page when single-page becomes visible. Drop the
-                // hidden Image's Source: InvalidatePageCache above has disposed
-                // it, and an Image measured with a disposed bitmap throws.
-                _viewer.ClearDisplay();
-            }
+            // #1876: a save's reload renders into the slots it kept.
+            if (keepPagesOnScreen)
+                _viewer.ContinuousPart.RenderVisibleContinuousTiles();
             else
-            {
-                await _viewer.RenderCurrentPageAsync();
-            }
+                _viewer.ContinuousPart.RebuildContinuous();
         }
         else
         {
             _viewer.Annotations = null;
             _viewer.RedrawPageOverlays();
-            _viewer.ClearDisplay();
             _viewer.ContinuousPart.ClearContinuous();
         }
 
         _viewer.UpdateViewerAutomationProperties();
-    }
+    });
 
     // Guards the scroll -> CurrentPage -> scroll feedback loop.
     private bool _pageFollowsScroll;
@@ -96,59 +69,33 @@ internal sealed class ViewerDocumentReactions
         finally { _pageFollowsScroll = false; }
     }
 
-    internal async void OnCurrentPageChanged() => await RunGuardedAsync(OnCurrentPageChangedCoreAsync);
-
-    private async Task OnCurrentPageChangedCoreAsync()
+    internal void OnCurrentPageChanged() => RunGuarded(() =>
     {
         _viewer._renderLoopWarmth.Touch();
-        if (_viewer.Document != null && _viewer.CurrentPage >= 1 && _viewer.CurrentPage <= _viewer.Document.PageCount)
+        if (_viewer.Document == null || _viewer.CurrentPage < 1 || _viewer.CurrentPage > _viewer.Document.PageCount)
+            return;
+
+        if (_viewer.ViewMode == PdfViewMode.SinglePage)
         {
-            if (_viewer.ViewMode == PdfViewMode.Continuous)
-            {
-                if (!_pageFollowsScroll)
-                {
-                    _viewer.ContinuousPart.ScrollToPageContinuous(_viewer.CurrentPage);
-                }
-
-                _viewer.RaisePageChanged(_viewer.CurrentPage);
-                _viewer.UpdateViewerAutomationProperties();
-                return;
-            }
-
-            // Drop selection state from the previous page — the cached
-            // letters won't match the new page's geometry and we'd
-            // otherwise hit-test against stale glyphs.
-            _viewer.SinglePagePart.ForgetPageLetters();
-            _viewer.SinglePagePart.ForgetLetterSelection();
-            _viewer.PageCaches.ClearLinks();
+            // A selection belongs to the page that leaves the screen.
             _viewer.ClearSelectionHighlight();
-
-            // Load annotations for the new page and refresh the overlay.
             RefreshPageAnnotations();
-            _viewer.RedrawPageOverlays();
-
-            await _viewer.RenderCurrentPageAsync();
-            _viewer.RaisePageChanged(_viewer.CurrentPage);
-            _viewer.UpdateViewerAutomationProperties();
-
-            // A switch to continuous view that happened while this render awaited
-            // already carried the reading fraction through OnViewModeChanged.
-            // Do not replace it with a late page-top scroll (#1931).
+            _viewer.ContinuousPart.ScrollToPageContinuous(_viewer.CurrentPage);
         }
-    }
+        else if (!_pageFollowsScroll)
+        {
+            _viewer.ContinuousPart.ScrollToPageContinuous(_viewer.CurrentPage);
+        }
+
+        _viewer.RaisePageChanged(_viewer.CurrentPage);
+        _viewer.UpdateViewerAutomationProperties();
+    });
 
     /// <summary>
-    /// The reading-order strategy changed (#774): drop the cached per-page
-    /// letter ordering (single-page and continuous) so the next selection
-    /// re-sorts with the new strategy. Any in-flight selection endpoints are
-    /// cleared because they reference letters from the stale ordering.
+    /// The reading-order strategy changed (#774): the next selection sorts the letters again, and one in
+    /// progress goes, because its ends are letters of the old order.
     /// </summary>
-    internal void OnReadingOrderStrategyChanged()
-    {
-        _viewer.SinglePagePart.ForgetReadingOrder();
-        _viewer.SinglePagePart.ForgetLetterSelection();
-        _viewer.ContinuousPart.InvalidateContinuousCache();
-    }
+    internal void OnReadingOrderStrategyChanged() => _viewer.ContinuousPart.InvalidateContinuousCache();
 
     internal void OnRenderVersionChanged()
     {
@@ -168,29 +115,13 @@ internal sealed class ViewerDocumentReactions
     {
         _viewer.InvalidatePageCache();
         _viewer.ContinuousPart.InvalidateContinuousCache();
-        _viewer.SinglePagePart.ForgetPageLetters();
-        _viewer.SinglePagePart.ForgetLetterSelection();
         _viewer.PageCaches.ClearLinks();
         _viewer.ClearSelectionHighlight();
         RefreshPageAnnotations();
         _viewer.RefreshSelectedAnnotation();
         _viewer.RedrawPageOverlays();
-
-        if (_viewer.ViewMode == PdfViewMode.Continuous)
-        {
-            // #2266: a single-page render of the old content must not land after this.
-            _viewer.SinglePagePart.CancelRender();
-            _viewer.ContinuousPart.RebuildContinuous();
-            _viewer.ContinuousPart.RenderVisibleContinuousTiles();
-            // The hidden single-page Image must not keep the page as it was
-            // before the change (#1473); InvalidatePageCache spared that bitmap
-            // only while shown, and ClearDisplay releases it (#2289).
-            _viewer.ClearDisplay();
-        }
-        else
-        {
-            _ = _viewer.RenderCurrentPageAsync();
-        }
+        _viewer.ContinuousPart.RebuildContinuous();
+        _viewer.ContinuousPart.RenderVisibleContinuousTiles();
     }
 
     internal void RefreshPageAnnotations()

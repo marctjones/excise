@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AwesomeAssertions;
 using Excise.Avalonia.Controls;
 using Excise.Avalonia.Imaging;
@@ -559,8 +560,9 @@ public class PdfViewerHeadlessRenderTests
         var window = new Window
         {
             Content = viewer,
-            Width = 612,
-            Height = 792,
+            // The view draws only what is near the window, and these tests compare the whole page.
+            Width = Math.Ceiling(doc.GetPage(pageNumber).VisualWidth * 96 / 72) + 100,
+            Height = Math.Ceiling(doc.GetPage(pageNumber).VisualHeight * 96 / 72) + 100,
             WindowDecorations = WindowDecorations.None
         };
         window.Show();
@@ -574,12 +576,9 @@ public class PdfViewerHeadlessRenderTests
         // Poll for the async render to produce an Image.Source. The renderer
         // dispatches a background SkiaRenderer.RenderPage and marshals the
         // Bitmap back to the UI thread, so we have to yield repeatedly.
-        var pdfImage = viewer.SinglePagePart.PdfImage;
-        pdfImage.Should().NotBeNull("PdfViewerControl must expose the PdfImage element");
+        await WaitForViewerRender(viewer);
 
-        await WaitForViewerRender(viewer, pdfImage!);
-
-        var bitmap = (Bitmap)pdfImage.Source!;
+        var bitmap = viewer.PagePicture()!;
         var result = DecodeAvaloniaBitmap(bitmap);
 
         window.Close();
@@ -603,8 +602,9 @@ public class PdfViewerHeadlessRenderTests
         var window = new Window
         {
             Content = viewer,
-            Width = 612,
-            Height = 792,
+            // The view draws only what is near the window, and these tests compare the whole page.
+            Width = Math.Ceiling(doc.GetPage(pageNumber).VisualWidth * 96 / 72) + 100,
+            Height = Math.Ceiling(doc.GetPage(pageNumber).VisualHeight * 96 / 72) + 100,
             WindowDecorations = WindowDecorations.None
         };
         window.Show();
@@ -612,33 +612,31 @@ public class PdfViewerHeadlessRenderTests
         await Task.Delay(50);
         viewer.Document = doc;
 
-        var pdfImage = viewer.SinglePagePart.PdfImage;
-        pdfImage.Should().NotBeNull("PdfViewerControl must expose the PdfImage element");
+        await WaitForViewerRender(viewer, renderTimeout);
 
-        await WaitForViewerRender(viewer, pdfImage!, renderTimeout);
+        var displayed = DecodeAvaloniaBitmap(viewer.PagePicture()!);
 
-        var imageSource = (Bitmap)pdfImage!.Source!;
-        var displayed = DecodeAvaloniaBitmap(imageSource);
-
-        // The source bitmap is deliberately stamped at 96 DPI (non-96 stamps
-        // are mispainted by Avalonia; see #697) and its explicitly assigned
-        // Image dimensions carry the actual layout size. Capture the actual
-        // Image visual at that scale. Capturing the whole ScrollViewer instead
-        // includes clipping and scrollbar layout, which is viewer chrome rather
-        // than a change to the page pixels under test.
-        var dipW = displayed.Width;
-        var dipH = displayed.Height;
-        pdfImage.Width = dipW;
-        pdfImage.Height = dipH;
-        pdfImage.Measure(new Size(dipW, dipH));
-        pdfImage.Arrange(new Rect(0, 0, dipW, dipH));
+        // Capture the image element by itself, not with the scroll bars and the page's edge around it.
+        var pdfImage = viewer.GetVisualDescendants().OfType<Image>().Single(i => i.DataContext is PdfPageSlot && i.Source == viewer.DrawnPart());
+        var drawn = viewer.DrawnPart()!.PixelSize;
+        pdfImage.Width = drawn.Width;
+        pdfImage.Height = drawn.Height;
+        pdfImage.Measure(new Size(drawn.Width, drawn.Height));
+        pdfImage.Arrange(new Rect(0, 0, drawn.Width, drawn.Height));
         Dispatcher.UIThread.RunJobs();
         await Task.Delay(50);
 
         using var renderTarget = new RenderTargetBitmap(
-            new PixelSize(displayed.Width, displayed.Height), new Vector(96, 96));
+            new PixelSize(drawn.Width, drawn.Height), new Vector(96, 96));
         renderTarget.Render(pdfImage);
-        var visualSurface = DecodeAvaloniaBitmap(renderTarget);
+        // On white, as the page's border shows it: a page that isn't a whole number of pixels ends in a part of one.
+        var visualSurface = new SKBitmap(displayed.Width, displayed.Height);
+        using (var canvas = new SKCanvas(visualSurface))
+        using (var surface = DecodeAvaloniaBitmap(renderTarget))
+        {
+            canvas.Clear(SKColors.White);
+            canvas.DrawBitmap(surface, 0, 0);
+        }
 
         window.Close();
         doc.Dispose();
@@ -646,7 +644,7 @@ public class PdfViewerHeadlessRenderTests
         return new ViewerVisualCapture(displayed, visualSurface);
     }
 
-    private async Task WaitForViewerRender(PdfViewerControl viewer, Image pdfImage, TimeSpan? timeout = null)
+    private async Task WaitForViewerRender(PdfViewerControl viewer, TimeSpan? timeout = null)
     {
         // Render completes in ~2s locally, but the first render on a cold CI
         // runner (JIT + xvfb + SkiaSharp native init) can take far longer, so a
@@ -659,13 +657,13 @@ public class PdfViewerHeadlessRenderTests
         var deadline = DateTime.UtcNow + effectiveTimeout;
         while (DateTime.UtcNow < deadline)
         {
-            if (viewer.HasError || (!viewer.IsLoading && pdfImage.Source != null))
+            if (viewer.HasError || (!viewer.IsLoading && viewer.DrawnPart() != null))
                 break;
             await Task.Delay(50);
         }
 
         viewer.HasError.Should().BeFalse($"viewer reported error: {viewer.ErrorMessage}");
-        pdfImage.Source.Should().NotBeNull(
+        viewer.DrawnPart().Should().NotBeNull(
             $"viewer should have rendered the requested page within {effectiveTimeout.TotalSeconds:0}s");
         viewer.IsLoading.Should().BeFalse();
     }
@@ -698,16 +696,8 @@ public class PdfViewerHeadlessRenderTests
             ? Excise.Core.Document.PdfDocument.Open(pdfBytes)
             : Excise.Core.Document.PdfDocument.Open(pdfBytes, new Excise.Core.Document.PdfOpenOptions { UserPassword = password });
         var page = doc.GetPage(pageNumber);
-        // The DPI the viewer actually rasterizes at, from its own plan. The
-        // headless host runs at zoom 1 × dpr 1, which is 96 DPI for a normal
-        // page since #1487 (device resolution) and lower for a budget-clamped
-        // one. This used to be the logical layout DPI (120), which equalled the
-        // render DPI at scale 1 only while the render DPI was the layout scale.
-        // What this suite guards is that the GUI display path preserves the
-        // renderer's pixels, not which DPI the plan picks.
-        var logicalDpi = PdfViewerControl.EffectiveSinglePageRenderDpi(page);
-        var dpi = PdfViewerControl.SinglePageRenderPlan(logicalDpi, 1.0,
-            PdfViewerControl.MaxSinglePageRenderScale(page.VisualWidth, page.VisualHeight, logicalDpi)).DeviceDpi;
+        // The DPI the viewer draws at, at zoom 1 on a display without scaling.
+        const int dpi = 96;
         var renderer = new Excise.Rendering.SkiaRenderer();
         return renderer.RenderPage(page, new Excise.Rendering.RenderOptions
         {

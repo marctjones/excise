@@ -193,7 +193,7 @@ internal sealed class ViewerCacheTrimCoordinator : IDisposable
     }
 
     // A render pass follows each of these: the page or band changes, or (for
-    // IsLoading) a single-page render starts or lands. Document is also the
+    // IsLoading) the page shown alone is being drawn or has been. Document is also the
     // document-open sample point for the GC fallback.
     private static bool IsActivityProperty(AvaloniaProperty property) =>
         property == PdfViewerControl.ZoomLevelProperty

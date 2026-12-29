@@ -83,15 +83,13 @@ public sealed class FindOverLineBreakTests : IDisposable
 
         var deadline = DateTime.UtcNow.AddSeconds(20);
         IReadOnlyList<PdfSearchHighlight> Continuous() => viewer.ContinuousPart.ContinuousSlots?[0].SearchRects ?? [];
-        while (DateTime.UtcNow < deadline && (Continuous().Count < 2 || viewer.SinglePagePart.SearchHighlightsLayer.Highlights.Count < 2))
+        while (DateTime.UtcNow < deadline && Continuous().Count < 2)
             await Task.Delay(50);
 
-        foreach (var shown in new[] { Continuous(), viewer.SinglePagePart.SearchHighlightsLayer.Highlights })
-        {
-            shown.Should().HaveCount(2).And.OnlyContain(h => h.IsCurrent);
-            shown[1].Y.Should().BeGreaterThan(shown[0].Y + shown[0].Height * 0.5, "the second line is below the first");
-            shown[1].X.Should().BeGreaterThan(shown[0].X, "it starts at the right");
-        }
+        var shown = Continuous();
+        shown.Should().HaveCount(2).And.OnlyContain(h => h.IsCurrent);
+        shown[1].Y.Should().BeGreaterThan(shown[0].Y + shown[0].Height * 0.5, "the second line is below the first");
+        shown[1].X.Should().BeGreaterThan(shown[0].X, "it starts at the right");
     }
 
     // Drawn from left to right, both ending at the right at about x = 300: "אאא בבב", "גגג דדד".

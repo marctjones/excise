@@ -32,9 +32,6 @@ public class PdfViewerViewportDiagnosticsTests
             var fresh = viewer.GetRenderDiagnostics();
 
             fresh.ViewMode.Should().Be(PdfViewMode.SinglePage);
-            fresh.SinglePageEntryCount.Should().Be(0);
-            fresh.SinglePageHits.Should().Be(0);
-            fresh.SinglePageMisses.Should().Be(0);
             fresh.ContinuousEntryCount.Should().Be(0);
             fresh.ContinuousResidentBytes.Should().Be(0);
             fresh.ContinuousHits.Should().Be(0);
@@ -42,26 +39,20 @@ public class PdfViewerViewportDiagnosticsTests
             // The limits are read from the public knobs, not restated here: a
             // hard-coded copy of the defaults would keep passing on a diagnostics
             // type that returned constants instead of the live viewer state.
-            fresh.SinglePageCapacity.Should().Be(viewer.SinglePageCacheCapacity);
             fresh.ContinuousByteBudget.Should().Be(viewer.ContinuousTileCacheByteBudget);
-            fresh.SinglePageByteBudget.Should().Be(viewer.SinglePageCacheByteBudget);
 
             // ...and a value that is NOT the default must show up, which a
             // constant-returning diagnostics type cannot do.
-            viewer.SinglePageCacheCapacity = viewer.SinglePageCacheCapacity + 2;
             viewer.ContinuousTileCacheByteBudget = viewer.ContinuousTileCacheByteBudget / 2 + 1;
-            viewer.SinglePageCacheByteBudget = viewer.SinglePageCacheByteBudget / 2 + 1;
 
             var configured = viewer.GetRenderDiagnostics();
-            configured.SinglePageCapacity.Should().Be(fresh.SinglePageCapacity + 2);
             configured.ContinuousByteBudget.Should().Be(fresh.ContinuousByteBudget / 2 + 1);
-            configured.SinglePageByteBudget.Should().Be(fresh.SinglePageByteBudget / 2 + 1);
             return true;
         });
     }
 
     [Fact]
-    public async Task DiagnosticsAndScrollIntents_UseTheActiveViewportInBothModes()
+    public async Task DiagnosticsAndScrollIntents_WorkInBothModes()
     {
         await OnUiThread(() =>
         {
@@ -76,10 +67,9 @@ public class PdfViewerViewportDiagnosticsTests
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
 
-            var single = viewer.SinglePagePart.PdfScrollViewer!;
-            var continuous = viewer.ContinuousPart.ContinuousScrollViewer!;
+            var scroller = viewer.ContinuousPart.ContinuousScrollViewer!;
 
-            ConfigureScrollableViewport(window, single, contentHeight: 900);
+            ConfigureScrollableViewport(window, scroller, contentHeight: 900);
             var singleSnapshot = viewer.GetViewportDiagnostics();
 
             singleSnapshot.IsAvailable.Should().BeTrue();
@@ -87,11 +77,12 @@ public class PdfViewerViewportDiagnosticsTests
             singleSnapshot.Extent.Height.Should().BeGreaterThan(singleSnapshot.Viewport.Height);
             viewer.TrySetViewportVerticalFraction(0.5).Should().BeTrue();
             viewer.GetViewportDiagnostics().Offset.Y.Should().BeApproximately(
-                (single.Extent.Height - single.Viewport.Height) * 0.5,
+                (scroller.Extent.Height - scroller.Viewport.Height) * 0.5,
                 0.01);
+            viewer.TrySetViewportVerticalFraction(0).Should().BeTrue();
 
             viewer.ViewMode = PdfViewMode.Continuous;
-            ConfigureScrollableViewport(window, continuous, contentHeight: 1_200);
+            ConfigureScrollableViewport(window, scroller, contentHeight: 1_200);
             var continuousSnapshot = viewer.GetViewportDiagnostics();
 
             continuousSnapshot.IsAvailable.Should().BeTrue();
@@ -99,8 +90,6 @@ public class PdfViewerViewportDiagnosticsTests
             continuousSnapshot.Extent.Height.Should().BeGreaterThan(continuousSnapshot.Viewport.Height);
             viewer.TryScrollViewportBy(75).Should().BeTrue();
             viewer.GetViewportDiagnostics().Offset.Y.Should().BeApproximately(75, 0.01);
-            single.Offset.Y.Should().BeGreaterThan(0,
-                "continuous scrolling must not mutate the inactive single-page viewport");
 
             window.Close();
             return true;

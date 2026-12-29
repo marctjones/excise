@@ -180,13 +180,13 @@ public sealed class SingleMainViewPagesAndFindTests : IDisposable
         vm.ViewMode = PdfViewMode.SinglePage;
         vm.SearchText = "consideration";
         vm.FindNow();
-        var layer = view.Viewer.SinglePagePart.SearchHighlightsLayer!;
-        (await UiWait.UntilAsync(() => layer.Highlights.Count == 1, window)).Should().BeTrue();
-        layer.Highlights[0].Width.Should().BeGreaterThan(layer.Highlights[0].Height);
+        IReadOnlyList<PdfSearchHighlight> Found() => view.Viewer.PageSlot()?.SearchRects ?? [];
+        (await UiWait.UntilAsync(() => Found().Count == 1, window)).Should().BeTrue();
+        Found()[0].Width.Should().BeGreaterThan(Found()[0].Height);
 
         await vm.RotateViewRightCommand.Execute();
 
-        (await UiWait.UntilAsync(() => layer.Highlights[0].Height > layer.Highlights[0].Width, window))
+        (await UiWait.UntilAsync(() => Found() is [var word] && word.Height > word.Width, window))
             .Should().BeTrue("the word runs down the page now");
         window.Close();
     }

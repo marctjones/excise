@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Excise.Core.Document;
 
@@ -18,6 +19,28 @@ internal sealed class ContinuousSearchHighlights
     private IReadOnlyList<PdfPageRect> _currentSearchHighlight = [];
     private int _searchHighlightsVersion;
 
+    // What the host added by itself, beside the matches it is asked for.
+    private readonly List<PdfPageRect> _added = [];
+    private readonly List<PdfPageRect> _addedCurrent = [];
+
+    /// <summary>Replace the highlights the host gives by themselves.</summary>
+    internal void SetAdded(IEnumerable<PdfPageRect> areas, IEnumerable<PdfPageRect> current)
+    {
+        _added.Clear();
+        _addedCurrent.Clear();
+        _added.AddRange(areas);
+        _addedCurrent.AddRange(current);
+        Changed();
+    }
+
+    internal void Add(PdfPageRect area, bool isCurrent)
+    {
+        _added.Add(area);
+        if (isCurrent)
+            _addedCurrent.Add(area);
+        Changed();
+    }
+
     /// <summary>
     /// Replace the search highlights: <paramref name="pageHighlights"/> gives one page's match
     /// rectangles (1-based page number), <paramref name="current"/> is drawn stronger.
@@ -26,6 +49,11 @@ internal sealed class ContinuousSearchHighlights
     {
         _searchHighlights = pageHighlights;
         _currentSearchHighlight = current;
+        Changed();
+    }
+
+    private void Changed()
+    {
         _searchHighlightsVersion++;
         if (_view.Slots == null)
             return;
@@ -51,7 +79,7 @@ internal sealed class ContinuousSearchHighlights
         slot.SearchRectsVersion = _searchHighlightsVersion;
         slot.SearchRectsZoom = _view.ZoomLevel;
 
-        if (_searchHighlights is not { } provider || _view.Document is not { } doc || _view.ZoomLevel <= 0 ||
+        if ((_searchHighlights == null && _added.Count == 0) || _view.Document is not { } doc || _view.ZoomLevel <= 0 ||
             slot.PageNumber < 1 || slot.PageNumber > doc.PageCount)
             return;
 
@@ -59,7 +87,7 @@ internal sealed class ContinuousSearchHighlights
         PdfPage page;
         try
         {
-            areas = provider(slot.PageNumber);
+            areas = [.. (_searchHighlights?.Invoke(slot.PageNumber) ?? []).Union(_added.Where(a => a.PageNumber == slot.PageNumber))];
             if (areas.Count == 0)
                 return;
             page = _view.State.ShownPage(doc, slot.PageNumber);
@@ -77,7 +105,7 @@ internal sealed class ContinuousSearchHighlights
             var area = areas[i];
             var r = _view.PageRectToSlot(page, area);
             rects[i] = new PdfSearchHighlight(
-                r.X, r.Y, r.Width, r.Height, isCurrent: _currentSearchHighlight.Contains(area));
+                r.X, r.Y, r.Width, r.Height, isCurrent: _currentSearchHighlight.Contains(area) || _addedCurrent.Contains(area));
         }
         slot.SearchRects = rects;
     }
@@ -112,7 +140,7 @@ internal sealed class ContinuousSearchHighlights
             _view.Position.ScrollSideways(Math.Max(0, left - (viewport.Width / 3)));
 
         var top = slot.TopDip + r.Y;
-        if (settled && top >= offset.Y + coveredTop && top + r.Height <= offset.Y + viewport.Height)
+        if (settled && (_view.ShownAlone == null || _view.IsSlotRealized(slot)) && top >= offset.Y + coveredTop && top + r.Height <= offset.Y + viewport.Height)
             return;
 
         var targetTop = Math.Max(0, top - Math.Max(viewport.Height / 3, coveredTop));

@@ -38,15 +38,15 @@ public class ToolChangeDuringSelectionTests
             viewer.InteractionMode = InteractionMode.Redaction;
             window.MouseUp(onText + moved, MouseButton.Left);
             WaitForPage(window, viewer);
-            viewer.ViewMode.Should().Be(PdfViewMode.SinglePage, "marking works on the single page");
-            viewer.SinglePagePart.HasLetterSelection.Should().BeFalse("nothing was selected in this view yet");
+            viewer.ViewMode.Should().Be(PdfViewMode.Continuous, "marking works in the scrolling view");
+            var selected = viewer.ContinuousPart.SelectionEnds();
 
             window.MouseDown(onText, MouseButton.Left);
             window.MouseMove(onText + moved);
             window.MouseUp(onText + moved, MouseButton.Left);
 
             marked.Should().Be(1);
-            viewer.SinglePagePart.HasLetterSelection.Should().BeFalse();
+            viewer.ContinuousPart.SelectionEnds().Should().Be(selected, "a drag with a tool selects no text");
             window.Close();
             return true;
         }, TestContext.Current.CancellationToken);

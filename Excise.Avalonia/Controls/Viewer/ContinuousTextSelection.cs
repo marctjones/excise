@@ -25,6 +25,14 @@ internal sealed class ContinuousTextSelection
     internal void ClearCacheAndSelection()
     {
         _continuousPageLetterCache.Clear();
+        ForgetSelection();
+    }
+
+    /// <summary>The page's letters in reading order.</summary>
+    internal List<Letter> ReadingLetters(int pageNumber) => GetContinuousPageLetters(pageNumber).Reading;
+
+    internal void ForgetSelection()
+    {
         _continuousSelectionAnchor = null;
         _continuousSelectionFocus = null;
         _continuousSelectionPage = 0;
@@ -113,8 +121,8 @@ internal sealed class ContinuousTextSelection
         letter = null;
         letters = ContinuousPageLetters.Empty;
 
-        // The same funnel as the link hit-test (#667), on the continuous surface.
-        if (!_view.Viewer.TryMapPointerToContent(_view, e, out pageNumber, out var pdfX, out var pdfY))
+        // The same funnel as the link hit-test (#667).
+        if (!_view.Viewer.TryMapPointerToContent(e, out pageNumber, out var pdfX, out var pdfY))
             return false;
 
         letters = GetContinuousPageLetters(pageNumber);
@@ -375,7 +383,7 @@ internal sealed class ContinuousTextSelection
         _view.PageRectToSlot(page, PdfPageRect.FromContentPoints(page.PageNumber, glyph));
 
     /// <summary>
-    /// The panel inside <paramref name="pageNumber"/>'s slot border, whose origin is the
+    /// The picture of <paramref name="pageNumber"/>, whose origin is the
     /// page's top-left corner in <see cref="ContinuousPageView.PageRectToSlot"/>'s space, or null while the
     /// page is not realized (scrolled out of the virtualized window).
     /// </summary>
@@ -385,8 +393,8 @@ internal sealed class ContinuousTextSelection
             return null;
         foreach (var visual in _view.ContinuousItems.GetVisualDescendants())
         {
-            if (visual is Border { DataContext: PdfPageSlot slot, Child: Visual child } && slot.PageNumber == pageNumber)
-                return child;
+            if (visual is Border { DataContext: PdfPageSlot slot, Child: Panel { Children: [{ } picture, ..] } } && slot.PageNumber == pageNumber)
+                return picture;
         }
         return null;
     }

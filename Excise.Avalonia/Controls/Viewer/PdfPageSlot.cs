@@ -183,9 +183,23 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
         DisplayHeight = HeightPt * PdfViewerControl.PointsToDip * zoom;
     }
 
+    /// <summary>What the page list leaves free around the page: the gap below it, or the room above a page shown alone.</summary>
+    public Thickness Surroundings { get => _surroundings; private set => Set(ref _surroundings, value); }
+
+    private static readonly Thickness GapBelow = new(0, 0, 0, PdfViewerControl.PageGapDip);
+    private Thickness _surroundings = GapBelow;
+
+    /// <summary>Place the page as the only one shown, <paramref name="topDip"/> below the view's top.</summary>
+    internal void PlaceAlone(double topDip)
+    {
+        TopDip = topDip;
+        Surroundings = new Thickness(0, topDip, 0, 0);
+    }
+
     internal void ApplyLayout(double topDip, double zoom)
     {
         TopDip = topDip;
+        Surroundings = GapBelow;
         ApplyZoom(zoom);
         RowHeightDip = DisplayHeight;
         RowWidthDip = DisplayWidth;
@@ -208,6 +222,7 @@ internal sealed class PdfPageSlot : INotifyPropertyChanged
     internal void ApplyRowGeometry(double topDip, double rowHeightDip, double rowOffsetDip, double rowWidthDip)
     {
         TopDip = topDip;
+        Surroundings = GapBelow;
         RowHeightDip = rowHeightDip;
         RowOffsetDip = rowOffsetDip;
         RowWidthDip = rowWidthDip;

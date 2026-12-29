@@ -127,7 +127,7 @@ internal sealed class ContinuousBandCompose
         if (target < 1 || target > _view.Slots.Count || target > doc.PageCount)
             return;
         var slot = _view.Slots[target - 1];
-        var predicted = ContinuousLookAheadScheduler.PredictedContinuousOffset(_view.Slots, target, offset, viewport,
+        var predicted = _view.LookAhead.OffsetAfterTurn(_view.Slots, target, offset, viewport,
             _view.ContinuousScrollViewer.Extent.Height);
         var cells = RequiredTileCells(slot.DisplayWidth, slot.DisplayHeight, slot.TopDip,
             predicted, viewport, ContinuousTileQuantumDip, ContinuousTileOverscanDip, _view.SlotLeftInItems(slot));

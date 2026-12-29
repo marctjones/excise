@@ -252,9 +252,7 @@ public class ContinuousNavigationRegressionTests : IDisposable
     /// reader switches to continuous view. The switch carries the reading fraction;
     /// completing the turn must not replace it with a late page-top scroll.
     ///
-    /// <para>Deterministic, not a race: the page-2 render-ahead is held on its render
-    /// thread, so the page turn joins it and stays inside the await while the view
-    /// switches and settles; releasing the hold lets the turn finish.</para>
+    /// <para>Deterministic, not a race: page 2's drawing is held while the view switches and settles.</para>
     /// </summary>
     [FixedAvaloniaFact(Timeout = 60000)]
     public async Task PageTurnStillRenderingWhenTheViewSwitchesToContinuous_PreservesReadingFraction()
@@ -265,7 +263,7 @@ public class ContinuousNavigationRegressionTests : IDisposable
 
         using var hold = new System.Threading.ManualResetEventSlim(false);
         var viewer = new PdfViewerControl();
-        viewer.SinglePagePart.SinglePageLookAheadStartingForTests = page =>
+        viewer.ContinuousPart.ContinuousBandRenderStartingForTests = page =>
         {
             if (page == 2) hold.Wait(TimeSpan.FromSeconds(30));
         };
@@ -274,31 +272,28 @@ public class ContinuousNavigationRegressionTests : IDisposable
         viewer.Document = Excise.Core.Document.PdfDocument.Open(bytes);
         try
         {
-            var single = viewer.SinglePagePart.PdfScrollViewer!;
             var cont = viewer.ContinuousPart.ContinuousScrollViewer!;
             var items = viewer.ContinuousPart.ContinuousItems!;
-            await PumpUntilAsync(window, () => viewer.SinglePagePart.SinglePageLookAheadInFlight && !viewer.IsLoading
-                && single.Extent.Height > single.Viewport.Height + 100, "page 1 shown and page 2 rendering ahead");
+            await PumpUntilAsync(window, () => viewer.ContinuousPart.ContinuousLookAheadInFlight && !viewer.IsLoading
+                && cont.Extent.Height > cont.Viewport.Height + 100, "page 1 shown and page 2 rendering ahead");
 
             const double fraction = 0.2;
-            single.Offset = new global::Avalonia.Vector(single.Offset.X, fraction * single.Extent.Height);
-            await PumpUntilAsync(window, () => Math.Abs(single.Offset.Y / single.Extent.Height - fraction) < 0.001,
-                "the single-page scroller at the probe fraction");
+            var page1 = viewer.PageSlot()!;
+            cont.Offset = new global::Avalonia.Vector(cont.Offset.X, page1.TopDip + (fraction * page1.DisplayHeight));
+            await PumpUntilAsync(window, () => Math.Abs((cont.Offset.Y - page1.TopDip) / page1.DisplayHeight - fraction) < 0.001,
+                "page 1 at the probe fraction");
 
-            int pageChanged = 0;
-            viewer.PageChanged += (_, _) => pageChanged++;
             viewer.CurrentPage = 2;
-            viewer.IsLoading.Should().BeTrue("fixture: the turn joined the held render-ahead and is still awaiting it");
+            viewer.IsLoading.Should().BeTrue("fixture: page 2 is not drawn yet");
             viewer.ViewMode = PdfViewMode.Continuous;
 
             PdfPageSlot Page2() => items.ItemsSource!.Cast<PdfPageSlot>().Single(s => s.PageNumber == 2);
             await PumpUntilAsync(window, () => items.ItemsSource != null && cont.Extent.Height > 0
                 && Math.Abs(cont.Offset.Y - (Page2().TopDip + fraction * Page2().DisplayHeight)) < 1,
                 "continuous view at the carried fraction of page 2");
-            pageChanged.Should().Be(0, "fixture: the page turn has not finished yet");
 
             hold.Set();
-            await PumpUntilAsync(window, () => pageChanged > 0, "the page turn to finish");
+            await PumpUntilAsync(window, () => Page2().Bitmap != null, "page 2 to be drawn");
             for (int i = 0; i < 5; i++) await PumpOnceAsync(window);
 
             viewer.CurrentPage.Should().Be(2);
@@ -308,7 +303,7 @@ public class ContinuousNavigationRegressionTests : IDisposable
         finally
         {
             hold.Set();
-            viewer.SinglePagePart.SinglePageLookAheadStartingForTests = null;
+            viewer.ContinuousPart.ContinuousBandRenderStartingForTests = null;
             window.Close();
             Dispatcher.UIThread.RunJobs();
             viewer.Document?.Dispose();

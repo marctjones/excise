@@ -53,28 +53,6 @@ internal sealed class ViewerCacheGovernance
         }
     }
 
-    internal int SinglePageCacheCapacity
-    {
-        get => _viewer.SinglePagePart.CacheCapacity;
-        set
-        {
-            Dispatcher.UIThread.VerifyAccess();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
-            _viewer.SinglePagePart.CacheCapacity = value;
-        }
-    }
-
-    internal long SinglePageCacheByteBudget
-    {
-        get => _viewer.SinglePagePart.CacheByteBudget;
-        set
-        {
-            Dispatcher.UIThread.VerifyAccess();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
-            _viewer.SinglePagePart.CacheByteBudget = value;
-        }
-    }
-
     internal int ContinuousRenderConcurrency
     {
         get => _viewer.ContinuousPart.ContinuousRenderConcurrency;
@@ -88,12 +66,8 @@ internal sealed class ViewerCacheGovernance
 
     internal bool RenderAheadEnabled
     {
-        get => _viewer.SinglePagePart.RenderAheadEnabled;
-        set
-        {
-            _viewer.ContinuousPart.SetRenderAheadEnabled(value);
-            _viewer.SinglePagePart.SetRenderAheadEnabled(value);
-        }
+        get => _viewer.ContinuousPart.RenderAheadEnabled;
+        set => _viewer.ContinuousPart.SetRenderAheadEnabled(value);
     }
 
     internal void TrimCaches(PdfViewerCacheTrimLevel level)
@@ -103,7 +77,6 @@ internal sealed class ViewerCacheGovernance
             throw new ArgumentOutOfRangeException(nameof(level), level, "unknown cache trim level");
 
         _viewer.ContinuousPart.SuppressContinuousLookAheadAfterTrim();
-        _viewer.SinglePagePart.SuppressSinglePageLookAheadAfterTrim();
 
         var (tiles, tileBytes, lookAheadTiles) = _viewer.ContinuousPart.TrimContinuousTiles(
             level == PdfViewerCacheTrimLevel.Critical
@@ -115,38 +88,26 @@ internal sealed class ViewerCacheGovernance
         if (level == PdfViewerCacheTrimLevel.Critical)
             (composites, compositeBytes) = _viewer.ContinuousPart.ClearCompositesOutsideViewport();
 
-        var (singlePage, singlePageBytes) = _viewer.SinglePagePart.TrimCache();
-
         var bandPages = _viewer.ContinuousPart.ContinuousBandPagesAwaitingTiles();
         var (sampleStreams, sampleBytes) = _viewer.ContinuousPart.ReleaseContinuousImageSamples(
             bandPages, ViewerMetrics.DecodedSampleReleaseTrim);
 
         _viewer.ContinuousPart.RefreshContinuousByteMirrors();
 
-        var result = new PdfViewerControl.CacheTrimResult(level, tiles, tileBytes, composites, compositeBytes, singlePage, singlePageBytes,
+        var result = new PdfViewerControl.CacheTrimResult(level, tiles, tileBytes, composites, compositeBytes,
             sampleStreams, sampleBytes, lookAheadTiles);
         LastCacheTrim = result;
         CacheTrimCount++;
-        ViewerMetrics.RecordCacheTrim(level, tileBytes, compositeBytes, singlePageBytes);
+        ViewerMetrics.RecordCacheTrim(level, tileBytes, compositeBytes);
         if (PdfViewerControl.TraceEnabled)
             PdfViewerControl.Trace($"TrimCaches {result}");
     }
 
-    internal PdfViewerRenderDiagnostics GetRenderDiagnostics()
-    {
-        var single = _viewer.SinglePagePart.CacheDiagnostics();
-        return new PdfViewerRenderDiagnostics(
-            _viewer.ViewMode,
-            single.EntryCount,
-            single.Capacity,
-            single.Hits,
-            single.Misses,
-            _viewer.SinglePagePart.SinglePageCacheResidentBytes(),
-            single.ByteBudget,
-            _viewer.ContinuousPart.ContinuousCacheCount,
-            _viewer.ContinuousPart.ContinuousCacheResidentBytes(),
-            _viewer.ContinuousPart.ContinuousCacheByteBudgetSetting,
-            _viewer.ContinuousPart.ContinuousRenderCacheHitCount,
-            _viewer.ContinuousPart.ContinuousInFlightCount);
-    }
+    internal PdfViewerRenderDiagnostics GetRenderDiagnostics() => new(
+        _viewer.ViewMode,
+        _viewer.ContinuousPart.ContinuousCacheCount,
+        _viewer.ContinuousPart.ContinuousCacheResidentBytes(),
+        _viewer.ContinuousPart.ContinuousCacheByteBudgetSetting,
+        _viewer.ContinuousPart.ContinuousRenderCacheHitCount,
+        _viewer.ContinuousPart.ContinuousInFlightCount);
 }

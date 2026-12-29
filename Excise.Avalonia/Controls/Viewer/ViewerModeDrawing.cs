@@ -25,7 +25,7 @@ internal sealed class ViewerModeDrawing
     /// <summary>Show a shape on a page, in the layer the view on screen has for that page's tools.</summary>
     private bool ShowOn(int page, Control shape)
     {
-        if (_viewer.Pointer.Mapping.ActiveHitSurface.LayerOn(page, PageLayer.Tool) is not { } layer)
+        if (_viewer.ContinuousPart.LayerOn(page, PageLayer.Tool) is not { } layer)
             return false;
         if (!ReferenceEquals(shape.Parent, layer))
         {

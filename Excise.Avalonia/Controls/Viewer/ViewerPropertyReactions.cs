@@ -62,30 +62,10 @@ internal sealed class ViewerPropertyReactions
             || change.Property == PdfViewerControl.HighlightFormFieldsProperty)
         {
             _viewer.ContinuousPart.InvalidateContinuousCache();
-            _viewer.SinglePagePart.InvalidateSinglePageLookAhead();
-            _viewer.InvalidateVisual();
-            // #1473: no hidden single-page render in continuous view; the switch
-            // to single-page renders with the new annotation settings. The
-            // single-page cache is keyed by page and DPI only, so drop it here
-            // or that switch would show bitmaps rendered with the old settings.
-            // Dropping it disposes the bitmap the hidden Image may still show.
-            if (_viewer.ViewMode == PdfViewMode.Continuous)
-            {
-                _viewer.InvalidatePageCache();
-                _viewer.ClearDisplay();
-                // The pages on screen lost their pixels above, and nothing else asks for new
-                // ones until the reader scrolls: marking text left them blank (#2738).
-                _viewer.ContinuousPart.RenderVisibleContinuousTiles();
-            }
-            else
-            {
-                // The same key problem in single-page view: without the drop,
-                // the re-render is a cache hit on the bitmap rendered with the
-                // old settings (#2088: entering redaction mode kept showing the
-                // §14.6 render). As OnRenderVersionChanged does.
-                _viewer.InvalidatePageCache();
-                _ = _viewer.RenderCurrentPageAsync();
-            }
+            _viewer.InvalidatePageCache();
+            // The pages on screen lost their pixels above, and nothing else asks for new
+            // ones until the reader scrolls: marking text left them blank (#2738).
+            _viewer.ContinuousPart.RenderVisibleContinuousTiles();
         }
     }
 }

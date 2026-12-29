@@ -137,7 +137,7 @@ internal sealed class ViewerPathDrawing
 
 
 
-    private Point PointOn(PointerEventArgs e) => _viewer.Pointer.Mapping.ActiveHitSurface.ToolPointOn(e, _pathPage);
+    private Point PointOn(PointerEventArgs e) => _viewer.ContinuousPart.ToolPointOn(e, _pathPage);
 
 
 

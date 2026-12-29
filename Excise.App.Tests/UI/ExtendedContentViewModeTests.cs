@@ -49,7 +49,7 @@ public sealed class ExtendedContentViewModeTests : IDisposable
     private int HiddenSecretInk(PdfViewerControl viewer)
     {
         var row = UnbalancedFormMarkedContentFixtures.StrayEmcRows.Single(r => r.Text == "HIDDENSECRET");
-        var options = viewer.SinglePagePart.SinglePageRenderOptionsForTests(Dpi) with { AntiAlias = false };
+        var options = new RenderOptions { Dpi = Dpi, AntiAlias = false, ShowExtendedOptionalContent = viewer.ShowExtendedOptionalContent };
         using var doc = PdfDocument.Open(File.ReadAllBytes(_path));
         using var bitmap = new SkiaRenderer().RenderPage(doc.GetPage(1), options);
         int top = (int)(792 - row.PdfY - 11), bottom = (int)(792 - row.PdfY + 3), ink = 0;
@@ -90,15 +90,10 @@ public sealed class ExtendedContentViewModeTests : IDisposable
 
     private static int DisplayedInk(PdfViewerControl viewer, string text)
     {
-        if (viewer.SinglePagePart.PdfImage?.Source is not global::Avalonia.Media.Imaging.WriteableBitmap shown)
+        if (viewer.PagePicture() is not { } shown)
             return -1;
         var row = UnbalancedFormMarkedContentFixtures.StrayEmcRows.Single(r => r.Text == text);
-        global::Avalonia.Platform.ILockedFramebuffer fb;
-        try { fb = shown.Lock(); }
-        // A settings change drops the single-page cache, the shown bitmap with it, before the
-        // new render is published (as OnRenderVersionChanged does): not re-rendered yet.
-        catch (ObjectDisposedException) { return -1; }
-        using var _ = fb;
+        using var fb = shown.Lock();
         var scale = fb.Size.Height / 792.0;
         int top = (int)((792 - row.PdfY - 11) * scale), bottom = (int)((792 - row.PdfY + 3) * scale);
         int left = (int)(95 * scale), right = Math.Min(fb.Size.Width, (int)(260 * scale)), ink = 0;

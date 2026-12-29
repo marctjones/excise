@@ -47,7 +47,7 @@ public sealed class SharedCheckBoxTests
             await vm.FormFields.CheckBoxRedraw;
             // The redraw must not leave the page image showing a disposed bitmap: a layout pass before
             // the new render lands (the next click, a resize) measures it.
-            viewer.SinglePagePart.PdfImage.InvalidateMeasure();
+            viewer.ContinuousPart.ContinuousItems!.InvalidateMeasure();
             window.UpdateLayout();
             Value(Individual).Should().Be("1", "fixture sanity: the click checked Individual");
             await Click(window, viewer, SCorporation);
@@ -158,16 +158,15 @@ public sealed class SharedCheckBoxTests
         try
         {
             await Input(window, viewer, Individual);
-            var image = viewer.SinglePagePart.PdfImage;
-            for (int i = 0; i < 200 && image.Source == null; i++)
+            for (int i = 0; i < 200 && viewer.DrawnPart() == null; i++)
             {
                 await Task.Delay(50);
                 Dispatcher.UIThread.RunJobs();
             }
-            image.Source.Should().NotBeNull("fixture sanity: the page is drawn");
+            viewer.DrawnPart().Should().NotBeNull("fixture sanity: the page is drawn");
 
             viewer.RenderVersion++;
-            image.InvalidateMeasure();
+            viewer.ContinuousPart.ContinuousItems!.InvalidateMeasure();
             var measure = () => window.UpdateLayout();
             measure.Should().NotThrow("the image still shows the page as it was, and must be able to measure it");
 

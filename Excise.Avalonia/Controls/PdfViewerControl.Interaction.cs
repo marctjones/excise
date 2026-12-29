@@ -43,16 +43,9 @@ public partial class PdfViewerControl
     private void OnInteractionLayerPointerReleased(object? sender, PointerReleasedEventArgs e) => _pointer.OnInteractionLayerPointerReleased(sender, e);
 
 
-    /// <summary>
-    /// The funnel for one view's surface (#1842): the surface says which page is under
-    /// the pointer and where, tagged with its own DIP space and scale, and this performs
-    /// the one conversion to content points.
-    /// </summary>
     internal bool TryMapPointerToContent(
         PointerEventArgs e, out int pageNumber, out double pdfX, out double pdfY) => _pointer.Mapping.TryMapPointerToContent(e, out pageNumber, out pdfX, out pdfY);
 
-    internal bool TryMapPointerToContent(
-        IPageHitSurface surface, PointerEventArgs e, out int pageNumber, out double pdfX, out double pdfY) => _pointer.Mapping.TryMapPointerToContent(surface, e, out pageNumber, out pdfX, out pdfY);
 
 
     /// <summary>

@@ -47,7 +47,6 @@ public class ContinuousImageSampleReleaseTests
         var (window, viewer, items) = ContinuousTileEvictionCompositeTests.ShowContinuousViewerWithoutSinglePageRender(ImageDocument(pageCount));
         try
         {
-            viewer.SinglePagePart.SinglePagePublishCount.Should().Be(0, "fixture: no single-page render competes with the continuous one");
             var first = await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 1);
             var reference = PixelCopy.Of(first);
             reference.InkFraction().Should().BeGreaterThan(0.0005, "fixture: page 1 must show its images");
@@ -157,7 +156,7 @@ public class ContinuousImageSampleReleaseTests
             // it to continuous, and that first single-page render may already have
             // decoded page 1's image. Nothing continuous has read it (every page 1
             // band render is held), so give it back to start from "not decoded".
-            _out.WriteLine($"before hold release: own1.IsDecoded={own1.IsDecoded} singlePagePublishes={viewer.SinglePagePart.SinglePagePublishCount} " +
+            _out.WriteLine($"before hold release: own1.IsDecoded={own1.IsDecoded} " +
                            $"recorded=[{string.Join(",", viewer.ContinuousPart.ContinuousImageSamplesForTests.RecordsForTests.Keys.Order())}]");
             viewer.ContinuousPart.ContinuousImageSamplesForTests.StreamsOf(1).Should().BeEmpty("fixture: no band render of page 1 has landed");
             own1.TryReleaseDecoded();

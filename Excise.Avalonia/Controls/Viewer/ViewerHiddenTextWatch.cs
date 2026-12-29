@@ -4,7 +4,7 @@ using System.Collections.Specialized;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// Hidden-text highlights follow the bound collection (#2814). Drawing stays on the single-page view.
+/// Hidden-text highlights follow the bound collection (#2814). <see cref="ViewerPageBoxes"/> draws them.
 /// </summary>
 internal sealed class ViewerHiddenTextWatch
 {

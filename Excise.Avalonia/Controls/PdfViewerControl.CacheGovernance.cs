@@ -18,7 +18,7 @@ namespace Excise.Avalonia.Controls;
 /// </para>
 /// <para>
 /// Trims. #1478: release cached bitmaps on request instead of holding the fixed
-/// budgets (<see cref="ContinuousCacheByteBudget"/>, the single-page LRU)
+/// budget (<see cref="ContinuousCacheByteBudget"/>)
 /// until the document changes. The control only offers the mechanism; the
 /// host decides when to call it (OS memory pressure, window deactivation,
 /// idle), so nothing here is platform-specific or runs on a timer.
@@ -31,7 +31,6 @@ namespace Excise.Avalonia.Controls;
 /// <item>A composite is bound to an Image, so a trim never disposes it. It
 /// is released through <see cref="PdfPageSlot.ClearComposite"/>, which moves
 /// the binding first and disposes later.</item>
-/// <item>The bitmap the single-page Image shows is never dropped.</item>
 /// <item>In-flight cell renders are not cancelled. Their keys are not in the
 /// tile cache until they land, so dropping cache entries cannot touch them,
 /// and they still check the continuous view's required keys when they
@@ -89,32 +88,6 @@ public partial class PdfViewerControl
     public long ContinuousTileCacheResidentBytes => _cacheGovernance.ContinuousTileCacheResidentBytes;
 
     /// <summary>
-    /// How many rendered pages the single-page view keeps for instant
-    /// back-navigation (default 6). UI thread only. Lowering it disposes the
-    /// least-recently-used bitmaps at once, never the one on screen.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The value is not positive.</exception>
-    public int SinglePageCacheCapacity
-    {
-        get => _cacheGovernance.SinglePageCacheCapacity;
-        set => _cacheGovernance.SinglePageCacheCapacity = value;
-    }
-
-    /// <summary>
-    /// Bytes the single-page view's bitmap cache may hold (default 160 MiB, which keeps
-    /// twelve device-pixel US Letter pages at a device-pixel ratio of 2 and zoom 1; #1614).
-    /// The second bound next to <see cref="SinglePageCacheCapacity"/>: whichever is
-    /// reached first evicts. UI thread only. Lowering it disposes the least-recently-used
-    /// bitmaps at once, never the one on screen, which alone may exceed it.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The value is not positive.</exception>
-    public long SinglePageCacheByteBudget
-    {
-        get => _cacheGovernance.SinglePageCacheByteBudget;
-        set => _cacheGovernance.SinglePageCacheByteBudget = value;
-    }
-
-    /// <summary>
     /// How many continuous-view band renders may run at once (default
     /// clamp(CPU count - 1, 2, 6)). UI thread only. Renders that start after
     /// the change use the new width; renders already waiting or running finish
@@ -130,8 +103,7 @@ public partial class PdfViewerControl
     /// <summary>
     /// Whether the viewer renders the next and previous page ahead (#1564).
     /// Default on. Tests turn it off to compare a cold page turn with a
-    /// pre-rendered one. Each view keeps its own copy of the switch and cancels
-    /// its own look-ahead when it is turned off.
+    /// pre-rendered one. Turning it off cancels what is being drawn ahead.
     /// </summary>
     internal bool RenderAheadEnabled
     {
@@ -162,7 +134,6 @@ public partial class PdfViewerControl
         PdfViewerCacheTrimLevel Level,
         int Tiles, long TileBytes,
         int Composites, long CompositeBytes,
-        int SinglePageBitmaps, long SinglePageBytes,
         int DecodedSampleStreams = 0, long DecodedSampleBytes = 0,
         int LookAheadTiles = 0)
     {
@@ -170,27 +141,19 @@ public partial class PdfViewerControl
         /// Bitmap bytes only (native pixels). Decoded samples are managed
         /// memory and are reported separately in <see cref="DecodedSampleBytes"/>.
         /// </summary>
-        public long TotalBytes => TileBytes + CompositeBytes + SinglePageBytes;
+        public long TotalBytes => TileBytes + CompositeBytes;
     }
 
     // ── diagnostics ──────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Capture the active single-page or continuous viewport without exposing
+    /// Capture the viewport without exposing
     /// template implementation details.
     /// </summary>
     public PdfViewerViewportDiagnostics GetViewportDiagnostics() => _viewport.GetViewportDiagnostics();
 
     /// <summary>
-    /// True while single-page work that the viewer started on its own is still
-    /// running, so a measurement can wait for the viewer to go quiet.
-    /// </summary>
-    internal bool HasPendingSinglePageWork => IsLoading;
-
-    /// <summary>
-    /// Capture explicit telemetry for the viewer-owned single-page and
-    /// continuous render caches. The two caches remain separate because their
-    /// keys, retention budgets, and invalidation lifetimes differ.
+    /// Capture explicit telemetry for the viewer's render cache.
     /// </summary>
     public PdfViewerRenderDiagnostics GetRenderDiagnostics() => _cacheGovernance.GetRenderDiagnostics();
 
@@ -215,9 +178,6 @@ public partial class PdfViewerControl
     /// <summary>This viewer's <c>viewer</c> tag on the per-viewer gauges (#1491).</summary>
     internal int MetricsViewerId { get; }
 
-
-    internal SinglePageRenderLifetime<global::Avalonia.Media.Imaging.WriteableBitmap>.CacheDiagnostics
-        MetricsSinglePageCache() => SinglePagePart.CacheDiagnostics();
 
     // #1491 gauge sources, owned by the continuous view (its mirrors are refreshed
     // on the UI thread; ViewerMetrics reads them from the listener's thread).

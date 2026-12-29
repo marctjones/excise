@@ -30,15 +30,11 @@ public class ViewerMetricsTests
         ViewerMetrics.BandRenderDuration,
         ViewerMetrics.LookAheadRenderDuration,
         ViewerMetrics.CompositeSize,
-        ViewerMetrics.SinglePageRenderDuration,
         ViewerMetrics.ContinuousTileBytes,
         ViewerMetrics.ContinuousCompositeBytes,
         ViewerMetrics.ContinuousTileCount,
         ViewerMetrics.ContinuousInFlight,
         ViewerMetrics.ContinuousCacheHits,
-        ViewerMetrics.SinglePageEntries,
-        ViewerMetrics.SinglePageHits,
-        ViewerMetrics.SinglePageMisses,
         ViewerMetrics.CacheTrims,
         ViewerMetrics.CacheTrimReleasedBytes,
         ViewerMetrics.DecodedSampleReleases,
@@ -66,10 +62,9 @@ public class ViewerMetricsTests
         static void Exercise()
         {
             ViewerMetrics.RecordBandRender(TimeSpan.FromMilliseconds(3), 120);
-            ViewerMetrics.RecordLookAheadRender(TimeSpan.FromMilliseconds(3), 120, ViewerMetrics.LookAheadContinuous);
+            ViewerMetrics.RecordLookAheadRender(TimeSpan.FromMilliseconds(3), 120);
             ViewerMetrics.RecordComposite(4096, 120);
-            ViewerMetrics.RecordSinglePageRender(ViewerMetrics.SinglePageRenderStart(), 144);
-            ViewerMetrics.RecordCacheTrim(PdfViewerCacheTrimLevel.Critical, 1, 2, 3);
+            ViewerMetrics.RecordCacheTrim(PdfViewerCacheTrimLevel.Critical, 1, 2);
             ViewerMetrics.RecordDecodedSampleRelease(ViewerMetrics.DecodedSampleReleaseUnrealized, 2, 4096);
         }
     }
@@ -99,16 +94,15 @@ public class ViewerMetricsTests
     {
         using var capture = MetricCapture.Start();
 
-        ViewerMetrics.RecordCacheTrim(PdfViewerCacheTrimLevel.Warn, tileBytes: 4096, compositeBytes: 0, singlePageBytes: 256);
+        ViewerMetrics.RecordCacheTrim(PdfViewerCacheTrimLevel.Warn, tileBytes: 4096, compositeBytes: 0);
 
         capture.Single("excise.viewer.cache.trims").Should()
             .Match<CapturedMeasurement>(m => m.Value == 1 && m.Tag("level") == "warn");
         var released = capture.Of("excise.viewer.cache.trim.released");
-        released.Should().HaveCount(3, "one sample per cache, zero included, so a live session sees what each level touched");
+        released.Should().HaveCount(2, "one sample per cache, zero included, so a live session sees what each level touched");
         released.Should().OnlyContain(m => m.Tag("level") == "warn");
         released.Single(m => m.Tag("kind") == "tiles").Value.Should().Be(4096);
         released.Single(m => m.Tag("kind") == "composites").Value.Should().Be(0);
-        released.Single(m => m.Tag("kind") == "single_page").Value.Should().Be(256);
         capture.Instruments["excise.viewer.cache.trim.released"].Unit.Should().Be("By");
     }
 
@@ -119,31 +113,24 @@ public class ViewerMetricsTests
 
         ViewerMetrics.RecordBandRender(TimeSpan.FromMilliseconds(12.5), 120);
         ViewerMetrics.RecordComposite(1_234_567, 120);
-        ViewerMetrics.RecordSinglePageRender(ViewerMetrics.SinglePageRenderStart(), 144);
 
         capture.Single("excise.viewer.continuous.band.render.duration").Should()
             .Match<CapturedMeasurement>(m => m.Value == 12.5 && m.Tag("dpi") == "120");
         capture.Single("excise.viewer.continuous.composite.size").Should()
             .Match<CapturedMeasurement>(m => m.Value == 1_234_567 && m.Tag("dpi") == "120");
-        capture.Single("excise.viewer.single_page.render.duration").Should()
-            .Match<CapturedMeasurement>(m => m.Value >= 0 && m.Tag("dpi") == "144");
         capture.Instruments["excise.viewer.continuous.band.render.duration"].Unit.Should().Be("ms");
         capture.Instruments["excise.viewer.continuous.composite.size"].Unit.Should().Be("By");
     }
 
     [Fact]
-    public void Metrics_LookAheadRender_IsItsOwnHistogram_TaggedByDpiAndView()
+    public void Metrics_LookAheadRender_IsItsOwnHistogram_TaggedByDpi()
     {
         using var capture = MetricCapture.Start();
 
-        ViewerMetrics.RecordLookAheadRender(TimeSpan.FromMilliseconds(40), 192, ViewerMetrics.LookAheadContinuous);
-        ViewerMetrics.RecordLookAheadRender(TimeSpan.FromMilliseconds(55), 144, ViewerMetrics.LookAheadSinglePage);
+        ViewerMetrics.RecordLookAheadRender(TimeSpan.FromMilliseconds(40), 192);
 
-        var renders = capture.Of("excise.viewer.lookahead.render.duration");
-        renders.Single(m => m.Tag("view") == "continuous").Should()
+        capture.Single("excise.viewer.lookahead.render.duration").Should()
             .Match<CapturedMeasurement>(m => m.Value == 40 && m.Tag("dpi") == "192");
-        renders.Single(m => m.Tag("view") == "single_page").Should()
-            .Match<CapturedMeasurement>(m => m.Value == 55 && m.Tag("dpi") == "144");
         capture.Of("excise.viewer.continuous.band.render.duration").Should().BeEmpty(
             "a render-ahead is not a band the reader waited for (#1564)");
         capture.Instruments["excise.viewer.lookahead.render.duration"].Unit.Should().Be("ms");
@@ -168,7 +155,6 @@ public class ViewerMetricsTests
             capture.ForViewer("excise.viewer.continuous.cache.entries", withTile).Value.Should().Be(1);
             capture.ForViewer("excise.viewer.continuous.cache.resident_bytes", empty).Value.Should().Be(0);
             capture.ForViewer("excise.viewer.continuous.cache.entries", empty).Value.Should().Be(0);
-            capture.ForViewer("excise.viewer.single_page.cache.entries", withTile).Value.Should().Be(0);
             withTile.MetricsViewerId.Should().NotBe(empty.MetricsViewerId);
             return true;
         });

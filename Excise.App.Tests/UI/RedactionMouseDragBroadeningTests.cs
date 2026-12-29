@@ -462,8 +462,8 @@ public class RedactionMouseDragBroadeningTests
             viewer.ZoomLevel.Should().BeApproximately(0.5, 1e-9, "the drift depends on zoom × dpr being 1.429");
 
             var page = vm.PdfCoreDocument!.GetPage(1);
-            var image = viewer.SinglePagePart.PdfImage!;
-            var bitmap = (WriteableBitmap)image.Source!;
+            var image = viewer.PageCanvas();
+            var bitmap = viewer.PagePicture()!;
 
             // Fixture guard: the survivor must sit between pad and pad + drift, or
             // this test is green on both sides of the fix and proves nothing.
@@ -526,7 +526,7 @@ public class RedactionMouseDragBroadeningTests
     private static async Task WaitForFinalSinglePageRender(Window window, PdfViewerControl viewer)
     {
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(60);
-        while (viewer.SinglePagePart.SinglePagePublishCount == 0 || viewer.IsLoading || viewer.SinglePagePart.SinglePagePlaceholderForTests != null)
+        while (viewer.IsLoading || viewer.DrawnPart() == null)
         {
             if (DateTime.UtcNow > deadline)
                 throw new TimeoutException("the single-page render never published");

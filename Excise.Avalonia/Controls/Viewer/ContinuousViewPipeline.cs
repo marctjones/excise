@@ -19,7 +19,7 @@ using static Excise.Avalonia.Controls.PdfViewerControl;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// The continuous view's layout, scroll and composite pipeline. Tile store, schedule,
+/// The page view's layout, scroll and composite pipeline. Tile store, schedule,
 /// look-ahead and the render batch keep their own owners.
 /// </summary>
 internal sealed class ContinuousViewPipeline
@@ -197,6 +197,7 @@ internal sealed class ContinuousViewPipeline
     private void OnContinuousViewportChanged(Size viewport)
     {
         _view.OnScrollViewerViewportChanged(viewport);
+        _layout.Centre(viewport.Height);
         RenderVisibleContinuousTiles();
     }
 
@@ -214,19 +215,13 @@ internal sealed class ContinuousViewPipeline
             var page = _view._state.ShownPage(doc, i);
             slots.Add(new PdfPageSlot(i, page.VisualWidth, page.VisualHeight, _view.ZoomLevel) { Rotation = page.Rotation });
         }
-        var rows = _view.PageSpread == PdfPageSpread.Single
-            ? null
-            : PdfSpreadRow.Build(slots, _view.PageSpread == PdfPageSpread.TwoPagesWithCover);
-        // #1466: a return to this view replaces the slots without going through
-        // InvalidateContinuousCache, so the outgoing slots can still hold their
-        // band-sized composites. Release them rather than leave them to the
-        // finalizer; each slot defers the dispose until its binding has moved.
+        // Shown alone, the page on screen stays there until its successor is drawn.
+        var shown = _view.ViewMode == PdfViewMode.SinglePage && _layout.Only is { Bitmap: not null } only ? only : null;
+        // #1466: the outgoing slots can still hold their band-sized composites. Release them rather
+        // than leave them to the finalizer; each slot defers the dispose until its binding has moved.
         // (A structural refresh DOES invalidate now — #1651.)
-        ReleaseSlotComposites(_layout.Slots);
-        _layout.Replace(slots, rows, _view.ZoomLevel, LayoutHelper.GetLayoutScale(_view));
-        _view.RefreshContinuousByteMirrors();
-        _view.ContinuousItems.ItemsSource = rows is null ? slots : rows;
-        _placement.SizeList();
+        ReleaseSlotComposites(_layout.Slots, except: shown);
+        LayOut(slots, shown);
         _view.Viewer.RedrawPageOverlays(); // the overlays went with the old slots
 
         // Re-assert CurrentPage now that the slots exist.
@@ -244,15 +239,98 @@ internal sealed class ContinuousViewPipeline
         if (!_position.RestoreKeptReading())
         {
             _view._formFields.ClearKeptField();
-            Dispatcher.UIThread.Post(() => _position.GoTo(_view.CurrentPage), DispatcherPriority.Loaded);
+            if (_layout.Only != null)
+                return; // it is the page shown, or the one awaited
+            _goesToCurrentPage = true;
+            Dispatcher.UIThread.Post(GoToCurrentPage, DispatcherPriority.Loaded);
         }
+    }
+
+    // A new page list goes to the current page once it is laid out, unless the view mode puts it somewhere first.
+    private bool _goesToCurrentPage;
+
+    private void GoToCurrentPage()
+    {
+        if (!_goesToCurrentPage)
+            return;
+        _goesToCurrentPage = false;
+        _position.GoTo(_view.CurrentPage);
+    }
+
+    /// <summary>Give the pages to the page list in the layout of the view mode: one of them, rows of two, or all.</summary>
+    /// <param name="shown">A page of the list before, to show until the current page is drawn.</param>
+    private void LayOut(List<PdfPageSlot> slots, PdfPageSlot? shown = null)
+    {
+        foreach (var slot in slots)
+            slot.Row = null;
+        var current = _view.ViewMode == PdfViewMode.SinglePage && slots.Count > 0
+            ? slots[Math.Clamp(_view.CurrentPage, 1, slots.Count) - 1]
+            : null;
+        var rows = current != null || _view.PageSpread == PdfPageSpread.Single
+            ? null
+            : PdfSpreadRow.Build(slots, _view.PageSpread == PdfPageSpread.TwoPagesWithCover);
+        _view.Turn.Await(shown != null ? current : null);
+        _view.Viewer.SetError(null);
+        _layout.Replace(slots, rows, shown ?? current, _view.ContinuousScrollViewer.Viewport.Height,
+            _view.ZoomLevel, LayoutHelper.GetLayoutScale(_view));
+        _view.RefreshContinuousByteMirrors();
+        if (current != null)
+            ShowOnly(_layout.Only!);
+        else
+            _view.ContinuousItems.ItemsSource = rows is null ? slots : rows;
+        _placement.SizeList();
+        RenderVisibleContinuousTiles();
+        _view.Turn.ReportLoading();
+    }
+
+    /// <summary>Put another page in the place of the one shown alone.</summary>
+    internal void ShowOnly(PdfPageSlot slot)
+    {
+        var before = _layout.Only;
+        _layout.ShowOnly(slot);
+        _recomposeFromCacheOnLayout = true;
+        if (_view.ContinuousItems.ItemsSource is not PdfPageSlot[] shown || !ReferenceEquals(shown[0], slot))
+            _view.ContinuousItems.ItemsSource = new[] { slot };
+        if (before != null && !ReferenceEquals(before, slot) && !IsOfThisList(before))
+            before.ClearComposite();
+        _view.UpdateLayout(); // drawn in this frame, from what is cached
+        if (_view.ContinuousItems is { IsMeasureValid: true, IsArrangeValid: true })
+            _layout.Measured(); // also where nothing moved, and so no layout pass ran
+    }
+
+    /// <summary>Whether a slot is one of the current page list, not a page that is kept on screen from the one before.</summary>
+    internal bool IsOfThisList(PdfPageSlot slot) =>
+        _layout.Slots is { } slots && slot.PageNumber <= slots.Count && ReferenceEquals(slots[slot.PageNumber - 1], slot);
+
+    /// <summary>
+    /// Another view mode: the same pages in another layout, at the place the reader is at. Their pictures stay, so
+    /// the page on screen is not drawn again.
+    /// </summary>
+    internal void OnViewModeChanged()
+    {
+        _view.CancelContinuousLookAhead();
+        if (_layout.Slots is not { } slots)
+            return;
+        // While a page gone to is not reached, the scroll position still tells of another page.
+        var fraction = _view.Turn.Awaited is { } awaited ? Math.Max(0, (_view.Turn.OffsetOnAwaited().Y - awaited.TopDip) / awaited.DisplayHeight)
+            : _position.PendingPage is null && (!_goesToCurrentPage || _position.ReadingPage == _view.CurrentPage) ? _position.IntraPageFraction()
+            : 0;
+        _goesToCurrentPage = false;
+        LayOut(slots);
+        _view.UpdateLayout();
+        _position.GoTo(_view.CurrentPage, fraction);
     }
 
     internal void ClearContinuous()
     {
         ReleaseSlotComposites(_layout.Slots);
+        _layout.Only?.ClearComposite();
+        _view.Turn.Await(null);
+        _view.Viewer.SetError(null);
         if (_view.ContinuousItems != null) _view.ContinuousItems.ItemsSource = null;
         _layout.Clear();
+        _placement.SizeList();
+        _view.Turn.ReportLoading();
         // The next document must not start from this one's scroll position: the page it is on is read
         // back from the offset, before the scroll to its own page has run (#2678).
         _position.ScrollToStart();
@@ -261,10 +339,14 @@ internal sealed class ContinuousViewPipeline
 
     // Clear every slot's composite; each slot disposes it once its binding has
     // moved (PdfPageSlot.ReleaseAfterBindingMoves, #1466).
-    private static void ReleaseSlotComposites(IEnumerable<PdfPageSlot>? slots)
+    private static void ReleaseSlotComposites(IEnumerable<PdfPageSlot>? slots, PdfPageSlot? except = null)
     {
         if (slots == null) return;
-        foreach (var slot in slots) slot.ClearComposite();
+        foreach (var slot in slots)
+        {
+            if (!ReferenceEquals(slot, except))
+                slot.ClearComposite();
+        }
     }
 
     // Cancel every in-flight grid-cell render and start a fresh generation. Safe
@@ -278,9 +360,13 @@ internal sealed class ContinuousViewPipeline
         _view.CancelContinuousLookAhead();
     }
 
-    internal void InvalidateContinuousCache(bool keepComposites = false)
+    /// <param name="keepComposites">
+    /// What is on screen stays until it is drawn again. By default so where one page shows at a time.
+    /// </param>
+    internal void InvalidateContinuousCache(bool? keepComposites = null)
     {
         CancelContinuousCellRenders();
+        _view.Viewer.SetError(null); // the page is drawn again
         _continuousRenderPassScheduled = false;
         _position.Forget();
         // Clear each slot's composite (released once its binding has moved,
@@ -288,7 +374,7 @@ internal sealed class ContinuousViewPipeline
         // rebuilt by RebuildContinuous. A reload that keeps its slots (#1876)
         // leaves each composite on screen until the new cells replace it, and
         // drops what a rebuilt slot would have started without.
-        if (keepComposites && _layout.Slots != null)
+        if ((keepComposites ?? _layout.Only != null) && _layout.Slots != null)
         {
             foreach (var slot in _layout.Slots)
             {
@@ -300,6 +386,7 @@ internal sealed class ContinuousViewPipeline
         else
         {
             ReleaseSlotComposites(_layout.Slots);
+            _layout.Only?.ClearComposite();
         }
         _view._tiles.Drop();
         _view.DropPreComposedBand();
@@ -419,6 +506,7 @@ internal sealed class ContinuousViewPipeline
     {
         if (_layout.Slots == null) return;
 
+        _view.Viewer.SetError(null); // the page is drawn again
         var reading = _position.CaptureReading();
         _layout.ApplyZoom(_view.ZoomLevel, LayoutHelper.GetLayoutScale(_view));
         _placement.SizeList();
@@ -450,7 +538,7 @@ internal sealed class ContinuousViewPipeline
 
     internal void RefreshContinuousLayout()
     {
-        if (_view.ViewMode != PdfViewMode.Continuous || _view.Document == null)
+        if (_view.Document == null)
             return;
 
         InvalidateContinuousCache();
@@ -485,7 +573,7 @@ internal sealed class ContinuousViewPipeline
         _keepPagesOnScreenFor = null;
         var doc = _view.Document;
         var slots = _layout.Slots;
-        if (doc == null || !ReferenceEquals(requested, doc) || _view.ViewMode != PdfViewMode.Continuous
+        if (doc == null || !ReferenceEquals(requested, doc)
             || slots == null || slots.Count != doc.PageCount)
             return false;
         for (int i = 0; i < slots.Count; i++)
@@ -501,7 +589,7 @@ internal sealed class ContinuousViewPipeline
     /// <summary>The page layout across changed (#2313): rebuild the page list, keeping the current page.</summary>
     internal void OnPageSpreadChanged()
     {
-        if (_layout.Slots == null || _view.ContinuousItems == null)
+        if (_layout.Slots == null || _layout.Only != null || _view.ContinuousItems == null)
             return;
         RebuildContinuous();
     }
@@ -541,6 +629,9 @@ internal sealed class ContinuousViewPipeline
     {
         if (_view.ContinuousItems == null)
             return 0;
+        // The page list is as wide as the one page it shows.
+        if (_layout.Only is { } only && !ReferenceEquals(slot, only))
+            return 0;
         return Math.Max(0, (_view.ContinuousItems.Bounds.Width - slot.RowWidthDip) / 2) + slot.RowOffsetDip;
     }
 
@@ -548,7 +639,7 @@ internal sealed class ContinuousViewPipeline
 
     private void OnContinuousScrolled()
     {
-        if (_view.ViewMode != PdfViewMode.Continuous || _view.ContinuousScrollViewer == null || _layout.Slots == null)
+        if (_view.ContinuousScrollViewer == null || _layout.Slots == null)
             return;
         if (_position.KeepHeldLeft())
             return; // that scrolled, and came through here
@@ -609,7 +700,7 @@ internal sealed class ContinuousViewPipeline
         if (!_recomposeFromCacheOnLayout)
             return;
         _recomposeFromCacheOnLayout = false;
-        if (_continuousDetached || _view.ContinuousItems == null || _view.ViewMode != PdfViewMode.Continuous
+        if (_continuousDetached || _view.ContinuousItems == null
             || _position.PendingPage is not null)
             return;
         try
@@ -692,7 +783,12 @@ internal sealed class ContinuousViewPipeline
         // Called from fire-and-forget cell renders too; must never throw (a
         // disposed document during teardown would otherwise surface unobserved).
 #pragma warning disable CA1031 // UI boundary: called from fire-and-forget renders, must never throw
-        try { RecomposeSlotCore(slot); } catch { /* reason above: must never throw */ }
+        try
+        {
+            RecomposeSlotCore(slot);
+            _view.Turn.ReportLoading();
+        }
+        catch { /* reason above: must never throw */ }
 #pragma warning restore CA1031
     }
 
@@ -700,7 +796,7 @@ internal sealed class ContinuousViewPipeline
     {
         if (_continuousDetached || _view.ContinuousScrollViewer == null || _view._schedule.DocumentCancelled) return;
         var doc = _view.Document;
-        if (doc == null || slot.PageNumber < 1 || slot.PageNumber > doc.PageCount) return;
+        if (doc == null || slot.PageNumber < 1 || slot.PageNumber > doc.PageCount || !IsOfThisList(slot)) return;
 
         // #1466: only a realized page may hold a composite. A cell render can
         // finish after its page's container was recycled (a page jump realizes
@@ -708,6 +804,11 @@ internal sealed class ContinuousViewPipeline
         // nothing releases until the next render pass.
         if (!IsSlotRealized(slot))
         {
+            if (ReferenceEquals(slot, _view.Turn.Awaited))
+            {
+                _view.Turn.ShowIfDrawn();
+                return;
+            }
             slot.ClearComposite();
             _view.RefreshContinuousByteMirrors();
             // #1492: and its decoded image samples, unless a render of it is
@@ -807,7 +908,7 @@ internal sealed class ContinuousViewPipeline
     /// <paramref name="dpi"/> for its current page size: false at a new zoom,
     /// before first paint and after <see cref="PdfPageSlot.MarkCompositeStale"/>.
     /// </summary>
-    private static bool SlotCompositeIsCurrent(PdfPageSlot slot, int dpi) =>
+    internal static bool SlotCompositeIsCurrent(PdfPageSlot slot, int dpi) =>
         slot.Bitmap != null
         && slot.CompositeKey.Dpi == dpi
         && slot.CompositeKey.PageWidthDip == (int)Math.Round(slot.DisplayWidth)

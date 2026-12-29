@@ -68,30 +68,26 @@ public class PdfViewerControlTests
     }
 
     /// <summary>
-    /// The viewer's error state drives the single-page view's error chrome (#1842 step 7):
-    /// HasError and ErrorMessage stay the viewer's styled properties, and the viewer's class
-    /// handlers show, fill and hide the overlay that now lives in SinglePageView. No other
-    /// test reaches the error overlay; a render failure cannot be forced headless.
+    /// The viewer's error state shows and hides the error overlay.
     /// </summary>
     [FixedAvaloniaFact]
     public void PdfViewerControl_ErrorState_ShowsAndHidesTheErrorOverlay()
     {
         var control = new PdfViewerControl();
-        control.SinglePagePart.ErrorOverlay.IsVisible.Should().BeFalse();
+        var window = new Window { Content = control };
+        window.Show();
+        control.ErrorOverlay.IsVisible.Should().BeFalse();
 
         control.SetValue(PdfViewerControl.ErrorMessageProperty, "Failed to render page: planted");
         control.SetValue(PdfViewerControl.HasErrorProperty, true);
 
-        control.SinglePagePart.ErrorOverlay.IsVisible.Should().BeTrue();
-        control.SinglePagePart.ErrorOverlay.IsHitTestVisible.Should().BeTrue();
-        control.SinglePagePart.ErrorOverlay.Background.Should().NotBeNull("the dim wash is what shows the error");
-        control.SinglePagePart.ErrorMessageText.Text.Should().Be("Failed to render page: planted");
+        control.ErrorOverlay.IsVisible.Should().BeTrue();
+        control.ErrorMessageText.Text.Should().Be("Failed to render page: planted");
 
         control.SetValue(PdfViewerControl.HasErrorProperty, false);
 
-        control.SinglePagePart.ErrorOverlay.IsVisible.Should().BeFalse();
-        control.SinglePagePart.ErrorOverlay.IsHitTestVisible.Should().BeFalse();
-        control.SinglePagePart.ErrorOverlay.Background.Should().BeNull("with no error the overlay must not take clicks");
+        control.ErrorOverlay.IsVisible.Should().BeFalse();
+        window.Close();
     }
 
     #endregion
@@ -489,270 +485,6 @@ public class PdfViewerControlTests
     public void ViewMode_DefaultsToSinglePage()
     {
         new PdfViewerControl().ViewMode.Should().Be(PdfViewMode.SinglePage);
-    }
-
-    [FixedAvaloniaFact]
-    public void ViewMode_TogglesScrollViewerVisibility()
-    {
-        var control = new PdfViewerControl();
-        var single = control.SinglePagePart.PdfScrollViewer!;
-        var continuous = control.ContinuousPart.ContinuousScrollViewer!;
-
-        single.IsVisible.Should().BeTrue("single-page is the default view");
-        continuous.IsVisible.Should().BeFalse();
-
-        control.ViewMode = PdfViewMode.Continuous;
-
-        single.IsVisible.Should().BeFalse();
-        continuous.IsVisible.Should().BeTrue();
-    }
-
-    /// <summary>
-    /// #1473: in continuous view, opening a document, bumping RenderVersion and
-    /// toggling annotations must not render the hidden single-page Image. The
-    /// single page still renders the moment it becomes visible. Each continuous
-    /// path that drops the single-page cache also disposes the bitmap the hidden
-    /// Image last showed, so the Image must let go of it: switching back to
-    /// single-page must lay out and render frames without an
-    /// ObjectDisposedException.
-    /// </summary>
-    [FixedAvaloniaFact]
-    public async Task ContinuousView_DoesNotRenderHiddenSinglePage_AndRendersItWhenShown()
-    {
-        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"excise_hidden_single_{Guid.NewGuid():N}.pdf");
-        TestPdfGenerator.CreateMultiPagePdf(path, pageCount: 3);
-        var bytes = System.IO.File.ReadAllBytes(path);
-        System.IO.File.Delete(path);
-
-        var viewer = new PdfViewerControl { ViewMode = PdfViewMode.Continuous };
-        var window = new Window { Content = viewer, Width = 900, Height = 700 };
-        var dispatcherErrors = new System.Collections.Generic.List<Exception>();
-        DispatcherUnhandledExceptionEventHandler onError = (_, e) => dispatcherErrors.Add(e.Exception);
-        Dispatcher.UIThread.UnhandledException += onError;
-        window.Show();
-        var image = viewer.SinglePagePart.PdfImage!;
-        try
-        {
-            viewer.Document = PdfCoreDocument.Open(bytes);
-            var items = viewer.ContinuousPart.ContinuousItems!;
-            await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 1);
-
-            SinglePageRenderAttempts(viewer).Should().Be(0,
-                "opening a document in continuous view must not render the hidden single page");
-            image.Source.Should().BeNull();
-
-            // Shown: the single page renders.
-            viewer.ViewMode = PdfViewMode.SinglePage;
-            // Source != null alone is not "rendered": the placeholder (a copy of the continuous
-            // composite) is set first, while the real render is still in flight. Leaving single-page
-            // now would let that render land on the hidden Image after the view switch below (#2168).
-            await PumpUntilAsync(window, () => image.Source != null && !viewer.IsLoading);
-            RenderFrames(window);
-            long attemptsAfterShow = SinglePageRenderAttempts(viewer);
-            attemptsAfterShow.Should().BeGreaterThan(0, "switching to single-page renders the current page");
-
-            // Hidden again: a content rewrite and an annotation toggle drop the
-            // single-page cache without rendering the hidden page.
-            viewer.ViewMode = PdfViewMode.Continuous;
-            viewer.RenderVersion++;
-            RenderFrames(window);
-            image.Source.Should().BeNull("RenderVersion disposed the bitmap the hidden Image showed");
-            viewer.ShowAnnotations = !viewer.ShowAnnotations;
-            RenderFrames(window);
-            image.Source.Should().BeNull();
-
-            // A second document opened in continuous view: still no hidden render.
-            var previous = viewer.Document;
-            viewer.Document = PdfCoreDocument.Open(bytes);
-            previous?.Dispose();
-            await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 1);
-            SinglePageRenderAttempts(viewer).Should().Be(attemptsAfterShow,
-                "no continuous-view path may render the hidden single page");
-
-            // Shown again: renders, and the Image never measures a disposed bitmap.
-            viewer.ViewMode = PdfViewMode.SinglePage;
-            RenderFrames(window);
-            await PumpUntilAsync(window, () => image.Source != null && !viewer.IsLoading);
-            RenderFrames(window);
-            ((global::Avalonia.Media.Imaging.Bitmap)image.Source!).PixelSize.Width.Should().BeGreaterThan(0);
-            dispatcherErrors.Should().BeEmpty();
-        }
-        finally
-        {
-            Dispatcher.UIThread.UnhandledException -= onError;
-            window.Close();
-            viewer.Document?.Dispose();
-        }
-
-        static long SinglePageRenderAttempts(PdfViewerControl v)
-        {
-            var d = v.GetRenderDiagnostics();
-            return d.SinglePageHits + d.SinglePageMisses;
-        }
-    }
-
-    /// <summary>
-    /// #1473 follow-up: a continuous-view document change resets the single-page
-    /// logical DPI (ClearDisplay), and the ZoomHost scale (zoom × 96 / logical DPI)
-    /// must follow. RenderCurrentPageAsync refreshes the scale only when a page's
-    /// logical DPI differs from the field, so a reset field with a stale scale
-    /// showed the next ordinary page at a huge page's clamped scale.
-    /// </summary>
-    [FixedAvaloniaFact]
-    public async Task ContinuousDocumentChange_AfterAClampedPage_KeepsTheSinglePageDisplayScale()
-    {
-        var viewer = new PdfViewerControl();
-        var window = new Window { Content = viewer, Width = 900, Height = 700 };
-        window.Show();
-        var image = viewer.SinglePagePart.PdfImage!;
-        var zoomHost = viewer.SinglePagePart.ZoomHost!;
-        try
-        {
-            // A 7200 x 7200 pt page exceeds the single-page pixel budget at 120 DPI,
-            // so its logical DPI clamps (to 81). Opening it sets that DPI and scale
-            // synchronously; the switch and the second document in the same turn
-            // cancel its render.
-            viewer.Document = PdfCoreDocument.Open(SquarePagePdf(7200));
-            var clampedScale = ((global::Avalonia.Media.ScaleTransform)zoomHost.LayoutTransform!).ScaleX;
-            clampedScale.Should().BeGreaterThan(viewer.ZoomLevel * 96.0 / 120.0 + 0.1,
-                "fixture: the huge page must clamp its logical DPI below 120");
-
-            viewer.ViewMode = PdfViewMode.Continuous;
-            var huge = viewer.Document;
-            viewer.Document = PdfCoreDocument.Open(TestPdfGenerator.CreateSimplePdf("ordinary page"));
-            huge?.Dispose();
-
-            viewer.ViewMode = PdfViewMode.SinglePage;
-            var deadline = DateTime.UtcNow.AddSeconds(30);
-            while (image.Source == null && DateTime.UtcNow < deadline)
-            {
-                window.UpdateLayout();
-                Dispatcher.UIThread.RunJobs();
-                await Task.Delay(25);
-            }
-            image.Source.Should().NotBeNull("switching to single-page renders the ordinary page");
-
-            ((global::Avalonia.Media.ScaleTransform)zoomHost.LayoutTransform!).ScaleX
-                .Should().BeApproximately(viewer.ZoomLevel * 96.0 / 120.0, 1e-9,
-                    "an ordinary page renders at the 120 logical DPI, so it must display at zoom x 96/120");
-        }
-        finally
-        {
-            window.Close();
-            viewer.Document?.Dispose();
-        }
-
-        static byte[] SquarePagePdf(int sizePt)
-        {
-            var sb = new StringBuilder();
-            sb.Append("%PDF-1.7\n");
-            var offsets = new int[4];
-            offsets[1] = sb.Length;
-            sb.Append("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n");
-            offsets[2] = sb.Length;
-            sb.Append("2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n");
-            offsets[3] = sb.Length;
-            sb.Append($"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 {sizePt} {sizePt}] >> endobj\n");
-            int xref = sb.Length;
-            sb.Append("xref\n0 4\n0000000000 65535 f \n");
-            for (int i = 1; i <= 3; i++) sb.Append($"{offsets[i]:D10} 00000 n \n");
-            sb.Append($"trailer << /Size 4 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-            return Encoding.ASCII.GetBytes(sb.ToString());
-        }
-    }
-
-    /// <summary>
-    /// #2266: a single-page render still in flight when the view switches to continuous must
-    /// not land on the hidden single-page Image or in its cache. The switch happens while the
-    /// placeholder is up and the sharp render is running; the test then waits for that render
-    /// to finish (the settled count), not for a fixed time, before asserting what it did not do.
-    /// </summary>
-    [FixedAvaloniaFact]
-    public async Task SinglePageRenderInFlight_WhenTheViewSwitchesToContinuous_DoesNotLandOnTheHiddenImage()
-    {
-        var viewer = new PdfViewerControl { ViewMode = PdfViewMode.Continuous };
-        var window = new Window { Content = viewer, Width = 900, Height = 700 };
-        window.Show();
-        var image = viewer.SinglePagePart.PdfImage!;
-        var single = viewer.SinglePagePart;
-        try
-        {
-            viewer.Document = PdfCoreDocument.Open(SlowPagePdf());
-            await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(
-                window, viewer, viewer.ContinuousPart.ContinuousItems!, pageNumber: 1);
-
-            long settledBefore = single.SinglePageRendersSettled;
-            long publishedBefore = single.SinglePagePublishCount;
-            viewer.ViewMode = PdfViewMode.SinglePage;
-            await PumpUntilAsync(window, () => image.Source != null);
-            viewer.IsLoading.Should().BeTrue("fixture: the placeholder is up and the sharp render is still running");
-
-            viewer.ViewMode = PdfViewMode.Continuous;
-            viewer.RenderVersion++;
-            await PumpUntilAsync(window, () => single.SinglePageRendersSettled > settledBefore);
-            RenderFrames(window);
-
-            image.Source.Should().BeNull("the superseded render must not publish to the hidden Image");
-            single.SinglePagePublishCount.Should().Be(publishedBefore);
-            viewer.GetRenderDiagnostics().SinglePageEntryCount.Should().Be(0,
-                "the superseded render must not cache a bitmap nobody shows");
-            viewer.IsLoading.Should().BeFalse("nothing renders the single page while it is hidden");
-
-            // Shown again: a fresh render publishes.
-            viewer.ViewMode = PdfViewMode.SinglePage;
-            await PumpUntilAsync(window, () => single.SinglePagePublishCount > publishedBefore && !viewer.IsLoading);
-            image.Source.Should().NotBeNull();
-        }
-        finally
-        {
-            window.Close();
-            viewer.Document?.Dispose();
-        }
-
-        // One page of 40,000 small filled squares: slow enough that the switch lands mid-render.
-        static byte[] SlowPagePdf()
-        {
-            var content = new StringBuilder();
-            for (int y = 0; y < 200; y++)
-                for (int x = 0; x < 200; x++)
-                    content.Append($"{0.3 + (x + y) % 5 * 0.1:F1} g {50 + x * 2.5:F1} {150 + y * 2.5:F1} 2 2 re f\n");
-            var stream = content.ToString();
-            var sb = new StringBuilder("%PDF-1.7\n");
-            var offsets = new int[5];
-            offsets[1] = sb.Length;
-            sb.Append("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n");
-            offsets[2] = sb.Length;
-            sb.Append("2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n");
-            offsets[3] = sb.Length;
-            sb.Append("3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >> endobj\n");
-            offsets[4] = sb.Length;
-            sb.Append($"4 0 obj << /Length {stream.Length} >>\nstream\n{stream}\nendstream endobj\n");
-            int xref = sb.Length;
-            sb.Append("xref\n0 5\n0000000000 65535 f \n");
-            for (int i = 1; i <= 4; i++) sb.Append($"{offsets[i]:D10} 00000 n \n");
-            sb.Append($"trailer << /Size 5 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
-            return Encoding.ASCII.GetBytes(sb.ToString());
-        }
-    }
-
-    private static void RenderFrames(Window w)
-    {
-        w.UpdateLayout();
-        Dispatcher.UIThread.RunJobs();
-        using (w.CaptureRenderedFrame()) { }
-    }
-
-    private static async Task PumpUntilAsync(Window w, Func<bool> condition)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (!condition())
-        {
-            if (DateTime.UtcNow > deadline)
-                throw new TimeoutException("condition not reached within 30s");
-            w.UpdateLayout();
-            Dispatcher.UIThread.RunJobs();
-            await Task.Delay(25);
-        }
     }
 
     [FixedAvaloniaFact]

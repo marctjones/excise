@@ -78,7 +78,7 @@ public class TextSelectionAlignmentTests
             vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; this battery covers the single-page highlight
             vm.CurrentPageIndex = 19; // page 20: paragraphs of body text
             await PumpUntilAsync(window, () =>
-                viewer.SinglePagePart.PdfImage?.Source != null && !viewer.IsLoading);
+                viewer.DrawnPart() != null && !viewer.IsLoading);
 
             // Set the zoom under test and wait for the raster to settle to it.
             vm.SetManualZoom(zoom);
@@ -100,23 +100,17 @@ public class TextSelectionAlignmentTests
             window.MouseMove(new Point(endX, y));
             window.MouseUp(new Point(endX, y), MouseButton.Left);
             await PumpUntilAsync(window, () =>
-                (viewer.SinglePagePart.TextSelectionLayer?.Children.Count ?? 0) > 0,
+                viewer.SelectionRectangles().Count > 0,
                 timeoutMs: 10000,
                 failure: $"dragging across the text at zoom={zoom} dpr={dpr} must produce selection highlights");
 
             // The highlight layer's rects, mapped to viewer coordinates, must
             // OVERLAP the line we dragged across — 'way off' fails here.
-            var layer = viewer.SinglePagePart.TextSelectionLayer!;
-            var rects = layer.Children.OfType<Rectangle>()
+            var rects = viewer.SelectionRectangles()
                 .Select(r =>
                 {
-                    // Translate BOTH corners so the ZoomHost transform (zoom ×
-                    // display-scale, #693) is applied exactly rather than
-                    // approximated with a manual × zoom.
-                    var tl = layer.TranslatePoint(
-                        new Point(Canvas.GetLeft(r), Canvas.GetTop(r)), viewer)!.Value;
-                    var br = layer.TranslatePoint(
-                        new Point(Canvas.GetLeft(r) + r.Width, Canvas.GetTop(r) + r.Height), viewer)!.Value;
+                    var tl = r.TranslatePoint(default, viewer)!.Value;
+                    var br = r.TranslatePoint(new Point(r.Width, r.Height), viewer)!.Value;
                     return new Rect(tl, br);
                 })
                 .ToList();
@@ -160,7 +154,7 @@ public class TextSelectionAlignmentTests
             vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; this battery covers the single-page highlight
             vm.CurrentPageIndex = 19;
             await PumpUntilAsync(window, () =>
-                viewer.SinglePagePart.PdfImage?.Source != null && !viewer.IsLoading);
+                viewer.DrawnPart() != null && !viewer.IsLoading);
 
             // Churn the zoom the way the live session did, then press Fit Width.
             vm.SetManualZoom(0.525);
@@ -171,13 +165,9 @@ public class TextSelectionAlignmentTests
             var zoom = ZoomOf(viewer);
             await SettleAsync(window, viewer, zoom, dpr);
 
-            // The page's DISPLAYED width must fit the single-page scroll
-            // viewport, and use most of it. The ZoomHost's transformed bounds
-            // ARE the displayed size (its scale is zoom × 96/renderDpi since
-            // the #693 display-scale unification — img.Width × zoom would
-            // overestimate by 25%).
-            var scroller = viewer.SinglePagePart.PdfScrollViewer!;
-            var displayedWidth = viewer.SinglePagePart.ZoomHost!.Bounds.Width;
+            // The page must fit the viewport, and use most of it.
+            var scroller = viewer.Scroller();
+            var displayedWidth = viewer.PageSlot()!.DisplayWidth;
             var viewport = scroller.Viewport.Width;
             viewport.Should().BeGreaterThan(100, "single-page scroller must have a real viewport");
             displayedWidth.Should().BeLessThanOrEqualTo(viewport + 1,
@@ -217,24 +207,12 @@ public class TextSelectionAlignmentTests
         while (Environment.TickCount64 < deadline)
         {
             window.UpdateLayout();
-            var img = viewer.SinglePagePart.PdfImage;
-            var host = viewer.SinglePagePart.ZoomHost;
-            if (img?.Source is Bitmap src && !double.IsNaN(img.Width) && host != null)
+            if (viewer.DrawnPart() is { } drawn && viewer.PageSlot() is { } slot && !viewer.IsLoading)
             {
                 sawBitmap = true;
-                var scale = Math.Max(1.0, zoom * dpr);
-                // The bitmap is 96-stamped (#697), so the layout dip size lives
-                // on the Image's Width (120-dpi DIPs for these pages); the raster
-                // is at device resolution, 96/120 of that × zoom × dpr (#1487).
-                lastPxDelta = Math.Abs(src.PixelSize.Width - img.Width * (96.0 / 120.0) * scale);
+                lastPxDelta = Math.Abs(drawn.PixelSize.Width - slot.TileDisplayWidth * dpr);
                 var pxOk = lastPxDelta <= 10;
-                // The raster alone cannot distinguish two zooms whose device
-                // scale clamps to the same value (e.g. fit≈0.98 and 0.6 at
-                // dpr 1 both floor to scale 1 → 720 px): also require the
-                // LAYOUT to reflect the requested zoom. Displayed width =
-                // img dips × zoom × 96/renderDpi (#693 display unification;
-                // 120 = DefaultRenderDpi for these pages).
-                lastLayoutDelta = Math.Abs(host.Bounds.Width - img.Width * zoom * (96.0 / 120.0));
+                lastLayoutDelta = Math.Abs(slot.DisplayWidth - LayoutWidthAt1(viewer) * zoom);
                 var layoutOk = lastLayoutDelta <= 2;
                 if (pxOk && layoutOk) return;
             }
@@ -244,8 +222,11 @@ public class TextSelectionAlignmentTests
             $"SettleAsync timed out after 20s waiting for zoom={zoom} dpr={dpr} to settle " +
             (sawBitmap
                 ? $"(last pixel delta={lastPxDelta:F1} [want <=10], layout delta={lastLayoutDelta:F1} [want <=2])"
-                : "(PdfImage never got a Bitmap source)"));
+                : "(the page was never drawn)"));
     }
+
+    private static double LayoutWidthAt1(PdfViewerControl viewer) =>
+        viewer.Document!.GetPage(viewer.CurrentPage).VisualWidth * 96 / 72;
 
     private static SKBitmap Capture(PdfViewerControl viewer)
     {
@@ -324,7 +305,7 @@ public class TextSelectionAlignmentTests
             vm.IsTextSelectionMode = true; // #831: selection is default-on; set explicitly (toggling would turn it OFF)
             vm.ViewMode = PdfViewMode.SinglePage; // #815: selection no longer forces single-page; this battery covers the single-page highlight
             await PumpUntilAsync(window, () =>
-                viewer.SinglePagePart.PdfImage?.Source != null && !viewer.IsLoading);
+                viewer.DrawnPart() != null && !viewer.IsLoading);
             await SettleAsync(window, viewer, viewer.ZoomLevel, dpr);
 
             // drag across the page middle to build a selection
@@ -338,7 +319,7 @@ public class TextSelectionAlignmentTests
                 window.MouseUp(new Point(origin.X + ink.Right - 4, y), MouseButton.Left);
             }
             await PumpUntilAsync(window, () =>
-                (viewer.SinglePagePart.TextSelectionLayer?.Children.Count ?? 0) > 0);
+                viewer.SelectionRectangles().Count > 0);
 
             // FIT — the live-repro trigger
             vm.ZoomFitWidthCommand.Execute().Subscribe();
@@ -346,24 +327,19 @@ public class TextSelectionAlignmentTests
             await SettleAsync(window, viewer, viewer.ZoomLevel, dpr);
             await Task.Delay(200); window.UpdateLayout();
 
-            // 1) only the single-page scroller may be visible in an editing mode
-            var single = viewer.SinglePagePart.PdfScrollViewer!;
-            var continuous = viewer.ContinuousPart.ContinuousScrollViewer!;
-            single.IsVisible.Should().BeTrue("select-text mode displays the single-page scroller");
-            continuous.IsVisible.Should().BeFalse(
-                "the continuous scroller must be hidden in an editing mode — a visible one paints stale tiles over/under the page");
+            // 1) one page shows
+            viewer.ContinuousPart.ShownAlone!.PageNumber.Should().Be(viewer.CurrentPage);
 
             // 2) the highlight rects must sit on ink (text), not blank space
-            var layer = viewer.SinglePagePart.TextSelectionLayer!;
-            layer.Children.Count.Should().BeGreaterThan(0, "the selection must survive the fit");
+            viewer.SelectionRectangles().Count.Should().BeGreaterThan(0, "the selection must survive the fit");
             using var after = Capture(viewer);
-            var rect0 = layer.Children.OfType<global::Avalonia.Controls.Shapes.Rectangle>().First();
-            var tl = layer.TranslatePoint(new Point(Canvas.GetLeft(rect0), Canvas.GetTop(rect0)), viewer)!.Value;
+            var rect0 = viewer.SelectionRectangles().First();
+            var tl = rect0.TranslatePoint(default, viewer)!.Value;
             var zoom = viewer.ZoomLevel;
             var probe = new SKRectI(
                 Math.Max(0, (int)(tl.X - 30)), Math.Max(0, (int)(tl.Y - 10)),
-                Math.Min(after.Width, (int)(tl.X + rect0.Width * zoom + 60)),
-                Math.Min(after.Height, (int)(tl.Y + rect0.Height * zoom + 30)));
+                Math.Min(after.Width, (int)(tl.X + rect0.Width + 60)),
+                Math.Min(after.Height, (int)(tl.Y + rect0.Height + 30)));
             var inkNearHighlight = RegionInk(after, probe);
             inkNearHighlight.Should().BeGreaterThan(0,
                 $"after Fit the highlight (viewer {tl}) must still sit on rendered text, " +
@@ -376,13 +352,9 @@ public class TextSelectionAlignmentTests
             // near the top of the displayed image (crop pushes it ~halfway
             // down) and must leave the page's right margin visible (crop fills
             // ink to the image's right edge).
-            var img = viewer.SinglePagePart.PdfImage!;
-            var imgTopLeft = img.TranslatePoint(new Point(0, 0), viewer)!.Value;
-            // ZoomHost bounds = true displayed size (scale is zoom × 96/renderDpi
-            // since the #693 display-scale unification).
-            var zoomHostBounds = viewer.SinglePagePart.ZoomHost!.Bounds;
-            var displayedW = zoomHostBounds.Width;
-            var displayedH = zoomHostBounds.Height;
+            var imgTopLeft = viewer.PageCanvas().TranslatePoint(new Point(0, 0), viewer)!.Value;
+            var displayedW = viewer.PageSlot()!.DisplayWidth;
+            var displayedH = viewer.PageSlot()!.DisplayHeight;
             var pageInk = InkBounds(after);
             (pageInk.Top - imgTopLeft.Y).Should().BeLessThan(displayedH * 0.35,
                 $"page ink must start in the top third of the displayed image (dpr={dpr}); " +

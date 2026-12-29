@@ -48,7 +48,7 @@ internal sealed class ViewerTypewriterBoxes : ITypewriterEditSink
 
         foreach (var operation in operations.Where(o => o.IsPending))
         {
-            if (_viewer.Pointer.Mapping.ActiveHitSurface.LayerOn(operation.PageNumber, PageLayer.Typewriter) is not { } layer)
+            if (_viewer.ContinuousPart.LayerOn(operation.PageNumber, PageLayer.Typewriter) is not { } layer)
                 continue;
             var rect = ToDips(operation.Bounds, operation.PageNumber);
             var editor = CreateEditor(operation, rect, layer);

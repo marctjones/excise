@@ -234,8 +234,7 @@ public class InPageLinkClickTests
             async Task ShowPageAsync(int page)
             {
                 viewer.CurrentPage = page;
-                var image = viewer.SinglePagePart.PdfImage!;
-                for (int i = 0; i < 200 && (viewer.IsLoading || image.Source == null); i++)
+                for (int i = 0; i < 200 && (viewer.IsLoading || viewer.DrawnPart() == null); i++)
                 {
                     await Task.Delay(25);
                     window.UpdateLayout();

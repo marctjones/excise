@@ -48,7 +48,6 @@ internal sealed class ViewerTouch
                 return;
             _onlyScrolls = value;
             // A field takes the focus even from a press that is handled.
-            _viewer.SinglePagePart.FormFieldsLayer?.IsHitTestVisible = !value;
             _viewer.ContinuousPart.LetFieldsTakePresses(!value);
         }
     }
@@ -152,7 +151,7 @@ internal sealed class ViewerTouch
         _viewer.ContextMenuPageNumber = page;
         _viewer.ContextMenuPagePoint = new Point(x, y);
         _viewer.ContextMenuAnnotation = _viewer.ContextMenuAnnotationAt(page, x, y);
-        if (_viewer.ViewMode != PdfViewMode.Continuous || !SelectWord(page, x, y))
+        if (!SelectWord(page, x, y))
             return;
 
         if (_viewer.ContextMenu == null && _viewer.ContextFlyout == null)
@@ -282,7 +281,7 @@ internal sealed class ViewerTouch
     /// <summary>The first and last selected letter, in this control's coordinates.</summary>
     internal (Rect First, Rect Last)? FingerSelectionEnds()
     {
-        if (_viewer.ViewMode != PdfViewMode.Continuous || _viewer.Document == null || _viewer.ContinuousPart.SelectionEnds() is not { } ends)
+        if (_viewer.Document == null || _viewer.ContinuousPart.SelectionEnds() is not { } ends)
             return null;
         return _viewer.GetViewerPositionForPageRect(ends.First.Page, ends.First.Letter.GlyphRectangle) is { } first &&
                _viewer.GetViewerPositionForPageRect(ends.Last.Page, ends.Last.Letter.GlyphRectangle) is { } last

@@ -212,13 +212,12 @@ public class UnencodableTextSurfacedTests
     private static async Task<TextBox> FindFieldTextBoxAsync(MainWindow window)
     {
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        var formLayer = viewer.SinglePagePart.FormFieldsLayer;
-        for (var i = 0; i < 40 && formLayer?.Children.OfType<TextBox>().Any() != true; i++)
+        for (var i = 0; i < 40 && !viewer.FormInputs().OfType<TextBox>().Any(); i++)
         {
             await Task.Delay(50);
             window.UpdateLayout();
         }
 
-        return formLayer!.Children.OfType<TextBox>().Single();
+        return viewer.FormInputs().OfType<TextBox>().Single();
     }
 }

@@ -40,29 +40,15 @@ public class ModeSwitchDisplayTests
             vm.ViewMode.Should().Be(PdfViewMode.Continuous, "reading view is the default");
 
             vm.ViewMode = PdfViewMode.SinglePage;
-            await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null);
+            await PumpUntilAsync(window, () => SettledSinglePage(viewer));
 
-            var img = SinglePageImage(viewer)!;
-            img.IsVisible.Should().BeTrue();
-            var source = img.Source!;
-
-            // SIZE INVARIANCE: layout size equals the page's logical size no
-            // matter the display density. A dpr-dependent layout size is
-            // exactly the class of "weird display" this battery exists to catch.
-            var logicalDpi = 120; // DefaultRenderDpi for a normal page
-            var expectedDipWidth = LetterWidthPt * logicalDpi / 72.0;
-            img.Width.Should().BeApproximately(expectedDipWidth, 2.0,
-                "the page's on-screen size must not depend on the device pixel ratio");
-            (source as global::Avalonia.Media.Imaging.Bitmap)!.Size.Width.Should().BeApproximately(
-                (source as global::Avalonia.Media.Imaging.Bitmap)!.PixelSize.Width, 0.5,
-                "the bitmap must be 96-dpi-stamped (Size == PixelSize) — Avalonia's Image " +
-                "mispaints non-96-stamped bitmaps as a magnified top-left crop (#697); " +
-                "the logical page size lives on the Image's Width instead");
+            // The coordinates of the page don't depend on the display's density.
+            viewer.PageCanvas().Width.Should().BeApproximately(LetterWidthPt * 120 / 72.0, 2.0);
 
             // CRISPNESS: the backing pixels match the display's device resolution
             // (#1487: 96 × zoom × dpr DPI, a DIP being 1/96 in — not the 120-dpi
             // layout scale, which rendered 1.25× the display) — the app enters
-            // modes at its current (often fit-width) zoom; zoom × dpr is floored at 1.
+            // modes at its current (often fit-width) zoom.
             //
             // The zoom-triggered re-render (#686) is async: right after the mode
             // switch the Image may briefly hold the PREVIOUS zoom's raster while
@@ -71,9 +57,8 @@ public class ModeSwitchDisplayTests
             // live zoom was already 0.79). Pump until the raster corresponds to
             // the CURRENT zoom, then assert with the settled values.
             int ExpectedPx() => (int)Math.Round(
-                LetterWidthPt * 96.0 / 72.0 * Math.Max(1.0, viewer.ZoomLevel * dpr));
-            int PixelWidth() => (SinglePageImage(viewer)?.Source as
-                global::Avalonia.Media.Imaging.Bitmap)?.PixelSize.Width ?? -1;
+                LetterWidthPt * 96.0 / 72.0 * viewer.ZoomLevel * dpr);
+            int PixelWidth() => viewer.PagePicture()?.PixelSize.Width ?? -1;
             var settleDeadline = Environment.TickCount64 + 20000;
             while (Math.Abs(PixelWidth() - ExpectedPx()) > 8 &&
                    Environment.TickCount64 < settleDeadline)
@@ -105,8 +90,8 @@ public class ModeSwitchDisplayTests
             viewer.RenderScalingOverride = dpr;
 
             vm.ViewMode = PdfViewMode.SinglePage;
-            await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null);
-            var widthInRedact = SinglePageImage(viewer)!.Width;
+            await PumpUntilAsync(window, () => SettledSinglePage(viewer));
+            var widthInRedact = viewer.PageSlot()!.DisplayWidth;
 
             // Hop directly between editing modes — no bounce through continuous.
             // (select-text excluded — it is no longer single-page, #815.)
@@ -116,9 +101,8 @@ public class ModeSwitchDisplayTests
                 await PumpUntilAsync(window, () => ModeFlag(vm, next));
                 vm.ViewMode.Should().Be(PdfViewMode.SinglePage,
                     $"switching to {next} must stay in single-page view");
-                var img = SinglePageImage(viewer)!;
-                img.Source.Should().NotBeNull($"the page image must survive switching to {next}");
-                img.Width.Should().BeApproximately(widthInRedact, 2.0,
+                viewer.DrawnPart().Should().NotBeNull($"the page image must survive switching to {next}");
+                viewer.PageSlot()!.DisplayWidth.Should().BeApproximately(widthInRedact, 2.0,
                     $"the page's on-screen size must not jump when switching to {next}");
             }
         }
@@ -139,20 +123,18 @@ public class ModeSwitchDisplayTests
         {
             viewer.RenderScalingOverride = dpr;
             vm.ViewMode = PdfViewMode.SinglePage;
-            await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null);
+            await PumpUntilAsync(window, () => SettledSinglePage(viewer));
 
-            var img = SinglePageImage(viewer)!;
-            var dipBefore = img.Width;
-            var pixelsBefore = ((global::Avalonia.Media.Imaging.Bitmap)img.Source!).PixelSize.Width;
+            var dipBefore = viewer.PageCanvas().Width;
+            var pixelsBefore = viewer.PagePicture()!.PixelSize.Width;
 
             viewer.ZoomLevel = 2.0;
             await PumpUntilAsync(window, () =>
-                SinglePageImage(viewer)?.Source is global::Avalonia.Media.Imaging.Bitmap b &&
-                b.PixelSize.Width > pixelsBefore);
+                SettledSinglePage(viewer) && viewer.PagePicture()!.PixelSize.Width > pixelsBefore);
 
             // #683: zoom re-renders at higher resolution, but layout (pre-
             // ScaleTransform) size is unchanged — coordinates stay valid.
-            img.Width.Should().BeApproximately(dipBefore, 2.0,
+            viewer.PageCanvas().Width.Should().BeApproximately(dipBefore, 2.0,
                 "zoom must not change the image's layout size (the ScaleTransform handles magnification)");
         }
         finally
@@ -184,11 +166,10 @@ public class ModeSwitchDisplayTests
             await Task.Delay(200); window.UpdateLayout();
 
             vm.ViewMode = PdfViewMode.SinglePage;
-            await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null);
+            await PumpUntilAsync(window, () => SettledSinglePage(viewer));
             window.UpdateLayout();
 
-            var zoomHost = viewer.SinglePagePart.ZoomHost!;
-            var displayed = zoomHost.Bounds.Width;
+            var displayed = viewer.PageSlot()!.DisplayWidth;
             var continuousEquivalent = LetterWidthPt * (96.0 / 72.0) * viewer.ZoomLevel;
             displayed.Should().BeApproximately(continuousEquivalent, 3.0,
                 $"the single-page displayed width must equal the continuous layout width " +
@@ -327,8 +308,9 @@ public class ModeSwitchDisplayTests
             offBefore.Should().BeGreaterThan(100, "the test must start scrolled into the document");
 
             vm.ViewMode = PdfViewMode.SinglePage;
-            await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null);
-            var single = viewer.SinglePagePart.PdfScrollViewer!;
+            await PumpUntilAsync(window, () => SettledSinglePage(viewer));
+            var single = viewer.Scroller();
+            double SingleFraction() => (single.Offset.Y - viewer.PageSlot()!.TopDip) / viewer.PageSlot()!.DisplayHeight;
             // The carried fraction applies via bounded deferred retries once
             // the freshly-rendered page has an extent — wait for it.
             try
@@ -338,17 +320,16 @@ public class ModeSwitchDisplayTests
             }
             catch (TimeoutException)
             {
-                var img = SinglePageImage(viewer);
                 throw new Xunit.Sdk.XunitException(
                     "the carried reading position was not applied to the single-page scroller — " +
                     $"extent={single.Extent} offset={single.Offset} viewport={single.Viewport} " +
                     $"visible={single.IsVisible} page={vm.CurrentPageIndex} zoom={viewer.ZoomLevel:F3} " +
-                    $"imgW={img?.Width} imgSrc={(img?.Source != null)} offBefore={offBefore:F0} " +
+                    $"drawn={viewer.DrawnPart() != null} offBefore={offBefore:F0} " +
                     $"contExtent={cont.Extent.Height:F0}");
             }
 
             vm.CurrentPageIndex.Should().Be(pageBefore, "the mode switch must stay on the same page");
-            (single.Offset.Y / single.Extent.Height).Should().BeGreaterThan(0.05,
+            SingleFraction().Should().BeGreaterThan(0.05,
                 "the single-page view must open at the carried reading position, not the page top (#693)");
 
             vm.ViewMode = PdfViewMode.Continuous;
@@ -396,32 +377,33 @@ public class ModeSwitchDisplayTests
             await PumpUntilAsync(window, () => viewer.CurrentPage == 2 && Math.Abs(ContinuousFraction() - intoContinuous) < 0.005);
 
             vm.ViewMode = PdfViewMode.SinglePage;
-            var single = viewer.SinglePagePart.PdfScrollViewer!;
-            await PumpUntilAsync(window, () => SinglePageImage(viewer)?.Source != null && single.Extent.Height > 1);
+            var single = viewer.Scroller();
+            double SingleFraction() => (single.Offset.Y - viewer.PageSlot()!.TopDip) / viewer.PageSlot()!.DisplayHeight;
+            await PumpUntilAsync(window, () => SettledSinglePage(viewer) && single.Extent.Height > 1);
             // The carried fraction lands in a posted retry after the render; give
             // it time, then let the assertion below say what arrived.
             try
             {
-                await PumpUntilAsync(window, () => Math.Abs(single.Offset.Y / single.Extent.Height - intoContinuous) < 0.01,
+                await PumpUntilAsync(window, () => Math.Abs(SingleFraction() - intoContinuous) < 0.01,
                     timeoutMs: 5000);
             }
             catch (TimeoutException) { }
             await Task.Delay(100); window.UpdateLayout();
 
             viewer.CurrentPage.Should().Be(2, "the switch stays on the page");
-            (single.Extent.Height - single.Viewport.Height).Should().BeGreaterThan(intoContinuous * single.Extent.Height,
+            (single.Extent.Height - single.Viewport.Height).Should().BeGreaterThan(viewer.PageSlot()!.TopDip + intoContinuous * viewer.PageSlot()!.DisplayHeight,
                 "fixture: the carried fraction must be reachable, or clamping would hide a lost fraction");
-            (single.Offset.Y / single.Extent.Height).Should().BeApproximately(intoContinuous, 0.01,
+            SingleFraction().Should().BeApproximately(intoContinuous, 0.01,
                 "entering single-page must open at the fraction continuous view was at (#693)");
 
             // Single-page → continuous, from a DIFFERENT fraction, so a value left
             // over from the first leg cannot pass this one.
             // 80% of the way to the deepest reachable single-page offset.
-            double intoSingle = Math.Round(0.8 * (single.Extent.Height - single.Viewport.Height) / single.Extent.Height, 3);
+            double intoSingle = Math.Round(0.8 * (single.Extent.Height - single.Viewport.Height - viewer.PageSlot()!.TopDip) / viewer.PageSlot()!.DisplayHeight, 3);
             Math.Abs(intoSingle - intoContinuous).Should().BeGreaterThan(0.05,
                 $"fixture: the second leg's fraction ({intoSingle}) must differ from the first's");
-            single.Offset = new global::Avalonia.Vector(single.Offset.X, intoSingle * single.Extent.Height);
-            await PumpUntilAsync(window, () => Math.Abs(single.Offset.Y / single.Extent.Height - intoSingle) < 0.001);
+            single.Offset = new global::Avalonia.Vector(single.Offset.X, viewer.PageSlot()!.TopDip + intoSingle * viewer.PageSlot()!.DisplayHeight);
+            await PumpUntilAsync(window, () => Math.Abs(SingleFraction() - intoSingle) < 0.001);
 
             vm.ViewMode = PdfViewMode.Continuous;
             await PumpUntilAsync(window, () => cont.IsVisible && items.ItemsSource != null);
@@ -479,8 +461,8 @@ public class ModeSwitchDisplayTests
         _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
     };
 
-    private static Image? SinglePageImage(PdfViewerControl viewer) =>
-        viewer.SinglePagePart.PdfImage;
+    private static bool SettledSinglePage(PdfViewerControl viewer) =>
+        viewer.ViewMode == PdfViewMode.SinglePage && !viewer.IsLoading && viewer.ContinuousPart.ShownAlone?.Bitmap != null;
 
     private static async Task PumpUntilAsync(Window window, Func<bool> condition, int timeoutMs = 20000)
     {

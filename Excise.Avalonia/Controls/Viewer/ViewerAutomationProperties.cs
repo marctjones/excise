@@ -126,5 +126,5 @@ internal sealed class ViewerAutomationProperties
     }
 
     private static string ViewModeDescription(PdfViewMode mode) =>
-        mode == PdfViewMode.Continuous ? "continuous reading view" : "single-page editing view";
+        mode == PdfViewMode.Continuous ? "continuous reading view" : "single-page view";
 }

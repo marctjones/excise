@@ -666,14 +666,13 @@ public class PointerInteractionTests : IDisposable
             await vm.LoadDocumentAsync(path);
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-            var formLayer = viewer.SinglePagePart.FormFieldsLayer!;
-            for (int i = 0; i < 40 && formLayer.Children.OfType<CheckBox>().FirstOrDefault() == null; i++)
+            for (int i = 0; i < 40 && viewer.FormInputs().OfType<CheckBox>().FirstOrDefault() == null; i++)
             {
                 await Task.Delay(50);
                 window.UpdateLayout();
             }
 
-            var checkBox = formLayer.Children.OfType<CheckBox>().Single();
+            var checkBox = viewer.FormInputs().OfType<CheckBox>().Single();
             checkBox.IsChecked.Should().BeFalse("fixture field value is Off");
             for (int i = 0; i < 40 && checkBox.Bounds == default(Rect); i++)
             {

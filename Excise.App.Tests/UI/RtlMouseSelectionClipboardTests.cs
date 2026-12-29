@@ -213,13 +213,13 @@ public class RtlMouseSelectionClipboardTests : IDisposable
 
         AssertHighlightsLandOnGlyphs(window, page, expectedCount: leftColumn.Count);
         // No highlight rect should sit in the right column's X range.
-        var img = window.FindControl<PdfViewerControl>("PdfViewerControl")!.SinglePagePart.PdfImage!;
-        var layer = window.FindControl<PdfViewerControl>("PdfViewerControl")!.SinglePagePart.TextSelectionLayer!;
-        var rects = layer.Children.OfType<Rectangle>().ToList();
+        var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
+        var img = viewer.PageCanvas();
+        var rects = viewer.SelectionRectangles();
         var rightGlyphImageLeft = ExpectedGlyphImageRect(rightColumn[0], page, img).X;
         foreach (var r in rects)
         {
-            var tl = r.TranslatePoint(new Point(0, 0), img)!.Value;
+            var tl = viewer.OnPageCanvas(r);
             tl.X.Should().BeLessThan(rightGlyphImageLeft - 4,
                 "a column-local drag must not draw any highlight over the right column");
         }
@@ -278,9 +278,8 @@ public class RtlMouseSelectionClipboardTests : IDisposable
     private static void AssertHighlightsLandOnGlyphs(MainWindow window, PdfPage page, int expectedCount)
     {
         var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl")!;
-        var img = viewer.SinglePagePart.PdfImage!;
-        var layer = viewer.SinglePagePart.TextSelectionLayer!;
-        var rects = layer.Children.OfType<Rectangle>().ToList();
+        var img = viewer.PageCanvas();
+        var rects = viewer.SelectionRectangles();
 
         rects.Should().HaveCount(expectedCount,
             "one highlight rectangle must be drawn per selected glyph");
@@ -290,9 +289,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
         double pad = Math.Max(4.0, imgW * 0.02);
         foreach (var r in rects)
         {
-            var tl = r.TranslatePoint(new Point(0, 0), img);
-            tl.Should().NotBeNull();
-            var drawn = new Rect(tl!.Value.X, tl.Value.Y, r.Bounds.Width, r.Bounds.Height);
+            var drawn = viewer.OnPageCanvas(r);
             var c = drawn.Center;
             expectedGlyphRects.Should().Contain(
                 e => c.X >= e.X - pad && c.X <= e.Right + pad && c.Y >= e.Y - pad && c.Y <= e.Bottom + pad,
@@ -300,7 +297,7 @@ public class RtlMouseSelectionClipboardTests : IDisposable
         }
     }
 
-    private static Rect ExpectedGlyphImageRect(Letter l, PdfPage page, Image img)
+    private static Rect ExpectedGlyphImageRect(Letter l, PdfPage page, Canvas img)
     {
         var mb = page.MediaBox.Normalize();
         double imgW = img.Bounds.Width, imgH = img.Bounds.Height;

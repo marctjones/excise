@@ -147,8 +147,6 @@ public class ViewerCacheTrimTests
         try
         {
             await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 1);
-            viewer.SinglePagePart.SinglePagePublishCount.Should().Be(0,
-                "fixture: no single-page render competes with the continuous one (#1776)");
             var doc = viewer.Document!;
             var own1 = ContinuousImageSampleReleaseTests.XObject(doc, 1, "Own");
             var logo = ContinuousImageSampleReleaseTests.XObject(doc, 1, "Logo");
@@ -215,8 +213,6 @@ public class ViewerCacheTrimTests
         try
         {
             await ContinuousTileEvictionCompositeTests.WaitForSettledCompositeAsync(window, viewer, items, pageNumber: 1);
-            viewer.SinglePagePart.SinglePagePublishCount.Should().Be(0,
-                "fixture: no single-page render competes with the continuous one (#1776)");
             var doc = viewer.Document!;
             var own1 = ContinuousImageSampleReleaseTests.XObject(doc, 1, "Own");
             var logo = ContinuousImageSampleReleaseTests.XObject(doc, 1, "Logo");
@@ -369,66 +365,37 @@ public class ViewerCacheTrimTests
     }
 
     [FixedAvaloniaFact]
-    public async Task SinglePage_EveryLevelKeepsTheShownPageAtItsDpi_AndDisposesTheOtherPages()
+    public async Task SinglePage_EveryLevelKeepsThePageOnScreen_AndDropsTheOthers()
     {
         var path = Path.Combine(Path.GetTempPath(), $"excise-trim-single-{Guid.NewGuid():N}.pdf");
         TestPdfGenerator.CreateMultiPagePdf(path, 3);
         var bytes = File.ReadAllBytes(path);
         File.Delete(path);
 
-        var viewer = new PdfViewerControl();
+        var viewer = new PdfViewerControl { RenderAheadEnabled = false };
         var window = new Window { Content = viewer, Width = 900, Height = 700 };
-        var dispatcherErrors = new List<Exception>();
-        DispatcherUnhandledExceptionEventHandler onError = (_, e) => dispatcherErrors.Add(e.Exception);
-        Dispatcher.UIThread.UnhandledException += onError;
         window.Show();
         try
         {
-            var image = viewer.SinglePagePart.PdfImage!;
             viewer.Document = PdfCoreDocument.Open(bytes);
-            var shown = new WriteableBitmap[3];
-            for (int page = 1; page <= 3; page++)
+            foreach (var page in new[] { 1, 3, 2 })
             {
                 viewer.CurrentPage = page;
-                await WaitUntilAsync(window, () => !viewer.IsLoading && image.Source is WriteableBitmap &&
-                    viewer.GetRenderDiagnostics().SinglePageEntryCount >= page, $"page {page} rendered");
-                shown[page - 1] = (WriteableBitmap)image.Source!;
+                await ViewerPages.WaitForPageShownAsync(window, viewer);
             }
-            viewer.CurrentPage = 2;
-            await WaitUntilAsync(window, () => ReferenceEquals(image.Source, shown[1]), "page 2 from the cache");
-            viewer.GetRenderDiagnostics().SinglePageEntryCount.Should().Be(3, "fixture: three pages cached");
-            var residentWithThreePages = viewer.GetRenderDiagnostics().SinglePageCacheResidentBytes;
-            residentWithThreePages.Should().BeGreaterThan(0,
-                "#1925: the resident-bytes diagnostic must reflect the cached bitmaps, not read as unmeasured");
+            var pages = () => viewer.ContinuousPart.ContinuousCacheEntriesForTests().Select(e => e.Key.Page).Distinct();
+            pages().Should().BeEquivalentTo([1, 2, 3], "fixture: three pages cached");
 
             foreach (var level in Enum.GetValues<PdfViewerCacheTrimLevel>())
             {
                 viewer.TrimCaches(level);
-                image.Source.Should().BeSameAs(shown[1], $"{level} keeps the page on screen");
-                IsDisposed(shown[1]).Should().BeFalse($"{level} never disposes the bitmap PdfImage shows");
+                viewer.DrawnPart().Should().NotBeNull($"{level} keeps the page on screen");
                 RenderFrames(window, viewer);
+                pages().Should().NotContain([1, 3], $"{level} drops the pages out of sight");
             }
-            IsDisposed(shown[0]).Should().BeTrue("#1478: a trimmed page bitmap is disposed");
-            IsDisposed(shown[2]).Should().BeTrue();
-            viewer.GetRenderDiagnostics().SinglePageEntryCount.Should().Be(1);
-            viewer.GetRenderDiagnostics().SinglePageCacheResidentBytes.Should().BeLessThan(residentWithThreePages,
-                "#1925: trimming two of three cached pages must shrink the reported resident bytes");
-
-            // The kept entry is the current page at its current device DPI: a
-            // render elsewhere and a return to page 2 hits the cache.
-            viewer.CurrentPage = 1;
-            await WaitUntilAsync(window, () => !viewer.IsLoading && image.Source is WriteableBitmap b && !ReferenceEquals(b, shown[1]), "page 1 re-rendered");
-            long hits = viewer.GetRenderDiagnostics().SinglePageHits;
-            viewer.CurrentPage = 2;
-            await WaitUntilAsync(window, () => ReferenceEquals(image.Source, shown[1]), "page 2 from the cache after the trim");
-            viewer.GetRenderDiagnostics().SinglePageHits.Should().BeGreaterThan(hits);
-
-            RenderFrames(window, viewer);
-            dispatcherErrors.Should().BeEmpty();
         }
         finally
         {
-            Dispatcher.UIThread.UnhandledException -= onError;
             window.Close();
             viewer.Document?.Dispose();
         }

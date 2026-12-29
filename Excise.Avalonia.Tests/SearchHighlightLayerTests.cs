@@ -126,7 +126,7 @@ public class SearchHighlightLayerTests
             window.Show();
             viewer.Document = PdfDocument.Open(PdfViewerLinkCommentA11yTests.LinksAndCommentsPdf());
             Settle(window);
-            var layer = viewer.SinglePagePart.SearchHighlightsLayer;
+            var slot = viewer.ContinuousPart.ContinuousSlots![0];
             var hits = DenseHits(Hits);
 
             var clock = Stopwatch.StartNew();
@@ -134,26 +134,25 @@ public class SearchHighlightLayerTests
             Settle(window);
             clock.Stop();
 
-            layer.Highlights.Should().HaveCount(Hits);
-            layer.Highlights.Single(h => h.IsCurrent).Should().BeSameAs(layer.Highlights[^1],
+            slot.SearchRects.Should().HaveCount(Hits);
+            slot.SearchRects.Single(h => h.IsCurrent).Should().BeSameAs(slot.SearchRects[^1],
                 "the current match is the one named");
-            layer.GetVisualChildren().Should().BeEmpty("the layer draws; it holds no child per match");
             clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
 
             // A second page's worth replaces, never appends.
             viewer.SetCurrentPageSearchHighlights(hits.Take(3).ToArray(), []);
-            layer.Highlights.Should().HaveCount(3);
-            layer.Highlights.Should().NotContain(h => h.IsCurrent);
+            slot.SearchRects.Should().HaveCount(3);
+            slot.SearchRects.Should().NotContain(h => h.IsCurrent);
 
             viewer.AddSearchHighlight(hits[5], isCurrent: true);
-            layer.Highlights.Should().HaveCount(4, "AddSearchHighlight still appends one");
-            layer.Highlights[^1].IsCurrent.Should().BeTrue();
+            slot.SearchRects.Should().HaveCount(4, "AddSearchHighlight still appends one");
+            slot.SearchRects[^1].IsCurrent.Should().BeTrue();
 
             viewer.SetCurrentPageSearchHighlights(Array.Empty<PdfPageRect>(), []);
-            layer.Highlights.Should().BeEmpty();
+            slot.SearchRects.Should().BeEmpty();
             viewer.AddSearchHighlight(hits[0]);
             viewer.ClearSearchHighlights();
-            layer.Highlights.Should().BeEmpty();
+            slot.SearchRects.Should().BeEmpty();
             window.Close();
             return true;
         });

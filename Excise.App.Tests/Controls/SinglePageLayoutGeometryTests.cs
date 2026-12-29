@@ -19,18 +19,6 @@ namespace Excise.App.Tests.Controls;
 /// input maps into (#1489), while the raster behind it is at the display's
 /// device resolution (#1487). The two are independent; these tests pin both.
 /// </summary>
-/// <remarks>
-/// The overlay, <c>ViewerDipsToPdfRect</c> and every redaction/typewriter/form
-/// rect map through <c>pt × 120 / 72</c>. Before #1489 the Image was sized
-/// from the raster instead, <c>px × 96 / bitmapDpi</c>, which differs from that
-/// space twice over: the render DPI was rounded (<c>round(120·s)</c>) while the
-/// bitmap DPI was not (<c>96·s</c>), and the renderer ceils the pixel count.
-/// Whenever <c>120 × zoom × dpr</c> was not an integer the drawn page was up to
-/// ~0.4% larger or smaller than the space input lands in, so a box drawn around
-/// text near the far edge of a large page mapped several points away from it.
-/// The old plan gate (<c>SinglePageRenderPlan_KeepsDipSizeInvariant</c>)
-/// tolerated 0.5 DPI in 120, which is the defect's own size.
-/// </remarks>
 [Collection("AvaloniaTests")]
 public class SinglePageLayoutGeometryTests
 {
@@ -50,8 +38,8 @@ public class SinglePageLayoutGeometryTests
         var (window, viewer) = await OpenSinglePageAsync(widthPt, heightPt, zoom, dpr);
         try
         {
-            var image = viewer.SinglePagePart.PdfImage!;
-            var bitmap = (Bitmap)image.Source!;
+            var image = viewer.PageCanvas();
+            var bitmap = viewer.PagePicture()!;
             var logicalWidth = widthPt * 120.0 / 72.0;
             var logicalHeight = heightPt * 120.0 / 72.0;
 
@@ -98,9 +86,9 @@ public class SinglePageLayoutGeometryTests
         var (window, viewer) = await OpenSinglePageAsync(widthPt, heightPt, zoom, dpr);
         try
         {
-            var image = viewer.SinglePagePart.PdfImage!;
-            var bitmap = (Bitmap)image.Source!;
-            var deviceDpi = (int)Math.Round(96 * Math.Max(1.0, zoom * dpr));
+            var image = viewer.PageCanvas();
+            var bitmap = viewer.PagePicture()!;
+            var deviceDpi = (int)Math.Round(96 * zoom * dpr);
 
             bitmap.PixelSize.Width.Should().Be((int)Math.Ceiling(widthPt * deviceDpi / 72.0),
                 $"one raster pixel per device pixel at zoom {zoom} × dpr {dpr} ({deviceDpi} DPI)");
@@ -157,7 +145,7 @@ public class SinglePageLayoutGeometryTests
     {
         await ViewerPages.WaitForPageShownAsync(window, viewer);
         var sw = Stopwatch.StartNew();
-        while (viewer.SinglePagePart.SinglePagePublishCount == 0 || viewer.IsLoading || viewer.SinglePagePart.SinglePagePlaceholderForTests != null)
+        while (viewer.IsLoading || viewer.DrawnPart() == null)
         {
             if (sw.Elapsed > TimeSpan.FromSeconds(30))
                 throw new TimeoutException("the single-page render never published");

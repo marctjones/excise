@@ -4,8 +4,8 @@ using Excise.Core.Document;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// The reader's own rotation (#2324): every page is shown turned, and the document is not changed. The two
-/// views draw and map through <see cref="IViewerState.ShownPage"/>, so a turned page behaves exactly as one
+/// The reader's own rotation (#2324): every page is shown turned, and the document is not changed. The
+/// view draws and maps through <see cref="IViewerState.ShownPage"/>, so a turned page behaves exactly as one
 /// whose <c>/Rotate</c> says so.
 /// </summary>
 internal sealed class ViewerViewRotation
@@ -37,15 +37,12 @@ internal sealed class ViewerViewRotation
         var rotation = PdfViewerControl.IsEditingMode(_viewer.InteractionMode) ? 0 : _viewer.ViewRotation;
         if (rotation == ShownRotation)
             return;
-        if (_viewer.ViewMode == PdfViewMode.Continuous)
-            _viewer.ContinuousPart.PreserveContinuousReadingPositionOnNextRebuild();
+        _viewer.ContinuousPart.PreserveContinuousReadingPositionOnNextRebuild();
         ShownRotation = rotation;
         if (_viewer.Document == null)
             return;
 
         _viewer.HideLockBadge();
-        _viewer.SinglePagePart.InvalidateSinglePageLookAhead();
         _viewer.ShowPagesAgain();
-        _viewer.SinglePagePart.RedrawFormFieldsLayer();
     }
 }

@@ -21,7 +21,7 @@ namespace Excise.Avalonia.Controls;
 /// EventPipe thread for dotnet-counters), never the UI thread. The continuous
 /// tile cache and page slots are UI-thread collections, so the byte gauges read
 /// mirrors the viewer refreshes on the UI thread when those collections change;
-/// counts are single int reads, and the single-page cache takes its own lock.
+/// counts are single int reads.
 /// </para>
 /// </remarks>
 internal static class ViewerMetrics
@@ -36,19 +36,12 @@ internal static class ViewerMetrics
 
     internal static readonly Histogram<double> LookAheadRenderDuration = Meter.CreateHistogram<double>(
         "excise.viewer.lookahead.render.duration", "ms",
-        "Wall time of one render-ahead render (#1564), tagged by dpi and view (continuous, single_page). " +
-        "Kept out of the band and single-page histograms, which describe what the reader waited for.");
-
-    internal const string LookAheadContinuous = "continuous";
-    internal const string LookAheadSinglePage = "single_page";
+        "Wall time of one render-ahead render (#1564), tagged by dpi. " +
+        "Kept out of the band histogram, which describes what the reader waited for.");
 
     internal static readonly Histogram<long> CompositeSize = Meter.CreateHistogram<long>(
         "excise.viewer.continuous.composite.size", "By",
         "Bytes of one published continuous-view page composite (BGRA), tagged by dpi.");
-
-    internal static readonly Histogram<double> SinglePageRenderDuration = Meter.CreateHistogram<double>(
-        "excise.viewer.single_page.render.duration", "ms",
-        "Wall time of one single-page render that reached the screen (cache hits excluded), tagged by dpi.");
 
     internal static readonly ObservableGauge<long> ContinuousTileBytes = Meter.CreateObservableGauge(
         "excise.viewer.continuous.cache.resident_bytes", ObserveContinuousTileBytes, "By",
@@ -70,25 +63,13 @@ internal static class ViewerMetrics
         "excise.viewer.continuous.cache.hits", ObserveContinuousCacheHits, "{hit}",
         "Continuous-view tile-cache hits since the viewer was constructed.");
 
-    internal static readonly ObservableGauge<int> SinglePageEntries = Meter.CreateObservableGauge(
-        "excise.viewer.single_page.cache.entries", ObserveSinglePageEntries, "{bitmap}",
-        "Bitmaps in the single-page LRU, per viewer.");
-
-    internal static readonly ObservableCounter<long> SinglePageHits = Meter.CreateObservableCounter(
-        "excise.viewer.single_page.cache.hits", ObserveSinglePageHits, "{hit}",
-        "Single-page LRU hits since the viewer was constructed.");
-
-    internal static readonly ObservableCounter<long> SinglePageMisses = Meter.CreateObservableCounter(
-        "excise.viewer.single_page.cache.misses", ObserveSinglePageMisses, "{miss}",
-        "Single-page LRU misses since the viewer was constructed.");
-
     internal static readonly Counter<long> CacheTrims = Meter.CreateCounter<long>(
         "excise.viewer.cache.trims", "{trim}",
         "PdfViewerControl.TrimCaches calls, tagged by level (background, warn, critical) (#1478).");
 
     internal static readonly Histogram<long> CacheTrimReleasedBytes = Meter.CreateHistogram<long>(
         "excise.viewer.cache.trim.released", "By",
-        "Bytes one TrimCaches call released from one cache, tagged by level and kind (tiles, composites, single_page) (#1478).");
+        "Bytes one TrimCaches call released from one cache, tagged by level and kind (tiles, composites) (#1478).");
 
     internal static readonly Counter<long> DecodedSampleReleases = Meter.CreateCounter<long>(
         "excise.viewer.decoded_samples.releases", "{stream}",
@@ -140,13 +121,10 @@ internal static class ViewerMetrics
             BandRenderDuration.Record(elapsed.TotalMilliseconds, new KeyValuePair<string, object?>("dpi", dpi));
     }
 
-    /// <param name="view"><see cref="LookAheadContinuous"/> or <see cref="LookAheadSinglePage"/>.</param>
-    internal static void RecordLookAheadRender(TimeSpan elapsed, int dpi, string view)
+    internal static void RecordLookAheadRender(TimeSpan elapsed, int dpi)
     {
         if (LookAheadRenderDuration.Enabled)
-            LookAheadRenderDuration.Record(elapsed.TotalMilliseconds,
-                new KeyValuePair<string, object?>("dpi", dpi),
-                new KeyValuePair<string, object?>("view", view));
+            LookAheadRenderDuration.Record(elapsed.TotalMilliseconds, new KeyValuePair<string, object?>("dpi", dpi));
     }
 
     internal static void RecordComposite(long bytes, int dpi)
@@ -155,23 +133,11 @@ internal static class ViewerMetrics
             CompositeSize.Record(bytes, new KeyValuePair<string, object?>("dpi", dpi));
     }
 
-    /// <summary>Timestamp to pass to <see cref="RecordSinglePageRender"/>; 0 when nothing listens.</summary>
-    internal static long SinglePageRenderStart() =>
-        SinglePageRenderDuration.Enabled ? Stopwatch.GetTimestamp() : 0;
-
-    internal static void RecordSinglePageRender(long startTimestamp, int dpi)
-    {
-        if (startTimestamp != 0 && SinglePageRenderDuration.Enabled)
-            SinglePageRenderDuration.Record(
-                Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds,
-                new KeyValuePair<string, object?>("dpi", dpi));
-    }
-
     /// <summary>
     /// One trim: a count, and a released-bytes sample per cache. Tag values are
     /// string constants, so nothing is boxed even when a listener is attached.
     /// </summary>
-    internal static void RecordCacheTrim(PdfViewerCacheTrimLevel level, long tileBytes, long compositeBytes, long singlePageBytes)
+    internal static void RecordCacheTrim(PdfViewerCacheTrimLevel level, long tileBytes, long compositeBytes)
     {
         bool trims = CacheTrims.Enabled, released = CacheTrimReleasedBytes.Enabled;
         if (!trims && !released) return;
@@ -183,7 +149,6 @@ internal static class ViewerMetrics
         {
             CacheTrimReleasedBytes.Record(tileBytes, levelTag, new KeyValuePair<string, object?>("kind", "tiles"));
             CacheTrimReleasedBytes.Record(compositeBytes, levelTag, new KeyValuePair<string, object?>("kind", "composites"));
-            CacheTrimReleasedBytes.Record(singlePageBytes, levelTag, new KeyValuePair<string, object?>("kind", "single_page"));
         }
     }
 
@@ -227,15 +192,6 @@ internal static class ViewerMetrics
 
     private static IEnumerable<Measurement<long>> ObserveContinuousCacheHits() =>
         Observe(static v => (long)v.MetricsContinuousCacheHits);
-
-    private static IEnumerable<Measurement<int>> ObserveSinglePageEntries() =>
-        Observe(static v => v.MetricsSinglePageCache().EntryCount);
-
-    private static IEnumerable<Measurement<long>> ObserveSinglePageHits() =>
-        Observe(static v => v.MetricsSinglePageCache().Hits);
-
-    private static IEnumerable<Measurement<long>> ObserveSinglePageMisses() =>
-        Observe(static v => v.MetricsSinglePageCache().Misses);
 
     private static List<Measurement<T>> Observe<T>(Func<PdfViewerControl, T> read) where T : struct
     {

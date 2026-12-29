@@ -356,8 +356,7 @@ public class PdfViewerControlTypewriterTests
             {
                 PdfTypewriterTextOperation.Create(1, new PdfRectangle(40, 600, 300, 660), "already typed"),
             };
-            var image = control.SinglePagePart.PdfImage!;
-            for (int i = 0; i < 200 && (control.IsLoading || image.Source == null); i++)
+            for (int i = 0; i < 200 && (control.IsLoading || control.DrawnPart() == null); i++)
             {
                 await Task.Delay(25);
                 window.UpdateLayout();

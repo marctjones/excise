@@ -635,8 +635,8 @@ internal sealed class ViewerAccessibility
         EnsureStructModel();
         if (_viewer.Document == null || _viewer.CurrentPage < 1 || _viewer.CurrentPage > _viewer.Document.PageCount)
             return Array.Empty<(string, PdfRectangle?)>();
-        var letters = _viewer.SinglePagePart.LoadedReadingOrderedLetters();
-        if (letters == null || letters.Count == 0)
+        var letters = _viewer.ContinuousPart.ReadingLetters(_viewer.CurrentPage);
+        if (letters.Count == 0)
             return SplitLines(string.Join(" ", OutermostActualTextsOn(_viewer.CurrentPage)))
                 .Select(l => (l, (PdfRectangle?)null)).ToList();
         if (ReferenceEquals(letters, _a11yLinesSource) && ReferenceEquals(_structElements, _a11yLinesStructure))
@@ -674,7 +674,7 @@ internal sealed class ViewerAccessibility
     /// reports), or the whole page when <paramref name="contentRect"/> is null
     /// (#2477). Computed on each call, so it follows scrolling and zoom. Null
     /// when there is no page, the viewer is not in a visual tree, or the page
-    /// is not laid out (a continuous-view page outside the realized window).
+    /// is not laid out (outside the realized window).
     /// </summary>
     internal Rect? GetAccessibleClientBounds(PdfRectangle? contentRect)
     {
@@ -689,22 +689,9 @@ internal sealed class ViewerAccessibility
             var page = _viewer.ShownPage(doc, pageNumber);
             var rect = PdfPageRect.FromContentPoints(pageNumber, contentRect ?? page.EffectiveCropBox);
 
-            Visual? surface;
-            Rect local;
-            if (_viewer.ViewMode == PdfViewMode.Continuous)
-            {
-                surface = _viewer.ContinuousPart.PageSurface(pageNumber);
-                local = surface == null ? default : _viewer.ContinuousPart.PageRectToSlot(page, rect);
-            }
-            else
-            {
-                surface = _viewer.SinglePagePart.OverlayCanvas;
-                local = _viewer.SinglePagePart.PageRectToOverlay(page, rect);
-            }
-
-            if (surface == null || surface.TransformToVisual(root) is not { } transform)
+            if (_viewer.ContinuousPart.PageSurface(pageNumber)?.TransformToVisual(root) is not { } transform)
                 return null;
-            return local.TransformToAABB(transform);
+            return _viewer.ContinuousPart.PageRectToSlot(page, rect).TransformToAABB(transform);
         }
         catch (Exception ex) when (Excise.Core.ExceptionPolicy.IsRecoverable(ex))
         {
@@ -857,7 +844,7 @@ internal sealed class ViewerAccessibility
 
         var linkAnnots = annots.Where(a => a.Subtype == PdfAnnotationSubtype.Link).ToList();
         var structText = StructLinkTextByAnnotation(doc, page);
-        var letters = _viewer.SinglePagePart.LoadedReadingOrderedLetters();
+        var letters = _viewer.ContinuousPart.ReadingLetters(page);
 
         return links
             .OrderBy(l => l, ReadingOrder<PdfLink>.By(l => l.Rect))

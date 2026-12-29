@@ -8,16 +8,8 @@ using SkiaSharp;
 namespace Excise.Avalonia.Controls;
 
 /// <summary>
-/// The viewer's side of the continuous (reading) view mode (#371 part 2, #1842):
-/// the tile and DPI constants and pure math the view and the tests share, the
-/// view-mode switch, the public continuous API, and the wiring of
-/// <see cref="ContinuousPageView"/>, which holds the pipeline; tests reach its
-/// parts and seams through <c>ContinuousPart</c> itself (#1842 Phase B). The view is
-/// read-only apart from form fields (#1807): entering an editing interaction
-/// switches back to single-page (the <see cref="InteractionModeProperty"/>
-/// class handler), so none of the security-critical redaction overlays run
-/// there. Non-editing ambient affordances do: link click/hover hit-testing
-/// maps pointer positions through the view's slot geometry (#667).
+/// The viewer's side of <see cref="ContinuousPageView"/>, which draws the pages in both view modes (#371,
+/// #1842): the tile and DPI constants and pure math it shares with the tests, its wiring, and its public API.
 /// </summary>
 public partial class PdfViewerControl
 {
@@ -104,7 +96,7 @@ public partial class PdfViewerControl
     /// <see cref="PointsToDip"/> (96/72) DIP × zoom and an Avalonia DIP is 1/96
     /// inch, so <c>96 × zoom × dpr</c> DPI is exactly the display's device
     /// resolution. This is NOT <see cref="DefaultRenderDpi"/> (120): that is the
-    /// single-page view's logical layout DPI, which the continuous view borrowed
+    /// scale of viewer DIPs, which the continuous view drew at
     /// when it was created (#371) and which rendered 1.25× the display's linear
     /// resolution (1.56× the pixels) at every zoom.
     /// </summary>
@@ -170,7 +162,13 @@ public partial class PdfViewerControl
     /// </summary>
     internal double? RenderScalingOverride { get; set; }
 
-    private void OnViewModeChanged() => _viewModeSwitch.OnViewModeChanged();
+    private void OnViewModeChanged()
+    {
+        Trace($"ViewMode -> {ViewMode} page={CurrentPage} zoom={ZoomLevel:F3}");
+        ContinuousPart.OnViewModeChanged();
+        UpdateViewerAutomationProperties();
+    }
+
     /// <summary>
     /// The pages whose image samples stay pinned (#1492): <paramref name="pages"/>
     /// plus every page with a band render in flight. An in-flight render's
@@ -180,27 +178,7 @@ public partial class PdfViewerControl
     internal static HashSet<int> ContinuousImageSampleKeepPages(
         IEnumerable<int> pages, IEnumerable<ContinuousTileKey> inFlight) =>
         ContinuousViewMath.ContinuousImageSampleKeepPages(pages, inFlight);
-    /// <summary>
-    /// #846: snapshot the reader's current intra-page position so the NEXT
-    /// <c>RebuildContinuous</c> (triggered by a structural mutation
-    /// reloading the document) restores it via the robust extent-settle anchor
-    /// loop, instead of the default jump to the top of the current page. Called
-    /// from the mutation path BEFORE the document swaps, while the current slots
-    /// and offset are still valid. No-op outside the continuous view.
-    /// </summary>
-    /// <summary>
-    /// Rebuild the continuous page layout because the document's STRUCTURE
-    /// changed (pages added, removed, moved, rotated) while the document
-    /// INSTANCE stayed the same (#917).
-    ///
-    /// Deliberately narrower than a RenderVersion bump. That path also calls
-    /// <see cref="InvalidatePageCache"/>, which disposes the bitmap the
-    /// single-page Image is still displaying and re-renders asynchronously —
-    /// leaving a window where layout touches a disposed bitmap
-    /// (ObjectDisposedException in Image.MeasureOverride, caught by the
-    /// click-safety sweep). Page CONTENT has not changed here, only the page
-    /// order, so the rendered tiles stay valid.
-    /// </summary>
+
     /// <summary>
     /// Re-lay-out the continuous view after a STRUCTURAL mutation — a page
     /// added, inserted, moved, removed or rotated (#917).
@@ -234,7 +212,7 @@ public partial class PdfViewerControl
     /// <summary>
     /// #846: snapshot the reader's current intra-page position so the next
     /// continuous rebuild (triggered by a structural mutation reloading the
-    /// document) restores it. No-op outside the continuous view.
+    /// document) restores it. No-op where one page shows at a time.
     /// </summary>
     public void PreserveContinuousReadingPositionOnNextRebuild() =>
         ContinuousPart.PreserveContinuousReadingPositionOnNextRebuild();
@@ -257,7 +235,19 @@ public partial class PdfViewerControl
     /// reports the scroll-derived anchor page, its viewport, finished selections and
     /// cache invalidations back here. Called once, from <see cref="WireTemplateParts"/>.
     /// </summary>
-    private void WireContinuousView() => _viewModeSwitch.WireContinuousView();
+    private void WireContinuousView()
+    {
+        ContinuousPart.AnchorPageChanged += _documentReactions.FollowScroll;
+        ContinuousPart.ViewportChanged += OnScrollViewerViewportChanged;
+        ContinuousPart.TextSelected += (_, e) => RaiseTextSelected(e);
+        ContinuousPart.CachesInvalidated += () =>
+        {
+            PageCaches.Clear();
+            Photos.PagesChanged();
+            Pointer.Annotations.ForgetHoveredAnnotation();
+        };
+        ContinuousPart.Attach(this);
+    }
 
     /// <summary>
     /// The reader's page for a scroll offset, which the status bar's page box shows and a

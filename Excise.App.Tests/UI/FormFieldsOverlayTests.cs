@@ -20,7 +20,7 @@ namespace Excise.App.Tests.UI;
 /// <summary>
 /// Headless-GUI tests for the AcroForm field overlay. Drives the MainWindow
 /// pipeline end-to-end: load a fixture PDF with an AcroForm, render the
-/// page, and assert the FormFieldsLayer canvas contains an editable input
+/// page, and assert the page has an editable input
 /// per field. Edit through the input, assert the field's underlying value
 /// updates and the document is marked dirty.
 /// </summary>
@@ -376,25 +376,23 @@ public class FormFieldsOverlayTests
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
             viewer.Should().NotBeNull();
-            var formLayer = viewer!.SinglePagePart.FormFieldsLayer;
-            formLayer.Should().NotBeNull("PdfViewerControl should host the FormFieldsLayer canvas");
 
             // Wait for the binding pipeline (vm → viewer.FormFields → redraw)
             // to settle. Style/binding application happens on the dispatcher.
-            for (int i = 0; i < 30 && formLayer!.Children.Count < 3; i++)
+            for (int i = 0; i < 30 && viewer!.FormInputs().Count < 3; i++)
             {
                 await Task.Delay(50);
                 window.UpdateLayout();
             }
 
-            formLayer!.Children.Count.Should().Be(3,
+            viewer!.FormInputs().Count.Should().Be(3,
                 "expected one input per field: text, button (checkbox), choice (combo)");
 
-            formLayer.Children.OfType<TextBox>().Should().HaveCount(1, "one text field input");
-            formLayer.Children.OfType<CheckBox>().Should().HaveCount(1, "one button-checkbox input");
-            formLayer.Children.OfType<ComboBox>().Should().HaveCount(1, "one choice combo");
+            viewer!.FormInputs().OfType<TextBox>().Should().HaveCount(1, "one text field input");
+            viewer!.FormInputs().OfType<CheckBox>().Should().HaveCount(1, "one button-checkbox input");
+            viewer!.FormInputs().OfType<ComboBox>().Should().HaveCount(1, "one choice combo");
 
-            var tabOrder = formLayer.Children
+            var tabOrder = viewer!.FormInputs()
                 .OfType<Control>()
                 .Select(c => c.TabIndex)
                 .ToList();
@@ -426,14 +424,13 @@ public class FormFieldsOverlayTests
             // inputs appearing — below. (#363)
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-            var formLayer = viewer!.SinglePagePart.FormFieldsLayer;
-            for (int i = 0; i < 30 && formLayer!.Children.Count == 0; i++)
+            for (int i = 0; i < 30 && viewer!.FormInputs().Count == 0; i++)
             {
                 await Task.Delay(50);
                 window.UpdateLayout();
             }
 
-            var textBox = formLayer!.Children.OfType<TextBox>().First();
+            var textBox = viewer!.FormInputs().OfType<TextBox>().First();
             textBox.Text.Should().Be("Alice");
 
             // Simulate the user typing a new value and pressing Enter to
@@ -475,14 +472,13 @@ public class FormFieldsOverlayTests
             await vm.LoadDocumentAsync(path);
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-            var formLayer = viewer!.SinglePagePart.FormFieldsLayer;
-            for (int i = 0; i < 30 && formLayer!.Children.Count == 0; i++)
+            for (int i = 0; i < 30 && viewer!.FormInputs().Count == 0; i++)
             {
                 await Task.Delay(50);
                 window.UpdateLayout();
             }
 
-            var textBox = formLayer!.Children.OfType<TextBox>().Single();
+            var textBox = viewer!.FormInputs().OfType<TextBox>().Single();
             textBox.AcceptsReturn.Should().BeTrue();
 
             textBox.Text = "Draft";
@@ -526,18 +522,17 @@ public class FormFieldsOverlayTests
             await vm.LoadDocumentAsync(path);
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-            var formLayer = viewer!.SinglePagePart.FormFieldsLayer;
-            for (int i = 0; i < 30 && formLayer!.Children.Count == 0; i++)
+            for (int i = 0; i < 30 && viewer!.FormInputs().Count == 0; i++)
             {
                 await Task.Delay(50);
                 window.UpdateLayout();
             }
 
-            formLayer!.Children.OfType<CheckBox>().Should().BeEmpty(
+            viewer!.FormInputs().OfType<CheckBox>().Should().BeEmpty(
                 "radio groups should not be exposed as a single boolean checkbox");
             // One button for each of the group's widgets, each where the page draws it: a single input
             // on the first widget left the others dead to the mouse.
-            var buttons = formLayer.Children.OfType<RadioButton>().ToList();
+            var buttons = viewer!.FormInputs().OfType<RadioButton>().ToList();
             buttons.Should().HaveCount(2);
             buttons.Select(b => (Canvas.GetLeft(b), Canvas.GetTop(b))).Distinct().Should().HaveCount(2);
             var chosen = buttons.Single(b => b.IsChecked == true);
@@ -578,14 +573,13 @@ public class FormFieldsOverlayTests
             await vm.LoadDocumentAsync(path);
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-            var formLayer = viewer!.SinglePagePart.FormFieldsLayer;
-            for (int i = 0; i < 30 && formLayer!.Children.OfType<TextBox>().Count() < 2; i++)
+            for (int i = 0; i < 30 && viewer!.FormInputs().OfType<TextBox>().Count() < 2; i++)
             {
                 await Task.Delay(50);
                 window.UpdateLayout();
             }
 
-            var textBoxes = formLayer!.Children.OfType<TextBox>().ToList();
+            var textBoxes = viewer!.FormInputs().OfType<TextBox>().ToList();
             textBoxes.Should().HaveCount(2);
 
             var checkboxStyled = textBoxes.Single(t => t.Text == "x");
@@ -623,14 +617,13 @@ public class FormFieldsOverlayTests
             await vm.LoadDocumentAsync(path);
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-            var formLayer = viewer!.SinglePagePart.FormFieldsLayer;
-            for (int i = 0; i < 30 && formLayer!.Children.OfType<TextBox>().Count() < 1; i++)
+            for (int i = 0; i < 30 && viewer!.FormInputs().OfType<TextBox>().Count() < 1; i++)
             {
                 await Task.Delay(50);
                 window.UpdateLayout();
             }
 
-            var textBox = formLayer!.Children.OfType<TextBox>().Single();
+            var textBox = viewer!.FormInputs().OfType<TextBox>().Single();
             textBox.AcceptsReturn.Should().BeTrue();
             textBox.TextWrapping.Should().Be(global::Avalonia.Media.TextWrapping.Wrap,
                 "a multi-line field must wrap long text at its own width instead of scrolling");
@@ -661,14 +654,13 @@ public class FormFieldsOverlayTests
             await vm.LoadDocumentAsync(path);
 
             var viewer = window.FindControl<PdfViewerControl>("PdfViewerControl");
-            var formLayer = viewer!.SinglePagePart.FormFieldsLayer;
-            for (int i = 0; i < 30 && formLayer!.Children.OfType<TextBox>().Count() < 1; i++)
+            for (int i = 0; i < 30 && viewer!.FormInputs().OfType<TextBox>().Count() < 1; i++)
             {
                 await Task.Delay(50);
                 window.UpdateLayout();
             }
 
-            var textBox = formLayer!.Children.OfType<TextBox>().Single();
+            var textBox = viewer!.FormInputs().OfType<TextBox>().Single();
             const double rectHeightPt = 38.0;
             double layerUnitsPerPoint = textBox.Height / rectHeightPt;
             double fontPt = textBox.FontSize / layerUnitsPerPoint;
@@ -717,9 +709,7 @@ public class FormFieldsOverlayTests
     /// #1842 step 1: an edit to a field that does not know its own page is reported on
     /// the viewer's page AT COMMIT TIME, not the page current when the input was built.
     /// The shared input factory is static and reports through <c>IFormFieldEditSink</c>;
-    /// an input outlives page changes (a continuous slot's inputs always do, and a
-    /// bare single-page overlay keeps its inputs until the host resets
-    /// <c>FormFields</c>), so a page captured at build time would be stale.
+    /// an input can outlive a page change, so a page captured at build time would be stale.
     /// </summary>
     [FixedAvaloniaFact]
     public async Task EditToAFieldWithNoPage_IsReportedOnTheCurrentPageAtCommitTime()
@@ -735,19 +725,17 @@ public class FormFieldsOverlayTests
         {
             viewer.Document = document;
             viewer.FormFields = new[] { field };
-            var layer = viewer.SinglePagePart.FormFieldsLayer!;
-            for (int i = 0; i < 40 && (viewer.IsLoading || layer.Children.Count == 0); i++)
+            for (int i = 0; i < 40 && (viewer.IsLoading || viewer.FormInputs().Count == 0); i++)
             {
                 await Task.Delay(25);
                 window.UpdateLayout();
             }
-            var box = layer.Children.OfType<TextBox>().Single();
+            var box = viewer.FormInputs().OfType<TextBox>().Single();
             viewer.CurrentPage.Should().Be(1, "fixture: the input was built on page 1");
 
             viewer.CurrentPage = 2;
-            for (int i = 0; i < 40 && viewer.IsLoading; i++) { await Task.Delay(25); window.UpdateLayout(); }
-            layer.Children.OfType<TextBox>().Single().Should().BeSameAs(box,
-                "fixture: a page turn does not rebuild the overlay by itself");
+            for (int i = 0; i < 40 && (viewer.IsLoading || viewer.FormInputs().Count == 0); i++) { await Task.Delay(25); window.UpdateLayout(); }
+            box = viewer.FormInputs().OfType<TextBox>().Single();
 
             var edits = new System.Collections.Generic.List<int>();
             viewer.FormFieldEdited += (_, e) => edits.Add(e.PageNumber);
@@ -787,13 +775,12 @@ public class FormFieldsOverlayTests
             int asked = 0;
             viewer.FormFieldEditGate = () => { asked++; return false; };
             viewer.FormFields = new[] { field };
-            var layer = viewer.SinglePagePart.FormFieldsLayer!;
-            for (int i = 0; i < 40 && (viewer.IsLoading || layer.Children.Count == 0); i++)
+            for (int i = 0; i < 40 && (viewer.IsLoading || viewer.FormInputs().Count == 0); i++)
             {
                 await Task.Delay(25);
                 window.UpdateLayout();
             }
-            var box = layer.Children.OfType<TextBox>().Single();
+            var box = viewer.FormInputs().OfType<TextBox>().Single();
 
             int edits = 0;
             viewer.FormFieldEdited += (_, _) => edits++;
