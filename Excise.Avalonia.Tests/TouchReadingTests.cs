@@ -106,6 +106,9 @@ public class TouchReadingTests
             var finger = window.TouchBegin(link);
             for (var y = 5; y <= 60; y += 5)
                 window.TouchMove(finger, link - new Vector(0, y));
+            // At rest before it lifts. Otherwise the page coasts on, further the busier the machine is,
+            // and the link can be off the screen when the tap comes (#2937).
+            Thread.Sleep(250);
             window.TouchEnd(finger, link - new Vector(0, 60));
             Settle(window);
             followed.Should().Be(0);

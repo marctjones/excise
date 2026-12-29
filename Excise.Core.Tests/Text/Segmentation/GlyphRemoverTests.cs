@@ -101,10 +101,9 @@ public class GlyphRemoverTests
 
         var result = _remover.ProcessOperations(ops, letters, redactionArea);
 
-        // Secret-bearing Tj is gone. The empty text block's state and
-        // positioning operators remain because text state can be inherited by
-        // later BT blocks (#942).
-        result.Select(o => o.Name).Should().Equal("BT", "Tf", "Tm", "ET");
+        // The Tj is gone, and with it the text object and the place it was drawn at.
+        // The text state remains, because later BT blocks can inherit it (#942).
+        result.Select(o => o.Name).Should().Equal("Tf");
         result.Should().NotContain(o => o.Category == OperatorCategory.TextShowing);
     }
 

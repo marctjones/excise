@@ -27,8 +27,12 @@ internal static class MutoolStextOracle
     public static bool IsAvailable => Executable is not null;
 
     /// <summary>A word mutool read, in PDF page space (bottom-left origin).</summary>
+    /// <remarks>
+    /// Top and Bottom are MuPDF's idea of the font's height, which changed between versions: the ascent
+    /// the font declares in 1.23, its measured one in 1.27. Baseline does not depend on it.
+    /// </remarks>
     internal readonly record struct Word(
-        string Text, double Left, double Bottom, double Right, double Top);
+        string Text, double Left, double Bottom, double Right, double Top, double Baseline);
 
     /// <summary>
     /// Words on <paramref name="pageNumber"/> (1-based), converted to PDF space
@@ -89,13 +93,14 @@ internal static class MutoolStextOracle
             var text = new System.Text.StringBuilder();
             double left = double.MaxValue, top = double.MaxValue;
             double right = double.MinValue, bottom = double.MinValue;
+            var baseline = double.NaN;
 
             void Flush()
             {
                 if (text.Length == 0) return;
                 words.Add(new Word(
                     text.ToString(), left,
-                    pageHeight - bottom, right, pageHeight - top));
+                    pageHeight - bottom, right, pageHeight - top, pageHeight - baseline));
                 text.Clear();
                 left = top = double.MaxValue;
                 right = bottom = double.MinValue;
@@ -106,6 +111,8 @@ internal static class MutoolStextOracle
                 var value = (string?)ch.Attribute("c") ?? "";
                 if (string.IsNullOrWhiteSpace(value)) { Flush(); continue; }
                 if (!TryQuad(ch, out var q)) continue;
+                if (text.Length == 0)
+                    baseline = double.TryParse((string?)ch.Attribute("y"), NumberStyles.Float, CultureInfo.InvariantCulture, out var y) ? y : double.NaN;
                 text.Append(value);
                 left = Math.Min(left, q.X0);
                 top = Math.Min(top, q.Y0);

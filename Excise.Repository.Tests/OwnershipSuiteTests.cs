@@ -16,7 +16,7 @@ public class OwnershipSuiteTests
     [Fact]
     public void Findings_that_got_worse_are_listed_and_do_not_fail()
     {
-        var root = OwnershipScanner.FindCheckoutRoot();
+        var root = TestRepoLayout.LocalCheckoutRoot!;
         var findings = OwnershipScanner.Scan(OwnershipScanner.ReadShippingSources(root));
         findings.Should().NotBeEmpty("the scan must have read the shipping code");
 

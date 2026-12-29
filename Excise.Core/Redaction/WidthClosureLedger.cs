@@ -72,7 +72,7 @@ internal sealed class WidthClosureLedger
         public required Letter First { get; init; }
         public required List<Letter> Letters { get; init; }
         public required double StartX { get; init; }
-        /// <summary>Page-space pen advance of the removed glyphs.</summary>
+        /// <summary>Page-space pen advance of the removed glyphs and the kerning numbers that go with them.</summary>
         public required double Width { get; init; }
         /// <summary>Page-space length of one TJ unit in the run's operator.</summary>
         public required double Unit { get; init; }
@@ -600,6 +600,7 @@ internal sealed class WidthClosureLedger
                 previous = letter;
                 i++;
             }
+            thousandths -= OperandGlyphSplitter.NumbersClosedWith(removal.Op, first, runLetters[^1]);
 
             yield return new Run
             {

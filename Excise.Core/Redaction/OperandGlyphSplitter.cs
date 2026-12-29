@@ -13,7 +13,7 @@ namespace Excise.Core.Redaction;
 /// stream:
 ///
 /// <code>
-/// (Louise Anne Farrar) Tj   ->   [(Louise Anne ) -2840 ()] TJ
+/// (Louise Anne Farrar) Tj   ->   [(Louise Anne ) -2840] TJ
 /// </code>
 ///
 /// <para>Same operator slot, same <c>BT</c>/<c>ET</c>, same <c>Tf</c>/<c>Tc</c>/
@@ -26,7 +26,8 @@ namespace Excise.Core.Redaction;
 /// refuses).</para>
 ///
 /// <para><b>#1045 width policy.</b> A removed contiguous run is replaced by ONE
-/// advance adjustment equal to the run's TOTAL advance — layout does not shift,
+/// advance adjustment equal to the run's TOTAL advance, kerning numbers beside and
+/// inside it included — layout does not shift,
 /// but the PER-CHARACTER advances are gone, so the width side-channel a
 /// de-redactor reconstructs a word from never leaks. Not per-glyph.</para>
 ///
@@ -136,75 +137,144 @@ internal static class OperandGlyphSplitter
             list.Add((m.Letter.OperandByteOffset, m.Letter.CodeByteLength, m.Letter.DisplacementThousandths, m.Letter));
         }
 
+        // What the operand draws and does, in order. A gap is everything between two kept strings.
         var outElements = new List<PdfObject>(sourceElements.Count + removalsByElement.Count);
-        var anyRemoved = false;
-
+        var gap = new Gap(runAdjustment);
         for (var el = 0; el < sourceElements.Count; el++)
         {
-            if (sourceElements[el] is not PdfString str || !removalsByElement.TryGetValue(el, out var removals))
+            if (sourceElements[el] is not PdfString str)
             {
-                outElements.Add(sourceElements[el]);   // pass through unchanged (kerning number or untouched string)
+                gap.Add(sourceElements[el]);   // a kerning number
                 continue;
             }
 
             var bytes = str.Bytes;
-            var sorted = removals.OrderBy(r => r.Start).ToList();
+            if (bytes.Length == 0)
+            {
+                gap.Add(str);
+                continue;
+            }
+            if (!removalsByElement.TryGetValue(el, out var removals))
+            {
+                gap.WriteTo(outElements);
+                outElements.Add(str);
+                continue;
+            }
 
             // Validate the ranges sit inside the operand and don't overlap.
             var cursor = 0;
-            var newParts = new List<PdfObject>();
-            var i = 0;
-            var elementRemoved = false;
-            while (i < sorted.Count)
+            foreach (var (start, len, disp, letter) in removals.OrderBy(r => r.Start))
             {
-                var start = sorted[i].Start;
-                if (start < cursor || start + sorted[i].Len > bytes.Length) return null;   // corrupt offset — bail safe
+                if (start < cursor || start + len > bytes.Length) return null;   // corrupt offset — bail safe
 
                 // Keep the untouched bytes before this removed run, verbatim.
                 if (start > cursor)
-                    newParts.Add(new PdfString(bytes.AsSpan(cursor, start - cursor).ToArray(), str.IsHex));
-
-                // Gather the maximal CONTIGUOUS removed run (no kept byte between),
-                // and sum its advance — #1045: one adjustment, not per glyph.
-                double runDisp = 0;
-                var runEnd = start;
-                var runFirst = sorted[i].Letter;
-                while (i < sorted.Count && sorted[i].Start == runEnd)
                 {
-                    runDisp += sorted[i].Disp;
-                    runEnd = sorted[i].Start + sorted[i].Len;
-                    i++;
+                    gap.WriteTo(outElements);
+                    outElements.Add(new PdfString(bytes.AsSpan(cursor, start - cursor).ToArray(), str.IsHex));
                 }
-
-                // Default policy preserves layout by replaying the removed run's
-                // advance. Width-closing replaces it with the caller's choice,
-                // so neither the glyph gap nor a TJ operand encodes the removed
-                // run's measured width (#1145).
-                var adjustment = runAdjustment == null ? -runDisp : runAdjustment(runFirst, runDisp);
-                if (adjustment is double a)
-                    newParts.Add(new PdfInteger((int)Math.Round(a)));
-                cursor = runEnd;
-                elementRemoved = true;
+                gap.Cut(letter, disp);
+                cursor = start + len;
             }
-
-            if (!elementRemoved) { outElements.Add(str); continue; }
 
             // Trailing untouched bytes.
             if (cursor < bytes.Length)
-                newParts.Add(new PdfString(bytes.AsSpan(cursor).ToArray(), str.IsHex));
-            else
-                newParts.Add(new PdfString(Array.Empty<byte>(), str.IsHex));   // the () the split leaves
-
-            outElements.AddRange(newParts);
-            anyRemoved = true;
+            {
+                gap.WriteTo(outElements);
+                outElements.Add(new PdfString(bytes.AsSpan(cursor).ToArray(), str.IsHex));
+            }
         }
-
-        if (!anyRemoved) return null;
+        gap.WriteTo(outElements);
 
         return new ContentOperator("TJ", new PdfObject[] { new PdfArray(outElements) })
         {
             BoundingBox = op.BoundingBox,
             TextContent = null,   // stale once the codes changed
         };
+    }
+
+    /// <summary>
+    /// The kerning numbers beside or inside the removed run from <paramref name="first"/> to
+    /// <paramref name="last"/> that a width-closing policy takes out with it, as their sum.
+    /// </summary>
+    internal static double NumbersClosedWith(ContentOperator op, Letter first, Letter last)
+    {
+        if (op.Name != "TJ" || op.ExecutedOperands is not [PdfArray elements]) return 0;
+        if (first.TjElementIndex < 0 || last.TjElementIndex >= elements.Count) return 0;
+        double inside = 0;
+        for (var i = first.TjElementIndex + 1; i < last.TjElementIndex; i++)
+            inside += elements[i].TryGetNumber(out var n) ? n : 0;
+
+        var before = first.OperandByteOffset == 0 ? Beside(first.TjElementIndex, -1) : 0;
+        var after = elements[last.TjElementIndex] is PdfString end &&
+                    last.OperandByteOffset + last.CodeByteLength >= end.Bytes.Length
+            ? Beside(last.TjElementIndex, 1)
+            : 0;
+        return inside + (IsKerning(before) ? before : 0) + (IsKerning(after) ? after : 0);
+
+        double Beside(int element, int step)
+        {
+            double sum = 0;
+            for (var i = element + step; i >= 0 && i < elements.Count; i += step)
+            {
+                if (elements[i] is PdfString { Bytes.Length: > 0 }) break;
+                sum += elements[i].TryGetNumber(out var n) ? n : 0;
+            }
+            return sum;
+        }
+    }
+
+    /// <summary>
+    /// Whether a number between two glyphs only fits them together. A larger one is a word space,
+    /// which stays beside a closed gap as a drawn space does.
+    /// </summary>
+    internal static bool IsKerning(double number) => Math.Abs(number) < 150;
+
+    /// <summary>
+    /// The part of a TJ array between two kept strings. When glyphs were cut there, one number takes
+    /// the place of all of it, so the array does not say in how many pieces they were drawn (#1045).
+    /// </summary>
+    private sealed class Gap(Func<Letter, double, double?>? runAdjustment)
+    {
+        private readonly List<PdfObject> _source = [];
+        private Letter? _first;
+        private double _advance;
+        /// <summary>The numbers before the first cut glyph, between cut glyphs, and since the last one.</summary>
+        private double _before, _inside, _after;
+
+        public void Add(PdfObject element)
+        {
+            _source.Add(element);
+            if (!element.TryGetNumber(out var number)) return;
+            if (_first == null) _before += number;
+            else _after += number;
+        }
+
+        public void Cut(Letter letter, double advance)
+        {
+            _first ??= letter;
+            _advance += advance;
+            _inside += _after;
+            _after = 0;
+        }
+
+        public void WriteTo(List<PdfObject> elements)
+        {
+            if (_first == null)
+                elements.AddRange(_source);
+            else if (Number() is var number && Math.Abs(number) >= 0.5)
+                elements.Add(CutText.Number(number));
+            _source.Clear();
+            _first = null;
+            _advance = _before = _inside = _after = 0;
+        }
+
+        /// <summary>
+        /// The default keeps the layout by replaying the whole move. Width-closing replaces it with
+        /// the caller's choice, so neither the gap nor a number states the removed width (#1145).
+        /// </summary>
+        private double Number() => runAdjustment == null
+            ? _before + _inside + _after - _advance
+            : (runAdjustment(_first!, _advance) ?? 0) + (IsKerning(_before) ? 0 : _before) + (IsKerning(_after) ? 0 : _after);
     }
 }

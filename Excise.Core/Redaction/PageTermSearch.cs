@@ -184,6 +184,7 @@ internal sealed class PageTermSearch
         List<HyphenatedTermCandidate> hyphenated, List<WordWrapTermCandidate> wordWrapped)
     {
         FindWrappedIn(Lines, query, pageNumber, hyphenated, wordWrapped);
+        FindDrawnApart(Reading?.Lines ?? Lines, query, pageNumber, wordWrapped);
         // #2607: and those only the page's /ActualText reading spells.
         if (Reading is not { } reading) return;
         var readHyphenated = new List<HyphenatedTermCandidate>();
@@ -200,6 +201,25 @@ internal sealed class PageTermSearch
         FindBroken(lines, query, pageNumber, hyphenated, wordWrapped);
         FindBrokenCompounds(lines, query, pageNumber, hyphenated);
         FindBeforeGaps(lines, query, pageNumber, wordWrapped);
+    }
+
+    /// <summary>
+    /// Matches that only the places of the letters spell: the page draws them in pieces, in an order that
+    /// <see cref="WordParts"/> does not put together.
+    /// </summary>
+    private static void FindDrawnApart(PageLines lines, TermQuery query, int pageNumber, List<WordWrapTermCandidate> wordWrapped)
+    {
+        if (lines.ByPlace() is not { } byPlace) return;
+        var text = PageSearchText.Of(lines, byPlace, joinEveryLineChange: false);
+        HashSet<Letter>? matched = null;
+        foreach (var (letters, from, to) in text.Locate(query, lines.IsSpatiallyCoherent))
+        {
+            var broken = Enumerable.Range(text.CharToLetter[from], text.CharToLetter[to] - text.CharToLetter[from])
+                .Cast<int?>().FirstOrDefault(v => byPlace[v!.Value + 1] != byPlace[v.Value] + 1);
+            if (broken is not { } at || Split(text, from, to, at + 1) is not var (before, after)) continue;
+            matched ??= new HashSet<Letter>(MatchesOn(lines, query).SelectMany(m => m), ReferenceEqualityComparer.Instance);
+            if (!letters.Exists(matched.Contains)) wordWrapped.Add(new WordWrapTermCandidate(pageNumber, before, after));
+        }
     }
 
     /// <summary>Matches with a line-end hyphen in them, or a break that is not a wrap.</summary>

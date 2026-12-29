@@ -40,7 +40,8 @@ internal sealed class ActualTextSpan(string text, PdfDictionary? widget)
 /// <see cref="Located"/> says so.</para>
 ///
 /// <para>In a right-to-left line, punctuation drawn after the rest of the line is read where
-/// it stands (<see cref="PlaceLateMarks"/>), and so is a word (<see cref="PlaceLateRuns"/>).</para>
+/// it stands (<see cref="PlaceLateMarks"/>), and so is a word (<see cref="PlaceLateRuns"/>). In any other
+/// line, the parts of one word are read together (<see cref="WordParts"/>).</para>
 ///
 /// <para>A span only partly present in the letters given (a selection that starts inside
 /// it) and a span with an empty text are read as their glyphs.</para>
@@ -80,7 +81,7 @@ internal sealed class ActualTextReading
         foreach (var (span, list) in members.ToList())
             if (list.Count != span.LetterCount || string.Concat(list.Select(l => l.Value)) == span.Text)
                 members.Remove(span);
-        if (members.Count == 0 && !letters.Any(l => RightToLeftLetters.AreIn(l.Value))) return null;
+        if (members.Count == 0 && !letters.Any(l => RightToLeftLetters.AreIn(l.Value)) && WordParts.Order(letters) == null) return null;
 
         var reading = new ActualTextReading();
         var done = new HashSet<ActualTextSpan>();
@@ -91,7 +92,9 @@ internal sealed class ActualTextReading
             else if (done.Add(span))   // the whole span reads where its first letter is
                 reading.Replace(list, span.Text);
         }
-        return reading.PlaceLateMarks() || members.Count > 0 ? reading : null;
+        var joined = WordParts.Order(reading._letters);
+        if (joined != null) reading.Rearrange(0, joined);
+        return reading.PlaceLateMarks() || members.Count > 0 || joined != null ? reading : null;
     }
 
     /// <summary>

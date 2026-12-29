@@ -17,19 +17,6 @@ internal static class OwnershipScanner
         "Excise.Desktop", "Excise.Native", "Excise.Pages", "Excise.Redaction", "Excise.Rendering",
     ];
 
-    public static string FindCheckoutRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "excise.sln")))
-                return dir.FullName;
-            dir = dir.Parent;
-        }
-
-        throw new InvalidOperationException($"no excise.sln above {AppContext.BaseDirectory}");
-    }
-
     public static List<(string Path, string Text)> ReadShippingSources(string root)
     {
         var files = new List<(string Path, string Text)>();

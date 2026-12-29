@@ -6,6 +6,16 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`excise unredact` has fewer false alarms** (#1669). It no longer counts what programs write into files that nobody redacted: soft hyphens and joiners between letters, the file name and author of a placed picture, Acrobat's marks in an empty signature, the settings file that Distiller attaches, the settings and metadata of an XFA form, and a link described by its own address. Of 29 published documents, 13 still end with 3 and 27 did before 3.48.0. What is left is text that the page really doesn't show, such as the description of a picture.
+- **Redaction cleans more kinds of embedded fonts** (#2167). A font keeps the shape and name of each letter it was made with, so Excise takes out the letters that only the redacted text used. It now also does that in compact (CFF) fonts that store their codes as ranges, that build accented letters from two others, that carry an old hint, or that are made of several fonts, as Asian ones are. In 892 test PDFs that leaves about 35 of 1,620 fonts, and the report still names a font that Excise can't clean.
+- **A letter that is a drawing goes completely** (#2944). In a Type 3 font each letter is a small drawing, which can show a picture or text of its own. When a redaction took such a letter out, Excise left the font as it was and said so, and the font's character table could still spell the word. Now the letter goes with its entry in that table, and with the pictures and letters of other fonts that only it drew.
+
+## [3.48.0] - 2026-12-29
+
+There are no versions 3.40.0 to 3.47.0. What was planned for them is in this version. 3.37.0 and 3.39.0 were not published on their own, so this version brings their changes as well: read the two sections below, first the one on redaction in 3.37.0.
+
 ### Added
 
 - **Scripts in dynamic XFA forms run in JavaScript too, not only in FormCalc** (#2754, #2878). When the form opens and when you fill a field, they work out totals, check answers, show or hide fields, and lock or require them. What a script wants to tell you is shown as a notice, and one Undo takes back your answer with everything the scripts changed.
@@ -36,9 +46,6 @@ semantic versioning.
 
 - **Long forms are read faster** (#2889). The whole form was read again for every page whose text or fields were needed. It is now read once, and again only after a change. In a test form of 300 pages with 6,000 fields, finding the fields of all pages took 0.2 seconds instead of 2, and reading the text 0.7 instead of 2.4.
 - **`excise unredact` ends with code 3 only for text that a redaction left behind** (#1704). Ordinary metadata, such as a title, an author or a link's address, is still listed, but it no longer sets the code. Other text that the page doesn't show still does, such as the description of a picture, so many files that nobody redacted still end with 3. A script that relied on 3 for a name in the metadata should read the list, or name the words with `--dictionary`: one that fits a redaction mark and stands in the metadata still gives 3. The JSON output is unchanged, and a searchable scan still ends with 3.
-- **`excise unredact` has fewer false alarms** (#1669). It no longer counts what programs write into files that nobody redacted: soft hyphens and joiners between letters, the file name and author of a placed picture, Acrobat's marks in an empty signature, the settings file that Distiller attaches, the settings and metadata of an XFA form, and a link described by its own address. Of 29 published documents, 13 still end with 3 and 27 did before 3.48.0. What is left is text that the page really doesn't show, such as the description of a picture.
-- **Redaction cleans more kinds of embedded fonts** (#2167). A font keeps the shape and name of each letter it was made with, so Excise takes out the letters that only the redacted text used. It now also does that in compact (CFF) fonts that store their codes as ranges, that build accented letters from two others, that carry an old hint, or that are made of several fonts, as Asian ones are. In 892 test PDFs that leaves about 35 of 1,620 fonts, and the report still names a font that Excise can't clean.
-- **A letter that is a drawing goes completely** (#2944). In a Type 3 font each letter is a small drawing, which can show a picture or text of its own. When a redaction took such a letter out, Excise left the font as it was and said so, and the font's character table could still spell the word. Now the letter goes with its entry in that table, and with the pictures and letters of other fonts that only it drew.
 - **Redaction, form fields, crop, shapes, lines, notes and text boxes work in the scrolling view** (#2873). Picking one of these tools switched to single page, which drew the page again. It now stays in the view you chose and works on the page you press. Text boxes, revealed hidden text and the black boxes of an applied redaction show there too.
 - **Pages stay sharp above 250 % zoom in the scrolling view,** up to 500 %.
 - **Single page and continuous are now one page view** (#2873), which only lays the pages out differently. Single page still keeps the page you leave on screen until the next one is drawn.
@@ -51,6 +58,7 @@ semantic versioning.
 
 ### Fixed
 
+- **Redaction writes a removed word as one gap,** however the page drew the word. By default nothing else on the page moves. With Maximum, `--fixed-marker`, `--quantize-gap` or `--close-width`, wide spaces inside the removed text now close with it. `docs/REDACTION_BASELINE.md` lists what the layout of a redacted page can still tell.
 - **Redaction removes text that a damaged command shows** (#2943). Some damaged files show text with a command whose spacing values are missing or are not numbers. Excise found a word there, left it in the file and said so. It now removes the word and keeps the text beside it. If such a command ever can't be taken apart, all of its text goes.
 - **A no-break space no longer turns into a euro sign** (#2891) in text that Excise writes: comments, bookmarks, document titles, form fields, attachment names, and what redaction leaves of them.
 - **`PdfDocumentBuilder` in `Excise.Core` writes every part of a document where it belongs** (#2945).
@@ -59,6 +67,10 @@ semantic versioning.
   - A fillable table uses the default font for its row labels, so they can hold any script the font has, and passes PDF/UA with cells left empty or without a tooltip.
   - A tagged PDF/A file says that it is PDF/UA too. PDF/A-1b files with an author, subject or keywords conform. Content added after a first save is in the structure of the next one.
 - **A first letter that a PDF draws on its own is copied with its word** (#2928). In a tagged table turned on its side, "Expand" was pasted as "xpand", with the E on a line below the table. Rows of unreadable signs that stand for dots between the cells are left out too.
+- **Scrolling right after a document opens stays where you scrolled** (#2937). The page jumped back to its top.
+- **Text in Symbol and in unknown fonts shows on systems without a matching font** (#2829). On some Linux systems it was blank.
+- **The page no longer moves by a pixel when the status bar shows a change** (#2831, #2832), as it did with some system fonts.
+- **A word that a PDF draws in separate parts is read as one word** in Find, copied text and everything else that reads a page.
 - **Paging through a document no longer adds the drawing instructions of every page to memory** (#2919). The scrolling view kept them until the document closed, up to 8 MB a page in one contract. Single page also keeps the finished pictures of four pages at most, and stops drawing a page you have already turned past.
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.
 - **Opening a long PDF no longer freezes the window while Excise looks for attached files** (#2886). It looked at every page first: about 3 seconds in a test file with 5,000 pages and 50,000 links.
