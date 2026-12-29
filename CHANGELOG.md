@@ -59,6 +59,7 @@ semantic versioning.
 - **Scrolling right after a document opens stays where you scrolled** (#2937). The page jumped back to its top.
 - **Text in Symbol and in unknown fonts shows on systems without a matching font** (#2829). On some Linux systems it was blank.
 - **The page no longer moves by a pixel when the status bar shows a change** (#2831, #2832), as it did with some system fonts.
+- **A word that a PDF draws in separate parts is read as one word** in Find, copied text and everything else that reads a page.
 - **Paging through a document no longer adds the drawing instructions of every page to memory** (#2919). The scrolling view kept them until the document closed, up to 8 MB a page in one contract. Single page also keeps the finished pictures of four pages at most, and stops drawing a page you have already turned past.
 - **Deleting a page from some damaged tagged PDFs no longer hangs when the file is saved** (#2881). A part of the document structure that names itself as its own child made the save go round forever.
 - **Opening a long PDF no longer freezes the window while Excise looks for attached files** (#2886). It looked at every page first: about 3 seconds in a test file with 5,000 pages and 50,000 links.
