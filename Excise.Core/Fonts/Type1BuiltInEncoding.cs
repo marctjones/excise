@@ -41,14 +41,14 @@ internal static class Type1BuiltInEncoding
         while ((index = clear.IndexOf("dup", index, StringComparison.Ordinal)) >= 0)
         {
             var p = index + 3;
-            SkipWhite(clear, ref p);
-            if (!TryReadInt(clear, ref p, out var code) || code < 0 || code >= 256)
+            Type1Text.SkipWhite(clear, ref p);
+            if (!Type1Text.TryReadInt(clear, ref p, out var code) || code < 0 || code >= 256)
             {
                 index += 3;
                 continue;
             }
 
-            SkipWhite(clear, ref p);
+            Type1Text.SkipWhite(clear, ref p);
             if (p >= clear.Length || clear[p] != '/')
             {
                 index += 3;
@@ -57,7 +57,7 @@ internal static class Type1BuiltInEncoding
 
             p++;
             var start = p;
-            while (p < clear.Length && IsNameChar(clear[p]))
+            while (p < clear.Length && Type1Text.IsNameCharacter(clear[p]))
                 p++;
             if (p == start)
             {
@@ -66,7 +66,7 @@ internal static class Type1BuiltInEncoding
             }
 
             var glyphName = clear[start..p];
-            SkipWhite(clear, ref p);
+            Type1Text.SkipWhite(clear, ref p);
             if (p + 3 <= clear.Length && clear.AsSpan(p, 3).SequenceEqual("put"))
             {
                 names[code] = glyphName;
@@ -88,42 +88,4 @@ internal static class Type1BuiltInEncoding
         var bytes = Encoding.ASCII.GetBytes(needle);
         return data.AsSpan().IndexOf(bytes);
     }
-
-    private static void SkipWhite(string text, ref int index)
-    {
-        while (index < text.Length && char.IsWhiteSpace(text[index]))
-            index++;
-    }
-
-    private static bool TryReadInt(string text, ref int index, out int value)
-    {
-        value = 0;
-        var start = index;
-        var sign = 1;
-        if (index < text.Length && text[index] == '-')
-        {
-            sign = -1;
-            index++;
-        }
-
-        var parsed = false;
-        while (index < text.Length && char.IsDigit(text[index]))
-        {
-            parsed = true;
-            value = checked(value * 10 + (text[index] - '0'));
-            index++;
-        }
-
-        if (!parsed)
-        {
-            index = start;
-            return false;
-        }
-
-        value *= sign;
-        return true;
-    }
-
-    private static bool IsNameChar(char c)
-        => !char.IsWhiteSpace(c) && c is not '/' and not '[' and not ']' and not '<' and not '>' and not '(' and not ')';
 }

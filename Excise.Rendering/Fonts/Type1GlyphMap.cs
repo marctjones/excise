@@ -192,18 +192,18 @@ internal static class Type1GlyphMap
                 break;
 
             var start = index;
-            while (index < text.Length && IsPdfNameChar(text[index]))
+            while (index < text.Length && Type1Text.IsNameCharacter(text[index]))
                 index++;
             if (index == start)
                 continue;
 
             var glyphName = text[start..index];
             var p = index;
-            SkipAsciiWhite(text, ref p);
-            if (!TryReadInt(text, ref p, out _))
+            Type1Text.SkipWhite(text, ref p);
+            if (!Type1Text.TryReadInt(text, ref p, out _))
                 continue;
 
-            SkipAsciiWhite(text, ref p);
+            Type1Text.SkipWhite(text, ref p);
             if (!StartsType1CharStringOperator(text, p))
                 continue;
 
@@ -225,42 +225,4 @@ internal static class Type1GlyphMap
             return true;
         return false;
     }
-
-    private static void SkipAsciiWhite(string text, ref int index)
-    {
-        while (index < text.Length && char.IsWhiteSpace(text[index]))
-            index++;
-    }
-
-    private static bool TryReadInt(string text, ref int index, out int value)
-    {
-        value = 0;
-        var start = index;
-        var sign = 1;
-        if (index < text.Length && text[index] == '-')
-        {
-            sign = -1;
-            index++;
-        }
-
-        var parsed = false;
-        while (index < text.Length && char.IsDigit(text[index]))
-        {
-            parsed = true;
-            value = checked(value * 10 + (text[index] - '0'));
-            index++;
-        }
-
-        if (!parsed)
-        {
-            index = start;
-            return false;
-        }
-
-        value *= sign;
-        return true;
-    }
-
-    private static bool IsPdfNameChar(char c)
-        => !char.IsWhiteSpace(c) && c is not '/' and not '[' and not ']' and not '<' and not '>' and not '(' and not ')';
 }
