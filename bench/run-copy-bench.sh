@@ -14,6 +14,8 @@
 #
 # Sources      tests/copy-benchmark/sources, and office.md of containers/corpus-generator. The statutes are
 #              real: tests/copy-benchmark/statutes has the published PDF and the published HTML as its answer.
+#              So are the court opinions, the scan and the tax publication in tests/copy-benchmark/official; their
+#              answers were checked by hand against the page.
 # --held-out   tests/copy-benchmark/held-out: federal contract clauses, US Code sections and EU acts, real too.
 #              They show how copying does on documents nobody looked at while fixing it. Fix faults with the other
 #              documents; a fix tuned on these makes them useless.
@@ -73,7 +75,8 @@ if [[ -d "$CASES/sources" ]]; then
   cp "$WORK/original/office.docx" "$WORK/docx/"
   for docx in "$WORK"/docx/*.docx; do "$PANDOC" "$docx" -f docx+styles -t json -o "$WORK/sources/$(basename "$docx" .docx).json"; done
 fi
-for html in "$CASES"/statutes/*.html; do
+for html in "$CASES"/{statutes,official}/*.html; do
+  [[ -f "$html" ]] || continue
   "$PANDOC" "$html" -t json -o "$WORK/sources/$(basename "$html" .html).json"; cp "$html" "$WORK/original/"
 done
 
@@ -97,7 +100,7 @@ if [[ -d "$CASES/sources" ]]; then
     [[ ! -f "$pdf" || "$pdf" = *-libreoffice.pdf ]] || cp "$pdf" "$WORK/pdf/office.$(basename "${pdf#*office-}")"
   done
 fi
-for pdf in "$CASES"/{exports,statutes}/*.pdf; do [[ ! -f "$pdf" ]] || cp "$pdf" "$WORK/pdf/"; done
+for pdf in "$CASES"/{exports,statutes,official}/*.pdf; do [[ ! -f "$pdf" ]] || cp "$pdf" "$WORK/pdf/"; done
 
 echo "copying ..."
 dotnet build tools/Excise.RenderTools -c Release --nologo -v q

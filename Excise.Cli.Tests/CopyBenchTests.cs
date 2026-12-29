@@ -87,6 +87,23 @@ public class CopyBenchTests
     }
 
     [Fact]
+    public void AFootnoteMarkedInHtml_CountsLikeAnyOther_AndIsPartOfASelectionThatRunsOverIt()
+    {
+        var source = Document(
+            """{"t":"Para","c":[{"t":"Str","c":"Paid"},{"t":"Span","c":[["",["note-number"],[]],[{"t":"Str","c":"*"}]]},{"t":"Space"},{"t":"Str","c":"late."}]}""",
+            """{"t":"Div","c":[["",["footnote"],[["number","*"]]],[{"t":"Para","c":[{"t":"Str","c":"In"},{"t":"Space"},{"t":"Str","c":"full."}]}]]}""",
+            Next).Part("late.", "now.");
+
+        source.Words.Select(word => word.Text).Should().Equal("late.", "In", "full.", "Pay", "now.");
+        foreach (var copy in new[] { "late.\n*In full.\nPay now.", "late.\nPay now.\n* In full." })
+        {
+            var score = CopyScore.Of(source, CopiedDocument.FromPlainText(copy), false);
+            score.Counts[CopyMeasure.Words].Score.Should().Be(1, copy);
+            score.Counts[CopyMeasure.Order].Score.Should().Be(1, "where a copy puts a note is not scored");
+        }
+    }
+
+    [Fact]
     public void ALostTableRow_CostsThatRowAndNotTheRowsAfterIt()
     {
         string[] Row(string name) => [Cell(name), Cell(name + "1")];

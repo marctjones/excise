@@ -136,7 +136,7 @@ partial class Program
                     if (file.Extension is not (".json" or ".txt")) continue;
                     var copied = CopyCase.Parse(Path.GetFileNameWithoutExtension(name));
                     // "parts": the PDF has other text around the source's, so a copy of the whole can't be scored.
-                    if (copied.Selection == CopySelection.All && kinds[copied.Source] is [_, _, "parts"]) continue;
+                    if (copied.Selection == CopySelection.All && kinds[copied.Source] is [_, _, var notes] && notes.Split(' ').Contains("parts")) continue;
                     var source = documents[copied.Source];
                     if (copied.Selection != CopySelection.All)
                     {
@@ -160,7 +160,7 @@ partial class Program
             File.WriteAllLines(Path.Combine(directory, "results.tsv"), results.Select(r => r.ToTsv()).Prepend(CopyResult.Header));
             File.WriteAllText(Path.Combine(directory, "faults.tsv"), faults.ToString());
             File.WriteAllText(Path.Combine(directory, "summary.md"), CopyReport.Write(
-                results, parts, kinds.ToDictionary(kind => kind.Key, kind => kind.Value[1]), parsed.GetValue(earlier) is { } before ? CopyResult.Read(before.FullName) : null));
+                results, parts, kinds.ToDictionary(kind => kind.Key, kind => kind.Value[1] + (kind.Value is [_, _, var notes] && notes.Split(' ').Contains("real") ? ", real" : ", made")), parsed.GetValue(earlier) is { } before ? CopyResult.Read(before.FullName) : null));
         });
         return command;
     }

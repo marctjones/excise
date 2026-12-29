@@ -1,5 +1,6 @@
-# What kind of document each source is, for the summary by kind. "parts": the PDF holds other text too, so only selections are scored.
-# source	kind	scored
+# What kind of document each source is, for the summary by kind. "real": published by someone else, not made for this benchmark.
+# "parts": the PDF holds other text too, so only selections are scored.
+# source	kind	notes
 agreement	contract
 license	contract
 bridges	report
@@ -7,6 +8,10 @@ budget	report
 office	report
 newsletter	other
 price-list	other
-eu-software	statute
-us-fair-use	statute	parts
-us-safe-harbor	statute	parts
+eu-software	statute	real
+us-fair-use	statute	real parts
+us-safe-harbor	statute	real parts
+court-opinion	court opinion	real parts
+court-order	court opinion	real parts
+court-scan	scan	real parts
+tax-publication	tax publication	real parts

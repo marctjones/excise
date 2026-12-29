@@ -65,6 +65,13 @@ both for what the copy lost and for what it made up. Missing words count under W
 It counts paragraphs of at least 15 words, because shorter ones hardly ever wrap.
 
 The statutes in `tests/copy-benchmark/statutes/` are real: the official PDF, scored against the official HTML.
+`tests/copy-benchmark/official/` has real pages for which there is no official text to score against (#2769): a Supreme
+Court opinion, a district court order with line numbers and footnotes, a scan of a 1927 opinion with hidden text, and an
+IRS publication in three columns. All are works of the U.S. Government; the comment at the top of each `.html` says
+where the PDF came from and how the answer was checked. It is what is printed, never what Excise copied. A footnote stands
+after the paragraph that has its number, as `<div class="footnote" data-number="1">`. The summary names each kind of
+document "real" or "made", so the documents made for this benchmark are never mixed with published ones.
+
 `--held-out` scores `tests/copy-benchmark/held-out/` instead: eight more official documents, two of them federal
 contract clauses. Do not tune copying on them; they are there to show whether a fix works on documents it has not seen.
 `first-results.tsv` there is the run of 3.29.0, and `readers-2026-12-25.tsv` is what Acrobat 26, Preview, Chrome and
@@ -79,10 +86,10 @@ The `rtf-pages` rows are the same copies opened in Pages 14.4 on a Mac, which is
 clipboard is not used. Read them against the `source` rows, because Pages has losses of its own. It numbers the
 headings of LibreOffice's RTF, drops its footnotes, and takes the plus off "+3.0%" in a table cell.
 
-Decided for every document: running headers and page numbers count as added words, because the person who pastes has to
+Decided for every document: running headers, page numbers and the line numbers of court papers count as added words, because the person who pastes has to
 delete them; `(a)` left as typed text counts as right words but as a lost list item; a footnote's number may be there or
 not; what stands in place of a formula is not scored; bold and italic in headings and captions are not scored, because
-their style sets them.
+their style sets them. A word that a line end divides is whole in the answer; small capitals are capitals.
 
 ## Redaction
 

@@ -1,9 +1,9 @@
-# source	kind	scored
-eu-copyright	statute
-eu-data-flow	statute
-eu-interoperable	statute
-far-commercial-terms	contract	parts
-far-termination	contract	parts
-us-executory-contracts	statute	parts
-us-patent-infringement	statute	parts
-us-wiretap	statute	parts
+# source	kind	notes
+eu-copyright	statute	real
+eu-data-flow	statute	real
+eu-interoperable	statute	real
+far-commercial-terms	contract	real parts
+far-termination	contract	real parts
+us-executory-contracts	statute	real parts
+us-patent-infringement	statute	real parts
+us-wiretap	statute	real parts

@@ -161,7 +161,14 @@ internal sealed record CopiedDocument(IReadOnlyList<CopiedWord> Words, IReadOnly
                     var styled = _styled;
                     _styled |= content[0][2].EnumerateArray().Any(attribute =>
                         attribute[0].GetString() == "custom-style" && attribute[1].GetString()!.Contains("Caption", StringComparison.Ordinal));
+                    var (note, number) = (_note, _numberBefore);
+                    if (HasClass(content[0], "footnote"))
+                    {
+                        _note = true;
+                        _numberBefore = content[0][2].EnumerateArray().First(a => a[0].GetString() is "number" or "data-number")[1].GetString()!;
+                    }
                     Blocks(content[1]);
+                    (_note, _numberBefore) = (note, number);
                     _styled = styled;
                     break;
                 case "Figure":
@@ -184,6 +191,13 @@ internal sealed record CopiedDocument(IReadOnlyList<CopiedWord> Words, IReadOnly
                     throw new InvalidDataException($"The benchmark does not know pandoc's block \"{type}\".");
             }
         }
+
+        /// <summary>
+        /// HTML has no footnotes of its own. An answer written as HTML marks a note's number with the class "note-number" and
+        /// the note itself, which stands after the paragraph that has the number, with "footnote" and data-number.
+        /// </summary>
+        private static bool HasClass(JsonElement attributes, string name) =>
+            attributes[1].EnumerateArray().Any(c => c.GetString() == name);
 
         private void Paragraph(JsonElement inlines)
         {
@@ -296,6 +310,9 @@ internal sealed record CopiedDocument(IReadOnlyList<CopiedWord> Words, IReadOnly
                     break;
                 case "Underline" or "Strikeout" or "Superscript" or "Subscript" or "SmallCaps":
                     Inlines(content);
+                    break;
+                case "Span" when HasClass(content[0], "note-number"):
+                    _numberAfter = string.Concat(content[1].EnumerateArray().Select(text => text.GetProperty("c").GetString()));
                     break;
                 case "Span" or "Cite" or "Quoted":
                     Inlines(content[1]);
