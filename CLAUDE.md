@@ -25,10 +25,8 @@ The PDF engine is our own; PdfPig, PDFsharp and PDFtoImage were removed on purpo
 | `Excise.Cli` | The command line |
 | `Excise.Pages` | A program without a window that draws a PDF's pages for another program. Its messages are Rackmac's, so read its `README.md` before changing one |
 | `Excise.Native` | A C ABI over `Excise.Core` for other languages. See `docs/native-api.md` |
-| `Excise.DjVu` | Reads DjVu files, from the published format description. Read its `README.md` before changing it |
+| `Excise.Formats` | Turns XPS, OFD, DjVu and picture files into PDF pages when they are opened. Each format has its own folder; `Shared/` is what XPS and OFD have in common. Read its `README.md`, and the folder's, before changing it |
 | `Excise.XfaJavaScript` | A small JavaScript interpreter for XFA forms only. Only `Excise.Core/Xfa` uses it. See its `README.md` |
-| `Excise.Ofd` | Turns an OFD document into a PDF when it is opened, with parts of `Excise.Xps`. See its `README.md` |
-| `Excise.Xps` | Turns an XPS or OXPS document into a PDF when it is opened. See its `README.md` |
 | `Excise.ReferenceTools` | Other PDF tools to compare against, for development only |
 | `Excise.Benchmarks` | Performance benchmarks. Not in `excise.sln`; run it from `bench/README.md` |
 | `tools/Excise.ImageTools` | Image inspection for development. Not in `excise.sln` |

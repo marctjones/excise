@@ -19,7 +19,7 @@ scripts/fuzz.sh minimize parser .fuzz/findings/parser/exception-1a2b3c4d5e6f
 `Excise.Fuzz list` names the targets; `FuzzTargets.cs` defines them. Most take a whole PDF. `content`,
 `font`, `xfa` and the image decoders (`filters`, `ccitt`, `jbig2`, `dct`, `jpx`) take one payload and put
 it in a fixed document, because a mutated PDF seldom gets past its own compression and offsets. `tiff` takes a
-whole TIFF file; its seeds are the fixtures of `TiffFileTests`.
+whole TIFF file; its seeds are in `Excise.Formats.Tests/Pictures/Tiff`.
 `redact` needs `mutool` and `pdftotext`. Logs go to `logs/fuzz-*.log`. Run at most three
 targets at once: macOS allows about 4 MB of System V shared memory and each driver takes 1 MB.
 

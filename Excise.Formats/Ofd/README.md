@@ -1,11 +1,10 @@
-# Excise.Ofd
+# OFD
 
 Turns an OFD document into a PDF, so that Excise can open it. OFD is China's national format for fixed
 pages, GB/T 33190-2016. The rest of Excise sees only the PDF, so search, copying, notes, redaction,
 printing and saving need nothing of their own for OFD. Excise does not write OFD.
 
-`OfdConverter.ToDocument` is the way in. The caller hands it a reader for picture files, because the app
-already has one. No network and no other program is used.
+`OfdConverter.ToDocument` is the way in. No network and no other program is used.
 
 ## How a document becomes pages
 
@@ -20,7 +19,7 @@ already has one. No network and no other program is used.
 | `OfdNavigation` | Links and bookmarks |
 
 OFD is close to XPS, so the zip package, its limits, path data, embedded fonts and the writer of PDF
-content are the ones in `Excise.Xps`.
+content are the ones in `Shared/`. Pictures are read by `Pictures/ImagePages`.
 
 ## What is left out
 
@@ -51,4 +50,4 @@ Written for Excise. No code of another OFD reader was copied or translated.
 - GM/T 0031-2014 for where a seal keeps its picture. Newer versions (GB/T 38540) were not available; the picture is found by its shape
 - ISO 32000-2 for the PDF side
 
-`Excise.Ofd.Tests` writes its own OFD files, so no real document with somebody's data is in the repository.
+`Excise.Formats.Tests/Ofd` writes its own OFD files, so no real document with somebody's data is in the repository.

@@ -1,7 +1,9 @@
-# Excise.DjVu
+# DjVu
 
 Reads DjVu files (`.djvu`, `.djv`): scanned books and papers, often with the recognized text behind the picture (#2766).
-It only reads. It opens no files itself, starts no programs and uses no network.
+It only reads. It starts no programs and uses no network.
+
+`DjVuPages` is the way in. It makes a PDF whose pages are filled in while the first is already showing.
 
 ## Where it comes from
 
@@ -20,7 +22,7 @@ Its programs were only run from outside, to compare what they draw.
 | Color layers (IW44 wavelets), and a color for each shape | `Color/`, `DjVuPalette` |
 | Hidden text, bookmarks, links, page labels, rotation | `DjVuText`, `DjVuBookmark`, `DjVuLink`, `DjVuPageInfo` |
 
-Fax and JPEG layers are handed on as they are. Not read: thumbnails, highlights without a link, metadata, the
+`DjVuDocument` hands on fax and JPEG layers as they are, and `DjVuPageLayers`, `DjVuFaxMask` and `HiddenTextFont` make the PDF page. Not read: thumbnails, highlights without a link, metadata, the
 gamma value, and the format from before version 3.
 
 `DjVuLimits` holds what one file may ask for. A damaged file ends in a `DjVuFormatException` with a message
