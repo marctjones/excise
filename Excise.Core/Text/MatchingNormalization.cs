@@ -87,8 +87,8 @@ internal static class MatchingNormalization
 
         var folded = PresentationFormFolding.Fold(text);
         folded = CanonicalCompose(folded);
-        folded = StripSemiticVocalization(folded);
-        folded = FoldSeparators(folded);
+        folded = LetterFold.Apply<Vocalization>(folded);
+        folded = LetterFold.Apply<Separators>(folded);
         folded = FoldWidthForms(folded);
         return FoldTypography(folded);
     }
@@ -188,29 +188,10 @@ internal static class MatchingNormalization
         };
     }
 
-    /// <summary>
-    /// Remove every character matched by
-    /// <see cref="IsSemiticVocalizationMark"/>; returns the original string
-    /// instance when none is present.
-    /// </summary>
-    private static string StripSemiticVocalization(string text)
+    private readonly struct Vocalization : ILetterFold
     {
-        int first = -1;
-        for (int i = 0; i < text.Length; i++)
-        {
-            if (IsSemiticVocalizationMark(text[i])) { first = i; break; }
-        }
-
-        if (first < 0) return text;
-
-        var sb = new StringBuilder(text.Length);
-        sb.Append(text, 0, first);
-        for (int i = first; i < text.Length; i++)
-        {
-            if (!IsSemiticVocalizationMark(text[i])) sb.Append(text[i]);
-        }
-
-        return sb.ToString();
+        public static bool Folds(char c) => IsSemiticVocalizationMark(c);
+        public static string Of(char c) => "";
     }
 
     /// <summary>
@@ -226,43 +207,15 @@ internal static class MatchingNormalization
     public static bool IsIgnorableSeparator(char c) =>
         c is '\u00AD' or '\u200B' or '\u200C' or '\u200D' or '\uFEFF';
 
-    /// <summary>
-    /// Remove every <see cref="IsIgnorableSeparator"/> character and map
-    /// non-breaking space U+00A0 to a plain space; returns the original
-    /// string instance when neither occurs.
-    /// </summary>
-    private static string FoldSeparators(string text)
+    /// <summary>Ignorable separators go; a non-breaking space becomes a plain one.</summary>
+    private readonly struct Separators : ILetterFold
     {
-        int first = -1;
-        for (int i = 0; i < text.Length; i++)
-        {
-            var c = text[i];
-            if (IsIgnorableSeparator(c) || c == '\u00A0') { first = i; break; }
-        }
-
-        if (first < 0) return text;
-
-        var sb = new StringBuilder(text.Length);
-        sb.Append(text, 0, first);
-        for (int i = first; i < text.Length; i++)
-        {
-            var c = text[i];
-            if (IsIgnorableSeparator(c)) continue;
-            sb.Append(c == '\u00A0' ? ' ' : c);
-        }
-
-        return sb.ToString();
+        public static bool Folds(char c) => IsIgnorableSeparator(c) || c == '\u00A0';
+        public static string Of(char c) => c == '\u00A0' ? " " : "";
     }
 
     private const char WidthBlockStart = '\uFF00';
     private const char WidthBlockEnd = '\uFFEF';
-
-    /// <summary>
-    /// Per-character fold cache for the Halfwidth and Fullwidth Forms
-    /// block. Index 0 corresponds to U+FF00.
-    /// </summary>
-    private static readonly string?[] WidthFoldCache =
-        new string?[WidthBlockEnd - WidthBlockStart + 1];
 
     /// <summary>
     /// True when <paramref name="c"/> is in the Halfwidth and Fullwidth
@@ -283,51 +236,14 @@ internal static class MatchingNormalization
     /// </summary>
     private static string FoldWidthForms(string text)
     {
-        int first = -1;
-        for (int i = 0; i < text.Length; i++)
-        {
-            if (IsWidthForm(text[i])) { first = i; break; }
-        }
-
-        if (first < 0) return text;
-
-        var sb = new StringBuilder(text.Length + 8);
-        sb.Append(text, 0, first);
-        for (int i = first; i < text.Length; i++)
-        {
-            var c = text[i];
-            if (IsWidthForm(c)) sb.Append(FoldWidthChar(c));
-            else sb.Append(c);
-        }
-
-        return CanonicalCompose(sb.ToString());
+        var folded = LetterFold.Apply<WidthForms>(text);
+        return ReferenceEquals(folded, text) ? text : CanonicalCompose(folded);
     }
 
-    /// <summary>
-    /// The NFKC decomposition of a single character in U+FF00–U+FFEF —
-    /// per-character, so nothing outside the block is ever rewritten.
-    /// Unassigned code points inside the block have no decomposition and
-    /// can make Normalize throw; they fold to themselves (same guard as
-    /// <see cref="ArabicPresentationForms"/>).
-    /// </summary>
-    private static string FoldWidthChar(char c)
+    private readonly struct WidthForms : ILetterFold
     {
-        int index = c - WidthBlockStart;
-        var cached = WidthFoldCache[index];
-        if (cached != null) return cached;
-
-        string folded;
-        try
-        {
-            folded = c.ToString().Normalize(NormalizationForm.FormKC);
-        }
-        catch (ArgumentException)
-        {
-            folded = c.ToString();
-        }
-
-        WidthFoldCache[index] = folded;
-        return folded;
+        public static bool Folds(char c) => IsWidthForm(c);
+        public static string Of(char c) => LetterFold.CompatibilityForm(c);
     }
 
     /// <summary>The ASCII reading of a typographic quote or dash, or <paramref name="c"/> itself.</summary>

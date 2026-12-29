@@ -53,7 +53,7 @@ internal static class TextPositions
         var sources = new List<int>(raw.Length + 16);
         for (int i = 0; i < raw.Length; i++)
         {
-            var length = LatinLigatures.IsLigature(raw[i]) ? LatinLigatures.FoldChar(raw[i]).Length : 1;
+            var length = LatinLigatures.IsLigature(raw[i]) ? LetterFold.CompatibilityForm(raw[i]).Length : 1;
             for (int n = 0; n < length; n++)
                 sources.Add(rawSources[i]);
         }
