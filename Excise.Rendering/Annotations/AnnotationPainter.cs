@@ -59,7 +59,7 @@ internal sealed class AnnotationPainter
             default:
                 if (AnnotationLook.Of(_document, annot) is not { } look)
                     break;
-                _text.DrawForm(annot, look);
+                _text.DrawForm(look);
                 if (look.TextLeftOut is { } text)
                     InOpacityLayer(annot, () => _notes.RenderTextLeftOut(annot, rect, text));
                 break;

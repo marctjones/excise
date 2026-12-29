@@ -15,20 +15,12 @@ internal static class AnnotationAppearanceExecution
         PdfStream appearance,
         PdfDocument document,
         bool antiAlias)
-        => Plan(annotation.Rect, annotation.Subtype, appearance, document, antiAlias);
-
-    public static AnnotationAppearancePlan Plan(
-        PdfRectangle rect,
-        PdfAnnotationSubtype subtype,
-        PdfStream appearance,
-        PdfDocument document,
-        bool antiAlias)
     {
-        var clipRect = Normalize(rect);
+        var clipRect = Normalize(annotation.Rect);
         if (clipRect.Width <= 0 || clipRect.Height <= 0)
         {
             return AnnotationAppearancePlan.Skip(
-                $"Annotation /{subtype} has a degenerate /Rect; appearance not drawn.");
+                $"Annotation /{annotation.Subtype} has a degenerate /Rect; appearance not drawn.");
         }
 
         var bbox = ResolveArray(appearance, "BBox", document);
@@ -38,7 +30,7 @@ internal static class AnnotationAppearanceExecution
             || !TryNumber(bbox, 3, document, out var y2))
         {
             return AnnotationAppearancePlan.Synthesize(
-                $"Annotation /{subtype} appearance has no usable /BBox " +
+                $"Annotation /{annotation.Subtype} appearance has no usable /BBox " +
                 "(required by §8.10.2); drawing the default appearance instead.");
         }
 
@@ -50,7 +42,7 @@ internal static class AnnotationAppearanceExecution
         if (bboxRect.Width <= 0 || bboxRect.Height <= 0)
         {
             return AnnotationAppearancePlan.Synthesize(
-                $"Annotation /{subtype} appearance /BBox is degenerate; " +
+                $"Annotation /{annotation.Subtype} appearance /BBox is degenerate; " +
                 "drawing the default appearance instead.");
         }
 
@@ -59,7 +51,7 @@ internal static class AnnotationAppearanceExecution
         if (transformedBounds.Width <= 0 || transformedBounds.Height <= 0)
         {
             return AnnotationAppearancePlan.Skip(
-                $"Annotation /{subtype} appearance /BBox collapses to zero area " +
+                $"Annotation /{annotation.Subtype} appearance /BBox collapses to zero area " +
                 "once /Matrix is applied; nothing drawn.");
         }
 

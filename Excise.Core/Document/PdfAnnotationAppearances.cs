@@ -185,6 +185,11 @@ internal static class PdfAnnotationAppearances
         var lines = WrapFreeTextLines(text, font, availableWidth);
         double leading = fontSize * 1.2;
 
+        // The page renderer draws this without clipping it to the box, which is slow, so text that may stick out clips itself.
+        if (pad < fontSize * 0.2 || h - pad - fontSize * 1.05 < leading * (lines.Count - 1)
+            || lines.Exists(line => font.MeasureWidth(line) > availableWidth))
+            sb.Append(CultureInfo.InvariantCulture, $"0 0 {Num(w)} {Num(h)} re W n\n");
+
         sb.Append("BT\n");
         sb.Append(CultureInfo.InvariantCulture, $"/{font.Name} {Num(fontSize)} Tf\n");
         sb.Append(CultureInfo.InvariantCulture, $"{Num(textColor.R)} {Num(textColor.G)} {Num(textColor.B)} rg\n");
@@ -234,15 +239,17 @@ internal static class PdfAnnotationAppearances
         var paper = color ?? (1, 0.878, 0.4);
         double w = rect.Width, h = rect.Height;
         double size = Math.Min(PdfAnnotation.TextIconSize, Math.Min(w, h));
-        double fold = size * 0.3, bottom = h - size;
+        // Half the outline inward, so the /BBox doesn't cut it.
+        double line = size * 0.06, left = line / 2, right = size - left, top = h - left, bottom = h - right;
+        double foldX = size * 0.7, foldY = h - size * 0.3;
         var sb = new StringBuilder();
         sb.Append(CultureInfo.InvariantCulture, $"{Num(paper.R)} {Num(paper.G)} {Num(paper.B)} rg ");
         sb.Append(CultureInfo.InvariantCulture, $"{Num(paper.R * 0.45)} {Num(paper.G * 0.45)} {Num(paper.B * 0.45)} RG 1 j\n");
-        sb.Append(CultureInfo.InvariantCulture, $"{Num(size * 0.06)} w\n");
+        sb.Append(CultureInfo.InvariantCulture, $"{Num(line)} w\n");
         sb.Append(CultureInfo.InvariantCulture,
-            $"0 {Num(h)} m {Num(size - fold)} {Num(h)} l {Num(size)} {Num(h - fold)} l {Num(size)} {Num(bottom)} l 0 {Num(bottom)} l b\n");
+            $"{Num(left)} {Num(top)} m {Num(foldX)} {Num(top)} l {Num(right)} {Num(foldY)} l {Num(right)} {Num(bottom)} l {Num(left)} {Num(bottom)} l b\n");
         sb.Append(CultureInfo.InvariantCulture,
-            $"{Num(size - fold)} {Num(h)} m {Num(size - fold)} {Num(h - fold)} l {Num(size)} {Num(h - fold)} l S\n");
+            $"{Num(foldX)} {Num(top)} m {Num(foldX)} {Num(foldY)} l {Num(right)} {Num(foldY)} l S\n");
         for (var i = 0; i < 3; i++)
         {
             var y = h - size * (0.45 + 0.17 * i);

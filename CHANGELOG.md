@@ -39,7 +39,7 @@ semantic versioning.
 - **Answers of some filled forms are drawn, and printed.** Where a file has no drawing of a filled text field and keeps the answer apart from the place where it shows, as for a field that shows in several places, the page stayed empty there. The check mark of such a box was missing too. Font, color and alignment that the file sets for the whole field, or the alignment it sets for the whole form, are followed as well.
 - **A shape or text filled with a gradient fades where the file says so.** Excise ignored a soft mask on it and painted the gradient at full strength.
 - **Comments that the file has no picture for look the way other PDF readers show them** (#2876), and the same on the page, in print and after importing them from an FDF or XFDF file.
-  - Typed text shows all its lines and wraps in its box, in the font the file names. It showed one line, and nothing where the file gives no font.
+  - Typed text shows all its lines and wraps in its box. It showed one line, and nothing where the file gives no font.
   - Lines show their arrowheads and other endings. Dashed borders are dashed, and a border of width 0 is not drawn.
   - A see-through highlight leaves the text dark, and marks on text that runs upwards or upside down follow the text.
   - An imported note keeps its color.

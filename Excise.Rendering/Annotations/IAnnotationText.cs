@@ -15,7 +15,7 @@ internal interface IAnnotationText
     SKTypeface? PlainTypeface { get; }
 
     /// <summary>A comment's look, as an appearance the file brought would be drawn.</summary>
-    void DrawForm(PdfAnnotation comment, AnnotationLook look);
+    void DrawForm(AnnotationLook look);
 
     /// <summary>A form field's value, centred in its height. What the field doesn't say, the form does.</summary>
     void DrawFieldValue(SKRect rect, string value, string? defaultAppearance, int? quadding);

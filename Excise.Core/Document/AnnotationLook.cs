@@ -249,6 +249,7 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
     /// <summary>
     /// The standard font closest to the one /DA names. The name is a resource of the form (§12.7.4.3), and what
     /// it stands for decides; without one, the usual short names (Helv, TiRo, Cour) do.
+    /// Never bold or italic: of mutool, Poppler, Ghostscript and PDFium at most two draw a style the name gives.
     /// </summary>
     private static string StandardFont(PdfDocument document, string name)
     {
@@ -256,13 +257,8 @@ internal sealed record AnnotationLook(PdfRectangle Rect, PdfStream Form, string?
             from?.GetOptional(key) is { } value ? document.Resolve(value) as PdfDictionary : null;
         var font = In(In(In(In(document.Catalog, "AcroForm"), "DR"), "Font"), name)?.GetNameOrNull("BaseFont") ?? name;
         bool Has(params string[] parts) => parts.Any(p => font.Contains(p, StringComparison.OrdinalIgnoreCase));
-        var bold = Has("Bold", "HeBo", "TiBo", "CoBo", "HeBI", "TiBI", "CoBI");
-        var italic = Has("Italic", "Oblique", "HeOb", "TiIt", "CoOb", "HeBI", "TiBI", "CoBI");
-        return Has("Cour", "CoBo", "CoOb", "CoBI")
-            ? "Courier" + Style("Oblique", "")
-            : Has("Times", "TiRo", "TiBo", "TiIt", "TiBI") ? "Times" + Style("Italic", "-Roman") : "Helvetica" + Style("Oblique", "");
-        string Style(string slanted, string plain) =>
-            (bold, italic) switch { (true, true) => "-Bold" + slanted, (true, _) => "-Bold", (_, true) => "-" + slanted, _ => plain };
+        return Has("Cour", "CoBo", "CoOb", "CoBI") ? PdfFont.StandardFonts.Courier
+            : Has("Times", "TiRo", "TiBo", "TiIt", "TiBI") ? PdfFont.StandardFonts.TimesRoman : PdfFont.StandardFonts.Helvetica;
     }
 
     private static double Width(PdfAnnotation comment) => Math.Clamp(comment.BorderWidth ?? 1, 0, 100);
